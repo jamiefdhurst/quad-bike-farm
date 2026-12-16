@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { PubVisit } from '../src/npc/pubVisit.js';
-import { BANTER } from '../src/npc/banterLines.js';
-import { BANTER_TIMING } from '../src/npc/banter.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { BANTER } from '../src/npc/banterLines.ts';
+import { BANTER_TIMING } from '../src/npc/banter.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const pub = { x: 100, z: 200 };
 const girl = (x = 100, settled = true) => ({ x, z: 200, settled });

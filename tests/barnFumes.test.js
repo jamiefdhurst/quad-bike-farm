@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BarnFumes, fumesOutput, DEFAULT_FUMES_PARAMS as P } from '../src/world/barnFumes.js';
-import { AMY_FUMES_LINES, JESS_FUMES_LINES } from '../src/npc/fumesLines.js';
+import { AMY_FUMES_LINES, JESS_FUMES_LINES } from '../src/npc/fumesLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 

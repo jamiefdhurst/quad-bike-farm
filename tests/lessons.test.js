@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Lessons, makeJudge, DEFAULT_LESSON_PARAMS, DRILLS, BAD_WHYS, drillsFor } from '../src/npc/lessons.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const P = { ...DEFAULT_LESSON_PARAMS };
 const base = { running: true, stalled: false, gear: 1, pedal: 0, clutch: 0, throttle: 0, speed: 0, climb: 0, revs: 0.1 };

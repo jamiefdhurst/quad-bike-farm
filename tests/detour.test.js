@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detourVia, segmentHits } from '../src/npc/detour.js';
+import { detourVia, segmentHits } from '../src/npc/detour.ts';
 
 // A barn 10 by 9 centred on the origin, doorway in the +x wall.
 const barn = { minX: -5, maxX: 5, minZ: -4.5, maxZ: 4.5, door: { x: 5, z: 0, halfWidth: 2.3 } };

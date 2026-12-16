@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { angleDiff, headingTo, steerFor, targetSpeed, pedalsFor, planLoop, leadIn, HerDrive, steerLimit, cornerSpeed } from '../src/npc/herDriving.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 function seededRandom(seed) {
   return () => {

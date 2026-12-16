@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { pose, POSES } from './helpers/clothesThrough.js';
 import { quickRays } from './helpers/rays.js';
-import { CHEST } from '../src/npc/facing.js';
+import { CHEST } from '../src/npc/facing.ts';
 
 // Her polo under an open layer (#1602): a shirt and tie over it with its buttons undone, or a second polo with its own undone (and
 // since #1644, a plaid over it, buttoned or open). The
@@ -15,7 +15,7 @@ import { CHEST } from '../src/npc/facing.js';
 // Each look is fitted as the game fits it and stood as she stands, and on both girls:
 // - no cut edge in the opening: of a grid of rays fired at her bust from in front, none that would meet her polo first, were all of it
 //   drawn, meets her body instead;
-// - none of the polo's triangles over her bust faces into her, as the bust review counts them (src/npc/facing.js), over her bust as
+// - none of the polo's triangles over her bust faces into her, as the bust review counts them (src/npc/facing.ts), over her bust as
 //   tests/poloFit.test.js has it (the turned-in strips along its edges face her by design).
 
 const BUST = { below: 0.42, above: 0.92, across: 0.28, front: 0.05 }; // tests/poloFit.test.js: her breasts, her cleavage and under them
@@ -91,9 +91,9 @@ function cutsSeen(rig) {
   return cuts;
 }
 
-/** The polo's drawn triangles over her bust that face into her (src/npc/facing.js), in figure.js's body frame, as tests/poloFit.test.js counts them. */
+/** The polo's drawn triangles over her bust that face into her (src/npc/facing.ts), in figure.js's body frame, as tests/poloFit.test.js counts them. */
 async function facingIn(rig, region = BUST) {
-  const { clothFacingIn } = await import('../src/npc/facing.js');
+  const { clothFacingIn } = await import('../src/npc/facing.ts');
   const { bodyFrame } = await import('../src/npc/figure.js');
   const body = bodyMesh(rig);
   const frame = bodyFrame(body);
@@ -115,7 +115,7 @@ describe('her polo under an open layer (#1602)', () => {
   beforeAll(async () => {
     const outfit = await import('../src/npc/outfit.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     bodyMesh = outfit.bodyMesh;
     for (const id of ['amy', 'jess']) {
       const [{ rig }] = await buildAllGirls({ paint: true, only: id }); // with her paint, so what is cloth is cut as in the game

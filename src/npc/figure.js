@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { splitBody } from './smoothBody.js';
 import { patchBust, coverBust } from './bustPatch.js';
-import { cutFingerGrooves, handFrameFrom, handTriangles } from './fingerGrooves.js';
-import { headHold, holdToHead } from './faceShape.js';
+import { cutFingerGrooves, handFrameFrom, handTriangles } from './fingerGrooves.ts';
+import { headHold, holdToHead } from './faceShape.ts';
 
 
 // Body shape for the companion. The source model is fairly straight up and

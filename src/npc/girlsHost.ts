@@ -7,27 +7,28 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { CHARACTERS } from './characters.js';
+import { CHARACTERS } from './characters.ts';
 import { girlsLeftOut } from './leftOut.js';
 import { Companion } from './companion.js';
-import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
-import { Agenda } from './agenda.js';
+import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
+import type { CompanionParams } from './companionParams.ts';
+import { Agenda } from './agenda.ts';
 import { CompanionSounds, Speech, type VoiceHub } from '../audio/companionAudio.ts';
 import { CompanionVoice } from './companionVoice.js';
-import { Favour } from './favour.js';
-import { FallingOut } from './fallingOut.js';
+import { Favour } from './favour.ts';
+import { FallingOut } from './fallingOut.ts';
 import { MakeUp } from './makeUp.js';
 import { Romance } from './romance.js';
 import { Skills } from './skills.js';
 import { Watching } from './watching.js';
 import { Places, isFine, restStay, nearestSpot } from './places.js';
 import { farmRestSpots } from './sitSpots.js';
-import { DEFAULT_NAP_PARAMS } from './backNap.js';
-import { DEFAULT_BLINK_PARAMS } from './blink.js';
-import { DEFAULT_FACE_PARAMS } from './faceExpression.js';
+import { DEFAULT_NAP_PARAMS } from './backNap.ts';
+import { DEFAULT_BLINK_PARAMS } from './blink.ts';
+import { DEFAULT_FACE_PARAMS } from './faceExpression.ts';
 import { Requests } from './requests.js';
 import { DEFAULT_PUB_PARAMS, PubVisit } from './pubVisit.js';
-import { DEFAULT_EARLIER_PARAMS, Earlier } from './earlier.js';
+import { DEFAULT_EARLIER_PARAMS, Earlier } from './earlier.ts';
 import { Pranks } from './pranks.js';
 import { RevOff } from './revOff.js';
 import { Horns } from './horns.js';
@@ -51,8 +52,8 @@ import { HelmetHooks } from '../world/helmetHooks.js';
 import { HelmetView } from './helmetView.js';
 import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.js';
 import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.js';
-import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.js';
-import { DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.js';
+import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.ts';
+import { DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.ts';
 import { RolesToday } from './roles.js';
 import { dealPoloOpen } from './polo.js';
 
@@ -74,7 +75,7 @@ interface GirlVoice { onPractice(skill: string): void, favourite: string | null,
 export interface Girl {
   character: Character;
   name: string;
-  params: Record<string, number> & { dozeMinds?: boolean };
+  params: CompanionParams;
   proxy: object;
   fsm: { is(...states: string[]): boolean };
   voice: GirlVoice;
@@ -116,7 +117,7 @@ export interface GirlsLoadGame {
   tipTrailer: unknown;
   sprayer: unknown;
   harrows: unknown;
-  weather: { name: string, rain: number, peak: number };
+  weather: { name: string, kind: string, rain: number, peak: number };
   wind: unknown;
   daylight?: { darkness: number };
   farmSeed: number;
@@ -181,7 +182,7 @@ export interface GirlsLoadGame {
 const ids = (): string[] => CHARACTERS.map((ch) => ch.id);
 
 /**
- * The companions (npc/characters.js), each starting beside her own quad in the yard, with her voice and the Enter that talks to her; then
+ * The companions (npc/characters.ts), each starting beside her own quad in the yard, with her voice and the Enter that talks to her; then
  * who you favour, falling out and making up, the romance, her skills, showing her how, places to be and the farm's sitting spots.
  * `spawns` and `home` are where the quads were placed and which of them she starts beside; `built` is called once the girls themselves are
  * made, for the load's timing of each part (core/loadSteps.ts).
@@ -197,18 +198,18 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   game.companions = (leftOut ? [] : CHARACTERS).map((character, i) => makeGirl(game, character, homes[i % homes.length].quad, floor));
 
   built();
-  // Who you favour: each girl keeps a quiet score of how you treat her (npc/favour.js), shown in the tuning panel.
+  // Who you favour: each girl keeps a quiet score of how you treat her (npc/favour.ts), shown in the tuning panel.
   game.favour = new Favour(ids());
   for (const c of game.companions) {
     const id = c.character.id;
-    // What holds both girls at once (npc/availability.js): nobody starts anything while you're in a menu or the diesel job is on.
+    // What holds both girls at once (npc/availability.ts): nobody starts anything while you're in a menu or the diesel job is on.
     Object.assign(c, {
       worldHold: () => (game.menu.isOpen ? 'you have a menu open' : game.dieselJob ? 'the red diesel job is on' : null),
       favourView: () => ({ mood: game.favour.mood(id), warmth: game.favour.warmth(id), sulk: game.favour.sulkDrive(id), standing: game.favour.standing(id) }),
     });
   }
 
-  // The girls falling out with each other (npc/fallingOut.js): friction from races, borrowed quads and digs.
+  // The girls falling out with each other (npc/fallingOut.ts): friction from races, borrowed quads and digs.
   game.fallingOut = new FallingOut(ids());
   game.fallingOutEvents = []; // banter moments waiting to be raised: fellOut, madeUp
   game.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.js)
@@ -310,9 +311,9 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
 export function settleGirls(game: GirlsLoadGame): void {
   const fine = (): boolean => isFine(game.weather.name, game.weather.rain, game.places.p);
   const spotTaken = (spot: { id: string }): boolean => game.companions.some((o) => o.currentSpot()?.id === spot.id);
-  game.napParams = { ...DEFAULT_NAP_PARAMS }; // asleep on the back of a smooth ride (npc/backNap.js); made before the companions are wired to it
-  game.blinkParams = { ...DEFAULT_BLINK_PARAMS }; // her blinking (npc/blink.js)
-  game.faceParams = { ...DEFAULT_FACE_PARAMS }; // her expressions (npc/faceExpression.js)
+  game.napParams = { ...DEFAULT_NAP_PARAMS }; // asleep on the back of a smooth ride (npc/backNap.ts); made before the companions are wired to it
+  game.blinkParams = { ...DEFAULT_BLINK_PARAMS }; // her blinking (npc/blink.ts)
+  game.faceParams = { ...DEFAULT_FACE_PARAMS }; // her expressions (npc/faceExpression.ts)
   for (const c of game.companions) {
     c.blink.p = game.blinkParams;
     c.expression.p = game.faceParams;
@@ -340,7 +341,7 @@ export function settleGirls(game: GirlsLoadGame): void {
   game.pubParams = { ...DEFAULT_PUB_PARAMS };
   game.pubVisit = new PubVisit(game.pubParams);
   game.earlierParams = { ...DEFAULT_EARLIER_PARAMS };
-  game.earlier = new Earlier(game.earlierParams); // them bringing up something from earlier in the day (npc/earlier.js)
+  game.earlier = new Earlier(game.earlierParams); // them bringing up something from earlier in the day (npc/earlier.ts)
   const baleSpots = game.world.layout.strawBaleSpots.filter(([x, z]) => game.world.track.distanceTo(x, z, 10) >= game.world.layout.trackHalfWidth + 3);
   game.bales = baleSpots.map(([x, z]) => ({ x, z }));
 
@@ -436,7 +437,7 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
   const dungareesRandom = createRandom((game.farmSeed ^ 0xd06a) + day);
   const ponytailRandom = createRandom((game.farmSeed ^ 0x9a17) + day); // her hair tied back (npc/ponytail.js), its own too
   game.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
-  // A hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on
+  // A hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.ts, npc/bottoms.ts), on
   // streams of their own.
   const dealWeatherWear = weatherWear(game.farmSeed, game.farm.day, game.weather, (game.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS }));
   game.bodyShakeParams = { ...DEFAULT_BODY_SHAKE_PARAMS };
@@ -470,7 +471,7 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
     Object.assign(style, dealPonytail(ponytailRandom, ch.ponytailChance ?? 0));
     Object.assign(style, dealWeatherWear(ch));
     Object.assign(c.rig, { ponytailParams: game.ponytailParams, hairAir: () => ({ wind: game.wind, soaked: c.soaked, sheltered: !!c.coveredNow }) }); // the swing's tuning, shared, and the wind and rain on her hair (#129)
-    c.rig.bodyShake.params = game.bodyShakeParams; // and her body's give (npc/bodyShake.js)
+    c.rig.bodyShake.params = game.bodyShakeParams; // and her body's give (npc/bodyShake.ts)
     const poloOpen: unknown = Reflect.apply(dealPoloOpen, undefined, [ch.poloOpen, buttonsRandom]);
     if (typeof poloOpen !== 'number') throw new Error('Her polo\'s buttons were not dealt');
     c.outfit = { ...c.outfit, poloOpen, style }; // fitted with her shirt just below

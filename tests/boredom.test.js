@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { nextBoredWait, driftRestlessness, boredOdds, driveAppetite, BORED_NORM } from '../src/npc/boredom.js';
-import { choose } from '../src/npc/chooser.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { nextBoredWait, driftRestlessness, boredOdds, driveAppetite, BORED_NORM } from '../src/npc/boredom.ts';
+import { choose } from '../src/npc/chooser.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const P = DEFAULT_COMPANION_PARAMS;
 

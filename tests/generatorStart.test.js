@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GeneratorStart, DEFAULT_GENERATOR_START_PARAMS, GENERATOR_START_PARAM_RANGES } from '../src/npc/generatorStart.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const ctx = (over = {}) => ({
   set: { running: false, fuel: 2 },

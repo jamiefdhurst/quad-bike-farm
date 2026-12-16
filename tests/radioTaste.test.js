@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Radio } from '../src/vehicle/radio.ts';
 import { RadioTaste, radioMove, applyRadioMove, DEFAULT_RADIO_TASTE_PARAMS as P } from '../src/npc/radioTaste.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 

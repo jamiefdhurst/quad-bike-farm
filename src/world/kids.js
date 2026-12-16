@@ -31,7 +31,7 @@ export const KIDS_PARAM_RANGES = {
 export const KIDS_BIKES = [0xd2541c, 0x2e7d4f, 0xb8282a, 0x3f6fa8, 0xe0b422];
 export const KIDS_TOPS = ['#c0392b', '#2a6f97', '#e0a21f', '#5b8c3a', '#8a4f9e'];
 
-/** What a girl does on her own that someone could watch and be impressed by (offer keys, npc/chooser.js). */
+/** What a girl does on her own that someone could watch and be impressed by (offer keys, npc/chooser.ts). */
 export const SHOWY_OFFERS = ['showOff', 'jumps', 'doughnuts', 'race', 'raceDare', 'climb', 'cones', 'bigGo'];
 
 /** How much more weight an offer gets while kids are watching: `kidsShowOff` for a showy one, else 1. */

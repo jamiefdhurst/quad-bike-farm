@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { JumpRun, JumpWatch, rateLanding, rampFrame, rampPoint, DEFAULT_JUMP_PARAMS as P } from '../src/npc/jumps.js';
 import { JESS_JUMP_LINES, AMY_JUMP_LINES, JUMP_LINE_KEYS } from '../src/npc/jumpLines.js';
-import { boredOdds, BORED_NORM } from '../src/npc/boredom.js';
-import { choose } from '../src/npc/chooser.js';
+import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
+import { choose } from '../src/npc/chooser.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { SnowBlade, DEFAULT_SNOW_BLADE_PARAMS as S, SNOW_BLADE_PARAM_RANGES, BLADE_ANGLE_OF, angleName } from '../src/vehicle/snowBlade.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
-import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
+import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The RB300's snow blade (#141): what it is, the bench jobs that put it on and take it off, and its model.

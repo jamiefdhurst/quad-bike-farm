@@ -3,7 +3,7 @@ import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
 import { barnRaw } from '../src/world/barnPlan.js';
 import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.js';
 import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.js';
-import { detourVia } from '../src/npc/detour.js';
+import { detourVia } from '../src/npc/detour.ts';
 import { workSpot } from '../src/npc/girlBench.js';
 import { placeInBarn } from '../src/world/barn.js';
 

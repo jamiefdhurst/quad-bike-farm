@@ -58,7 +58,7 @@ export async function buildAllGirls({ paint = false, only = null } = {}) {
   const { CharacterRig } = await import('../../src/npc/characterRig.js');
   const { shapeFigure } = await import('../../src/npc/figure.js');
   const { applyOutfit, refitOutfit, OUTFITS } = await import('../../src/npc/outfit.js');
-  const { CHARACTERS } = await import('../../src/npc/characters.js');
+  const { CHARACTERS } = await import('../../src/npc/characters.ts');
   return CHARACTERS.filter(({ id }) => !only || id === only).map(({ id, params }) => {
     const rig = new CharacterRig(gltf, params.height);
     shapeFigure(rig, { bust: params.bust, waist: params.waist, hips: params.hips });

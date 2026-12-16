@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { EyeGaze, aimFrom, irisOffset, describeGaze, DEFAULT_EYE_GAZE_PARAMS, EYE_GAZE_PARAM_RANGES, GAZE_HOLDS } from '../src/npc/eyeGaze.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { EyeGaze, aimFrom, irisOffset, describeGaze, DEFAULT_EYE_GAZE_PARAMS, EYE_GAZE_PARAM_RANGES, GAZE_HOLDS } from '../src/npc/eyeGaze.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const p = { ...DEFAULT_EYE_GAZE_PARAMS };
 const dt = 1 / 60;

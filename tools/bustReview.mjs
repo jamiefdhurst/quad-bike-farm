@@ -1,5 +1,5 @@
 // Shoots both girls' busts to judge a change to them (#1143): each girl standing in the yard as in the game, held still, from the front, three-quarter,
-// side and below, beside the same shots of the shape before. It also counts the triangles on her chest that face into her (src/npc/facing.js), on her
+// side and below, beside the same shots of the shape before. It also counts the triangles on her chest that face into her (src/npc/facing.ts), on her
 // body and on each garment she has on, before and after. Writes .scratch/shots/<out>/<girl>-<view>-{before,after}.png and a sheet per girl,
 // <girl>.png, before on the left and after on the right.
 //
@@ -27,7 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { CHROME_ARGS, chromePath, waitForReady } from './frameBudgetRun.mjs';
-import { bodyFacingIn, clothFacingIn } from '../src/npc/facing.js';
+import { bodyFacingIn, clothFacingIn } from '../src/npc/facing.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {

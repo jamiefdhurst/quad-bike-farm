@@ -394,37 +394,37 @@
       "count": 2
     }
   },
-  "src/npc/agenda.js": {
+  "src/npc/agenda.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/askAlong.js": {
+  "src/npc/askAlong.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/attention.js": {
+  "src/npc/attention.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/banter.js": {
+  "src/npc/banter.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/blink.js": {
+  "src/npc/blink.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/bodgeWatch.js": {
+  "src/npc/bodgeWatch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/boredom.js": {
+  "src/npc/boredom.ts": {
     "no-restricted-properties": {
       "count": 3
     }
@@ -434,22 +434,22 @@
       "count": 1
     }
   },
-  "src/npc/cabShelter.js": {
+  "src/npc/cabShelter.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/carGo.js": {
+  "src/npc/carGo.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/chatter.js": {
+  "src/npc/chatter.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/chooser.js": {
+  "src/npc/chooser.ts": {
     "no-restricted-properties": {
       "count": 3
     }
@@ -495,7 +495,7 @@
       "count": 1
     }
   },
-  "src/npc/companionKeepAlive.js": {
+  "src/npc/companionKeepAlive.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -528,11 +528,8 @@
       "count": 1
     }
   },
-  "src/npc/comparingNotes.js": {
+  "src/npc/comparingNotes.ts": {
     "no-restricted-properties": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -541,100 +538,92 @@
       "count": 1
     }
   },
-  "src/npc/conkers.js": {
+  "src/npc/conkers.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/contentment.js": {
+  "src/npc/contentment.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/controlHands.js": {
+  "src/npc/controlHands.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/convoy.js": {
+  "src/npc/convoy.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/crankAttempt.js": {
+  "src/npc/crankAttempt.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/crop.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/npc/dares.js": {
+  "src/npc/dares.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/diagnosis.js": {
+  "src/npc/diagnosis.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/dieselMistake.js": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/npc/doughnuts.js": {
+  "src/npc/dieselMistake.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/dozing.js": {
+  "src/npc/doughnuts.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/drag.js": {
+  "src/npc/dozing.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/driveMood.js": {
+  "src/npc/drag.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/drivingTest.js": {
+  "src/npc/driveMood.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/drownOut.js": {
+  "src/npc/drivingTest.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/earing.js": {
+  "src/npc/drownOut.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/exhaustBurn.js": {
+  "src/npc/earing.ts": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/exhaustBurn.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/fallingOut.js": {
+  "src/npc/fallingOut.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/flask.js": {
+  "src/npc/flask.ts": {
     "no-restricted-properties": {
       "count": 1
     }

@@ -30,7 +30,7 @@ transcribes it and the line is recorded again (up to TRIES times) if it doesn't
 match the text, keeping the best. Lines that never match are listed at the end
 and in <cache>/<character>-unclear.txt, to listen to.
 
-Writes, for the character's voiceBank in src/npc/characters.js:
+Writes, for the character's voiceBank in src/npc/characters.ts:
 
   public/audio/<voiceBank>-NNN.mp3  every line, back to back, in files of about a minute each
   public/audio/<voiceBank>.json     the files, and which file and where in it each line is, keyed by its text
@@ -137,12 +137,12 @@ SPOKEN = {
 def character_lines(character):
     """The character's spoken lines, each with the situations it's said in, and her voice bank name."""
     script = (
-        f"const m = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/characters.js'))});"
+        f"const m = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/characters.ts'))});"
         f"const n = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/neighbourLines.js'))});"  # the neighbour over the lane is not a companion
         f"const p = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/postieLines.js'))});"  # nor is Bev, the post's driver (#122)
         f"const c = [n.NEIGHBOUR_VOICE, p.POSTIE_VOICE].find((v) => v.id === {json.dumps(character)}) ?? m.CHARACTERS.find((c) => c.id === {json.dumps(character)});"
         "if (!c) { console.error('no such character'); process.exit(1); }"
-        f"const b = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/banterLines.js'))});"
+        f"const b = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/banterLines.ts'))});"
         "const out = {};"
         "for (const [k, e] of Object.entries(c.lines)) for (const l of e.lines) if (typeof l === 'string') (out[l] ??= []).push(k);"
         "for (const e of b.BANTER) for (const [who, l] of e.lines) if (who === c.id) (out[l] ??= []).push('banter');"

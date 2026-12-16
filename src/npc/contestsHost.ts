@@ -6,11 +6,11 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './doughnuts.js';
+import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './doughnuts.ts';
 import { JumpWatch } from './jumps.js';
-import { Convoy, CONVOY_PARAM_RANGES } from './convoy.js';
+import { Convoy, CONVOY_PARAM_RANGES } from './convoy.ts';
 import { Race, RACE_PARAM_RANGES } from './race.js';
-import { Drag, DRAG_PARAM_RANGES } from './drag.js';
+import { Drag, DRAG_PARAM_RANGES } from './drag.ts';
 import { HillClimb, climbGates, CLIMB_PARAM_RANGES } from './hillClimb.js';
 import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES } from './coneCourse.js';
 import { RacesHost, type RaceGirl } from './racesHost.ts';
@@ -40,7 +40,7 @@ interface JumpsGame {
 }
 const isJumpsGame = (g: object): g is JumpsGame => 'companions' in g;
 
-/** Amy watching Jess's doughnuts and having a go (npc/doughnuts.js), and the girls taking turns at the ramp (npc/jumps.js). */
+/** Amy watching Jess's doughnuts and having a go (npc/doughnuts.ts), and the girls taking turns at the ramp (npc/jumps.js). */
 export function setUpJumps(game: object): void {
   if (!isJumpsGame(game)) throw new Error('the jump and the doughnuts need the girls');
   const doughnuts = new DoughnutWatch();
@@ -77,8 +77,8 @@ interface ContestsGame {
 const isContestsGame = (g: object): g is ContestsGame => ['scene', 'seed', 'farm', 'world'].every((n) => n in g);
 
 /**
- * Racing: follow the leader (npc/convoy.js), the girls' lap of the track from a start line by the yard (npc/race.js), a drag race down the
- * straight against one girl (npc/drag.js), the bests kept from day to day on the barn's chalkboard (world/records.js), timed runs up the hill
+ * Racing: follow the leader (npc/convoy.ts), the girls' lap of the track from a start line by the yard (npc/race.js), a drag race down the
+ * straight against one girl (npc/drag.ts), the bests kept from day to day on the barn's chalkboard (world/records.js), timed runs up the hill
  * pasture (npc/hillClimb.js) and the gravel pit's climb wall (world/pitClimb.js), Amy's cone course (npc/coneCourse.js), and the challenges on
  * the chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.
  */

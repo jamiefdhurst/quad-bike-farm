@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Banter, BANTER_TIMING } from '../src/npc/banter.js';
-import { BANTER } from '../src/npc/banterLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { Banter, BANTER_TIMING } from '../src/npc/banter.ts';
+import { BANTER } from '../src/npc/banterLines.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 function seeded(seed = 7) {
   return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;

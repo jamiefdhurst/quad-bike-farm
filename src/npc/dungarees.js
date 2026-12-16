@@ -7,7 +7,7 @@
 // docs/decisions/girls.md, "#870: Dungarees".
 
 import { buildShorts, DUNGAREES } from './shorts.js';
-import { bustOf } from './crop.js';
+import { bustOf } from './crop.ts';
 import { layOnCloth, buttonShape } from './polo.js';
 import { rayHit, inTriangle, unskin, applySkin, applySkinDir, smoothNormals, blendWeights, vec } from './garmentMesh.js';
 

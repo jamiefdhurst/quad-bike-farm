@@ -100,8 +100,8 @@ describe('lightning and thunder', () => {
 
 describe('the girls in a storm', async () => {
   const { drivingMethods } = await import('../src/npc/companionDriving.js');
-  const { CHARACTERS } = await import('../src/npc/characters.js');
-  const { NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } = await import('../src/npc/attention.js');
+  const { CHARACTERS } = await import('../src/npc/characters.ts');
+  const { NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } = await import('../src/npc/attention.ts');
   const { reactionTo } = await import('../src/npc/reactions.js');
 
   it('Amy will not ride or drive in one, Jess will, and neither does until it comes', () => {

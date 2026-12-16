@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { WorkLight, DEFAULT_WORK_LIGHT_PARAMS as P, lightSpot, pickVehicle } from '../src/npc/workLight.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const vehicles = [
   { id: 'farm300', x: 10, z: 0, cab: false, lights: true, free: true },

@@ -6,16 +6,16 @@
 
 import type * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
-import { Banter } from './banter.js';
-import { BANTER } from './banterLines.js';
-import { BanterWatch } from './banterWatch.js';
+import { Banter } from './banter.ts';
+import { BANTER } from './banterLines.ts';
+import { BanterWatch } from './banterWatch.ts';
 import { disagreements, agreements } from './quadOpinion.js';
 import type { FeelGirl, Menu, Point } from './feelingsGame.ts';
 
 /** The banter that adds friction between them when it is said (fallingOut.js: digs). */
 const FRICTION_BANTER = ['idle', 'favoured', 'rivals', 'strengths', 'watching', 'sharing', 'riding', 'corrected', 'swapped', 'stuck'];
 
-interface Trigger { when: string; edge?: boolean; roles?: object }
+import type { Trigger } from './banter.ts';
 interface Riding { quad: { speed: number } }
 const isRiding = (r: object | null): r is Riding => !!r && 'quad' in r;
 type Speak = (speaker: string, text: string, opts?: object) => number;
@@ -131,7 +131,7 @@ export class BanterHost {
       const agreed: { kind: string }[] = agreements(first.opinion, second.opinion, ids, g.strengthTruth);
       for (const a of agreed) triggers.push({ when: 'strengthsAgree', roles: { kind: a.kind } });
     }
-    // Something from earlier today is old enough to bring up while they are stood about together (npc/earlier.js).
+    // Something from earlier today is old enough to bring up while they are stood about together (npc/earlier.ts).
     const stoodAbout = first.fsm.is('idle') && second.fsm.is('idle') && first.root.position.distanceTo(second.root.position) < 12;
     triggers.push(...g.earlier.triggers(dt, g.dayEvents.list, stoodAbout && !g.fallingOut.active));
     // Fallen out: the friendly digs stop and the bickering turns sharp.

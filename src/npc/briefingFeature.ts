@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { BRIEFING_PARAM_RANGES } from './briefing.js';
+import { BRIEFING_PARAM_RANGES } from './briefing.ts';
 import { girlOf, type HabitGirl } from './habitGame.ts';
 
 interface Step { girl: string; key: string; quad?: string; agenda?: boolean }

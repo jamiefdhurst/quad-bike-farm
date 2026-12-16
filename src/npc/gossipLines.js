@@ -4,6 +4,7 @@
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 
+/** @type {import('./banter.ts').Exchange[]} */
 export const GOSSIP_BANTER = [
   { when: 'gossip', lines: [['jess', 'Our friend still has not noticed how brilliant I have been all week.'], ['amy', 'Maybe because you have not been.'], ['jess', 'Rude.']] },
   { when: 'gossip', lines: [['amy', 'Did you see the way our friend took that corner earlier?'], ['jess', 'Into the hedge?'], ['amy', 'Near the hedge. Be kind.']] },

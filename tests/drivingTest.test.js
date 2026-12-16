@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DrivingTest, DEFAULT_DRIVING_TEST_PARAMS, DRIVING_TEST_PARAM_RANGES } from '../src/npc/drivingTest.js';
+import { DrivingTest, DEFAULT_DRIVING_TEST_PARAMS, DRIVING_TEST_PARAM_RANGES } from '../src/npc/drivingTest.ts';
 
 const make = (random = () => 0, p = {}) => new DrivingTest({ ...DEFAULT_DRIVING_TEST_PARAMS, ...p }, random);
 const sit = (t, day, secs = 60) => t.update(secs, { day, hour: 10, besideHer: true });

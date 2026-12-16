@@ -8,7 +8,7 @@
 // leg, and in wellies end tucked in close inside the welly's shaft.
 
 import { weld, subdivide, cut, openEdges, smoothNormals, applySkin, unskinDir, drape, vec } from './garmentMesh.js';
-import { bustOf } from './crop.js';
+import { bustOf } from './crop.ts';
 
 const { sub, add, scale, dot, norm } = vec;
 const smooth01 = (t) => {

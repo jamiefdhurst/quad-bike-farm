@@ -3,9 +3,9 @@ import { Race, YouRun, youOnGrid, pickQuads, planLap, racesIn, DEFAULT_RACE_PARA
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { Track } from '../src/world/track.js';
 import { AMY_RACE_LINES, JESS_RACE_LINES, RACE_BANTER } from '../src/npc/raceLines.js';
-import { BANTER_TIMING } from '../src/npc/banter.js';
+import { BANTER_TIMING } from '../src/npc/banter.ts';
 import { HerDrive } from '../src/npc/herDriving.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const free = [{ id: 'amy', free: true }, { id: 'jess', free: true }];
 const ctx = (o = {}) => ({ girls: free, options: { amy: ['farm300', 'bruin'], jess: ['farm300', 'bruin', 'hornet'] }, claims: { amy: 'farm300', jess: 'hornet' }, ...o });

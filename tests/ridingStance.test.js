@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { RidingStance } from '../src/npc/ridingStance.js';
-import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const DT = 1 / 60;
 const paramsOf = (id) => ({ ...DEFAULT_COMPANION_PARAMS, ...(CHARACTERS.find((c) => c.id === id)?.params ?? {}) });

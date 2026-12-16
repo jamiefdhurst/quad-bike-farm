@@ -1,7 +1,7 @@
 // A second big vehicle of a model, and a bought car (#1343): each built as its own unit and its own `bigs` entry, after the farm's own, so
 // `bigs.first(kind)` is still the farm's tractor or the girl's car. The first of each is built in its slot in the load as ever; the seconds are
 // built by `secondBigs` (farm/vehicleDeal.ts). A bought car has no owner and no spot on the pad: it stands on the big spawn it was dealt, and
-// either girl or you may take it (npc/carGo.js mayDriveCar).
+// either girl or you may take it (npc/carGo.ts mayDriveCar).
 
 import { modelOf } from '../vehicle/unitIds.ts';
 import { makeAd, type Bought, type Market, type MarketParams, type MarketSpec } from './classifieds.ts';

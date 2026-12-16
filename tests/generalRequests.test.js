@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generalRequests, HERE_DISTANCE } from '../src/npc/generalRequests.js';
-import { availabilityOf } from '../src/npc/availability.js';
+import { availabilityOf } from '../src/npc/availability.ts';
 
 const ask = (state, extra = {}) => generalRequests({ state, avail: availabilityOf({ state, jobs: {}, holds: [] }, { asked: true, pull: true }), youDistance: 10, ...extra });
 

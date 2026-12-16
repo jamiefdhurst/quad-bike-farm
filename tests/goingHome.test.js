@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { GoingHome, DEFAULT_GOING_HOME_PARAMS, GOING_HOME_PARAM_RANGES, leaveRoute, goneBeyond } from '../src/npc/goingHome.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { JESS_CAR_LINES, AMY_CAR_LINES } from '../src/npc/carLines.js';
+import { JESS_CAR_LINES, AMY_CAR_LINES } from '../src/npc/carLines.ts';
 
 const run = (gh, seconds, dt = 0.5) => {
   const out = [];
@@ -89,7 +89,7 @@ describe('the way out', () => {
   });
 
   it('keeps Jess faster than Amy on the way out', async () => {
-    const { CarGo } = await import('../src/npc/carGo.js');
+    const { CarGo } = await import('../src/npc/carGo.ts');
     const car = new CarGo();
     expect(car.driveFor('jess').speedMax).toBeGreaterThan(car.driveFor('amy').speedMax);
   });

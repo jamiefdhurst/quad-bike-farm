@@ -770,7 +770,7 @@ export class Quad {
     this.startTrouble = 0; // how many goes the last start by a girl took (npc/keepAlive.js reads it)
     this.helperThrottle = 0; // she's blipping the throttle (a quad's starting knack)
     this.tyreMud = []; // 0..1 per wheel, mud the tyre is carrying (world/roadMud.js)
-    this.churn = 0; // 0..1 the ground torn up under the wheels, whatever it is (a girl's doughnuts: npc/doughnuts.js): it acts as mud
+    this.churn = 0; // 0..1 the ground torn up under the wheels, whatever it is (a girl's doughnuts: npc/doughnuts.ts): it acts as mud
     this.wheelie = 0; // radians she wants the nose up, a girl showing off (npc/showOff.js); wheelieShown eases towards it
     this.wheelieShown = 0;
     this.handThrottle = 0; // a girl on the back reaching round to open it over your hand (npc/throttleGrab.js)

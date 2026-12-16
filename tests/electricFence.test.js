@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { NOTICE_KINDS } from '../src/npc/attention.js';
+import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.js';
-import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.js';
+import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.ts';
 import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 
 const layout = { hill: { fence: { z: 100, fromX: -50, toX: 30, gap: { at: 10, half: 3 } } } };

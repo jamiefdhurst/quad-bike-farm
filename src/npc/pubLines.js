@@ -2,6 +2,7 @@
 // never about you as he, she or they. Merged at the end of the banter (banterLines.js), so adding them leaves the recorded banks before them as
 // they were. `when: 'atPub'` is a lasting situation (both girls stood or sat in the car park); `when: 'leavingPub'` is a moment.
 
+/** @type {import('./banter.ts').Exchange[]} */
 export const PUB_BANTER = [
   // Waiting in the car park.
   { when: 'atPub', lines: [['jess', 'We could just go in. One drink, middle of the shift. Nobody would know we were gone.'], ['amy', 'The door is painted on, Jess.'], ['jess', 'Then we paint a drink on too.']] },

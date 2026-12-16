@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { browOf, browAt, mouthAt, heightField, frontmostZ, FACE } from './faceShape.js';
+import { browOf, browAt, mouthAt, heightField, frontmostZ, FACE } from './faceShape.ts';
 import { paintedShapes } from './eyelids.js';
-import { isEye } from './eyelidShape.js';
+import { isEye } from './eyelidShape.ts';
 import { PALETTE, bodyMesh } from './outfit.js';
 
 // A girl's brows and mouth (docs/decisions/girls.md, "Brows and a mouth (#128)"). The model has no face to move: her brows are painted

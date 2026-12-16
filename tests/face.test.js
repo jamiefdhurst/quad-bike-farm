@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, headHold, holdToHead, FACE } from '../src/npc/faceShape.js';
-import { Face, wantedFace, channelsFor, moodFace, FACE_POSES, FACE_CHANNELS, REACTION_FACES, FACE_PICKS, pickFace, DEFAULT_FACE_PARAMS } from '../src/npc/faceExpression.js';
+import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, headHold, holdToHead, FACE } from '../src/npc/faceShape.ts';
+import { Face, wantedFace, channelsFor, moodFace, FACE_POSES, FACE_CHANNELS, REACTION_FACES, FACE_PICKS, pickFace, DEFAULT_FACE_PARAMS } from '../src/npc/faceExpression.ts';
 import { REACTIONS } from '../src/npc/reactions.js';
 import { MouthTalk, DEFAULT_MOUTH_TALK_PARAMS } from '../src/npc/mouthTalk.js';
 

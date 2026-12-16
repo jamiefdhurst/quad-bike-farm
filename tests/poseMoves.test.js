@@ -5,7 +5,7 @@ import {
   mirrorPose, addPose, sampleMove, shareOf, idlePose, StandingIdles, seatedIdlesFor,
 } from '../src/npc/poseMoves.js';
 import { moveMethods, DEFAULT_MOVE_PARAMS } from '../src/npc/companionMoves.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const FRAMES = ['hips', 'chest', 'seat'];
 

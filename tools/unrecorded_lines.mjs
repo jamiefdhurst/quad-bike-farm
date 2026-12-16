@@ -1,8 +1,8 @@
 // Lists every line a girl says that has no recording in her voice bank (it would fall back to browser speech).
 // node tools/unrecorded_lines.mjs [amy|jess]   Exits 1 if any are missing, so it can sit in a script or a check.
 import { readFileSync } from 'node:fs';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { BANTER } from '../src/npc/banterLines.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { BANTER } from '../src/npc/banterLines.ts';
 import { unrecordedLines } from '../src/audio/voiceCoverage.ts';
 
 const only = process.argv[2];

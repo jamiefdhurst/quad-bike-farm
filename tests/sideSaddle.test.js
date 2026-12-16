@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SideSaddleSlip, pickSideSaddle } from '../src/npc/sideSaddle.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 
 const calm = { speed: 8, lateral: 0, up: 0, side: 1, holding: false };
 const run = (m, seconds, p = P, s = new SideSaddleSlip()) => {

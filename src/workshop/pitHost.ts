@@ -58,7 +58,7 @@ export interface PitGame {
 /**
  * Where a girl at `from` heads first for `to` when the pit is in the way of going straight: out by the steps when she is down in it (the foot of
  * them, then their head), in by the head of the steps when `to` is down in it, or null when neither (the open part is walked round as a building
- * is: npc/detour.js). Pure.
+ * is: npc/detour.ts). Pure.
  */
 export function pitWay(pit: Pit, from: FlatPoint, to: FlatPoint, covered: number): FlatPoint | null {
   const fromIn = inOpening(pit, from.x, from.z, 0.05) && pitDrop(pit, from.x, from.z, covered) < 0;

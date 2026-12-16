@@ -1,10 +1,10 @@
-// Tea from the flask at the top of the hill, each frame (#1890, from game.js; npc/flask.js): whether she is free and sat on the rock, how far you
+// Tea from the flask at the top of the hill, each frame (#1890, from game.js; npc/flask.ts): whether she is free and sat on the rock, how far you
 // are, and whether she is sweet on you. Asking, offering and acting on the flask stay on the game (game.flask, flaskSpot, flaskWeather,
 // handleFlaskEvent), as the rock's prompt and the girls' chooser start it too. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { FLASK_PARAM_RANGES } from './flask.js';
+import { FLASK_PARAM_RANGES } from './flask.ts';
 import { girlById, hasAll, type FoodGirl, type Point } from './foodGame.ts';
 
 interface FlaskGame {

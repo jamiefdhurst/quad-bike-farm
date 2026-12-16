@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleavageShade } from '../src/npc/cleavage.js';
+import { cleavageShade } from '../src/npc/cleavage.ts';
 
 const P = { strength: 0.5, width: 0.01, fade: 0.04 };
 

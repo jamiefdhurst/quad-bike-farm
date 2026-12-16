@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { DrawAhead } from '../src/npc/drawAhead.js';
+import { DrawAhead } from '../src/npc/drawAhead.ts';
 
 // A change of clothes' new meshes drawn once before the swap, so their buffers are on the GPU when she first shows in them, and nothing of
 // them seen until then (#1832).

@@ -510,7 +510,7 @@ export function clothesSuite(id, group) {
     let figure;
     beforeAll(async () => {
       const { OUTFITS } = await import('../../src/npc/outfit.js');
-      const { CHARACTERS } = await import('../../src/npc/characters.js');
+      const { CHARACTERS } = await import('../../src/npc/characters.ts');
       [girl] = await buildAllGirls({ paint: true, only: id });
       const { params } = CHARACTERS.find((c) => c.id === id);
       base = OUTFITS[params.outfit];
@@ -545,7 +545,7 @@ function printReadings(title, readings) {
 /** A girl built for the test of the test, and her own outfit. */
 export async function oneGirl(id) {
   const { OUTFITS } = await import('../../src/npc/outfit.js');
-  const { CHARACTERS } = await import('../../src/npc/characters.js');
+  const { CHARACTERS } = await import('../../src/npc/characters.ts');
   const [girl] = await buildAllGirls({ paint: true, only: id });
   return { rig: girl.rig, base: OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit] };
 }

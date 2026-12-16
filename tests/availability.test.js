@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { availabilityOf, JOBS } from '../src/npc/availability.js';
+import { availabilityOf, JOBS } from '../src/npc/availability.ts';
 
 const idle = (o = {}) => ({ state: 'idle', jobs: {}, holds: [], held: null, ...o });
 

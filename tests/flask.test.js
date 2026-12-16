@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Flask, DEFAULT_FLASK_PARAMS as P, FLASK_PARAM_RANGES, sitLines } from '../src/npc/flask.js';
-import { AMY_FLASK_LINES, JESS_FLASK_LINES } from '../src/npc/flaskLines.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { Flask, DEFAULT_FLASK_PARAMS as P, FLASK_PARAM_RANGES, sitLines } from '../src/npc/flask.ts';
+import { AMY_FLASK_LINES, JESS_FLASK_LINES } from '../src/npc/flaskLines.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const fine = { rain: 0, darkness: 0, cold: false, sunny: true };
 const girlCtx = (o = {}) => ({ youDistance: 3, favoured: false, weather: fine, ...o, girl: { free: true, seated: false, x: 0, z: 0, ...o.girl } });

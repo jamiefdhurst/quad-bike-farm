@@ -126,7 +126,7 @@ function buildFlaskCup(): THREE.Group {
   return g;
 }
 
-/** A tartan-green vacuum flask, its cup off, standing on a rock (npc/flask.js). */
+/** A tartan-green vacuum flask, its cup off, standing on a rock (npc/flask.ts). */
 function buildFlask(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'flask';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { exhaustSideOf, pipeHeat, dismountSideFor, burns } from '../src/npc/exhaustBurn.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { exhaustSideOf, pipeHeat, dismountSideFor, burns } from '../src/npc/exhaustBurn.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const p = { exhaustSideChance: 0.3, burnFrom: 0.35, burnChance: 0.8 };
 

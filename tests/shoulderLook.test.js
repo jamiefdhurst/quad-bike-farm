@@ -3,11 +3,11 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { SEAT_POSES } from '../src/npc/poseMoves.js';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { candidates } from '../src/npc/attention.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { candidates } from '../src/npc/attention.ts';
 import { updateShoulderLook } from '../src/npc/shoulderLook.js';
 import { ShoulderLook, backingUp, describeShoulderLook } from '../src/npc/shoulderLook.js';
-import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 import { drivingStates, drivingMethods } from '../src/npc/companionDriving.js';
 import { Companion } from '../src/npc/companion.js';
 

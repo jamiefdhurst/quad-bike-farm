@@ -184,7 +184,7 @@ export function handleNickEvent(game: PrankGame, e: { girl: string, spec: string
 
 // Conkers ------------------------------------------------------------------
 
-/** What the conkers need to know (npc/conkers.js): where you are, and where each girl is and whether she is free to throw. */
+/** What the conkers need to know (npc/conkers.ts): where you are, and where each girl is and whether she is free to throw. */
 export function conkerContext(game: PrankGame, ridden: unknown): object {
   const woods = game.world.fields.woods;
   const cam = game.camera.position;
@@ -205,13 +205,13 @@ export function conkerContext(game: PrankGame, ridden: unknown): object {
   };
 }
 
-/** Jess throwing a conker at you, as an offer for the chooser (npc/conkers.js). */
+/** Jess throwing a conker at you, as an offer for the chooser (npc/conkers.ts). */
 export function conkerOffers(game: PrankGame, c: ActGirl, ridden: unknown): object[] {
   const ctx = conkerContext(game, ridden);
   return game.conkers.offers(ctx).filter((o) => o.girl === c.character.id).map((o) => ({ ...o, take: () => handleConkerEvent(game, game.conkers.take(o, ctx)) }));
 }
 
-/** The throw and what follows it: her arm goes back, the conker flies, it lands with a thock and a line (npc/conkers.js). */
+/** The throw and what follows it: her arm goes back, the conker flies, it lands with a thock and a line (npc/conkers.ts). */
 export function handleConkerEvent(game: PrankGame, e: ConkerEvent): void {
   const c = girlOf(game.companions, e.girl);
   if (e.type === 'windup') {

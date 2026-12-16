@@ -3,7 +3,7 @@
 // doing with her arms.
 import * as THREE from 'three';
 import { REACTIONS, reactionTo, reactionWeight, mayInterrupt } from './reactions.js';
-import { headingTo } from './attention.js';
+import { headingTo } from './attention.ts';
 import { solveTwoBone } from './armIK.js';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);

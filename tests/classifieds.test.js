@@ -18,7 +18,7 @@ import {
   fleetShape,
   unitIdOf,
 } from '../src/farm/classifieds.ts';
-import { mayDriveCar } from '../src/npc/carGo.js';
+import { mayDriveCar } from '../src/npc/carGo.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { unitStream } from '../src/farm/secondBigs.ts';
 

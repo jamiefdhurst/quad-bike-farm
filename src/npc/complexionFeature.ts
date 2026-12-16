@@ -3,12 +3,12 @@
 // in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { updateComplexion } from './complexion.js';
+import { updateComplexion, type Complexion, type DEFAULT_COMPLEXION_PARAMS } from './complexion.ts';
 import { isOpenVehicle } from '../effects/lensMud.ts';
 import type { AirGirl, AirUnit } from '../effects/airGame.ts';
 
 interface FaceGirl extends AirGirl {
-  complexion: object;
+  complexion: Complexion;
   girlMud: { complexion(c: object): void };
 }
 interface ComplexionGame {
@@ -16,7 +16,7 @@ interface ComplexionGame {
   units: AirUnit[];
   weather: { temperature: number, wind: number };
   season: string;
-  complexionParams: object;
+  complexionParams: typeof DEFAULT_COMPLEXION_PARAMS;
 }
 // The tuning is made later in the load than the list is set up (it is read only in update), so it isn't asked for.
 const isComplexionGame = (g: object): g is ComplexionGame => ['companions', 'units', 'weather', 'season'].every((n) => n in g);

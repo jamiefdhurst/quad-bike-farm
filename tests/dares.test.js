@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Dares, DARE_KINDS, DEFAULT_DARE_PARAMS, DARE_PARAM_RANGES } from '../src/npc/dares.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
-import { AMY_DARE_LINES, JESS_DARE_LINES } from '../src/npc/dareLines.js';
+import { Dares, DARE_KINDS, DEFAULT_DARE_PARAMS, DARE_PARAM_RANGES } from '../src/npc/dares.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
+import { AMY_DARE_LINES, JESS_DARE_LINES } from '../src/npc/dareLines.ts';
 import { ACHIEVEMENTS } from '../src/achievements/achievements.ts';
 
 const bank = { minX: -96, maxX: -12, minZ: 170, maxZ: 190, rise: 5.5 };

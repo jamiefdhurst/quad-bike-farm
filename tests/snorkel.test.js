@@ -4,7 +4,7 @@ import { Snorkel, DEFAULT_SNORKEL_PARAMS as S, SNORKEL_PARAM_RANGES } from '../s
 import { waterGulp, stepWater } from '../src/engine/water.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
-import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
+import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 function doJob(job, flawAt) {

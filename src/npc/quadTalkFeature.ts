@@ -6,7 +6,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { Hearing, EAR_PARAM_RANGES } from './earing.js';
+import { Hearing, EAR_PARAM_RANGES } from './earing.ts';
 import { quadKey } from './quadNames.js';
 import { girlOf, isUnit, type Later, type TalkGirl, type TalkUnit } from './talkGame.ts';
 

@@ -4,8 +4,8 @@ import { StrandedWait } from '../src/npc/strandedWait.js';
 import { SPOTS, nearestNamedSpot } from '../src/npc/spotNames.js';
 import { Bog } from '../src/vehicle/bog.ts';
 import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.js';
-import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const run = (s, seconds, ctx, dt = 0.5) => {
   const out = [];

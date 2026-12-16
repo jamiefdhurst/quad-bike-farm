@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { WAITING_IDLES, DEFAULT_WAITING_PARAMS as P, waitingChoices, nearestWithin, describeWaiting } from '../src/npc/waiting.js';
 import { STANDING_IDLES, StandingIdles, idlePose, DEFAULT_IDLE_POSE_PARAMS } from '../src/npc/poseMoves.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const names = (list) => list.map((c) => c.name);
 const quiet = { wheel: null, seat: null, chill: 0, sun: 0.3, clouding: 0, wet: false };

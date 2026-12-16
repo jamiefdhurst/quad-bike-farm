@@ -4,7 +4,8 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { updateMuddiness, noticing, markRemarked } from './muddiness.js';
-import { mudRemark } from './accessories.js';
+import { mudRemark } from './accessories.ts';
+import type { BottomStyle } from './bottoms.ts';
 import type { AirGirl, AirUnit } from '../effects/airGame.ts';
 
 interface MuddyGirl extends AirGirl {
@@ -12,7 +13,7 @@ interface MuddyGirl extends AirGirl {
   soaked: object;
   seatKind?: string;
   hosedNow?: boolean;
-  outfit?: { style?: string };
+  outfit?: { style?: BottomStyle };
   voice: AirGirl['voice'] & { onMuddy(line: unknown): boolean };
   wipeIfGreasy(p: object): void;
   girlMud: { update(mucky: object, p: object, soaked: object): void };

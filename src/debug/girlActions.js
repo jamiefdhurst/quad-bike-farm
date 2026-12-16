@@ -5,7 +5,7 @@ import { cleanUp } from '../npc/muddiness.js';
 import { dryOff } from '../npc/soaking.js';
 import { standBy } from '../npc/pair.js';
 import { WAITING_IDLES } from '../npc/waiting.js';
-import { exhaustSideOf } from '../npc/exhaustBurn.js';
+import { exhaustSideOf } from '../npc/exhaustBurn.ts';
 import { meanSkill } from '../npc/lPlates.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { overGate } from '../npc/gateClimb.js';
@@ -26,7 +26,7 @@ export function girlActions(g) {
   const girl = (id) => g.companions.find((c) => c.character.id === id);
   const toast = (t) => g.hud.toast(t);
   const nameOf = (id) => girl(id).name;
-  /** She has to be free when you ask (npc/availability.js); otherwise says what has her and returns false. */
+  /** She has to be free when you ask (npc/availability.ts); otherwise says what has her and returns false. */
   const free = (id) => {
     const c = girl(id);
     const a = c.availability({ asked: true });

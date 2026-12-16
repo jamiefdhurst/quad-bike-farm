@@ -4,8 +4,8 @@ import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { SEAT_POSES } from '../src/npc/poseMoves.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 // A girl's hands on a quad's grips (#1638). Each girl sat at the Farm 300's bars as the driving state sits her (the sitting clip, her
 // thighs spread to straddle it, the astride pose, her hips on the rider's anchor raised as her params say), then the game's own poser

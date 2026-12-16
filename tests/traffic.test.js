@@ -239,10 +239,10 @@ describe('Traffic', () => {
 
 describe('the girls and the lane', () => {
   it('has a notice, a wave reaction and chances for both girls', async () => {
-    const { NOTICE_KINDS } = await import('../src/npc/attention.js');
+    const { NOTICE_KINDS } = await import('../src/npc/attention.ts');
     const { NOTICE_REACTIONS, REACTIONS, reactionTo } = await import('../src/npc/reactions.js');
-    const { DEFAULT_COMPANION_PARAMS } = await import('../src/npc/companionParams.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { DEFAULT_COMPANION_PARAMS } = await import('../src/npc/companionParams.ts');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     expect(NOTICE_KINDS.traffic).toBeTruthy();
     expect(REACTIONS.wave).toBeTruthy();
     expect(NOTICE_REACTIONS.traffic.reaction).toBe('wave');

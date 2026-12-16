@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pathAt } from './restPath.js';
-import { wakesOf, wakesHer } from './dozing.js';
+import { wakesOf, wakesHer } from './dozing.ts';
 import { perchOf, restFeet } from './sitSpots.js';
 import { placeFeet } from './carFeet.js';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LOW_LOOKS, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES, walkRoundLow, diagnosisLow, benchLow, lowTarget } from '../src/npc/lookingLow.js';
 import { WALK_FINDINGS } from '../src/npc/walkRound.js';
-import { CONDITIONS } from '../src/npc/diagnosis.js';
+import { CONDITIONS } from '../src/npc/diagnosis.ts';
 import { GIRL_JOBS } from '../src/npc/girlBench.js';
 import { JOBS } from '../src/workshop/benchJobs.ts';
 

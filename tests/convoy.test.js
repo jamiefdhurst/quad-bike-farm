@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Convoy, DEFAULT_CONVOY_PARAMS as P } from '../src/npc/convoy.js';
-import { AMY_CONVOY_LINES, JESS_CONVOY_LINES, CONVOY_BANTER } from '../src/npc/convoyLines.js';
-import { BANTER_TIMING } from '../src/npc/banter.js';
+import { Convoy, DEFAULT_CONVOY_PARAMS as P } from '../src/npc/convoy.ts';
+import { AMY_CONVOY_LINES, JESS_CONVOY_LINES, CONVOY_BANTER } from '../src/npc/convoyLines.ts';
+import { BANTER_TIMING } from '../src/npc/banter.ts';
 
 const free = [{ id: 'amy', free: true }, { id: 'jess', free: true }];
 const ctx = (o = {}) => ({ girls: free, busy: false, options: { amy: ['farm300', 'bruin'], jess: ['farm300', 'hornet'] }, claims: { amy: 'farm300', jess: 'hornet' }, ...o });

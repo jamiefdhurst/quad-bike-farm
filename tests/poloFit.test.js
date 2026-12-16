@@ -150,7 +150,7 @@ describe('every top over her bust (#1143)', () => {
     const THREE = await import('three');
     const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
     const { bodyFrame } = await import('../src/npc/figure.js');
-    const { buildCropTop } = await import('../src/npc/crop.js');
+    const { buildCropTop } = await import('../src/npc/crop.ts');
     const { JUMPER, COAT, PLAID, SHIRT } = await import('../src/npc/polo.js');
     const tops = [
       ['polo done up', { ...POLO, open: 0 }],
@@ -184,7 +184,7 @@ describe('every top over her bust (#1143)', () => {
   });
 
   it('has no cloth over her bust facing into her, on either girl, in any top', async () => {
-    const { clothFacingIn, foldedOver } = await import('../src/npc/facing.js');
+    const { clothFacingIn, foldedOver } = await import('../src/npc/facing.ts');
     for (const { id, her, made } of girls) {
       expect(made.length, id).toBe(8);
       for (const [name, cloth] of made) {
@@ -228,7 +228,7 @@ describe('her clothes as the game puts them on (#1143)', () => {
   }, 120000);
   it('reshapes her live with her hair tied back, keeping her paint on her (a new bust size gives her body a different number of corners)', async () => {
     const { reshapeFigure, refitOutfit, OUTFITS, bodyMesh } = await import('../src/npc/outfit.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const { id, rig } of girls) {
       const { params } = CHARACTERS.find((c) => c.id === id);
       const base = OUTFITS[params.outfit];

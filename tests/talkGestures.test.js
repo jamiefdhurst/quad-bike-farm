@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { gestureFor, gestureTag, offFacing, talkBeat } from '../src/npc/talkGestures.js';
 import { Companion } from '../src/npc/companion.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const ctx = (over = {}) => ({
   handsFree: true,

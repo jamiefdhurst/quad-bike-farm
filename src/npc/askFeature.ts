@@ -5,7 +5,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
-import { ASK_PATIENCE, askLine } from './asking.js';
+import { ASK_PATIENCE, askLine } from './asking.ts';
 import type { Hud } from './contestGame.ts';
 
 interface Ask { kind: string; age: number; tried: number }

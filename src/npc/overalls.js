@@ -3,7 +3,7 @@
 // in characters.js (`overallsOdds`), not a rule; the bench (girlBench.js) says when. The suit itself is outfit.js and polo.js BOILER.
 // Pure. docs/decisions/girls.md, "Overalls for the bench (#185, was TODO 294)".
 
-import { CHARACTERS } from './characters.js';
+import { CHARACTERS } from './characters.ts';
 
 /** The colours a boiler suit comes in: navy, and bottle green. */
 export const SUIT_COLOURS = [

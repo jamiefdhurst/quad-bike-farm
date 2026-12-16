@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { dealBottoms, bottomsDay, bottomsOf, feetOf, mudRemark, describeBottoms, DEFAULT_BOTTOM_PARAMS, SOCK_COLOURS, BOTTOM_KINDS } from '../src/npc/bottoms.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { dealBottoms, bottomsDay, bottomsOf, feetOf, mudRemark, describeBottoms, DEFAULT_BOTTOM_PARAMS, SOCK_COLOURS, BOTTOM_KINDS } from '../src/npc/bottoms.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { mudKindOfPart } from '../src/effects/girlMud.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
-import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.js';
+import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.ts';
 import { dealGilet, giletDay } from '../src/npc/gilet.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Companion, STATES } from '../src/npc/companion.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_PARAMS as P } from '../src/npc/gateClimb.js';
 import { Gate } from '../src/world/gates.js';
 import { LAYOUT } from '../src/world/layout.js';

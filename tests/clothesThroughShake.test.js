@@ -25,7 +25,7 @@ describe("Jess's open polo while her body shakes", () => {
       const { restyle, bodyMesh } = await import('../src/npc/outfit.js');
       const { completeStyle } = await import('../src/npc/outfits.js');
       const { BodyShake } = await import('../src/npc/bodyShakeView.js');
-      const { CHARACTERS } = await import('../src/npc/characters.js');
+      const { CHARACTERS } = await import('../src/npc/characters.ts');
       const { bust, waist, hips } = CHARACTERS.find((c) => c.id === 'jess').params;
       restyle(rig, { ...base, poloOpen: open }, completeStyle({ kind: 'polo' }));
       const body = bodyMesh(rig);

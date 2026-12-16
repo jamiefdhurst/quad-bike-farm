@@ -22,7 +22,7 @@ import { WearTiles } from './wearTiles.js';
 import { farFog } from './farLand.js';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.js';
 import { createFields } from './fields.js';
-import { detourVia, DEFAULT_DETOUR_PARAMS, DETOUR_PARAM_RANGES } from '../npc/detour.js';
+import { detourVia, DEFAULT_DETOUR_PARAMS, DETOUR_PARAM_RANGES } from '../npc/detour.ts';
 import { createOutbuildings, dutchBarnScreens } from './outbuildings.js';
 import { hutShape } from './hut.js';
 import { RoadWet, DEFAULT_ROAD_WET_PARAMS, ROAD_WET_PARAM_RANGES } from './roadWet.js';
@@ -87,7 +87,7 @@ export class World {
     this.barnParams = { ...DEFAULT_BARN_PARAMS };
     registerTuning(TUNE.world, 'Barn', this.barnParams, BARN_PARAM_RANGES);
 
-    // The buildings she walks round rather than into (npc/detour.js): the barn, with its doorway, and the field shed.
+    // The buildings she walks round rather than into (npc/detour.ts): the barn, with its doorway, and the field shed.
     this.detourParams = { ...DEFAULT_DETOUR_PARAMS };
     registerTuning(TUNE.girlsMoving, 'Walking round buildings', this.detourParams, DETOUR_PARAM_RANGES);
     const sh = layout.fieldShed;
@@ -230,7 +230,7 @@ export class World {
     return this.fields.nextWaypoint(from, to, 1.5, 1.5, way);
   }
 
-  /** The first point to head for from `from` to `to` so as not to walk into a building (npc/detour.js), or null if the way is clear. */
+  /** The first point to head for from `from` to `to` so as not to walk into a building (npc/detour.ts), or null if the way is clear. */
   detour(from, to, prefer = null) {
     const byTheSteps = this.pitWay?.(from, to); // in or out of the barn's pit by its steps (workshop/pitHost.ts)
     if (byTheSteps) return byTheSteps;

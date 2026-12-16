@@ -12,7 +12,7 @@ describe('the worn belt test', () => {
   beforeAll(async () => {
     const [{ model }] = await cars();
     const { OUTFITS } = await import('../src/npc/outfit.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     [{ rig }] = await buildAllGirls({ paint: true, only: 'amy' });
     await dress(rig, OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], 'polo');
     await sit(rig, model, 'left');

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { carryWeight } from '../npc/carrying.js';
+import { carryWeight } from '../npc/carrying.ts';
 import { towEffect, towLoad } from '../vehicle/towing.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.js';
 import { SprayView } from './sprayView.js';

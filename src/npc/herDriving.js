@@ -14,7 +14,7 @@ import { settleBoost, boostFactor } from './tarmac.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { TractorStartAttempt } from './tractorStart.js';
 import { COACHING, mistake, mistakeChance, successChance } from './skills.js';
-import { doughnutControl } from './doughnuts.js';
+import { doughnutControl } from './doughnuts.ts';
 import { JumpRun } from './jumps.js';
 import { ShowOffRun } from './showOff.js';
 import { slotHeading, slotOffsets } from './lineUp.js';

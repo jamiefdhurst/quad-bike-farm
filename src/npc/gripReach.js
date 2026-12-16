@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
+import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
 
 // Her reach to a quad's grips (#1638). The model's arms are short for its height (37 to 39 cm from shoulder to wrist) and a quad's grips
 // are wide and well forward of her: sat at the Farm 300's bars her shoulders were 62 cm from where her wrists go, so the two-bone reach

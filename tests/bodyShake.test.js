@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bustOutline } from '../src/npc/bustShape.js';
-import { DEFAULT_BODY_SHAKE_PARAMS as P, BODY_SHAKE_PARAM_RANGES, SPRINGS, REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, figureGive } from '../src/npc/bodyShake.js';
+import { bustOutline } from '../src/npc/bustShape.ts';
+import { DEFAULT_BODY_SHAKE_PARAMS as P, BODY_SHAKE_PARAM_RANGES, SPRINGS, REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, figureGive } from '../src/npc/bodyShake.ts';
 
 const AMY = { bust: 1, hips: 0.95 };
 const JESS = { bust: 1.5, hips: 1.3 };

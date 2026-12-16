@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.js';
+import { REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.ts';
 
 // Her body giving with the shake (bodyShake.js) on the model: each of her skinned meshes, her body and every garment made from it,
 // gets a weight per region from where it is in her bind pose, and its material is patched to add each region's offset to its

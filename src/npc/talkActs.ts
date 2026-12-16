@@ -6,7 +6,7 @@
 
 import { createRandom } from '../core/random.ts';
 import { isFine, type DEFAULT_PLACE_PARAMS } from './places.js';
-import { dozeStay } from './dozing.js';
+import { dozeStay } from './dozing.ts';
 import { COACHING } from './skills.js';
 import { DRILLS } from './lessons.js';
 import { strengthOf } from '../vehicle/strength.ts';
@@ -220,7 +220,7 @@ export function strengthIds(game: TalkActGame): string[] {
   return game.girlUnits.filter((u) => strengthOf(u.spec)).map((u) => u.id);
 }
 
-/** What comparing notes needs to know (npc/comparingNotes.js): the girls and their buzz, and whether anyone else is talking. */
+/** What comparing notes needs to know (npc/comparingNotes.ts): the girls and their buzz, and whether anyone else is talking. */
 export function comparingContext(game: TalkActGame): object {
   const exists = (id: string): boolean => game.girlUnits.some((u) => u.id === id);
   return {

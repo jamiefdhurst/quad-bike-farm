@@ -1,11 +1,11 @@
-// Red diesel by mistake, each frame (#1890, from game.js; npc/dieselMistake.js): Jess going to pour, and the pour itself, a litre at a time into
+// Red diesel by mistake, each frame (#1890, from game.js; npc/dieselMistake.ts): Jess going to pour, and the pour itself, a litre at a time into
 // the quad's tank while she is still beside it and nobody has taken it. What the mistake offers, acting on it and the pour under way stay on the
 // game (game.dieselMistake, dieselContext, handleDieselEvent, game.dieselJob), as the chooser starts it and the pour holds both girls (worldHold).
 // Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DIESEL_MISTAKE_PARAM_RANGES } from './dieselMistake.js';
+import { DIESEL_MISTAKE_PARAM_RANGES } from './dieselMistake.ts';
 import { girlById, hasAll, type FoodGirl, type Point } from './foodGame.ts';
 
 interface DieselUnit {

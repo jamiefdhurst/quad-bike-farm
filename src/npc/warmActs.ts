@@ -5,7 +5,7 @@
 // stand-in game in tests/girlsActs.test.js.
 
 import { isChilly } from './warming.js';
-import { needsStartingHandle } from './crankAttempt.js';
+import { needsStartingHandle } from './crankAttempt.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit } from './actsGame.ts';
 
 /** Where she sits while it warms (warmSitSpot on the game): a cab's passenger seat, or the back. */

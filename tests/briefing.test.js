@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Briefing, planBriefing, worstTrouble, yesterdayOf, weatherSituation, DEFAULT_BRIEFING_PARAMS, BRIEFING_PARAM_RANGES } from '../src/npc/briefing.js';
-import { agendaKey } from '../src/npc/agenda.js';
+import { Briefing, planBriefing, worstTrouble, yesterdayOf, weatherSituation, DEFAULT_BRIEFING_PARAMS, BRIEFING_PARAM_RANGES } from '../src/npc/briefing.ts';
+import { agendaKey } from '../src/npc/agenda.ts';
 
 const day = (over = {}) => ({ weather: { kind: 'sunny', band: 'mild', rain: 0, storm: 0 }, promise: null, trouble: null, agendas: { amy: 'tea', jess: 'ramp' }, ...over });
 

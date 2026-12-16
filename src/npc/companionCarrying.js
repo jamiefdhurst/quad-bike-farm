@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Carry, CARRY_ITEMS, carryLean, carryPace } from './carrying.js';
+import { Carry, CARRY_ITEMS, carryLean, carryPace } from './carrying.ts';
 import { GRIPS } from './grips.js';
 import { handHold, holdWith, gripInWorld, placeByGrip } from './companionGrip.js';
 

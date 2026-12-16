@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TrailerGuide, guideCall, wheelFor, guideSpot, DEFAULT_TRAILER_GUIDE_PARAMS as P, TRAILER_GUIDE_PARAM_RANGES } from '../src/npc/trailerGuide.js';
 import { TrailerMotion, pinPosition, DEFAULT_TRAILER_PARAMS as TP } from '../src/vehicle/trailer.ts';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const flat = () => 0;
 const LIMIT = TP.jackknifeAngle;

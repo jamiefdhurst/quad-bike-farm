@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DashReader, READING_PARAM_RANGES } from './dashReading.js';
+import { DashReader, READING_PARAM_RANGES } from './dashReading.ts';
 import { girlOf, isRiddenUnit, type HabitGirl } from './habitGame.ts';
 
 interface DashQuad {

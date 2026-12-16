@@ -5,9 +5,9 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { STATES } from '../src/npc/companion.js';
-import { NOTICE_KINDS } from '../src/npc/attention.js';
-import { STATE_WHY } from '../src/npc/availability.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { NOTICE_KINDS } from '../src/npc/attention.ts';
+import { STATE_WHY } from '../src/npc/availability.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
 describe("the girls' minds pattern", () => {
@@ -25,7 +25,7 @@ describe("the girls' minds pattern", () => {
   it("no feature in game.js decides she's free from her state and flags rather than availability()", () => {
     const src = readSource('src/game.js');
     const own = [...src.matchAll(/\b\w+\.fsm\.is\('idle'\)\s*&&\s*!(this\.menu\.isOpen|this\.dieselJob|\w+\.(warmingAt|pendingSpot|nickJob|hayFell|carrying|numbPlan|lineUpJob))/g)];
-    expect(own.map((m) => m[0]), 'use c.availability() (npc/availability.js)').toEqual([]);
+    expect(own.map((m) => m[0]), 'use c.availability() (npc/availability.ts)').toEqual([]);
   });
 
   it('every notice the game sends is a kind attention knows', () => {

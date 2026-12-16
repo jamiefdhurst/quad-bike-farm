@@ -123,7 +123,7 @@ describe('the drawn bust (#1143)', () => {
     const { buildAllGirls } = await import('./helpers/girlModels.js');
     const { bodyMesh } = await import('../src/npc/outfit.js');
     const { bodyFrame } = await import('../src/npc/figure.js');
-    const { bodyFacingIn } = await import('../src/npc/facing.js');
+    const { bodyFacingIn } = await import('../src/npc/facing.ts');
     for (const { id, rig } of await buildAllGirls()) {
       const body = bodyMesh(rig);
       const g = body.geometry;
@@ -174,7 +174,7 @@ describe('the drawn bust (#1143)', () => {
   }, 120000);
 
   it('catches a fold: a piece turned over between its neighbours', async () => {
-    const { bodyFacingIn } = await import('../src/npc/facing.js');
+    const { bodyFacingIn } = await import('../src/npc/facing.ts');
     // A strip of her front facing forward, with one piece in its middle turned over (wound the other way) between its neighbours.
     const sheet = [];
     const quad = (x, flip) => {
@@ -195,7 +195,7 @@ describe('the drawn bust (#1143)', () => {
 
 describe('the written target (bustShape.js)', () => {
   it("hangs: its fullest point below the middle of its height, at about mid upper arm", async () => {
-    const { bustPoint, bustOutline } = await import('../src/npc/bustShape.js');
+    const { bustPoint, bustOutline } = await import('../src/npc/bustShape.ts');
     for (const size of [1, 1.5]) {
       const o = bustOutline(size);
       let full = null;
@@ -214,7 +214,7 @@ describe('the written target (bustShape.js)', () => {
   });
 
   it('carries straight on from her chest at the top of its upper slope, so it joins her without an angle', async () => {
-    const { bustPoint, chestWall } = await import('../src/npc/bustShape.js');
+    const { bustPoint, chestWall } = await import('../src/npc/bustShape.ts');
     for (const size of [1, 1.5]) {
       for (const u of [-0.5, 0, 0.5]) {
         // Her chest just above it slopes forward as her own upper chest does (0.4 to 0.5 forward per unit down at her middle, less
@@ -230,14 +230,14 @@ describe('the written target (bustShape.js)', () => {
   });
 
   it('is round at its tip, the same every way round', async () => {
-    const { bustPoint } = await import('../src/npc/bustShape.js');
+    const { bustPoint } = await import('../src/npc/bustShape.ts');
     const r = 0.05;
     const hs = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => bustPoint(r * Math.cos((k * Math.PI) / 4), r * Math.sin((k * Math.PI) / 4), 1).h);
     expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(0.002);
   });
 
   it("makes Jess's bigger every way and wider from the front", async () => {
-    const { bustOutline, bustPoint } = await import('../src/npc/bustShape.js');
+    const { bustOutline, bustPoint } = await import('../src/npc/bustShape.ts');
     const amy = bustOutline(1), jess = bustOutline(1.5);
     expect(jess.project).toBeGreaterThan(amy.project);
     expect(jess.cx + jess.outer + jess.spill * jess.project).toBeGreaterThan(amy.cx + amy.outer + amy.spill * amy.project);

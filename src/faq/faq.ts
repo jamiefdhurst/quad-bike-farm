@@ -3,7 +3,7 @@
 
 import { logoSvg } from '../start/logo.ts';
 import { CONTROLS } from '../hud/controls.ts';
-import { CHARACTERS } from '../npc/characters.js';
+import { CHARACTERS } from '../npc/characters.ts';
 import { ACHIEVEMENTS } from '../achievements/achievements.ts';
 import type { Achievement } from '../achievements/achievements.ts';
 import { FAQ_SECTIONS, VEHICLE_NOTES, GIRL_NOTES } from './faqContent.ts';

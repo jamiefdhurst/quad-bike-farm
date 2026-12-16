@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { whiteShape, ringShape, EYE_LOOK } from '../src/npc/eyes.js';
-import { lidAt, LID } from '../src/npc/eyelidShape.js';
+import { lidAt, LID } from '../src/npc/eyelidShape.ts';
 
 // An eye as eyeOf finds Amy's (Head bone space), on a tilted plane.
 const eye = { x: 0.127, y: 0.378, hw: 0.035, hh: 0.042, plane: { a: 0.27, b: 0.1, c: 0.05 }, proud: 0.0208 };

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Attention, candidates, hearingFactor, turnBetween, headingTo, NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } from '../src/npc/attention.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { Attention, candidates, hearingFactor, turnBetween, headingTo, NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } from '../src/npc/attention.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const P = DEFAULT_COMPANION_PARAMS;
 const dt = 1 / 30;

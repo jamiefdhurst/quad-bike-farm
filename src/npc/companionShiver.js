@@ -3,7 +3,7 @@
 // hands, so they reach for where they were going from her hunched, shaking shoulders and stay on the grips or the rails. Reactions
 // pose last, over it. Cheap: a few turns a frame while she is cold, nothing at all once it has eased out.
 import * as THREE from 'three';
-import { ColdShiver, shiverShare, shiverAmounts } from './coldShiver.js';
+import { ColdShiver, shiverShare, shiverAmounts } from './coldShiver.ts';
 import { DEFAULT_SOAK_PARAMS } from './soaking.js';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);

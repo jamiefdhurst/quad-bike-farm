@@ -89,7 +89,7 @@ describe('the second polo at her armpits (#306)', () => {
   const girls = {};
   beforeAll(async () => {
     const { OUTFITS } = await import('../src/npc/outfit.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const id of ['amy', 'jess']) {
       const [girl] = await buildAllGirls({ paint: true, only: id });
       await dress(girl.rig, OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit], 'doublePolo');

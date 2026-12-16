@@ -35,7 +35,7 @@ export async function cars() {
 /** Sits her in `seat` of `model` as the game does (companionHayRide.js haySeatOffset; the driver's seat as `seatOffset(true)`). */
 export async function sit(rig, model, seat) {
   const { SEAT_POSES } = await import('../../src/npc/poseMoves.js');
-  const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.js');
+  const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.ts');
   const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.js');
   const anchor = model.getObjectByName(SEATS[seat]);
   const hips = rig.measureHips('SitIdle', 0);
@@ -268,7 +268,7 @@ export function beltSuite(girlId, group) {
     let base;
     beforeAll(async () => {
       const { OUTFITS } = await import('../../src/npc/outfit.js');
-      const { CHARACTERS } = await import('../../src/npc/characters.js');
+      const { CHARACTERS } = await import('../../src/npc/characters.ts');
       await cars(); // first: the vehicles' builder stands in a canvas for `document` that the girls' painting then replaces
       [girl] = await buildAllGirls({ paint: true, only: girlId });
       base = OUTFITS[CHARACTERS.find((c) => c.id === girlId).params.outfit];

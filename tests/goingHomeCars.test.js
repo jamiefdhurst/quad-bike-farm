@@ -3,7 +3,7 @@ import { Game } from '../src/game.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { detourBoxes } from '../src/world/barn.js';
-import { detourVia, DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
+import { detourVia, DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.ts';
 import { CARS, CAR_STAND } from '../src/vehicle/carModel.ts';
 import { GoingHome, turnedCar, leaveRoute, goneBeyond, routeAhead } from '../src/npc/goingHome.js';
 import { updateGoingHome } from '../src/npc/goingHomeFeature.ts';

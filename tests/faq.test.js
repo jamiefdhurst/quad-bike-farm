@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { FAQ_SECTIONS, VEHICLE_NOTES, GIRL_NOTES, faqTips } from '../src/faq/faqContent.ts';
 import { ALL_VEHICLE_SPECS, vehicleFacts } from '../src/faq/facts.ts';
 import { parseGitLog, longDate, isHousekeeping } from '../src/faq/changes.ts';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { CONTROLS, controlsHtml } from '../src/hud/controls.ts';
 import { logoSvg } from '../src/start/logo.ts';
 

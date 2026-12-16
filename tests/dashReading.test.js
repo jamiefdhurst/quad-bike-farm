@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DashReader, DEFAULT_READING_PARAMS as P } from '../src/npc/dashReading.js';
+import { DashReader, DEFAULT_READING_PARAMS as P } from '../src/npc/dashReading.ts';
 import { AMY_READING_LINES, JESS_READING_LINES } from '../src/npc/readingLines.js';
 
 const dash = (o = {}) => ({ fuelLamp: false, tempLamp: false, fuelLevel: 0.6, temperature: 0.8, ...o });

@@ -6,7 +6,7 @@ A worked example: one small feature followed through every place it touches, so 
 
 ```mermaid
 flowchart LR
-  rules[npc/tea.js<br/>the rules, pure] -->|offers| chooser[npc/chooser.js<br/>weighed against her needs]
+  rules[npc/tea.js<br/>the rules, pure] -->|offers| chooser[npc/chooser.ts<br/>weighed against her needs]
   minds[npc/mindsHost.js<br/>every couple of seconds] --> chooser
   chooser -->|she takes it| game[game.js<br/>handleTeaEvent]
   rules -->|events: collect, fall| game
@@ -28,9 +28,9 @@ The feature's logic is one pure module, with no Three.js and no DOM, so it can b
 
 The context it is handed is built in `src/game.js` by `teaContext`: each girl's id, whether she is free and where she is, and each of the girls' quads with its speed, its rider and whether it has a rack (`quad.mugAnchor`).
 
-## Choosing to: `src/npc/chooser.js` and `src/npc/mindsHost.js`
+## Choosing to: `src/npc/chooser.ts` and `src/npc/mindsHost.js`
 
-A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.js` says what tea meets: `tea: { label: 'make a cup of tea', satisfies: { warmth: 0.4, rest: 0.3, purpose: 0.5 } }`. Every couple of seconds while she is free, `MindsHost.updateMinds` (`src/npc/mindsHost.js`) gathers every feature's offers (tea's among them: `g.tea.offers(g.teaContext(ridden))`), and the chooser weighs each by the needs it meets (`src/npc/needs.js`), times its weight (`weight` in the tea's params), times a whim. If tea wins, the host calls `g.handleTeaEvent(g.tea.take(o))`. The same host says where it is done (`tea: 'barn'`), and a girl whose plan for the day is "a proper cup of tea" (`src/npc/agenda.js`) has it met by tea on the rack or the flask.
+A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.ts` says what tea meets: `tea: { label: 'make a cup of tea', satisfies: { warmth: 0.4, rest: 0.3, purpose: 0.5 } }`. Every couple of seconds while she is free, `MindsHost.updateMinds` (`src/npc/mindsHost.js`) gathers every feature's offers (tea's among them: `g.tea.offers(g.teaContext(ridden))`), and the chooser weighs each by the needs it meets (`src/npc/needs.js`), times its weight (`weight` in the tea's params), times a whim. If tea wins, the host calls `g.handleTeaEvent(g.tea.take(o))`. The same host says where it is done (`tea: 'barn'`), and a girl whose plan for the day is "a proper cup of tea" (`src/npc/agenda.ts`) has it met by tea on the rack or the flask.
 
 `.claude/rules/girls-minds.md` is the rule behind this: anything a girl decides to do on her own is an offer with an `OFFER_KINDS` entry.
 
@@ -77,7 +77,7 @@ Nothing tests `handleTeaEvent` in `src/game.js` directly; the smoke test runs it
 
 ## Where to start reading
 
-- **To change how often or when she does it:** the params in `src/npc/tea.js`, or her taste for it in `OFFER_KINDS` in `src/npc/chooser.js`.
+- **To change how often or when she does it:** the params in `src/npc/tea.js`, or her taste for it in `OFFER_KINDS` in `src/npc/chooser.ts`.
 - **To change what happens in the world:** `handleTeaEvent` in `src/game.js`.
 - **To change what she says:** `src/npc/teaLines.js`, then re-record (`.claude/rules/voice-lines.md`).
 - **To add a feature like it:** copy this shape (pure rules with offers, an `OFFER_KINDS` entry, lines, tuning, a button and a scene, an FAQ answer, tests) as a module on the list in `src/features.js`.

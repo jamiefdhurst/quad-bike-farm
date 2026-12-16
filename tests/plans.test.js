@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { PLAN_KINDS, PLAN_PHRASES, planKey, pickThen } from '../src/npc/plans.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { Intent } from '../src/npc/intent.js';
 import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 
 const needs = { warmth: 0.5, company: 0.5, excitement: 0.8, rest: 0.5, sleep: 0, purpose: 0.8 };
 const offer = (key, weight = 1) => ({ key, weight, take: () => {} });

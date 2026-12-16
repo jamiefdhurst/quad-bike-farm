@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DontFixIt, DEFAULT_DONTFIX_PARAMS as P } from '../src/npc/dontFixIt.js';
-import { AMY_DONTFIX_LINES, JESS_DONTFIX_LINES } from '../src/npc/dontFixLines.js';
+import { DontFixIt, DEFAULT_DONTFIX_PARAMS as P } from '../src/npc/dontFixIt.ts';
+import { AMY_DONTFIX_LINES, JESS_DONTFIX_LINES } from '../src/npc/dontFixLines.ts';
 
 const girls = (o = {}) => [
   { id: 'amy', favourite: 'farm300', distance: 5, ...o.amy },
