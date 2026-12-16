@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.js';
+import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
 import { HUT_INSIDE } from './hut.js';
 
 // The hut's stove as you see it (world/hut.js says what state it is in): a glow in the stove's door, the window lit from inside once it is dark,

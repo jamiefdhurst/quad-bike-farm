@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { Wipers, girlWiperSetting, WIPER_PARAMS } from '../src/vehicle/wipers.js';
 import { wiperGeometry, poseWipers } from '../src/vehicle/wiperModel.js';
-import { createScreenRain, wipeSector, addDrop, onGlass } from '../src/effects/screenRain.js';
-import { isOpenVehicle } from '../src/effects/lensMud.js';
+import { createScreenRain, wipeSector, addDrop, onGlass } from '../src/effects/screenRain.ts';
+import { isOpenVehicle } from '../src/effects/lensMud.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 const run = (w, seconds, powered = true, dt = 1 / 60) => {

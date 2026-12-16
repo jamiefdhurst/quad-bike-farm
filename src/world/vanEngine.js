@@ -1,6 +1,6 @@
 // How the post van's driver works its engine (#122): from the speed the traffic's `Drive` gives it, the gear she is in, the revs the road turns the engine
 // at in that gear, how far the clutch is up and how much throttle she gives, for the real engine model (engine/engineModel.js) to run on, as a manual car's
-// would. Pure: no sound, no Three.js. audio/vanAudio.js feeds it to the engine and the engine's sound.
+// would. Pure: no sound, no Three.js. audio/vanAudio.ts feeds it to the engine and the engine's sound.
 
 /** The van's five gears, overall (gearbox times final drive), and its tyre's rolling radius: a small diesel van's. */
 export const VAN_GEARS = [14.6, 8.2, 5.4, 4.0, 3.2];

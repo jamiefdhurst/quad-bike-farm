@@ -4,7 +4,7 @@ import * as THREE from 'three';
 let BreathView;
 beforeAll(async () => {
   globalThis.window ??= { innerHeight: 700 };
-  ({ BreathView } = await import('../src/effects/breathView.js'));
+  ({ BreathView } = await import('../src/effects/breathView.ts'));
 });
 
 /** Your breath's first puff, in the camera's own frame, with the camera pitched `pitch` radians (down is negative). */

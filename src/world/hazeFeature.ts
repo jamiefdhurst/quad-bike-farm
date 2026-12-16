@@ -1,12 +1,12 @@
 // Smoke hanging over the yard on a still day (#1890, from game.js): idling builds a haze that still air keeps, and the girls stood in it cough
-// and wave it away (haze.js, effects/hazeLayer.js). Its layer is `game.hazeHost.layer`, which the weather dims with the daylight. Tested on a
+// and wave it away (haze.js, effects/hazeLayer.ts). Its layer is `game.hazeHost.layer`, which the weather dims with the daylight. Tested on a
 // stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { Haze, HAZE_PARAM_RANGES } from './haze.js';
-import { HazeLayer } from '../effects/hazeLayer.js';
+import { HazeLayer } from '../effects/hazeLayer.ts';
 import type { AirUnit, CoughingGirl, Ground, Scene, SmokeWind } from '../effects/airGame.ts';
 
 interface Yard { x: number; z: number; radius: number }

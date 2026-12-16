@@ -5,7 +5,7 @@ import { sourceFiles as srcFiles } from '../tools/sourceFiles.mjs';
 
 // The few names the game's code gets from outside the page: what an audio worklet is given, and what Vite writes in at build time.
 const KNOWN = {
-  'audio/engineWorklet.js': ['sampleRate', 'currentFrame', 'AudioWorkletProcessor', 'registerProcessor'],
+  'audio/engineWorklet.ts': ['sampleRate', 'currentFrame', 'AudioWorkletProcessor', 'registerProcessor'],
   'faq/faq.ts': ['__GIT_LOG__'],
   'start/startScreen.ts': ['__GIT_LOG_HASHES__', '__FAQ_TIPS__'],
   'core/gameVersion.ts': ['__GIT_LOG_HASHES__'],

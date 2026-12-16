@@ -4,9 +4,9 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { moorHeard, moorBirds, moorBed, MOOR_FADE } from '../src/world/moorBed.js';
-import { MoorAudio } from '../src/audio/moorAudio.js';
-import { AudioHub } from '../src/audio/engineAudio.js';
-import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { MoorAudio } from '../src/audio/moorAudio.ts';
+import { AudioHub } from '../src/audio/engineAudio.ts';
+import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 
 // The Moor's sound (#821): wind always, curlews and larks in spring, only on the common and by day. Nothing here makes a sound.
 const two = LAYOUT;

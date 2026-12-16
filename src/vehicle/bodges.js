@@ -2,7 +2,7 @@
 // aftermarket exhaust (louder, and a little more drive), a light bar on the front rack with a toggle on the bars, wired to the battery
 // past the key so it only lights with the key off, and a wrong-size tyre on one back corner, smaller than the rest, which pulls the
 // quad to its side. Like the blown bulb it is dealt each load from the farm's seed, so the same farm always has it on the same quad and
-// nothing about it goes in the save. Pure logic, no Three.js: the model is bodgeModel.js, the light is effects/vehicleLights.js.
+// nothing about it goes in the save. Pure logic, no Three.js: the model is bodgeModel.js, the light is effects/vehicleLights.ts.
 
 export const BODGE_KINDS = ['exhaust', 'lightBar', 'oddTyre'];
 

@@ -496,7 +496,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   bed.add(gate);
   addYakSplashes(root, bed, gate, yc, zc);
   buildBedPivots(root, bed, { mats: MAT, yc, zc }); // its pivots on the frame and the strut that holds it up (yakBay.js)
-  bed.userData.mudRest = [0, HINGE.y, HINGE.z]; // the dirt on the bed and the tailgate stays on them as they tip and swing (effects/mudCoat.js)
+  bed.userData.mudRest = [0, HINGE.y, HINGE.z]; // the dirt on the bed and the tailgate stays on them as they tip and swing (effects/mudCoat.ts)
   gate.userData.mudRest = [0, YAK_BED.floorY + 0.03, YAK_BED.gate];
   addYakHitch(root, MAT);
   addSignalLamps(quad, MAT.indicator, MAT.reverse);

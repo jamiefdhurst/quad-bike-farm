@@ -9,7 +9,7 @@ import { buildToggle } from './detail/switchgear.js';
 // - the light bar: a black extruded bar of six square lamps on two brackets bolted to the front rack's front rail, its wire cable-tied
 //   along the rack to a toggle in a little black box clamped by the bars;
 // - the odd tyre is the wheel itself, scaled down in quad.js.
-// The bar's lenses point along +z, as the headlamp beams do, for the light pool (effects/vehicleLights.js reads `userData.barLamps`).
+// The bar's lenses point along +z, as the headlamp beams do, for the light pool (effects/vehicleLights.ts reads `userData.barLamps`).
 
 const CAN = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, metalness: 0.95, roughness: 0.22 });
 const CAN_END = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.35, roughness: 0.5 }); // black heat paint

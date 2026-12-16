@@ -1,7 +1,7 @@
 // A vehicle's engine sound plays only its own engine's pinks, not those of a hot one parked beside it (#861).
 import { describe, it, expect } from 'vitest';
-import { EngineAudio } from '../src/audio/engineAudio.js';
-import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
+import { EngineAudio } from '../src/audio/engineAudio.ts';
+import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 

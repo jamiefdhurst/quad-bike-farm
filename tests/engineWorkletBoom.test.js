@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
-import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
-import { readSource } from '../tools/sourceFiles.mjs';
+import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
+import { readScript } from '../tools/sourceFiles.mjs';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them.
 function loadWorklet(sampleRate) {
@@ -16,7 +16,7 @@ function loadWorklet(sampleRate) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+  vm.runInContext(`${readScript('src/audio/engineWorklet.ts')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
   return sandbox;
 }
 

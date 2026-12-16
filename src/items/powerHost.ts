@@ -10,10 +10,10 @@ import { BatteryItem, hasBattery, type BatteryUnit } from './battery.ts';
 import { BoosterPack, BOOSTER_ID, DEFAULT_BOOSTER_PARAMS, BOOSTER_PARAM_RANGES, boostStep, packOvernight, type BoostedEngine } from './boosterPack.ts';
 import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.ts';
 import { buildChargerModel, CHARGER_SLOT } from '../workshop/chargerModel.ts';
-import { GeneratorAudio } from '../audio/generatorAudio.js';
+import { GeneratorAudio, type GeneratorHub } from '../audio/generatorAudio.ts';
 import { Generator, GENERATOR_PARAM_RANGES } from './generator.ts';
 import { buildGeneratorModel, GENERATOR_SIZE, GENERATOR_EXHAUST, type GeneratorModel } from './generatorModel.ts';
-import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.js';
+import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import type { ItemWorld, ItemInteraction, ItemPhysics, ItemRapier } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
@@ -51,7 +51,7 @@ export interface PowerGame {
   hud: { toast(text: string, seconds?: number): void, setStatus(text: string): void };
   handsFull: boolean;
   can: JerryCan;
-  audioHub: unknown;
+  audioHub: GeneratorHub;
   wind: { x: number, z: number };
   companions: { availability(): { canRemark: boolean }, root: { position: THREE.Vector3 }, voice: { say(key: string, how?: { chance?: number }): void } }[];
   notice(kind: string, at: { x: number, y: number, z: number }, how: { key: string, strength: number }): void;
@@ -460,7 +460,7 @@ export class PowerHost {
 
   switchGeneratorOff(): void {
     if (!this.generator().stop()) return;
-    this.generatorAudio.stop(this.g.generatorAt);
+    this.generatorAudio.stop(this.generatorAt());
     this.g.hud.toast('The generator is off');
   }
 
@@ -469,15 +469,15 @@ export class PowerHost {
     const g = this.generator();
     this.generatorClock += dt;
     if (g.update(dt, this.charger().busy ? 1 : 0) === 'stalled') {
-      this.generatorAudio.stop(this.g.generatorAt, true);
+      this.generatorAudio.stop(this.generatorAt(), true);
       this.g.notice('stall', this.generatorAt(), { key: 'generator', strength: 1 });
       this.g.hud.toast('The generator has run out of diesel');
       const near = this.g.companions.filter((c) => c.availability().canRemark && c.root.position.distanceTo(this.g.camera.position) < 30);
       near[0]?.voice.say('generatorOut', { chance: 0.9 });
     }
     if (g.running) {
-      this.generatorAudio.ensureLoop(this.g.generatorAt);
-      this.generatorAudio.update(this.g.generatorAt, this.g.world.indoor(this.g.camera.position.x, this.g.camera.position.z));
+      this.generatorAudio.ensureLoop(this.generatorAt());
+      this.generatorAudio.update(this.generatorAt(), this.g.world.indoor(this.g.camera.position.x, this.g.camera.position.z));
     }
     // The smoke: puffs from the stack leaning downwind, the first few seconds after it catches the thickest.
     const sm = this.g.generatorSmoke;

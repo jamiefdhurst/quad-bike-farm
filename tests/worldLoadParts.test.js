@@ -15,7 +15,7 @@ import { DEFAULT_AUTUMN_PARAMS } from '../src/world/autumn.js';
 import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.ts';
 
 // The lens draws on a canvas, which the tests have none of: what it draws is its own (tests/lensMud.test.js).
-vi.mock('../src/effects/lensMudView.js', () => ({ LensMudView: class {} }));
+vi.mock('../src/effects/lensMudView.ts', () => ({ LensMudView: class {} }));
 
 // The world's part of Game.load and the helpers that went with it (#1890, the last line): each on a stand-in game. The numbers a seed deals
 // were taken from main's load() before the move (the same calls, in the same order, on the same streams), so a change to what a seed deals fails.

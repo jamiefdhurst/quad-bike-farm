@@ -140,7 +140,7 @@ import { barnFumesFeature } from './world/barnFumesFeature.ts';
 import { muddinessFeature } from './npc/muddinessFeature.ts';
 import { soakingFeature } from './npc/soakingFeature.ts';
 import { complexionFeature } from './npc/complexionFeature.ts';
-import { breathFeature } from './effects/breathView.js';
+import { breathFeature } from './effects/breathView.ts';
 import { lensFeature } from './effects/lensFeature.ts';
 import { screenRainFeature } from './effects/screenRainFeature.ts';
 import { cabMistFeature } from './effects/cabMistFeature.ts';

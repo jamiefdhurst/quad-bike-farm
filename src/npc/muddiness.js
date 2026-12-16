@@ -3,7 +3,7 @@
 // Grease from the bench, on a girl who works there without her boiler suit (#185), is ground into her clothes: it neither dries nor
 // brushes off, and the hose shifts it only slowly. Her hands go black at the bench, suit or not, and from the dipstick (#187); now and
 // then she wipes them down the fronts of her thighs (a reaction), leaving a smear there that the hose takes off as slowly as the rest.
-// Amy minds once it shows; Jess laughs (the lines are in muddyLines.js, the look is effects/girlMud.js, on her skin and her clothes).
+// Amy minds once it shows; Jess laughs (the lines are in muddyLines.js, the look is effects/girlMud.ts, on her skin and her clothes).
 
 export const DEFAULT_MUDDY_PARAMS = {
   mudRate: 0.05, // mud a second on her at full spray (a quad caked in mud, flat out), for the pillion

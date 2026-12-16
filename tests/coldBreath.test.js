@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_BREATH_PARAMS as P, BREATH_PARAM_RANGES, Breath, breathCold } from '../src/effects/coldBreath.js';
+import { DEFAULT_BREATH_PARAMS as P, BREATH_PARAM_RANGES, Breath, breathCold } from '../src/effects/coldBreath.ts';
 
 const FROSTY = -3;
 const WARM = 15;

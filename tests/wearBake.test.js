@@ -94,7 +94,7 @@ describe('wear: marks on a part with no neighbours', () => {
 });
 
 describe('wear: which way a material wears', async () => {
-  const { wearKind, wearColourGlsl, WEAR_KINDS } = await import('../src/effects/wearLayer.js');
+  const { wearKind, wearColourGlsl, WEAR_KINDS } = await import('../src/effects/wearLayer.ts');
   const mat = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
   it('tells rubber, bare metal, painted metal and plastic apart', () => {

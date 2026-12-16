@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { GeneratorAudio } from '../src/audio/generatorAudio.js';
-import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { GeneratorAudio } from '../src/audio/generatorAudio.ts';
+import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 
 /** A hub that records what the generator's chain does, with no audio context behind it. */
 function stubHub(params) {

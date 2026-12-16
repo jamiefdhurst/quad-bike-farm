@@ -11,8 +11,8 @@ import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.js';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit } from '../npc/outfit.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
-import { CompanionSounds } from '../audio/companionAudio.js';
-import { DairyAudio } from '../audio/dairyAudio.js';
+import { CompanionSounds } from '../audio/companionAudio.ts';
+import { DairyAudio } from '../audio/dairyAudio.ts';
 import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.js';
 
 const WAVE_SECONDS = 2.4;
@@ -93,7 +93,7 @@ export class NeighbourHost {
     this.updateDairy(dt);
   }
 
-  /** Her yard's sounds for this frame, from the hour, the wind and where you are (world/dairySound.js says what, audio/dairyAudio.js makes it). */
+  /** Her yard's sounds for this frame, from the hour, the wind and where you are (world/dairySound.js says what, audio/dairyAudio.ts makes it). */
   updateDairy(dt) {
     const g = this.g;
     const forced = {};

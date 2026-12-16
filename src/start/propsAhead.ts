@@ -15,7 +15,7 @@ import type { Object3D } from 'three';
 /** A lunch bag (items/lunchBag.ts). */
 type LunchBag = ReturnType<typeof buildLunchBag>;
 
-/** A cab's mist and a windscreen's rain (effects/cabMist.js, effects/screenRain.js): what each made ahead, on a unit or a look. */
+/** A cab's mist and a windscreen's rain (effects/cabMist.ts, effects/screenRain.ts): what each made ahead, on a unit or a look. */
 export interface GlassAhead {
   cabMist?: { view: { screen: unknown } } | null;
   screenRain?: { view: { drops: unknown, streaks: unknown } } | null;

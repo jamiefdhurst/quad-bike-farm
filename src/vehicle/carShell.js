@@ -245,7 +245,7 @@ export function addCarAnchors(root, c, exhaust, matTop) {
 
 /**
  * The end of a car's build: its wheels (`wheelFor(w)` builds each of `wheels`), the headlamps' beams and the indicators (`amber`, `smoke`), the tail
- * lamps' material for the light code, the body merged, the materials the mud coat keeps clean (`clean`, effects/mudCoat.js), the cabin's box as
+ * lamps' material for the light code, the body merged, the materials the mud coat keeps clean (`clean`, effects/mudCoat.ts), the cabin's box as
  * the body stands on its wheels, and shadows cast by `casts` (never the `glass`). Returns the car.
  */
 export function finishCar(quad, root, c, { wheels, wheelFor, amber, smoke, tailMat, clean, casts, glass }) {

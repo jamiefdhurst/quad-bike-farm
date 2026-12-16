@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { unitIdFor, modelOf, nextUnitId } from '../src/vehicle/unitIds.js';
 import { VEHICLE_NAMES, fullName, sayName, thePhrase } from '../src/vehicle/names.js';
 import { quadKey } from '../src/npc/quadNames.js';
-import { isOpenVehicle } from '../src/effects/lensMud.js';
+import { isOpenVehicle } from '../src/effects/lensMud.ts';
 import { captureFleet, savedFor, restoreVehicle, overnight } from '../src/farm/farmState.ts';
 import { validSave, migrateSave, SAVE_VERSION } from '../src/farm/farmSave.ts';
 import { MotWear } from '../src/farm/mot.ts';

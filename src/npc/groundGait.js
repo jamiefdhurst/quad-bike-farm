@@ -2,7 +2,7 @@
 // for balance and shorter, slower steps on rough or slippery ground, her head down watching her feet; picking her way round a puddle
 // rather than through it; hunched into a strong wind, leaning into it when it comes across her and slowed walking into it; and now and
 // then, on frost or wet grass, a step that slips, which she catches with her arms flung out or doesn't, and goes down. Pure: what is
-// underfoot comes from the footsteps' surface sampler (audio/rideEvents.js) and the weather, and companionGait.js poses it.
+// underfoot comes from the footsteps' surface sampler (audio/rideEvents.ts) and the weather, and companionGait.js poses it.
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smoothstep = (a, b, x) => {

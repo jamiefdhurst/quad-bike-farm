@@ -1,7 +1,7 @@
 """Cut the recorded ride sounds (mud squelches, puddle splashes, thuds into
 dirt) out of CC0 recordings (see ASSETS.md) into one file the game loads.
 The rest of the ride sound (tyres, grit, wind, knocks, rattles) is made in
-src/audio/rideAudio.js.
+src/audio/rideAudio.ts.
 
 Writes:
 

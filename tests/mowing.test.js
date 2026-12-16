@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MowBlade, MowGrid, DEFAULT_MOW_PARAMS as P, MOW_PARAM_RANGES, lawnPlots } from '../src/world/mowing.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { createSurfaceSampler } from '../src/audio/rideEvents.js';
+import { createSurfaceSampler } from '../src/audio/rideEvents.ts';
 import { availableJobs, FARM_JOBS } from '../src/world/farmJobs.js';
 
 const lawn = { id: 'test', rect: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 } };

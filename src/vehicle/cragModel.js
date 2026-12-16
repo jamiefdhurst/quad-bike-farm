@@ -69,7 +69,7 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = trim.seat;
-  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, plastic, plastic2, console_, lining, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
+  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, plastic, plastic2, console_, lining, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.ts)
   quad.userData.cabin = { min: [-0.9, 0.4, DEF_CAB.rear - 0.04], max: [0.9, DEF_CAB.top + 0.05, DEF_SCREEN.baseZ + 0.02] }; // the paint inside it stays clean too (cabinMud.js)
   quad.userData.steerGain = 7; // a big wheel, a lot of turns lock to lock
   quad.userData.liveMaterials = [sideMat]; // what the game lights directly (the sidelamps, a radio's display): the mud coat leaves them be
@@ -714,7 +714,7 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
   quad.userData.tailHalos = [];
   mergeStatic(root);
   // Flat panels have no creases and few corners, so the wear layer finds nothing to grime them with: a floor of patchy grime on the big merged
-  // paint and the named body panels, so the quarters and the wings are not clean next to the doors (effects/wearLayer.js, detail/wear.js).
+  // paint and the named body panels, so the quarters and the wings are not clean next to the doors (effects/wearLayer.ts, detail/wear.js).
   for (const c of root.children) if (c.isMesh && !c.name && (c.material === paint || c.material === MAT.black)) c.userData.wearNookMin = c.material === paint ? 0.5 : 0.3;
   for (const name of ['bonnet', 'roof', 'wingTop']) root.getObjectByName(name)?.traverse?.((o) => { if (o.isMesh) o.userData.wearNookMin = 0.4; });
   quad.traverse((o) => {

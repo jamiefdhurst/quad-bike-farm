@@ -1,5 +1,5 @@
 import { WHEEL_NAMES, coldFactor } from './snowChains.js';
-import { ChainAudio } from '../audio/chainAudio.js';
+import { ChainAudio } from '../audio/chainAudio.ts';
 import { defineFeature } from '../core/feature.ts';
 import { snowChainTarget } from './snowChainsModel.js';
 

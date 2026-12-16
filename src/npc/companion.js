@@ -45,7 +45,7 @@ import { PillionPose } from './pillionPose.js';
 import { pillionOffset } from './sitSpots.js';
 import { createMuddiness, addGrease, greaseHands, wantsWipe, wipeHands } from './muddiness.js';
 import { suitColour } from './overalls.js';
-import { GirlMud } from '../effects/girlMud.js';
+import { GirlMud } from '../effects/girlMud.ts';
 import { createSoak } from './soaking.js';
 import { createComplexion } from './complexion.js';
 import { canRideRack } from './rackSeat.js';

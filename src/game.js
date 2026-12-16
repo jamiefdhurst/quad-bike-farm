@@ -19,8 +19,8 @@ import { shortName } from './workshop/logbook.ts';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.ts';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
-import { AudioHub } from './audio/engineAudio.js';
-import { RideWind } from './audio/rideAudio.js';
+import { AudioHub } from './audio/engineAudio.ts';
+import { RideWind } from './audio/rideAudio.ts';
 import { overlayPauses } from './core/pause.ts';
 import { Later } from './core/later.ts';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.ts';
@@ -28,7 +28,7 @@ import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.ts';
-import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.js';
+import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.ts';
 import { makeGirlGround } from './npc/companion.js';
 import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsHost.ts';
 import * as rows from './npc/rowActs.ts';
@@ -137,7 +137,7 @@ import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from './work
 import { DEFAULT_TOW_STEER_PARAMS } from './npc/towSteer.js';
 import { DEFAULT_STRANDED_PARAMS } from './npc/stranded.js';
 import { nearestNamedSpot } from './npc/spotNames.js';
-import { SplitAudio } from './audio/splitAudio.js';
+import { SplitAudio } from './audio/splitAudio.ts';
 import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/dayHost.ts';
 import { sunWarmth, updateLeafFall } from './world/dayReads.ts';
 import { setUpGlass } from './effects/glassHost.ts';
@@ -147,12 +147,12 @@ import { girlSees, sightsFor } from './npc/girlSight.ts';
 import { grassCoverAt } from './items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from './core/view.ts';
 import { isWinter } from './world/seasons.js';
-import { FootstepWalkers } from './audio/footstepWalkers.js';
+import { FootstepWalkers } from './audio/footstepWalkers.ts';
 import { girlMinds } from './farm/mot.ts';
 import { Conkers } from './npc/conkers.js';
-import { ConkerAudio } from './audio/conkerAudio.js';
+import { ConkerAudio } from './audio/conkerAudio.ts';
 
-import { isOpenVehicle } from './effects/lensMud.js';
+import { isOpenVehicle } from './effects/lensMud.ts';
 import { DEFAULT_SOAK_PARAMS } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS } from './npc/complexion.js';
@@ -320,7 +320,7 @@ export class Game {
     buildGirls(this, spawns, home, location.search, () => lap('game · the girls'));
     // The clock and weather station on the barn wall (world/weatherStation.js).
     ({ station: this.station, wallClock: this.wallClock } = hangBarnBoards(this.scene, this.world.layout, this.world.props.barn.floorY));
-    this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.js)
+    this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.ts)
     settleGirls(this); // where she sits and dozes, and the favours, pranks, rev-offs and horns (npc/girlsHost.ts)
     // The bale trailer, how the girls get on and off things, the tractor's arch, the UTVs' beds and seats, the cabs' benches and the
     // tipping trailer (npc/ridingKit.ts).

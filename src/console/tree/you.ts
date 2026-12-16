@@ -2,7 +2,7 @@
 // area (#1886); gameTree.ts puts them together.
 
 import { group, type GroupNode } from '../shell.ts';
-import { lensCoverage } from '../../effects/lensMud.js';
+import { lensCoverage, type Lens } from '../../effects/lensMud.ts';
 import { debugLens } from '../../vehicle/glass.ts';
 import { describeRoadUnder } from '../../world/roads.js';
 import { DEG, num, ro, flag, text } from './values.ts';
@@ -17,7 +17,7 @@ export interface YouTreeGame {
   waveAtGirls(): unknown;
   headgear: { you: { helmet: boolean, goggles: boolean } };
   toggleYourGear(what: string): unknown;
-  lens: unknown;
+  lens: Lens;
   lensParams: { guard: number };
   audioHub: { params: { muted: boolean } };
 }

@@ -32,7 +32,7 @@ vi.mock('../src/items/feedBucket.ts', () => {
   }
   return { FeedBin: Item, FeedBucket: class extends Item {}, FEED_BUCKET_PARAM_RANGES: {} };
 });
-vi.mock('../src/audio/pickMusic.js', () => ({ pickMusicFiles: vi.fn(async () => ['a.mp3', 'b.mp3']) }));
+vi.mock('../src/audio/pickMusic.ts', () => ({ pickMusicFiles: vi.fn(async () => ['a.mp3', 'b.mp3']) }));
 
 const fields = createFields(LAYOUT);
 const r = (n) => Math.round(n * 1000) / 1000;

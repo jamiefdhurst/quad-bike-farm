@@ -1,12 +1,12 @@
 // The farm's birds in the running game (#124): the dawn chorus from the hedges and their trees round you, rooks going over at dusk, and the
-// barn's swallows on a warm day and bats as the light goes (#1246), the owls and a vixen's scream at night (#1248), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
+// barn's swallows on a warm day and bats as the light goes (#1246), the owls and a vixen's scream at night (#1248), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.ts); and the debug side's pheasant flush, the
 // pheasant being a farm bird too (world/wildlife.js has its rules, world/wildlifeFeature.ts its notice for the girls).
 
 import { FarmBirds, BarnBirds, NightBirds, birdsDue, barnBirdsDue, nightDue, nightNotice, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
 import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.js';
 import { OUTLINE_PLAN, fromPlan } from './layout.js';
-import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
-import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
+import { FarmBirdsAudio } from '../audio/farmBirdsAudio.ts';
+import { FarSoundsAudio } from '../audio/farSoundsAudio.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';

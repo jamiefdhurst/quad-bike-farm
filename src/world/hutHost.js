@@ -8,7 +8,7 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.js';
 import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';
-import { HutAudio } from '../audio/hutAudio.js';
+import { HutAudio } from '../audio/hutAudio.ts';
 import { HutStay, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.js';
 import { seatFor } from '../npc/sitSpots.js';
 

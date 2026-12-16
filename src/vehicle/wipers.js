@@ -4,7 +4,7 @@
 // back to off. The blades run off the ignition: with the key off they stop where they are, and switched off mid-sweep they carry on to
 // the bottom of the screen and park, as the real motor's self-park does. `blade` is 0 parked to 1 at the far end of the sweep, eased at
 // each end so the blades slow and turn round as they do. The model turns the arms (`poseWipers` in quadModel.js) and the screen's drops
-// are cleared where they pass (effects/screenRain.js).
+// are cleared where they pass (effects/screenRain.ts).
 
 export const WIPER_SPEEDS = ['int', 'slow', 'fast'];
 

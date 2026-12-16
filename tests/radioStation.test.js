@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Bag, Programme, STATIONS, shares, nextStationId, stationById } from '../src/audio/radioStation.js';
+import { Bag, Programme, STATIONS, shares, nextStationId, stationById } from '../src/audio/radioStation.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const lib = () => ({

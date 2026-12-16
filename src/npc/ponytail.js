@@ -18,7 +18,7 @@ export const DEFAULT_PONYTAIL_PARAMS = {
   flutterFull: 10, // m/s of air at which it flutters its fullest
   strandBlow: 0.004, // metres a loose strand's end is blown a metre per second of air
   strandMax: 0.045, // metres at most
-  wetDark: 0.7, // how much darker soaked hair is (as her own hair goes dark, effects/girlMud.js)
+  wetDark: 0.7, // how much darker soaked hair is (as her own hair goes dark, effects/girlMud.ts)
   wetThin: 0.3, // how much slimmer across the tail is soaked: it clumps flat
   wetHeavy: 0.65, // how much less soaked hair blows and swings: heavy with water, the strands cling
 };

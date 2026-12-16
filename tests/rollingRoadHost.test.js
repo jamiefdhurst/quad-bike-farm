@@ -447,7 +447,7 @@ describe('her Crag and her (#1507)', () => {
     const smoke = t.host.smoke;
     const puffs = () => smoke.life.filter((l) => l >= 0).length;
     const run = (towing) => {
-      // Her Crag's engine worked as her van's sound works it (audio/vanAudio.js `update`), from a stop.
+      // Her Crag's engine worked as her van's sound works it (audio/vanAudio.ts `update`), from a stop.
       const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine });
       engine.runWarm(0.9);
       const driver = new VanDriver();

@@ -1,5 +1,5 @@
 // Helmets and goggles. Four hooks by the barn's south wall hold Amy's helmet, Jess's, yours, and your goggles. You take yours down and put
-// them on with E; riding an open vehicle without a helmet gets a nag from Amy, and goggles keep most of the mud off your view (effects/lensMud.js).
+// them on with E; riding an open vehicle without a helmet gets a nag from Amy, and goggles keep most of the mud off your view (effects/lensMud.ts).
 // Each girl fetches her own helmet from the hooks (an offer, so the chooser weighs it), puts it on to ride an open vehicle, and takes it off
 // again a lot: left on the seat she got off, or dropped on the ground. Next time she gets on she picks it up from wherever it lies near her.
 // Pure logic: the game says where the girls and the vehicles are and does the walking, the drawing and the talking this module asks for.

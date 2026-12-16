@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { fitCamera, addStudio } from '../effects/studioShot.js';
-import { MudCoat } from '../effects/mudCoat.js';
+import { fitCamera, addStudio } from '../effects/studioShot.ts';
+import { MudCoat } from '../effects/mudCoat.ts';
 import { buildQuadModel, BODY_STYLES, poseSuspension } from './quadModel.js';
 import { QUAD_LAYOUT, quadLayout } from './quadPhysics.js';
 import { buildAtcModel, T185_LAYOUT } from './t185Model.js';
@@ -15,8 +15,8 @@ import { buildCarModel, carLayout, carModelOptions } from './carModel.js';
 
 /**
  * A photo of a vehicle for a small ad (#1392): its own model, built fresh in the colour the ad gives and wearing the wear the ad says (the
- * same wear layer the vehicles in the yard wear, effects/mudCoat.js, with no mud: a seller washes it for the photo), shot as the shed
- * catalogue's pieces are (effects/studioShot.js) from three-quarter front and a little above. Built fresh rather than copied from a vehicle
+ * same wear layer the vehicles in the yard wear, effects/mudCoat.ts, with no mud: a seller washes it for the photo), shot as the shed
+ * catalogue's pieces are (effects/studioShot.ts) from three-quarter front and a little above. Built fresh rather than copied from a vehicle
  * in the yard, so nothing the picture's renderer touches is shared with the game's.
  */
 

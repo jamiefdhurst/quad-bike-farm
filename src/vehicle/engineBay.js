@@ -18,7 +18,7 @@ import { paintSurface } from './detail/paintSurface.js';
 // loop, the oil filler cap, the battery in its tray on the left behind the headlamp, hoses and a loom along each inner wing. The rust and
 // the oil are in the textures (detail/paintSurface.js 'engine' and 'steel'), not in a brown material.
 
-// Metalness under 0.3 on the big parts, so the wear layer grimes the bay rather than rusting it through (effects/wearLayer.js wearKind): the
+// Metalness under 0.3 on the big parts, so the wear layer grimes the bay rather than rusting it through (effects/wearLayer.ts wearKind): the
 // little rust there is comes in the textures.
 const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 let bay = null;
@@ -62,7 +62,7 @@ export function boxUv(geo) {
   return geo;
 }
 
-/** The bay's materials: a model lists them in its `cleanMaterials`, so the road's mud never reaches under the bonnet (effects/mudCoat.js). */
+/** The bay's materials: a model lists them in its `cleanMaterials`, so the road's mud never reaches under the bonnet (effects/mudCoat.ts). */
 export function bayMaterials() {
   return [...Object.values(bayMats()), ...Object.values(carMats()), ...bayPaints.values()];
 }
@@ -99,7 +99,7 @@ export function buildBonnet(root, kind, { stations, exponent, paint, extras = nu
   g.position.set(0, b.hinge.y, b.hinge.z);
   g.userData.openAngle = b.open;
   g.userData.bay = bay;
-  g.userData.mudRest = [0, b.hinge.y, b.hinge.z]; // the dirt on it lifts with it (effects/mudCoat.js)
+  g.userData.mudRest = [0, b.hinge.y, b.hinge.z]; // the dirt on it lifts with it (effects/mudCoat.ts)
   root.add(g);
   const inner = new THREE.Group(); // in the body's frame, so the pieces are placed as they always were
   inner.position.set(0, -b.hinge.y, -b.hinge.z);
@@ -478,7 +478,7 @@ export function buildCarBonnet(root, kind, { skin, upperAt, t, paint, rail, nose
   g.position.set(0, hinge.y, hinge.z);
   g.userData.openAngle = b.open;
   g.userData.hinge = hinge;
-  g.userData.mudRest = [0, hinge.y, hinge.z]; // the dirt on it lifts with it (effects/mudCoat.js)
+  g.userData.mudRest = [0, hinge.y, hinge.z]; // the dirt on it lifts with it (effects/mudCoat.ts)
   root.add(g);
   const inner = new THREE.Group(); // in the body's frame, so the car's skin is placed where it always was
   inner.position.set(0, -hinge.y, -hinge.z);

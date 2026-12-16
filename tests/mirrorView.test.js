@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { mirrorLift } from '../src/effects/mirrorLift.js';
+import { mirrorLift } from '../src/effects/mirrorLift.ts';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, Stillness, leftOutOfMirror, picturePixelsPerRadian, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorYaw, MirrorPace, BUDGET_SAVED, mirrorHidden, keepCounts, putCountsBack } from '../src/vehicle/mirrorView.js';
 
 describe('mirror maths', () => {

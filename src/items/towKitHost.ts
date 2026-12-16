@@ -11,7 +11,8 @@ import { Chain, DEFAULT_CHAIN_PARAMS, type ChainParams } from './chain.ts';
 import { TowRope } from './towRope.ts';
 import type { Anchor } from './winchAnchor.ts';
 import type { ItemWorld, ItemInteraction, ItemInteractable } from './itemShapes.ts';
-import { WinchAudio } from '../audio/winchAudio.js';
+import { WinchAudio } from '../audio/winchAudio.ts';
+import type { SoundHub } from '../audio/soundHub.ts';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 
 /** A quad, as the kit sees it: its model to hang the kit's places on, and what the chain, the rope and the winch pull. */
@@ -28,7 +29,7 @@ interface KitGame extends TowGame {
   world: ItemWorld & { layout: { hose: { x: number, z: number, yaw: number } }, props: { anchors?: Anchor[] } };
   units: KitUnit[];
   bigs: { all(kind: string): { chain?: KitChain, unit: { quad: KitQuad } }[], chains(): KitChain[] };
-  audioHub: object;
+  audioHub: SoundHub;
   interaction: ItemInteraction;
   handsFull: boolean;
   trailer: { hitched: boolean, tractor: unknown };

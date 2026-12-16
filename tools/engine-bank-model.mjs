@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bankFor } from './engine-review/render.mjs';
 import * as ALL_SPECS from '../src/vehicle/quadSpecs.js';
-import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
+import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { firingSpectrum, toGridDb, smooth, fitPeaks, runPeaks, burstSeconds } from './engine-review/model.mjs';
 
 /** The model's key for how a vehicle plays its bank's idle, as the worklet reads it. */

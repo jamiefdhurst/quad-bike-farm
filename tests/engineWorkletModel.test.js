@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
-import { readSource } from '../tools/sourceFiles.mjs';
+import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
+import { readScript } from '../tools/sourceFiles.mjs';
 
 // The pulse model (#855): firings played from a bank's bare pulses (its idle with the resonances divided out), each burst shortened
 // to fit the gap once firings meet, under the resonances put back. The worklet runs with the audio thread's globals, so load it in a
@@ -11,7 +11,7 @@ const SR = 48000;
 function loadWorklet() {
   const sandbox = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class {} };
   vm.createContext(sandbox);
-  const src = readSource('src/audio/engineWorklet.js');
+  const src = readScript('src/audio/engineWorklet.ts');
   vm.runInContext(`${src}\n;Object.assign(this, { RecordedEngine, Biquad, filterChain, runChain });`, sandbox);
   return sandbox;
 }
@@ -144,7 +144,7 @@ describe('the pulse model', () => {
     // The processor's own output path, with the recorded firings stood in for by a click in the bare sum.
     const sandbox = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: () => {} }; } } };
     vm.createContext(sandbox);
-    vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+    vm.runInContext(`${readScript('src/audio/engineWorklet.ts')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
     const peaks = JSON.parse(readFileSync('public/audio/engine-bank.json', 'utf8')).model['idle/1'].peaks;
     const run = (params, withPeaks = peaks) => {
       const proc = new sandbox.EngineProcessor();

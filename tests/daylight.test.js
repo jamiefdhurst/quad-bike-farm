@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS as P, sunAt, skyAt, temperatureAt, clockText, clockHands, mixHex } from '../src/world/daylight.js';
-import { pickLit } from '../src/effects/vehicleLights.js';
+import { pickLit } from '../src/effects/vehicleLights.ts';
 import { thermoAngle, baroReading, baroAngle } from '../src/world/weatherStation.js';
 import { Places } from '../src/npc/places.js';
 import { frostAfter, DEFAULT_FROST_PARAMS as F } from '../src/vehicle/seatFrost.js';

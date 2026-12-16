@@ -4,8 +4,8 @@
 
 import { registerTuning, TUNE, type TuningParams } from '../core/tuning.ts';
 import { ACHIEVEMENT_PARAM_RANGES } from '../achievements/achievements.ts';
-import { SOUND_PARAM_RANGES } from '../audio/audioParams.js';
-import { VEHICLE_LIGHT_PARAM_RANGES } from '../effects/vehicleLights.js';
+import { SOUND_PARAM_RANGES } from '../audio/audioParams.ts';
+import { VEHICLE_LIGHT_PARAM_RANGES } from '../effects/vehicleLights.ts';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from '../items/antiGelBottle.ts';
 import { CHAIN_PARAM_RANGES } from '../items/chain.ts';
 import { COOLANT_BOTTLE_PARAM_RANGES } from '../items/coolantBottle.ts';

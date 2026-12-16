@@ -16,7 +16,7 @@ which is the rpm a four-stroke would be doing; the runtime picks grains by the
 same measure, so two-strokes match up without special cases.
 
 At runtime each pulse from the engine model plays one recorded pulse
-(src/audio/engineWorklet.js), so the lumpiness, misfires and starter rhythm
+(src/audio/engineWorklet.ts), so the lumpiness, misfires and starter rhythm
 of the engine model come through with real recorded sound.
 
 Usage (needs numpy, and matplotlib for --plot):
@@ -1005,7 +1005,7 @@ def main():
         'oneshots': oneshots,
     }
     if config.get('idleCycles'):
-        bank['readThrough'] = True  # idle grains are whole, matching cycles: play them in recording order (engineWorklet.js)
+        bank['readThrough'] = True  # idle grains are whole, matching cycles: play them in recording order (engineWorklet.ts)
     with open(os.path.join(out_dir, f'{args.bank}.json'), 'w') as f:
         json.dump(bank, f, indent=1, allow_nan=False)  # NaN isn't JSON: the browser would refuse the whole bank
 

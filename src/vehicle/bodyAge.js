@@ -1,4 +1,4 @@
-// A vehicle's body ageing with use (#123, was TODO 232). The wear layer (effects/wearLayer.js) draws scuffs where hands and boots go,
+// A vehicle's body ageing with use (#123, was TODO 232). The wear layer (effects/wearLayer.ts) draws scuffs where hands and boots go,
 // chipped edges, rust in the folds and faded plastics from one number, 0 new to 1 derelict; the spec deals it a starting `bodyWear`.
 // Here that number grows: with the hours the engine runs (riding wears the edges and the places you sit, kick and load), with rain
 // on it while it stands out in the open (the rust comes on), with sun on it out in the open (the plastics fade), and with each night

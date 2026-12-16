@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { isHeavy, pickTree, trunkHookPoint, cableLoad, creakGap } from '../src/items/winchAnchor.ts';
 import { Winch } from '../src/items/winch.ts';
-import { creakSamples } from '../src/audio/winchAudio.js';
+import { creakSamples } from '../src/audio/winchAudio.ts';
 
 const tree = { x: 0, y: 0, z: 10, r: 0.4 };
 

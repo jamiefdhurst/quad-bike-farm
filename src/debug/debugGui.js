@@ -1,6 +1,6 @@
-import { lensCoverage } from '../effects/lensMud.js';
-import { screenCover } from '../effects/screenRain.js';
-import { cabMistCover } from '../effects/cabMist.js';
+import { lensCoverage } from '../effects/lensMud.ts';
+import { screenCover } from '../effects/screenRain.ts';
+import { cabMistCover } from '../effects/cabMist.ts';
 import { debugLens } from '../vehicle/glass.ts';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.ts';
@@ -14,7 +14,7 @@ import { netCharge } from '../engine/charging.ts';
 import { sickness, sickEvidence } from '../npc/keepAlive.js';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.js';
 import { LIGHT_MODES } from '../vehicle/lightSwitch.js';
-import { STATIONS } from '../audio/radioStation.js';
+import { STATIONS } from '../audio/radioStation.ts';
 import { SIGNAL_MODES } from '../vehicle/indicators.js';
 import { DRIVE_MODES } from '../vehicle/driveMode.js';
 import { RANGES, setRange } from '../vehicle/manualDrivetrain.js';

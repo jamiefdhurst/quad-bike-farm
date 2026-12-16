@@ -1,15 +1,15 @@
-// The glass you look through (#1890, from game.js): mud on the lens of your view riding an open vehicle (effects/lensMud.js), rain on a
-// vehicle's windscreen (effects/screenRain.js) and mist inside a cab's (effects/cabMist.js), set up as the game loads by
+// The glass you look through (#1890, from game.js): mud on the lens of your view riding an open vehicle (effects/lensMud.ts), rain on a
+// vehicle's windscreen (effects/screenRain.ts) and mist inside a cab's (effects/cabMist.ts), set up as the game loads by
 // effects/glassHost.ts. Each screen is made the first time it is wanted, here, through the game's delegate, which the features and the
 // start call; the panel and the console soak, mist and splat them. Tested on stand-in vehicles in tests/worldLoadParts.test.js.
 
 import type { Object3D } from 'three';
 import { hasAll } from '../core/lateGame.ts';
-import { DEFAULT_LENS_PARAMS, createLens, wipeLens, addSplat } from '../effects/lensMud.js';
-import { DEFAULT_SCREEN_RAIN_PARAMS, createScreenRain, updateScreenRain } from '../effects/screenRain.js';
-import { ScreenRainView } from '../effects/screenRainView.js';
-import { DEFAULT_CAB_MIST_PARAMS, createCabMist, CabMistTalk } from '../effects/cabMist.js';
-import { CabMistView } from '../effects/cabMistView.js';
+import { DEFAULT_LENS_PARAMS, createLens, wipeLens, addSplat } from '../effects/lensMud.ts';
+import { DEFAULT_SCREEN_RAIN_PARAMS, createScreenRain, updateScreenRain } from '../effects/screenRain.ts';
+import { ScreenRainView } from '../effects/screenRainView.ts';
+import { DEFAULT_CAB_MIST_PARAMS, createCabMist, CabMistTalk } from '../effects/cabMist.ts';
+import { CabMistView } from '../effects/cabMistView.ts';
 import { wiperGeometry } from './wiperModel.js';
 
 type Lens = ReturnType<typeof createLens>;

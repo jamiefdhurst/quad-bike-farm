@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dealBottoms, bottomsDay, bottomsOf, feetOf, mudRemark, describeBottoms, DEFAULT_BOTTOM_PARAMS, SOCK_COLOURS, BOTTOM_KINDS } from '../src/npc/bottoms.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { createRandom } from '../src/core/random.ts';
-import { mudKindOfPart } from '../src/effects/girlMud.js';
+import { mudKindOfPart } from '../src/effects/girlMud.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';

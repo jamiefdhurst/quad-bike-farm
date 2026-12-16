@@ -21,8 +21,9 @@ import { ClassifiedsView } from '../world/classifiedsView.js';
 import { MoneyTinView } from '../world/moneyTinView.js';
 import { TrophyShelf } from '../world/trophyShelf.js';
 import { WallCalendar } from '../world/wallCalendar.js';
-import { createSurfaceSampler } from '../audio/rideEvents.js';
-import { CoinAudio } from '../audio/coinAudio.js';
+import { createSurfaceSampler, type SurfaceWorld } from '../audio/rideEvents.ts';
+import { CoinAudio } from '../audio/coinAudio.ts';
+import type { SoundHub, Where } from '../audio/soundHub.ts';
 import { TractorWorkHost, type TractorWorkGame } from '../items/tractorWorkHost.ts';
 import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.ts';
 import { FireHost } from '../npc/fireHost.ts';
@@ -66,6 +67,8 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
   interaction: { add(o: object): void };
   handsFull: boolean;
   player: PhotoGame['player'] & { isRiding: boolean };
+  world: PhotoGame['world'] & SurfaceWorld; // (the mowing's ground underfoot, audio/rideEvents.ts)
+  audioHub: PhotoGame['audioHub'] & SoundHub; // (the coin tin's chink)
   refreshMarketViews(): void;
   saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
   muckParams?: object;
@@ -193,7 +196,7 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
   const classifieds: Board = new ClassifiedsView({ game: g, market: g.market });
   g.classifiedsView = classifieds;
   // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.ts).
-  const tin: Board & { position: unknown } = new MoneyTinView({ game: g, market: g.market });
+  const tin: Board & { position: Where } = new MoneyTinView({ game: g, market: g.market });
   g.moneyTin = tin;
   g.coinAudio = new CoinAudio(g.audioHub, tin.position);
   const shedView: Board = new ShedView({ game: g, shed: g.shed, market: g.market }); // the catalogue under the board, and what it has bought

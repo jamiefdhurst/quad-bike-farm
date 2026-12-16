@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stationLibrary, idsInUse, musicFiles, RadioLibrary } from '../src/audio/radioLibrary.js';
-import { RadioAudio, distortionCurve } from '../src/audio/radioAudio.js';
+import { stationLibrary, idsInUse, musicFiles, RadioLibrary } from '../src/audio/radioLibrary.ts';
+import { RadioAudio, distortionCurve } from '../src/audio/radioAudio.ts';
 import { Radio, RADIO_PARAMS } from '../src/vehicle/radio.js';
 
 const manifests = {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { farTractorLevel } from '../src/audio/farSoundsAudio.js';
+import { farTractorLevel } from '../src/audio/farSoundsAudio.ts';
 
 // The far tractor's loudness and dulling by distance (#1247). Nothing here makes a sound.
 describe('the far tractor by distance', () => {

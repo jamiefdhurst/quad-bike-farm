@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AudioHub } from '../src/audio/engineAudio.js';
+import { AudioHub } from '../src/audio/engineAudio.ts';
 
 const fakeCtx = (state) => ({ state, suspended: 0, resumed: 0, suspend() { this.suspended++; this.state = 'suspended'; }, resume() { this.resumed++; this.state = 'running'; } });
 

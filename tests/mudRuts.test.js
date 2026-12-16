@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { MudRuts } from '../src/effects/mudRuts.js';
-import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.js';
+import { MudRuts } from '../src/effects/mudRuts.ts';
+import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.ts';
 
 // A vehicle's ruts are drawn only while one it laid is still showing, and only as far as it has written (#1765): every vehicle has a ruts mesh, never
 // culled, and a parked one that had laid nothing was still a draw call and 10,000 triangles at every spot on the farm.

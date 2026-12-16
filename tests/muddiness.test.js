@@ -99,7 +99,7 @@ describe('how muddy a girl is', () => {
 
 describe('what takes mud on her', () => {
   it('gives the wellies and the cloth the look, and leaves the small parts clean', async () => {
-    const { mudKindOfPart } = await import('../src/effects/girlMud.js');
+    const { mudKindOfPart } = await import('../src/effects/girlMud.ts');
     expect(mudKindOfPart('leftWelly', false)).toBe('welly');
     expect(mudKindOfPart('rightWellyFoot', false)).toBe('welly');
     for (const n of ['polo', 'jumper', 'shorts', 'coat', 'plaid', 'cropTop']) expect(mudKindOfPart(n, true)).toBe('cloth');

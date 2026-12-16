@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { MudCoat } from '../src/effects/mudCoat.js';
+import { MudCoat } from '../src/effects/mudCoat.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 vi.stubGlobal('document', { createElement: () => fakeCanvas() });

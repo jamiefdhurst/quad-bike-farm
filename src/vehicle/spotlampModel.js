@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { glowTexture, LENS_GLOW } from './quadModel.js';
 
 // The spotlamps' look: a pair of chrome-backed round lamps on short stalks above the headlamps, hidden until fitted at the bench. The lens
-// glows and a halo blooms when they are on. The real light is the pool's (effects/vehicleLights.js), which reads `userData.spotLamps`
+// glows and a halo blooms when they are on. The real light is the pool's (effects/vehicleLights.ts), which reads `userData.spotLamps`
 // (the lenses, pointing along +z like the headlamp beams) off the model.
 
 const HOUSING = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, metalness: 0.7, roughness: 0.4 });

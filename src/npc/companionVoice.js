@@ -4,7 +4,7 @@ import { hasChoke } from '../vehicle/controls.js';
 import { HardBrake } from './hardBrake.js';
 import { VOICE_LINES } from './voiceLines.js';
 import { band } from './skills.js';
-import { Speech } from '../audio/companionAudio.js';
+import { Speech } from '../audio/companionAudio.ts';
 import { FAULT_KINDS } from '../vehicle/faults.js';
 import { girlKnows, historyTopics } from '../vehicle/history.js';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.js';

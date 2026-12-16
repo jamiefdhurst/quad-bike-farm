@@ -36,7 +36,7 @@ function ownMats() {
   return own;
 }
 
-/** The front bay's materials, which mud never reaches (the model's `cleanMaterials`, effects/mudCoat.js). */
+/** The front bay's materials, which mud never reaches (the model's `cleanMaterials`, effects/mudCoat.ts). */
 export function yakBayCleanMaterials() {
   const o = ownMats();
   return [o.tray, o.marks];

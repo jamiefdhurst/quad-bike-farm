@@ -13,8 +13,8 @@ import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } fr
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
 import { barnShape } from './barn.js';
 import { sayName, thePhrase } from '../vehicle/names.js';
-import { VanAudio } from '../audio/vanAudio.js';
-import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.js';
+import { VanAudio } from '../audio/vanAudio.ts';
+import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.ts';
 import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, daysToRoadDay, isRoadDay, onRollers, roadOpen, whyNotRun } from '../farm/rollingRoad.ts';
 
 const RAMP_SECONDS = 2.5; // the ramp takes this long to come down or go up
@@ -32,7 +32,7 @@ export class RollingRoadHost {
     this.log = new RoadLog(this.params);
     this.random = createRandom(game.seed ^ 0x2d0a);
     this.visit = null;
-    // Her Crag on its own engine and recordings, its doors, handbrake, tyres and the grid (audio/vanAudio.js, #1507), sounded by the traffic host
+    // Her Crag on its own engine and recordings, its doors, handbrake, tyres and the grid (audio/vanAudio.ts, #1507), sounded by the traffic host
     // (trafficHost.js `vanSound`), and its exhaust smoke, made the first time she comes.
     this.van = new VanAudio(game.audioHub, traffic.vanSoundParams);
     this.grid = { gridAlong: null };

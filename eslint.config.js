@@ -111,7 +111,7 @@ export default [
   },
   { files: ['src/**'], languageOptions: { globals: { ...globals.browser } } },
   // The engine's sound runs in an AudioWorklet, which has globals of its own.
-  { files: ['src/audio/engineWorklet.js'], languageOptions: { globals: { ...globals.audioWorklet } } },
+  { files: ['src/audio/engineWorklet.ts'], languageOptions: { globals: { ...globals.audioWorklet } } },
   { files: ['tools/**', 'tests/**', '*.js', '*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   // The tools that drive the game in Chrome pass functions to page.evaluate, which run in the page, where these are set.
   { files: ['tools/**'], languageOptions: { globals: { game: 'readonly', smokeWait: 'readonly', smokeGameTime: 'readonly' } } },

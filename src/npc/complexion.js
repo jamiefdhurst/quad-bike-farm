@@ -2,7 +2,7 @@
 // nose and ears pinker, and the rest of her face paler; wind and a fast ride on an open vehicle bring up the same pink on her cheeks and
 // nose whatever the temperature; on a hot afternoon an even warm flush comes up across her face and the back of her neck. Each builds over
 // about a minute and fades over a few, so the colour is still there after the ride. Jess has freckles, more in summer. The look is
-// effects/girlMud.js, on her skin.
+// effects/girlMud.ts, on her skin.
 
 export const DEFAULT_COMPLEXION_PARAMS = {
   coldFrom: 9, // °C below which the cold starts to colour her

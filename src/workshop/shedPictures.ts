@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildCompressor, buildWasher, buildPit } from './shedModels.ts';
-import { fitCamera, addStudio, disposeStage, Studio } from '../effects/studioShot.js';
+import { fitCamera, addStudio, disposeStage, Studio } from '../effects/studioShot.ts';
 
 /** A shed piece's model, as the picture shoots it. */
 type PictureModel = { group: THREE.Object3D };
@@ -8,7 +8,7 @@ type PictureModel = { group: THREE.Object3D };
 export { fitCamera };
 
 /**
- * The shed catalogue's pictures (#1387): each piece's own model shot once, as a trade catalogue's product photo (effects/studioShot.js), the
+ * The shed catalogue's pictures (#1387): each piece's own model shot once, as a trade catalogue's product photo (effects/studioShot.ts), the
  * first time the card opens, and kept, so nothing is drawn per frame.
  */
 

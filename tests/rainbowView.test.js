@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { RainbowView } from '../src/effects/rainbowView.js';
+import { RainbowView } from '../src/effects/rainbowView.ts';
 import { DEFAULT_RAINBOW_PARAMS as R } from '../src/world/mist.js';
 
 const camera = { position: new THREE.Vector3() };

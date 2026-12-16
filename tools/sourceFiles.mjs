@@ -4,13 +4,14 @@
 //   sourceFiles('src')              every .js and .ts file under it (not .d.ts, which holds no code), repo paths, sorted
 //   sourcePath('src/world/x.js')    the file as it is now: its .ts if it has been converted, else as named
 //   readSource('src/world/x.js')    its text
+//   readScript('src/audio/x.ts')    its text as plain JavaScript (the types stripped), to run in a vm: the engine's worklet
 //   parseSource(path, text)         an ESTree tree, by espree for JavaScript and typescript-eslint's parser for TypeScript
 //
 // CONVERTED lists the folders of src that are TypeScript. It only grows: tests/typescriptFolders.test.js fails a .js file in one, and a .js file
 // in src past JS_FILES_AT_MOST, so a new source file anywhere is TypeScript.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseJs } from 'espree';
@@ -20,10 +21,10 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 
 /** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules. Only grows (#1891 adds the rest). */
-export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop'];
+export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop', 'audio', 'effects'];
 
 /** The JavaScript files left in src. Only shrinks: a new one fails, and one converted fails until this is lowered to the count. */
-export const JS_FILES_AT_MOST = 995;
+export const JS_FILES_AT_MOST = 921;
 
 /** Whether a path is a source file: JavaScript or TypeScript, not a declarations file. */
 export const isSource = (path) => /\.(js|ts)$/.test(path) && !path.endsWith('.d.ts');
@@ -57,6 +58,15 @@ export function sourcePath(path, root = ROOT) {
 /** A source file's text, by the path it was named by (sourcePath). */
 export function readSource(path, root = ROOT) {
   return readFileSync(join(root, sourcePath(path, root)), 'utf8');
+}
+
+/**
+ * A source file's text as plain JavaScript, by the path it was named by (sourcePath): a TypeScript file has its types stripped, as Node strips
+ * them (the engine's worklet, run in a vm by its tests and the engine sound tools, #1891); a JavaScript file is as it is.
+ */
+export function readScript(path, root = ROOT) {
+  const text = readSource(path, root);
+  return isTypeScript(sourcePath(path, root)) ? stripTypeScriptTypes(text) : text;
 }
 
 /** A module's ESTree tree: TypeScript's through typescript-eslint's parser, which gives the same tree with its types added. */

@@ -8,7 +8,7 @@ import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { BarnFumes, FUMES_PARAM_RANGES } from './barnFumes.js';
 import { barnShape, barnFrame, outsideDoor } from './barn.js';
-import { HazeLayer } from '../effects/hazeLayer.js';
+import { HazeLayer } from '../effects/hazeLayer.ts';
 import type { AirGirl, AirUnit, Ground, Scene, SmokeWind } from '../effects/airGame.ts';
 
 interface FumesGirl extends AirGirl {

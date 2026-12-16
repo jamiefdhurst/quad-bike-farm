@@ -182,7 +182,7 @@ describe('refitOutfit keeps what did not change', () => {
   });
 
   it('keeps the mud on a kept garment and patches a new one', async () => {
-    const { GirlMud } = await import('../src/effects/girlMud.js');
+    const { GirlMud } = await import('../src/effects/girlMud.ts');
     const outfit = base('polo');
     new GirlMud(amy.rig);
     lib.refitOutfit(amy.rig, outfit, { fresh: true });
@@ -202,7 +202,7 @@ describe('refitOutfit keeps what did not change', () => {
 
   // What the swap does after the fitting (#1642): her mud, her shake's weights and the open shirt's wind, done for every piece at every change.
   it("does her mud, her shake's weights and the open shirt's wind only for what is new or has moved", async () => {
-    const { GirlMud } = await import('../src/effects/girlMud.js');
+    const { GirlMud } = await import('../src/effects/girlMud.ts');
     const { BodyShake } = await import('../src/npc/bodyShakeView.js');
     const { ClothWind } = await import('../src/npc/clothWindView.js');
     const rig = amy.rig;
@@ -530,7 +530,7 @@ describe('a change of clothes fitted in a worker', () => {
   // A garment readied before the swap (#1642): its mud and its shake's weights on it out of sight, and its shader the very one it would
   // have had put on her at the swap (another one is built in the frame she first shows in it).
   it('readies a new garment before the swap with the same shader it would have had', async () => {
-    const { GirlMud } = await import('../src/effects/girlMud.js');
+    const { GirlMud } = await import('../src/effects/girlMud.ts');
     const { BodyShake } = await import('../src/npc/bodyShakeView.js');
     const outfit = base('polo');
     const keys = {};
@@ -967,7 +967,7 @@ describe('a cardigan', () => {
   }, 60000);
 
   it('takes mud as the other cloth does, over its own rib', async () => {
-    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.js');
+    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.ts');
     expect(mudKindOfPart('cardigan', true)).toBe('cloth');
     expect(mudKindOfPart('cardiganPockets', true)).toBe('cloth');
     const [amy] = girls;
@@ -1206,7 +1206,7 @@ describe('a rugby shirt', () => {
   }
 
   it('takes mud as the other cloth does, over its hoops', async () => {
-    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.js');
+    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.ts');
     expect(mudKindOfPart('rugby', true)).toBe('cloth');
     expect(mudKindOfPart('rugbyLogo', true)).toBe(null);
     const [amy] = girls;
@@ -1466,7 +1466,7 @@ describe('dungarees', () => {
   }
 
   it('take mud and wet as the other cloth does, their metal shiny and its own colour', async () => {
-    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.js');
+    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.ts');
     expect(mudKindOfPart('dungarees', true)).toBe('cloth');
     const [amy] = girls;
     new GirlMud(amy.rig);

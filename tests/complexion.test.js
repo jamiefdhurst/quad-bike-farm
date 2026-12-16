@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { DEFAULT_COMPLEXION_PARAMS as P, COMPLEXION_PARAM_RANGES, createComplexion, updateComplexion, complexionTarget, freckleAmount } from '../src/npc/complexion.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { GirlMud } from '../src/effects/girlMud.js';
+import { GirlMud } from '../src/effects/girlMud.ts';
 
 // The colour in the girls' faces (#180): the cheeks, nose and ears pink with the cold, the wind and a fast ride, the rest of the face
 // paler in the cold, a warm flush in the heat, and Jess's freckles, more in summer.

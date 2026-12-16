@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ramSound, whineSamples, strainSamples, hissSamples, crackSamples, RAM_SOUND, SplitAudio } from '../src/audio/splitAudio.js';
-import { DEFAULT_SOUND_PARAMS as S, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { ramSound, whineSamples, strainSamples, hissSamples, crackSamples, RAM_SOUND, SplitAudio } from '../src/audio/splitAudio.ts';
+import { DEFAULT_SOUND_PARAMS as S, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 import { LogSplitter, DEFAULT_SPLITTER_PARAMS as P } from '../src/items/logSplitter.ts';
 
 const out = { powered: true, dir: 1, pressing: false, gnarled: false };

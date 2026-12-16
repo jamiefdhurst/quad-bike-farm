@@ -4,7 +4,7 @@ import { boltsMesh, boltRow } from './detail/fixings.js';
 
 // The snow blade's look (#141), after a front-mounted ATV snow blade: a curved steel moldboard 1.3 m wide on a push frame that runs back
 // under the quad to a mount plate bolted between the front wheels, lifted by a strap from the front winch, and swung left or right on an angle
-// pin through a turntable at the frame's nose. Black paint, which the RB300's own wear layer (effects/mudCoat.js) rubs back to steel and
+// pin through a turntable at the frame's nose. Black paint, which the RB300's own wear layer (effects/mudCoat.ts) rubs back to steel and
 // rust on the edges, a rubber wear edge bolted along the foot and a skid shoe at each end. Hidden until fitted at the bench. In the body's
 // frame (bodyRoot): y = 0 is the ground, +z forward, +x the rider's left.
 
@@ -224,7 +224,7 @@ export function addSnowBlade(model, R = SNOW_BLADE_RIG) {
   root.add(group);
   model.userData.snowBlade = { group, frame, head, strap, plate, rig: R, lift: null, yaw: null, fitting: null };
   poseSnowBlade(model, 1, 0);
-  // Dirt and wear on the moving parts work in their own coordinates, so they move with them (effects/mudCoat.js).
+  // Dirt and wear on the moving parts work in their own coordinates, so they move with them (effects/mudCoat.ts).
   frame.userData.mudRest = [...R.pivot];
   head.userData.mudRest = [...R.pin];
   return group;

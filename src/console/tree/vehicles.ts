@@ -13,12 +13,12 @@ import { setFault, setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, se
 import { canStick } from '../../vehicle/stickyStarter.js';
 import { TAP_POSITIONS } from '../../vehicle/fuelSystem.js';
 import { LIGHT_MODES } from '../../vehicle/lightSwitch.js';
-import { STATIONS } from '../../audio/radioStation.js';
+import { STATIONS } from '../../audio/radioStation.ts';
 import { SIGNAL_MODES } from '../../vehicle/indicators.js';
 import { DRIVE_MODES } from '../../vehicle/driveMode.js';
 import { RANGES, setRange } from '../../vehicle/manualDrivetrain.js';
-import { screenCover } from '../../effects/screenRain.js';
-import { cabMistCover } from '../../effects/cabMist.js';
+import { screenCover } from '../../effects/screenRain.ts';
+import { cabMistCover } from '../../effects/cabMist.ts';
 import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.js';
 import { chainWheels } from '../../vehicle/snowChains.js';
 import { describeRadioStation } from '../../vehicle/radiosHost.ts';

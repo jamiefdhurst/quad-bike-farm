@@ -4,12 +4,12 @@
       "count": 1
     }
   },
-  "src/audio/animalAudio.js": {
+  "src/audio/animalAudio.ts": {
     "no-restricted-properties": {
       "count": 8
     }
   },
-  "src/audio/bellAudio.js": {
+  "src/audio/bellAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -17,32 +17,32 @@
       "count": 1
     }
   },
-  "src/audio/catAudio.js": {
+  "src/audio/catAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/chainAudio.js": {
+  "src/audio/chainAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/coinAudio.js": {
+  "src/audio/coinAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/companionAudio.js": {
+  "src/audio/companionAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/conkerAudio.js": {
+  "src/audio/conkerAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/dairyAudio.js": {
+  "src/audio/dairyAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -53,12 +53,12 @@
       "count": 8
     }
   },
-  "src/audio/dogAudio.js": {
+  "src/audio/dogAudio.ts": {
     "no-restricted-properties": {
       "count": 3
     }
   },
-  "src/audio/engineAudio.js": {
+  "src/audio/engineAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
     },
@@ -66,12 +66,12 @@
       "count": 18
     }
   },
-  "src/audio/engineWorklet.js": {
+  "src/audio/engineWorklet.ts": {
     "no-restricted-properties": {
       "count": 44
     }
   },
-  "src/audio/farSoundsAudio.js": {
+  "src/audio/farSoundsAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -79,32 +79,32 @@
       "count": 2
     }
   },
-  "src/audio/farmBirdsAudio.js": {
+  "src/audio/farmBirdsAudio.ts": {
     "no-restricted-properties": {
       "count": 7
     }
   },
-  "src/audio/hutAudio.js": {
+  "src/audio/hutAudio.ts": {
     "no-restricted-properties": {
       "count": 4
     }
   },
-  "src/audio/moorAudio.js": {
+  "src/audio/moorAudio.ts": {
     "no-restricted-properties": {
       "count": 6
     }
   },
-  "src/audio/pitAudio.js": {
+  "src/audio/pitAudio.ts": {
     "no-restricted-properties": {
       "count": 30
     }
   },
-  "src/audio/propagation.js": {
+  "src/audio/propagation.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/audio/radioAudio.js": {
+  "src/audio/radioAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -115,7 +115,7 @@
       "count": 4
     }
   },
-  "src/audio/rideAudio.js": {
+  "src/audio/rideAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
     },
@@ -123,37 +123,37 @@
       "count": 64
     }
   },
-  "src/audio/rideEvents.js": {
+  "src/audio/rideEvents.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/riverAudio.js": {
+  "src/audio/riverAudio.ts": {
     "no-restricted-properties": {
       "count": 8
     }
   },
-  "src/audio/sheepAudio.js": {
+  "src/audio/sheepAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/snoreAudio.js": {
+  "src/audio/snoreAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/audio/splitAudio.js": {
+  "src/audio/splitAudio.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/audio/thunderAudio.js": {
+  "src/audio/thunderAudio.ts": {
     "no-restricted-properties": {
       "count": 4
     }
   },
-  "src/audio/vanAudio.js": {
+  "src/audio/vanAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -161,22 +161,22 @@
       "count": 5
     }
   },
-  "src/audio/villageAudio.js": {
+  "src/audio/villageAudio.ts": {
     "no-restricted-properties": {
       "count": 15
     }
   },
-  "src/audio/wildlifeAudio.js": {
+  "src/audio/wildlifeAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/winchAudio.js": {
+  "src/audio/winchAudio.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/audio/woodsAudio.js": {
+  "src/audio/woodsAudio.ts": {
     "no-restricted-properties": {
       "count": 17
     }
@@ -227,65 +227,62 @@
       "count": 1
     }
   },
-  "src/effects/coldBreath.js": {
+  "src/effects/coldBreath.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/effects/dustCloud.js": {
+  "src/effects/dustCloud.ts": {
     "no-restricted-properties": {
       "count": 7
     }
   },
-  "src/effects/exhaustSmoke.js": {
+  "src/effects/exhaustSmoke.ts": {
     "no-restricted-properties": {
       "count": 10
     }
   },
-  "src/effects/girlMud.js": {
+  "src/effects/girlMud.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/effects/hazeLayer.js": {
+  "src/effects/hazeLayer.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/effects/lensMud.js": {
+  "src/effects/lensMud.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/effects/mudCoat.js": {
+  "src/effects/mudCoat.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/effects/mudSpray.js": {
+  "src/effects/mudSpray.ts": {
     "no-restricted-properties": {
       "count": 34
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
-  "src/effects/rain.js": {
+  "src/effects/rain.ts": {
     "no-restricted-properties": {
       "count": 3
     }
   },
-  "src/effects/rainbowView.js": {
+  "src/effects/rainbowView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/effects/snow.js": {
+  "src/effects/snow.ts": {
     "no-restricted-properties": {
       "count": 4
     }
   },
-  "src/effects/wearLayer.js": {
+  "src/effects/wearLayer.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }

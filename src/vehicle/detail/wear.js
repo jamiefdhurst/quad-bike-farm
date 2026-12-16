@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Where a vehicle wears (TODO 87): the edges where paint scuffs off and the nooks where rust starts and dried mud stays, worked out
-// from the geometry once, so a shader (effects/wearLayer.js) can draw them without textures or UVs.
+// from the geometry once, so a shader (effects/wearLayer.ts) can draw them without textures or UVs.
 //
 // Edges are per triangle: each of its three sides is marked convex (+, a corner that sticks out), concave (-, a fold in) or not a
 // crease at all (a smooth surface, or a flat one), and each vertex carries its distance to the opposite side, which the GPU
@@ -248,6 +248,8 @@ export function* bakeNooksSteps(meshes, params = DEFAULT_WEAR_BAKE) {
  * Bakes a whole vehicle a piece at a time (a generator: each `next()` is one mesh's creases, or one mesh's nooks), swapping each
  * mesh's geometry for its baked one. `frame` is the object whose space the nooks are found in (the vehicle's root); meshes for
  * which `skip(mesh)` is true are left alone. A geometry used twice in one vehicle gets its own nooks for each use.
+ * @param {THREE.Object3D} frame
+ * @param {(mesh: THREE.Mesh) => boolean} [skip]
  */
 export function* bakeModelSteps(frame, skip = () => false, params = DEFAULT_WEAR_BAKE) {
   frame.updateMatrixWorld(true);

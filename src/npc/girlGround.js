@@ -2,7 +2,7 @@
 // footsteps' sampler), the slope along her heading, how wet and frosty it is and whether she's under a roof; the track's puddles and the
 // yard's standing water once it's wet; the wind; and the tuning both girls share. Everything is read when asked, as the weather and
 // the wind are made after it.
-import { createSurfaceSampler } from '../audio/rideEvents.js';
+import { createSurfaceSampler } from '../audio/rideEvents.ts';
 import { puddleSpots } from '../world/yardGround.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './groundGait.js';
@@ -38,7 +38,7 @@ export function makeGirlGround(game) {
       return (wetList ??= [...track, ...yardPuddles]);
     },
     get water() {
-      return 0.8 * (game.world.layout?.puddleRadius ?? 1.7); // the water's edge in the hollow (audio/rideEvents.js)
+      return 0.8 * (game.world.layout?.puddleRadius ?? 1.7); // the water's edge in the hollow (audio/rideEvents.ts)
     },
     wind: () => game.wind,
   };

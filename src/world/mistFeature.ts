@@ -1,21 +1,21 @@
 // Mist lying in the north field's barley hollow on a damp cool morning, and a rainbow after a shower with the sun out (#1890, from game.js;
-// mist.js, effects/hazeLayer.js, effects/rainbowView.js). `game.mistHost` is what the console holds them at; its layer, which the weather dims
+// mist.js, effects/hazeLayer.ts, effects/rainbowView.ts). `game.mistHost` is what the console holds them at; its layer, which the weather dims
 // with the daylight, is `game.mistHost.layer`. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './mist.js';
-import { HazeLayer } from '../effects/hazeLayer.js';
-import { RainbowView } from '../effects/rainbowView.js';
+import { HazeLayer } from '../effects/hazeLayer.ts';
+import { RainbowView } from '../effects/rainbowView.ts';
 import type { Ground, Scene, SmokeWind } from '../effects/airGame.ts';
 
 interface Hollow { x: number; z: number; rx: number; rz: number }
 interface MistGame {
   weather: { temperature: number, wet: number, wind: number, rain: number, snow: number, baseSky: { sunIntensity: number } };
-  daylight: { hour: number, p: { sunrise: number }, sun: { light: number, elevation: number, dir: object } };
+  daylight: { hour: number, p: { sunrise: number }, sun: { light: number, elevation: number, dir: { x: number, y: number, z: number } } };
   girlUnits: SmokeWind[];
-  camera: object;
+  camera: Scene; // (an object in the scene: the bow follows it)
   world: { layout: { stubbleFields: { north: { hollow: Hollow } } }, groundHeightAt(x: number, z: number): number };
   scene: Scene;
   seed: number;

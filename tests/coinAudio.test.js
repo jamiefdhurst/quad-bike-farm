@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chinkSamples } from '../src/audio/coinAudio.js';
+import { chinkSamples } from '../src/audio/coinAudio.ts';
 
 describe('the coin chink', () => {
   const s = chinkSamples(44100);

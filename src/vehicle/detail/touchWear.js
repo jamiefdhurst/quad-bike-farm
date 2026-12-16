@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Touch wear (TODO 340): where hands and feet go, a vehicle wears differently from its edges. Knobs and grips polish, pedal rubbers
 // and footboards rub smooth and pale, a seat's edge where you slide on and off goes shiny and grey, paint wears through to metal.
 // Found from the parts a model already names (its levers, pedals, footrests and seat points), so every vehicle gets it; a vehicle
-// may add its own in `userData.touchWear`. Pure apart from reading the model; drawn by the wear layer (effects/wearLayer.js).
+// may add its own in `userData.touchWear`. Pure apart from reading the model; drawn by the wear layer (effects/wearLayer.ts).
 
 /** How big a patch each kind of touch wears, and how hard. */
 export const TOUCH_ROLES = {

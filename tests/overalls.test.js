@@ -5,7 +5,7 @@ import { CHARACTERS } from '../src/npc/characters.js';
 import { suitColour, suitsUp, SUIT_COLOURS } from '../src/npc/overalls.js';
 import { createMuddiness, updateMuddiness, addGrease, cleanUp, DEFAULT_MUDDY_PARAMS as MP } from '../src/npc/muddiness.js';
 import { withOveralls, bodyColours } from '../src/npc/outfit.js';
-import { mudKindOfPart } from '../src/effects/girlMud.js';
+import { mudKindOfPart } from '../src/effects/girlMud.ts';
 import { Game } from '../src/game.js';
 import { Companion } from '../src/npc/companion.js';
 

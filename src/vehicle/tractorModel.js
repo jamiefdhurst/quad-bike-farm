@@ -309,7 +309,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   dash.group.userData.keep = true;
   root.add(dash.group);
   quad.userData.dash = dash;
-  quad.userData.metalBody = true; // painted steel (or aluminium) panels, not plastic: they chip and rust rather than fade (effects/wearLayer.js)
+  quad.userData.metalBody = true; // painted steel (or aluminium) panels, not plastic: they chip and rust rather than fade (effects/wearLayer.ts)
   // The pressed steel panel behind the dials: a V-nosed plate in the dash's own frame, its face 1 mm behind the dials' and its edge rolled.
   const plateShape = new THREE.Shape([[-0.115, -0.1], [0.115, -0.1], [0.115, 0.03], [0, 0.1], [-0.115, 0.03]].map(([x, y]) => new THREE.Vector2(x, y)));
   const plateGeo = new THREE.ExtrudeGeometry(plateShape, { depth: 0.004, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 4 });
