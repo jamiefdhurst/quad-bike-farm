@@ -94,7 +94,7 @@ Before the list there were **hosts**: a module that `src/game.js` builds and cal
 
 ### Tuning
 
-Every number worth tweaking is in a `DEFAULT_*_PARAMS` object next to the code that uses it, with a `[min, max, step]` range, registered with `registerTuning` (`src/core/tuning.ts`) under a Tune tab category, or as a `tuningGroup` in a feature. The panel's Tune tab and the console's `tune` folder both read the same list. See [The debug tools](debug-tools.md).
+Every number worth tweaking is in a `DEFAULT_*_PARAMS` object next to the code that uses it, with a `[min, max, step]` range, registered with `registerTuning` (`src/core/tuning.ts`) under a Tune tab category, or as a `tuningGroup` in a feature. Most of what `Game.load` builds and doesn't tune where it builds it is registered in `tuneTheFarm` (`src/debug/farmTuning.ts`), once all of it is made. The panel's Tune tab and the console's `tune` folder both read the same list. See [The debug tools](debug-tools.md).
 
 ## The folders of `src`
 
