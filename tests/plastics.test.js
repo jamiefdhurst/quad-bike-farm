@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { damageFor, plasticFor, rollImpact, DEFAULT_CRASH_PARAMS as C } from '../src/vehicle/crashDamage.js';
-import { Faults, PLASTIC_PIECES, CRASH_KINDS } from '../src/vehicle/faults.js';
+import { damageFor, plasticFor, rollImpact, DEFAULT_CRASH_PARAMS as C } from '../src/vehicle/crashDamage.ts';
+import { Faults, PLASTIC_PIECES, CRASH_KINDS } from '../src/vehicle/faults.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.js';
 import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.js';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.js';
-import { pickHistory } from '../src/vehicle/history.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { pickHistory } from '../src/vehicle/history.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 

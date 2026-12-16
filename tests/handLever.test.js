@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepHand, HAND_THROTTLE_RATE } from '../src/vehicle/handLever.js';
+import { stepHand, HAND_THROTTLE_RATE } from '../src/vehicle/handLever.ts';
 
 describe('the hand throttle lever', () => {
   it('moves at its rate while a key is held, and stays put when neither is', () => {

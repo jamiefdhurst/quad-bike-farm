@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.ts';
 import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';

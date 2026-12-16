@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.js';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
 import { poseCarControls } from '../src/vehicle/carModel.js';
-import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.js';
+import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.ts';
 
 const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.js';

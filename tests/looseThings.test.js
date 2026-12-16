@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LOOSE_PARAMS as P, LOOSE_PARAM_RANGES, newLoose, creepStep, offRack, shuffleStep, tipStep, looseDrive, floorPush, slideStep, slideTip, fallsOut } from '../src/vehicle/looseThings.js';
+import { DEFAULT_LOOSE_PARAMS as P, LOOSE_PARAM_RANGES, newLoose, creepStep, offRack, shuffleStep, tipStep, looseDrive, floorPush, slideStep, slideTip, fallsOut } from '../src/vehicle/looseThings.ts';
 
 const fixed = (v) => () => v;
 const run = (fn, s, seconds, shake, random = fixed(0.5)) => {

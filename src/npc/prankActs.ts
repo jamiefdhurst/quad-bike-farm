@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later } from './actsGame.ts';
 
 /** A quad as the pranks read it: its tap, choke and heat too. */

@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics, QUAD_LAYOUT, quadLayout, SHARED_WHEELS } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
-import { HORNET_WHEELS } from '../src/vehicle/hornetBody.js';
-import { RACER_WHEELS } from '../src/vehicle/racerBody.js';
+import { QuadPhysics, QUAD_LAYOUT, quadLayout, SHARED_WHEELS } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
+import { RACER_WHEELS } from '../src/vehicle/racerBody.ts';
 import { REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.js';
 
 // A quad's own wheel layout (#235): the Hornet and the Adder on their real ones' track and tyres, every other quad on the shared layout.

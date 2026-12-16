@@ -3,17 +3,17 @@ import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAM
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { KIT_YARD_KINDS, kitWhyNot, showSilencer, silencerParts } from '../src/workshop/kitYardSteps.ts';
 import { groupOf } from '../src/workshop/benchMenu.ts';
-import { PodRack } from '../src/vehicle/pods.js';
+import { PodRack } from '../src/vehicle/pods.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { Faults } from '../src/vehicle/faults.js';
-import { FuelSystem } from '../src/vehicle/fuelSystem.js';
-import { Sump } from '../src/vehicle/sump.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { AirFilter } from '../src/vehicle/airFilter.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { FarDetail } from '../src/world/farDetail.js';
 

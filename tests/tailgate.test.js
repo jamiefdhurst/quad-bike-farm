@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Tailgate } from '../src/vehicle/tailgate.js';
+import { Tailgate } from '../src/vehicle/tailgate.ts';
 
 describe('the Tor tailgate', () => {
   it('drops and raises over its swing time', () => {

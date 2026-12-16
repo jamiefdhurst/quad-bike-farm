@@ -1,8 +1,8 @@
 import { expect } from 'vitest';
 import { EngineModel } from '../../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.js';
-import { applyIdle } from '../../src/vehicle/quadVariation.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.ts';
+import { applyIdle } from '../../src/vehicle/quadVariation.ts';
 
 // Each quad idling for two minutes in the engine model, for tests/quadCharacter*.test.js: the sweep of every quad was one test of 20 s that
 // set how long `npm test` took, so it is a test for each quad, the manual ones in one file and the automatics in another (#1183).

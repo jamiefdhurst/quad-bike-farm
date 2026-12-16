@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Chatter } from './chatter.js';
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 import { HardBrake } from './hardBrake.js';
 import { VOICE_LINES } from './voiceLines.js';
 import { band } from './skills.js';
 import { Speech } from '../audio/companionAudio.ts';
-import { FAULT_KINDS } from '../vehicle/faults.js';
-import { girlKnows, historyTopics } from '../vehicle/history.js';
-import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.js';
+import { FAULT_KINDS } from '../vehicle/faults.ts';
+import { girlKnows, historyTopics } from '../vehicle/history.ts';
+import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.ts';
 import { engineCondition, guessCondition } from './diagnosis.js';
 import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.js';
 import { PART_SEEN, guessPart, partLine } from '../workshop/heldPart.ts';
@@ -22,7 +22,7 @@ import { voiceRoom } from './voiceRoom.js';
 import { SEASON_SITUATIONS } from './seasonLines.js';
 import { hotLine } from './heatLines.js';
 import { syllableLevel } from './mouthTalk.js';
-import { modelOf, whichOfTwo } from '../vehicle/unitIds.js';
+import { modelOf, whichOfTwo } from '../vehicle/unitIds.ts';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -218,7 +218,7 @@ export class CompanionVoice {
       // Bogged down with her on the back.
       if (quad.bog?.stuck && !this.stuckSaid) this.stuckSaid = !!this.say('stuckRiding', { urgent: true });
       if (!quad.bog?.stuck) this.stuckSaid = false;
-      // Leaning or pitched over on a steep slope (the hill's banks): world/hill.js, vehicle/topple.js.
+      // Leaning or pitched over on a steep slope (the hill's banks): world/hill.js, vehicle/topple.ts.
       if (quad.upY < p.voiceSteepUpY && speed > 0.5 && !quad.isTipped) this.say('hillSteep', { urgent: true, chance: 0.8 });
       // Taking one of the sheep field's terraces (world/hill.js).
       if (speed > 1.5 && view.terraceSlope && view.terraceSlope(quad.position.x, quad.position.z) > p.voiceTerraceSlope) this.say('terraceBank', { chance: 0.5 });
@@ -230,7 +230,7 @@ export class CompanionVoice {
         if (moor.common(x, z) && moor.wetAhead(x, z, quad.velocity.x, quad.velocity.z)) this.say('moorBog', { urgent: true, chance: 0.8 });
         if (moor.sheepAhead(x, z, quad.velocity.x, quad.velocity.z)) this.say('moorSheep', { urgent: true, chance: 0.8 });
       }
-      // Brakes held on down a hill until they fade: get it in a low gear (vehicle/brakeState.js).
+      // Brakes held on down a hill until they fade: get it in a low gear (vehicle/brakeState.ts).
       if (quad.brakes?.hot && speed > 1 && quad.brake > 0.3) this.say('brakesFading', { urgent: true, chance: 0.7 });
       if (this.hardBrake.update(dt, this.decel, speed, p)) this.say('hardBrake', { urgent: true });
       else if (this.jolt > p.voiceRoughAccel && speed > 2) this.say('rideRough', { chance: 0.6 });
@@ -637,7 +637,7 @@ export class CompanionVoice {
       this.watchDiesel(unit, near || hers);
       this.watchWater(unit, near || hers);
       if (e.silencerOff && e.isRunning && (near || hers)) this.say('silencerLoud', { chance: 0.015 });
-      // A previous owner's loud exhaust (vehicle/bodges.js): Amy can't stand it, Jess loves it, now and then while it runs near her.
+      // A previous owner's loud exhaust (vehicle/bodges.ts): Amy can't stand it, Jess loves it, now and then while it runs near her.
       if (unit.quad.bodges?.has('exhaust') && !e.silencerOff && e.isRunning && (near || hers) && this.chatter.time >= (w.bodgeUntil ?? 0)) {
         if (this.say('bodgeExhaust', { chance: 0.01 })) w.bodgeUntil = this.chatter.time + 400;
       }

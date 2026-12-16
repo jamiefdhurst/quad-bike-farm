@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MotoNerve, refusesMoto, speedShare, DEFAULT_MOTO_PARAMS as P } from '../src/npc/motoGo.js';
-import { BikeLean, DEFAULT_BIKE_PARAMS } from '../src/vehicle/bikeLean.js';
+import { BikeLean, DEFAULT_BIKE_PARAMS } from '../src/vehicle/bikeLean.ts';
 
 const run = (n, seconds, speed = 5, grass = true) => {
   let fell = false;

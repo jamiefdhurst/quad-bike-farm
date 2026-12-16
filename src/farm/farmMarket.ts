@@ -5,7 +5,7 @@
 // to it, for the board, the catalogue and the jobs that use them. Tested on a stand-in game in tests/dealLoadParts.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { QUAD_SPECS } from '../vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../vehicle/quadSpecs.ts';
 import { FOR_SALE, dealAds, sellOffer, colourName, unitIdOf, boughtLabel, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { SHED_PIECES } from './shed.ts';
 import { sellCondition, type BoughtUnit } from './boughtCondition.ts';

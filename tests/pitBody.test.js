@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { PitBody } from '../src/workshop/pitBody.ts';
 import { PitCover } from '../src/workshop/pitCover.ts';
 import { pitWay } from '../src/workshop/pitHost.ts';

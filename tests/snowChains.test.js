@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P, coldFactor, chainWheels } from '../src/vehicle/snowChains.js';
+import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P, coldFactor, chainWheels } from '../src/vehicle/snowChains.ts';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
-import { TyreSet } from '../src/vehicle/tyres.js';
+import { TyreSet } from '../src/vehicle/tyres.ts';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from '../src/vehicle/cabModel.js';
 import { addSnowChains, setSnowChains, snowChainTarget, CHAIN_BAG_SPOTS } from '../src/vehicle/snowChainsModel.js';
 import { fakeCanvas, triangles } from './helpers/vehicleModels.js';

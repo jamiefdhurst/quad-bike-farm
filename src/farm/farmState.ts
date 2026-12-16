@@ -6,10 +6,10 @@
 // that remembers (TODO 15)".
 
 import { DEFAULT_FARM_PARAMS, type FarmParams } from './farmSave.ts';
-import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
-import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
-import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
-import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.js';
+import { TAP_POSITIONS } from '../vehicle/fuelSystem.ts';
+import { captureSwap, restoreSwap } from '../vehicle/engineSwap.ts';
+import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.ts';
+import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.ts';
 import { showSilencer, type SilencerModel } from '../workshop/kitYardSteps.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
@@ -30,16 +30,16 @@ interface Keeps { capture(): unknown; restore(s: unknown): void }
 
 /** The engine, as the save reads it (engine/engineModel.ts); the kept values in ENGINE_KEPT are read and set by name. */
 interface KeptEngine {
-  params: { baseRoughness: number, waterCooled?: boolean, strokes?: number };
+  params: { baseRoughness: number, waterCooled?: boolean, strokes?: number, idleRpmWarm: number, stallRpm: number, loadDragRpm: number };
   ignitionOn?: boolean;
   isRunning?: boolean;
   silencerOff?: boolean;
   clog?: number;
   oil?: number;
 }
-/** The fuel system (vehicle/fuelSystem.js); FUEL_KEPT is read and set by name. */
+/** The fuel system (vehicle/fuelSystem.ts); FUEL_KEPT is read and set by name. */
 interface KeptFuel { litres: number, tap: string, oil?: number, diesel?: number, water?: number, bowlDiesel?: number, bowlWater?: number, setLitres(l: number): void }
-/** The faults (vehicle/faults.js): which wheel or plastic took a knock, and the fields of FAULT_FIELDS. */
+/** The faults (vehicle/faults.ts): which wheel or plastic took a knock, and the fields of FAULT_FIELDS. */
 export interface KeptFaults {
   tyre?: number | null;
   rodWheel?: number | null;
@@ -53,6 +53,7 @@ export interface KeptFaults {
   dropUnfit?(): void;
 }
 interface KeptQuad {
+  params: { clutchEngageRpm: number, clutchFullRpm: number, couplingRpm: number }; // a swapped engine's idle sets where the clutch bites (vehicle/engineSwap.ts)
   usage: { hours: number, odoMiles: number };
   filter?: { clog: number } | null;
   fuel: KeptFuel;
@@ -65,8 +66,8 @@ interface KeptQuad {
   snowChains?: Keeps | null;
   quirks?: { tapStiff?: number | null } | null;
   motWear?: Keeps | null;
-  liftSeat?: unknown;
-  bonnet?: unknown;
+  liftSeat?: { off: boolean, set(off: boolean): void } | null;
+  bonnet?: { open: boolean, set(open: boolean): void } | null;
   model?: SilencerModel | null;
 }
 /** A vehicle, as the save reads and puts back its condition. */
@@ -74,6 +75,7 @@ export interface KeptUnit {
   id: string;
   model: string;
   engine: KeptEngine;
+  audio: { params: object }; // a swapped engine's sound (vehicle/engineSwap.ts)
   quad: KeptQuad;
   dealtIdle?: number | null;
   engineOut?: boolean;
@@ -83,7 +85,7 @@ export interface KeptUnit {
 /** What the game holds of a vehicle outside its unit: its tuning, the barn find's progress, its rack's load and what is in its tub. */
 export interface UnitExtra { settings?: unknown, barnFind?: unknown, rack?: unknown, cargo?: unknown }
 
-/** How worn the body is and whether it stood outside (vehicle/bodyAge.js). */
+/** How worn the body is and whether it stood outside (vehicle/bodyAge.ts). */
 interface SavedBody { outside?: boolean, wear?: unknown }
 /** One vehicle's condition as the save keeps it: what captureVehicle wrote, each part checked again as it is put back. */
 export interface SavedVehicle {
@@ -150,12 +152,12 @@ export function captureVehicle(unit: KeptUnit, extra: UnitExtra = {}): SavedVehi
     snowChains: q.snowChains?.capture() ?? null, // the Tor's or Crag's: which wheels have one on, and how worn each is (#142)
     tapStiff: q.quirks?.tapStiff ?? null,
     motWear: q.motWear?.capture() ?? null,
-    swap: captureSwap(unit), // a different engine fitted at the bench (vehicle/engineSwap.js)
+    swap: captureSwap(unit), // a different engine fitted at the bench (vehicle/engineSwap.ts)
     engineOut: !!unit.engineOut,
     mud: unit.mud?.state ? { body: unit.mud.state.body, wheels: unit.mud.state.wheels } : null,
-    body: unit.bodyAge?.capture() ?? null, // how worn its body has got with use (vehicle/bodyAge.js, #123)
-    seatOff: captureSeat(q.liftSeat), // a quad's seat left off on the ground beside it (vehicle/bonnet.js, #922); null on anything without one
-    bonnet: captureBonnet(q.bonnet), // the Tor's, Crag's or a car's bonnet left up or shut (vehicle/bonnet.js, #920, #921); null on anything without one
+    body: unit.bodyAge?.capture() ?? null, // how worn its body has got with use (vehicle/bodyAge.ts, #123)
+    seatOff: captureSeat(q.liftSeat), // a quad's seat left off on the ground beside it (vehicle/bonnet.ts, #922); null on anything without one
+    bonnet: captureBonnet(q.bonnet), // the Tor's, Crag's or a car's bonnet left up or shut (vehicle/bonnet.ts, #920, #921); null on anything without one
   };
   if (extra.settings) out.settings = { ...extra.settings };
   if (extra.barnFind) out.barnFind = extra.barnFind;

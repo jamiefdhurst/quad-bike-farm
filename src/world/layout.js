@@ -1823,7 +1823,7 @@ const SOURCE = {
   puddles: [0.12, 0.31, 0.47, 0.66, 0.9],
   puddleRadius: 1.7,
   puddleDepth: 0.2,
-  bogDepth: 0.12, // metres the ground dips in a bog (src/vehicle/bog.js)
+  bogDepth: 0.12, // metres the ground dips in a bog (src/vehicle/bog.ts)
   baleSeat: 1.655, // how high her hips sit above the ground on a straw bale: its top is at 1.44, and her seat hangs 21.5 cm below her hips (npc/sitSpots.js)
 
   // The petrol tank against the barn's east end (`FARMSTEAD_PLAN.tanksMove` takes it and what stands by it there from the yard's frame). Each of the three

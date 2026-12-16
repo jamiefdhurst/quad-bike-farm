@@ -1,4 +1,4 @@
-// What the girls say when they smell petrol by a parked quad with a dripping carb (vehicle/carbDrip.js): dripSmell. Amy
+// What the girls say when they smell petrol by a parked quad with a dripping carb (vehicle/carbDrip.ts): dripSmell. Amy
 // minds the waste; Jess blames the tap, and Amy. Merged into the main line sets (voiceLines.js, jessLines.js).
 
 const line = (cooldown, lines) => ({ cooldown, lines });

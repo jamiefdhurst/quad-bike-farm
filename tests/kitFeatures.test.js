@@ -28,7 +28,7 @@ import { achievementsFeature } from '../src/achievements/achievementsFeature.ts'
 import { dayStoryFeature } from '../src/farm/dayStoryFeature.ts';
 import { hudFeature } from '../src/hud/hudFeature.ts';
 import { mirrorsFeature } from '../src/vehicle/mirrorsFeature.ts';
-import { DEFAULT_FUEL_WATER_PARAMS } from '../src/vehicle/fuelWater.js';
+import { DEFAULT_FUEL_WATER_PARAMS } from '../src/vehicle/fuelWater.ts';
 import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.ts';
 import { DEFAULT_MIRROR_PARAMS } from '../src/vehicle/mirrorView.js';
 import { runSwaps } from '../src/npc/swapQueue.js';

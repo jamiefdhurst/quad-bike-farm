@@ -1,4 +1,4 @@
-// What the girls say about a quad rolling away with its handbrake off (vehicle/handbrake.js): handbrakeRoll (nobody's fault known),
+// What the girls say about a quad rolling away with its handbrake off (vehicle/handbrake.ts): handbrakeRoll (nobody's fault known),
 // handbrakeYou (it was you who left it), handbrakeAmy and handbrakeJess (her friend did), and handbrakeOwn (she did, and owns up).
 // Amy is cross and then sorry; Jess is gleeful and then not sorry at all. They say "it", so the same lines do for every colour.
 // Amy never blames Amy and Jess never blames Jess, so each has only the other's. Merged into the main line sets

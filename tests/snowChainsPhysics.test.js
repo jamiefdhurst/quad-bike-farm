@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 // A snow chain is on one wheel, not the whole vehicle (#142): the physics asks for the ground's feel under each wheel with that wheel's index,
 // so the quad can hand surfaceFeel the chain share for that wheel alone.

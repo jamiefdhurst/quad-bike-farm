@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, freezeTarget } from '../src/world/puddleIce.js';
-import { surfaceGrip } from '../src/vehicle/traction.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { surfaceGrip } from '../src/vehicle/traction.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 const make = () => new PuddleIce([{ x: 0, z: 0 }, { x: 20, z: 0 }], 1.7, { ...DEFAULT_PUDDLE_ICE_PARAMS });
 

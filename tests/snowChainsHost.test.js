@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SnowChainsHost } from '../src/vehicle/snowChainsHost.js';
-import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P } from '../src/vehicle/snowChains.js';
+import { SnowChainsHost } from '../src/vehicle/snowChainsHost.ts';
+import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P } from '../src/vehicle/snowChains.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';
 
 // The snow chains as the game meets them (#142), on a stand-in game: the held E at each wheel, when it shows, the clinks and the click,

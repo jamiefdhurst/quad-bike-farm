@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { JOBS } from '../src/workshop/benchJobs.ts';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { DRAWINGS, MANUAL_KINDS, ManualBook, VEHICLE_BOOKS, bookChapters, factsOf, hasPage, manualPage, readGuide, whoTurnsTo, writeGuide } from '../src/workshop/manual.ts';

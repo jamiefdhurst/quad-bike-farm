@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { Bodges, BODGE_KINDS, DEFAULT_BODGE_PARAMS as P, canBodge, dealBodges, ODD_TYRE_WHEELS } from '../src/vehicle/bodges.js';
+import { Bodges, BODGE_KINDS, DEFAULT_BODGE_PARAMS as P, canBodge, dealBodges, ODD_TYRE_WHEELS } from '../src/vehicle/bodges.ts';
 import { setBodge, setOddTyre, oddTyreName } from '../src/debug/vehicleDebug.js';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { createRandom } from '../src/core/random.ts';

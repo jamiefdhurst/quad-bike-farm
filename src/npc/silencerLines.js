@@ -1,6 +1,6 @@
 // What the girls say about a quad with its silencer off: silencerOff (you've just taken it off),
 // silencerOn (you've put it back) and silencerLoud (it's running near her); and bodgeExhaust, a previous
-// owner's loud exhaust (vehicle/bodges.js) running near her. Amy covers her ears and disapproves; Jess loves it. Merged into the main line sets (voiceLines.js, jessLines.js), so
+// owner's loud exhaust (vehicle/bodges.ts) running near her. Amy covers her ears and disapproves; Jess loves it. Merged into the main line sets (voiceLines.js, jessLines.js), so
 // they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

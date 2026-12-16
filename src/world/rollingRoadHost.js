@@ -12,7 +12,7 @@ import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
 import { barnShape } from './barn.js';
-import { sayName, thePhrase } from '../vehicle/names.js';
+import { sayName, thePhrase } from '../vehicle/names.ts';
 import { VanAudio } from '../audio/vanAudio.ts';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.ts';
 import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, daysToRoadDay, isRoadDay, onRollers, roadOpen, whyNotRun } from '../farm/rollingRoad.ts';

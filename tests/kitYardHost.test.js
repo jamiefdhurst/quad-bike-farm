@@ -5,7 +5,7 @@ import { HandJobHost } from '../src/workshop/handJobHost.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { jobSpec } from '../src/workshop/handJob.ts';
 import { silencerParts } from '../src/workshop/kitYardSteps.ts';
-import { PodRack } from '../src/vehicle/pods.js';
+import { PodRack } from '../src/vehicle/pods.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The kit by hand on the vehicle (#1615), with a stand-in game and the Farm 300's real model, as benchHand.test.js does: the silencer
@@ -15,7 +15,7 @@ let farm300Model;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
-  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
   const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
   farm300Model = () => buildQuadModel({ bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, chokeStyle: spec.chokeStyle });
 });

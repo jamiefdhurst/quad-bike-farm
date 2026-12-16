@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 

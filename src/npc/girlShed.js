@@ -38,7 +38,7 @@ export const GIRL_SHED_JOBS = { compressor: ['pressures'], washer: ['degum', 'br
 export const SHED_OFFER = { compressor: 'shedCompressor', washer: 'shedWasher' };
 
 /**
- * The job a vehicle wants at this piece, or null. `faults`: the vehicle's (vehicle/faults.js: `started`, `levels`); `can(kind)`: whether the
+ * The job a vehicle wants at this piece, or null. `faults`: the vehicle's (vehicle/faults.ts: `started`, `levels`); `can(kind)`: whether the
  * bench would let the job be done on it (the piece is here, it has a carb, a chain and so on).
  */
 export function pickShedJob(piece, faults, can = () => true, minLevel = DEFAULT_GIRL_SHED_PARAMS.minLevel) {

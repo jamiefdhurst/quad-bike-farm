@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { ENGINE_YARD_KINDS } from '../src/workshop/engineYardSteps.ts';
-import { canStick } from '../src/vehicle/stickyStarter.js';
+import { canStick } from '../src/vehicle/stickyStarter.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 

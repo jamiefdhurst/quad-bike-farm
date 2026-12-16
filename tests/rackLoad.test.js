@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_RACK_PARAMS as P, RACK_PARAM_RANGES, RackLoad, rackEffect, rackKg, slidePush } from '../src/vehicle/rackLoad.js';
+import { DEFAULT_RACK_PARAMS as P, RACK_PARAM_RANGES, RackLoad, rackEffect, rackKg, slidePush } from '../src/vehicle/rackLoad.ts';
 
 const loaded = (kind = 'can') => {
   const r = new RackLoad({ ...P });

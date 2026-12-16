@@ -15,7 +15,7 @@ import {
 import { moneyFacts } from './classifieds.ts';
 import type { FarmParams } from './farmSave.ts';
 import { formatEntry, type LogEntry } from '../workshop/logbook.ts';
-import { QUAD_SPECS } from '../vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../vehicle/quadSpecs.ts';
 
 interface Point { x: number; z: number }
 

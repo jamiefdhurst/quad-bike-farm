@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { QuirkSet, QUIRK_KINDS, DEFAULT_QUIRK_PARAMS as P, featuresOf, applicableQuirks, pickQuirks, girlKnowsQuirks } from '../src/vehicle/quirks.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { QuirkSet, QUIRK_KINDS, DEFAULT_QUIRK_PARAMS as P, featuresOf, applicableQuirks, pickQuirks, girlKnowsQuirks } from '../src/vehicle/quirks.ts';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_QUIRK_LINES, JESS_QUIRK_LINES } from '../src/npc/quirkLines.js';
 import { setHeadlights, LENS_GLOW } from '../src/vehicle/quadModel.js';

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_TIMING_PARAMS as T, idealAdvance, kickBackChance, startFactor, timingError, timingPower, retardHeat, retardPop } from '../src/engine/ignitionTiming.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
+import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 const plover = { ...DEFAULT_ENGINE_PARAMS, strokes: 2, pullStart: true, noStarter: true, manualTiming: true, kickStart: true };
 

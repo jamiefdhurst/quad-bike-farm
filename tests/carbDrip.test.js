@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CarbDrip, DEFAULT_DRIP_PARAMS as P } from '../src/vehicle/carbDrip.js';
+import { CarbDrip, DEFAULT_DRIP_PARAMS as P } from '../src/vehicle/carbDrip.ts';
 import { AMY_DRIP_LINES, JESS_DRIP_LINES } from '../src/npc/dripLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 

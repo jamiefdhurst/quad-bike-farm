@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { idleTwoMinutes, neverStallsIdling } from './helpers/idleSweep.js';
 
 describe('each quad has its own character', () => {

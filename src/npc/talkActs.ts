@@ -9,7 +9,7 @@ import { isFine, type DEFAULT_PLACE_PARAMS } from './places.js';
 import { dozeStay } from './dozing.js';
 import { COACHING } from './skills.js';
 import { DRILLS } from './lessons.js';
-import { strengthOf } from '../vehicle/strength.js';
+import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
 
 /** A sitting spot (sitSpots.js). */
@@ -215,7 +215,7 @@ export function handleLessonEvent(game: TalkActGame, e: LessonEvent): void {
 
 // What the girls make of the quads ------------------------------------------
 
-/** The spec ids of the quads that have a hidden strength (vehicle/strength.js): the only ones the girls have views about. */
+/** The spec ids of the quads that have a hidden strength (vehicle/strength.ts): the only ones the girls have views about. */
 export function strengthIds(game: TalkActGame): string[] {
   return game.girlUnits.filter((u) => strengthOf(u.spec)).map((u) => u.id);
 }

@@ -2,9 +2,9 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { poseBonnet, BAY, bayKind } from '../src/vehicle/engineBay.js';
-import { YAK_BONNET, YAK_BED, YAK_CAB, YAK_HOOD_E, loftTop } from '../src/vehicle/yakBody.js';
+import { YAK_BONNET, YAK_BED, YAK_CAB, YAK_HOOD_E, loftTop } from '../src/vehicle/yakBody.ts';
 import { YAK_ENGINE, STRUT_BODY } from '../src/vehicle/yakBay.js';
-import { YAK_SPEC } from '../src/vehicle/quadSpecs.js';
+import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // The Yak's engine under its bed and its bonnet over the cooling (#924).

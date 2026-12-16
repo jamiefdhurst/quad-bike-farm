@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bodyMesh, hairMask } from './outfit.js';
 import { drain, fitWornBeltSteps } from '../vehicle/detail/beltFit.js';
 import { WornBelt, beltShown, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
-import { SEAT_BELT_PARAMS } from '../vehicle/seatBelts.js';
+import { SEAT_BELT_PARAMS } from '../vehicle/seatBelts.ts';
 
 // A girl's shape for her seat belt to lie on (#305, vehicle/detail/beltFit.js): the points of her skin and whatever she has on, posed as
 // she sits now, in the vehicle's frame. Only her body from the hips to the neck and the tops of her arms and thighs: her head and the

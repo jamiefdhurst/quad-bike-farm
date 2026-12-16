@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from '../src/npc/startingAttempt.js';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
+import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 // A girl starting the old bike (#38): she tickles it, retards the lever if she remembers it, and kicks; if it kicks back or floods she thinks again.
 

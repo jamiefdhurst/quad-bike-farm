@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
-import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
-import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.js';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.ts';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { mudguardFeature } from '../src/npc/mudguardFeature.ts';
 import { tractorWheelOption } from '../src/interaction/girlWheel.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';

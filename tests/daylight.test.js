@@ -3,7 +3,7 @@ import { Daylight, DEFAULT_DAYLIGHT_PARAMS as P, sunAt, skyAt, temperatureAt, cl
 import { pickLit } from '../src/effects/vehicleLights.ts';
 import { thermoAngle, baroReading, baroAngle } from '../src/world/weatherStation.js';
 import { Places } from '../src/npc/places.js';
-import { frostAfter, DEFAULT_FROST_PARAMS as F } from '../src/vehicle/seatFrost.js';
+import { frostAfter, DEFAULT_FROST_PARAMS as F } from '../src/vehicle/seatFrost.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 
 const seq = (...v) => {

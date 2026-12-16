@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { popPropensity, runOnChance } from '../src/engine/runOn.ts';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 const seeded = (seed) => () => {

@@ -1,5 +1,5 @@
 import { describe, it } from 'vitest';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { neverStallsIdling } from './helpers/idleSweep.js';
 
 // The automatic quads' idle sweep, with a hard stop every 10 s until halfway to needing a service: split from quadCharacter.test.js, which

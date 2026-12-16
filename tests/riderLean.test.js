@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from '../src/vehicle/riderLean.js';
+import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from '../src/vehicle/riderLean.ts';
 
 const run = (r, s, seconds = 3) => {
   for (let i = 0; i < seconds * 60; i++) r.update(1 / 60, s);

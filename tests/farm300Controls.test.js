@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { poseBarPod, POD } from '../src/vehicle/farm300Controls.js';
-import { LightSwitch, LIGHT_MODES } from '../src/vehicle/lightSwitch.js';
-import { CHOKE_STYLES, chokeReach } from '../src/vehicle/controls.js';
+import { LightSwitch, LIGHT_MODES } from '../src/vehicle/lightSwitch.ts';
+import { CHOKE_STYLES, chokeReach } from '../src/vehicle/controls.ts';
 import { poseParkBrake } from '../src/vehicle/quadModel.js';
 
 // The red quad's bar controls (TODO 88): the switch pod, the levers, the 2WD / 4WD rocker.

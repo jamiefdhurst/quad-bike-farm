@@ -1,9 +1,9 @@
 // Every vehicle's id is its in-game model name, typed and read the same everywhere (#589). A version 1 save names them by the old ids
 // (red, tractor, landrover ...), so it is converted as it is read; the console takes only the new ones.
 import { describe, it, expect } from 'vitest';
-import * as specModule from '../src/vehicle/quadSpecs.js';
-import { VEHICLE_NAMES } from '../src/vehicle/names.js';
-import { RUSTY_ID } from '../src/vehicle/barnFind.js';
+import * as specModule from '../src/vehicle/quadSpecs.ts';
+import { VEHICLE_NAMES } from '../src/vehicle/names.ts';
+import { RUSTY_ID } from '../src/vehicle/barnFind.ts';
 import { migrateSave, readSave, openFarm, SAVE_KEY, SAVE_VERSION, OLD_VEHICLE_IDS } from '../src/farm/farmSave.ts';
 import { buildCommands } from '../src/console/commands.ts';
 import { Shell, group, value, resolve } from '../src/console/shell.ts';

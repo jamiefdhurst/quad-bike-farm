@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { TarmacWatch, TARMAC_PARAM_RANGES, onTarmac } from './tarmac.js';
-import { squealLevel, slipAngle } from '../vehicle/tyreSqueal.js';
+import { squealLevel, slipAngle, type DEFAULT_SQUEAL_PARAMS } from '../vehicle/tyreSqueal.ts';
 import { girlOf, type HabitGirl, type Point } from './habitGame.ts';
 
 interface TarmacQuad {
@@ -19,7 +19,7 @@ interface TarmacGirl extends HabitGirl {
   tarmacParams?: object;
 }
 interface TarmacGame {
-  world: { roads: { road(id: string): unknown }, squealParams: object };
+  world: { roads: { road(id: string): unknown }, squealParams: typeof DEFAULT_SQUEAL_PARAMS };
   riddenUnit?: { quad: TarmacQuad } | null;
   companions: TarmacGirl[];
 }

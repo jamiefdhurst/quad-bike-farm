@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickRelatedReading, advanceUsage, isNeutral, lampStates, counterDigits, drumPositions, counterText, DashClock, cycleIndex, pickReading } from '../src/vehicle/dashState.js';
+import { pickRelatedReading, advanceUsage, isNeutral, lampStates, counterDigits, drumPositions, counterText, DashClock, cycleIndex, pickReading } from '../src/vehicle/dashState.ts';
 
 describe('dash state', () => {
   it('counts hours in game time when given a time scale', () => {
@@ -69,7 +69,7 @@ describe('dash state', () => {
 
 describe('gearShown', () => {
   it('shows the gear on a manual quad and D, N or R on an automatic', async () => {
-    const { gearShown } = await import('../src/vehicle/dashState.js');
+    const { gearShown } = await import('../src/vehicle/dashState.ts');
     expect(gearShown({ gear: '3', neutral: false, reverse: false })).toBe('3');
     expect(gearShown({ gear: 'N', neutral: true })).toBe('N');
     expect(gearShown({ gear: null, neutral: false, reverse: false })).toBe('D');
@@ -80,7 +80,7 @@ describe('gearShown', () => {
 
 describe('the tractor spec', () => {
   it('starts with an odometer in the background and a hand throttle range inside 0..1', async () => {
-    const { HARTLEY_SPEC } = await import('../src/vehicle/quadSpecs.js');
+    const { HARTLEY_SPEC } = await import('../src/vehicle/quadSpecs.ts');
     expect(HARTLEY_SPEC.odoRange[0]).toBeGreaterThan(0);
     expect(HARTLEY_SPEC.odoRange[1]).toBeGreaterThan(HARTLEY_SPEC.odoRange[0]);
     const [lo, hi] = HARTLEY_SPEC.handStartRange;
@@ -117,7 +117,7 @@ describe('the tractor spec', () => {
 
 describe('a flashing warning (#254)', () => {
   it('is out when unlit, on and off twice a second when lit, and steady through the bulb check', async () => {
-    const { flashLit, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.js');
+    const { flashLit, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.ts');
     expect(P.flashHz).toBe(2);
     expect(flashLit(false, { seconds: 0 }, 2)).toBe(false);
     expect([0, 0.1, 0.3, 0.5, 0.8].map((seconds) => flashLit(true, { seconds }, 2))).toEqual([true, true, false, true, false]);

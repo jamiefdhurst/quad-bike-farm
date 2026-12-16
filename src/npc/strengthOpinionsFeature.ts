@@ -1,9 +1,9 @@
 // What each quad is good at, as the girls learn it (#1890, from game.js's updateStrengthOpinions): a girl riding a quad (driving it, or sat
-// behind) up a hill, through mud or along tarmac learns a little of what that one is good at (quadOpinion.js, vehicle/strength.js). Every
+// behind) up a hill, through mud or along tarmac learns a little of what that one is good at (quadOpinion.js, vehicle/strength.ts). Every
 // frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { strengthOf, groundKind } from '../vehicle/strength.js';
+import { strengthOf, groundKind } from '../vehicle/strength.ts';
 import type { FeelGirl } from './feelingsGame.ts';
 
 interface OpinionQuad {

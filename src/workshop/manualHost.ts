@@ -2,7 +2,7 @@ import './manual.css';
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { barnLocal, placeInBarn } from '../world/barn.js';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.ts';
 import type { ManualParams, ManualSpec, ManualChapter } from './manual.ts';
 import { drawSketch, drawStains } from './manualDrawing.ts';

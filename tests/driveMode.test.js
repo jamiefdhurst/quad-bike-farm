@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { DriveSwitch, driveEffects, StuckWatch, forgotReaction, DEFAULT_DRIVE_PARAMS as P, DRIVE_PARAM_RANGES } from '../src/vehicle/driveMode.js';
-import { Traction, surfaceGrip } from '../src/vehicle/traction.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { DriveSwitch, driveEffects, StuckWatch, forgotReaction, DEFAULT_DRIVE_PARAMS as P, DRIVE_PARAM_RANGES } from '../src/vehicle/driveMode.ts';
+import { Traction, surfaceGrip } from '../src/vehicle/traction.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { AMY_FOUR_WD_LINES, JESS_FOUR_WD_LINES } from '../src/npc/fourWdLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';

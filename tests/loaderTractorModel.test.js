@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { measureModel, proportionErrors, REAL_SIZES, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
-import { SCENERY_NAMES } from '../src/vehicle/names.js';
+import { SCENERY_NAMES } from '../src/vehicle/names.ts';
 
 // The neighbour's newer tractor with its front loader (#926): its parts are where the Looks like list says, the loader lifts and lowers with its rams still joined to
 // their pins, and it is the size of the real one, within its triangle and draw-call budget.

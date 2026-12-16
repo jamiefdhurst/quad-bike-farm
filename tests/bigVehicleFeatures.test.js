@@ -9,8 +9,8 @@ import { utvFeature } from '../src/npc/utvFeature.ts';
 import { cabFeature } from '../src/npc/cabFeature.ts';
 import { tipTrailerFeature } from '../src/npc/tipTrailerFeature.ts';
 import { tractorGoFeature } from '../src/npc/tractorGoFeature.ts';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
-import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.js';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
+import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.ts';
 
 // The UTV's bed is posed on its model, which these stand-ins haven't got: the posing is utvModel's own.

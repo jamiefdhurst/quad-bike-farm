@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import * as specs from '../src/vehicle/quadSpecs.js';
+import * as specs from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 

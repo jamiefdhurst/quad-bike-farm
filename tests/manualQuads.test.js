@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
-import { AutoShifter, DEFAULT_SHIFTER_PARAMS } from '../src/vehicle/autoShifter.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
+import { AutoShifter, DEFAULT_SHIFTER_PARAMS } from '../src/vehicle/autoShifter.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

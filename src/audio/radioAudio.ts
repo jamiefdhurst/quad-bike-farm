@@ -6,7 +6,7 @@
 
 import { Programme, stationById, STATION_PARAMS } from './radioStation.ts';
 import { RadioLibrary, idsInUse } from './radioLibrary.ts';
-import { heardAt, type RADIO_PARAMS } from '../vehicle/radio.js';
+import { heardAt, type RADIO_PARAMS } from '../vehicle/radio.ts';
 import { liveContext, type SoundHub } from './soundHub.ts';
 
 const LOOKAHEAD = 0.7; // seconds ahead that the next item is scheduled
@@ -39,13 +39,13 @@ export function distortionCurve(amount: number, n = 1024): Float32Array<ArrayBuf
 /** A set's speaker: its band, its bass, how much it overloads, a cassette's warble, and how much hiss, crackle and ignition whine it lets in. */
 interface RadioProfile { band: [number, number]; bass: number; distort: number; warble: number; hiss: number; crackle: number; whine: number }
 
-/** A radio as the sound reads it (vehicle/radio.js). */
+/** A radio as the sound reads it (vehicle/radio.ts). */
 export interface HeardRadio { profile: RadioProfile; station: string; level: number; signal: number; sinceRetune: number; rev: number }
 
 /** A radio that might be heard this frame. */
 export interface RadioSet { key: string; radio: HeardRadio; distance: number; inside: boolean }
 
-/** The radio tuning (vehicle/radio.js). */
+/** The radio tuning (vehicle/radio.ts). */
 type RadioTuning = typeof RADIO_PARAMS;
 
 /** One radio's chain of nodes, and what of its station it has started. */

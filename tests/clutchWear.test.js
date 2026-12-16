@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS, BENCH_ONLY_KINDS, clutchSlipping, clutchSlipUnderPower } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS, BENCH_ONLY_KINDS, clutchSlipping, clutchSlipUnderPower } from '../src/vehicle/faults.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable, clutchLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
-import { pickHistory } from '../src/vehicle/history.js';
+import { pickHistory } from '../src/vehicle/history.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

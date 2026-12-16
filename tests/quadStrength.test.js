@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
-import { STRENGTH_KINDS, STRENGTH_PARAMS, strengthOf, bonusFor, strengthEffects, groundKind } from '../src/vehicle/strength.js';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { STRENGTH_KINDS, STRENGTH_PARAMS, strengthOf, bonusFor, strengthEffects, groundKind } from '../src/vehicle/strength.ts';
 import { QuadOpinion, OPINION_PARAMS, hunchOf, disagreements, agreements } from '../src/npc/quadOpinion.js';
 import { STRENGTH_BANTER } from '../src/npc/strengthLines.js';
 import { BANTER_TIMING } from '../src/npc/banter.js';

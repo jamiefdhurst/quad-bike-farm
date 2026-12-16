@@ -1,4 +1,4 @@
-// The barn find (vehicle/barnFind.js): rustyTarp when the tarp comes off, rustyRuns when it starts for the first time in years.
+// The barn find (vehicle/barnFind.ts): rustyTarp when the tarp comes off, rustyRuns when it starts for the first time in years.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

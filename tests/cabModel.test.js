@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { archPanel, buildCabModel, poseCabControls, gearLeverPose, TOR_LAYOUT, CAB_BELTS, TUB_FLOOR } from '../src/vehicle/cabModel.js';
 import { poseUtvBelts } from '../src/vehicle/utvModel.js';
-import { TOR_SPEC, CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
+import { TOR_SPEC, CRAG_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 
 // A canvas that accepts every drawing call and does nothing, so the model (whose dash and trim are drawn on canvases) builds in node.

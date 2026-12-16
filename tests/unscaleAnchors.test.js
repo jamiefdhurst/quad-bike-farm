@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { unscaleAnchors, SEAT_ANCHOR_NAMES } from '../src/vehicle/unscaleAnchors.js';
+import { unscaleAnchors, SEAT_ANCHOR_NAMES } from '../src/vehicle/unscaleAnchors.ts';
 
 describe('unscaleAnchors', () => {
   it('leaves a girl on any seat at full size under a scaled model', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Traction, surfaceGrip, isDriven } from '../src/vehicle/traction.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { Traction, surfaceGrip, isDriven } from '../src/vehicle/traction.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 const params = { ...DEFAULT_VEHICLE_PARAMS };
 const yellow = { ...DEFAULT_VEHICLE_PARAMS, ...QUAD_SPECS.find((s) => s.id === 'hornet').vehicle };

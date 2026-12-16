@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Workshop } from '../src/workshop/workshop.ts';
-import { Seat } from '../src/vehicle/bonnet.js';
-import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.js';
+import { Seat } from '../src/vehicle/bonnet.ts';
+import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.ts';
 
 // The toolbox panel's jobs under a quad's seat (#922): the battery out or in, its terminals and the air filter wait for the seat to come off.
 

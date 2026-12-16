@@ -2,7 +2,7 @@
 // one"). A yellow roundel with a red ring and a post horn of our own, "DALES POST" under it, on both front doors' flat panels, swinging with them.
 
 import * as THREE from 'three';
-import { DEF_DOOR } from '../vehicle/cragBody.js';
+import { DEF_DOOR } from '../vehicle/cragBody.ts';
 
 export const POST_NAME = 'DALES POST';
 export const POST_LINE = 'Letters · Parcels';

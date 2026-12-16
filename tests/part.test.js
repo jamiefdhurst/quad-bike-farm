@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { part } from '../src/vehicle/part.js';
+import { part } from '../src/vehicle/part.ts';
 
 function model() {
   const root = new THREE.Group();

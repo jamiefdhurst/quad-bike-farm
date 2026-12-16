@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MAKERS, MAKER_FOR, REAL_NAMES, WARNING_LINES, DEALER, decalLayout, decalText, chassisNumber, drawDecal } from '../src/vehicle/detail/decals.js';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 const real = (s) => REAL_NAMES.some((n) => s.toLowerCase().includes(n));
 

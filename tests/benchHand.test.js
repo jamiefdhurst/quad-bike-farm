@@ -18,7 +18,7 @@ let quadModelOf;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
-  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
   const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
   farm300Model = () => buildQuadModel({ bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, chokeStyle: spec.chokeStyle });
   const { poseSeat } = await import('../src/vehicle/underSeat.js');
@@ -273,7 +273,7 @@ describe('asking a girl for the tool', () => {
 // The workshop manual (#221) on a stand-in bench: the real WorkshopManual's methods over a book of the real chapters, without its model or
 // screen, and the girls stood about at a distance from it.
 async function withManual(t, { guide = true, girls = [] } = {}) {
-  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
   const manual = Object.assign(Object.create(WorkshopManual.prototype), {
     game: t.game,
     params: { turnRange: 6, olderBefore: 1990 },
@@ -974,7 +974,7 @@ describe('air in by hand at the bench (#1462)', () => {
   });
 
   it("the Tor's snorkel: the base bolted on with the 13 mm spanner, the pipe clipped up, the joint and the clamp done up, and it is on", async () => {
-    const { Snorkel } = await import('../src/vehicle/snorkel.js');
+    const { Snorkel } = await import('../src/vehicle/snorkel.ts');
     const model = new THREE.Group();
     for (const [name, x, y, z] of [['snorkelBase', 0.7, 1, 1], ['snorkelJoint', 0.7, 1.1, 1], ['snorkelPipe', 0.7, 1.5, 1], ['snorkelClamp', -0.6, 0.9, 1.4]]) {
       const o = new THREE.Object3D();
@@ -1309,7 +1309,7 @@ describe('the electrics by hand at the bench (#1468)', () => {
   beforeAll(async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     built = await buildAllModels();
-    ({ Seat, Bonnet } = await import('../src/vehicle/bonnet.js'));
+    ({ Seat, Bonnet } = await import('../src/vehicle/bonnet.ts'));
     ({ poseBonnet } = await import('../src/vehicle/engineBay.js'));
     spot = await import('../src/vehicle/spotlampModel.js');
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, yardFilter, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
 import { FUEL_AIR_KINDS, bleedTurner } from '../src/workshop/fuelAirSteps.ts';
-import { stepBleed, DEFAULT_BLEED_PARAMS } from '../src/vehicle/bleeding.js';
+import { stepBleed, DEFAULT_BLEED_PARAMS } from '../src/vehicle/bleeding.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.ts';
 import { Bench } from '../src/workshop/bench.ts';
@@ -76,7 +76,7 @@ describe('every vehicle with these jobs has them in its job spec (#1613)', () =>
   it("every part the jobs name is on the vehicle's model, by a part it has, or at a spot on its body", async () => {
     const THREE = await import('three');
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
     const { poseSeat } = await import('../src/vehicle/underSeat.js');
     const models = Object.fromEntries((await buildAllModels()).map((m) => [m.id, m.model]));
     const check = (id, model) => {

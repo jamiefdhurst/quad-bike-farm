@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Bog, bogGrip, DEFAULT_BOG_PARAMS } from '../src/vehicle/bog.js';
+import { Bog, bogGrip, DEFAULT_BOG_PARAMS } from '../src/vehicle/bog.ts';
 
 const DT = 1 / 60;
 const run = (bog, seconds, s) => {

@@ -1,10 +1,10 @@
-// What a girl has made of the quads (#27, was TODO 132). Each quad is a little better at one thing (vehicle/strength.js) and nobody
+// What a girl has made of the quads (#27, was TODO 132). Each quad is a little better at one thing (vehicle/strength.ts) and nobody
 // says which. She works it out by riding: every second she spends on a quad going up a slope, through mud or along tarmac adds to what
 // she knows of it there. Until she knows it she goes on a hunch, her own and different from her friend's, so early on the two disagree;
 // the more she has ridden it the nearer her view gets to the truth, so over a few games they settle. Pure: the game says where she is
 // riding and what the truth is; this keeps the tally and says which quad she thinks best at what.
 
-import { STRENGTH_KINDS } from '../vehicle/strength.js';
+import { STRENGTH_KINDS } from '../vehicle/strength.ts';
 
 export const DEFAULT_OPINION_PARAMS = {
   tau: 150, // seconds on a kind of ground before her view is two thirds of the way from her hunch to the truth

@@ -7,8 +7,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
-import { DEFAULT_GEARBOX_PARAMS } from '../../src/vehicle/manualDrivetrain.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.js';
+import { DEFAULT_GEARBOX_PARAMS } from '../../src/vehicle/manualDrivetrain.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.ts';
 import { SR, DT, SPECS, renderClip, bankFor, banks } from './ladder.mjs';
 
 // The render itself is in ladder.mjs (pure, seeded, shared with tests/engineSound.test.js); kept exported from here for the other tools.

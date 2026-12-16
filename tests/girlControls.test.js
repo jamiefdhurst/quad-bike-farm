@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { signalFor, ArmSignal, describeArmSignal, pumpBrake, wetRemark, bowlNeedsDraining, lightsWanted, GirlHands, GIRL_CONTROLS_PARAMS as P, GIRL_CONTROLS_PARAM_RANGES } from '../src/npc/girlControls.js';
-import { Wipers } from '../src/vehicle/wipers.js';
+import { Wipers } from '../src/vehicle/wipers.ts';
 import { stoppingOnPurpose } from '../src/npc/girlControlsHost.js';
 import { HerDrive } from '../src/npc/herDriving.js';
-import { Indicators } from '../src/vehicle/indicators.js';
-import { BrakeState } from '../src/vehicle/brakeState.js';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { Indicators } from '../src/vehicle/indicators.ts';
+import { BrakeState } from '../src/vehicle/brakeState.ts';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { AMY_CONTROLS_LINES, JESS_CONTROLS_LINES, JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.js';

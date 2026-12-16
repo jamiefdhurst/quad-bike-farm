@@ -9,7 +9,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { laneGaps, laneGates, laneHedgeRuns, laneStile, sidePoint, hedgeOffset, STILE_HALF, STILE_OWN_HALF, STILE_SOLID_TOP } from '../src/world/laneHedges.js';
 import { layLaneHedge } from '../src/world/hedgeLay.js';
-import { CHASSIS_COLLIDER } from '../src/vehicle/quadPhysics.js';
+import { CHASSIS_COLLIDER } from '../src/vehicle/quadPhysics.ts';
 import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.js';
 
 // Back Lane's stile in a real Rapier world, with the ground held level at it as hutEntry.test.js holds it at the hut, and a vehicle's bodywork box driven

@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { ToolsHost } from '../src/items/toolsHost.ts';
-import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.js';
-import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.js';
+import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.ts';
 import { ALL_SPECS } from './helpers/vehicleModels.js';
-import { Seat, SEAT_ACTS, DEFAULT_SEAT_PARAMS, hasLiftSeat, atBack, seatAccess, seatRideBlock, seatPrompt, seatPress, captureSeat, restoreSeat } from '../src/vehicle/bonnet.js';
-import { Bonnet, ENGINE_ACTS, BONNET_WORDS, bonnetPrompt, bonnetPress, hasBonnet, atFront, engineAccess, whoShouts, captureBonnet, restoreBonnet, DEFAULT_BONNET_PARAMS, bonnetActs, BED_ACTS, bedAccess } from '../src/vehicle/bonnet.js';
+import { Seat, SEAT_ACTS, DEFAULT_SEAT_PARAMS, hasLiftSeat, atBack, seatAccess, seatRideBlock, seatPrompt, seatPress, captureSeat, restoreSeat } from '../src/vehicle/bonnet.ts';
+import { Bonnet, ENGINE_ACTS, BONNET_WORDS, bonnetPrompt, bonnetPress, hasBonnet, atFront, engineAccess, whoShouts, captureBonnet, restoreBonnet, DEFAULT_BONNET_PARAMS, bonnetActs, BED_ACTS, bedAccess } from '../src/vehicle/bonnet.ts';
 
 describe('the bonnet (#920)', () => {
   it('starts shut, lifts onto its stay over its seconds and drops again', () => {

@@ -1,11 +1,11 @@
 // Each Tor, Crag and car (#1890, from game.js): its tailgate or back door, the Tor's starting handle and its kick-back, the seat belts and the
 // girls' worn belts, the back seats tipping for whoever climbs past, and the girls on its benches (utvRide.js, beltSurface.js,
-// vehicle/rearAccess.js). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
+// vehicle/rearAccess.ts). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
 import * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
-import { dashClock } from '../vehicle/dashState.js';
-import { easeSeatTips, seatTipTargets } from '../vehicle/rearAccess.js';
+import { dashClock } from '../vehicle/dashState.ts';
+import { easeSeatTips, seatTipTargets } from '../vehicle/rearAccess.ts';
 import { fitGirlsBelts, girlsSeated } from './beltSurface.js';
 import { girlOf, getOff, isKeys, nearestGirl, sayNow, type Keys, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
@@ -94,7 +94,7 @@ export class CabWatch {
       sayNow(nearestGirl(g.companions, q.position, 15), 'torKick');
     }
 
-    // The seat belts, as the UTV's: `;` for yours, and the girls do their own (vehicle/seatBelts.js). The 200TDi has the lamp and the bong; the old Series has neither.
+    // The seat belts, as the UTV's: `;` for yours, and the girls do their own (vehicle/seatBelts.ts). The 200TDi has the lamp and the bong; the old Series has neither.
     const youSeat = riding ? 'driver' : g.player.isRiding && q.passenger ? g.player.benchSeat : null;
     const sitting: Record<string, string | null> = Object.fromEntries(Object.keys(q.belts.seats).map((s) => [s, null])); // every seat with a belt, the back bench's too
     if (youSeat) sitting[youSeat] = 'you';
@@ -136,7 +136,7 @@ export class CabWatch {
     }
   }
 
-  /** The back seats tip forward for whoever is climbing past to the back, and while a door is held for it (vehicle/rearAccess.js). */
+  /** The back seats tip forward for whoever is climbing past to the back, and while a door is held for it (vehicle/rearAccess.ts). */
   updateSeatTips(dt: number, q: CabQuad, mount: CabMount, sitting: Record<string, string | null>): void {
     const moving = [];
     for (const c of this.game.companions) {

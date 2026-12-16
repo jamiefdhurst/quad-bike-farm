@@ -8,7 +8,7 @@ import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, c
 import { girlsLeftOut } from '../npc/leftOut.js';
 import { CHARACTERS } from '../npc/characters.js';
 import { CAR_KINDS } from '../npc/carGo.js';
-import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
+import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { placesAt, type PlacesLayout } from '../achievements/snapshot.ts';
 
 interface Spot { x: number; z: number }

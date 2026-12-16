@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from '../src/vehicle/frozenCable.js';
+import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from '../src/vehicle/frozenCable.ts';
 
 const make = (mode, ice) => Object.assign(new FrozenCable(DEFAULT_FROZEN_CABLE_PARAMS, () => 0.5), { mode, ice });
 

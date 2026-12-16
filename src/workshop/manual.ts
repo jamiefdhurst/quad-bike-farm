@@ -12,10 +12,10 @@ import { KIT_YARD_KINDS } from './kitYardSteps.ts';
 import { MOUNT_BOLTS } from './handJob.ts';
 import { SHED_JOB_KINDS } from './shedJobs.ts';
 import { stepTool } from './benchMenu.ts';
-import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.js';
-import { hasSump } from '../vehicle/sump.js';
-import { engineFamily } from '../vehicle/engineSwap.js';
-import { PLOVER_ID, RUSTY_ID } from '../vehicle/barnFind.js';
+import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.ts';
+import { hasSump } from '../vehicle/sump.ts';
+import { engineFamily } from '../vehicle/engineSwap.ts';
+import { PLOVER_ID, RUSTY_ID } from '../vehicle/barnFind.ts';
 
 export const DEFAULT_MANUAL_PARAMS = {
   turnRange: 6, // m from the bench a girl has to be to have the page open for you when a job starts
@@ -38,7 +38,7 @@ export interface VehicleBook {
   mot?: boolean;
 }
 
-/** A vehicle's spec (vehicle/quadSpecs.js), as the manual reads it. */
+/** A vehicle's spec (vehicle/quadSpecs.ts), as the manual reads it. */
 export interface ManualSpec {
   id: string;
   name: string;
@@ -109,7 +109,7 @@ export const VEHICLE_BOOKS: Record<string, VehicleBook | undefined> = {
 };
 
 // The barn finds' own jobs: the rusty quad's (its tarp, varnished fuel and seized brake, and the engine that comes out of it) and the old
-// bike's, which adds its points and kickstart (vehicle/barnFind.js). No other vehicle's chapter has them.
+// bike's, which adds its points and kickstart (vehicle/barnFind.ts). No other vehicle's chapter has them.
 const BARN_FIND = ['tarp', 'fuel', 'brake', 'points', 'kick'];
 const FIND_PAGES: Record<string, string[] | undefined> = { [RUSTY_ID]: ['tarp', 'fuel', 'brake', 'pull'], [PLOVER_ID]: ['tarp', 'fuel', 'brake', 'points', 'kick'] };
 

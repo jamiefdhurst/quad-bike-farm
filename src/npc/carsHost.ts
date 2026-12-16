@@ -8,11 +8,11 @@ import { CAR_KINDS, CarGo, Borrowing } from './carGo.js';
 import { GO_KINDS, TractorGo } from './tractorGo.js';
 import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.js';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
-import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.js';
+import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { LPlates, meanSkill } from './lPlates.js';
 import { DrivingTest } from './drivingTest.js';
 import { DEFAULT_GOING_HOME_PARAMS, GoingHome, hasGone, leaveRoute } from './goingHome.js';
-import { FINCH_SPEC, GRIFFIN_SPEC } from '../vehicle/quadSpecs.js';
+import { FINCH_SPEC, GRIFFIN_SPEC } from '../vehicle/quadSpecs.ts';
 
 /** The Tor, the Crag and the cars, yours too (#229): a cab with seats behind the wheel (`bigs.cabs()`). A bought car has no owner and is anyone's. */
 export const CAB_KINDS: string[] = ['tor', 'crag', ...CAR_KINDS, 'vauclair'];
@@ -32,7 +32,7 @@ interface GoQuad {
 interface GoUnit { id: string; quad: GoQuad }
 interface GoEntry { kind: string; unit?: GoUnit | null; spec: { owner?: string | null, name?: string, car?: boolean }; mount?: { bedBusy?: boolean } | null; bed?: { tip: number } | null }
 
-/** The big vehicles (vehicle/bigFleet.js), as these goes ask them. */
+/** The big vehicles (vehicle/bigFleet.ts), as these goes ask them. */
 interface Fleet {
   of(x: unknown): GoEntry | undefined;
   get(x: string): GoEntry | undefined;

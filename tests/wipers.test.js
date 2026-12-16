@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { Wipers, girlWiperSetting, WIPER_PARAMS } from '../src/vehicle/wipers.js';
+import { Wipers, girlWiperSetting, WIPER_PARAMS } from '../src/vehicle/wipers.ts';
 import { wiperGeometry, poseWipers } from '../src/vehicle/wiperModel.js';
 import { createScreenRain, wipeSector, addDrop, onGlass } from '../src/effects/screenRain.ts';
 import { isOpenVehicle } from '../src/effects/lensMud.ts';

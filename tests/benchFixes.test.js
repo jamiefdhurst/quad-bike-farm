@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BenchJob, BENCH_FIX, JOB_KINDS, finishJob, jobAvailable, jobPart, beltLook, cableLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
-import { Faults, DEFAULT_FAULT_PARAMS, FAULT_KINDS, BENCH_ONLY_KINDS, CRASH_KINDS, YARD_CLEAN_KINDS } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS, FAULT_KINDS, BENCH_ONLY_KINDS, CRASH_KINDS, YARD_CLEAN_KINDS } from '../src/vehicle/faults.ts';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { benchSituation } from '../src/npc/benchLines.js';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';

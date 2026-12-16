@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fourWdFeature } from '../src/vehicle/fourWdFeature.ts';
 import { standInGame } from './helpers/standInGame.js';
-import { DriveSwitch } from '../src/vehicle/driveMode.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.js';
-import { TOR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { DriveSwitch } from '../src/vehicle/driveMode.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.ts';
+import { TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 // A girl getting out of a Tor puts it back in 2WD (`puts2wdBack`), but never while it is in low range, which needs 4WD (#918).
 describe('a girl leaving the Tor in low range', () => {

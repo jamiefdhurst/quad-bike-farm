@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { attachKeepingSize } from './attachKeepingSize.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { footMarksFor, placeFeet } from './carFeet.js';
-import { DOOR_WAIT } from '../vehicle/doorSwing.js';
+import { DOOR_WAIT } from '../vehicle/doorSwing.ts';
 
 // A girl on the bale trailer (hayRide.js decides when): walking over, climbing on, sitting up on the bales and holding on, lying back,
 // and going off the side into the mud. As Companion states and methods, mixed in by companion.js.

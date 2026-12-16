@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tempGaugeFraction, coldZoneEnd, WARM_AT, HOT_FROM } from '../src/vehicle/tempGauge.js';
+import { tempGaugeFraction, coldZoneEnd, WARM_AT, HOT_FROM } from '../src/vehicle/tempGauge.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 const at = (c) => ({ c, air: 10, warm: 90, hot: 110, top: 125 });

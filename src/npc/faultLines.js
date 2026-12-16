@@ -1,4 +1,4 @@
-// What the girls say about faults that develop (vehicle/faults.js): faultPuncture (it pulls to
+// What the girls say about faults that develop (vehicle/faults.ts): faultPuncture (it pulls to
 // one side), faultBelt (the revs flare and it doesn't go), faultCable (the throttle hangs
 // open), faultCarb (it hunts and runs rough) and faultLeak (the idle hunts and it pops on the overrun), faultClutch (the revs flare and it smells hot), faultMounts (it shakes through and clonks), faultChain (a slack chain slapping) and faultChainOff (it has come off the sprocket). Amy works out what it is and notices sooner;
 // Jess notices later and blames the quad. Merged into the main line sets (voiceLines.js,

@@ -1,18 +1,19 @@
 // What a vehicle bought off the cork board is like when it comes, beyond its ad's wear and readings (farm/classifieds.ts): a brand-new one
-// pristine (#1694, vehicle/pristine.js), a project wrecked, running badly or not at all, and fixable (#1695, #1702, #1705, vehicle/history.js pickProjectHistory). The load runs it on every
+// pristine (#1694, vehicle/pristine.ts), a project wrecked, running badly or not at all, and fixable (#1695, #1702, #1705, vehicle/history.ts pickProjectHistory). The load runs it on every
 // bought unit just before the farm puts back what it remembers, and the vehicle mover's build when it brings one, so a vehicle starts as its ad
 // said and then wears, and is mended, as the save keeps it. A project's faults come from a stream of its own on the farm seed, by its unit id.
 
-import { makePristine, isBrandNew } from '../vehicle/pristine.js';
-import { pickProjectHistory, DEFAULT_PROJECT_PARAMS } from '../vehicle/history.js';
+import { makePristine, isBrandNew } from '../vehicle/pristine.ts';
+import { pickProjectHistory, DEFAULT_PROJECT_PARAMS, type HistorySpec } from '../vehicle/history.ts';
 import { clearFaults } from '../debug/vehicleDebug.js';
 import { createRandom } from '../core/random.ts';
-import { bodyWearOf } from '../vehicle/bodyAge.js';
+import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import type { Condition } from './classifieds.ts';
 import type { Random } from '../core/saveData.ts';
+import type { QuirkParams } from '../vehicle/quirks.ts';
 
 type ProjectParams = typeof DEFAULT_PROJECT_PARAMS;
-/** The faults, as a project reads them (vehicle/faults.js). */
+/** The faults, as a project reads them (vehicle/faults.ts). */
 interface ProjectFaults {
   kinds: Iterable<string>;
   plasticPieces?: unknown[];
@@ -25,7 +26,7 @@ interface ProjectEngine { startBlocked?: boolean, wear?: number, fouling?: numbe
 /** A bought unit, as its condition is dealt and read. */
 export interface BoughtUnit {
   id: string;
-  spec: { project?: unknown, projectNonRunner?: unknown };
+  spec: HistorySpec & { project?: unknown, projectNonRunner?: unknown }; // a project's faults are only those its spec has the parts for
   quad: { faults: ProjectFaults };
   engine: ProjectEngine;
   leftovers?: unknown;
@@ -78,7 +79,7 @@ export function makeProject(unit: BoughtUnit, random: Random, P: ProjectParams =
 
 /** Gives a bought unit the condition its ad promised, and records it as its history in `game.history`. Nothing for any other unit. */
 export function dealBoughtCondition(
-  unit: BoughtUnit, game: { history?: { quads: Record<string, unknown> }, quirkParams?: unknown, farmSeed: number },
+  unit: BoughtUnit, game: { history?: { quads: Record<string, unknown> }, quirkParams?: QuirkParams, farmSeed: number },
 ): void {
   if (isBrandNew(unit)) historyOf(game)[unit.id] = makePristine(unit, game.quirkParams);
   else if (isProject(unit)) historyOf(game)[unit.id] = makeProject(unit, projectRandom(game.farmSeed, unit.id));

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
-import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
 import { CarsHost } from '../src/npc/carsHost.ts';
 import { usedSpec } from '../src/farm/classifieds.ts';
@@ -106,8 +106,8 @@ describe('buying one from the console or the panel (#1343)', () => {
   it('orders a second of a model the farm has, for the next morning, topping the tin up to its price', async () => {
     const { debugBuy } = await import('../src/farm/secondBigs.ts');
     const { Market, DEFAULT_MARKET_PARAMS } = await import('../src/farm/classifieds.ts');
-    const { BRUIN_SPEC } = await import('../src/vehicle/quadSpecs.js');
-    const spec = BRUIN_SPEC ?? Object.values(await import('../src/vehicle/quadSpecs.js')).flat().find((s) => s?.id === 'bruin');
+    const { BRUIN_SPEC } = await import('../src/vehicle/quadSpecs.ts');
+    const spec = BRUIN_SPEC ?? Object.values(await import('../src/vehicle/quadSpecs.ts')).flat().find((s) => s?.id === 'bruin');
     const g = { specsById: { bruin: spec }, marketParams: { ...DEFAULT_MARKET_PARAMS }, market: new Market(), farm: { day: 3 }, units: [{ id: 'bruin' }], saveFarm: vi.fn(), refreshMarketViews: vi.fn() };
     expect(debugBuy({ ...g, farm: { day: 3, seeded: true } }, 'bruin')).toBeNull(); // a seeded game keeps no sale
     g.market.purse = 0;

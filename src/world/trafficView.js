@@ -9,7 +9,7 @@ import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET } from '../veh
 import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET } from '../vehicle/loaderTractorModel.js';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from '../vehicle/utvModel.js';
 import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET } from '../vehicle/miniMotoModel.js';
-import { TZ_WHEELS } from '../vehicle/tz65Body.js';
+import { TZ_WHEELS } from '../vehicle/tz65Body.ts';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/carModel.js';
 import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.js';
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.js';

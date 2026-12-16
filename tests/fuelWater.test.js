@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stepCanWater, settleWater, fuelWaterLevel, sedimentText, DEFAULT_FUEL_WATER_PARAMS as W } from '../src/vehicle/fuelWater.js';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { stepCanWater, settleWater, fuelWaterLevel, sedimentText, DEFAULT_FUEL_WATER_PARAMS as W } from '../src/vehicle/fuelWater.ts';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { fuelText } from '../src/engine/diesel.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';

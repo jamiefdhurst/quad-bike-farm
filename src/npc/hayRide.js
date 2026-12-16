@@ -7,7 +7,7 @@
 //   slide   a bend taken too fast: the girl on the outside loses her grip and goes off into the mud
 //   leave   you got off the tractor or unhitched: they climb down
 
-import { edgePush } from '../vehicle/trailer.js';
+import { edgePush } from '../vehicle/trailer.ts';
 
 export const DEFAULT_HAYRIDE_PARAMS = {
   boardRange: 40, // metres a girl who's stood about will walk over from
@@ -86,7 +86,7 @@ export class HayRide {
   /**
    * One step. `ctx`:
    *   active: you're on the tractor with the trailer hitched
-   *   speed, omega, jolt: the trailer's ground speed, turn rate (left positive) and bounce (vehicle/trailer.js)
+   *   speed, omega, jolt: the trailer's ground speed, turn rate (left positive) and bounce (vehicle/trailer.ts)
    *   girls: [{ id, free, aboard, dist, seatX }]  free: stood about with nothing to do; aboard: on or climbing onto the trailer;
    *          dist: metres from the trailer; seatX: which side she's on (left positive), when aboard
    * Returns events: { type: 'board' | 'bump' | 'lie' | 'sit' | 'slide' | 'leave', girl, side? } (side: +1 left, -1 right, for a slide).

@@ -14,7 +14,7 @@ export const POD_OF_JOB: Record<string, string> = { podAnalogue: 'analogue', pod
 /** What the pods are called, for a player (the glossary's names). */
 export const POD_NAMES: Record<string, string> = { analogue: 'analogue pod', digital: 'digital pod' };
 
-/** The pod rack (vehicle/pods.js), as a kit job asks it which pod is where. */
+/** The pod rack (vehicle/pods.ts), as a kit job asks it which pod is where. */
 export interface PodRackLike {
   podOn(unitId: string): string | null | undefined;
   inToolbox(kind: string): boolean;
@@ -124,7 +124,7 @@ export function isKitYardKind(kind: string): boolean {
 }
 
 /**
- * Why kit job `kind` can't start on vehicle `unit` ({ id, engine, quad }), or null. `rack` is the pod rack (vehicle/pods.js): a pod goes on
+ * Why kit job `kind` can't start on vehicle `unit` ({ id, engine, quad }), or null. `rack` is the pod rack (vehicle/pods.ts): a pod goes on
  * from the toolbox onto a vehicle with none, and comes off one that has one. A diesel's silencer is part of its exhaust and stays on.
  */
 export function kitWhyNot(kind: string, { id, engine, quad }: KitUnit, rack: PodRackLike | null | undefined): string | null {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_ENGINE_PARAMS as D } from '../src/engine/engineParams.ts';
 
 const specs = [...QUAD_SPECS, ...EXTRA_SPECS];

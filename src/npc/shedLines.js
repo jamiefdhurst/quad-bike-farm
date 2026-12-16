@@ -1,4 +1,4 @@
-// What the girls say about the barn's shed kit (farm/shed.ts, vehicle/shedFaults.js): shedBought (you have paid for a piece), shedArrived (one turned up
+// What the girls say about the barn's shed kit (farm/shed.ts, vehicle/shedFaults.ts): shedBought (you have paid for a piece), shedArrived (one turned up
 // this morning), and a line for each of the twelve faults only the kit puts right, with the exhaust blow, which the bench puts right. Amy works out what it is and what it needs; Jess blames the quad or
 // makes a joke of it. Nothing names a piece or a vehicle (the lines are recorded). They never call you he, she or they.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.

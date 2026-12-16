@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { Bodges } from '../src/vehicle/bodges.js';
+import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { Bodges } from '../src/vehicle/bodges.ts';
 
 // A bodged quad's wrong-size tyre (#165) pulls it to that tyre's side with the bars held straight: the quad's physics with the odd
 // tyre's smaller radius and its pull, as quad.js gives them, driven straight ahead on flat ground.

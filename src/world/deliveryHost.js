@@ -13,7 +13,7 @@ import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { MoverRig } from './moverRig.js';
-import { SHARED_WHEELS } from '../vehicle/quadPhysics.js';
+import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
 import { colourName, boughtLabel } from '../farm/classifieds.ts';
 import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
@@ -23,7 +23,7 @@ export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m 
 export const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
 export const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };
 
-/** A wheel's tyre radius: the shared quads' layout leaves it to SHARED_WHEELS (vehicle/quadPhysics.js), so a regular quad's is that. */
+/** A wheel's tyre radius: the shared quads' layout leaves it to SHARED_WHEELS (vehicle/quadPhysics.ts), so a regular quad's is that. */
 const tyre = (w) => w.radius ?? SHARED_WHEELS.radius;
 
 /** A vehicle's wheels in its own frame, scaled: how far its axles are either side of their middle, where that middle is, and its biggest tyre. */

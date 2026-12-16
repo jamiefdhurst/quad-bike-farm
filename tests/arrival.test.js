@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dealArrival, liftSeats, carsAway, keepAway, Arrival, DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES } from '../src/farm/arrival.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const GIRLS = ['amy', 'jess'];

@@ -5,7 +5,7 @@
 // only smears them wide and thin; a second wipe takes the smear off. Goggles (TODO 48) will set `guard` to keep most of it off.
 // effects/lensMudView.ts draws it.
 
-import { modelOf } from '../vehicle/unitIds.js';
+import { modelOf } from '../vehicle/unitIds.ts';
 import type { Random } from '../core/saveData.ts';
 
 export const DEFAULT_LENS_PARAMS = {
@@ -63,7 +63,7 @@ export interface Leader { dist: number; mud: number; speed: number }
 export interface LensWeather { speed: number; puddle: number; leader?: Leader | null; rain: number; covered?: unknown }
 
 /** The vehicles with a windscreen or a cab, which keep your view clean. Everything else is open. */
-const CLOSED = new Set(['yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair']);
+const CLOSED = new Set<unknown>(['yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair']); // asked of whatever id it is given
 
 /** Whether a vehicle (by its model, or a unit's id) leaves you open to what is thrown up. Anything but a closed one's name is open. */
 export function isOpenVehicle(id: unknown): boolean {

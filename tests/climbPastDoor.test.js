@@ -19,7 +19,7 @@ beforeAll(async () => {
   const { PostieFigure } = await import('../src/world/postieView.js');
   const { TunerFigure } = await import('../src/world/tunerView.js');
   const round = await import('../src/world/postRound.js');
-  const { DEF_DOOR } = await import('../src/vehicle/cragBody.js');
+  const { DEF_DOOR } = await import('../src/vehicle/cragBody.ts');
   world = { gltf, DEF_DOOR, buildVehicleBody, PostieFigure, TunerFigure, ...round };
 }, 60000);
 

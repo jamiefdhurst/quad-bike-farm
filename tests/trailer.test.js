@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollAxle, followHitch, pinPosition, edgePush, TrailerMotion, DEFAULT_TRAILER_PARAMS as P } from '../src/vehicle/trailer.js';
+import { rollAxle, followHitch, pinPosition, edgePush, TrailerMotion, DEFAULT_TRAILER_PARAMS as P } from '../src/vehicle/trailer.ts';
 
 const flat = () => 0;
 const make = () => {

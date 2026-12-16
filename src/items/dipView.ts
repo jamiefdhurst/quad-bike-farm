@@ -1,18 +1,18 @@
 // Shows the oil and tank checks in front of you (#224): the dipstick and the rag at their steps, the tank's neck with the fuel slopping in
-// it and the stick with its wet line, from the pure checks in vehicle/dipCheck.js. Everything else you carry is out of the way while you
+// it and the stick with its wet line, from the pure checks in vehicle/dipCheck.ts. Everything else you carry is out of the way while you
 // look, as at the bench. The torch is a glow on what you're looking at rather than a light of its own: a new light in the scene would
 // make every material in the farm recompile and cost every frame.
 
 import * as THREE from 'three';
 import { buildDipstick, buildDipRag, buildTankNeck, buildTankStick, fitTankNeck } from './dipModels.ts';
 import { holdInView } from './heldView.ts';
-import { STICK, oilTint } from '../vehicle/dipCheck.js';
+import { STICK, oilTint } from '../vehicle/dipCheck.ts';
 
 /** Where the tank's neck sits in the camera's space: below the middle of the view, close, its axis turned nearly to your eye. */
 // Not quite square on: turned 0.3 rad up from your eye, so the bright inside of the neck shows on its near side, going down to the fuel.
 export const NECK_VIEW: { at: [number, number, number], rot: [number, number, number] } = { at: [0, -0.06, -0.17], rot: [Math.atan2(0.17, 0.06) - 0.3, 0, 0] };
 
-/** An oil check (vehicle/dipCheck.js OilCheck), as the view shows it. */
+/** An oil check (vehicle/dipCheck.ts OilCheck), as the view shows it. */
 interface OilLook {
   age: number;
   film: number;
@@ -21,7 +21,7 @@ interface OilLook {
   t: number;
 }
 
-/** A tank check (vehicle/dipCheck.js TankCheck), as the view shows it. */
+/** A tank check (vehicle/dipCheck.ts TankCheck), as the view shows it. */
 interface TankLook {
   diesel: boolean;
   step: string;

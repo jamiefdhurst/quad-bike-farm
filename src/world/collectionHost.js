@@ -12,7 +12,7 @@ import { DeliveryHost, BED, FAR } from './deliveryHost.js';
 import { tiltToGround, dueText } from '../farm/delivery.ts';
 import { dealCollection, bringPath, alongPath, Loading, WAIT_LINES } from '../farm/collection.ts';
 import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../farm/collectionJoin.ts';
-import { kindOf } from '../vehicle/bigFleet.js';
+import { kindOf } from '../vehicle/bigFleet.ts';
 
 const PUMP_REACH = 0.3; // m: she is at the tilt pump once this close
 

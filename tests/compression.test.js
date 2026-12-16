@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { glowNeeded, stepGlow, glowReady, compressionCatchFactor } from '../src/engine/compression.ts';
 import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
-import { Faults, faultKindsFor, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
+import { Faults, faultKindsFor, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

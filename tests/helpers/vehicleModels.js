@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../../src/vehicle/quadSpecs.ts';
 
 // Every vehicle's model built in node, the way quadUnit.js builds it, for the tests that look at the models as a whole (budgets,
 // fixed points, proportions). The dashes, plates and decals draw on canvases, so a canvas that accepts every call stands in.
@@ -24,7 +24,7 @@ export async function buildAllModels() {
   const { buildUtvModel } = await import('../../src/vehicle/utvModel.js');
   const { buildCabModel } = await import('../../src/vehicle/cabModel.js');
   const { buildCarModel, carLayout } = await import('../../src/vehicle/carModel.js');
-  const { QUAD_LAYOUT, quadLayout } = await import('../../src/vehicle/quadPhysics.js');
+  const { QUAD_LAYOUT, quadLayout } = await import('../../src/vehicle/quadPhysics.ts');
   const { MOTO_LAYOUT } = await import('../../src/vehicle/miniMotoModel.js');
   const { T185_LAYOUT } = await import('../../src/vehicle/t185Model.js');
   const { TRACTOR_LAYOUT } = await import('../../src/vehicle/tractorModel.js');

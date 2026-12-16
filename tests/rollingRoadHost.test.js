@@ -2,19 +2,19 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { Market } from '../src/farm/classifieds.ts';
 import { stockRpm, isRoadDay } from '../src/farm/rollingRoad.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
+import { CRAG_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { VanDriver } from '../src/world/vanEngine.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { RIG } from '../src/world/rollingRoadSite.js';
-import { findStepOff } from '../src/vehicle/dismount.js';
+import { findStepOff } from '../src/vehicle/dismount.ts';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
 // costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.js is never built in tests.

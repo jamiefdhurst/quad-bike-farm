@@ -1,4 +1,4 @@
-// What the girls know of how a quad came to be as it is (vehicle/history.js): who had it out yesterday (histRiderAmy,
+// What the girls know of how a quad came to be as it is (vehicle/history.ts): who had it out yesterday (histRiderAmy,
 // histRiderJess: the girl it was), a fault it already had (histPuncture, histBelt, histCable, histCarb, histMounts, histChain, histValves, histRod, histRim, histLeak, histClutch) and tinkering left
 // in (histLimiter, histMixture). Amy says it plainly; Jess is cheerful about it. Written for the colour and each nickname
 // (see quadLines.js), and merged into the main line sets (voiceLines.js, jessLines.js).

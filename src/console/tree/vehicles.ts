@@ -2,25 +2,25 @@
 // gameTree.ts puts them together.
 
 import type { QuadUnit } from '../../vehicle/quadUnit.js';
-import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../../vehicle/tempGauge.js';
+import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../../vehicle/tempGauge.ts';
 import { netCharge } from '../../engine/charging.ts';
-import { strengthOf } from '../../vehicle/strength.js';
+import { strengthOf } from '../../vehicle/strength.ts';
 import { group, slug, type GroupNode, type Tree } from '../shell.ts';
-import { FAULT_KINDS, PLASTIC_PIECES } from '../../vehicle/faults.js';
-import { applicableQuirks, featuresOf, bulbLamps } from '../../vehicle/quirks.js';
-import { WHEEL_NAMES } from '../../vehicle/tyres.js';
+import { FAULT_KINDS, PLASTIC_PIECES } from '../../vehicle/faults.ts';
+import { applicableQuirks, featuresOf, bulbLamps } from '../../vehicle/quirks.ts';
+import { WHEEL_NAMES } from '../../vehicle/tyres.ts';
 import { setFault, setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../../debug/vehicleDebug.js';
-import { canStick } from '../../vehicle/stickyStarter.js';
-import { TAP_POSITIONS } from '../../vehicle/fuelSystem.js';
-import { LIGHT_MODES } from '../../vehicle/lightSwitch.js';
+import { canStick } from '../../vehicle/stickyStarter.ts';
+import { TAP_POSITIONS } from '../../vehicle/fuelSystem.ts';
+import { LIGHT_MODES } from '../../vehicle/lightSwitch.ts';
 import { STATIONS } from '../../audio/radioStation.ts';
-import { SIGNAL_MODES } from '../../vehicle/indicators.js';
-import { DRIVE_MODES } from '../../vehicle/driveMode.js';
-import { RANGES, setRange } from '../../vehicle/manualDrivetrain.js';
+import { SIGNAL_MODES } from '../../vehicle/indicators.ts';
+import { DRIVE_MODES } from '../../vehicle/driveMode.ts';
+import { RANGES, setRange } from '../../vehicle/manualDrivetrain.ts';
 import { screenCover } from '../../effects/screenRain.ts';
 import { cabMistCover } from '../../effects/cabMist.ts';
-import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.js';
-import { chainWheels } from '../../vehicle/snowChains.js';
+import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.ts';
+import { chainWheels } from '../../vehicle/snowChains.ts';
 import { describeRadioStation } from '../../vehicle/radiosHost.ts';
 import { backSummary } from '../../debug/loadDebug.ts';
 import { num, ro, flag, text, choice } from './values.ts';

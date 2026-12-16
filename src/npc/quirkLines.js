@@ -1,4 +1,4 @@
-// What the girls say about a quad's quirks (vehicle/quirks.js): a warning about each, once, stood by it or as you get on
+// What the girls say about a quad's quirks (vehicle/quirks.ts): a warning about each, once, stood by it or as you get on
 // (quirkFuelHigh and the rest), and seatSoaked when you sit on a split seat that has soaked up the rain. They are said by the
 // quad you are at, so "that one" does for every colour. Amy says it plainly; Jess is cheerful about it. Merged into the main line
 // sets (voiceLines.js, jessLines.js), so they're recorded with the rest.

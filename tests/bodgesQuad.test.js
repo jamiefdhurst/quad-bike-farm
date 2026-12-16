@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { BODGE_KINDS, DEFAULT_BODGE_PARAMS as P } from '../src/vehicle/bodges.js';
+import { BODGE_KINDS, DEFAULT_BODGE_PARAMS as P } from '../src/vehicle/bodges.ts';
 
 // A previous owner's bodges on a real quad (#165): the Bruin built as the game builds it, so these fail if quad.js stops wiring them in.
 // The pull on the bars, the extra drive, 9 working the light bar's toggle with its note, and the bar running the battery down with the
@@ -15,10 +15,10 @@ beforeAll(async () => {
   mods = {
     ...(await import('../src/vehicle/quad.js')),
     ...(await import('../src/engine/engineModel.ts')),
-    ...(await import('../src/vehicle/vehicleParams.js')),
-    ...(await import('../src/vehicle/quadSpecs.js')),
-    ...(await import('../src/vehicle/fuelSystem.js')),
-    ...(await import('../src/vehicle/controls.js')),
+    ...(await import('../src/vehicle/vehicleParams.ts')),
+    ...(await import('../src/vehicle/quadSpecs.ts')),
+    ...(await import('../src/vehicle/fuelSystem.ts')),
+    ...(await import('../src/vehicle/controls.ts')),
     ...(await import('../src/engine/engineParams.ts')),
   };
 }, 60000);

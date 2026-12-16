@@ -81,13 +81,13 @@ import { WARMSIT_PARAM_RANGES } from '../npc/warmSit.js';
 import { WATCH_PARAM_RANGES } from '../npc/watching.js';
 import { WORK_LIGHT_PARAM_RANGES } from '../npc/workLight.js';
 import { PLAYER_PARAM_RANGES } from '../player/playerParams.ts';
-import { NOVICE_PARAM_RANGES } from '../vehicle/autoShifter.js';
-import { CREEP_PARAM_RANGES, DEFAULT_CREEP_PARAMS } from '../vehicle/creep.js';
-import { LOOSE_PARAM_RANGES } from '../vehicle/looseThings.js';
-import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES } from '../vehicle/pedalKeys.js';
-import { LOAD_PARAM_RANGES } from '../vehicle/quadLoad.js';
-import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES } from '../vehicle/strength.js';
-import { TRAILER_PARAM_RANGES } from '../vehicle/trailer.js';
+import { NOVICE_PARAM_RANGES } from '../vehicle/autoShifter.ts';
+import { CREEP_PARAM_RANGES, DEFAULT_CREEP_PARAMS } from '../vehicle/creep.ts';
+import { LOOSE_PARAM_RANGES } from '../vehicle/looseThings.ts';
+import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES } from '../vehicle/pedalKeys.ts';
+import { LOAD_PARAM_RANGES } from '../vehicle/quadLoad.ts';
+import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES } from '../vehicle/strength.ts';
+import { TRAILER_PARAM_RANGES } from '../vehicle/trailer.ts';
 import { BELL_PARAM_RANGES } from '../world/bell.js';
 
 interface Tuned { p: TuningParams }

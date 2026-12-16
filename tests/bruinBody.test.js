@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints, bruinLampOutline } from '../src/vehicle/bruinBody.js';
+import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints, bruinLampOutline } from '../src/vehicle/bruinBody.ts';
 import { deckRows, deckY } from '../src/vehicle/farm300Deck.js';
-import { WHEELS } from '../src/vehicle/quadPhysics.js';
+import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 
 describe('the Bruin body', () => {
   it('has decks that stop short of the tyres at the ends, so the front of the front tyre and the back of the rear one show', () => {

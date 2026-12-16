@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BodyAge, grow, bodyWearOf, DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.js';
+import { BodyAge, grow, bodyWearOf, DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.ts';
 import { sellOffer } from '../src/farm/classifieds.ts';
 import { judgeQuad } from '../src/farm/showDay.ts';
 

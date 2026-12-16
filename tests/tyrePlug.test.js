@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
-import { TyreSet, newTyres, DEFAULT_TYRE_PARAMS as TP } from '../src/vehicle/tyres.js';
+import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.ts';
+import { TyreSet, newTyres, DEFAULT_TYRE_PARAMS as TP } from '../src/vehicle/tyres.ts';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.ts';

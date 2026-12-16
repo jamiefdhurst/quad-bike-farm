@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, FAULT_KINDS, DEFAULT_FAULT_PARAMS, tyreSide, noticeable } from '../src/vehicle/faults.js';
+import { Faults, FAULT_KINDS, DEFAULT_FAULT_PARAMS, tyreSide, noticeable } from '../src/vehicle/faults.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 
 const seeded = (seed) => () => {

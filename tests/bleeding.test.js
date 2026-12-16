@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { DEFAULT_BLEED_PARAMS as P, BLEED_PARAM_RANGES, runsDry, stepBleed, airText } from '../src/vehicle/bleeding.js';
+import { DEFAULT_BLEED_PARAMS as P, BLEED_PARAM_RANGES, runsDry, stepBleed, airText } from '../src/vehicle/bleeding.ts';
 
 describe('bleeding a diesel', () => {
   it('has a range for every param', () => {

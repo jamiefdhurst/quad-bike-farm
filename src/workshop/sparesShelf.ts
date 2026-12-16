@@ -8,7 +8,7 @@ import type { ItemInteraction } from '../items/itemShapes.ts';
 import { buildSparesModel } from './sparesModel.ts';
 import { buildTyreRackModel } from './tyreRackModel.ts';
 import { barnShape, barnLocal, placeInBarn } from '../world/barn.js';
-import { engineName, familyWords } from '../vehicle/engineSwap.js';
+import { engineName, familyWords } from '../vehicle/engineSwap.ts';
 import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount, rackPartFor, type SparesParams, type SpareEngine } from './spares.ts';
 import { needs } from './jobShapes.ts';
 import { prop } from '../core/saveData.ts';
@@ -25,7 +25,7 @@ interface SparesTraffic {
   remark(key: string, at: THREE.Vector3, chance: number): void;
 }
 
-/** How worn a spare engine is, from the condition it carries with it (vehicle/engineSwap.js): none said is none. */
+/** How worn a spare engine is, from the condition it carries with it (vehicle/engineSwap.ts): none said is none. */
 function wearOf(p: SpareEngine): number {
   const wear = prop(needs(p.condition, "the spare engine's condition"), 'wear');
   return typeof wear === 'number' ? wear : 0;

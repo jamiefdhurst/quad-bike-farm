@@ -2,7 +2,7 @@
 // Green, plug black."). She writes what she really saw (her walk-round, a plug pulled in front of her, a bench job), so unlike Jess it's true.
 // Pure logic, no Three.js or DOM. The notebook itself and the page you read are in notebook.ts.
 
-import { modelOnly } from '../vehicle/names.js';
+import { modelOnly } from '../vehicle/names.ts';
 import { isFiniteNumber, isObjectLike } from '../core/saveData.ts';
 
 /** What an entry is about: a walk-round finding, a plug's reading, a bench job, an MOT, a deal, or what she knew before the game. */

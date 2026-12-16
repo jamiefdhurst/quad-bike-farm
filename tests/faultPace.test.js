@@ -2,8 +2,8 @@
 // days and get round to fixing (about a week of constant running to its worst, #1168). The clock runs `clockRate` game seconds to a real one, so a change to either can't quietly put
 // the pace back to the old one-session numbers.
 import { describe, it, expect } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS as P } from '../src/vehicle/faults.js';
-import { SHED_KINDS } from '../src/vehicle/shedFaults.js';
+import { Faults, DEFAULT_FAULT_PARAMS as P } from '../src/vehicle/faults.ts';
+import { SHED_KINDS } from '../src/vehicle/shedFaults.ts';
 import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.js';
 
 const GAME_HOUR = 3600 / DEFAULT_DAYLIGHT_PARAMS.clockRate; // real seconds

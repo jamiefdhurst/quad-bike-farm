@@ -1,12 +1,12 @@
 // The loads on the rear racks in the running game: a jerry can or the toolbox set on a farm quad's rack, the strap that holds it, what it
-// takes off the quad, and the slide-off when it is loose (vehicle/rackLoad.js, items/rackStrap.ts). game.js builds this as `this.rackLoads`,
+// takes off the quad, and the slide-off when it is loose (vehicle/rackLoad.ts, items/rackStrap.ts). game.js builds this as `this.rackLoads`,
 // keeps the cans and the toolbox themselves on itself; updateRackLoads() runs each frame as a feature on the list (items/rackLoadsFeature.ts).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { CargoHold } from '../vehicle/cargoHold.js';
-import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.js';
-import { looseDrive, type DEFAULT_LOOSE_PARAMS } from '../vehicle/looseThings.js';
+import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.ts';
+import { looseDrive, type DEFAULT_LOOSE_PARAMS } from '../vehicle/looseThings.ts';
 import { buildRackStrap, prepareRackStraps } from './rackStrap.ts';
 import { keysOf, type ItemInteraction, type ItemWorld } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
@@ -116,7 +116,7 @@ export class RackHost {
   }
 
   /**
-   * A place on each rack-carrying quad's rear rack for a jerry can or the toolbox, and a ratchet strap to hold it (vehicle/rackLoad.js).
+   * A place on each rack-carrying quad's rear rack for a jerry can or the toolbox, and a ratchet strap to hold it (vehicle/rackLoad.ts).
    * E with one in your hands sets it on the rack; with it there, a tap on E takes it off and holding E straps it down (or, strapped,
    * undoes the strap and takes it).
    */
@@ -255,13 +255,14 @@ export class RackHost {
 
   rackShowStrap(kit: RackKit): void {
     this.rackHideStrap(kit);
-    const strap = buildRackStrap(kit.rack.kind);
+    const strap = buildRackStrap(String(kit.rack.kind)); // (only ever strapped with something on it; an empty rack's null kind gets the can's)
     kit.strap = strap;
     kit.anchor.add(strap);
-    const m = this.loaded(kit.rack.item).model;
+    const item = this.loaded(kit.rack.item);
+    const m = item.model;
     delete m.userData.loose; // righted, and straight, under the strap
     m.position.set(0, 0, 0);
-    m.rotation.set(0, kit.hold.yawFor(kit.rack.item), 0);
+    m.rotation.set(0, kit.hold.yawFor(item), 0);
   }
 
   rackHideStrap(kit: RackKit): void {

@@ -6,9 +6,9 @@
 import type { Vector3 } from 'three';
 import { canFitBore, fitBore } from '../engine/bigBore.ts';
 import { canRebuildTopEnd, readScoring, rebuildTopEnd, type TopEndEngine } from '../engine/topEnd.ts';
-import { tyrePart } from '../vehicle/tyres.js';
+import { tyrePart } from '../vehicle/tyres.ts';
 import { SHED_JOBS, finishShedJob } from './shedJobs.ts';
-import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
+import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.ts';
 import { TUNE_JOBS } from './tuneSteps.ts';
 import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.ts';
 import { ENGINE_YARD_JOBS, finishEngineYardJob } from './engineYardSteps.ts';
@@ -416,7 +416,7 @@ export const JOBS: Record<string, JobDef> = {
       { id: 'tight', text: 'Do the head nuts up evenly, across the corners: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'socket set' },
     ],
   },
-  // Engine swaps (vehicle/engineSwap.js), in the bench menu's engine group.
+  // Engine swaps (vehicle/engineSwap.ts), in the bench menu's engine group.
   pull: {
     name: 'Take the engine out',
     steps: [
@@ -438,7 +438,7 @@ export const JOBS: Record<string, JobDef> = {
       { id: 'fill', text: 'Fill it with oil and check the lot over', kind: 'press' },
     ],
   },
-  // The barn find's own jobs (vehicle/barnFind.js): only the rusty quad has them.
+  // The barn find's own jobs (vehicle/barnFind.ts): only the rusty quad has them.
   tarp: {
     name: 'Take the tarp off',
     steps: [
@@ -470,7 +470,7 @@ export const JOBS: Record<string, JobDef> = {
       { id: 'lever', text: 'Squeeze the lever: it moves', kind: 'press' },
     ],
   },
-  // The old bike's own (vehicle/barnFind.js CLASSIC_JOBS).
+  // The old bike's own (vehicle/barnFind.ts CLASSIC_JOBS).
   points: {
     name: 'Clean and gap the points',
     steps: [

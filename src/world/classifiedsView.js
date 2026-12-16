@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { barnShape, placeInBarn } from './barn.js';
 import { boardFont } from './boardFont.js';
 import { AdPictures, adKey, unitKey } from './adPictures.js';
-import { bodyWearOf } from '../vehicle/bodyAge.js';
+import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import { adSpec } from '../vehicle/vehiclePictures.js';
 
 const BOARD_W = 1.2; // metres

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { DoorSounds } from '../src/vehicle/doorSounds.js';
+import { DoorSounds } from '../src/vehicle/doorSounds.ts';
 import { doorSamples, DOOR_PROFILES } from '../src/audio/doorSamples.ts';
-import { DoorSwing } from '../src/vehicle/doorSwing.js';
-import { Tailgate } from '../src/vehicle/tailgate.js';
+import { DoorSwing } from '../src/vehicle/doorSwing.ts';
+import { Tailgate } from '../src/vehicle/tailgate.ts';
 
 const whats = (s) => s.take().map((e) => `${e.part}:${e.side}:${e.what}`);
 

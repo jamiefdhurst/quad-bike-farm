@@ -5,9 +5,9 @@ import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
 import { loadDonors, buildDonor, DONORS } from './helpers/rustyDamage.js';
 import { quickRays } from './helpers/rays.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { settledWheels, quadLayout, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { settledWheels, quadLayout, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 // The rusty quad's tarp, and what the jobs change: split from rustyDamage.test.js, which has the rest of the look (#1183).
 

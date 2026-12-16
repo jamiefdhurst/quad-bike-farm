@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { AG_WHEELS } from '../src/vehicle/shepherdBody.js';
+import { AG_WHEELS } from '../src/vehicle/shepherdBody.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // Nothing on the farm bike floats (#75, as #345 did for the old bike): every visible part is within 6 mm of another part, and all of them join up into one

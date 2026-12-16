@@ -277,7 +277,7 @@ export class EngineModel {
     this.gearLock = 0; // 0..1 how far the clutch ties it to that: 0 free, 1 locked
     this.fuel = 1; // float bowl level, 0..1
     this.lightLoad = 0; // 0..1 of the lamps run off the battery, set by the vehicle (charging.js)
-    this.bodgeLoud = 0; // 0..1 how loud a bodged quad's aftermarket can is, set by the vehicle (vehicle/bodges.js)
+    this.bodgeLoud = 0; // 0..1 how loud a bodged quad's aftermarket can is, set by the vehicle (vehicle/bodges.ts)
     this.battery = 1; // charge, 0..1: drained by the ignition and the starter, charged while it runs
     this.batteryOut = false; // lifted out and on the bench charger: no dash, no starter, and it neither drains nor charges (the cord and a magneto still work)
     this.advance = 0.5; // the advance-retard lever, 0 retarded to 1 advanced (ignitionTiming.js; only a manualTiming engine reads it)
@@ -298,10 +298,10 @@ export class EngineModel {
     this.valveLoose = 0; // 0..1 valve clearance too wide: a tappet tick (set from the quad's faults)
     this.valveTight = 0; // 0..1 clearance too tight: starts hard when hot and loses power
     this.clog = 0; // 0..1 how clogged the air filter is
-    this.ice = 0; // 0..1 how iced up the carb is (vehicle/carbIcing.js)
+    this.ice = 0; // 0..1 how iced up the carb is (vehicle/carbIcing.ts)
     this.oil = this.params.strokes === 2 ? this.params.oilGood : 0; // oil fraction of the fuel it's being fed
     this.oilRich = 0; // 0..1 how much more oil than it can burn clean
-    this.sump = 1; // 0..1 how far up its mark the engine oil is (a four-stroke's; see vehicle/sump.js)
+    this.sump = 1; // 0..1 how far up its mark the engine oil is (a four-stroke's; see vehicle/sump.ts)
     this.oilBurn = 0; // 0..1 oil going past the rings on the overrun: blue smoke from a quad that burns it
     this.tick = 0; // 0..1 how loud the tappets tick from a low sump
     this.overheat = 0; // 0..1 extra heat poor lubrication is making now, which goes into the metal (lubrication.js)
@@ -342,9 +342,9 @@ export class EngineModel {
     this.gulp = 0; // water being taken in right now, per second
     this.diesel = 0; // diesel fraction of the fuel in the carb right now
     this.additive = 0; // 0..1 how much of the fuel has plug-saver in it (items/plugAdditive.ts): it cuts the oily idle fouling
-    this.starterStuck = false; // worn brushes (vehicle/stickyStarter.js): the starter clicks and doesn't turn until it is tapped free
-    this.airLock = 0; // 0..1 air in a diesel's fuel line after running dry (vehicle/bleeding.js): it won't catch until bled
-    this.wax = 0; // 0..1 how waxed up the diesel is in a hard frost (vehicle/dieselWax.js)
+    this.starterStuck = false; // worn brushes (vehicle/stickyStarter.ts): the starter clicks and doesn't turn until it is tapped free
+    this.airLock = 0; // 0..1 air in a diesel's fuel line after running dry (vehicle/bleeding.ts): it won't catch until bled
+    this.wax = 0; // 0..1 how waxed up the diesel is in a hard frost (vehicle/dieselWax.ts)
     this.fuelWater = 0; // 0..1 how much water is reaching the carb in the fuel (fuelWater.js); it clears when clean fuel arrives
     this.dieselSoak = 0; // 0..1 how soaked it is with diesel (see diesel.js); only a drain at the toolbox clears it
     this.glow = 0; // 0..1 how hot the glow plugs are (a diesel; see compression.js)

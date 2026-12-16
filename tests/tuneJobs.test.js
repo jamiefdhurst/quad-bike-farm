@@ -5,13 +5,13 @@ import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../sr
 import { Workshop } from '../src/workshop/workshop.ts';
 import { HandJobHost } from '../src/workshop/handJobHost.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
-import { TyreSet } from '../src/vehicle/tyres.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { TyreSet } from '../src/vehicle/tyres.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { applyIdle } from '../src/vehicle/quadVariation.js';
-import { DEFAULT_TUNE_PARAMS } from '../src/vehicle/tuneUp.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
+import { applyIdle } from '../src/vehicle/quadVariation.ts';
+import { DEFAULT_TUNE_PARAMS } from '../src/vehicle/tuneUp.ts';
 import * as THREE from 'three';
 
 // The toolbox's adjustments on the parts themselves (#1470): each setting a job by hand for each way it goes, moved a click at a time on a
@@ -58,7 +58,7 @@ const job = (id, kind, t = turner(), only = null) => {
 describe('every vehicle with these jobs has them in its job spec (#1470)', () => {
   it('as the toolbox panel shows each setting: the idle and tyres on all, the mixture on a carb, the jet on a two-stroke, the stop and limiter on petrol', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { hasCarb } = await import('../src/vehicle/faults.js');
+    const { hasCarb } = await import('../src/vehicle/faults.ts');
     expect(specProblems()).toEqual([]);
     for (const spec of ALL_SPECS) {
       const e = spec.engine;
@@ -499,7 +499,7 @@ describe('back to stock run by the hand job host (#1470)', () => {
   });
 
   it("puts a car's or the tractor's clutch back at once, having no springs to get at, and starts no empty job for it", async () => {
-    const { TOR_SPEC } = await import('../src/vehicle/quadSpecs.js');
+    const { TOR_SPEC } = await import('../src/vehicle/quadSpecs.ts');
     const h = hosted(TOR_SPEC);
     h.ws.entryFor(h.unit);
     const before = h.snap();

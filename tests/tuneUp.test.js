@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { applyIdle, CLUTCH_MARGIN_RPM } from '../src/vehicle/quadVariation.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
+import { applyIdle, CLUTCH_MARGIN_RPM } from '../src/vehicle/quadVariation.ts';
 import {
   DEFAULT_TUNE_PARAMS as P,
   captureStock,
@@ -13,7 +13,7 @@ import {
   clampSettings,
   nudge,
   applyTune,
-} from '../src/vehicle/tuneUp.js';
+} from '../src/vehicle/tuneUp.ts';
 
 /** A quad's params as the game sets them up, with this game's idle. */
 function quad(index, idle, spec = QUAD_SPECS[index]) {

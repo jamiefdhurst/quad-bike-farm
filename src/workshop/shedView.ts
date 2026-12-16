@@ -1,7 +1,7 @@
 import '../world/classifieds.css';
 import * as THREE from 'three';
 import { SHED_PIECES, SHED_PIECE_IDS } from '../farm/shed.ts';
-import { SHED_KINDS, SHED_PIECE_OF } from '../vehicle/shedFaults.js';
+import { SHED_KINDS, SHED_PIECE_OF } from '../vehicle/shedFaults.ts';
 import { buildCatalogue, buildCompressor, buildWasher, buildPit, type ShedPieceModel } from './shedModels.ts';
 import { pitHoleRect, NO_HOLE } from './pitHole.ts';
 import { PitHost, type PitGame } from './pitHost.ts';

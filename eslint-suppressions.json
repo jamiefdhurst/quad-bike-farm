@@ -1023,7 +1023,7 @@
       "count": 1
     }
   },
-  "src/vehicle/autoShifter.js": {
+  "src/vehicle/autoShifter.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1031,7 +1031,7 @@
       "count": 2
     }
   },
-  "src/vehicle/brakeState.js": {
+  "src/vehicle/brakeState.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1046,7 +1046,7 @@
       "count": 1
     }
   },
-  "src/vehicle/carbDrip.js": {
+  "src/vehicle/carbDrip.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1061,12 +1061,12 @@
       "count": 1
     }
   },
-  "src/vehicle/crankHandle.js": {
+  "src/vehicle/crankHandle.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/vehicle/crashDamage.js": {
+  "src/vehicle/crashDamage.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1076,12 +1076,12 @@
       "count": 2
     }
   },
-  "src/vehicle/dashState.js": {
+  "src/vehicle/dashState.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/vehicle/faults.js": {
+  "src/vehicle/faults.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1091,7 +1091,7 @@
       "count": 2
     }
   },
-  "src/vehicle/frozenCable.js": {
+  "src/vehicle/frozenCable.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1106,12 +1106,12 @@
       "count": 1
     }
   },
-  "src/vehicle/looseThings.js": {
+  "src/vehicle/looseThings.ts": {
     "no-restricted-properties": {
       "count": 3
     }
   },
-  "src/vehicle/manualDrivetrain.js": {
+  "src/vehicle/manualDrivetrain.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1126,7 +1126,7 @@
       "count": 1
     }
   },
-  "src/vehicle/pristine.js": {
+  "src/vehicle/pristine.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1139,12 +1139,7 @@
       "count": 1
     }
   },
-  "src/vehicle/quadPhysics.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/vehicle/quirks.js": {
+  "src/vehicle/quirks.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1154,12 +1149,12 @@
       "count": 1
     }
   },
-  "src/vehicle/snowChainsHost.js": {
+  "src/vehicle/snowChainsHost.ts": {
     "no-restricted-properties": {
       "count": 3
     }
   },
-  "src/vehicle/stickyStarter.js": {
+  "src/vehicle/stickyStarter.ts": {
     "no-restricted-properties": {
       "count": 2
     }

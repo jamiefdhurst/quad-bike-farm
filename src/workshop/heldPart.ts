@@ -32,7 +32,7 @@ export const PART_READINGS: Record<string, string[] | undefined> = {
 /** What you call each part, for the rows and the panel. */
 export const PART_NAMES: Record<string, string> = { plug: 'old plug', filter: 'air filter', piston: 'piston', chain: 'chain' };
 
-/** How clogged an air filter has to be to read dusty or caked (0 clean, 1 choked: vehicle/airFilter.js). */
+/** How clogged an air filter has to be to read dusty or caked (0 clean, 1 choked: vehicle/airFilter.ts). */
 export const FILTER_DUSTY = 0.15;
 export const FILTER_CAKED = 0.5;
 

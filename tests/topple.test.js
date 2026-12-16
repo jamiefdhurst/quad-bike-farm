@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { toppleLoad, toppleTorque, tipAngle } from '../src/vehicle/topple.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { toppleLoad, toppleTorque, tipAngle } from '../src/vehicle/topple.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 const deg = (r) => (r * 180) / Math.PI;
 const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { Snorkel, DEFAULT_SNORKEL_PARAMS as S, SNORKEL_PARAM_RANGES } from '../src/vehicle/snorkel.js';
+import { Snorkel, DEFAULT_SNORKEL_PARAMS as S, SNORKEL_PARAM_RANGES } from '../src/vehicle/snorkel.ts';
 import { waterGulp, stepWater } from '../src/engine/water.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';

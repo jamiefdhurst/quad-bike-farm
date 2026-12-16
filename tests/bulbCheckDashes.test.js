@@ -11,7 +11,7 @@ vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, getCont
 
 const { buildDash } = await import('../src/vehicle/dash.js');
 const { buildPod } = await import('../src/vehicle/dashPod.js');
-const { DASH_LAMPS, POD_LAMPS, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.js');
+const { DASH_LAMPS, POD_LAMPS, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.ts');
 
 // The key on with power, the engine running (so the charge and oil lamps are really out), and every warning off: the fuel half full, the engine cold.
 const state = (sinceKeyOn) => ({

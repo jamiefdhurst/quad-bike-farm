@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BikeLean, DEFAULT_BIKE_PARAMS, leanForCurvature, steerForLean } from '../src/vehicle/bikeLean.js';
+import { BikeLean, DEFAULT_BIKE_PARAMS, leanForCurvature, steerForLean } from '../src/vehicle/bikeLean.ts';
 
 const base = { lean: 0, leanRate: 0, speed: 8, bars: 0, barAngle: 0.2, throttle: 0, brake: 0, grip: 1, safe: false, gentle: false };
 const run = (bike, secs, s) => {

@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from '../src/vehicle/ursaBody.js';
-import { BRUIN_DECK } from '../src/vehicle/bruinBody.js';
+import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from '../src/vehicle/ursaBody.ts';
+import { BRUIN_DECK } from '../src/vehicle/bruinBody.ts';
 import { flareGeometry } from '../src/vehicle/farm300Deck.js';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
-import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
+import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.js';
 import { spitPropensity } from '../src/engine/spitBack.ts';
-import { CarbIcing } from '../src/vehicle/carbIcing.js';
+import { CarbIcing } from '../src/vehicle/carbIcing.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The loan quad as the Tamura Ursa 450 (TODO 96): the blue's body machinery with its own flares, lamps, bumper, wheels and

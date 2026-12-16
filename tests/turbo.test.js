@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
-import { CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
+import { CRAG_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { readScript } from '../tools/sourceFiles.mjs';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them (as engineWorkletNaN does).
@@ -59,7 +59,7 @@ describe('the turbo', () => {
   });
 
   it('only the 200TDi has one', async () => {
-    const specs = await import('../src/vehicle/quadSpecs.js');
+    const specs = await import('../src/vehicle/quadSpecs.ts');
     const all = Object.values(specs).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s?.id && s?.audio);
     expect(all.filter((s) => s.audio.turboVolume > 0).map((s) => s.id)).toEqual(['crag']);
   });

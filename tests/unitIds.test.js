@@ -2,20 +2,20 @@
 // and a second is `bruin-2`, with its own save, its own wear and its model's name.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { unitIdFor, modelOf, nextUnitId } from '../src/vehicle/unitIds.js';
-import { VEHICLE_NAMES, fullName, sayName, thePhrase } from '../src/vehicle/names.js';
+import { unitIdFor, modelOf, nextUnitId } from '../src/vehicle/unitIds.ts';
+import { VEHICLE_NAMES, fullName, sayName, thePhrase } from '../src/vehicle/names.ts';
 import { quadKey } from '../src/npc/quadNames.js';
 import { isOpenVehicle } from '../src/effects/lensMud.ts';
 import { captureFleet, savedFor, restoreVehicle, overnight } from '../src/farm/farmState.ts';
 import { validSave, migrateSave, SAVE_VERSION } from '../src/farm/farmSave.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { Faults } from '../src/vehicle/faults.js';
-import { FuelSystem } from '../src/vehicle/fuelSystem.js';
-import { Sump } from '../src/vehicle/sump.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { AirFilter } from '../src/vehicle/airFilter.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
 /** A stand-in unit of a model, with the parts the farm save reads (as tests/saveCompat.test.js builds one). */

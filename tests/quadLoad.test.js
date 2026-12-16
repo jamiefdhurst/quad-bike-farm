@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rampGeometry, surfaceAt, loadPose, canCapture, inWinchReach, mayLoad, QuadLoad, DEFAULT_LOAD_PARAMS as P } from '../src/vehicle/quadLoad.js';
+import { rampGeometry, surfaceAt, loadPose, canCapture, inWinchReach, mayLoad, QuadLoad, DEFAULT_LOAD_PARAMS as P } from '../src/vehicle/quadLoad.ts';
 
 const g = rampGeometry(-1.7, 0.78, 2.4);
 const run = (load, secs, ctx, dt = 1 / 60) => {
@@ -148,6 +148,6 @@ describe('riding aboard', () => {
 });
 
 it('has a range for every tunable', async () => {
-  const { LOAD_PARAM_RANGES } = await import('../src/vehicle/quadLoad.js');
+  const { LOAD_PARAM_RANGES } = await import('../src/vehicle/quadLoad.ts');
   expect(Object.keys(LOAD_PARAM_RANGES).sort()).toEqual(Object.keys(P).sort());
 });

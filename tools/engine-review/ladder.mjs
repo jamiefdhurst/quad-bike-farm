@@ -12,7 +12,7 @@ import { EngineModel } from '../../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.ts';
 import { readScript } from '../sourceFiles.mjs';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../../src/vehicle/quadSpecs.ts';
 
 export const SR = 48000;
 export const DT = 1 / 60;

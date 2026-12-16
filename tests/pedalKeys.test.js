@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepPedalKey, DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS } from '../src/vehicle/pedalKeys.js';
+import { stepPedalKey, DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS } from '../src/vehicle/pedalKeys.ts';
 
 const hold = (seconds, p, dt = 1 / 60) => {
   let level = 0;
