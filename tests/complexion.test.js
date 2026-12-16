@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { DEFAULT_COMPLEXION_PARAMS as P, COMPLEXION_PARAM_RANGES, createComplexion, updateComplexion, complexionTarget, freckleAmount } from '../src/npc/complexion.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPLEXION_PARAMS as P, COMPLEXION_PARAM_RANGES, createComplexion, updateComplexion, complexionTarget, freckleAmount } from '../src/npc/complexion.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { GirlMud } from '../src/effects/girlMud.ts';
 

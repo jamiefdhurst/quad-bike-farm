@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Memory, OUTCOMES, REMEMBERED_KINDS } from '../src/npc/memory.js';
-import { OFFER_KINDS, scoreOffer } from '../src/npc/chooser.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
+import { OFFER_KINDS, scoreOffer } from '../src/npc/chooser.ts';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.ts';
 import { DEFAULT_FARM_PARAMS as F } from '../src/farm/farmSave.ts';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TidyLoad, DEFAULT_TIDY_LOAD_PARAMS, TIDY_LOAD_PARAM_RANGES } from '../src/npc/tidyLoad.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { AMY_TIDY_LOAD_LINES, JESS_TIDY_LOAD_LINES } from '../src/npc/tidyLoadLines.js';
 
 const ctx = (over = {}) => ({

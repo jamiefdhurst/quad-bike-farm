@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Romance, Tryst, DEFAULT_ROMANCE_PARAMS } from '../src/npc/romance.js';
-import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.js';
+import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.ts';
 import { AMY_ROMANCE_LINES, JESS_ROMANCE_LINES } from '../src/npc/romanceLines.js';
 
 const make = () => new Romance(['amy', 'jess'], { ...DEFAULT_ROMANCE_PARAMS });

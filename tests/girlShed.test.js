@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { GirlShed, DEFAULT_GIRL_SHED_PARAMS, GIRL_SHED_JOBS, SHED_OFFER, pickShedJob } from '../src/npc/girlShed.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { SHED_JOB_FAULT } from '../src/workshop/shedJobs.ts';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const faultsWith = (kind, level = 0.6) => {

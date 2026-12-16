@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BackNap, DEFAULT_NAP_PARAMS as P } from '../src/npc/backNap.js';
+import { BackNap, DEFAULT_NAP_PARAMS as P } from '../src/npc/backNap.ts';
 import { AMY_NAP_LINES, JESS_NAP_LINES } from '../src/npc/napLines.js';
 import { readSource } from '../tools/sourceFiles.mjs';
 

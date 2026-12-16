@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_FAR_WALK_PARAMS as P, FAR_WALK_PARAM_RANGES, wayLength, tooFar, splitFar, liftOffer, howShePlans } from '../src/npc/farWalk.js';
+import { DEFAULT_FAR_WALK_PARAMS as P, FAR_WALK_PARAM_RANGES, wayLength, tooFar, splitFar, liftOffer, howShePlans } from '../src/npc/farWalk.ts';
 
 const straight = (from) => (to) => [{ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 }, to];
 
@@ -63,7 +63,7 @@ describe('far is far', () => {
   });
 });
 
-import { callsAfter } from '../src/npc/farWalk.js';
+import { callsAfter } from '../src/npc/farWalk.ts';
 describe('following you on foot', () => {
   it('she stops and calls after you past the walking limit, and not within it', () => {
     expect(callsAfter(150)).toBe(false);

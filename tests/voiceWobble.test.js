@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { voiceWobble } from '../src/npc/voiceWobble.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const p = DEFAULT_COMPANION_PARAMS;
 

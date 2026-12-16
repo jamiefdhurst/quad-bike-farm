@@ -4,20 +4,20 @@
 // has the rules.
 
 import * as THREE from 'three';
-import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES } from './chooser.js';
-import { agendaKey } from './agenda.js';
+import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES } from './chooser.ts';
+import { agendaKey } from './agenda.ts';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { defineFeature } from '../core/feature.ts';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
-import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.js';
-import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.js';
+import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.ts';
+import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.ts';
 import { nearestNamedSpot } from './spotNames.js';
 import { underCover } from './soaking.js';
 import { MoverWatchHost } from './moverWatchHost.js';
 import { GirlShedHost } from './girlShedHost.js';
-import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay } from './farWalk.js';
+import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay } from './farWalk.ts';
 
 /** Where each kind of offer takes her, by the name of the place (`farPlaces`); a kind not listed has no place to walk to, or one near her by its own range. */
 export const FAR_PLACE_OF_KIND = {
@@ -29,19 +29,19 @@ export class MindsHost {
   constructor(game) {
     this.g = game;
     this.needsAt = null;
-    this.farParams = { ...DEFAULT_FAR_WALK_PARAMS }; // how far she walks on her own choice (npc/farWalk.js)
+    this.farParams = { ...DEFAULT_FAR_WALK_PARAMS }; // how far she walks on her own choice (npc/farWalk.ts)
     registerTuning(TUNE.girlsDo, 'Far is far', this.farParams, FAR_WALK_PARAM_RANGES);
-    this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.js)
+    this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.ts)
     registerTuning(TUNE.girlsDo, 'Calling them', this.callParams, CALL_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.js, #609)
+    registerTuning(TUNE.girlsDo, 'Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.ts, #609)
     registerTuning(TUNE.girlsThemselves, 'Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
-    registerTuning(TUNE.girlsThemselves, 'Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.js, #179), shared by every EyeGaze
+    registerTuning(TUNE.girlsThemselves, 'Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.ts, #179), shared by every EyeGaze
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
     this.girlShed = new GirlShedHost(game); // a girl at the compressor or the parts washer (npc/girlShedHost.js, #328)
   }
 
   /**
-   * The girls' minds (npc/needs.js, npc/chooser.js): each girl's needs move with what she's doing and where she is, and every couple of
+   * The girls' minds (npc/needs.js, npc/chooser.ts): each girl's needs move with what she's doing and where she is, and every couple of
    * seconds while she's free she weighs what she could do against them and takes the best. With autonomy off nothing new starts. A
    * girl only doing something idle (sat resting, warming her hands) weighs only the urgent things, like shelter from the rain.
    */
@@ -51,7 +51,7 @@ export class MindsHost {
     g.guard.run('updateGirlShed', () => this.girlShed.update(dt)); // a girl at the compressor or the parts washer: her steps, and the job done on the vehicle (npc/girlShedHost.js)
     g.guard.run('updateMoverWatch', () => this.moverWatch.update()); // a girl watching the vehicle mover: her line once she's there, and let go when it's done (npc/moverWatchHost.js)
     for (const c of g.companions) {
-      c.farFrom = this.farParams.liftFrom; // how far she walks on her own choice or follows you on foot (npc/farWalk.js)
+      c.farFrom = this.farParams.liftFrom; // how far she walks on her own choice or follows you on foot (npc/farWalk.ts)
       this.watchLift(c, ridden, dt);
       const ctx = this.needsContext(c);
       c.needs.update(dt, ctx, c.params);
@@ -66,7 +66,7 @@ export class MindsHost {
       c.waitWeather = { chill: ctx.chill, wet: ctx.wet, sun: Math.min(1, w.def.sky.sunIntensity / 2.6) * (1 - w.rain) * w.sunUp, clouding: Math.max(0, w.target - w.rain), shiver: c.soaked.cold };
       c.intent.update(dt, `${c.fsm.name}:${c.fsm.data?.goal ?? ''}`);
       c.memory.update(dt, c.params);
-      // What she has in mind for the day, said early on once she's stood about with nothing holding her (npc/agenda.js).
+      // What she has in mind for the day, said early on once she's stood about with nothing holding her (npc/agenda.ts).
       if (c.agenda.due(dt) && c.availability().canRemark) {
         c.agenda.mention();
         c.voice.say(agendaKey(c.agenda.id), { chance: 1 });
@@ -103,7 +103,7 @@ export class MindsHost {
       if (!pick) continue;
       const need = mainNeed(pick, c.needs);
       g.trafficHost.girlChose(c, pick.key);
-      // Wanting company, she may ask you along first and wait for your answer (npc/askAlong.js).
+      // Wanting company, she may ask you along first and wait for your answer (npc/askAlong.ts).
       if (g.askBeforeGoing(c, pick, planned)) {
         m.last = { key: pick.key, need, score: scored[0].score, asking: true };
         m.since = 0;
@@ -127,7 +127,7 @@ export class MindsHost {
 
   /**
    * Whether she is waiting at the hill's foot, where the girls wait while you go up it (#690): about 250 m from the hut and the flask rock, so
-   * her range to either is counted from here, and the way up is the lift that far-is-far gives her (npc/farWalk.js).
+   * her range to either is counted from here, and the way up is the lift that far-is-far gives her (npc/farWalk.ts).
    */
   waitingAtFoot(c) {
     const w = this.g.world.fields?.hill?.waitSpot;
@@ -135,7 +135,7 @@ export class MindsHost {
   }
 
   /**
-   * You call them from your wheel (npc/callThem.js): a whistle, then each girl in earshot who is free comes to you, or calls back where she is.
+   * You call them from your wheel (npc/callThem.ts): a whistle, then each girl in earshot who is free comes to you, or calls back where she is.
    * Returns what each did, for the console and the panel.
    */
   callThem() {
@@ -168,7 +168,7 @@ export class MindsHost {
   }
 
   /**
-   * Far is far (npc/farWalk.js): an offer that would take her more than the walking limit on foot is put aside, and in its place she is
+   * Far is far (npc/farWalk.ts): an offer that would take her more than the walking limit on foot is put aside, and in its place she is
    * offered one lift: asking you if you are close and sat still with room on the back, or a quad of her own to take there.
    */
   farWalkOffers(c, ridden, offers) {
@@ -266,7 +266,7 @@ export class MindsHost {
     return true;
   }
 
-  /** Everything this girl could choose to do now (npc/chooser.js): her boredom choices and what the moved features offer her. */
+  /** Everything this girl could choose to do now (npc/chooser.ts): her boredom choices and what the moved features offer her. */
   offersFor(c, ridden) {
     const g = this.g;
     const id = c.character.id;

@@ -6,7 +6,7 @@ import { PALETTE } from '../npc/outfit.js';
 // out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.js) and get the
 // same treatment, each by its own rule: wellies (and trainers and welly socks) caked at the foot and splashed higher, and the shorts or long
 // bottoms, coat and tops sprayed on the back, the stripe from the back wheel, with the front much cleaner. Their vertices carry the same body-space position in a `girlPos` attribute
-// (a welly hangs from a bone, so its own position is not in body space), made when she is dressed. The colour in her face (npc/complexion.js)
+// (a welly hangs from a bone, so its own position is not in body space), made when she is dressed. The colour in her face (npc/complexion.ts)
 // goes on her body's skin the same way, worked out in her Head bone's space.
 
 const noiseGlsl = /* glsl */ `
@@ -352,7 +352,7 @@ export class GirlMud {
       uGirlFwd: { value: new THREE.Vector3(0, 0, 1) },
       uGirlBack: { value: 0.15 },
       uGirlBoots: { value: 2.5 },
-      // The colour in her face (npc/complexion.js), and where her face is: body space to her Head bone's, and her skin's colour.
+      // The colour in her face (npc/complexion.ts), and where her face is: body space to her Head bone's, and her skin's colour.
       uGirlHead: { value: new THREE.Matrix4().makeTranslation(0, 1e3, 0) },
       uGirlSkinCol: { value: new THREE.Color().setRGB(PALETTE.skin[0] / 255, PALETTE.skin[1] / 255, PALETTE.skin[2] / 255, THREE.SRGBColorSpace) },
       uGirlFlush: { value: 0 },
@@ -505,7 +505,7 @@ export class GirlMud {
     }
   }
 
-  /** `c` the colour in her face (npc/complexion.js), 0..1 each. */
+  /** `c` the colour in her face (npc/complexion.ts), 0..1 each. */
   complexion(c: { flush: number, pale: number, warm: number, freckles: number }): void {
     if (!this.ok) return;
     this.uniforms.uGirlFlush.value = c.flush;

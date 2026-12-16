@@ -7,7 +7,7 @@ import { tempGaugeFraction } from '../src/vehicle/tempGauge.ts';
 import { stepThermal } from '../src/engine/thermal.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
-import { AMY_COOLANT_LINES, JESS_COOLANT_LINES } from '../src/npc/coolantLines.js';
+import { AMY_COOLANT_LINES, JESS_COOLANT_LINES } from '../src/npc/coolantLines.ts';
 
 const P = { ...DEFAULT_ENGINE_PARAMS, waterCooled: true };
 const seeded = (seed) => () => {

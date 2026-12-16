@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DONTFIX_PARAM_RANGES } from './dontFixIt.js';
+import { DONTFIX_PARAM_RANGES } from './dontFixIt.ts';
 import { girlOf, type HabitGirl, type Point } from './habitGame.ts';
 
 interface DontFixGirl extends HabitGirl {

@@ -8,7 +8,7 @@ import { readyGarmentShaders } from '../npc/outfit.js';
 import { propsAheadRoots, type GlassAhead, type RootsGame } from '../start/propsAhead.ts';
 import { Group } from 'three';
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
-import { DrawAhead } from '../npc/drawAhead.js';
+import { DrawAhead } from '../npc/drawAhead.ts';
 
 /** What a girl's rig is given for her changes of clothes. */
 interface GarmentRig {
@@ -44,7 +44,7 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   // From here a change of clothes' garments have their programs asked for as each is made, before she wears it (outfit.js); what she wore
   // before now is in the scene, so in the passes below.
   for (const c of g.companions) c.rig.shadersAhead = (m: Object3D[]) => readyGarmentShaders(m, renderer, scene, camera, (root) => g.weatherHost.coatAhead(root));
-  // And drawn once before she wears them, a mesh a frame, writing nothing, so the swap's frame draws none of them first (npc/drawAhead.js, #1832).
+  // And drawn once before she wears them, a mesh a frame, writing nothing, so the swap's frame draws none of them first (npc/drawAhead.ts, #1832).
   if (!g.drawAhead) {
     const stage = new Group();
     stage.name = 'drawnAhead';

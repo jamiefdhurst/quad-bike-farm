@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { driveMood, pickConfidence, afterDrive, moodName } from '../src/npc/driveMood.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { driveMood, pickConfidence, afterDrive, moodName } from '../src/npc/driveMood.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const P = DEFAULT_COMPANION_PARAMS;
 

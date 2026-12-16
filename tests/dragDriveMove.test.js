@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT, stripFrame, stripPoint } from '../src/world/layout.js';
 import { fromPlan, DRIVE_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
-import { Drag, DEFAULT_DRAG_PARAMS as P, dragRoute } from '../src/npc/drag.js';
+import { Drag, DEFAULT_DRAG_PARAMS as P, dragRoute } from '../src/npc/drag.ts';
 import { Records } from '../src/world/records.js';
 import { Drive, Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.js';
 import { TrafficHost } from '../src/world/trafficHost.js';

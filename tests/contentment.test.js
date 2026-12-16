@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { Contentment } from '../src/npc/contentment.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
-import { boredOdds, BORED_NORM } from '../src/npc/boredom.js';
-import { choose } from '../src/npc/chooser.js';
-import { AMY_CONTENT_LINES, JESS_CONTENT_LINES } from '../src/npc/contentLines.js';
+import { Contentment } from '../src/npc/contentment.ts';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
+import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
+import { choose } from '../src/npc/chooser.ts';
+import { AMY_CONTENT_LINES, JESS_CONTENT_LINES } from '../src/npc/contentLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 describe('liking them running', () => {
   it('her mood follows the share of quads running, rising faster than it falls', () => {

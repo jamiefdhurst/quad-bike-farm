@@ -20,7 +20,7 @@
       "why": "sets up the girls climbing a gate for a scene; builds nothing"
     },
     {
-      "file": "src/npc/bustShape.js",
+      "file": "src/npc/bustShape.ts",
       "name": "chestWall",
       "why": "the chest wall of a girl's figure, not a wall"
     },

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { AskAlong, ALONG_KINDS, DEFAULT_ASK_ALONG_PARAMS as P } from '../src/npc/askAlong.js';
-import { AMY_ASK_LINES, JESS_ASK_LINES } from '../src/npc/askAlongLines.js';
+import { AskAlong, ALONG_KINDS, DEFAULT_ASK_ALONG_PARAMS as P } from '../src/npc/askAlong.ts';
+import { AMY_ASK_LINES, JESS_ASK_LINES } from '../src/npc/askAlongLines.ts';
 
 const ctx = (o = {}) => ({ distance: 5, youFree: true, company: 1, askChance: 1, fallenOut: false, ...o });
 const always = () => 0;

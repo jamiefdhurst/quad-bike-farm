@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FallingOut, DEFAULT_FALLING_OUT_PARAMS } from '../src/npc/fallingOut.js';
+import { FallingOut, DEFAULT_FALLING_OUT_PARAMS } from '../src/npc/fallingOut.ts';
 
 const make = (over = {}) => new FallingOut(['amy', 'jess'], { ...DEFAULT_FALLING_OUT_PARAMS, ...over }, () => 0.5);
 const later = (f, t = 200) => f.update(t);
@@ -93,9 +93,9 @@ describe('falling out', () => {
 });
 
 describe('falling out lines', async () => {
-  const { CHARACTERS } = await import('../src/npc/characters.js');
-  const { BANTER } = await import('../src/npc/banterLines.js');
-  const { BANTER_TIMING } = await import('../src/npc/banter.js');
+  const { CHARACTERS } = await import('../src/npc/characters.ts');
+  const { BANTER } = await import('../src/npc/banterLines.ts');
+  const { BANTER_TIMING } = await import('../src/npc/banter.ts');
   const { Companion } = await import('../src/npc/companion.js');
 
   it('each girl has her side for every cause, and a reply to being sided with or nudged', () => {

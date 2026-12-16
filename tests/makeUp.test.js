@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { MakeUp, DEFAULT_MAKE_UP_PARAMS as P } from '../src/npc/makeUp.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
-import { FallingOut } from '../src/npc/fallingOut.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
+import { FallingOut } from '../src/npc/fallingOut.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const girl = (id, x, o = {}) => ({ id, x, z: 0, free: true, settled: true, quad: null, ...o });
 const ctx = (o = {}) => ({ fallenOut: true, since: 60, fault: 'jess', girls: [girl('amy', 0), girl('jess', 10, { quad: 'farm300' })], ...o });

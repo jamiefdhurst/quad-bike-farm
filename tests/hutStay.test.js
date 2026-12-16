@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { HutStay, DEFAULT_HUT_STAY_PARAMS as P, HUT_STAY_PARAM_RANGES, coldness, wantsFire } from '../src/npc/hutStay.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { AMY_HUT_LINES, JESS_HUT_LINES } from '../src/npc/hutLines.js';
 
 const girls = [{ id: 'amy', free: true, distance: 60 }, { id: 'jess', free: true, distance: 60 }];

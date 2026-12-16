@@ -85,7 +85,7 @@ export function guessPart(part: string, truth: string, accuracy: number, random:
 /** The two things you can do with a part in your hands, in the order the rows show them. */
 export const PUT_CHOICES = ['bench', 'back'];
 
-/** How far away a girl can see a part you hold up to say what she makes of it, in metres (the 'part' notice's range in npc/attention.js). */
+/** How far away a girl can see a part you hold up to say what she makes of it, in metres (the 'part' notice's range in npc/attention.ts). */
 export const PART_SEEN = 6;
 
 /**

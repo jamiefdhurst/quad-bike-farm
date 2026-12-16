@@ -2,7 +2,7 @@
 // while stood (someone opening the throttle, not an idle that hunts or sits high on the choke), a horn, going over, lurching forward from a standstill, landing a jump. The game hands it every vehicle each frame; it hands back notices (attention.js) for the game to
 // pass to each girl. Pure: no Three.js.
 
-import { DEFAULT_NOTICE_PARAMS } from './attention.js';
+import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
 
 /** Engine events (engineModel.js `events`) and the notice each makes. */
 const ENGINE_NOTICES = { caught: 'engineStart', stalled: 'stall', seized: 'stall', backfire: 'backfire', overrunPop: 'pop', spitBack: 'spitBack', boilOver: 'boilOver' };

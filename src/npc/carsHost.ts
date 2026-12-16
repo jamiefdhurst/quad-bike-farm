@@ -4,13 +4,13 @@
 // of these that the chooser, the wheel, the panel and the console call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { CAR_KINDS, CarGo, Borrowing } from './carGo.js';
+import { CAR_KINDS, CarGo, Borrowing } from './carGo.ts';
 import { GO_KINDS, TractorGo } from './tractorGo.js';
 import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.js';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
 import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { LPlates, meanSkill } from './lPlates.js';
-import { DrivingTest } from './drivingTest.js';
+import { DrivingTest } from './drivingTest.ts';
 import { DEFAULT_GOING_HOME_PARAMS, GoingHome, hasGone, leaveRoute } from './goingHome.js';
 import { FINCH_SPEC, GRIFFIN_SPEC } from '../vehicle/quadSpecs.ts';
 
@@ -196,14 +196,14 @@ export class CarsHost {
     }
   }
 
-  /** The morning of Amy's test (npc/drivingTest.js): she is gone, hidden and held, and her car stays where it is until she is back. */
+  /** The morning of Amy's test (npc/drivingTest.ts): she is gone, hidden and held, and her car stays where it is until she is back. */
   startTestMorning(): void {
     const g = this.need('drivingTest', 'farm');
     if (!this.girl('amy')) return;
     for (const ev of g.drivingTest.startDay(g.farm.day)) this.handleDrivingTestEvent(ev);
   }
 
-  /** Acts on Amy's test (npc/drivingTest.js): what each girl says, her morning away, the result and what it is worth. */
+  /** Acts on Amy's test (npc/drivingTest.ts): what each girl says, her morning away, the result and what it is worth. */
   handleDrivingTestEvent(ev: TestEvent): void {
     const g = this.need('hayLater', 'hud', 'dayEvents', 'favour', 'achievements', 'drivingTest');
     const amy = this.girl('amy');
@@ -254,7 +254,7 @@ export class CarsHost {
     amy.release('drivingTest');
   }
 
-  /** What a go in her own car needs to know (npc/carGo.js): for each girl, whether she is free and her car is. */
+  /** What a go in her own car needs to know (npc/carGo.ts): for each girl, whether she is free and her car is. */
   carGoContext(ridden: unknown): { girls: Record<string, object> } {
     const g = this.need('companions', 'bigs', 'drivingTest', 'farm');
     const girls: Record<string, object> = {};
@@ -267,7 +267,7 @@ export class CarsHost {
     return { girls };
   }
 
-  /** She takes her car out (npc/carGo.js): she says so and goes, the same go as the Tor's and Crag's, down the road and back. */
+  /** She takes her car out (npc/carGo.ts): she says so and goes, the same go as the Tor's and Crag's, down the road and back. */
   handleCarGoEvent(ev: GoEvent): void {
     const c = this.girl(ev.girl);
     if (!c) return;
@@ -382,8 +382,8 @@ const isCarsDayGame = (g: object): g is CarsDayGame => ['seed', 'farmSeed', 'far
 /**
  * Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js); the girls' own numbers for driving it, the UTV and
  * the Tor or Crag are shared objects. The girls' own cars: each takes hers down the road now and then, and minds if you take it
- * (npc/carGo.js); calling it a day sends them home in them (npc/goingHome.js). Jess tapes L plates to Amy's quad; Amy peels them off, and once
- * she's confident they go on the tractor (npc/lPlates.js). Amy's driving test (npc/drivingTest.js): practices in the Finch with you beside
+ * (npc/carGo.ts); calling it a day sends them home in them (npc/goingHome.js). Jess tapes L plates to Amy's quad; Amy peels them off, and once
+ * she's confident they go on the tractor (npc/lPlates.js). Amy's driving test (npc/drivingTest.ts): practices in the Finch with you beside
  * her, the booking, the nerves, the morning away, the result. Each from a stream of its own, so the L plates and the test are set up here, a
  * few lines before they were.
  */

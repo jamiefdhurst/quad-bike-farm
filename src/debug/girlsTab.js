@@ -13,13 +13,13 @@ import { jobActions } from './jobActions.js';
 import { SCENES, runScene } from './scenes.js';
 import { LOSABLE } from '../items/lostThings.ts';
 import { NEEDS, NEED_LABELS } from '../npc/needs.js';
-import { describeMind, OFFER_KINDS } from '../npc/chooser.js';
-import { describeLift } from '../npc/farWalk.js';
+import { describeMind, OFFER_KINDS } from '../npc/chooser.ts';
+import { describeLift } from '../npc/farWalk.ts';
 import { REMEMBERED_KINDS } from '../npc/memory.js';
 import { DRILLS } from '../npc/lessons.js';
 import { rampPoint } from '../npc/jumps.js';
-import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
-import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.js';
+import { FACE_PICKS, pickFace } from '../npc/faceExpression.ts';
+import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.ts';
 import { describeStance } from '../npc/ridingStance.js';
 import { describeGait } from '../npc/groundGait.js';
 import { ridingNow } from '../npc/ridingPose.js';
@@ -28,11 +28,11 @@ import { describeArmSignal } from '../npc/girlControls.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
-import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
-import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../npc/bottoms.js';
+import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.ts';
+import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../npc/bottoms.ts';
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
 import { suitColour } from '../npc/overalls.js';
-import { clothWindText } from '../npc/clothWind.js';
+import { clothWindText } from '../npc/clothWind.ts';
 import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
 import { debugAnimals } from '../items/feedingHost.ts';
 
@@ -101,7 +101,7 @@ export function buildGirlsTab(d) {
     f.add({ get v() { return c.talk.held ?? 0; }, set v(x) { c.talk.held = x > 0 ? x : null; } }, 'v', 0, 1, 0.01).name('hold mouth open').listen();
     f.add({ get v() { return c.expression.held ?? 'auto'; }, set v(x) { pickFace(c.expression, x); } }, 'v', FACE_PICKS).name('pull a face').listen();
 
-    // --- Why she does what she does: what she wants (settable) and what she chose for it (npc/needs.js, npc/chooser.js).
+    // --- Why she does what she does: what she wants (settable) and what she chose for it (npc/needs.js, npc/chooser.ts).
     const why = f.addFolder('Why');
     for (const n of NEEDS) slider(why, `wants ${NEED_LABELS[n]}`, () => c.needs[n], (v) => (c.needs[n] = v), 0, 1, 0.01);
     slider(why, 'mood', () => c.mood.value, (v) => (c.mood.value = v), -1, 1, 0.01);
@@ -109,7 +109,7 @@ export function buildGirlsTab(d) {
     show(why, 'chose', () => describeMind(c.mind).chose);
     show(why, 'nearly chose', () => describeMind(c.mind).nearly);
     show(why, 'next', () => describeMind(c.mind).next);
-    show(why, 'lift', () => describeLift(c.lift, c.root.position, (k) => OFFER_KINDS[k]?.label ?? k)); // a far place she is getting to (npc/farWalk.js)
+    show(why, 'lift', () => describeLift(c.lift, c.root.position, (k) => OFFER_KINDS[k]?.label ?? k)); // a far place she is getting to (npc/farWalk.ts)
     show(why, 'set on', () => c.intent.describe((k) => OFFER_KINDS[k]?.label ?? k));
     show(why, 'pace', () => `${c.paceMul.toFixed(2)} times her walk${c.pace ? ` (${c.pace})` : ''}`);
     show(why, 'has in mind today', () => c.agenda.describe());
@@ -165,7 +165,7 @@ export function buildGirlsTab(d) {
     tick(wear, 'tie loosened', () => style().tieLoose, (v) => c.setStyle({ ...style(), tieLoose: v }));
     tick(wear, 'over the polo', () => style().shirtOverPolo, (v) => c.setStyle({ ...style(), shirtOverPolo: v }));
     tick(wear, 'ponytail', () => style().ponytail, (v) => c.setStyle({ ...style(), ponytail: v }));
-    // What she has on for the weather (npc/accessories.js): one thing on her head at a time, a hat before sunglasses before a band.
+    // What she has on for the weather (npc/accessories.ts): one thing on her head at a time, a hat before sunglasses before a band.
     const colourPick = (label, list, key) =>
       wear.add({ get v() { return pickName(list, style()[key]); }, set v(x) { c.setStyle({ ...style(), [key]: picks(list)[x] }); } }, 'v', Object.keys(picks(list))).name(label).listen();
     colourPick('woolly hat', HAT_COLOURS, 'hat');
@@ -173,7 +173,7 @@ export function buildGirlsTab(d) {
     colourPick('gloves', GLOVE_COLOURS, 'gloves');
     tick(wear, 'sunglasses on her head', () => !!style().sunglasses, (v) => c.setStyle({ ...style(), sunglasses: v }));
     colourPick('hair band', HAIR_BAND_COLOURS, 'hairBand');
-    // Her bottoms and feet for the weather (npc/bottoms.js).
+    // Her bottoms and feet for the weather (npc/bottoms.ts).
     wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS).filter((k) => k !== 'dungarees')).name('bottoms').listen();
     colourPick('socks over her wellies', SOCK_COLOURS, 'socks');
     tick(wear, 'trainers', () => !!style().trainers, (v) => c.setStyle({ ...style(), trainers: v }));
@@ -241,7 +241,7 @@ export function buildGirlsTab(d) {
     });
     ls.close();
     if (id === 'amy') {
-      // --- Her own driving test (npc/drivingTest.js).
+      // --- Her own driving test (npc/drivingTest.ts).
       const dt = f.addFolder('Driving test');
       show(dt, 'where she is', () => g.drivingTest.describe(g.farm.day));
       button(dt, 'Forget it and start learning again', () => g.drivingTest.reset('learning'));
@@ -300,7 +300,7 @@ export function buildGirlsTab(d) {
   button(day, 'Goggles on or hung up (you)', () => g.toggleYourGear('goggles'));
 
   // Races and runs, and the records they keep. Asking for one is as Enter does: they leave what they are doing, and if they can't,
-  // it says why (npc/asking.js).
+  // it says why (npc/asking.ts).
   const games = sub('Races, runs and records');
   show(games, 'race', () => g.race.phase);
   show(games, 'hill climb', () => (g.hillClimb.active ? `${g.hillClimb.girl} (${g.hillClimb.phase})` : g.hillClimb.youArmed ? 'you are asked for' : 'idle'));

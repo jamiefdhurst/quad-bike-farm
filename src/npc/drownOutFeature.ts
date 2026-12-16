@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DrownOut, DROWNOUT_PARAM_RANGES } from './drownOut.js';
+import { DrownOut, DROWNOUT_PARAM_RANGES } from './drownOut.ts';
 import { girlOf, type FeelGirl, type Menu } from './feelingsGame.ts';
 
 interface DrownQuad { helperThrottle: number }

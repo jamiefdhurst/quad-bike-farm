@@ -9,7 +9,7 @@ import { oneGirl } from './helpers/clothesThrough.js';
 // the collar as built (in the pose it's fitted in, in metres).
 
 const built = [];
-vi.mock('../src/npc/collar.js', async (importOriginal) => {
+vi.mock('../src/npc/collar.ts', async (importOriginal) => {
   const real = await importOriginal();
   return {
     ...real,
@@ -35,7 +35,7 @@ const SHIRTS = {
 async function dressed(girl, shirtKind, n) {
   const { restyle } = await import('../src/npc/outfit.js');
   const { completeStyle } = await import('../src/npc/outfits.js');
-  const collars = await import('../src/npc/collar.js');
+  const collars = await import('../src/npc/collar.ts');
   const { columns } = collars.COLLAR;
   built.length = 0;
   restyle(girl.rig, girl.base, completeStyle(SHIRTS[shirtKind].style(n)));

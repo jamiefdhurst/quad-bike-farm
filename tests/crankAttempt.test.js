@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS as P } from '../src/npc/crankAttempt.js';
+import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS as P } from '../src/npc/crankAttempt.ts';
 import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.ts';
 
 function fakeQuad({ kick = 0 } = {}) {

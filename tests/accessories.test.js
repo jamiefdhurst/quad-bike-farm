@@ -10,8 +10,8 @@ import {
   HAT_COLOURS,
   GLOVE_COLOURS,
   HAIR_BAND_COLOURS,
-} from '../src/npc/accessories.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+} from '../src/npc/accessories.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { buildAllGirls } from './helpers/girlModels.js';
 
 const always = { hat: 1, gloves: 1, sunglasses: 1, hairBand: 1, bobble: 1 };

@@ -3,7 +3,7 @@
 // no longer on offer, or too long has passed). The pick is the chooser's (chooser.js) and the pending plan is kept on her Intent
 // (intent.js). Pure.
 
-import { choose } from './chooser.js';
+import { choose } from './chooser.ts';
 
 // The things she may string together: each ends with her free again, and she can start it from standing. `first` is how she says it
 // when it comes first, `then` how she says it coming second.

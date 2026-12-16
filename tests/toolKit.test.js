@@ -8,8 +8,8 @@ import { forLayout, validSave, writeSave, readSave } from '../src/farm/farmSave.
 import { Bench } from '../src/workshop/bench.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { ToolBoard } from '../src/workshop/toolBoard.ts';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // A real tool kit (#517): each tool lives in the toolbox or on the board over the bench, a job needs its tools to hand, out in the field

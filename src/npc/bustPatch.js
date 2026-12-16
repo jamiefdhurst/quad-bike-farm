@@ -5,7 +5,7 @@
 // Everything is in figure.js's body frame (x her left, y up, z her front, one unit hips to neck). Pure apart from three's ear clipping.
 
 import { ShapeUtils, Vector2 } from 'three';
-import { BUST_SHAPE, bustOutline, bustPoint, bustUV, chestWall } from './bustShape.js';
+import { BUST_SHAPE, bustOutline, bustPoint, bustUV, chestWall } from './bustShape.ts';
 import { unfold } from './garmentMesh.js';
 
 export const BUST_PATCH = {

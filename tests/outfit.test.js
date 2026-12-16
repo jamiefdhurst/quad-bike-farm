@@ -84,7 +84,7 @@ describe('refitOutfit keeps what did not change', () => {
     [amy] = await buildAllGirls({ paint: true, only: 'amy' });
     lib = await import('../src/npc/outfit.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     base = (kind, more = {}) => ({ ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], style: completeStyle({ kind, ...more }) });
   }, 60000);
 
@@ -267,7 +267,7 @@ describe('a change of clothes fitted in a worker', () => {
     lib = await import('../src/npc/outfit.js');
     fit = await import('../src/npc/fitter.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     base = (kind, more = {}) => ({ ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], style: completeStyle({ kind, ...more }) });
   }, 120000);
 
@@ -559,7 +559,7 @@ describe('a change of clothes fitted in a worker', () => {
   // Her new meshes drawn ahead out of sight (#1832): each put on the stage as the first turn of a frame of its own, writing no colour or
   // depth and casting no shadow until the swap puts it on her, as a fresh fitting has her, and nothing left on the stage.
   it('draws a change ahead a mesh a frame, writing nothing and casting no shadow, until the swap puts it on her', async () => {
-    const { DrawAhead } = await import('../src/npc/drawAhead.js');
+    const { DrawAhead } = await import('../src/npc/drawAhead.ts');
     const { SwapQueue } = await import('../src/npc/swapQueue.js');
     const outfit = base('polo');
     lib.refitOutfit(amy.rig, outfit, { fresh: true });
@@ -608,7 +608,7 @@ describe('a change of clothes fitted in a worker', () => {
     let DrawAhead;
     let SwapQueue;
     beforeAll(async () => {
-      ({ DrawAhead } = await import('../src/npc/drawAhead.js'));
+      ({ DrawAhead } = await import('../src/npc/drawAhead.ts'));
       ({ SwapQueue } = await import('../src/npc/swapQueue.js'));
     });
     // Amy in her polo with a stage and a queue, and a way to run frames until something holds.
@@ -818,7 +818,7 @@ describe('a cardigan', () => {
     polo = await import('../src/npc/polo.js');
     garment = await import('../src/npc/garmentMesh.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     girls = await buildAllGirls({ paint: true });
     dress = (girl, style, layers = {}) => {
       const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === girl.id).params.outfit];
@@ -997,10 +997,10 @@ describe('a rugby shirt', () => {
   beforeAll(async () => {
     lib = await import('../src/npc/outfit.js');
     polo = await import('../src/npc/polo.js');
-    collar = await import('../src/npc/collar.js');
+    collar = await import('../src/npc/collar.ts');
     garment = await import('../src/npc/garmentMesh.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     girls = await buildAllGirls({ paint: true });
     dress = (girl, style, layers = {}) => {
       const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === girl.id).params.outfit];
@@ -1234,7 +1234,7 @@ describe('dungarees', () => {
     polo = await import('../src/npc/polo.js');
     garment = await import('../src/npc/garmentMesh.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     girls = await buildAllGirls({ paint: true });
     dress = (girl, style, layers = {}) => {
       const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === girl.id).params.outfit];
@@ -1249,7 +1249,7 @@ describe('dungarees', () => {
   // put on 2.1 s and taken off 1.2 s over them on Jess, against 1.4 and 0.7 over jeans. The best of three rounds of each, on the same top.
   it('put a jumper on and take it off no slower than jeans do', async () => {
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     const jess = girls.find((g) => g.id === 'jess');
     const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === 'jess').params.outfit];
     const best = { jeans: { on: Infinity, off: Infinity }, dungarees: { on: Infinity, off: Infinity } };
@@ -1490,7 +1490,7 @@ describe("the skin in an open polo's V", () => {
     const lib = await import('../src/npc/outfit.js');
     const { insetPatch } = await import('../src/npc/polo.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const { id, rig } of await buildAllGirls({ paint: true })) {
       const params = CHARACTERS.find((c) => c.id === id).params;
       for (const poloOpen of [1, 3]) {

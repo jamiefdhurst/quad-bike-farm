@@ -19,7 +19,7 @@ import { banterFeature } from '../src/npc/banterFeature.ts';
 import { mindsFeature, MindsHost } from '../src/npc/mindsHost.js';
 import { pairFeature } from '../src/npc/pairFeature.ts';
 import { DEFAULT_PAIR_PARAMS } from '../src/npc/pair.js';
-import { Banter } from '../src/npc/banter.js';
+import { Banter } from '../src/npc/banter.ts';
 import { TUNE } from '../src/core/tuning.ts';
 
 // How the girls feel about you and each other, as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic

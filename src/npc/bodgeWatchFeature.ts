@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { BodgeWatch, BODGE_PARAM_RANGES } from './bodgeWatch.js';
+import { BodgeWatch, BODGE_PARAM_RANGES } from './bodgeWatch.ts';
 
 interface BodgeGirl {
   character: { id: string };

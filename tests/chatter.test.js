@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Chatter } from '../src/npc/chatter.js';
+import { Chatter } from '../src/npc/chatter.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 
 function seededRandom(seed) {

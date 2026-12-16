@@ -100,7 +100,7 @@ export function onCoverToOpen(pit: Pit, x: number, z: number, y: number, floorY:
   return y > floorY - 0.2 && inOpening(pit, x, z, 0.15) && underCover(pit, x, z, covered) && !underCover(pit, x, z, next);
 }
 
-/** The open part of the opening on the world's axes, `margin` larger each way, for walking round (npc/detour.js), or null when the cover is right over. */
+/** The open part of the opening on the world's axes, `margin` larger each way, for walking round (npc/detour.ts), or null when the cover is right over. */
 export function openBox(pit: Pit, covered: number, margin = 0): { minX: number, maxX: number, minZ: number, maxZ: number } | null {
   const from = -pit.halfX - PIT_KERB + covered;
   if (from >= pit.halfX) return null;

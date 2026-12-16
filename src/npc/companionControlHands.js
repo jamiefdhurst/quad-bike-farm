@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone, rotateBoneWorld } from './armIK.js';
-import { ControlHands, CONTROLS, controlPose, handFor, DEFAULT_CONTROL_HANDS_PARAMS } from './controlHands.js';
+import { ControlHands, CONTROLS, controlPose, handFor, DEFAULT_CONTROL_HANDS_PARAMS } from './controlHands.ts';
 import { ridesAstride, ridingNow } from './ridingPose.js';
 
 // Her hands and feet on the controls (#193, was TODO 302), as Companion methods mixed in by companion.js: each frame controlHands.js

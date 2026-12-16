@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FireSit, DEFAULT_FIRE_SIT_PARAMS as P, FIRE_SIT_PARAM_RANGES } from '../src/npc/fireSit.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { FireSit, DEFAULT_FIRE_SIT_PARAMS as P, FIRE_SIT_PARAM_RANGES } from '../src/npc/fireSit.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const girls = [{ id: 'amy', free: true, distance: 30 }, { id: 'jess', free: true, distance: 30 }];
 const ctx = (o = {}) => ({ blazing: true, seats: 4, rain: 0, darkness: 0, girls, ...o });

@@ -1,4 +1,4 @@
-// The girls' jobs around what you ride (#1890, from game.js): climbing into a cab out of the weather (npc/cabShelter.js), putting a can or the
+// The girls' jobs around what you ride (#1890, from game.js): climbing into a cab out of the weather (npc/cabShelter.ts), putting a can or the
 // toolbox into a Tor's or Crag's back or taking it out (npc/tidyLoad.js), and walking round behind a trailer to guide you back
 // (npc/trailerGuide.js). What each needs to know, and what she does when it decides. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { CAB_LOADS, type Carried } from '../vehicle/bedCargo.ts';
 import { trailerOf, type HitchGame } from '../vehicle/trailerLoads.ts';
 import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.ts';
-import { CAR_KINDS } from './carGo.js';
-import { needsStartingHandle } from './crankAttempt.js';
+import { CAR_KINDS } from './carGo.ts';
+import { needsStartingHandle } from './crankAttempt.ts';
 import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.js';
 
 /** The cab kinds, as game.js lists them: the Tor, the Crag and the cars with an owner, yours too, each a cab with seats behind the wheel. */

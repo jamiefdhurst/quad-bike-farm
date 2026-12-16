@@ -11,7 +11,7 @@ import { CarsHost } from '../src/npc/carsHost.ts';
 import { QuadOpinion } from '../src/npc/quadOpinion.js';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
-import { Chatter } from '../src/npc/chatter.js';
+import { Chatter } from '../src/npc/chatter.ts';
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { PhoneCalls, DEFAULT_PHONE_PARAMS, PHONE_PARAM_RANGES, callSpot } from '../src/npc/phoneCalls.js';
-import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.js';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { AMY_PHONE_LINES, JESS_PHONE_LINES } from '../src/npc/phoneLines.js';
 import { STANDING_IDLES } from '../src/npc/poseMoves.js';
 import { WAITING_IDLES } from '../src/npc/waiting.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Sulking, DEFAULT_SULK_PARAMS as P } from '../src/npc/sulking.js';
-import { CabShelter } from '../src/npc/cabShelter.js';
+import { CabShelter } from '../src/npc/cabShelter.ts';
 import { AMY_SULK_LINES, JESS_SULK_LINES } from '../src/npc/sulkLines.js';
 
 const girl = (id, o = {}) => ({ id, free: true, neglected: false, cab: null, ...o });

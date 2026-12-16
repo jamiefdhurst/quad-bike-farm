@@ -1,7 +1,7 @@
 // Small things put down in the field and left. The jump leads and the three bottles lie where you set them (G); in long grass they sink
 // into it, so only part shows and you have to come close to see them. The farm remembers where each one lies, and a girl who comes
 // across one may carry it back to its place, or, if it's Jess, keep it until you ask. Pure logic: the game says what is lying where and
-// who is free, and does the carrying. The offer is the chooser's (npc/chooser.js), as for every choice a girl makes.
+// who is free, and does the carrying. The offer is the chooser's (npc/chooser.ts), as for every choice a girl makes.
 
 import { isFiniteNumber, prop } from '../core/saveData.ts';
 
@@ -38,7 +38,7 @@ interface FetchJob {
   until: number;
 }
 
-/** What a girl could choose to go and fetch (npc/chooser.js). */
+/** What a girl could choose to go and fetch (npc/chooser.ts). */
 export interface FetchOffer {
   key: 'fetchLost';
   girl: string;

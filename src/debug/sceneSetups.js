@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
 import { girlActions } from './girlActions.js';
-import { carryWeight } from '../npc/carrying.js';
+import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
@@ -22,7 +22,7 @@ import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 import { BenchJob } from '../workshop/benchJobs.ts';
 import { jobSpec } from '../workshop/handJob.ts';
 import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.ts';
-import { complexionTarget, freckleAmount } from '../npc/complexion.js';
+import { complexionTarget, freckleAmount } from '../npc/complexion.ts';
 import { ridesAstride } from '../npc/ridingPose.js';
 
 const HOLD = 'scene';

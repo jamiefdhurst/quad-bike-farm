@@ -5,7 +5,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
-import { onDragGrid } from './drag.js';
+import { onDragGrid } from './drag.ts';
 import { stripFrame, stripPoint } from '../world/layout.js';
 import { aboutIt, byIdOf, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later } from './contestGame.ts';
 
@@ -18,7 +18,7 @@ interface DragState {
   lane: number;
   picks?: Record<string, string> | null;
   ready: Set<string>;
-  p: { gridBack: number, laneOffset: number };
+  p: { gridBack: number, laneOffset: number, gridRadius: number, gridYaw: number };
   grid(id: string): void;
   ungrid(id: string): void;
   go(): boolean;

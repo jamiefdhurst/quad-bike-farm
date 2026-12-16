@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DieselMistake, DEFAULT_DIESEL_MISTAKE_PARAMS as P } from '../src/npc/dieselMistake.js';
+import { DieselMistake, DEFAULT_DIESEL_MISTAKE_PARAMS as P } from '../src/npc/dieselMistake.ts';
 
 const jess = { id: 'jess', free: true, x: 0, z: 0 };
 const quad = (over = {}) => ({ id: 'farm300', x: 5, z: 0, speed: 0, rider: false, driver: null, tipped: false, space: 6, level: 0.3, ...over });

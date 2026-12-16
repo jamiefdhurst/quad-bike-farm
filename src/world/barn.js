@@ -125,7 +125,7 @@ export function barnShape(layout) {
 }
 
 /**
- * The barn as a building she walks round (npc/detour.js), in the world: the box round its walls with its doorway, `out` being the way out of it, in a
+ * The barn as a building she walks round (npc/detour.ts), in the world: the box round its walls with its doorway, `out` being the way out of it, in a
  * list as detour.js takes one for each building. A quarter turn keeps a box a box, so it is on the world's own axes.
  */
 export function detourBoxes(layout) {

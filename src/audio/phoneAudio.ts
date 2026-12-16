@@ -12,7 +12,7 @@ export class PhoneAudio {
     this.p = { volume: 0.35, hearWithin: 45, ...params };
   }
 
-  /** Your own loud two-note whistle for calling the girls (npc/callThem.js), from where you stand: nothing if the audio isn't running. */
+  /** Your own loud two-note whistle for calling the girls (npc/callThem.ts), from where you stand: nothing if the audio isn't running. */
   whistle(volume = 0.5): void {
     const hub = this.hub;
     if (!hub.ready || hub.paused) return;

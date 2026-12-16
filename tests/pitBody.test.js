@@ -7,8 +7,8 @@ import { PitBody } from '../src/workshop/pitBody.ts';
 import { PitCover } from '../src/workshop/pitCover.ts';
 import { pitWay } from '../src/workshop/pitHost.ts';
 import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLength, downInPit, inOpening, pitLocal, vehicleDown } from '../src/workshop/pitShape.ts';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The inspection pit as a real hole (#329): the barn's floor is a heightfield, lowered under the pit, with the pit's own boxes over it. In a small

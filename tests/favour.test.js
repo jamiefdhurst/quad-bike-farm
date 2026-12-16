@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { Favour, DEFAULT_FAVOUR_PARAMS as P } from '../src/npc/favour.js';
+import { Favour, DEFAULT_FAVOUR_PARAMS as P } from '../src/npc/favour.ts';
 import { pickOfferer } from '../src/npc/rideOffer.js';
-import { boredOdds, BORED_NORM } from '../src/npc/boredom.js';
-import { choose } from '../src/npc/chooser.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { BANTER } from '../src/npc/banterLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
+import { choose } from '../src/npc/chooser.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { BANTER } from '../src/npc/banterLines.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const make = () => new Favour(['amy', 'jess'], { ...P });
 

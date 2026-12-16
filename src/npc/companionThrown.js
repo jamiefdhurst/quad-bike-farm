@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { attachKeepingSize } from './attachKeepingSize.js';
+import { attachKeepingSize } from './attachKeepingSize.ts';
 
 // A girl thrown off the mini moto (motoGo.js decides when): over the side onto the grass, a moment lying there, and up again. As a
 // Companion state, mixed in by companion.js. The bike is left lying where it fell; you right it with T like any two-wheeler.

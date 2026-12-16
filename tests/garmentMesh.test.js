@@ -14,10 +14,10 @@ import {
   smoothSkinning,
 } from '../src/npc/garmentMesh.js';
 import { buildTop, buildInset, topFields, dealPoloOpen, layOnCloth, buttonShape, POLO, JUMPER } from '../src/npc/polo.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { buildShorts, SHORTS } from '../src/npc/shorts.js';
-import { buildCollar, COLLAR } from '../src/npc/collar.js';
+import { buildCollar, COLLAR } from '../src/npc/collar.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 // A quarter turn about y with a drop, as her bind pose is to the way she stands.
@@ -508,7 +508,7 @@ describe('the other tops', () => {
 
   it('buttons a plaid over the polo, outside it with a lower neck, and lays the polo collar out over the plaid collar', async () => {
     const { PLAID_OVER } = await import('../src/npc/polo.js');
-    const { SHIRT_UNDER_COLLAR } = await import('../src/npc/collar.js');
+    const { SHIRT_UNDER_COLLAR } = await import('../src/npc/collar.ts');
     const body = cylinderBody();
     const polo = buildTop(body, POLO).shell;
     const plaid = buildTop(body, { ...PLAID_OVER, open: 0 }).shell;
@@ -538,7 +538,7 @@ describe('the other tops', () => {
   });
 
   it('gives a shirt collar a darker stitched edge and a check that runs along it', async () => {
-    const { SHIRT_COLLAR } = await import('../src/npc/collar.js');
+    const { SHIRT_COLLAR } = await import('../src/npc/collar.ts');
     const body = cylinderBody();
     const shell = buildTop(body, POLO).shell;
     const opts = { placketWidth: POLO.placketWidth, over: [shell] };
@@ -732,7 +732,7 @@ describe('a shirt and tie', () => {
 
   it('presses a point collar down on to the shirt rather than leaving its points standing off it', async () => {
     const { SHIRT } = await import('../src/npc/polo.js');
-    const { POINT_COLLAR } = await import('../src/npc/collar.js');
+    const { POINT_COLLAR } = await import('../src/npc/collar.ts');
     const body = cylinderBody();
     const { shell } = buildTop(body, SHIRT);
     const opts = { placketWidth: SHIRT.placketWidth, over: [shell] };
@@ -760,7 +760,7 @@ describe('a shirt and tie', () => {
 
 describe('the crop-top', () => {
   it('is a band round her bust and two straps over her shoulders, and nothing below the band', async () => {
-    const { buildCropTop, cropFields, CROP } = await import('../src/npc/crop.js');
+    const { buildCropTop, cropFields, CROP } = await import('../src/npc/crop.ts');
     const body = cylinderBody();
     const built = buildCropTop(body);
     expect(built).not.toBe(null);
@@ -779,7 +779,7 @@ describe('the crop-top', () => {
 
 describe('the crop-top between her breasts', () => {
   it('draws her cleavage on her skin above the band, darkest at the band and gone at the top', async () => {
-    const { buildCropTop, CROP } = await import('../src/npc/crop.js');
+    const { buildCropTop, CROP } = await import('../src/npc/crop.ts');
     const { groove } = buildCropTop(cylinderBody());
     expect(groove.verts.length).toBeGreaterThan(20);
     expect(Math.min(...groove.shade)).toBeGreaterThanOrEqual(1 - CROP.grooveShadow - 1e-9);
@@ -790,7 +790,7 @@ describe('the crop-top between her breasts', () => {
     expect(rows).toBe(9);
   });
   it('is cut level with each breast, not with the highest one', async () => {
-    const { cropFields } = await import('../src/npc/crop.js');
+    const { cropFields } = await import('../src/npc/crop.ts');
     const body = cylinderBody();
     const F = cropFields(body);
     const y = F.bust.y;
@@ -803,9 +803,9 @@ describe('the crop-top between her breasts', () => {
 
 describe('the crop-top round her back', () => {
   it('goes all the way round, however narrow it is at the back', async () => {
-    const { buildCropTop } = await import('../src/npc/crop.js');
+    const { buildCropTop } = await import('../src/npc/crop.ts');
     const body = cylinderBody();
-    const built = buildCropTop(body, { ...(await import('../src/npc/crop.js')).CROP, backTop: -0.03, backUnder: 0.04 });
+    const built = buildCropTop(body, { ...(await import('../src/npc/crop.ts')).CROP, backTop: -0.03, backUnder: 0.04 });
     const used = [...new Set(built.shell.tris.flat())].map((i) => built.shell.verts[i]).filter((v) => !v.apart && v.edge !== 'strap');
     expect(used.some((v) => v.rest[2] < -0.11)).toBe(true);
     expect(used.some((v) => v.rest[0] > 0.11)).toBe(true);
@@ -814,7 +814,7 @@ describe('the crop-top round her back', () => {
 
 describe('stretched over the hollows', () => {
   it("finds a ring's convex outline and how far it reaches in any direction", async () => {
-    const { convexHull, hullReach } = await import('../src/npc/crop.js');
+    const { convexHull, hullReach } = await import('../src/npc/crop.ts');
     // A square with a dent in one side: the hull skips the dent.
     const hull = convexHull([[1, 1], [-1, 1], [-1, -1], [1, -1], [0, 0.5], [1, 0]]);
     expect(hull.length).toBe(4);

@@ -10,7 +10,7 @@ import { generalRequests } from '../npc/generalRequests.js';
 import { LOSABLE } from '../items/lostThings.ts';
 import { WATCH_THINGS } from '../npc/watching.js';
 import { vehicleOptions, wheelChildren } from '../npc/vehicleWheel.js';
-import { mayDriveCar } from '../npc/carGo.js';
+import { mayDriveCar } from '../npc/carGo.ts';
 import { yourAsks } from '../npc/yourAsks.js';
 import { COACHING } from '../npc/skills.js';
 import { outfitRemark } from '../npc/outfits.js';

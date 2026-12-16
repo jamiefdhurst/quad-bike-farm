@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Skills, SKILLS, mistake, mistakeChance, successChance, band, COACHING, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.js';
 import { HerDrive } from '../src/npc/herDriving.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const level = (v) => ({ starting: v, choke: v, cornering: v, mud: v });
 const quad = (over = {}) => ({

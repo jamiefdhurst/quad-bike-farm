@@ -4,7 +4,7 @@
 // each, as the chooser, the wheel, the panel and the console call them there. Tested on a stand-in game in tests/girlsActs.test.js.
 
 import * as THREE from 'three';
-import { carryWeight } from './carrying.js';
+import { carryWeight } from './carrying.ts';
 import { standBy, type DEFAULT_PAIR_PARAMS } from './pair.js';
 import { girlOf, type ActGirl, type ActUnit, type Later, type WheelOption } from './actsGame.ts';
 

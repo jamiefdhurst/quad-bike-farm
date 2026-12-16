@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { AskAlong, ASK_ALONG_PARAM_RANGES } from './askAlong.js';
+import { AskAlong, ASK_ALONG_PARAM_RANGES } from './askAlong.ts';
 import { girlById, type CarGirl } from './carGame.ts';
 
 interface AskGo { alone: () => void }

@@ -1,4 +1,4 @@
-// The bonfire's site, the brushwood carried to it and the girls' sit by it (#1890, from game.js; world/bonfire.js, npc/fireSit.js). Built
+// The bonfire's site, the brushwood carried to it and the girls' sit by it (#1890, from game.js; world/bonfire.js, npc/fireSit.ts). Built
 // in Game.load where setUpBonfire was, as `game.fireHost`; the fire, its view, its seats, the heaps and the sit stay on the game, where the
 // fire's feature (npc/bonfireFeature.ts), the chooser, the HUD and the save read them. What it does each frame is the feature's. Tested on a
 // stand-in game in tests/jobsLoadParts.test.js.
@@ -9,7 +9,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.js';
 import { BonfireView } from '../world/bonfireView.js';
 import { BrushwoodHeap } from '../items/brushwood.ts';
-import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.js';
+import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.ts';
 import { seatFor } from './sitSpots.js';
 import { hasAll, type FoodGirl, type Point } from './foodGame.ts';
 
@@ -55,7 +55,7 @@ interface FireSitRules {
   cancel(id: string): void;
 }
 
-/** A fire sit's event (npc/fireSit.js): she goes to her log, says a line, or gets up. */
+/** A fire sit's event (npc/fireSit.ts): she goes to her log, says a line, or gets up. */
 interface SitEvent { type: string; girl: string; how?: string; seat: number; line: string; why?: string }
 const isSitEvent = (e: object): e is SitEvent => 'type' in e && 'girl' in e;
 
@@ -194,7 +194,7 @@ export class FireHost {
     return true;
   }
 
-  /** One of the girls nearest the fire says something about it (npc/fireLines.js). */
+  /** One of the girls nearest the fire says something about it (npc/fireLines.ts). */
   say(key: string): void {
     const s = this.game.world.layout.bonfire;
     const d = (girl: FireGirl): number => Math.hypot(girl.root.position.x - s.x, girl.root.position.z - s.z);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { askProblems, askLine, ASK_KINDS, GIRLS_NEEDED } from '../src/npc/asking.js';
+import { askProblems, askLine, ASK_KINDS, GIRLS_NEEDED } from '../src/npc/asking.ts';
 
 const girl = (id, extra = {}) => ({ id, name: id[0].toUpperCase() + id.slice(1), free: true, why: 'free', ...extra });
 const ctx = (extra = {}) => ({ girls: [girl('amy'), girl('jess')], options: { amy: ['a', 'b'], jess: ['a', 'b'] }, busy: null, riding: true, distinct: true, ...extra });

@@ -31,6 +31,7 @@ export const JESS_RACE_LINES = {
 };
 
 // After a race, whoever won and whoever lost (the roles are girl ids).
+/** @type {import('./banter.ts').Exchange[]} */
 export const RACE_BANTER = [
   { when: 'raced', roles: { winner: 'amy', loser: 'jess' }, lines: [['amy', 'That was a very nice drive, if I say so myself.'], ['jess', 'You cut the corner by the hedge.'], ['amy', 'I took the racing line.']] },
   { when: 'raced', roles: { winner: 'amy', loser: 'jess' }, lines: [['jess', 'Best of three.'], ['amy', 'Of course. I will win that too.']] },

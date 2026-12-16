@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { Lunch, DEFAULT_LUNCH_PARAMS as P, LUNCH_PARAM_RANGES, whereToEat } from '../src/npc/lunch.js';
 import { AMY_LUNCH_LINES, JESS_LUNCH_LINES } from '../src/npc/lunchLines.js';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { Needs, hungerCurve } from '../src/npc/needs.js';
-import { DEFAULT_COMPANION_PARAMS as CP } from '../src/npc/companionParams.js';
+import { DEFAULT_COMPANION_PARAMS as CP } from '../src/npc/companionParams.ts';
 
 const girls = (o = {}) => [{ id: 'amy', free: true, hunger: 0.7, ...o }];
 const ctx = (o = {}) => ({ hour: 12.5, tin: true, girls: girls(), ...o });

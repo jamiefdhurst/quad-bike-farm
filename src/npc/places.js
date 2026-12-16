@@ -9,7 +9,7 @@
 // A spot is { id, kind: 'bale' | 'fence' | 'bench' | 'shelter', x, z, yaw, seat? }. `seat` is the
 // height she sits at (none for shelter, where she stands); `yaw` the way she faces.
 
-import { DEFAULT_DOZE_PARAMS, DOZE_PARAM_RANGES } from './dozing.js';
+import { DEFAULT_DOZE_PARAMS, DOZE_PARAM_RANGES } from './dozing.ts';
 
 export const DEFAULT_PLACE_PARAMS = {
   ...DEFAULT_DOZE_PARAMS, // dozing on the bales when sleepy (dozing.js)

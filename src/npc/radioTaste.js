@@ -1,6 +1,6 @@
 // What a girl does about the radio when she is sat in a vehicle that has one (vehicle/radio.ts). Jess is keen: she turns it on, and up.
 // Amy would rather have quiet: she turns it down and then off. It is a reaction to what is playing, so it runs on a clock of its own
-// rather than being a choice (npc/chooser.js). Neither touches it for a while after you have, and neither reaches for it before the
+// rather than being a choice (npc/chooser.ts). Neither touches it for a while after you have, and neither reaches for it before the
 // engine has been running a moment. Pure, so it is tested without the game.
 
 export const DEFAULT_RADIO_TASTE_PARAMS = {

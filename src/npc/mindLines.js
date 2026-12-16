@@ -6,7 +6,7 @@
 // (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 import { planLineSet } from './plans.js';
-import { agendaLineSet } from './agenda.js';
+import { agendaLineSet } from './agenda.ts';
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 

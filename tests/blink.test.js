@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Blink, DEFAULT_BLINK_PARAMS } from '../src/npc/blink.js';
-import { Face } from '../src/npc/faceExpression.js';
+import { Blink, DEFAULT_BLINK_PARAMS } from '../src/npc/blink.ts';
+import { Face } from '../src/npc/faceExpression.ts';
 
 const seeded = (seed = 1) => () => {
   seed = (seed * 16807) % 2147483647;

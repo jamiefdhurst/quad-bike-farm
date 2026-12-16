@@ -16,7 +16,7 @@ import { marketTalkFeature } from '../src/farm/marketTalkFeature.ts';
 import { showDayFeature } from '../src/farm/showDayFeature.ts';
 import { briefingFeature } from '../src/npc/briefingFeature.ts';
 import { shedTalkFeature } from '../src/farm/shedTalkFeature.ts';
-import { ASK_PATIENCE } from '../src/npc/asking.js';
+import { ASK_PATIENCE } from '../src/npc/asking.ts';
 
 // The girls' habits and the day's talk as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic each
 // drives (when she practises, what she shouts, when the briefing is due) has its own tests; these check what the feature does with what it says.

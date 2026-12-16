@@ -4,7 +4,7 @@ import { buildAllGirls } from './helpers/girlModels.js';
 import { dress } from './helpers/clothesThrough.js';
 import { ClothWind } from '../src/npc/clothWindView.js';
 import { OUTFITS } from '../src/npc/outfit.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 // The open plaid's fronts on the real model (#188): its meshes weighted to the two bones, the material patched, and in a gale the
 // hem blown out from her, never in.

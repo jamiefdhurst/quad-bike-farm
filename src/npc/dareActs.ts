@@ -4,7 +4,7 @@
 // feature call them there. Tested on a stand-in game in tests/girlsActs.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { DARE_KINDS } from './dares.js';
+import { DARE_KINDS } from './dares.ts';
 import { fieldOf, girlOf, type ActGirl } from './actsGame.ts';
 
 /** A step of a dare (dares.js). */
@@ -80,7 +80,7 @@ export function startDare(game: DareGame, id: string, kind?: string): void {
   handleDare(game, game.dares.begin(id, k));
 }
 
-/** Acts on a dare (npc/dares.js): Jess says it, cheers or teases; Amy says what she thinks, or is worried after a tumble. */
+/** Acts on a dare (npc/dares.ts): Jess says it, cheers or teases; Amy says what she thinks, or is worried after a tumble. */
 export function handleDare(game: DareGame, e: DareEvent | null): void {
   if (!e) return;
   const jess = girlOf(game.companions, e.girl);

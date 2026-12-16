@@ -6,9 +6,9 @@ import { HerDrive } from '../src/npc/herDriving.js';
 import { Indicators } from '../src/vehicle/indicators.ts';
 import { BrakeState } from '../src/vehicle/brakeState.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { AMY_CONTROLS_LINES, JESS_CONTROLS_LINES, JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { AMY_CONTROLS_LINES, JESS_CONTROLS_LINES, JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 

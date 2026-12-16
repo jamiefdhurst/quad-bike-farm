@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { CabShelter, DEFAULT_CAB_SHELTER_PARAMS as P } from '../src/npc/cabShelter.js';
-import { AMY_CAB_LINES, JESS_CAB_LINES } from '../src/npc/cabShelterLines.js';
+import { CabShelter, DEFAULT_CAB_SHELTER_PARAMS as P } from '../src/npc/cabShelter.ts';
+import { AMY_CAB_LINES, JESS_CAB_LINES } from '../src/npc/cabShelterLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 
 const girl = (id, o = {}) => ({ id, x: 0, z: 0, free: true, cab: null, ...o });
@@ -133,7 +133,7 @@ describe('what they say', () => {
 
 describe('starting a cab from the seat', () => {
   it('a Tor or Crag with a battery that will turn over is started from inside; only a flat one needs the handle outside', async () => {
-    const { needsStartingHandle } = await import('../src/npc/crankAttempt.js');
+    const { needsStartingHandle } = await import('../src/npc/crankAttempt.ts');
     const lr = (battery, running = false) => ({ crank: {}, engine: { isRunning: running, battery, starterDead: battery < 0.1, params: { batteryDeadBelow: 0.1 } } });
     expect(needsStartingHandle(lr(0.8))).toBe(false);
     expect(needsStartingHandle(lr(0.05))).toBe(true);

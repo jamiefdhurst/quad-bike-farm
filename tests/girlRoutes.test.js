@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { createFields } from '../src/world/fields.js';
 import { polygonBounds } from '../src/world/polygons.js';
-import { DEFAULT_FAR_WALK_PARAMS as FAR, wayLength } from '../src/npc/farWalk.js';
+import { DEFAULT_FAR_WALK_PARAMS as FAR, wayLength } from '../src/npc/farWalk.ts';
 
 // The girls on the new farm (#690): a way from the yard to every field and waiting point and back that never goes through a hedge.
 const two = LAYOUT;
@@ -61,7 +61,7 @@ describe('girls routing on the new farm', () => {
 });
 
 import { spotsFor, ALL_SPOT_NAMES, nearestNamedSpot } from '../src/npc/spotNames.js';
-import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.js';
+import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.ts';
 import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.js';
 
 describe('the places a girl can name on the new farm', () => {

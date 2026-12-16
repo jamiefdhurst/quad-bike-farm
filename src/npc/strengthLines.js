@@ -3,6 +3,7 @@
 // recording for every game, and which quad is which is dealt per game); they point at the ground. Merged into the banter (banterLines.js),
 // so they're recorded with the rest. `when: 'strengths'` has roles { kind, starter }; `when: 'strengthsAgree'` has { kind }.
 
+/** @type {import('./banter.ts').Exchange[]} */
 export const STRENGTH_BANTER = [
   // On a hill, they disagree. The starter is the one who raises it.
   { when: 'strengths', roles: { kind: 'hill', starter: 'jess' }, lines: [['jess', 'Some of these quads just pull on a hill and some of them sulk. You know which is which.'], ['amy', 'I do. We do not agree on which, though.'], ['jess', 'Because you are wrong.']] },

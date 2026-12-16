@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { REACTIONS, NOTICE_REACTIONS, reactionTo, reactionWeight, mayInterrupt } from '../src/npc/reactions.js';
-import { NOTICE_KINDS } from '../src/npc/attention.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { NOTICE_KINDS } from '../src/npc/attention.ts';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { nightNotice } from '../src/world/farmBirds.js';
 
 const n = (kind, o = {}) => ({ kind, x: 0, y: 1, z: 5, strength: 1, ...o });

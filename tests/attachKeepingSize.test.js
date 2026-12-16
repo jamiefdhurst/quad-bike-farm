@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { attachKeepingSize } from '../src/npc/attachKeepingSize.js';
+import { attachKeepingSize } from '../src/npc/attachKeepingSize.ts';
 
 describe('attachKeepingSize', () => {
   it('does not let a drifted parent quaternion compound into the child scale', () => {

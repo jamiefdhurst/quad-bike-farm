@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GRIPS } from '../src/npc/grips.js';
-import { Carry, CARRY_ITEMS, CARRY_PARAM_RANGES, DEFAULT_CARRY_PARAMS, carryLean, carryPace, carryWeight } from '../src/npc/carrying.js';
+import { Carry, CARRY_ITEMS, CARRY_PARAM_RANGES, DEFAULT_CARRY_PARAMS, carryLean, carryPace, carryWeight } from '../src/npc/carrying.ts';
 
 const P = DEFAULT_CARRY_PARAMS;
 

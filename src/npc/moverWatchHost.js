@@ -42,7 +42,7 @@ export class MoverWatchHost {
     return { point: new THREE.Vector3(s.x, this.g.world.heightAt(s.x, s.z), s.z), facing: s.facing };
   }
 
-  /** The offers for every girl (npc/chooser.js): those free and in the yard while the mover is at work. */
+  /** The offers for every girl (npc/chooser.ts): those free and in the yard while the mover is at work. */
   offers() {
     const work = this.work();
     if (!work) return [];

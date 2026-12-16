@@ -3,12 +3,12 @@ import { damageFor, plasticFor, rollImpact, DEFAULT_CRASH_PARAMS as C } from '..
 import { Faults, PLASTIC_PIECES, CRASH_KINDS } from '../src/vehicle/faults.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.js';
-import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.js';
-import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.js';
+import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.ts';
+import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.ts';
 import { pickHistory } from '../src/vehicle/history.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 // Plastics that crack (#144): a hard knock cracks a mudguard or the front plastics, the bench ties it with cable ties, and Amy minds.
 

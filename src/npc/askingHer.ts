@@ -4,10 +4,10 @@
 // the features call. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
 import * as THREE from 'three';
-import { ALONG_KINDS } from './askAlong.js';
-import { askProblems } from './asking.js';
-import { refuseCarLine } from './carGo.js';
-import { OFFER_KINDS } from './chooser.js';
+import { ALONG_KINDS } from './askAlong.ts';
+import { askProblems } from './asking.ts';
+import { refuseCarLine } from './carGo.ts';
+import { OFFER_KINDS } from './chooser.ts';
 import { generalRequests } from './generalRequests.js';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
@@ -370,7 +370,7 @@ export function askBusy(game: AskGame, kind: string): string | null {
   return null;
 }
 
-/** What would stop an ask for this kind working now: a list of sentences, empty if nothing (npc/asking.js). The debug panel and console show it. */
+/** What would stop an ask for this kind working now: a list of sentences, empty if nothing (npc/asking.ts). The debug panel and console show it. */
 export function askNow(game: AskGame, kind: string, ridden: MenuUnit | null = game.riddenUnit): string[] {
   const girls = askedGirls(game, true);
   const options = askedOptions(game, ridden, true);

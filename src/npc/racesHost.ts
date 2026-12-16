@@ -6,7 +6,7 @@
 import { createRandom } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { planLap } from './race.js';
-import { dragRoute } from './drag.js';
+import { dragRoute } from './drag.ts';
 import { rampPoint } from './jumps.js';
 import { stripFrame } from '../world/layout.js';
 
@@ -302,14 +302,14 @@ export class RacesHost {
     return dragRoute(g.world.layout.dragStrip, lane, g.drag.p.gridBack);
   }
 
-  /** What the drag challenge needs to know to offer it (npc/drag.js): who is free, which quads each could take, and you. */
+  /** What the drag challenge needs to know to offer it (npc/drag.ts): who is free, which quads each could take, and you. */
   dragContext(ridden: Ridden): object {
     const g = this.game;
     const asked = g.asking?.kind === 'drag';
     return { girls: g.askedGirls(asked), options: g.askedOptions(ridden, asked), claims: g.ownership.claims, busy: g.race.active, you: this.dragYou(ridden) };
   }
 
-  /** Jess drives over to sit beside you and challenge you (her choice: npc/drag.js). */
+  /** Jess drives over to sit beside you and challenge you (her choice: npc/drag.ts). */
   dragApproach(e: DragApproachEvent, ridden: Ridden): void {
     const g = this.game;
     const drag = g.drag;
@@ -337,7 +337,7 @@ export class RacesHost {
     });
   }
 
-  /** What follow the leader needs to know (npc/convoy.js): who is free, which quads each could take, and whether anything else is on. */
+  /** What follow the leader needs to know (npc/convoy.ts): who is free, which quads each could take, and whether anything else is on. */
   convoyContext(ridden: Ridden): object {
     const g = this.game;
     const girls = g.companions.map((c) => ({ id: c.character.id, free: c.availability().free }));
@@ -348,7 +348,7 @@ export class RacesHost {
     return { girls, options, claims: g.ownership.claims, busy: g.race.active || g.drag.active || !!g.recalling || g.fallingOut.active };
   }
 
-  /** Acts on follow the leader (npc/convoy.js): the invite (one of them suggested it), the follower overtaking, the end. */
+  /** Acts on follow the leader (npc/convoy.ts): the invite (one of them suggested it), the follower overtaking, the end. */
   handleConvoyEvent(e: ConvoyEvent): void {
     const g = this.game;
     const byId: Record<string, RaceGirl | undefined> = Object.fromEntries(g.companions.map((c) => [c.character.id, c]));

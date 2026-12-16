@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { eyeOf, isEye, lidAt, LID } from './eyelidShape.js';
+import { eyeOf, isEye, lidAt, LID } from './eyelidShape.ts';
 import { PALETTE, bodyMesh } from './outfit.js';
 
 // A girl's eyelids (docs/decisions/girls.md, "Blinking (#486)"). The model has no eye bones and no morph targets, and her eyes are

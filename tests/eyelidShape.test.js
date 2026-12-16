@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fitPlane, eyeOf, isEye, lidAt, LID } from '../src/npc/eyelidShape.js';
+import { fitPlane, eyeOf, isEye, lidAt, LID } from '../src/npc/eyelidShape.ts';
 
 // A painted oval on a face that slopes away to the side (z falls 0.5 for each unit of x).
 const oval = (cx = 0.12, cy = 0.38, hw = 0.035, hh = 0.042) => {

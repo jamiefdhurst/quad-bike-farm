@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NoticeWatch } from '../src/npc/noticeWatch.js';
-import { DEFAULT_NOTICE_PARAMS as P, NOTICE_KINDS } from '../src/npc/attention.js';
+import { DEFAULT_NOTICE_PARAMS as P, NOTICE_KINDS } from '../src/npc/attention.ts';
 
 const dt = 1 / 30;
 const quad = (o = {}) => ({ id: 'farm300', x: 1, y: 0.8, z: 2, events: [], rpm: 1200, running: true, speed: 0, horn: false, tipped: false, airborne: false, ...o });

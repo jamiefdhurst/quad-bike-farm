@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { dealOutfit, describeOutfit, outfitsFor, OVER_POLO_COLOURS, PLAID_PALETTE } from '../src/npc/outfits.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const ODDS = { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05 };
@@ -436,7 +436,7 @@ describe('dungarees', () => {
   });
 
   it('take the place of her long bottoms, never her shorts, tucked into her wellies', async () => {
-    const { bottomsOf, feetOf, withDungarees } = await import('../src/npc/bottoms.js');
+    const { bottomsOf, feetOf, withDungarees } = await import('../src/npc/bottoms.ts');
     expect(bottomsOf({ dungarees: true, bottoms: 'jeans' })).toBe('dungarees');
     expect(bottomsOf({ dungarees: true, bottoms: 'joggers' })).toBe('dungarees');
     expect(bottomsOf({ dungarees: true, bottoms: 'shorts' })).toBe('shorts');

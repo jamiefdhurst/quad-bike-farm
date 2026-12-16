@@ -1,7 +1,7 @@
 // A stay in the shepherd's hut. A free girl may fancy a sit in the hut on the hill, more so in the rain, the cold and the dark: she walks up,
 // lights the stove if it is out, sits on the bunk's edge, keeps it going and says a thing or two, and gets up when she has had enough. Both
 // girls can be in at once, one to a seat. You can ask the nearest one up there too. Pure logic: the game says where everyone is and what the
-// stove is doing, this says what happens next, and the game does the walking, the sitting and the stove (like npc/fireSit.js).
+// stove is doing, this says what happens next, and the game does the walking, the sitting and the stove (like npc/fireSit.ts).
 
 export const DEFAULT_HUT_STAY_PARAMS = {
   weight: 0.7, // how much she cares for a sit in the hut (weighed against everything else she could do, chooser.js)

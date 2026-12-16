@@ -6,7 +6,7 @@
 // The polo's sleeves are short and its hem is tucked into her shorts, with a stitched placket and five buttons down the front;
 // the jumper reaches her wrists and hangs over her shorts.
 
-import { cleavageShade } from './cleavage.js';
+import { cleavageShade } from './cleavage.ts';
 import { buildShorts, SHORTS } from './shorts.js';
 import {
   weld,

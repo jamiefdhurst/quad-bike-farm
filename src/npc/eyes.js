@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { irisOffset, GAZE_PARAMS } from './eyeGaze.js';
+import { irisOffset, GAZE_PARAMS } from './eyeGaze.ts';
 import { PALETTE, bodyMesh } from './outfit.js';
 
 // Her eyes (#179, docs/decisions/girls.md "Eyes that follow her attention"). The model's eyes are painted dark ovals with nothing in them

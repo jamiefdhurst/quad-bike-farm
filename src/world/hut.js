@@ -111,7 +111,7 @@ export function hutShape(layout) {
       { ...toWorld(0.05, 0.1), rise: h.floor },
       { ...toWorld(0, -0.7), rise: h.floor },
     ],
-    /** The hut's footprint as a box the girls walk round (npc/detour.js): the walls and wheels, the steps and the drawbar at the other end. */
+    /** The hut's footprint as a box the girls walk round (npc/detour.ts): the walls and wheels, the steps and the drawbar at the other end. */
     box() {
       const corners = [[-hw - 0.4, -hl - 3.7], [hw + 0.4, -hl - 3.7], [hw + 0.4, hl + 0.6], [-hw - 0.4, hl + 0.6]].map(([lx, lz]) => toWorld(lx, lz));
       return {

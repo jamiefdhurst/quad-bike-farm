@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { BodyShake } from '../src/npc/bodyShakeView.js';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { REGIONS } from '../src/npc/bodyShake.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { REGIONS } from '../src/npc/bodyShake.ts';
 
 // The shake on the real model: every skinned mesh she wears weighted, the material patched, and an offset in the world coming back
 // out of the skinning as that offset.

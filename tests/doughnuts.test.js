@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { doughnutControl, ringPoints, DoughnutWatch, DEFAULT_DOUGHNUT_PARAMS as P } from '../src/npc/doughnuts.js';
+import { doughnutControl, ringPoints, DoughnutWatch, DEFAULT_DOUGHNUT_PARAMS as P } from '../src/npc/doughnuts.ts';
 import { HerDrive } from '../src/npc/herDriving.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { AMY_DOUGHNUT_LINES, JESS_DOUGHNUT_LINES } from '../src/npc/doughnutLines.js';
-import { boredOdds, BORED_NORM } from '../src/npc/boredom.js';
-import { choose } from '../src/npc/chooser.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { AMY_DOUGHNUT_LINES, JESS_DOUGHNUT_LINES } from '../src/npc/doughnutLines.ts';
+import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
+import { choose } from '../src/npc/chooser.ts';
 
 describe('going round a circle', () => {
   // A little kinematic quad: forward at `v`, turning at up to v / minRadius.

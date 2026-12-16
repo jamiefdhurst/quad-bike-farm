@@ -12,7 +12,7 @@ import { isSource } from '../tools/sourceFiles.mjs';
 
 const ALLOW = { thigh: 0.03, shin: 0.012 }; // metres: her thighs rest on it, a little into a pad; her shins and feet are clear of it
 
-const { DEFAULT_COMPANION_PARAMS: P } = await import('../src/npc/companionParams.js');
+const { DEFAULT_COMPANION_PARAMS: P } = await import('../src/npc/companionParams.ts');
 const { DEFAULT_HAYSEAT_PARAMS: H } = await import('../src/npc/companionHayRide.js');
 const { SIT_SURFACES, ROCK, viewpointSpot, farmRestSpots, sitSurface, perchOf, depthIn, pillionOffset, seatFor, restFeet } = await import('../src/npc/sitSpots.js');
 const { LAYOUT } = await import('../src/world/layout.js');

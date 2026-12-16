@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { attachKeepingSize } from './attachKeepingSize.js';
-import { driveMood, pickConfidence, afterDrive } from './driveMood.js';
+import { attachKeepingSize } from './attachKeepingSize.ts';
+import { driveMood, pickConfidence, afterDrive } from './driveMood.ts';
 import { HerDrive } from './herDriving.js';
 import { DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { DEFAULT_LINEUP_PARAMS, parkRoute } from './lineUp.js';
@@ -8,7 +8,7 @@ import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.j
 import { solveTwoBone, orientHand } from './armIK.js';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
-import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.js';
+import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.js';
 import { onTarmac } from './tarmac.js';
 import { towedBy } from '../vehicle/trailerObstacle.ts';
@@ -448,9 +448,9 @@ export const drivingMethods = {
     this.offeredRide = false;
     this.followWanted = follow;
     this.raceWanted = race; // a race to drive in (npc/race.js)
-    this.followWhoWanted = followWho; // following something other than you: a convoy (npc/convoy.js)
+    this.followWhoWanted = followWho; // following something other than you: a convoy (npc/convoy.ts)
     this.convoyLeadWanted = convoyLead; // leading one
-    this.doughnutWanted = doughnut; // spinning doughnuts (npc/doughnuts.js)
+    this.doughnutWanted = doughnut; // spinning doughnuts (npc/doughnuts.ts)
     this.showOffWanted = showOff; // riding at you to do a wheelie or a skid (npc/showOff.js)
     this.jumpWanted = jump; // riding at the ramp in the field (npc/jumps.js)
     this.parkWanted = park; // moving it into the row in front of the barn (npc/lineUp.js)

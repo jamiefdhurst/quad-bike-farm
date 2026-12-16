@@ -6,8 +6,8 @@
 // dungarees in place of her long bottoms (#870). Any other collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day replays the same, with each girl's
 // odds in characters.js (outfitOdds, poppedChance, cardiganOpenChance). Pure.
 
-import { describeAccessories } from './accessories.js';
-import { describeBottoms, DUNGAREE_COLOURS } from './bottoms.js';
+import { describeAccessories } from './accessories.ts';
+import { describeBottoms, DUNGAREE_COLOURS } from './bottoms.ts';
 import { describeGilet, NO_GILET } from './gilet.js';
 
 export const OUTFIT_KINDS = {

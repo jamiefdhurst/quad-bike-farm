@@ -13,7 +13,7 @@ import { rideOfferFeature } from '../src/npc/rideOfferFeature.ts';
 import { askAlongFeature } from '../src/npc/askAlongFeature.ts';
 import { pillionCoachFeature } from '../src/npc/pillionCoachFeature.ts';
 import { lessonsFeature } from '../src/npc/lessonsFeature.ts';
-import { DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.js';
+import { DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.ts';
 import { DEFAULT_GOING_HOME_PARAMS, goneBeyond } from '../src/npc/goingHome.js';
 import { LAYOUT } from '../src/world/layout.js';
 

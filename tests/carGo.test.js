@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { CarGo, Borrowing, mayDriveCar, DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.js';
+import { CarGo, Borrowing, mayDriveCar, DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const girls = (over = {}) => ({
   amy: { free: true, car: 'finch', carFree: true, weight: 0.8, ...over.amy },
@@ -96,7 +96,7 @@ describe('borrowing her car', () => {
 
 describe('asking a girl to drive a car that is not hers', () => {
   it('gets "it is yours" for your car and "that is hers" for her friend\'s, and nothing for her own', async () => {
-    const { refuseCarLine } = await import('../src/npc/carGo.js');
+    const { refuseCarLine } = await import('../src/npc/carGo.ts');
     const { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } = await import('../src/vehicle/quadSpecs.ts');
     expect(refuseCarLine('amy', VAUCLAIR_SPEC)).toBe('carYours');
     expect(refuseCarLine('jess', VAUCLAIR_SPEC)).toBe('carYours');

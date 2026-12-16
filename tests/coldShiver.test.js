@@ -4,11 +4,11 @@ import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { shiverMethods } from '../src/npc/companionShiver.js';
-import { shiverShare, shiverAmounts, ColdShiver } from '../src/npc/coldShiver.js';
+import { shiverShare, shiverAmounts, ColdShiver } from '../src/npc/coldShiver.ts';
 import { DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.js';
 import { SEAT_POSES, EMPTY_POSE } from '../src/npc/poseMoves.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // A soaked girl shivers on the move (#608): a tremor, her shoulders up and hunched over, layered over her walk, how she sits and how she

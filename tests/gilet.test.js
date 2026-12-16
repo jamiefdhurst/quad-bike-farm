@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { GILET_COLOURS, QUILTS, TOP_LAYERS, DEFAULT_GILET_PARAMS, giletDay, dealGilet, layersOn, describeGilet, buildStraw, NO_GILET } from '../src/npc/gilet.js';
-import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from '../src/npc/accessories.js';
+import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from '../src/npc/accessories.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { wardrobeLook, styleFor, LAYERS, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { buildAllGirls } from './helpers/girlModels.js';

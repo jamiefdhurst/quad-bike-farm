@@ -46,7 +46,7 @@ describe('tune tab categories', () => {
   });
 
   it("lists the chooser's scores for getting dry, each with a range round its default (#609)", async () => {
-    const { DRY_SCORES, DRY_SCORE_RANGES } = await import('../src/npc/chooser.js');
+    const { DRY_SCORES, DRY_SCORE_RANGES } = await import('../src/npc/chooser.ts');
     expect(categoryInSource('Getting dry')).toBe(TUNE.girlsDo);
     expect(Object.keys(DRY_SCORES).length).toBeGreaterThan(0);
     for (const [key, v] of Object.entries(DRY_SCORES)) {

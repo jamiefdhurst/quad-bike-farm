@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cutFingerGrooves, handFrameFrom, grooveAt, FINGER_GROOVES } from '../src/npc/fingerGrooves.js';
+import { cutFingerGrooves, handFrameFrom, grooveAt, FINGER_GROOVES } from '../src/npc/fingerGrooves.ts';
 
 // Grooves between her fingers (#198, from #176): three dips along the back and the palm of the mitten's finger block, and nothing
 // else moved.

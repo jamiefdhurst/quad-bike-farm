@@ -2,7 +2,7 @@
 // gaps, shut gate or no: a gate is bars), by a building (but into the barn through its doorway), and by a vehicle, which the game asks
 // the physics about (`blockedBy`). Pure: the game hands it the hedge lines (fields.js) and the buildings (detour.js).
 
-import { segmentHits } from './detour.js';
+import { segmentHits } from './detour.ts';
 
 /** Whether the segment a to b crosses a hedge line (any way it runs) anywhere that is not a gap. */
 export function hedgeBlocks(hedges, a, b) {

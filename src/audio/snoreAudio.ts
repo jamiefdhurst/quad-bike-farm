@@ -3,7 +3,7 @@
 // one girl's a little higher.
 
 import { WildlifeAudio } from './wildlifeAudio.ts';
-import { BREATH_SECONDS } from '../npc/dozing.js';
+import { BREATH_SECONDS } from '../npc/dozing.ts';
 import type { SoundHub, Where } from './soundHub.ts';
 
 export class SnoreAudio extends WildlifeAudio {

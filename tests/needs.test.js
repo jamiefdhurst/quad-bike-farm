@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Needs, NEEDS } from '../src/npc/needs.js';
-import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 const still = { chill: 0, wet: false, warmed: false, alone: false, together: false, thrill: 0, active: false, sitting: false, idle: false, purposeRate: 0, withFriend: false, youNear: false, youWithFriend: false };
 const run = (n, seconds, ctx, p = P) => {

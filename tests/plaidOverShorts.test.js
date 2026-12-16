@@ -71,7 +71,7 @@ describe('a plaid shirt over her shorts (#1636)', () => {
   beforeAll(async () => {
     const outfit = await import('../src/npc/outfit.js');
     const { completeStyle } = await import('../src/npc/outfits.js');
-    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const id of ['amy', 'jess']) {
       const [{ rig }] = await buildAllGirls({ paint: true, only: id });
       const base = outfit.OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Hearing, soundOf, DEFAULT_EAR_PARAMS as P } from '../src/npc/earing.js';
+import { Hearing, soundOf, DEFAULT_EAR_PARAMS as P } from '../src/npc/earing.ts';
 import { AMY_QUAD_LINES } from '../src/npc/quadLines.js';
 import { quadKey } from '../src/npc/quadNames.js';
 

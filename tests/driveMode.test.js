@@ -3,10 +3,10 @@ import { DriveSwitch, driveEffects, StuckWatch, forgotReaction, DEFAULT_DRIVE_PA
 import { Traction, surfaceGrip } from '../src/vehicle/traction.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { AMY_FOUR_WD_LINES, JESS_FOUR_WD_LINES } from '../src/npc/fourWdLines.js';
+import { AMY_FOUR_WD_LINES, JESS_FOUR_WD_LINES } from '../src/npc/fourWdLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 describe('the 2WD / 4WD switch', () => {
   it('starts in 2WD, and G flips between 2WD and 4WD', () => {

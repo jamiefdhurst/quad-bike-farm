@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import { outsideDoor } from '../world/barn.js';
 import { Bell } from '../world/bellBuild.js';
-import { DEFAULT_NOTICE_PARAMS } from './attention.js';
+import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
 import { NoticeWatch } from './noticeWatch.js';
-import { CAR_KINDS } from './carGo.js';
+import { CAR_KINDS } from './carGo.ts';
 import { DEFAULT_GOING_HOME_PARAMS, homeVia, turnedCar } from './goingHome.js';
 import { GO_KINDS } from './tractorGo.js';
 import { createRandom } from '../core/random.ts';

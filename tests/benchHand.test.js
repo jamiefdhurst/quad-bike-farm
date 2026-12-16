@@ -7,8 +7,8 @@ import { ToolKit } from '../src/items/toolKit.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { WorkshopManual } from '../src/workshop/manualHost.ts';
 import { ManualBook, chapter, factsOf } from '../src/workshop/manual.ts';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
 
 // A job done by hand, begun from the bench menu (#220), with a stand-in game (game.js is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.

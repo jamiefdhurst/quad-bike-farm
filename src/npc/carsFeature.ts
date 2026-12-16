@@ -5,7 +5,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { CarGo, CAR_GO_PARAM_RANGES, CAR_KINDS } from './carGo.js';
+import { CarGo, CAR_GO_PARAM_RANGES, CAR_KINDS } from './carGo.ts';
 import { type Bigs, type CarGirl, type CarQuad } from './carGame.ts';
 
 interface BorrowedCar extends CarQuad { faults: { levels: Record<string, number> }; bog: { stuck: boolean } }

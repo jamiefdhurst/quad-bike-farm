@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { engineCondition, guessCondition, CONDITIONS } from '../src/npc/diagnosis.js';
-import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
-import { DIAGNOSIS_BANTER, AMY_DIAGNOSIS_LINES, JESS_DIAGNOSIS_LINES } from '../src/npc/diagnosisLines.js';
-import { CHARACTERS } from '../src/npc/characters.js';
-import { BANTER } from '../src/npc/banterLines.js';
+import { engineCondition, guessCondition, CONDITIONS } from '../src/npc/diagnosis.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { DIAGNOSIS_BANTER, AMY_DIAGNOSIS_LINES, JESS_DIAGNOSIS_LINES } from '../src/npc/diagnosisLines.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { BANTER } from '../src/npc/banterLines.ts';
 
 const p = DEFAULT_COMPANION_PARAMS;
 const healthy = { temperature: 0.9, rich: 0, fouling: 0, wear: 0 };
