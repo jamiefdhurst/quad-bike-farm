@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { barnLocal, placeInBarn } from '../world/barn.js';
-import { seen } from '../items/lostThings.js';
-import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES, placeWords } from '../items/keys.js';
+import { seen } from '../items/lostThings.ts';
+import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES, placeWords } from '../items/keys.ts';
 import { buildKeyBoardModel, buildHungKey } from './keyBoardModel.js';
 
 /**
  * The key board by the barn doors (#210): the board itself, with a hook for each farm vehicle's key and the spares; its close-up, where E
  * takes a key or hangs one back; K refused on a vehicle with no key in it, and a girl nearby saying where it is; the keys left lying in
- * the grass; and asking Jess for one she has pocketed. Where every key is lives in `keys` (items/keys.js); this is the game's side of it.
+ * the grass; and asking Jess for one she has pocketed. Where every key is lives in `keys` (items/keys.ts); this is the game's side of it.
  */
 export class KeyBoard {
   constructor(game) {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { FeedBucket, FeedBin, DEFAULT_FEED_BUCKET_PARAMS, FEED_BUCKET_PARAM_RANGES } from '../src/items/feedBucket.js';
+import { FeedBucket, FeedBin, DEFAULT_FEED_BUCKET_PARAMS, FEED_BUCKET_PARAM_RANGES } from '../src/items/feedBucket.ts';
 
 const scene = new THREE.Scene();
 const world = { heightAt: () => 0.5 };

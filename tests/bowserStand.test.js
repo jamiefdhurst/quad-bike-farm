@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { FuelTank, bowserStand, STAND } from '../src/items/fuelTank.js';
+import { FuelTank, bowserStand, STAND } from '../src/items/fuelTank.ts';
 import { LAYOUT } from '../src/world/layout.js';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

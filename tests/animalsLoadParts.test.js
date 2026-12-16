@@ -15,7 +15,7 @@ import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
 
 // The feed bin and bucket and the pens' look need the physics and a real floor; the feeding reads only what these stand-ins have.
 vi.mock('../src/world/farmAnimalsView.js', () => ({ FarmAnimalsView: class { constructor(o) { this.o = o; } } }));
-vi.mock('../src/items/feedBucket.js', () => {
+vi.mock('../src/items/feedBucket.ts', () => {
   class Item {
     constructor({ position }) {
       this.model = { position: new THREE.Vector3(position.x, 0, position.z) };

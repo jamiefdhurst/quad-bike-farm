@@ -1,9 +1,9 @@
 // Things left lying about as a feature (#1890, from game.js): a lost one a girl brings back is handed over, and a few times a second each
-// that lies out in long grass away from its home sinks into it, out of sight from far off (items/lostThings.js). Its look is
+// that lies out in long grass away from its home sinks into it, out of sight from far off (items/lostThings.ts). Its look is
 // `game.lostLook`, so the console's `lose` can have it looked at at once. Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { seen, sinkFor, type DEFAULT_LOST_PARAMS } from './lostThings.js';
+import { seen, sinkFor, type DEFAULT_LOST_PARAMS } from './lostThings.ts';
 
 interface LostItem {
   model: { position: { x: number, y: number, z: number }, rotation: { y: number }, visible: boolean };

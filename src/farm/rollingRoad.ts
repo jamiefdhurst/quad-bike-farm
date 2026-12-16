@@ -4,7 +4,7 @@
 // docs/decisions/vehicles.md, "A rolling road day (#62, was TODO 167)".
 
 import { createRandom } from '../core/random.ts';
-import { isFiniteNumber, prop } from './saveData.ts';
+import { isFiniteNumber, prop } from '../core/saveData.ts';
 
 export const DEFAULT_ROAD_PARAMS = {
   everyDays: 7, // a rolling road day comes about once in this many farm days (0 turns it off); the first day of a new farm is one

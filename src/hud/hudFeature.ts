@@ -6,7 +6,7 @@ import { defineFeature } from '../core/feature.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { startPrompt } from '../npc/yourAsks.js';
 import { padPrompt } from '../input/padLabels.ts';
-import { BOOSTER_ID } from '../items/boosterPack.js';
+import { BOOSTER_ID } from '../items/boosterPack.ts';
 import { fuelText } from '../engine/diesel.ts';
 import type { NormalPrompt } from '../interaction/prompt.ts';
 

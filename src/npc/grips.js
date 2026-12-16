@@ -34,25 +34,25 @@ const hand = (side, at, fingers, palm, curl) => {
  * forward), and her phone (`phone`: companionWaiting.js, x across the screen to its right, y up it, z out of the screen).
  */
 export const GRIPS = {
-  // The jerry can's moulded handle along the top (jerryCan.js: the bar above the middle finger slot, 0.47 m up). It hangs with its
+  // The jerry can's moulded handle along the top (jerryCan.ts: the bar above the middle finger slot, 0.47 m up). It hangs with its
   // length (x) along her stride and its +z away from her: her hand outside the bar, palm in, fingers over it and curled under.
   can: { hands: [hand(-1, [0, 0.47, 0], [0, -1, 0.15], [0, 0, -1], 0.75)] },
-  // The toolbox's handle along its lid (toolbox.js), held the same way.
+  // The toolbox's handle along its lid (toolbox.ts), held the same way.
   toolbox: { hands: [hand(-1, [0, 0.255, 0], [0, -1, 0.15], [0, 0, -1], 0.75)] },
   // A square bale by its two strings on top, its middle the model's origin.
   squareBale: { hands: [hand(-1, [0, 0.19, 0], [0, -1, 0.2], [0, 0, -1], 0.85)] },
-  // A bottle (bottleModels.js: the oil bottle 0.235 m tall, 0.11 m along x, 0.068 m across z) round its body under the shoulder: her
+  // A bottle (bottleModels.ts: the oil bottle 0.235 m tall, 0.11 m along x, 0.068 m across z) round its body under the shoulder: her
   // palm on its outer face, fingers round its front (x, her forward as it hangs).
   bottle: { hands: [hand(-1, [0.025, 0.16, 0.012], [1, -0.3, 0], [0, 0, -1], 0.6)] },
   // Jump leads by the clamps, bunched in her fist.
   leads: { hands: [hand(-1, [0, 0.05, 0], [0, -1, 0.2], [0, 0, -1], 0.9)] },
-  // The lunch bag by the tops of its two handles together (lunchBag.js: 0.4 m up).
+  // The lunch bag by the tops of its two handles together (lunchBag.ts: 0.4 m up).
   bag: { hands: [hand(-1, [0, 0.4, 0], [0, -1, 0.15], [0, 0, -1], 0.8)] },
-  // A mug by its handle (mug.js: a half ring on +x, its hole round [0.052, 0.047]), carried with the handle to her right: her fingers
+  // A mug by its handle (mug.ts: a half ring on +x, its hole round [0.052, 0.047]), carried with the handle to her right: her fingers
   // through it, pointing forward (the mug's -z once it is turned to her), the palm against the handle's outside, her thumb over the top.
   // The grip is on the handle's outer bar, so her knuckles stay outside the mug's rim.
   mug: { hands: [hand(-1, [0.068, 0.047, 0], [0, 0, -1], [-1, 0, 0], 0.55)] },
-  // A mug in both hands to warm them: palms flat on its sides (mug.js: 0.038 m round), fingers just round the front, so its body shows
+  // A mug in both hands to warm them: palms flat on its sides (mug.ts: 0.038 m round), fingers just round the front, so its body shows
   // between them.
   cup: {
     hands: [

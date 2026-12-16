@@ -5,7 +5,7 @@ import { UtvBed, DEFAULT_UTV_BED_PARAMS } from './utvBed.js';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { GROUND_OFFSET } from './quad.js';
 import { TrailerObstacle, TIP_TRAILER_FOOTPRINT } from './trailerObstacle.js';
-import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.js';
+import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
 import { buildTipTrailerModel, poseTipTrailer, TIP_TRAILER_SPEC, TIP_STAND, CARGO_SPOTS, CARGO_YAWS, CARGO_YAW } from './tipTrailerModel.js';
 
 export const DEFAULT_TIP_TRAILER_PARAMS = {
@@ -72,7 +72,7 @@ export class TipTrailer {
     this.proxy.position.set(0, TIP_TRAILER_SPEC.floorY + 0.25, -0.15);
     this.model.add(this.proxy);
     this.flying = []; // things tipped out: { item, from, to, yaw, t }
-    this.wood = new WoodLoad(WOOD_FLOORS.tub); // rounds and logs lying in the tub (items/woodLoad.js), children of the tub so they tip with it
+    this.wood = new WoodLoad(WOOD_FLOORS.tub); // rounds and logs lying in the tub (items/woodLoad.ts), children of the tub so they tip with it
   }
 
   ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
@@ -185,7 +185,7 @@ export class TipTrailer {
     return note;
   }
 
-  /** Lays a round or a log in the tub (items/woodPieces.js), on the pile at the back of it. Returns false if the tub is up. */
+  /** Lays a round or a log in the tub (items/woodPieces.ts), on the pile at the back of it. Returns false if the tub is up. */
   loadWood(piece) {
     if (this.bed.tip > 0.02) return false;
     this.wood.add(piece);

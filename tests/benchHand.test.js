@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Bench } from '../src/workshop/bench.js';
 import { HandJobHost } from '../src/workshop/handJobHost.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { WorkshopManual } from '../src/workshop/manualHost.js';
 import { ManualBook, chapter, factsOf } from '../src/workshop/manual.js';

@@ -4,7 +4,7 @@ import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/bench
 import { ENGINE_YARD_KINDS } from '../src/workshop/engineYardSteps.js';
 import { canStick } from '../src/vehicle/stickyStarter.js';
 import { Workshop } from '../src/workshop/workshop.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's engine jobs by hand (#1614): a service (the plug, the oil and the checks, a diesel's oil change), the engine mounts nipped
 // up with a washer under the worst, the battery terminals scrubbed and greased, the starter tapped, and a nipped-up engine stripped down.

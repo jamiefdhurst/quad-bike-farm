@@ -9,7 +9,7 @@ import { clearFaults } from '../debug/vehicleDebug.js';
 import { createRandom } from '../core/random.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.js';
 import type { Condition } from './classifieds.ts';
-import type { Random } from './saveData.ts';
+import type { Random } from '../core/saveData.ts';
 
 type ProjectParams = typeof DEFAULT_PROJECT_PARAMS;
 /** The faults, as a project reads them (vehicle/faults.js). */

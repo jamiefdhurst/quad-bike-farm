@@ -4,7 +4,7 @@ import { HeldPart, PART_OF_JOB, PART_READINGS, PUT_CHOICES, CHAIN_HANG, PLUG_GAP
 import { BenchJob, DEFAULT_BENCH_PARAMS as P, JOBS, readPlug } from '../src/workshop/benchJobs.js';
 import { readScoring } from '../src/engine/topEnd.ts';
 import { buildHeldPart, turnPart } from '../src/workshop/partModels.js';
-import { HELD } from '../src/items/heldView.js';
+import { HELD } from '../src/items/heldView.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
 import { NOTICE_KINDS } from '../src/npc/attention.js';

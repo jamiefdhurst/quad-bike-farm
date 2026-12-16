@@ -4,7 +4,7 @@ import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.js';
 import { TrailerCoat } from '../effects/trailerCoat.js';
 import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.js';
-import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.js';
+import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
 import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.js';
 
 const PIN_BACK = 1.5; // the tractor's drawbar pin, metres behind its origin
@@ -51,7 +51,7 @@ export class HayTrailer {
     this.wheels = ['wheelLeft', 'wheelRight'].map((n) => this.model.getObjectByName(n).getObjectByName('spin'));
     this.coat = new TrailerCoat(this.model, ['wheelLeft', 'wheelRight'].map((n) => this.model.getObjectByName(n)), 0.5); // mud and wear, as the quads wear them: an old working trailer
     this.coatAt = new THREE.Vector3();
-    this.wood = new WoodLoad(WOOD_FLOORS.bed); // rounds and logs on the bed (items/woodLoad.js), unloaded by hand
+    this.wood = new WoodLoad(WOOD_FLOORS.bed); // rounds and logs on the bed (items/woodLoad.ts), unloaded by hand
   }
 
   ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)

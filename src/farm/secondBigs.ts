@@ -5,7 +5,7 @@
 
 import { modelOf } from '../vehicle/unitIds.js';
 import { makeAd, type Bought, type Market, type MarketParams, type MarketSpec } from './classifieds.ts';
-import type { Random } from './saveData.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** What buying one from the console reads of the game. */
 export interface BuyGame {

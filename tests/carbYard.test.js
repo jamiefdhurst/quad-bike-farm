@@ -3,7 +3,7 @@ import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.js';
 import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's carb clean in the yard (#1460): the same steps by hand as at the bench, left rough until the bench, as it always was.
 describe("the toolbox's carb clean, by hand in the yard", () => {

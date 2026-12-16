@@ -1,5 +1,5 @@
 // The winch as a feature (#1890, from game.js): the hook comes out of your hand past the cable's reach or when you get on something, and it
-// winds in while X is held by the green or on it (items/towHost.js). The tow host is built after the list is set up, so the game is checked
+// winds in while X is held by the green or on it (items/towHost.ts). The tow host is built after the list is set up, so the game is checked
 // on the first frame. Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

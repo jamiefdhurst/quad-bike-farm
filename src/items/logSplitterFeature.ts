@@ -1,4 +1,4 @@
-// The log splitter (#1890, from game.js's updateLogSplitter): items/tractorWorkHost.js moves its ram and splits the round on it, while the farm
+// The log splitter (#1890, from game.js's updateLogSplitter): items/tractorWorkHost.ts moves its ram and splits the round on it, while the farm
 // has the log stack. The host is made after the feature list is set up (with the farm's jobs), so the feature
 // finds it on the game each frame. Tested on a stand-in game in tests/animalFeatures.test.js.
 

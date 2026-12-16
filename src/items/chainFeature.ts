@@ -1,5 +1,5 @@
 // Each tractor's tow chain as a feature (#1890, from game.js): it comes out of your hand past its length or when you get on something
-// (items/towHost.js). The tow host is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
+// (items/towHost.ts). The tow host is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
 // tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

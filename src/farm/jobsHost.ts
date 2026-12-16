@@ -23,8 +23,8 @@ import { TrophyShelf } from '../world/trophyShelf.js';
 import { WallCalendar } from '../world/wallCalendar.js';
 import { createSurfaceSampler } from '../audio/rideEvents.js';
 import { CoinAudio } from '../audio/coinAudio.js';
-import { TractorWorkHost } from '../items/tractorWorkHost.js';
-import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.js';
+import { TractorWorkHost, type TractorWorkGame } from '../items/tractorWorkHost.ts';
+import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.ts';
 import { FireHost } from '../npc/fireHost.ts';
 import { ShedView } from '../workshop/shedView.js';
 import { PhotoHost, type PhotoGame } from '../photos/photoHost.ts';
@@ -102,6 +102,12 @@ function assertJobsGame(game: object): asserts game is JobsGame {
   if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
 }
 /** What the boards read that the jobs made: there, or the load is out of order. */
+/**
+ * The game as the tractor's work reads it (items/tractorWorkHost.ts). The real game has all of it by the time the jobs are set up (game.js
+ * makes the trailers, the menu and the physics first); the stand-in game in tests/jobsLoadParts.test.js stubs the host, so this checks only
+ * what the jobs themselves ask for.
+ */
+const readsAsTractorWork = (g: JobsGame): g is JobsGame & TractorWorkGame => isJobsGame(g);
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);
   return x;
@@ -115,7 +121,9 @@ export function setUpFarmJobs(game: object): void {
   g.muckParams = muckParams;
   g.muck = new MuckLoad(muckParams);
   g.muckView = new MuckView({ scene: g.scene, tub: g.tipTrailer.tub, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: createRandom(g.seed ^ 0x3a9c) });
-  const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(g); // the bale spike and the log splitter on the tractor
+  const forWork = g; // narrowed on its own, so what the jobs go on to put on the game keeps the jobs' own types
+  if (!readsAsTractorWork(forWork)) throw new Error('the tractor\'s work needs the whole game');
+  const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(forWork); // the bale spike and the log splitter on the tractor
   g.tractorWork = tractorWork;
   tractorWork.setUpBaleSpike();
   tractorWork.setUpLogSplitter();

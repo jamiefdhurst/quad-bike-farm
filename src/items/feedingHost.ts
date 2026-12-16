@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.js';
 import { FarmAnimalsView } from '../world/farmAnimalsView.js';
-import { FeedBucket, FeedBin } from './feedBucket.js';
+import { FeedBucket, FeedBin } from './feedBucket.ts';
+import type { ItemWorld } from './itemShapes.ts';
 import { AnimalAudio } from '../audio/animalAudio.js';
 
 type Which = 'hens' | 'pig';
@@ -26,7 +27,7 @@ interface Interactable {
 
 /** The game as the hens and the pig are made on it and fed: what it reads, and the fields they are kept in for their feature and the rest. */
 export interface FeedingGame {
-  world: { layout: { farmAnimals: { pen: Rect, sty: Rect, bin: Spot, bucket: Spot } }, groundHeightAt(x: number, z: number): number };
+  world: ItemWorld & { layout: { farmAnimals: { pen: Rect, sty: Rect, bin: Spot, bucket: Spot } }, groundHeightAt(x: number, z: number): number };
   scene: THREE.Scene;
   physics: unknown;
   RAPIER: unknown;
@@ -58,7 +59,7 @@ function fed(game: FeedingGame): Fed {
   return { a, bucket, bin };
 }
 
-/** The hens' run, the pig's sty, the feed bin and bucket (world/farmAnimals.js, items/feedBucket.js). The feeding job is on the board on some days. */
+/** The hens' run, the pig's sty, the feed bin and bucket (world/farmAnimals.js, items/feedBucket.ts). The feeding job is on the board on some days. */
 export function setUpFarmAnimals(game: FeedingGame): void {
   const L = game.world.layout.farmAnimals;
   const world = game.world;

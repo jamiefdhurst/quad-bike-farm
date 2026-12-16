@@ -323,32 +323,32 @@
       "count": 8
     }
   },
-  "src/items/brushwood.js": {
+  "src/items/brushwood.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/items/generator.js": {
+  "src/items/generator.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/items/hose.js": {
+  "src/items/hose.ts": {
     "no-restricted-properties": {
       "count": 5
     }
   },
-  "src/items/keys.js": {
+  "src/items/keys.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/items/lostThings.js": {
+  "src/items/lostThings.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/items/mug.js": {
+  "src/items/mug.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -356,7 +356,7 @@
       "count": 7
     }
   },
-  "src/items/powerHost.js": {
+  "src/items/powerHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -364,22 +364,17 @@
       "count": 1
     }
   },
-  "src/items/slungCoat.js": {
+  "src/items/slungCoat.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/items/toolKit.js": {
+  "src/items/toolKit.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/items/toolModels.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/items/toolsHost.js": {
+  "src/items/toolsHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 5
     },
@@ -387,20 +382,17 @@
       "count": 7
     }
   },
-  "src/items/tractorWorkHost.js": {
+  "src/items/tractorWorkHost.ts": {
     "no-restricted-properties": {
-      "count": 2
-    },
-    "no-unused-vars": {
       "count": 2
     }
   },
-  "src/items/winch.js": {
+  "src/items/winch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/items/woodPieces.js": {
+  "src/items/woodPieces.ts": {
     "no-restricted-properties": {
       "count": 2
     }

@@ -1,55 +1,42 @@
 // The hose and the kit for getting a quad out of trouble (#1890, from Game.load and game.js's setUpKitSpots): the hosepipe, the green quad's
 // winch, each tractor's tow chain and the tow rope on the red and blue quads' racks, and where the hook, the chain and the rope are kept, each
 // a small box to look at: E takes it, G puts it back (the hook worked from the seat stays X, a vehicle control). What it makes goes on the
-// game, where the tow host (items/towHost.js), the features and the save read it. Tested on a stand-in game in tests/jobsLoadParts.test.js.
+// game, where the tow host (items/towHost.ts), the features and the save read it. Tested on a stand-in game in tests/jobsLoadParts.test.js.
 
 import * as THREE from 'three';
-import { Hose } from './hose.js';
-import { TowHost } from './towHost.js';
-import { Winch } from './winch.js';
-import { Chain, DEFAULT_CHAIN_PARAMS } from './chain.js';
-import { TowRope } from './towRope.js';
+import { Hose } from './hose.ts';
+import { TowHost, type TowGame, type TowUnit } from './towHost.ts';
+import { Winch } from './winch.ts';
+import { Chain, DEFAULT_CHAIN_PARAMS, type ChainParams } from './chain.ts';
+import { TowRope } from './towRope.ts';
+import type { Anchor } from './winchAnchor.ts';
+import type { ItemWorld, ItemInteraction, ItemInteractable } from './itemShapes.ts';
 import { WinchAudio } from '../audio/winchAudio.js';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 
-/** A quad, as the kit sees it. */
-interface KitQuad { model: THREE.Object3D; localToWorld(x: number, y: number, z: number): unknown }
-interface KitUnit { spec: { winch?: unknown }; label: string; quad: KitQuad }
+/** A quad, as the kit sees it: its model to hang the kit's places on, and what the chain, the rope and the winch pull. */
+type KitQuad = TowUnit['quad'];
+interface KitUnit extends TowUnit { spec: TowUnit['spec'] & { winch?: unknown } }
+type KitChain = Chain<KitQuad>;
 
-/** The winch (items/winch.js). */
-interface KitWinch {
-  unit: { quad: KitQuad };
-  state: string;
-  hookMesh?: THREE.Object3D | null;
-  fairlead: THREE.Object3D;
-  anchors?: unknown[];
-  onCreak?: (strength: number) => void;
-  take(camera: object): void;
-  leadPosition(out: THREE.Vector3): THREE.Vector3;
-}
-interface KitChain { state: string; tractor: KitQuad; take(camera: object): void }
-interface KitRope { state: string; params: { hitchHeight: number, hitchBack: number }; take(camera: object, quad: KitQuad): void }
-
-/** The game, as the kit reads it. The fields it makes are optional, as they are not there until it has made them. */
-interface KitGame {
-  scene: object;
-  world: { layout: { hose: { x: number, z: number, yaw: number } }, props: { anchors?: unknown[] } };
+/**
+ * The game, as the kit reads it, and as the tow host it makes reads it. The fields it makes are optional, as they are not there until it
+ * has made them; the rope is made before anything reads it.
+ */
+interface KitGame extends TowGame {
+  scene: THREE.Object3D;
+  world: ItemWorld & { layout: { hose: { x: number, z: number, yaw: number } }, props: { anchors?: Anchor[] } };
   units: KitUnit[];
   bigs: { all(kind: string): { chain?: KitChain, unit: { quad: KitQuad } }[], chains(): KitChain[] };
   audioHub: object;
-  interaction: { add(o: object): void };
-  camera: object;
+  interaction: ItemInteraction;
   handsFull: boolean;
-  player: { isRiding: boolean };
   trailer: { hitched: boolean, tractor: unknown };
   tipTrailer: { hitched: boolean, puller: unknown };
-  hose?: object;
-  towing?: { ropeQuadFor(unit: KitUnit): unknown };
-  winch?: KitWinch | null;
-  winchReel?: boolean;
+  hose?: Hose;
+  towing?: TowHost;
   winchAudio?: { creak(strength: number, at: THREE.Vector3): void };
-  chainParams?: object;
-  towRope?: KitRope;
+  chainParams?: ChainParams;
 }
 const ASKS = ['scene', 'world', 'units', 'bigs', 'audioHub', 'interaction', 'camera', 'handsFull', 'player', 'trailer', 'tipTrailer'];
 const isKitGame = (g: object): g is KitGame => ASKS.every((n) => n in g);
@@ -61,11 +48,11 @@ export function setUpTowKit(game: object): void {
   const L = g.world.layout;
   // A hosepipe for washing the mud off.
   g.hose = new Hose({ scene: g.scene, world: g.world, position: L.hose, yaw: L.hose.yaw });
-  const towing: { ropeQuadFor(unit: KitUnit): unknown } = new TowHost(g); // the winch, the tow rope and the chain (items/towHost.js)
+  const towing = new TowHost(g); // the winch, the tow rope and the chain (items/towHost.ts)
   g.towing = towing;
   // The green quad's winch, for pulling a stuck quad out of a bog.
   const winchUnit = g.units.find((u) => u.spec.winch);
-  const winch: KitWinch | null = winchUnit ? new Winch({ scene: g.scene, unit: winchUnit }) : null;
+  const winch: Winch | null = winchUnit ? new Winch({ scene: g.scene, unit: winchUnit }) : null;
   g.winch = winch;
   g.winchReel = false;
   if (winch) {
@@ -74,20 +61,20 @@ export function setUpTowKit(game: object): void {
     g.winchAudio = audio;
     winch.onCreak = (strength) => audio.creak(strength, winch.leadPosition(new THREE.Vector3()));
   }
-  // The tractor's tow chain (items/chain.js), for a quad sunk too deep for the winch or a dead one to tow home.
+  // The tractor's tow chain (items/chain.ts), for a quad sunk too deep for the winch or a dead one to tow home.
   // Each tractor has its own, sharing one set of tunings; no tractor, no chain.
   const chainParams = { ...DEFAULT_CHAIN_PARAMS };
   g.chainParams = chainParams;
-  for (const b of g.bigs.all('tractor')) b.chain = new Chain({ scene: g.scene, tractor: b.unit.quad, anchor: (q: KitQuad) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: chainParams });
-  // The tow rope on the red and blue quads' racks (items/towRope.js): a quad towing a quad, with a girl steering the dead one.
-  const rope: KitRope = new TowRope({ scene: g.scene });
+  for (const b of g.bigs.all('tractor')) b.chain = new Chain<KitQuad>({ scene: g.scene, tractor: b.unit.quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: chainParams });
+  // The tow rope on the red and blue quads' racks (items/towRope.ts): a quad towing a quad, with a girl steering the dead one.
+  const rope = new TowRope({ scene: g.scene });
   g.towRope = rope;
   addKitSpots(g, winch, rope, towing);
 }
 
 /** Where the winch hook, the tow chain and the tow rope are kept. The rope is on every red and blue quad's rack. */
-function addKitSpots(g: KitGame, w: KitWinch | null, r: KitRope, towing: { ropeQuadFor(unit: KitUnit): unknown }): void {
-  const spot = (parent: THREE.Object3D, at: [number, number, number], size: [number, number, number], item: object): void => {
+function addKitSpots(g: KitGame, w: Winch | null, r: TowRope, towing: TowHost): void {
+  const spot = (parent: THREE.Object3D, at: [number, number, number], size: [number, number, number], item: Omit<ItemInteractable, 'target' | 'priority'>): void => {
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false }));
     proxy.position.set(...at);
     parent.add(proxy);
@@ -96,7 +83,9 @@ function addKitSpots(g: KitGame, w: KitWinch | null, r: KitRope, towing: { ropeQ
   if (w) {
     const model = w.unit.quad.model;
     model.updateMatrixWorld(true);
-    const hook = model.worldToLocal((w.hookMesh ?? w.fairlead).getWorldPosition(new THREE.Vector3()));
+    const mark = w.hookMesh ?? w.fairlead;
+    if (!mark) throw new TypeError('the winch\'s quad has no hook or fairlead');
+    const hook = model.worldToLocal(mark.getWorldPosition(new THREE.Vector3()));
     spot(model, [hook.x, hook.y, hook.z], [0.5, 0.4, 0.4], {
       isAvailable: () => w.state === 'stowed' && !g.handsFull && !g.player.isRiding,
       prompt: () => 'Take the winch hook',
@@ -106,7 +95,9 @@ function addKitSpots(g: KitGame, w: KitWinch | null, r: KitRope, towing: { ropeQ
   }
   for (const c of g.bigs.chains()) {
     const onBar = (): boolean => g.trailer.hitched && g.trailer.tractor === c.tractor; // the bale trailer is on this tractor's drawbar
-    spot(c.tractor.model, [0, TRACTOR_GROUND_OFFSET + 0.52, -1.5], [0.6, 0.4, 0.5], {
+    const tractor = c.tractor;
+    if (!tractor) throw new TypeError('a tractor\'s chain with no tractor'); // chains() lists only the tractors' own
+    spot(tractor.model, [0, TRACTOR_GROUND_OFFSET + 0.52, -1.5], [0.6, 0.4, 0.5], {
       isAvailable: () => c.state === 'stowed' && !g.handsFull && !g.player.isRiding,
       prompt: () => (onBar() ? { info: 'The trailer is on the drawbar: unhitch it before taking the chain' } : 'Take the tow chain'),
       feedback: 'pickUp',

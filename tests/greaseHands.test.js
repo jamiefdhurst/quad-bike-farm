@@ -5,7 +5,7 @@ import { GirlBench, DEFAULT_GIRL_BENCH_PARAMS as P } from '../src/npc/girlBench.
 import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
 import * as muddy from '../src/npc/muddiness.js';
 import { REACTIONS } from '../src/npc/reactions.js';
-import { ToolsHost } from '../src/items/toolsHost.js';
+import { ToolsHost } from '../src/items/toolsHost.ts';
 import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.js';
 import { Game } from '../src/game.js';
 import { muddyGirls } from '../src/npc/muddinessFeature.ts';

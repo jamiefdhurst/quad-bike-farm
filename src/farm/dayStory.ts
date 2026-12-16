@@ -3,7 +3,7 @@
 // templates, so it needs no voice. Pure (the game passes in what it knows), tested.
 
 import type { FarmParams } from './farmSave.ts';
-import type { Random } from './saveData.ts';
+import type { Random } from '../core/saveData.ts';
 
 const NAMES: Record<string, string | undefined> = { amy: 'Amy', jess: 'Jess' };
 const name = (id: unknown): string => NAMES[String(id)] ?? 'Someone';

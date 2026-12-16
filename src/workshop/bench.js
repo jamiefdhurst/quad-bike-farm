@@ -7,7 +7,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { hasCarb } from '../vehicle/faults.js';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
 import { PartShelf, turnPart } from './partModels.js';
-import { holdInView } from '../items/heldView.js';
+import { holdInView } from '../items/heldView.ts';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { HandJobHost } from './handJobHost.js';
@@ -509,7 +509,7 @@ export class Bench {
     for (const o of this.hidden) o.visible = false; // whatever else you carry is out of the way while you look at it
     this.partModel = (this.parts ??= new PartShelf()).take(reading); // (a stand-in bench in a test has none made)
     camera.add(this.partModel);
-    holdInView(this.partModel, `${reading.part}Part`); // what you'd hold it by just out of shot (heldView.js)
+    holdInView(this.partModel, `${reading.part}Part`); // what you'd hold it by just out of shot (heldView.ts)
     camera.updateMatrixWorld(true);
     this.game.notice('part', this.partModel.getWorldPosition(new THREE.Vector3()), { key });
     for (const c of this.game.companions) c.voice.onPart?.(reading.part, reading.kind);

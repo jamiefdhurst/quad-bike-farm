@@ -187,7 +187,7 @@ export const DEFAULT_ENGINE_PARAMS = {
   skipThrottle: 0.2, // only below this throttle
   skipRpm: 4000, // and below these revs
   idleFoulRate: 0, // plug fouling per second while idling (oily two-stroke plugs load up); throttle clears it
-  additiveFoulCut: 0.85, // share of the idle and excess-oil plug fouling that plug-saver in the fuel stops, at full strength (vehicle/plugAdditive.js)
+  additiveFoulCut: 0.85, // share of the idle and excess-oil plug fouling that plug-saver in the fuel stops, at full strength (items/plugAdditive.ts)
 
   // The orange's coolant leak (see coolant.js). Levels run 1 full to 0 dry.
   coolantLeakRun: 0.00005, // level lost a second while running at a leak multiplier of 1 (about 5.5 hours, 66 game hours, from full to dry)

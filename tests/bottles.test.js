@@ -5,16 +5,16 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { barnFrame, barnLocal } from '../src/world/barn.js';
 import { BOTTLE_SHELF, SHELF_PLACES, placeOnShelf } from '../src/world/bottleShelf.js';
-import { OilBottle } from '../src/items/oilBottle.js';
-import { CoolantBottle } from '../src/items/coolantBottle.js';
-import { AntiGelBottle } from '../src/items/antiGelBottle.js';
-import { PlugAdditive, treatPrompt, treatStep, treatRefusal } from '../src/items/plugAdditive.js';
-import { BOTTLE_LOOKS, buildBottleModel } from '../src/items/bottleModels.js';
-import { BOTTLE_NAMES } from '../src/items/bottle.js';
-import { JerryCan } from '../src/items/jerryCan.js';
+import { OilBottle } from '../src/items/oilBottle.ts';
+import { CoolantBottle } from '../src/items/coolantBottle.ts';
+import { AntiGelBottle } from '../src/items/antiGelBottle.ts';
+import { PlugAdditive, treatPrompt, treatStep, treatRefusal } from '../src/items/plugAdditive.ts';
+import { BOTTLE_LOOKS, buildBottleModel } from '../src/items/bottleModels.ts';
+import { BOTTLE_NAMES } from '../src/items/bottle.ts';
+import { JerryCan } from '../src/items/jerryCan.ts';
 import { CargoHold } from '../src/vehicle/cargoHold.js';
 import { CARGO_FOOTPRINTS } from '../src/vehicle/tipTrailerModel.js';
-import { ToolsHost } from '../src/items/toolsHost.js';
+import { ToolsHost } from '../src/items/toolsHost.ts';
 
 // The four bottles you carry and the bottle shelf in the barn (#246).
 
@@ -193,11 +193,11 @@ describe('the console knows the bottles and the shelf', () => {
   });
 });
 
-describe('the bottles in a stand-in game (bottlesHost.js)', () => {
+describe('the bottles in a stand-in game (bottlesHost.ts)', () => {
   // The game's side: the prompts on the cans, the bottles and the shelf, as game.js builds them, with a stand-in game rather than game.js.
   const standIn = async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { BottlesHost } = await import('../src/items/bottlesHost.js');
+    const { BottlesHost } = await import('../src/items/bottlesHost.ts');
     const scene = new THREE.Scene();
     const items = [];
     const g = {

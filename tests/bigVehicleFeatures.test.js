@@ -11,7 +11,7 @@ import { tipTrailerFeature } from '../src/npc/tipTrailerFeature.ts';
 import { tractorGoFeature } from '../src/npc/tractorGoFeature.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.js';
-import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.js';
+import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.ts';
 
 // The UTV's bed is posed on its model, which these stand-ins haven't got: the posing is utvModel's own.
 vi.mock('../src/vehicle/utvModel.js', () => ({ poseUtvBed: vi.fn() }));

@@ -1,6 +1,6 @@
 import { angleDiff, headingTo, steerFor } from './herDriving.js';
 
-// A girl sat on a dead quad on the end of the tow rope (items/towRope.js), steering it after the one in front and working the brake. The
+// A girl sat on a dead quad on the end of the tow rope (items/towRope.ts), steering it after the one in front and working the brake. The
 // engine's off, so there's no throttle: she aims the bars at the towing quad's hitch and brakes so as not to run into its back. Amy looks
 // well ahead; Jess brakes later, and now and then looks away at something. It has the shape of HerDrive (controls, update, stop, done,
 // result) so the driving state can run it in place.

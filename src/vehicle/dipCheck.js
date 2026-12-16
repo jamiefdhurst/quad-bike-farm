@@ -1,7 +1,7 @@
 // Checking the oil and dipping the tank by eye (#224, was TODO 333). Nothing tells you the answer: you pull the dipstick, wipe it on the
 // rag, push it home, pull it again and look at the film against its two marks, its colour saying how old the oil is; and you take the
 // tank's cap off and look in at the fuel slopping about, then dip a stick and see how far up it is wet. Pure, no Three.js: the steps and
-// what each shows. items/dipView.js draws them, items/toolsHost.js works them from Y and U.
+// what each shows. items/dipView.ts draws them, items/toolsHost.ts works them from Y and U.
 
 import { DEFAULT_SUMP_PARAMS } from './sump.js';
 import { DEFAULT_DIP_PARAMS } from './tankDip.js';

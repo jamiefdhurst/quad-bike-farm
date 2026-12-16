@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, WHEEL_NUT_SIZES, jobSpec, jobWheel, wheelWords, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { TOOL_BY_ID, TOOL_IDS, KIT_SLOTS } from '../src/items/toolKit.js';
+import { TOOL_BY_ID, TOOL_IDS, KIT_SLOTS } from '../src/items/toolKit.ts';
 
 // A job done by hand (#220): the Farm 300's plug, with the plug spanner on its plug.
 const spares = () => {

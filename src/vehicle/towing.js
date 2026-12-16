@@ -2,7 +2,7 @@
 // The trailer isn't a physics body (vehicle/trailer.js), so its weight is faked cheaply: it takes a share of the puller's drive and
 // of its brakes, the more so the more is in it. The tractor barely notices.
 
-import { DEFAULT_WOOD_LOAD_PARAMS, woodKg } from '../items/woodLoad.js';
+import { DEFAULT_WOOD_LOAD_PARAMS, woodKg } from '../items/woodLoad.ts';
 
 export const DEFAULT_TOW_PARAMS = {
   emptyKg: 90, // the tub and its wheels

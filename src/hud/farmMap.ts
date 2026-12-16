@@ -391,7 +391,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   const muckHeap = m ? { x: m.x, z: m.z, rx: m.halfX, rz: m.halfZ } : null;
   const p = layout.paddock;
   const paddock = p ? centred(p.x, p.z, p.half, p.half) : null;
-  // The woodpile (items/logSplitter.js): the stack and the rounds lying by it. Its label carries the stack's count, which the view adds as it draws.
+  // The woodpile (items/logSplitter.ts): the stack and the rounds lying by it. Its label carries the stack's count, which the view adds as it draws.
   const ly = layout.logYard;
   const woodpile = ly?.stack ? {
     stack: boxCorners(ly.stack.x, ly.stack.z, ly.stack.yaw ?? 0, WOODPILE_LENGTH, WOODPILE_WIDTH),

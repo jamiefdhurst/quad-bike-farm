@@ -300,7 +300,7 @@ export class Quad {
     this.seatTips = { left: 0, driver: 0 }; // the 200TDi's front backrests, tipped forward to let someone into the back (0..1)
     this.pillionAnchor = part('pillionAnchor') ?? null; // every spec's model has one
     this.rackAnchor = part('rackAnchor') ?? null; // only quads with a front rack
-    this.mugAnchor = part('mugAnchor') ?? null; // the same quads' rear rack: where a girl leaves her tea (items/mug.js)
+    this.mugAnchor = part('mugAnchor') ?? null; // the same quads' rear rack: where a girl leaves her tea (items/mug.ts)
     this.rackRider = null; // the girl sitting on the front rack, if any
     this.riderAnchor = part('riderAnchor');
     // Whoever sits on a smaller quad is still full size: undo the model's scale on the anchors people hang from.

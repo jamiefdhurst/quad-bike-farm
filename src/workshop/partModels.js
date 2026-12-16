@@ -1,5 +1,5 @@
 // The parts you take off at the bench and hold up to look at (#223): the old plug, the air filter, the piston and the chain, each drawn as
-// its reading says (workshop/heldPart.js). Built at real size in their own space, which heldView.js HELD places in front of the camera with
+// its reading says (workshop/heldPart.js). Built at real size in their own space, which items/heldView.ts HELD places in front of the camera with
 // the place you'd hold it just out of shot. A part that turns to the light turns its `userData.spin` group about its own axis.
 
 import * as THREE from 'three';

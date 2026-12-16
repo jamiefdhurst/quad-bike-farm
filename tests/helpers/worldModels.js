@@ -157,7 +157,7 @@ export async function buildWorldModels() {
   add('world', 'transporter', buildTransporter); // the vehicle mover's pickup and tilt-bed trailer (#1345)
   const { buildRollingRoadModel } = await import('../../src/world/rollingRoadModel.js');
   add('setPiece', 'rolling-road-trailer', buildRollingRoadModel);
-  const { buildBundle } = await import('../../src/items/brushwood.js');
+  const { buildBundle } = await import('../../src/items/brushwood.ts');
   add('setPiece', 'brushwood', buildBundle, (b) => b(c.random));
   // The field landmarks (#815) stand on the new farm, so they are built on its ground and with its places.
   const c2 = { ...c, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)) };
@@ -287,7 +287,7 @@ export async function buildWorldModels() {
   add('item', 'lyingKey', buildHungKey, (b) => b('twine', 0xc8302c, () => 0.5));
   const { buildToolBoardModel } = await import('../../src/workshop/toolBoardModel.js');
   add('barnProp', 'toolBoard', buildToolBoardModel);
-  const { buildToolModel, buildToolModels } = await import('../../src/items/toolModels.js');
+  const { buildToolModel, buildToolModels } = await import('../../src/items/toolModels.ts');
   add('item', 'toolHammer', buildToolModel, (b) => b('hammer'));
   add('item', 'toolKit', buildToolModels, (b) => {
     const g = new THREE.Group();
@@ -348,21 +348,21 @@ export async function buildWorldModels() {
   add('world', 'rosette', buildRosette, (b) => b(0xc03030));
 
   // Carried items and the workshop's fixtures: the builders that need no scene or physics world, then the classes that put their own model in the scene.
-  const { buildBoosterModel } = await import('../../src/items/boosterPack.js');
+  const { buildBoosterModel } = await import('../../src/items/boosterPack.ts');
   add('item', 'boosterPack', buildBoosterModel);
-  const { buildBatteryModel } = await import('../../src/items/battery.js');
+  const { buildBatteryModel } = await import('../../src/items/battery.ts');
   add('item', 'battery small', buildBatteryModel, (b) => b('small', 'Test'));
   add('item', 'battery big', buildBatteryModel, (b) => b('big', 'Test'));
-  const { buildLunchBag } = await import('../../src/items/lunchBag.js');
+  const { buildLunchBag } = await import('../../src/items/lunchBag.ts');
   add('item', 'lunchBag', buildLunchBag);
-  const { buildGeneratorModel } = await import('../../src/items/generatorModel.js');
+  const { buildGeneratorModel } = await import('../../src/items/generatorModel.ts');
   add('item', 'generator', buildGeneratorModel);
-  const { buildSlungCoat } = await import('../../src/items/slungCoat.js');
+  const { buildSlungCoat } = await import('../../src/items/slungCoat.ts');
   add('item', 'slungCoat gate', buildSlungCoat, (b) => b('#4b4a32'));
   add('item', 'slungCoat rack', buildSlungCoat, (b) => b('#5a4630', { flat: 0.3, rise: 0.05, back: 0.46, fronts: 0.34 }));
-  const { buildRackStrap } = await import('../../src/items/rackStrap.js');
+  const { buildRackStrap } = await import('../../src/items/rackStrap.ts');
   add('item', 'rackStrap', buildRackStrap, (b) => b('can'));
-  const { buildRound, buildLog } = await import('../../src/items/woodPieces.js');
+  const { buildRound, buildLog } = await import('../../src/items/woodPieces.ts');
   add('item', 'woodRound', buildRound, (b) => b(c.random));
   add('item', 'woodLog', buildLog);
   const { buildNotebookModel } = await import('../../src/workshop/notebookModel.js');
@@ -380,7 +380,7 @@ export async function buildWorldModels() {
   add('item', 'heldFilter', parts.buildFilterPart, (b) => b({ part: 'filter', kind: 'caked', clog: 0.8 }));
   add('item', 'heldPiston', parts.buildPistonPart, (b) => b({ part: 'piston', kind: 'seized' }));
   add('item', 'heldChain', parts.buildChainPart, (b) => b({ part: 'chain', kind: 'slack', dry: true }));
-  const dips = await import('../../src/items/dipModels.js');
+  const dips = await import('../../src/items/dipModels.ts');
   add('item', 'heldDipstick', dips.buildDipstick, (b) => b());
   add('item', 'heldRag', dips.buildDipRag, (b) => b());
   add('item', 'tankNeck', dips.buildTankNeck, (b) => b({ diesel: true }));
@@ -396,7 +396,7 @@ async function addItemClasses(add, c, heightAt) {
   const stub = c.physics;
   const here = { position: new THREE.Vector3(0, 0, 0), yaw: 0 };
   const placed = (scene, more = {}) => ({ scene, world, ...here, ...more });
-  const from = (file) => import(`../../src/items/${file}.js`);
+  const from = (file) => import(`../../src/items/${file}.ts`);
 
   const { AntiGelBottle } = await from('antiGelBottle');
   add('item', 'antiGelBottle', AntiGelBottle, (C, scene) => new C(placed(scene)));

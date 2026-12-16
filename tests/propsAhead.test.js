@@ -5,9 +5,9 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { MaterialPool } from '../src/core/materialPool.ts';
 import { PartShelf } from '../src/workshop/partModels.js';
 import { PART_READINGS, PLUG_GAP, CHAIN_HANG } from '../src/workshop/heldPart.js';
-import { DipView } from '../src/items/dipView.js';
-import { buildRackStrap, prepareRackStraps } from '../src/items/rackStrap.js';
-import { Mugs, MUG_COLOURS } from '../src/items/mug.js';
+import { DipView } from '../src/items/dipView.ts';
+import { buildRackStrap, prepareRackStraps } from '../src/items/rackStrap.ts';
+import { Mugs, MUG_COLOURS } from '../src/items/mug.ts';
 import { SnowClearView } from '../src/world/snowClearView.js';
 
 // Effects, items and props made once, not in a frame of play (#1806): each is made with its host or behind the card, and using it builds nothing.
@@ -61,7 +61,7 @@ describe('the bench\'s parts (workshop/partModels.js PartShelf)', () => {
   });
 });
 
-describe('the dipstick\'s view (items/dipView.js)', () => {
+describe('the dipstick\'s view (items/dipView.ts)', () => {
   const check = (diesel) => ({ diesel, age: 0.5, step: 'look', surface: { below: 0.1, tilt: 0, dry: false }, film: 0, out: 1, t: 0 });
 
   it('builds its pieces once, and a check of the oil or a tank builds nothing, at any depth', () => {

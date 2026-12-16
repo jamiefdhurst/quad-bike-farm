@@ -341,7 +341,7 @@ export class EngineModel {
     this.water = 0; // 0..1 water swallowed through the intake (see water.js); it drains, and it won't catch while wet
     this.gulp = 0; // water being taken in right now, per second
     this.diesel = 0; // diesel fraction of the fuel in the carb right now
-    this.additive = 0; // 0..1 how much of the fuel has plug-saver in it (plugAdditive.js): it cuts the oily idle fouling
+    this.additive = 0; // 0..1 how much of the fuel has plug-saver in it (items/plugAdditive.ts): it cuts the oily idle fouling
     this.starterStuck = false; // worn brushes (vehicle/stickyStarter.js): the starter clicks and doesn't turn until it is tapped free
     this.airLock = 0; // 0..1 air in a diesel's fuel line after running dry (vehicle/bleeding.js): it won't catch until bled
     this.wax = 0; // 0..1 how waxed up the diesel is in a hard frost (vehicle/dieselWax.js)

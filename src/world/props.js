@@ -28,7 +28,7 @@ import { buildFarmBridge } from './farmBridge.js';
 import { Scatter } from './scatter.js';
 import { layHedge } from './hedgeLay.js';
 import { farmWaterAt } from './waterAt.js';
-import { SLUNG_COAT } from '../items/slungCoat.js';
+import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.js';
@@ -68,7 +68,7 @@ export function buildProps(ctx) {
     return timed(`props · ${name}`, build);
   };
   c.scatter = new Scatter(); // the oaks and bushes every builder places, scattered once at the end (scatter.js, #837)
-  c.anchors = []; // every trunk the green's winch can hook (items/winchAnchor.js): { x, y, z, r }
+  c.anchors = []; // every trunk the green's winch can hook (items/winchAnchor.ts): { x, y, z, r }
   c.fixedBox = (x, y, z, hx, hy, hz, rotY = 0) => {
     const q = new THREE.Quaternion().setFromAxisAngle(UP, rotY);
     return ctx.physics.createCollider(
@@ -264,7 +264,7 @@ function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, 
 }
 
 /**
- * Where a girl can sling her wax jacket over a gate's top bar (#186, items/slungCoat.js): an empty on the leaf at `x` along it, its origin
+ * Where a girl can sling her wax jacket over a gate's top bar (#186, items/slungCoat.ts): an empty on the leaf at `x` along it, its origin
  * the fold's middle, `top` being the bar's top, so the coat swings with the leaf.
  */
 function coatHook(leaf, x, top) {
@@ -544,7 +544,7 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }) 
     return { mesh, collider, x, y, z, yaw };
   };
 
-  // The wrapped silage stands on its end, so the tractor's spike can lift it (items/baleSpike.js): the game moves these meshes and their colliders.
+  // The wrapped silage stands on its end, so the tractor's spike can lift it (items/baleSpike.ts): the game moves these meshes and their colliders.
   const silage = [];
   const placeSilage = (x, z, opts) => silage.push({ id: `silage${silage.length}`, ...place(x, z, { wrapped: true, upright: true, ...opts }) });
 

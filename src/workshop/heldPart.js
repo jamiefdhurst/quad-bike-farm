@@ -1,5 +1,5 @@
 // What you take off, held up to look at (#223, was TODO 332). The look step of four bench jobs hands you the old part: the plug, the air
-// filter, the piston and the chain. It is held up in front of you (heldView.js, your hand out of shot) showing its state, instead of a toast
+// filter, the piston and the chain. It is held up in front of you (items/heldView.ts, your hand out of shot) showing its state, instead of a toast
 // saying what it is like, and you put it down on the bench (the job carries on with the new part) or back in (the job stops there and the
 // old part goes back as it was). Pure, no Three.js: partModels.js draws it from the reading, bench.js wires it, tests/heldPart.test.js checks it.
 

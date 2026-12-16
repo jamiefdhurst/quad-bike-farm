@@ -52,8 +52,8 @@ describe('a bog', () => {
 
 describe('a quad sunk too deep for the winch', () => {
   it('is held harder than the green winch can pull, but not harder than the tow chain', async () => {
-    const { DEFAULT_WINCH_PARAMS } = await import('../src/items/winch.js');
-    const { DEFAULT_CHAIN_PARAMS } = await import('../src/items/chain.js');
+    const { DEFAULT_WINCH_PARAMS } = await import('../src/items/winch.ts');
+    const { DEFAULT_CHAIN_PARAMS } = await import('../src/items/chain.ts');
     const stuck = new Bog();
     stuck.sink = 0.6;
     expect(stuck.holdForce(300)).toBeLessThan(DEFAULT_WINCH_PARAMS.maxPull);

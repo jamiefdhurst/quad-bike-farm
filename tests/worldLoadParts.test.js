@@ -12,7 +12,7 @@ import { grassCoverAt } from '../src/items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from '../src/core/view.ts';
 import { layGirlsBelts } from '../src/start/startCardHost.ts';
 import { DEFAULT_AUTUMN_PARAMS } from '../src/world/autumn.js';
-import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.js';
+import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.ts';
 
 // The lens draws on a canvas, which the tests have none of: what it draws is its own (tests/lensMud.test.js).
 vi.mock('../src/effects/lensMudView.js', () => ({ LensMudView: class {} }));

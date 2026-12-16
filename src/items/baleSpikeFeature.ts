@@ -1,4 +1,4 @@
-// The bale spike (#1890, from game.js's updateBaleSpike): items/tractorWorkHost.js moves it to whichever tractor you drive and works it, while
+// The bale spike (#1890, from game.js's updateBaleSpike): items/tractorWorkHost.ts moves it to whichever tractor you drive and works it, while
 // the farm has a tractor. The host is made after the feature list is set up (with the farm's jobs), so the
 // feature finds it on the game each frame. Tested on a stand-in game in tests/animalFeatures.test.js.
 

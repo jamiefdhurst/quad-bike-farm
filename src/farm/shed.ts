@@ -2,7 +2,7 @@
 // catalogue that lies on the workbench with money from the tin. A piece paid for today stands in the barn tomorrow morning, like a second-hand vehicle. Each puts
 // right faults that nothing else can (vehicle/shedFaults.js, workshop/shedJobs.js). Pure, tested.
 
-import { isFiniteNumber, isObjectLike, prop } from './saveData.ts';
+import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 export const SHED_PIECES = {
   compressor: {

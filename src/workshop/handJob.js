@@ -6,7 +6,7 @@
 // part you are looking at, and this says what happens.
 
 import { BenchJob, JOBS } from './benchJobs.js';
-import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.js';
+import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.ts';
 import { TUNE_KINDS, VALVE_WHEELS } from './tuneSteps.js';
 
 export const DEFAULT_HAND_JOB_PARAMS = {

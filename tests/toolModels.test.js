@@ -2,15 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { TOOLS, TOOL_IDS } from '../src/items/toolKit.js';
-import { TOOL_SHAPES } from '../src/items/toolShapes.js';
+import { TOOLS, TOOL_IDS } from '../src/items/toolKit.ts';
+import { TOOL_SHAPES } from '../src/items/toolShapes.ts';
 
 // The tool kit's models (#517): the toolbox open and shut, the board over the bench, and each tool, checked for faces that would flicker.
 
 const load = async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const tools = await import('../src/items/toolModels.js');
-  const box = await import('../src/items/toolbox.js');
+  const tools = await import('../src/items/toolModels.ts');
+  const box = await import('../src/items/toolbox.ts');
   const board = await import('../src/workshop/toolBoardModel.js');
   return { ...tools, ...box, ...board };
 };

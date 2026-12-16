@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LostThings, DEFAULT_LOST_PARAMS, LOST_PARAM_RANGES, LOSABLE, coverAt, sightRange, sinkFor, seen, noticeFrom } from '../src/items/lostThings.js';
+import { LostThings, DEFAULT_LOST_PARAMS, LOST_PARAM_RANGES, LOSABLE, coverAt, sightRange, sinkFor, seen, noticeFrom } from '../src/items/lostThings.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 
 const girls = (over = {}) => [

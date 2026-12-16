@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Charger, chargeStep, DEFAULT_CHARGER_PARAMS as P } from '../src/workshop/charger.js';
-import { jumpTarget, DEFAULT_JUMP_LEAD_PARAMS } from '../src/items/jumpLeads.js';
+import { jumpTarget, DEFAULT_JUMP_LEAD_PARAMS } from '../src/items/jumpLeads.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { overnight } from '../src/farm/farmState.ts';
 
@@ -106,7 +106,7 @@ describe('the battery bench jobs', () => {
 
 describe('which vehicles have a battery to lift out', () => {
   it('every one with a starter, small on a quad and big on the cars', async () => {
-    const { hasBattery, batterySizeFor } = await import('../src/items/battery.js');
+    const { hasBattery, batterySizeFor } = await import('../src/items/battery.ts');
     expect(hasBattery({ engine: { params: {} } })).toBe(true);
     expect(hasBattery({ engine: { params: { noStarter: true } } })).toBe(false);
     expect(hasBattery({ engine: { params: {} }, barnFind: {} })).toBe(true); // the rusty quad's comes out like the rest

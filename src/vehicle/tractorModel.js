@@ -27,7 +27,7 @@ import { addHeadlightBeams, addTailLights } from './quadModel.js';
 
 export const SPIKE_RAIL_Z = -1.78; // the bale spike's mast, behind the lift housing
 export const SPIKE_PLATE_Z = -1.85; // and its plate on the carriage, where the spike starts (it points out of the back)
-// The log splitter that takes the spike's place (items/logSplitter.js), in the model's frame (y above the ground, the back at -z): a beam out
+// The log splitter that takes the spike's place (items/logSplitter.ts), in the model's frame (y above the ground, the back at -z): a beam out
 // of the back with the ram's plate at its near end and the wedge at the far end; a round stands on its end between them.
 export const SPLITTER = { beamY: 0.95, beamTop: 1.02, faceZ: -2.05, stroke: 0.85, wedgeZ: -3.03, roundZ: -2.79, roundY: 1.17, roundR: 0.15 };
 export const TRACTOR_GROUND_OFFSET = -0.8; // chassis origin to the ground at rest, metres
@@ -640,7 +640,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   for (const s of [-1, 1]) tube([s * 0.22, 0.6, -0.95], [s * 0.4, 0.5, -1.45], 0.02, MAT.steel, root);
   tube([-0.4, 0.5, -1.45], [0.4, 0.5, -1.45], 0.016, MAT.steel, root);
 
-  // The bale spike (items/baleSpike.js): a mast of two rails braced back to the lift housing, and a carriage that runs up and down it with
+  // The bale spike (items/baleSpike.ts): a mast of two rails braced back to the lift housing, and a carriage that runs up and down it with
   // a spike pointing out of the back. The carriage is posed by poseBaleSpike; the whole group is hidden while a trailer is on the drawbar.
   const spikeMast = new THREE.Group();
   spikeMast.name = 'baleSpike';

@@ -29,12 +29,12 @@ export const FLOORS = {
     'src/npc/timedRunsHost.ts': 62,
     'src/farm/arrivalHost.ts': 80, // these two (#1890) set up what the load made at every load, so read near whole; set by reckoning until five
     'src/npc/contestsHost.ts': 80, // CI runs set them
-    'src/items/powerHost.js': 64,
-    'src/items/rackHost.js': 90,
-    'src/items/toolsHost.js': 64,
-    'src/items/bottlesHost.js': 80,
-    'src/items/towHost.js': 62,
-    'src/items/tractorWorkHost.js': 44,
+    'src/items/powerHost.ts': 64,
+    'src/items/rackHost.ts': 90,
+    'src/items/toolsHost.ts': 64,
+    'src/items/bottlesHost.ts': 80,
+    'src/items/towHost.ts': 62,
+    'src/items/tractorWorkHost.ts': 44,
     'src/npc/girlControlsHost.js': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs
     'src/npc/moverWatchHost.js': 88, // one local smoke run read 100 (the smoke has a girl come to watch the Hornet delivered, #1349); set from one run, so 12 under rather than 2
     'src/npc/girlsHost.ts': 91, // building the girls, out of Game.load (#1890): one local play run read 96.7, so 5 under it until five CI runs set it

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { grime, seeded } from '../items/toolModels.js';
-import { TOOL_SHAPES } from '../items/toolShapes.js';
+import { grime, seeded } from '../items/toolModels.ts';
+import { TOOL_SHAPES } from '../items/toolShapes.ts';
 
 // The tool board over the bench (#517): a sheet of perforated hardboard on battens off the wall, framed round with lath, a steel hook for each tool
 // that lives on it and the tool's shape painted on the board behind it, so one taken down leaves its outline bare. Grimy round the hooks
@@ -11,7 +11,7 @@ const PX = 800; // texture pixels a metre
 const HOLE = 0.025; // the hardboard's hole pitch
 
 /** Where each tool hangs, by the origin of its own frame (its handle's end), across the board and up from its middle. */
-export const BOARD_SLOTS = { // (a tool hung tip down, toolShapes.js `flip`, hangs from here downwards)
+export const BOARD_SLOTS = { // (a tool hung tip down, toolShapes.ts `flip`, hangs from here downwards)
   socketSet: { x: -0.33, y: -0.2 },
   footPump: { x: -0.09, y: -0.2 },
   hammer: { x: 0.11, y: -0.21 },

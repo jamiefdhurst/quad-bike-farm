@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { inPlace } from '../src/world/jobFields.js';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_CELL, UNSPRAYED, SPRAYED, DOUBLED, sprayRuns, sprayWanted } from '../src/world/spraying.js';
-import { DEFAULT_HOSE_PARAMS } from '../src/items/hose.js';
+import { DEFAULT_HOSE_PARAMS } from '../src/items/hose.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.js';
 import { SprayView } from '../src/world/sprayView.js';
 

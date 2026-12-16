@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { TowRope, ropeForce, ropeLengthFor, isSnatch, DEFAULT_TOW_ROPE_PARAMS as P } from '../src/items/towRope.js';
+import { TowRope, ropeForce, ropeLengthFor, isSnatch, DEFAULT_TOW_ROPE_PARAMS as P } from '../src/items/towRope.ts';
 
 /** A stand-in quad: a point that faces +z, with a body that records the impulses it is given. */
 function fakeQuad(x, z, yaw = 0) {

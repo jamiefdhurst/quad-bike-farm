@@ -1,5 +1,5 @@
 // The generator as a feature (#1890, from game.js): the set running, burning fuel (more with the charger on), its sound and shake, and the
-// dial on its panel (items/powerHost.js). The power host is built after the list is set up, so the game is checked on the first frame. Tested
+// dial on its panel (items/powerHost.ts). The power host is built after the list is set up, so the game is checked on the first frame. Tested
 // on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

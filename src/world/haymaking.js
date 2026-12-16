@@ -323,7 +323,7 @@ export class Haymaking {
     return this.loaded >= this.p.balesNeeded ? 'loaded' : 'more';
   }
 
-  /** How many bales are on the trailer or promised to it (the wood won't go on with them, items/woodOnTrailers.js). */
+  /** How many bales are on the trailer or promised to it (the wood won't go on with them, items/woodOnTrailers.ts). */
   get onTrailer() {
     return this.bales.filter((b) => b.slot >= 0 && (b.state === 'loaded' || b.state === 'claimed')).length;
   }
