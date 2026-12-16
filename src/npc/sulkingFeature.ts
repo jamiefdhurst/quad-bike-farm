@@ -104,7 +104,7 @@ export class SulkWatch {
 // On the feature list (src/features.js): while the girls act on their own, or one is sulking.
 export const sulkingFeature = defineFeature({
   name: 'updateSulking',
-  stage: 'farm features: sulking',
+  stage: 'farm features: practising',
   when: (game, frame) => frame.auto || (isSulkingGame(game) && !!game.sulking.who),
   needs: ['bigs', 'cabShelter', 'companions', 'favour', 'handleCabEvent', 'sendToCab', 'sulkRev', 'sulking'],
   setup: (game) => {

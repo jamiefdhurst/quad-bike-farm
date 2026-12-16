@@ -18,7 +18,14 @@ import { stickyStarterFeature } from './vehicle/stickyStarterFeature.ts';
 import { handbrakeFeature } from './vehicle/handbrakeFeature.ts';
 import { fourWdFeature } from './vehicle/fourWdFeature.ts';
 import { girlControlsFeature } from './npc/girlControlsHost.js';
+import { requestsFeature } from './npc/requestsFeature.ts';
+import { placesFeature } from './npc/placesFeature.ts';
+import { conkersFeature } from './npc/conkersFeature.ts';
+import { revOffFeature } from './npc/revOffFeature.ts';
+import { hornsFeature } from './npc/hornsFeature.ts';
 import { tractorWatchFeature } from './npc/tractorWatchFeature.ts';
+import { riverWatchFeature } from './npc/riverWatchFeature.ts';
+import { quarryWatchFeature } from './npc/quarryWatchFeature.ts';
 import { tractorRunawayFeature } from './npc/tractorRunawayFeature.ts';
 import { hayRideFeature } from './npc/hayRideFeature.ts';
 import { mudguardFeature } from './npc/mudguardFeature.ts';
@@ -35,6 +42,13 @@ import { snowChainsFeature } from './vehicle/snowChainsHost.js';
 import { baleSpikeFeature } from './items/baleSpikeFeature.ts';
 import { logSplitterFeature } from './items/logSplitterFeature.ts';
 import { tractorGoFeature } from './npc/tractorGoFeature.ts';
+import { radiosFeature } from './npc/radiosFeature.ts';
+import { discoveriesFeature } from './achievements/discoveriesFeature.ts';
+import { watchingFeature } from './npc/watchingFeature.ts';
+import { quadTalkFeature } from './npc/quadTalkFeature.ts';
+import { warmingFeature } from './npc/warmingFeature.ts';
+import { readyFeature } from './npc/readyFeature.ts';
+import { warmSitFeature } from './npc/warmSitFeature.ts';
 import { hutFeature } from './world/hutHost.js';
 import { flockFeature } from './world/flockFeature.ts';
 import { wildlifeFeature } from './world/wildlifeFeature.ts';
@@ -156,11 +170,8 @@ export const FRAME_POINTS = [
   'input and prompts: later', // after the end of the day
   'input and prompts: dip', // after the keys
   'farm features: faults', // after the talk floor's clock
-  'farm features: pranks', // after places to be
-  'farm features: tractor remarks', // after the horns
-  'farm features: big vehicles', // after the gravel pit's remarks
-  'farm features: sulking', // after the warming
-  'farm features: practising', // after the warm sit
+  'farm features: remarks and rides', // after the lessons
+  'farm features: practising', // after the push start
   'farm features: lane', // after the bell
   'farm features: air', // after the help on the grid
   'girls: village', // the first of the girls
@@ -193,8 +204,15 @@ export const FEATURES = [
   handbrakeFeature,
   fourWdFeature,
   girlControlsFeature,
+  requestsFeature,
+  placesFeature,
   pranksFeature,
+  conkersFeature,
+  revOffFeature,
+  hornsFeature,
   tractorWatchFeature,
+  riverWatchFeature,
+  quarryWatchFeature,
   tractorRunawayFeature,
   hayRideFeature,
   mudguardFeature,
@@ -211,8 +229,15 @@ export const FEATURES = [
   baleSpikeFeature,
   logSplitterFeature,
   tractorGoFeature,
+  radiosFeature,
+  discoveriesFeature,
+  watchingFeature,
+  quadTalkFeature,
+  warmingFeature,
   cabShelterFeature,
   sulkingFeature,
+  readyFeature,
+  warmSitFeature,
   practisingFeature,
   dontFixFeature,
   comparingFeature,

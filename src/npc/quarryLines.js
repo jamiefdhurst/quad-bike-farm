@@ -1,6 +1,6 @@
 // What the girls say about the gravel pit: pitNear (you have come to its lip), pitStall (your engine stopped down in it), and, when someone is
-// near the top as you finish the pit climb, pitYou and pitRecord. Said by whoever is near and free (npc/quarryWatch.js, game.js
-// updateQuarryWatch and world/pitClimbFeature.ts). Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
+// near the top as you finish the pit climb, pitYou and pitRecord. Said by whoever is near and free (npc/quarryWatch.js,
+// npc/quarryWatchFeature.ts and world/pitClimbFeature.ts). Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 

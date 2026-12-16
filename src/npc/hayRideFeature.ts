@@ -115,7 +115,7 @@ export class HayRideWatch {
 // On the feature list (src/features.js): every frame.
 export const hayRideFeature = defineFeature({
   name: 'updateHayRide',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: NEEDS,
   setup: (game) => {
     if (!isHayGame(game)) throw new Error('updateHayRide needs the bale trailer, the girls and the load on it');

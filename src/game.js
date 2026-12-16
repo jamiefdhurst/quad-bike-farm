@@ -100,8 +100,6 @@ import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
 import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
-import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './npc/riverWatch.js';
-import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './npc/quarryWatch.js';
 import { PitClimb, PIT_PARAM_RANGES, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
 import { TractorMount } from './vehicle/tractorMount.js';
@@ -130,7 +128,6 @@ import { RadioAudio } from './audio/radioAudio.js';
 import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from './audio/radioStation.js';
 import { pickMusicFiles } from './audio/pickMusic.js';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './vehicle/radio.js';
-import { RadioTaste, applyRadioMove, RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES } from './npc/radioTaste.js';
 import { CarGo, Borrowing, mayDriveCar, refuseCarLine, CAR_GO_PARAM_RANGES } from './npc/carGo.js';
 import { GoingHome, GOING_HOME_PARAM_RANGES, leaveRoute, hasGone, homeVia, turnedCar } from './npc/goingHome.js';
 import { LPlates, LPLATE_PARAM_RANGES, meanSkill } from './npc/lPlates.js';
@@ -149,14 +146,13 @@ import { DEFAULT_IDLE_POSE_PARAMS, IDLE_POSE_PARAM_RANGES } from './npc/poseMove
 import { HayTrailer } from './vehicle/hayTrailer.js';
 import { TRAILER_PARAM_RANGES } from './vehicle/trailer.js';
 import { LOAD_PARAM_RANGES, mayLoad } from './vehicle/quadLoad.js';
-import { QuadNames, NAME_PARAM_RANGES, quadKey } from './npc/quadNames.js';
+import { QuadNames, NAME_PARAM_RANGES } from './npc/quadNames.js';
 import { Ownership, OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
 import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
-import { Hearing, EAR_PARAM_RANGES } from './npc/earing.js';
 import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
 import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
-import { ReadyWaiting, READY_PARAM_RANGES, mindColdEngine } from './npc/readyWaiting.js';
+import { ReadyWaiting, READY_PARAM_RANGES } from './npc/readyWaiting.js';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './npc/playerWave.js';
 import { WarmSit, WARMSIT_PARAM_RANGES } from './npc/warmSit.js';
 import { Practising } from './npc/practising.js';
@@ -235,7 +231,7 @@ import { DieselMistake } from './npc/dieselMistake.js';
 import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
-import { Discoveries, stallDiscovery, prankDiscovery } from './achievements/discoveries.js';
+import { Discoveries, prankDiscovery } from './achievements/discoveries.js';
 import { placesAt } from './achievements/snapshot.js';
 import { buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse, nearestTrackFraction } from './world/startLine.js';
 import { Places, PLACE_PARAM_RANGES, isFine, nearestSpot, restStay } from './npc/places.js';
@@ -931,10 +927,6 @@ export class Game {
     this.revOff = new RevOff();
     // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.js).
     this.horns = new Horns();
-    // What they say at the river's crossing and when the deep water drowns your engine (npc/riverWatch.js).
-    this.riverWatch = new RiverWatch(undefined, createRandom(this.seed ^ 0x61e5));
-    // And at the gravel pit: when you come to its lip, and when your engine stops down in it (npc/quarryWatch.js).
-    this.quarryWatch = new QuarryWatch(undefined, createRandom(this.seed ^ 0x9a17));
     // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.js, npc/hayRide.js, npc/companionHayRide.js).
     this.trailer = new HayTrailer({ scene: this.scene, world: this.world });
     const tl = this.world.layout.trailer;
@@ -1068,7 +1060,6 @@ export class Game {
     this.quadNames = new QuadNames(this.girlUnits.map((u) => u.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
     this.ownership = new Ownership(undefined, createRandom(this.farmSeed ^ 0x0c1a));
     this.quadCare = new QuadCare(this.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
-    this.hearing = new Hearing();
     this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
     this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
     this.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
@@ -1630,8 +1621,6 @@ export class Game {
     registerTuning(TUNE.world, 'Autumn', this.autumnParams, AUTUMN_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Rev-offs', this.revOff.p, REVOFF_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Horns', this.horns.p, HORN_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'River remarks', this.riverWatch.p, RIVER_WATCH_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Pit remarks', this.quarryWatch.p, QUARRY_WATCH_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Tractor creep', DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Throttle key', DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Brake key', DEFAULT_BRAKE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
@@ -1659,7 +1648,6 @@ export class Game {
     registerTuning(TUNE.girlsMoving, 'Quad names', this.quadNames.p, NAME_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Whose quad', this.ownership.p, OWNERSHIP_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Warming hands', this.warming.p, WARMING_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Comparing notes', this.comparing.p, COMPARE_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Quad strengths', STRENGTH_PARAMS, STRENGTH_PARAM_RANGES);
@@ -1984,36 +1972,6 @@ export class Game {
     else {
       document.getElementById('overlay').classList.remove('hidden');
       this.closeMenu();
-    }
-  }
-
-  /** The girls' remarks when you come to the gravel pit's lip and when your engine stops down in it (npc/quarryWatch.js). */
-  updateQuarryWatch(dt) {
-    const quarry = this.world.fields.quarry;
-    if (!quarry) return;
-    const unit = this.boardUnit;
-    const at = unit ? unit.quad.position : this.camera.position;
-    const { a, s } = quarry.polar(at.x, at.z);
-    const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().canRemark, x: c.root.position.x, z: c.root.position.z }));
-    const running = !!unit && unit.quad.engine.isRunning;
-    for (const ev of this.quarryWatch.update(dt, { you: { x: at.x, z: at.z }, fromLip: quarry.inQuarry(at.x, at.z) ? s - quarry.rimAt(a) : Infinity, inPit: quarry.inPit(at.x, at.z), running, girls })) {
-      this.companions.find((c) => c.character.id === ev.girl)?.voice.say(ev.type === 'near' ? 'pitNear' : 'pitStall', { urgent: ev.type === 'stall' });
-    }
-  }
-
-  /** The girls' remarks at the river's crossing and when its deep water drowns your engine (npc/riverWatch.js). */
-  updateRiverWatch(dt) {
-    const river = this.world.river;
-    if (!river) return;
-    const cam = this.camera.position;
-    const unit = this.boardUnit;
-    const at = unit ? unit.quad.position : cam;
-    const e = this.riddenUnit?.quad.engine;
-    const drowned = !!e && e.water >= e.params.waterStallAt && river.zoneAt(at.x, at.z) === 'deep';
-    const cz = this.world.heights.brook.zAt(river.cross.x);
-    for (const ev of this.riverWatch.update(dt, { you: { x: at.x, z: at.z }, crossing: { x: river.cross.x, z: cz }, drowned, girls: riverListeners(this.companions) })) {
-      const girl = this.companions.find((c) => c.character.id === ev.girl); // said as it happens; mid-line, it is tried again (riverWatch.js `missed`)
-      if (!girl?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: true })) this.riverWatch.missed(ev.type);
     }
   }
 
@@ -2517,51 +2475,6 @@ export class Game {
     return true;
   }
 
-  /** Where she should be looking while she watches: your quad if you're on one, else you. */
-  watchPoint() {
-    const q = this.player.isRiding ? this.riddenUnit?.quad : null;
-    return q ? { x: q.position.x, y: q.position.y + 0.8, z: q.position.z } : { x: this.player.position.x, y: this.player.position.y + 1.2, z: this.player.position.z };
-  }
-
-  /** Each frame while a girl watches: she turns to look, and when you do the thing she learns it, if she was looking. */
-  updateWatching(dt) {
-    if (!this.watching.sessions.size) return;
-    const girl = (id) => this.companions.find((c) => c.character.id === id);
-    const at = this.watchPoint();
-    const ridden = this.riddenUnit?.quad;
-    const looking = (id) => {
-      const c = girl(id);
-      const k = c?.lookPick;
-      if (!k) return false;
-      return k.key === 'focus' || k.key === 'you' || (ridden && k.key === `vehicle:${this.riddenUnit.id}`);
-    };
-    for (const id of this.watching.sessions.keys()) {
-      const c = girl(id);
-      if (!c || !c.fsm.is('idle')) {
-        this.watching.cancel(id);
-        c?.release('watching');
-      } else c.attend(at, { weight: this.watching.p.watchWeight, seconds: 0.3 });
-    }
-    const done = [];
-    for (const e of this.watching.update(dt, looking)) done.push(e);
-    const eng = ridden?.engine;
-    if (eng?.caughtBy === 'roll' && eng.events.some((ev) => ev.type === 'caught')) done.push(...this.watching.shown('bumpStart').map((r) => ({ ...r, type: 'shown' })));
-    if (ridden?.declutched) {
-      ridden.declutched = false;
-      done.push(...this.watching.shown('doubleDeclutch').map((r) => ({ ...r, type: 'shown' })));
-    }
-    for (const e of done) {
-      const c = girl(e.id);
-      if (!c) continue;
-      c.release('watching');
-      if (e.type === 'gaveUp') c.voice.say('watchGaveUp', { force: true });
-      else if (this.skills.watch(e.id, e.skill, e.saw) === 'learnt') {
-        this.favour.add(e.id, this.skills.p.taughtFavour);
-        c.voice.say('watchLearnt', { force: true });
-      } else c.voice.say('watchMissed', { force: true });
-    }
-  }
-
   /** What a girl says as she pushes your vehicle for a bump-start (npc/pushStart.js, pushLines.js). */
   updatePushStart() {
     const mine = this.riddenUnit?.quad.engine;
@@ -2734,9 +2647,7 @@ export class Game {
   /** The radios in the Tor and the Crag and the girls' cars (vehicle/radio.js): their sound, and what each girl does about the one she is sat by. */
   setUpRadios() {
     this.radioAudio = new RadioAudio(this.audioHub);
-    this.radioTaste = {}; // per girl and vehicle, made when she first sits in one
     registerTuning(TUNE.world, 'Radio', RADIO_PARAMS, RADIO_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Radio: the girls', RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES);
     registerTuning(TUNE.world, 'Radio: stations', STATION_PARAMS, STATION_PARAM_RANGES);
     registerTuning(TUNE.world, 'Radio: sound', this.radioAudio.p, { volume: [0, 1.5, 0.01], crackleRate: [0, 30, 0.5] });
   }
@@ -2768,33 +2679,6 @@ export class Game {
     const text = added ? `${added} song${added === 1 ? '' : 's'} added to ${stationById(station).name}` : 'none of those could be played';
     this.hud.toast(text, 3);
     return text;
-  }
-
-  /** The girls who are sat in this vehicle now: driving it, or in it with you. */
-  girlsIn(unit, mount) {
-    return this.companions.filter((c) => (c.quad === unit.quad && c.fsm.is('driving')) || (mount && c.onHayRide && c.trailer === mount));
-  }
-
-  /** Each frame: the sound of every radio that is on, and a girl sat beside one reaching for it (npc/radioTaste.js). */
-  updateRadios(dt) {
-    const listener = this.camera.position;
-    const board = this.boardUnit;
-    const sets = [];
-    const mounts = new Map(this.bigs.cabs().filter((l) => l.unit).map((l) => [l.unit, l.mount]));
-    for (const unit of this.radioUnits()) {
-      const radio = unit.quad.radio;
-      const at = unit.quad.position;
-      sets.push({ key: unit.id, radio, distance: Math.hypot(listener.x - at.x, listener.y - at.y, listener.z - at.z), inside: board === unit });
-      const girls = this.girlsIn(unit, mounts.get(unit));
-      for (const c of this.companions) {
-        const id = `${c.character.id}:${unit.id}`;
-        const taste = (this.radioTaste[id] ??= new RadioTaste());
-        const move = taste.update(dt, girls.includes(c), c.params.radioKeen, radio, RADIO_TASTE_PARAMS);
-        const said = move ? applyRadioMove(move, radio) : null;
-        if (said) c.voice.say(said, { urgent: true });
-      }
-    }
-    this.radioAudio.update(sets, dt, RADIO_PARAMS);
   }
 
   /** The girls' cars in a line, for the Girls tab and the console: where each is, who has it, and when its owner next takes it out. */
@@ -5901,10 +5785,6 @@ export class Game {
     return Math.min(1, w.def.sky.sunIntensity / 2.6) * (1 - w.rain) * w.sunUp;
   }
 
-  updatePlaces(dt) {
-    for (const a of this.places.update(dt, this.placesContext())) this.handlePlaceAction(a);
-  }
-
   /** Acts on places to be (npc/places.js): running for the barn doorway (a choice she made), coming out once it's dry. */
   handlePlaceAction(a) {
     const c = this.companions.find((o) => o.character.id === a.girl);
@@ -5959,20 +5839,6 @@ export class Game {
         mudguard: this.companions.find((c) => c.onHayRide && this.bigs.of(c.trailer)?.kind === 'tractor')?.character.id ?? null,
       },
     };
-  }
-
-  updateRequests(dt, ridden) {
-    const ctx = this.requestContext(ridden);
-    // She asked to go to the bales and you've got on a quad: she comes and climbs on the back, rather than waiting to be told.
-    const ru = ctx.quads.find((q) => q.ridden);
-    const joiner = this.requests.joiner(dt, { you: ctx.you, girls: ctx.girls, ridden: ru && this.player.isRiding ? ru : null });
-    if (joiner) {
-      const c = this.companions.find((o) => o.character.id === joiner);
-      c?.requestMount(ridden.quad);
-      const kind = this.requests.openFor(joiner)?.kind ?? 'bales';
-      c?.voice.say(`remind${kind[0].toUpperCase()}${kind.slice(1)}`, { force: true });
-    }
-    for (const e of this.requests.update(dt, ctx)) this.handleRequestEvent(e);
   }
 
   /** Acts on favours (npc/requests.js): asking (a choice she made, or the debug panel's), done, lapsed. */
@@ -6031,135 +5897,12 @@ export class Game {
     friend.voice.say('rockPrankAmy', { force: true });
   }
 
-  updateRevOff(dt, ridden) {
-    const q = ridden?.quad;
-    const girls = this.companions.map((c) => ({ id: c.character.id, canBlip: !!this.revOffQuad(c) && !c.holdingIdle, x: c.root.position.x, z: c.root.position.z }));
-    const you = { riding: !!q && !this.menu.isOpen, running: !!q?.engine.isRunning, speed: Math.abs(q?.speed ?? 0), throttle: q?.throttle ?? 0, x: this.player.position.x, z: this.player.position.z };
-    const events = this.revOff.update(dt, { you, girls });
-    for (const c of this.companions) {
-      const quad = this.revOffQuad(c);
-      if (quad && quad !== this.rockPrank?.quad && !c.holdingIdle) quad.helperThrottle = this.revOff.throttleFor(c.character.id);
-    }
-    for (const e of events) {
-      const girl = this.companions.find((c) => c.character.id === e.girl);
-      if (!girl) continue;
-      if (e.type === 'done') {
-        if (girl.quad.helperThrottle > 0 && !girl.holdingIdle) girl.quad.helperThrottle = 0;
-      } else if (e.type === 'answer') {
-        girl.voice.say(e.round > 1 ? 'revAnswerMore' : 'revAnswer', { force: true });
-      } else if (e.type === 'complain') {
-        if (e.by === 'amy') this.companions.find((c) => c.character.id === 'amy')?.voice.say('revComplain', { force: true });
-        else if (this.revOff.stalls(girl.quad.engine)) {
-          girl.quad.engine.stall('revOff');
-          girl.voice.say('revStall', { force: true });
-        }
-      }
-    }
-  }
-
-  // Horns --------------------------------------------------------------------
-
-  updateHorns(dt, ridden) {
-    // A horn that works when it likes only sounds some of the time you hold it, and the girls only answer what they hear.
-    const held = !!ridden && !this.menu.isOpen && this.input.isDown('KeyL');
-    const honking = ridden ? ridden.quad.quirks.horn(dt, held) : false;
-    const girls = this.companions.map((c) => {
-      const driving = c.fsm.is('driving');
-      return { id: c.character.id, x: c.root.position.x, z: c.root.position.z, yaw: c.quad.yaw, speed: Math.abs(c.quad.speed), driving, canHonk: driving || c.fsm.is('seated') };
-    });
-    const events = this.horns.update(dt, { you: { x: this.player.position.x, z: this.player.position.z, honking }, girls });
-    const girl = (id) => this.companions.find((c) => c.character.id === id);
-    for (const e of events) {
-      if (e.type === 'answer') {
-        girl(e.girl)?.voice.say('hornAnswer', { force: true });
-        if (ridden) this.achievements.note('hornAnswered');
-      }
-      else if (e.type === 'creep') girl('jess')?.voice.say('hornJump', { force: true });
-      else if (e.type === 'jump') girl(e.girl)?.voice.say('hornJump', { force: true });
-    }
-    for (const u of this.units) {
-      const c = this.companions.find((o) => o.quad === u.quad);
-      const sounding = u === ridden ? honking : u.quad.quirks.horn(dt, !!c && this.horns.beeping(c.character.id));
-      u.ride.setHorn(sounding);
-      u.quad.hornHeld = sounding; // a wheel pad that sinks while it sounds
-      if (u.quad.signalClick) {
-        this.audioHub.indicatorClick(u.quad.signalClick === 'on', u.quad.position); // the relay, fading with distance
-        u.quad.signalClick = null;
-      }
-      if (u.quad.wiperClick) {
-        this.audioHub.indicatorClick(false, u.quad.position); // the wiper stalk's notch, the relay's lower tick
-        u.quad.wiperClick = false;
-      }
-    }
-  }
-
-  // Names, whose quad, and hearing one ------------------------------------
+  // Names, whose quad, and hearing one (npc/quadTalkFeature.ts) ------------
 
   /** Who is at the controls of this quad: 'you', the girl driving it, or nobody. */
   quadUser(u, ridden) {
     if (u === ridden) return 'you';
     return this.companions.find((c) => c.quad === u.quad && c.fsm.is('driving'))?.character.id ?? null;
-  }
-
-  updateQuadTalk(dt, ridden) {
-    const pos = this.player.position;
-    const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark }));
-    const quads = this.girlUnits.map((u) => {
-      const user = this.quadUser(u, ridden);
-      const q = u.quad;
-      return { id: u.id, x: q.position.x, z: q.position.z, user, driver: user, running: q.engine.isRunning, speed: q.speed, throttle: q.throttle, temperature: q.engine.temperature, wear: q.engine.wear };
-    });
-    const careQuads = this.girlUnits.map((u, i) => ({
-      ...quads[i],
-      revs: u.quad.engine.rpm / u.quad.engine.params.redlineRpm,
-      fuel: u.quad.fuel.litres / u.quad.fuel.params.tankCapacity,
-    }));
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-
-    // Jess names a quad, and Amy won't use it.
-    const jess = girls.find((g) => g.id === 'jess');
-    if (jess) {
-      const near = [...quads].sort((a, b) => Math.hypot(a.x - jess.x, a.z - jess.z) - Math.hypot(b.x - jess.x, b.z - jess.z)).map((q) => q.id);
-      const named = this.quadNames.update(dt, { jessFree: jess.free, youNear: Math.hypot(pos.x - jess.x, pos.z - jess.z) < this.quadNames.p.nameRange, candidates: near });
-      if (named) {
-        byId.jess.voice.say(quadKey('nameQuad', named.specId, named.nick), { force: true });
-        const amy = girls.find((g) => g.id === 'amy');
-        if (amy && Math.hypot(amy.x - jess.x, amy.z - jess.z) < 15) this.later.add(3.5, () => byId.amy.voice.say('nameAmy', { force: true }));
-      }
-    }
-    // Amy slips: Jess pounces.
-    if (byId.amy?.voice.slipped) {
-      byId.amy.voice.slipped = false;
-      this.later.add(2.5, () => byId.jess?.voice.say('nameCaved', { force: true }));
-    }
-
-    // Whose is whose.
-    for (const e of this.ownership.update(dt, { you: { x: pos.x, z: pos.z, onFoot: !this.player.isRiding }, girls, quads })) {
-      if (e.type === 'upset') this.noteFriction('borrow', e.by);
-      if (e.type === 'claim') byId[e.girl].voice.sayQuad('claim', e.spec, { urgent: true });
-      else if (byId[e.girl].voice.say(`ownerUpset_${e.by}`, { force: true }) && e.by === 'jess' && Math.random() < this.ownership.p.teaseChance) {
-        this.later.add(3.5, () => byId.jess?.voice.say('borrowTease', { force: true }));
-      }
-    }
-
-    // Caring for her quad: running it dry or thrashing it, and a wash (npc/quadCare.js).
-    const owners = Object.fromEntries(Object.entries(this.ownership.claims).map(([girl, spec]) => [spec, girl]));
-    for (const e of this.quadCare.update(dt, { girls, owners, quads: careQuads })) {
-      const kind = e.type === 'dry' ? 'quadDry' : 'quadThrashed';
-      if (byId[e.girl].voice.sayQuad(kind, e.spec, { urgent: true }) && e.by === 'you' && e.type === 'thrashed') {
-        this.favour.add(e.girl, this.quadCare.thrashFavour(e.girl));
-      }
-    }
-    const washed = this.washing && this.ownership.ownerOf(this.washing.id);
-    if (washed && byId[washed]) {
-      this.favour.add(washed, this.quadCare.washFavour(washed, dt));
-      if (this.quadCare.wash(washed, dt)) byId[washed].voice.sayQuad('quadProud', this.washing.id, { urgent: true });
-    } else this.quadCare.stopWash();
-
-    // Hearing a quad out of sight.
-    for (const e of this.hearing.update(dt, { girls, quads })) {
-      byId[e.girl].voice.sayQuad(`ear${e.sound[0].toUpperCase()}${e.sound.slice(1)}`, e.spec, { urgent: true });
-    }
   }
 
   // Sheltering in a cab --------------------------------------------------
@@ -6261,64 +6004,6 @@ export class Game {
     return true;
   }
 
-  /** Each frame: the girls who are getting a quad ready for you, or sat on one revving and tooting. */
-  updateReady(dt) {
-    const w = this.readyWaiting;
-    const ridden = this.riddenUnit;
-    for (const c of this.companions) c.readyHolding = w.waiting(c.character.id) || this.warmSit.sitting(c.character.id) || this.practising.sitting(c.character.id); // so nothing else revs her quad or she switches it off
-    const girls = this.companions.filter((c) => w.has(c.character.id)).map((c) => {
-      const q = this.readyQuads.get(c.character.id);
-      return {
-        id: c.character.id,
-        ready: !!q && c.fsm.is('seated') && c.quad === q && c.seatKind === 'pillion' && q.engine.isRunning,
-        youDistance: c.root.position.distanceTo(this.player.position),
-        youOn: !!ridden && ridden.quad === q,
-      };
-    });
-    for (const e of w.update(dt, { girls })) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      const q = this.readyQuads.get(e.girl);
-      if (e.type === 'rev') this.readyRev = { quad: q, left: e.seconds };
-      else if (e.type === 'toot') {
-        this.horns.toot(e.girl, e.length);
-        c.voice.say(e.impatient ? 'readyImpatient' : 'readyToot', { force: true });
-      } else if (e.type === 'here') c.voice.say('readyHere', { force: true });
-      else if (e.type === 'giveUp') {
-        if (e.keyOff) q.engine.setIgnition(false);
-        c.voice.say('readyGiveUp', { force: true });
-        c.fsm.transition('dismounting');
-      }
-      if (e.type === 'here' || e.type === 'giveUp' || e.type === 'lost') {
-        this.readyQuads.delete(e.girl);
-        if (this.readyRev?.quad === q) this.readyRev = null;
-        if (q && !this.companions.some((o) => o.quad === q && o.holdingIdle)) q.helperThrottle = 0;
-      }
-    }
-    // Sat there she keeps a little choke and throttle on while it is cold, or it dies on her (as for the sulker in the cab).
-    const cared = new Set();
-    for (const [id, q] of [...this.readyQuads, ...this.warmSitQuads]) {
-      const c = this.companions.find((o) => o.character.id === id);
-      if (c.fsm.is('starting') || !q.engine.isRunning || q.engine.temperature >= q.engine.params.warmLightThreshold) continue; // (while she is starting it she minds the choke herself)
-      cared.add(q);
-      mindColdEngine(q, this.readyRev?.quad === q);
-    }
-    for (const q of this.readyCare ?? []) {
-      if (!cared.has(q)) {
-        q.choke = 0;
-        if (this.readyRev?.quad !== q) q.helperThrottle = 0;
-      }
-    }
-    this.readyCare = cared;
-    if (this.readyRev) {
-      const r = this.readyRev;
-      r.left -= dt;
-      if (r.left <= 0 || !r.quad.engine.isRunning) {
-        r.quad.helperThrottle = 0;
-        this.readyRev = null;
-      } else r.quad.helperThrottle = 1;
-    }
-  }
-
   // Sulking in the cab ---------------------------------------------------
 
   /** The girl sulking in this vehicle (a Tor or Crag), if one is in it. */
@@ -6366,10 +6051,6 @@ export class Game {
       return { id: u.id, x: q.position.x, z: q.position.z, idling };
     });
     return { weather: this.weather, girls, quads };
-  }
-
-  updateWarming(dt) {
-    for (const e of this.warming.update(dt, this.warmingContext())) this.handleWarmingEvent(e);
   }
 
   /** Acts on warming hands (npc/warming.js): going (a choice she made), putting her hands out, leaving. */
@@ -6474,45 +6155,6 @@ export class Game {
       if (this.boardCab(c, spot.cab, { passenger: true })) c.startFromSeat(q, { settleAt: 0.3, then: (ran) => { if (!ran) { this.warmSit.drop(id); this.bigs.rideOf(spot.cab).dismiss(id); c.leaveTrailer(); } } });
       else this.warmSit.drop(id);
     } else c.requestStart(q, { settleAt: 0.3, then: (ran) => (ran || q.engine.isRunning ? sit() : this.warmSit.drop(id)) });
-  }
-
-  /** Each frame: a girl sat on a warming vehicle. */
-  updateWarmSit(dt, ridden) {
-    const w = this.warmSit;
-    if (this.warmAsk && !this.warmAsk.done && !this.menu.isOpen) {
-      // The wheel was closed without an answer: she gets on with it as she always did.
-      const { c, unit } = this.warmAsk;
-      this.warmAsk.done = true;
-      c.requestStart(unit.quad);
-    }
-    const girls = this.companions.filter((c) => w.has(c.character.id)).map((c) => {
-      const id = c.character.id;
-      const q = this.warmSitQuads.get(id);
-      const cab = this.bigs.allOf(['utv', 'tor', 'crag']).find((b) => b.unit.quad === q)?.unit.id;
-      const sat = cab ? c.onHayRide && c.trailer === this.bigs.mountOf(cab) : c.fsm.is('seated') && c.quad === q && c.seatKind === 'pillion';
-      return {
-        id,
-        ready: !!q && sat && q.engine.isRunning,
-        temperature: q?.engine.temperature ?? 0,
-        warm: !!q && q.engine.temperature >= q.engine.params.warmLightThreshold,
-        youDistance: c.root.position.distanceTo(this.player.position),
-        youOn: !!ridden && ridden.quad === q,
-      };
-    });
-    for (const e of w.update(dt, { girls })) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      const q = this.warmSitQuads.get(e.girl);
-      const line = { in: 'warmSitIn', smoothing: 'warmSitSmoothing', smooth: 'warmSitSmooth', slow: 'warmSitSlow', giveUp: 'warmSitGiveUp' }[e.type];
-      if (line) c.voice.say(line, { force: true });
-      if (e.type === 'off' || e.type === 'giveUp') {
-        const cab = this.bigs.allOf(['utv', 'tor', 'crag']).find((b) => b.unit.quad === q)?.unit.id;
-        if (cab) {
-          this.bigs.rideOf(cab).dismiss(e.girl);
-          c.leaveTrailer();
-        } else c.fsm.transition('dismounting');
-      }
-      if (e.type === 'off' || e.type === 'giveUp' || e.type === 'lost') this.warmSitQuads.delete(e.girl);
-    }
   }
 
   // Practising on her own ---------------------------------------------------
@@ -7843,20 +7485,6 @@ export class Game {
     }
   }
 
-  updateConkers(dt, ridden) {
-    if (!this.autumn) return;
-    const jess = this.companions.find((o) => o.character.id === 'jess');
-    const ctx = { ...this.conkerContext(ridden), hand: null };
-    const hand = jess?.rig?.bones?.RightHand;
-    if (hand) {
-      const v = hand.getWorldPosition(new THREE.Vector3());
-      ctx.hand = { x: v.x, y: v.y, z: v.z };
-    }
-    for (const e of this.conkers.update(dt, ctx)) this.handleConkerEvent(e);
-    const at = this.conkers.position();
-    if (at && this.conkerMesh) this.conkerMesh.position.set(at.x, at.y, at.z);
-  }
-
   handlePrankEvent(e) {
     const a = e.prank;
     const girl = this.companions.find((c) => c.character.id === a.girl);
@@ -8374,17 +8002,6 @@ export class Game {
     if (this.hud.bucketOpen) this.showBucketList();
   }
 
-  /** What stalling the vehicle you're on has taught you (a stall that isn't a lesson, like the key coming off, teaches nothing). */
-  updateDiscoveries() {
-    const unit = this.riddenUnit;
-    if (!unit) return;
-    for (const ev of unit.quad.engine.events) {
-      if (ev.type !== 'stalled') continue;
-      const id = stallDiscovery(ev.reason, unit.quad.choke ?? 0);
-      if (id) this.discoveries.learn(id);
-    }
-  }
-
   /** The bucket list's pages, then (from a fresh spread) the notebook's "Things I've learnt". */
   notebookPages() {
     const list = paginate(this.achievements.entries()).map((pg) => ({ ...pg, title: 'Bucket list' }));
@@ -8645,21 +8262,7 @@ export class Game {
     // With the girls' autonomy off (console: girls.autonomy) nothing new starts on their own; what is under way carries on.
     const auto = this.girlsAuto;
     fs.auto = auto;
-    if (auto) {
-      this.guard.run('updateRequests', () => this.updateRequests(dt, ridden));
-      this.guard.run('updatePlaces', () => this.updatePlaces(dt));
-    }
-    this.features.run('farm features: pranks', fs, this.guard, this);
-    if (auto) {
-      this.guard.run('updateConkers', () => this.updateConkers(dt, ridden));
-      this.guard.run('updateRevOff', () => this.updateRevOff(dt, ridden));
-    }
-    this.guard.run('updateHorns', () => this.updateHorns(dt, ridden));
-    this.features.run('farm features: tractor remarks', fs, this.guard, this);
-    this.guard.run('updateRiverWatch', () => this.updateRiverWatch(dt));
-    this.guard.run('updateQuarryWatch', () => this.updateQuarryWatch(dt));
-    this.features.run('farm features: big vehicles', fs, this.guard, this);
-    this.guard.run('updateRadios', () => this.updateRadios(dt));
+    this.features.run('farm features: remarks and rides', fs, this.guard, this);
     this.guard.run('updateArrival', () => this.updateArrival(dt));
     this.guard.run('updateGoingHome', () => this.updateGoingHome(dt));
     this.guard.run('updateYourCar', () => this.updateYourCar(dt));
@@ -8667,13 +8270,6 @@ export class Game {
     this.guard.run('updateLPlates', () => this.updateLPlates(dt));
     this.guard.run('updateDrivingTest', () => this.updateDrivingTest(dt));
     this.guard.run('updatePushStart', () => this.updatePushStart());
-    this.guard.run('updateDiscoveries', () => this.updateDiscoveries());
-    this.guard.run('updateWatching', () => this.updateWatching(dt));
-    this.guard.run('updateQuadTalk', () => this.updateQuadTalk(dt, ridden));
-    this.guard.run('updateWarming', () => this.updateWarming(dt));
-    this.features.run('farm features: sulking', fs, this.guard, this);
-    this.guard.run('updateReady', () => this.updateReady(dt));
-    this.guard.run('updateWarmSit', () => this.updateWarmSit(dt, ridden));
     this.features.run('farm features: practising', fs, this.guard, this);
     this.bell.update(dt);
     this.features.run('farm features: lane', fs, this.guard, this);

@@ -133,7 +133,7 @@ export class SnowBladeHost {
 // On the feature list (src/features.js, #1885): T from the seat, and E on foot at the blade moves its angle pin.
 export const snowBladeFeature = defineFeature({
   name: 'updateSnowBlade',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: ['audioHub', 'handsFull', 'interaction', 'player', 'snowClear', 'snowClearParams', 'trailerOf', 'units', 'weather', 'winchAudio'],
   field: 'snowBladeHost',
   setup: (game) => {

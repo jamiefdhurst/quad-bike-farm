@@ -158,7 +158,7 @@ export class CabWatch {
 // On the feature list (src/features.js): every Tor, Crag and car on the farm, each frame.
 export const cabFeature = defineFeature({
   name: 'updateCab',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: ['audioHub', 'bigs', 'companions', 'firstFrameDone', 'handsFull', 'hayLater', 'hud', 'player', 'rearAccess', 'seatMoveHost', 'updateLooseBed'],
   setup: (game) => {
     if (!isCabGame(game)) throw new Error('updateCab needs the cabs, the girls, you and the HUD');

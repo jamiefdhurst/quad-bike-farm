@@ -138,7 +138,7 @@ export class GoWatch {
 // On the feature list (src/features.js): while the girls act on their own and there is a vehicle on the farm they may have a go on.
 export const tractorGoFeature = defineFeature({
   name: 'updateTractorGo',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (game, frame) => frame.auto && isGoGame(game) && GO_KINDS.some((k: string) => game.bigs.unitOf(k)),
   needs: ['bigs', 'companions', 'handleGoEvent', 'hayLater', 'tractorGo', 'tractorGoContext', 'tractorSeen'],
   setup: (game) => {

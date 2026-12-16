@@ -165,7 +165,7 @@ export class SeatMoveHost {
 // On the feature list (src/features.js, #1885): E at a free seat from yours, and "You drive" on her wheel.
 export const seatMoveFeature = defineFeature({
   name: 'updateSeatMove',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: ['audioHub', 'benchMountOf', 'boardUnit', 'camera', 'hintHandbrake', 'input', 'lastUnit', 'player', 'riddenUnit'],
   field: 'seatMoveHost',
   setup: (game) => new SeatMoveHost(game),

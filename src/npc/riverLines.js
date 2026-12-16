@@ -1,5 +1,5 @@
 // What the girls say about the river: riverNear (you have come down to the marked crossing) and riverStall (the deep water has drowned your
-// engine). Said by whoever is near and free (npc/riverWatch.js, game.js updateRiverWatch). Merged into the main line sets (voiceLines.js,
+// engine). Said by whoever is near and free (npc/riverWatch.js, npc/riverWatchFeature.ts). Merged into the main line sets (voiceLines.js,
 // jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

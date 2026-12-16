@@ -147,7 +147,7 @@ function wheelAt(q, i) {
 // On the feature list (src/features.js, #1885): hold E at a Tor's or Crag's wheel on foot to fit a chain or take one off.
 export const snowChainsFeature = defineFeature({
   name: 'updateSnowChains',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: ['audioHub', 'handsFull', 'interaction', 'player', 'units', 'world'],
   field: 'snowChainsHost',
   setup: (game) => {
