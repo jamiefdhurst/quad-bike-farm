@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Game } from '../src/game.js';
 import { FINISHING } from '../src/start/finishing.js';
 import { StartCardHost } from '../src/start/startCardHost.js';
+import { PadHost } from '../src/input/padHost.ts';
 
 // The start card says "Ready" and takes the click only once everything behind it is finished (#1429): its host over a stand-in game
 // (game.js is never built in a test), and the game's own startFromPad (Game.prototype).
@@ -17,6 +18,7 @@ function standIn() {
     input: { requestPointerLock: vi.fn(), padPlaying: false },
   });
   h.card = new StartCardHost(h);
+  h.padHost = new PadHost(h); // where the game's startFromPad hands to (input/padHost.ts)
   h.card.onStatus = (line) => lines.push(line);
   return { h, lines };
 }

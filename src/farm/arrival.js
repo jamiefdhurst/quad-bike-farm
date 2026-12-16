@@ -2,7 +2,7 @@
 // pad by the Dutch barn with the engine running and warm. Some days you have given one or both girls a lift: they are sat in it with you, and get
 // out after you do; their own car is not on the farm that day. The others are sat at the wheel of their own cars on the pad, engines running and
 // warm, and get out within a minute, usually switching off as they go (Jess often doesn't). Pure: the game deals the day, seats everyone, and acts on the events
-// (game.js arriveInCar, farm/arrivalFeature.ts). Driving their cars in down the lane is #99's; parking yours where you left it needs the save to keep places.
+// (farm/arriveInCar.ts, farm/arrivalFeature.ts). Driving their cars in down the lane is #99's; parking yours where you left it needs the save to keep places.
 
 export const DEFAULT_ARRIVAL_PARAMS = {
   oneLiftChance: 0.25, // a day in four you've given one of them a lift

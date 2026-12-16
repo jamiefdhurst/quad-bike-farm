@@ -44,6 +44,7 @@ export function turnedCar(slot) {
  * Her route out, for her car turned out of the row towards the drive (`turnedCar`): on to the drive, along it over the cattle grid and away down
  * the lane. The last point is `laneZ` down it, where she is gone. `slot` is where her car is parked ({ x, z }). `from`: where her car is now, when
  * she is sent again after stopping short (#1493), so the route starts from the next point ahead of it rather than back at the row (`routeAhead`).
+ * @param {{ x: number, z: number } | null} [from]
  */
 export function leaveRoute(slot, layout, p = DEFAULT_GOING_HOME_PARAMS, via = 'lane', from = null) {
   const route = routeOut(slot, layout, p, via);
