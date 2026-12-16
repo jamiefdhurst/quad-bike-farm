@@ -488,8 +488,8 @@ export function createHost(g, { copy = () => {} } = {}) {
 
     farmText: () => g.farmText(),
     farmSave: () => g.saveFarm(),
-    farmJson: () => JSON.stringify(g.captureFarm(), null, 2),
-    farmWipe: () => g.wipeFarm(),
+    farmJson: () => JSON.stringify(g.farmKeeper.captureFarm(), null, 2),
+    farmWipe: () => g.farmKeeper.wipe(),
     farmEndDay: () => {
       g.callItADay({ force: true });
       return g.farm.seeded ? 'a seeded game does not carry on to another day' : `fading to black: day ${g.farm.day + 1} loads next`;
@@ -498,7 +498,7 @@ export function createHost(g, { copy = () => {} } = {}) {
       if (g.goingHome.active) return `already going: ${g.describeGoingHome()}`;
       return g.sendGirlsHome() ? `the girls are going home (the card comes up when they have gone): ${g.describeGoingHome()}` : 'nobody has a car here to go home in';
     },
-    farmLoad: (json) => g.loadFarmJson(json),
+    farmLoad: (json) => g.farmKeeper.loadJson(json),
 
     notebookLearnt: () => g.discoveries.list.map((d) => ({ id: d.id, text: d.text, learnt: g.discoveries.learnt.has(d.id) })),
     learnThing: (id) => g.discoveries.learn(id),

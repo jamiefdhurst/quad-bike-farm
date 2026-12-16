@@ -458,10 +458,10 @@ export function buildGirlsTab(d) {
 
   // The second-hand market: the purse and the classified ads in the barn (farm/classifieds.js).
   const market = sub('Second-hand market');
-  show(market, 'the market', () => g.describeMarket());
-  slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.debugSetPurse(v), 0, 5000, 10);
-  button(market, 'Put ads up now', () => toast(`${g.debugDealAds()} ad(s) on the board`));
-  button(market, 'Take the ads down', () => g.debugClearAds());
+  show(market, 'the market', () => g.farmMarket.describeMarket());
+  slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.farmMarket.debugSetPurse(v), 0, 5000, 10);
+  button(market, 'Put ads up now', () => toast(`${g.farmMarket.debugDealAds()} ad(s) on the board`));
+  button(market, 'Take the ads down', () => g.farmMarket.debugClearAds());
   for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody'], ['vauclair', 'a Vauclair for nobody'], ['ursa', 'an Ursa of our own'], ['plover', 'a running Plover']]) { // #1343, #1438
     button(market, `Buy ${what}`, () => toast(debugBuy(g, model) ? `Bought ${what}: ${g.trafficHost.mover.status}` : (g.farm.seeded ? 'A seeded game keeps nothing, so it would never arrive' : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`)));
   }
@@ -473,10 +473,10 @@ export function buildGirlsTab(d) {
 
   // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.js).
   const shedKit = sub('Shed kit: compressor, parts washer and pit');
-  show(shedKit, 'the shed', () => g.describeShed());
+  show(shedKit, 'the shed', () => g.farmMarket.describeShed());
   for (const [id, name] of [['compressor', 'compressor'], ['washer', 'parts washer'], ['pit', 'pit']]) {
-    button(shedKit, `Stand the ${name} in the barn now`, () => g.giveShedPiece(id, true));
-    button(shedKit, `Take the ${name} away`, () => g.giveShedPiece(id, false));
+    button(shedKit, `Stand the ${name} in the barn now`, () => g.farmMarket.giveShedPiece(id, true));
+    button(shedKit, `Take the ${name} away`, () => g.farmMarket.giveShedPiece(id, false));
   }
   show(shedKit, 'the pit', () => g.shedView.pitHost.describe()); // its cover, who is down in it and what is over it (#329)
   button(shedKit, 'Wind the pit cover right over', () => g.shedView.pitHost.setCovered(Infinity));
@@ -613,7 +613,7 @@ export function buildGirlsTab(d) {
   button(mem, 'Rut the green lane and the boundary track to a bog', () => g.world.wear.setLane(1));
   button(mem, 'Dry the green lane and the boundary track out', () => g.world.wear.setLane(0));
   button(mem, 'Wipe the farm (new one next load)', () => {
-    g.wipeFarm();
+    g.farmKeeper.wipe();
     toast('Farm wiped: the next load deals a new one');
   });
 

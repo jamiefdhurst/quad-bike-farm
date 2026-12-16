@@ -1,8 +1,8 @@
 // A second big vehicle of a model, and a bought car (#1343): each built as its own unit and its own `bigs` entry, after the farm's own, so
-// `bigs.first(kind)` is still the farm's tractor or the girl's car. The first of each is built in its slot in game.js as ever. A bought car
-// has no owner and no spot on the pad: it stands on the big spawn it was dealt, and either girl or you may take it (npc/carGo.js mayDriveCar).
+// `bigs.first(kind)` is still the farm's tractor or the girl's car. The first of each is built in its slot in the load as ever; the seconds are
+// built by addSecondBigs (farm/vehicleDeal.ts). A bought car has no owner and no spot on the pad: it stands on the big spawn it was dealt, and
+// either girl or you may take it (npc/carGo.js mayDriveCar).
 
-import { kindOf } from '../vehicle/bigFleet.js';
 import { modelOf } from '../vehicle/unitIds.js';
 import { makeAd } from './classifieds.js';
 
@@ -13,17 +13,6 @@ export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair', 'plover'];
 export function unitStream(id) {
   if (typeof id !== 'string' || modelOf(id) === id) return 0;
   return Number(/-(\d+)$/.exec(id)[1] - 1) * 0x10000;
-}
-
-/** Builds each spec in `seconds` (`fleetShape` in farm/classifieds.js) with the game's own builders, on the spawn `spawnOf` gives it. */
-export function addSecondBigs(game, seconds, spawnOf) {
-  for (const spec of seconds) {
-    const kind = kindOf(spec);
-    const spawn = spawnOf(spec);
-    const id = spec.unitId ?? spec.id;
-    const unit = kind === 'tractor' ? game.addTractor(spawn, spec, id) : kind === 'utv' ? game.addUtv(spawn, spec, id) : game.addCab(spawn, spec, id);
-    game.bigs.push({ kind, spec, unit, car: spec.car ? true : undefined, mount: null, ride: null, chain: null, bed: null, cargo: null });
-  }
 }
 
 /**

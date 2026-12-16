@@ -199,6 +199,7 @@ export function forLayout(save, layoutVersion = LAYOUT_VERSION) {
  * - otherwise a new farm, Day 1, whose farm seed is the game's own seed.
  * Returns { seeded, continuing, save, day, farmSeed, layoutReset } (farmSeed null for a new farm: the game uses its seed; layoutReset when
  * the save was from another layout version and its positions were dropped).
+ * @param {{ search?: string, storage?: * , layoutVersion?: number }} [opts]
  */
 export function openFarm({ search = '', storage = null, layoutVersion = LAYOUT_VERSION } = {}) {
   if (new URLSearchParams(search).has('seed')) return { seeded: true, continuing: false, save: null, day: 1, farmSeed: null };

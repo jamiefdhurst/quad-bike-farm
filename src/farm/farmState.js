@@ -69,6 +69,8 @@ export function captureVehicle(unit, extra = {}) {
 /**
  * Every vehicle's condition, keyed by unit id (#1340): the first of a model under the model's id, as every save before there could be two,
  * and a second under its own (`bruin-2`). `extraOf(unit)` gives what the game holds outside each one.
+ * @param {*[]} units
+ * @param {(unit: *) => object} [extraOf]
  */
 export function captureFleet(units, extraOf = () => ({})) {
   const out = {};
@@ -158,7 +160,11 @@ export function restoreVehicle(unit, s) {
   unit.bodyAge?.restore(s.body); // a save from before #123 has none: the body keeps what was dealt
 }
 
-/** The faults a restored vehicle has, as history would list them ({ kind, level }), so the girls know of them as before; with `faults`, only those it can have. */
+/**
+ * The faults a restored vehicle has, as history would list them ({ kind, level }), so the girls know of them as before; with `faults`, only those it can have.
+ * @param {*} s
+ * @param {{ canHave(kind: string): boolean } | null} [faults]
+ */
 export function savedFaults(s, faults = null) {
   if (!s?.faults?.started) return [];
   return Object.keys(s.faults.started)

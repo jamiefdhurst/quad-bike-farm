@@ -54,6 +54,11 @@ export function jobsFor(spec) {
 /**
  * Whether this game has a barn find, which regular quad it copies and which jobs it needs: { donor, jobs } or null.
  * The same random numbers give the same plan.
+ * @template {{ id: string }} S
+ * @param {() => number} random
+ * @param {S[]} regulars
+ * @param {typeof DEFAULT_BARN_FIND_PARAMS} [P]
+ * @returns {{ donor: S, jobs: string[] } | null}
  */
 export function pickBarnFind(random, regulars, P = DEFAULT_BARN_FIND_PARAMS) {
   if (random() >= P.chance) return null;

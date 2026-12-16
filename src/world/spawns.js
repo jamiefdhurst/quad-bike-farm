@@ -22,6 +22,10 @@ const BALE_GAP = 1.6; // metres between the middles of a bale moved off a fixed 
  * (spawnBlocked): it is nudged again, and at worst put on the spot's middle, which the layout keeps clear. `left` is what the farm put back
  * where you left it (leftKeepOut), which the layout can't keep clear: a spot with one on its middle has its middle moved just off it first.
  * Returns { placed: [{ x, z, yaw, where }], home }.
+ * @param {*} spawn
+ * @param {number} count
+ * @param {() => number} random
+ * @param {{ homeCount?: number, big?: boolean[], blocked?: (x: number, z: number) => *, left?: object[] }} [opts]
  */
 export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, big = [], blocked = () => null, left = [] } = {}) {
   const slots = spawn.quads;
@@ -219,6 +223,10 @@ function layoutBlocked(layout) {
 /**
  * What's in the way of a vehicle starting at (x, z), or null if nothing is: one of the keep-out circles, or the track (closer than
  * `trackClear` metres to its edge, if a track is given).
+ * @param {*} keepOut
+ * @param {number} x
+ * @param {number} z
+ * @param {{ track?: *, trackHalfWidth?: number, trackClear?: number }} [opts]
  */
 export function spawnBlocked(keepOut, x, z, { track = null, trackHalfWidth = 2.3, trackClear = 3 } = {}) {
   const hit = keepOut.find((k) => Math.hypot(x - k.x, z - k.z) < k.r);

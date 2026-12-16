@@ -1,6 +1,6 @@
 // A vehicle the vehicle mover brings in the day (#1347): built from its bought record when she sets off, carried on her trailer, and handed to the farm when it
-// is down on the yard, with everything the load gives one of its kind. world/deliveryHost.js calls these; they use the game's own builders (`addTractor`,
-// `addUtv`, `addCab`) as addSecondBigs does, so a delivered vehicle is the same machine as one bought the day before. Smoke delivers a quad and a tractor
+// is down on the yard, with everything the load gives one of its kind. world/deliveryHost.js calls these; they use the load's own builders (`addTractor`,
+// `addUtv` of farm/vehicleDeal.ts, the game's `addCab`) as addSecondBigs does, so a delivered vehicle is the same machine as one bought the day before. Smoke delivers a quad and a tractor
 // through them (tools/smokeActions.mjs deliverEach).
 
 import { QuadUnit } from '../vehicle/quadUnit.js';
@@ -28,6 +28,7 @@ import { usedSpec } from './classifieds.js';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
 import { dealBoughtCondition } from './boughtCondition.js';
 import { unitStream } from './secondBigs.js';
+import { VehicleDeal } from './vehicleDeal.ts';
 
 /**
  * The vehicle the mover is bringing (#1347), built from its bought record at `spawn` (where the pickup sets off) to ride on her trailer: in the colour and
@@ -41,7 +42,8 @@ export function buildDelivery(game, record, spawn) {
   const id = spec.unitId;
   const kind = kindOf(spec);
   const look = game.looksAhead?.take(boughtLookKey(record)) ?? null; // its model, coat and smoke, built behind a card (vehicle/looksAhead.js, #1801)
-  const unit = kind === 'tractor' ? game.addTractor(spawn, spec, id, look) : kind === 'utv' ? game.addUtv(spawn, spec, id, look) : kind ? game.addCab(spawn, spec, id, look) : addLateQuad(game, spawn, spec, id, look);
+  const deal = new VehicleDeal(game);
+  const unit = kind === 'tractor' ? deal.addTractor(spawn, spec, id, look) : kind === 'utv' ? deal.addUtv(spawn, spec, id, look) : kind ? game.addCab(spawn, spec, id, look) : addLateQuad(game, spawn, spec, id, look);
   unit.delivering = true;
   dealBoughtCondition(unit, game); // bought brand new (#1694) or as a project (#1695)
   unit.quad.parkBrake = true;
@@ -64,7 +66,7 @@ export function addLateQuad(game, spawn, spec, id, look = null) {
   unit.topRpm = applyTopRpm(spec, unit.engine.params, random);
   unit.quad.usage.hours = pickReading(spec.hoursRange ?? [0, 0], random);
   unit.quad.usage.odoMiles = pickReading(spec.odoRange ?? [0, 0], random);
-  game.applyHistory(unit, random, pickFaultChance(random));
+  new VehicleDeal(game).applyHistory(unit, random, pickFaultChance(random));
   unit.quad.tyres = new TyreSet(dealTyres(random, 4, game.tyreParams), game.tyreParams);
   unit.quad.tyres.useLayout(unit.quad.layout.wheels);
   unit.quad.brakes = new BrakeState(game.brakeParams, random);

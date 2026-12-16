@@ -124,6 +124,7 @@ const TARP_POOL = 0.3; // m: the cloth lower than this over the ground is the pa
  * A faded blue tarp thrown over it: a cloth laid over the quad's own shape (found by dropping rays on a grid over it, so the bars stand up
  * under it and the wheels and racks make their bumps), draped down to the ground all round, with folds and a few creases. Without a
  * `model` it drapes over a guess at the shape. Sits in bodyRoot space; the ground is its y 0.
+ * @param {*} [model]
  */
 export function buildTarp(model = null) {
   const NX = 22;

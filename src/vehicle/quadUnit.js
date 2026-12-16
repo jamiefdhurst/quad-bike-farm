@@ -188,6 +188,7 @@ export function quadOptions(spec) {
  * Each quad has its own copies of every parameter, tunable in its own folder.
  */
 export class QuadUnit {
+  /** @param {{ spec: *, id?: string | null, spawn: *, scene: *, physics: *, RAPIER: *, world: *, audioHub: *, look?: * }} o (typed for farm/vehicleDeal.ts) */
   constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }) {
     this.spec = spec;
     this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.js, #1340)

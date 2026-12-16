@@ -5,7 +5,7 @@ import { createRandom, startSeed } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
-import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
+import { randomJerryCanSpots } from './world/spawns.js';
 import { registerTuning, TUNE } from './core/tuning.ts';
 import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
@@ -14,19 +14,15 @@ import { World } from './world/world.js';
 import { Player } from './player/player.js';
 import { DEFAULT_PLAYER_PARAMS, PLAYER_PARAM_RANGES } from './player/playerParams.js';
 import { QuadUnit } from './vehicle/quadUnit.js';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from './vehicle/quadSpecs.js';
-import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from './vehicle/bikeLean.js';
-import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from './vehicle/riderLean.js';
-import { pickFleet } from './vehicle/fleet.js';
+import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.js';
 import { endOfDay, DayFade } from './farm/endOfDay.js';
 import { dayRecap, todaysLog, DayRecap } from './farm/dayRecap.js';
 import { DayEvents, writeStory, keepStory, validStories } from './farm/dayStory.js';
 import { StoriesView } from './farm/storiesView.js';
 import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, isShowDay, isShowEve, runShow, showCard, showSpeech, judgeQuad, previewText, rosetteSvg } from './farm/showDay.js';
 import { formatEntry, shortName } from './workshop/logbook.js';
-import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, LAYOUT_RESET_TOAST, browserStorage, openFarm, writeSave, wipeSave, fleetFromSave, describeFarm, validSave } from './farm/farmSave.js';
+import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.js';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
-import { captureFleet, savedFor, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from './farm/farmState.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
 import { AudioHub } from './audio/engineAudio.js';
 import { RideWind } from './audio/rideAudio.js';
@@ -37,7 +33,6 @@ import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.js';
-import { PAD_RANGES } from './input/gamepad.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
 import { Companion, makeGirlGround } from './npc/companion.js';
 import { CompanionVoice } from './npc/companionVoice.js';
@@ -56,7 +51,6 @@ import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { girlsLeftOut } from './npc/leftOut.js';
-import { keepAway } from './farm/arrival.js';
 import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
 import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
 import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsHost.ts';
@@ -64,32 +58,15 @@ import { PadHost } from './input/padHost.ts';
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
-import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from './vehicle/history.js';
-import { isBrandNew } from './vehicle/pristine.js';
-import { dealBoughtCondition, sellCondition } from './farm/boughtCondition.js';
-import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './vehicle/tyres.js';
+import { TyreSet, dealTyres } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
-import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
-import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from './vehicle/carbIcing.js';
-import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from './vehicle/frozenCable.js';
-import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from './vehicle/headlight.js';
-import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from './vehicle/lightSwitch.js';
-import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from './vehicle/spotlamps.js';
-import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from './vehicle/snorkel.js';
-import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from './vehicle/snowBlade.js';
-import { SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES } from './vehicle/snowChains.js';
-import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.js';
-import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
-import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks, dealBlownBulb } from './vehicle/quirks.js';
-import { BODGE_KINDS, BODGE_PARAMS, BODGE_PARAM_RANGES as OWNER_BODGE_RANGES, dealBodges } from './vehicle/bodges.js';
-import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
-import { CarbDrip } from './vehicle/carbDrip.js';
-import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
+import { BrakeState } from './vehicle/brakeState.js';
+import { FrozenCable } from './vehicle/frozenCable.js';
+import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
 import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
 import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
-import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES } from './vehicle/looseThings.js';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
@@ -203,9 +180,6 @@ import { BottlesHost } from './items/bottlesHost.js';
 import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
 import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
-import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from './vehicle/bleeding.js';
-import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, canStick, dealSticky } from './vehicle/stickyStarter.js';
-import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from './vehicle/dieselWax.js';
 import { BatteryItem } from './items/battery.js';
 import { BOOSTER_ID } from './items/boosterPack.js';
 import { PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
@@ -213,8 +187,7 @@ import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
 import { FaultKnowledge, DEFAULT_WONT_PARAMS, WONT_PARAM_RANGES } from './npc/wontRide.js';
-import { Sump, DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, startLevel } from './vehicle/sump.js';
-import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from './vehicle/tankDip.js';
+import { Sump, startLevel } from './vehicle/sump.js';
 import { fuelText } from './engine/diesel.js';
 import { FuelTank } from './items/fuelTank.js';
 import { setUpAnimals, setUpFence } from './world/animalsHost.ts';
@@ -249,23 +222,18 @@ import { grassCoverAt } from './items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from './core/view.ts';
 import { isWinter } from './world/seasons.js';
 import { FootstepWalkers } from './audio/footstepWalkers.js';
-import { MOT_PARAMS, withCertificate, girlMinds } from './farm/mot.js';
+import { girlMinds } from './farm/mot.js';
 import { Conkers } from './npc/conkers.js';
 import { ConkerAudio } from './audio/conkerAudio.js';
 
-import { WIPER_PARAMS, WIPER_PARAM_RANGES } from './vehicle/wipers.js';
 import { isOpenVehicle } from './effects/lensMud.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES } from './npc/complexion.js';
 import { Workshop } from './workshop/workshop.js';
-import { PodRack } from './vehicle/pods.js';
-import { buildPod } from './vehicle/dashPod.js';
-import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
-import { setDashClockToDay, pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
+import { setDashClockToDay, pickReading } from './vehicle/dashState.js';
 import { Bench } from './workshop/bench.js';
-import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from './vehicle/fuelWater.js';
-import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
+import { pickClassicFind, BarnFind } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { Notebook } from './workshop/notebook.js';
@@ -276,12 +244,14 @@ import { JobBoardView } from './world/jobBoard.js';
 import { FarmJobsHost } from './world/farmJobsHost.js';
 import { ClassifiedsView } from './world/classifiedsView.js';
 import { MoneyTinView } from './world/moneyTinView.js';
-import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './farm/shed.js';
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
-import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
-import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
+import { dealAds, moneyFacts } from './farm/classifieds.js';
+import { unitStream } from './farm/secondBigs.js';
+import { VehicleDeal } from './farm/vehicleDeal.ts';
+import { FarmKeeper } from './farm/farmKeeper.ts';
+import { FarmMarket } from './farm/farmMarket.ts';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
 import { BonfireView } from './world/bonfireView.js';
 import { BrushwoodHeap } from './items/brushwood.js';
@@ -361,6 +331,8 @@ export class Game {
     this.girlsAuto = true; // console: girls.autonomy
     this.talkingTo = null; // the girl whose wheel is open: only she answers (interaction/girlWheel.ts openWheel)
     this.attentionWorld = null; // who and what is about, for what the girls look at, made each frame (npc/callingBack.ts watchNotices)
+    this.farmKeeper = new FarmKeeper(this, () => Date.now()); // the save: when it is written, what it keeps, and the day put back (farm/farmKeeper.ts)
+    this.farmMarket = new FarmMarket(this, () => Math.random()); // buying and selling; its chance is only the debug panel's ads (farm/farmMarket.ts)
 
     window.addEventListener('resize', () => resizeView(this)); // core/view.ts
   }
@@ -404,178 +376,14 @@ export class Game {
     this.briefingParams = { ...DEFAULT_BRIEFING_PARAMS };
     this.briefing = new Briefing(this.briefingParams);
     this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.js)
-    this.farmStorage = browserStorage();
-    this.farm = openFarm({ search: location.search, storage: this.farmStorage });
-    this.farmSeed = this.farm.farmSeed ?? this.seed;
-    const kept = this.farm.save?.vehicles ?? {}; // vehicle id -> what it was like when the last day was saved
-    if (this.farm.continuing) console.info(`Day ${this.farm.day} on the farm (farm seed ${this.farmSeed})`);
-    // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
-    // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
-    const pool = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
-    // The purse and what you bought and sold (farm/classifieds.js). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
-    this.marketParams = { ...DEFAULT_MARKET_PARAMS };
-    registerTuning(TUNE.items, 'Second-hand market', this.marketParams, MARKET_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.js, #1695)
-    this.market = new Market(this.marketParams, createRandom(this.farmSeed ^ 0x7ea5));
-    this.market.restore(this.farm.save?.market);
-    this.shedParams = { ...DEFAULT_SHED_PARAMS }; // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.js)
-    registerTuning(TUNE.items, 'Shed kit', this.shedParams, SHED_PARAM_RANGES);
-    this.shed = new Shed(this.shedParams);
-    this.shed.restore(this.farm.save?.shed);
-    // What you sold yesterday has gone this morning (its saved condition goes with it: it isn't in the next save).
-    const dealt = fleetFromSave(this.farm.save?.fleet, [...QUAD_SPECS, ...pool]) ?? pickFleet(QUAD_SPECS, pool, createRandom(this.farmSeed ^ 0x51ee7));
-    const chosen = withoutSold(dealt, this.market.sold);
-    this.market.sold = [];
-    this.fleetIds = chosen.map((s) => s.id); // as dealt: what you bought is added to it each morning
-    // What you bought turns up this morning, in the colour and condition it was sold in, in place of the dealt one of the model.
-    const bySpecId = Object.fromEntries([...QUAD_SPECS, ...pool, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC].map((s) => [s.id, s])); // the cars and the old bike are never dealt, but can be bought (#1343, #1438)
-    const stocked = withBought(chosen, this.market.bought, bySpecId);
-    this.stockedIds = stocked.map((s) => s.unitId ?? s.id); // each by its unit id: a second bought is `bruin-2` (#1343)
-    this.specsById = bySpecId;
-    const { quads: fleet, bigs: bigSpecs, firsts, seconds } = fleetShape(stocked);
-    this.bigSpecs = firsts; // the first tractor, UTV, Tor and Crag as they are this game (some bought, in their own colour); `seconds` are built after the cars
-    // Nothing starts on a trailer, the tank, the doorway, a bale, the track or a bale you left; one on a car's pad or the trailer's spot is moved (#1385).
-    const left = leftKeepOut(clearFixedPlaces(this.farm.save, this.world.layout), this.world.layout);
-    const keepOut = spawnKeepOut(this.world.layout, left);
-    const { placed: spawns, home } = randomiseQuadSpawns(this.world.spawn, stocked.length, random, {
-      homeCount: fleet.length,
-      left,
-      big: stocked.map((_, i) => i >= fleet.length),
-      blocked: (x, z) => spawnBlocked(keepOut, x, z, { track: this.world.track, trackHalfWidth: this.world.layout.trackHalfWidth }),
-    });
-    const bigSpawn = (spec) => spawns[fleet.length + bigSpecs.indexOf(spec)];
-
-    const plateRandom = createRandom(this.farmSeed ^ 0x91a7e);
-    this.units = fleet.map(
-      (spec, i) =>
-        new QuadUnit({
-          spec: spec.plateNumbers ? { ...spec, plateNumber: spec.plateNumbers[Math.floor(plateRandom() * spec.plateNumbers.length)] } : spec,
-          spawn: spawns[i], id: spec.unitId, // a second of a model is its own unit (#1343)
-          scene: this.scene,
-          physics: this.physics,
-          RAPIER: this.RAPIER,
-          world: this.world,
-          audioHub: this.audioHub,
-        }),
-    );
-    // Each quad idles differently every game, within its spec's idleRange (same seed, same idles); on a farm that remembers, as it did
-    // on the first day (still drawn, so the rest of today's stream is the same).
-    for (const unit of this.units) {
-      const range = unit.spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
-      const dealt = pickIdle(range, random);
-      unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, Number.isFinite(kept[unit.id]?.idle) ? kept[unit.id].idle : dealt);
-    }
-    // Then roughness and starting fuel, after the idles so a seed keeps its idles.
-    for (const unit of this.units) {
-      unit.variation = applyVariation(unit.spec, unit.engine.params, unit.quad.fuel, random);
-    }
-    // Each quad's top revs, on their own stream so a seed keeps everything above.
-    const topRpmRandom = createRandom(this.farmSeed ^ 0x70b5);
-    for (const unit of this.units) unit.topRpm = applyTopRpm(unit.spec, unit.engine.params, topRpmRandom);
-    this.units.forEach((u, i) => (u.where = spawns[i].where));
-    // What the hour meters and odometers show, the dash clock, and where the two accessory pods start. Each has its own seeded
-    // stream, so a seed keeps its layout and these repeat too.
-    const usageRandom = createRandom(this.seed ^ 0xd45b);
-    for (const unit of this.units) {
-      unit.quad.usage.hours = pickReading(unit.spec.hoursRange ?? [0, 0], usageRandom);
-      unit.quad.usage.odoMiles = pickReading(unit.spec.odoRange ?? [0, 0], usageRandom);
-    }
-    // Where each quad has been: some wear already on it, perhaps a fault starting, perhaps the last person's tinkering left in.
-    this.history = { quads: {}, settingsFor: (unit) => this.workshop?.settingsFor(unit) ?? unit.leftovers?.settings ?? null };
-    const historyRandom = createRandom(this.seed ^ 0x4157);
-    const faultChance = pickFaultChance(historyRandom);
-    for (const unit of this.units) this.applyHistory(unit, historyRandom, faultChance, kept[unit.id]);
+    // The farm, its purse and shed, which vehicles are here, where each starts, its idle, roughness, revs, meters and past (farm/vehicleDeal.ts).
+    const deal = new VehicleDeal(this);
+    const { spawns, home, bigSpawn, seconds } = deal.fleet(random);
     setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/dayHost.ts)
     setDashClockToDay(this);
-    this.podRack = new PodRack(this.units.map((u) => u.id));
-    this.podRack.place(createRandom(this.farmSeed ^ 0x90d5));
-    this.pods = { analogue: buildPod('analogue'), digital: buildPod('digital') };
-    for (const unit of this.units) {
-      const kind = this.podRack.podOn(unit.id);
-      if (kind) unit.quad.fitPod(this.pods[kind]);
-    }
-    // Tyres: pressures a bit off, mismatched brands, a worn rear (the toolbox's psi tunables are given to them once it exists, below).
-    this.tyreParams = { ...DEFAULT_TYRE_PARAMS };
-    registerTuning(TUNE.driving, 'Tyres', this.tyreParams, TYRE_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Gamepad', this.input.padParams, PAD_RANGES);
-    const tyreRandom = createRandom(this.seed ^ 0x7e55);
-    for (const unit of this.units) {
-      unit.quad.tyres = new TyreSet(dealTyres(tyreRandom, 4, this.tyreParams), this.tyreParams);
-      unit.quad.tyres.useLayout(unit.quad.layout.wheels);
-    }
-    // Every quad starts parked properly, with its brake on; after that it's down to whoever gets off one (vehicle/handbrake.js).
-    for (const unit of this.units) unit.quad.parkBrake = true;
-    // Wet brakes after the ford, and the odd quad that has stood so long its brake binds until a few metres free it (vehicle/brakeState.js).
-    // Water in the fuel: cans left out in the rain collect it, and the sediment bowl on each tap catches it (vehicle/fuelWater.js).
-    this.fuelWaterParams = { ...DEFAULT_FUEL_WATER_PARAMS };
-    registerTuning(TUNE.engines, 'Water in the fuel', this.fuelWaterParams, FUEL_WATER_RANGES);
-    for (const unit of this.units) unit.quad.fuel.waterParams = this.fuelWaterParams;
-    this.brakeParams = { ...DEFAULT_BRAKE_PARAMS };
-    registerTuning(TUNE.driving, 'Brakes', this.brakeParams, BRAKE_PARAM_RANGES);
-    const brakeRandom = createRandom(this.seed ^ 0xb4a7);
-    for (const unit of this.units) {
-      unit.quad.brakes = new BrakeState(this.brakeParams, brakeRandom);
-      unit.quad.brakes.setBinding(brakeRandom() < this.brakeParams.bindChance);
-    }
-    // A throttle cable frozen on a frosty morning (vehicle/frozenCable.js); dealt once the day's weather is known, just below.
-    registerTuning(TUNE.engines, 'Carb icing', DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES); // the quads share this object (vehicle/carbIcing.js)
-    this.frozenCableParams = { ...DEFAULT_FROZEN_CABLE_PARAMS };
-    registerTuning(TUNE.driving, 'Frozen throttle cable', this.frozenCableParams, FROZEN_CABLE_PARAM_RANGES);
-    // Diesel waxing in a hard frost (vehicle/dieselWax.js): one set of tuning for every diesel; dealt with the weather, just below.
-    this.dieselWaxParams = { ...DEFAULT_DIESEL_WAX_PARAMS };
-    registerTuning(TUNE.driving, 'Diesel waxing', this.dieselWaxParams, DIESEL_WAX_PARAM_RANGES);
-    this.dieselWaxRandom = createRandom(this.seed ^ 0x3a9e);
-    for (const unit of this.units) unit.quad.waxParams = this.dieselWaxParams;
-    this.bleedParams = { ...DEFAULT_BLEED_PARAMS };
-    registerTuning(TUNE.driving, 'Bleeding a diesel', this.bleedParams, BLEED_PARAM_RANGES);
-    for (const unit of this.units) unit.quad.bleedParams = this.bleedParams;
-    this.frozenCableRandom = createRandom(this.seed ^ 0xf205);
-    for (const unit of this.units) unit.quad.iceCable = new FrozenCable(this.frozenCableParams, this.frozenCableRandom);
+    deal.parts(); // the pods, tyres, brakes, water in the fuel, the frozen cables' and the diesels' tuning
     this.pushing = null; // the unit you're shoving along on foot (pushOnFoot)
-    registerTuning(TUNE.driving, 'Headlights', HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Yak lights', LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Snorkel', SNORKEL_PARAMS, SNORKEL_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Snow blade', SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Snow chains', SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Indicators', INDICATOR_PARAMS, INDICATOR_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Wipers', WIPER_PARAMS, WIPER_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Seat belts', SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Two-wheeler lean', DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Three-wheeler rider lean', DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES);
-    // One to three quirks each, from the parts the quad has (a gauge quirk needs a dash or pod that shows it, so this comes after the pods).
-    this.quirkParams = { ...DEFAULT_QUIRK_PARAMS };
-    registerTuning(TUNE.engines, 'Quirks', this.quirkParams, QUIRK_PARAM_RANGES);
-    const quirkRandom = createRandom(this.farmSeed ^ 0x9a1c);
-    for (const unit of this.units) {
-      const kinds = pickQuirks(featuresOf(unit.spec, !!this.podRack.podOn(unit.id)), quirkRandom, this.quirkParams);
-      unit.quad.quirks = new QuirkSet(kinds, this.quirkParams);
-    }
-    // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
-    // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
-    const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id) && !isBrandNew(u)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
-    const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
-    if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
-    registerTuning(TUNE.engines, 'Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
-    // And one quad a previous owner bodged (vehicle/bodges.js): a loud can, a light bar wired past the key and an odd tyre, from its own
-    // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
-    registerTuning(TUNE.engines, 'A previous owner\'s bodges', BODGE_PARAMS, OWNER_BODGE_RANGES);
-    const bodged = dealBodges(this.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0xb0d6));
-    if (bodged) this.units.find((u) => u.id === bodged.id).quad.giveBodges(BODGE_KINDS, bodged.tyre);
-    // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
-    this.stickyParams = { ...DEFAULT_STICKY_PARAMS };
-    registerTuning(TUNE.driving, 'Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);
-    this.trick = new TrickLearner(['jess'], this.stickyParams) // Amy never learns it;
-    const stickyId = dealSticky(this.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x57c4), this.stickyParams);
-    for (const unit of this.units) {
-      unit.quad.stickyParams = this.stickyParams;
-      unit.quad.giveSticky(unit.id === stickyId, createRandom(this.seed ^ 0x57c5));
-    }
-    // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (vehicle/sump.js).
-    this.sumpParams = { ...DEFAULT_SUMP_PARAMS };
-    registerTuning(TUNE.engines, 'Engine oil', this.sumpParams, SUMP_PARAM_RANGES);
-    this.dipParams = { ...DEFAULT_DIP_PARAMS };
-    registerTuning(TUNE.engines, 'Tank dip', this.dipParams, DIP_PARAM_RANGES);
+    deal.quirks(); // the lights' tuning, then the quirks, the blown bulb, the bodge, the sticky starter and the oil's tuning
     this.walkParams = { ...DEFAULT_WALK_PARAMS };
     registerTuning(TUNE.girlsMoving, 'Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.js)
@@ -584,65 +392,20 @@ export class Game {
     this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.js)
     registerTuning(TUNE.girlsDo, 'Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
-    const sumpRandom = createRandom(this.farmSeed ^ 0x0115);
-    const sumpUnits = this.units.filter((u) => u.quad.sump);
-    const burnerId = pickBurner(sumpUnits.map((u) => u.id), sumpRandom);
-    for (const u of sumpUnits) u.quad.sump = new Sump({ level: startLevel(u.id === burnerId, sumpRandom, this.sumpParams), burner: u.id === burnerId, params: this.sumpParams });
+    deal.sumps();
     lap('game · the quads');
-    // The tractor, if it's here this game. It's a unit like the quads (you ride it, fuel it, hear it), but `girlUnits` is what the girls know about:
-    // they leave it alone for now. Each of the three is null when it isn't on the farm, and everything that uses it checks.
-    this.girlUnits = this.units;
-    // The big vehicles are a list, not a slot each (vehicle/bigFleet.js, #1341): an entry { kind, spec, unit, mount, ride, ... } for each
-    // tractor, UTV, Tor, Crag and car, with what belongs to that one vehicle, so a second of a kind is another entry with its own.
-    this.bigs = new BigFleet();
-    if (this.bigSpecs.hartley) this.bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(this.bigSpecs.hartley)), mount: null, chain: null });
-    // The diesel UTV (vehicle/quadSpecs.js YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
-    if (this.bigSpecs.yak) this.bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(this.bigSpecs.yak)), mount: null, ride: null, bed: null, cargo: null });
-    // The Tor and the Crag, the old pick-up and the station wagon (TOR_SPEC, CRAG_SPEC), either, both or neither: units like the UTV with a
-    // petrol or diesel quad's quirks, that the girls ride in and take for a go.
-    for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
-      this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(this.bigSpecs[spec.id]), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
-    }
+    deal.bigVehicles(bigSpawn); // the tractor, the UTV, the Tor and the Crag, if each is here this game; the cars come next
     addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalHost.ts)
-    addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
-    // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
-    this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
-    registerTuning(TUNE.engines, 'Barn find', this.barnFindParams, BARN_FIND_RANGES);
-    this.pendingLooks = []; // the barn finds' rust, cracks and webs, put on once the game is ready (dressFinds)
-    this.rustyUnit = this.addRusty();
+    deal.secondBigs(seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
+    deal.barnFind(); // perhaps an old quad under a tarp at the back of the barn
     this.ploverUnit = this.addPlover(); // and always the old bike, under its own tarp (vehicle/ploverModel.js)
-    for (const b of this.bigs.all('tractor')) this.podRack.allow(b.unit.id); // likewise the tractor, which is added after the pods are dealt
     this.discoveries = new Discoveries(); // the notebook's "Things I've learnt", written down the first time each shows itself
     this.achievements = new Achievements({ params: { ...DEFAULT_ACHIEVEMENT_PARAMS } }); // the bucket list; its fleet is set once every vehicle is added
-    if (this.rustyUnit) this.podRack.allow(this.rustyUnit.id); // placed after the pods were dealt, but you can fit one at the bench
-    if (this.ploverUnit) this.podRack.allow(this.ploverUnit.id);
-    // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
-    this.carbDrip = new CarbDrip(this.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x5d1f));
-    // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.js): how fast and how full it starts are picked from the seed, on their own stream.
-    const coolantRandom = createRandom(this.farmSeed ^ 0x2b6d);
-    const gainedRandom = createRandom(this.farmSeed ^ 0x2b6e); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
-    for (const u of this.units) {
-      if (!u.engine.params.waterCooled) continue;
-      const r = GAINED_A_RADIATOR.includes(u.model) ? gainedRandom : coolantRandom;
-      const pick = pickLeak(r, u.engine.params);
-      u.engine.coolantLeak = pick.leak;
-      u.engine.coolant = pick.level;
-      u.engine.thermostat = pickThermostat(r, u.engine.params);
-      console.info(pick.leak > 0 ? `${u.name}: leaking coolant, ${levelText(pick.level)} (${pick.level.toFixed(2)}) at ${pick.leak.toFixed(2)} times the usual rate` : `${u.name}: coolant fine this game`);
-    }
-    this.wearGearbox();
-    for (const u of this.units) dealBoughtCondition(u, this); // bought brand new (#1694) or as a project (#1695): then what the farm remembers goes on top
-    this.restoreVehicles();
-    this.world.wear.fromJSON(this.farm.save?.lane, this.farmParams.laneKept); // the green lane's ruts, half dried out overnight
+    deal.wear(); // the pods the late ones may take, a dripping carb, the coolant, a worn gear, what was bought, then what the farm remembers
     logStart(this);
     this.updateSmokeScale();
     dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/dayHost.ts)
-    for (const unit of this.units) unit.quad.seatFrost = this.weather.seatFrost;
-    for (const unit of this.units) {
-      const q = unit.quad;
-      if (q.engine.params.compressionIgnition) q.fuel.wax = dealWax(this.dieselWaxRandom, this.weather.temperature, !!this.world.covered?.(q.position.x, q.position.z), this.dieselWaxParams);
-    }
-    for (const unit of this.units) unit.quad.iceCable.deal(this.frozenCableRandom, this.weather.frost, !!this.world.covered?.(unit.quad.position.x, unit.quad.position.z));
+    deal.frost(); // the seats' frost, the diesels' wax and the frozen cables, now the weather is known
     setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/dayHost.ts)
     lap('game · the other vehicles and the day');
     setUpWeatherHost(this); // the weather's host and the leaves coming down (world/dayHost.ts)
@@ -1382,7 +1145,7 @@ export class Game {
     if (import.meta.env.DEV || location.search.includes('smoke')) window.game = this; // ?smoke lets tools/smoke.mjs drive the built game
     lap('game · panel and console');
     report('Settling…');
-    this.restoreDay();
+    this.farmKeeper.restoreDay();
     await new Promise((r) => setTimeout(r, 0));
     this.settleVehicles();
     arriveInCar(this);
@@ -1611,31 +1374,6 @@ export class Game {
 
   /** E on a vehicle (`interaction.add`): ride it, hook a cable or the leads on, fill or wash it, and so on. Each vehicle on the farm has one, a delivered one from when it is unloaded (#1347). */
   addUnitPrompt(unit) { addUnitPrompt(this, unit); } // interaction/unitPrompt.ts
-
-  /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addUtv(spawn, spec = this.bigSpecs.yak, id = null, look = null) { // the spec as it is this game: bought, it has its own colour and hours
-    const random = createRandom(this.farmSeed ^ (0x07c5 + unitStream(id)));
-    const unit = new QuadUnit({
-      spec,
-      id,
-      spawn,
-      scene: this.scene,
-      physics: this.physics,
-      RAPIER: this.RAPIER,
-      world: this.world,
-      audioHub: this.audioHub, look,
-    });
-    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
-    unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (0x07c6 + unitStream(id))));
-    unit.quad.usage.hours = pickReading(spec.hoursRange, random);
-    const [hoursLo, hoursHi] = spec.hoursRange;
-    unit.quad.usage.odoMiles = pickRelatedReading(spec.odoRange, (unit.quad.usage.hours - hoursLo) / (hoursHi - hoursLo), random);
-    unit.quad.parkBrake = true;
-    this.units = [...this.units, unit];
-    unit.where = spawn.where;
-    return unit;
-  }
 
   /** The UTV's tank has petrol in it, or its engine is soaked with it: worth pumping out. */
   utvTainted(unit) {
@@ -1957,142 +1695,16 @@ export class Game {
     }
   }
 
-  /** Gives a quad its past: wear, any starting faults and any tinkering left in (the toolbox opens on it as it is, with stock the factory's). */
-  applyHistory(unit, random, faultChance, kept = null) {
-    const [lo, hi] = unit.spec.hoursRange ?? [0, 0];
-    const h = pickHistory(unit.spec, random, { faultChance, hoursT: hi > lo ? (unit.quad.usage.hours - lo) / (hi - lo) : 0.5 });
-    // A Tor's or Crag's bulbs, rubbers and horn start a little worn, dealt from the farm's seed on a stream of their own (the MOT, farm/mot.js).
-    unit.quad.motWear?.deal(createRandom(this.farmSeed ^ 0x307 ^ [...String(unit.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)));
-    if (kept) {
-      // The farm remembers this one: its wear, faults and tuning are put back by restoreVehicles, and nobody else has tinkered with it.
-      // It was still drawn above so the stream stays in step; who had it out yesterday is still dealt.
-      Object.assign(h, { faults: [], tinker: null });
-      this.history.quads[unit.id] = h;
-      return;
-    }
-    unit.engine.wear = h.wear;
-    if (unit.engine.params.strokes === 2) unit.engine.silencerBlown = Math.min(0.6, h.wear * 0.8); // an old two-stroke's packing has started to go
-    for (const f of h.faults) unit.quad.faults.leave(f.kind, f.level);
-    if (h.tinker) {
-      const stock = captureStock(tuneTarget(unit));
-      const settings = applyTune(tuneTarget(unit), stock, clampSettings({ ...stockSettings(stock), ...h.tinker }, stock));
-      unit.leftovers = { stock, settings };
-    }
-    this.history.quads[unit.id] = h;
-  }
-
-  /**
-   * The farm remembers (farm/farmState.js): each vehicle's condition from the last day, after the night, over what was dealt this
-   * morning; its tuning; the barn find's progress; and where the pods are. Nothing on a new farm or a seeded game.
-   */
-  restoreVehicles() {
-    const save = this.farm.save;
-    if (!save) return;
-    for (const unit of this.units) {
-      const s = savedFor(save, unit);
-      if (!s) continue;
-      restoreVehicle(unit, overnight(s, this.farmParams, this.bodyAgeParams));
-      if (s.settings) {
-        const stock = captureStock(tuneTarget(unit));
-        const settings = applyTune(tuneTarget(unit), stock, clampSettings({ ...stockSettings(stock), ...s.settings }, stock));
-        unit.leftovers = { stock, settings };
-        unit.idleRpm = settings.idle;
-      }
-      if (unit.barnFind && s.barnFind) {
-        unit.barnFind.restore(s.barnFind);
-        unit.engine.startBlocked = unit.barnFind.startBlocked;
-        if (unit.barnFind.tarpOff && unit.tarp) unit.tarp.visible = false; // (its look is not on yet: dressFinds lays the tarp folded on the floor, visible again)
-        unit.rustyLook?.sync(unit.barnFind, { instant: true });
-      }
-      const h = this.history.quads[unit.id];
-      if (h) Object.assign(h, { wear: unit.engine.wear, faults: savedFaults(s, unit.quad.faults) });
-    }
-    for (const [kind, at] of Object.entries(save.pods ?? {})) {
-      if (!(kind in this.podRack.at) || this.podRack.at[kind] === at) continue;
-      const from = this.units.find((u) => u.id === this.podRack.at[kind]);
-      if (from && this.podRack.takeOff(from.id)) from.quad.removePod();
-      const to = this.units.find((u) => u.id === at);
-      if (to?.quad.model.userData.podMount && this.podRack.fit(kind, to.id)) to.quad.fitPod(this.pods[kind]);
-    }
-  }
-
-  /** The rest of what the farm remembers, once everything is built: the girls, the bucket list and the records (the logbook does its own). */
-  restoreDay() {
-    const save = this.farm.save;
-    if (!save) return;
-    restoreGirls(this, save.girls, this.farmParams);
-    this.showRack(); // a coat left over a quad's rack or a gate yesterday is still there, and not on the barn's rack (#186)
-    this.achievements.restore(save.bucket);
-    this.discoveries.restore(save.learnt);
-    this.records.restore(save.records);
-    this.challenges.restore(save.challenges);
-    this.photos.wall.restore(save.photos);
-    this.photos.view.refresh();
-    this.showKeeper.restore(save.shows);
-    this.trafficHost.road.restore(save.road);
-    this.villageHost.mot?.restore(save.mot);
-    this.records.extra = [this.showKeeper.recordLine()];
-    this.jobBoardView.refresh();
-    this.trophyShelf?.show(this.showKeeper.shelf());
-    this.headgear.restore(save.headgear);
-    this.helmetHooks.show(this.headgear.onHooks());
-    this.spares.restore(save.spares);
-    this.power.restoreBatteries(save.batteries);
-    this.power.restoreBoosterPack(save.boosterPack);
-    this.generator.restore(save.generator);
-    this.restoreLostThings(save.lostThings);
-    this.keyBoard.restore(save.keys);
-    this.toolBoard.restore(save.tools);
-    this.sparesShelf.showParcel();
-  }
-
-  /** Everything the farm keeps, as plain data (farm/farmSave.js writes it). */
-  /** Buys one of the board's ads (classifiedsView.js): the money goes now, and the mover brings the vehicle later today or it is in the yard tomorrow (#1347). Saved at once, so it is not lost if the tab closes. */
-  buyAd(ad) {
-    if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nothing would turn up tomorrow', 3);
-    const why = this.market.whyNot(ad);
-    if (why) return this.hud.toast(why, 2.5);
-    const spec = this.specsById[ad.specId];
-    const record = this.market.buy(ad, this.farm.day, [...this.units.map((u) => u.id), ...ALWAYS_TAKEN], this.trafficHost.mover.dealDue()); // its own unit id: the girls' cars at home keep theirs
-    this.notebook.note({ name: spec.name }, { kind: 'deal', deal: 'bought', price: ad.price }, { by: 'you', saw: true });
-    this.saveFarm?.();
-    this.refreshMarketViews();
-    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. ${this.trafficHost.mover.promise(record)}`, 3.5);
-    this.coinAudio.chink(0.9);
-    this.saySomethingAboutMoney('moneyBought', { chance: this.marketTalkParams.buyChance });
-  }
-
-  /** The board and the tin show the money and the ads as they are now. */
-  refreshMarketViews() {
-    this.classifiedsView.refresh();
-    this.moneyTin.refresh();
-    this.shedView?.refresh();
-  }
-
-  /** Buys a piece of the shed kit from the catalogue (shedView.js): the money goes now and it stands in the barn tomorrow. Saved at once. */
-  buyShedPiece(id) {
-    if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nothing would turn up tomorrow', 3);
-    const why = this.shed.whyNot(id, this.market.purse);
-    if (why) return this.hud.toast(why, 2.5);
-    this.shed.buy(id, this.market, this.farm.day);
-    this.saveFarm?.();
-    this.refreshMarketViews();
-    this.hud.toast(`Bought: the ${SHED_PIECES[id].name.toLowerCase()}. It will be in the barn in the morning`, 3.5);
-    this.coinAudio.chink(0.9);
-    this.saySomethingAboutShed('shedBought', { piece: id });
-  }
+  // Buying and selling, for the board, the catalogue and the jobs (farm/farmMarket.ts).
+  buyAd(ad) { return this.farmMarket.buyAd(ad); }
+  refreshMarketViews() { return this.farmMarket.refresh(); }
+  buyShedPiece(id) { return this.farmMarket.buyShedPiece(id); }
+  sellable() { return this.farmMarket.sellable(); }
+  sellUnit(item) { return this.farmMarket.sellUnit(item); }
 
   /** A girl remarks on the shed kit (npc/shedLines.js): the nearest who is free to, as for the money. */
   saySomethingAboutShed(situation, { chance = 1, ...rest } = {}) {
     return this.saySomethingAboutMoney(situation, { chance: situation === 'shedBought' ? 1 : chance, ...rest });
-  }
-
-  /** Hands a piece over and stands it in the barn at once (the debug panel and the console). */
-  giveShedPiece(id, on = true) {
-    if (on) this.shed.give(id);
-    else this.shed.take(id);
-    this.shedView.setStanding(id, on);
-    this.refreshMarketViews();
   }
 
   /**
@@ -2109,104 +1721,6 @@ export class Game {
     return said ? c : null;
   }
 
-  /** The vehicles on the farm a buyer would take, each with its offer and why not if it can't go: [{ unit, specId, offer, why }]. */
-  sellable() {
-    const regulars = QUAD_SPECS.map((s) => s.id);
-    const ctx = { onFarm: this.stockedIds, regulars, dealt: this.fleetIds }; // the loan quad dealt is on loan (#1438)
-    return this.units
-      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !u.collecting && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
-      .map((unit) => {
-        let offer = sellOffer(unit.model, sellCondition(unit), this.marketParams); // a non-runner fetches little (#1695)
-        if (offer && this.villageHost.mot?.log.valid(unit.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
-        return { unit, specId: unit.model, offer, why: this.market.sellWhyNot(unit.id, ctx) }; // by unit: of two Bruins, this one (#1343)
-      });
-  }
-
-  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected later today or in the morning (#1348). Saved at once. */
-  sellUnit(item) {
-    if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nobody would collect it', 3);
-    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day, this.trafficHost.collector.dealDue()); // the mover comes for it later today, or it goes in the morning (#1348)
-    if (!done) return this.hud.toast(item.why ?? 'Nobody wants that', 2.5);
-    this.notebook.note(item.unit, { kind: 'deal', deal: 'sold', price: done.price }, { by: 'you', saw: true });
-    this.saveFarm?.();
-    this.refreshMarketViews();
-    this.hud.toast(`Sold: the ${item.unit.label} for £${done.price}. ${this.trafficHost.collector.promise(done.due)}`, 3.5);
-    this.coinAudio.chink(0.9);
-    this.saySomethingAboutMoney('moneySold', { chance: this.marketTalkParams.sellChance });
-  }
-
-  /** Debug: puts up ads now, whatever the day's dice said (up to three, any model for sale), and redraws the board. */
-  debugDealAds() {
-    const P = { ...this.marketParams, adDayChance: 1, secondAdChance: 1, thirdAdChance: 1 };
-    this.market.ads = dealAds(createRandom((Math.random() * 2 ** 31) >>> 0), { specs: this.specsById, owned: this.market.bought, P });
-    this.refreshMarketViews();
-    return this.market.ads.length;
-  }
-
-  debugClearAds() {
-    this.market.ads = [];
-    this.refreshMarketViews();
-  }
-
-  debugSetPurse(pounds) {
-    this.market.purse = Math.max(0, Math.round(pounds));
-    this.refreshMarketViews();
-  }
-
-  /** One line about the shed kit, for the debug panel and the console. */
-  describeShed() {
-    const day = this.farm.day;
-    return Object.keys(SHED_PIECES).map((id) => `${id}: ${this.shed.has(id, day) ? 'in the barn' : this.shed.onTheWay(id, day) ? 'on the way' : `£${this.shed.price(id)}`}`).join(', ');
-  }
-
-  /** One line about the market, for the debug panel and the console. */
-  describeMarket() {
-    const m = this.market;
-    const bought = m.bought.map((b) => `${colourName(b.colour)} ${this.specsById[b.specId]?.label ?? b.specId} (${unitIdOf(b)})`).join(', ');
-    return `£${m.purse} in the tin${m.sold.length ? `, going in the morning: ${m.sold.join(', ')}` : ''}, ${m.ads.length ? m.ads.map((a) => a.text).join(' | ') : 'no ads today'}${bought ? `; bought: ${bought}` : ''}`;
-  }
-
-  captureFarm() {
-    const vehicles = captureFleet(this.units, (unit) => ({ settings: this.history.settingsFor(unit), barnFind: unit.barnFind?.toJSON(), rack: this.rackLoads.rackSave(unit), cargo: this.cabCargoSave(unit) }));
-    return {
-      day: this.farm.day,
-      farmSeed: this.farmSeed,
-      savedAt: Date.now(),
-      fleet: this.fleetIds,
-      fieldNames: this.world.layout.dealtFieldNames, // what the farm's fields are called, kept so a change to the list never renames them (world/fieldNames.js)
-      market: this.market.toJSON(),
-      shed: this.shed.toJSON(),
-      vehicles: keepAway(vehicles, this.farm.save?.vehicles, this.carsAway.map((k) => this.bigs.first(k).spec.id)), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.js)
-      pods: { ...this.podRack.at },
-      girls: captureGirls(this),
-      bucket: this.achievements.toJSON(),
-      learnt: this.discoveries.toJSON(),
-      records: this.records.toJSON(),
-      challenges: this.challenges.toJSON(),
-      photos: this.photos.wall.toJSON(),
-      shows: this.showKeeper.toJSON(),
-      road: this.trafficHost.road.toJSON(),
-      post: this.trafficHost.postSave(), // the running joke between Bev, the post's driver, and Jess (#122); read back by the traffic host
-      mot: this.villageHost.mot?.toJSON(),
-      logbook: this.notebook.book.toJSON(),
-      stories: this.stories,
-      spares: this.spares.toJSON(),
-      generator: this.generator.toJSON(),
-      lostThings: this.lost.toJSON(),
-      keys: this.keyBoard.toJSON(),
-      tools: this.toolBoard.toJSON(),
-      headgear: this.headgear.capture(),
-      bales: this.baleRig.yard.toJSON(),
-      logs: this.logStack ? { ...this.logStack.toJSON(this.farm.day), fitted: this.splitterFitted } : undefined,
-      hay: this.hay?.toJSON(),
-      mowing: this.mowGrid?.toJSON(),
-      spray: this.spray?.toJSON(),
-      harrow: this.harrow?.toJSON(),
-      lane: this.world.wear.toJSON({ lane: true }),
-      boosterPack: { charge: this.boosterPack.engine.battery, where: this.boosterPack.where === 'charger' ? 'charger' : 'loose' },
-      batteries: Object.fromEntries([...this.batteries].filter(([id, b]) => id !== BOOSTER_ID && b.out).map(([id, b]) => [id, { where: b.where === 'charger' ? 'charger' : 'loose' }])),
-    };
-  }
 
   /** The wall calendar is how you call it a day (farm/endOfDay.js): E on it in the evening, with the girls in the barn, fades to black and loads the next day. */
   setUpEndOfDay() {
@@ -2437,147 +1951,13 @@ export class Game {
     location.reload();
   }
 
-  /** The first moment of play makes this day count (and hides Continue and New farm); after that it saves every so often. */
-  updateFarmSave(dt) {
-    if (this.paused) return;
-    if (!this.farmStarted) {
-      this.farmStarted = true;
-      document.getElementById('overlay')?.classList.add('started');
-      if (this.saveFarm() && this.farm.layoutReset) this.hud.toast(LAYOUT_RESET_TOAST, 6); // the save now carries the new layout, so it is said once
-    }
-    this.farmClock = (this.farmClock ?? 0) + dt;
-    if (this.farmClock < this.farmParams.saveEvery) return;
-    this.farmClock = 0;
-    this.saveFarm();
-  }
-
-  /** Saves the farm, once you've started playing and unless it's a seeded game. Returns whether it saved. */
-  saveFarm() {
-    if (this.farm.seeded || !this.farmStarted || this.farmWiped) return false;
-    const ok = writeSave(this.farmStorage, this.captureFarm());
-    if (ok) this.farmSavedAt = performance.now();
-    return ok;
-  }
-
-  /**
-   * Puts a save (as JSON, from `save copy`) in the browser for the next load, for a bug that only shows on a remembered farm. This game
-   * stops saving, so it doesn't write over it. Throws if it isn't a save.
-   */
-  loadFarmJson(json) {
-    let save;
-    try {
-      save = JSON.parse(json);
-    } catch (e) {
-      throw new Error(`that isn't JSON (${e.message})`);
-    }
-    if (!validSave(save)) throw new Error('that JSON is not a farm save (it needs version, day and farmSeed)');
-    if (!writeSave(this.farmStorage, save)) throw new Error("the browser wouldn't store it");
-    this.farmWiped = true;
-    return `stored day ${save.day}: reload the page (without ?seed=) to play day ${save.day + 1}`;
-  }
+  /** Saves the farm, once you've started playing and unless it's a seeded game (farm/farmKeeper.ts). Returns whether it saved. */
+  saveFarm() { return this.farmKeeper.save(); }
 
   /** One line about the save, for the debug panel and the console. */
   farmText() {
     const savedAgo = this.farmSavedAt === undefined ? null : (performance.now() - this.farmSavedAt) / 1000;
     return describeFarm({ day: this.farm.day, seeded: this.farm.seeded, wiped: !!this.farmWiped, started: !!this.farmStarted, savedAgo });
-  }
-
-  /** Forgets the farm: the next load deals a new one. Nothing is saved from this game after it. */
-  wipeFarm() {
-    wipeSave(this.farmStorage);
-    this.farmWiped = true;
-  }
-
-  wearGearbox() {
-    const manual = this.units.filter((u) => u.quad.manual && !isBrandNew(u)); // a brand-new one has no worn gear (#1694)
-    const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: u.quad.gearbox.gears })), createRandom(this.farmSeed ^ 0x6ea4));
-    if (!pick) return;
-    this.units.find((u) => u.id === pick.id).quad.drivetrain.wear(pick.gear, pick.wear);
-  }
-
-  /** Builds the tractor, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addTractor(spawn, spec = this.bigSpecs.hartley, id = null, look = null) { // the spec as it is this game: bought, it has its own colour and hours
-    const random = createRandom(this.farmSeed ^ (0x7ac70 + unitStream(id))); // a second has its own stream (#1343)
-    const unit = new QuadUnit({
-      spec,
-      id,
-      spawn,
-      scene: this.scene,
-      physics: this.physics,
-      RAPIER: this.RAPIER,
-      world: this.world,
-      audioHub: this.audioHub, look,
-    });
-    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
-    unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (0x70b6 + unitStream(id))));
-    unit.quad.usage.hours = pickReading(spec.hoursRange, random);
-    // Its odometer isn't on the dash, but it counts from a start that goes with its hours (more hours, more miles).
-    const [hoursLo, hoursHi] = spec.hoursRange;
-    unit.quad.usage.odoMiles = pickRelatedReading(spec.odoRange, (unit.quad.usage.hours - hoursLo) / (hoursHi - hoursLo), random);
-    unit.quad.handSetting = pickReading(spec.handStartRange, random); // the last driver left the hand throttle wherever
-    this.units = [...this.units, unit];
-    unit.where = spawn.where;
-    return unit;
-  }
-
-  /** The barn find, if this game has one: a brown copy of a regular quad, under a tarp, with its jobs picked from the seed. Returns its unit or null. */
-  addRusty() {
-    const plan = pickBarnFind(createRandom(this.farmSeed ^ 0xba2f), QUAD_SPECS, this.barnFindParams);
-    if (!plan) return null;
-    const P = this.barnFindParams;
-    const random = createRandom(this.farmSeed ^ 0xba30);
-    const damage = planDamage(createRandom(this.farmSeed ^ 0xba31), plan.donor.id); // which rack bars are gone, how many patches, cracks and webs (vehicle/rustyDamage.js)
-    const spec = {
-      ...plan.donor,
-      decay: damage,
-      id: RUSTY_ID,
-      label: 'rusty quad',
-      name: 'Rusty quad',
-      bodyColor: 0x6b4426, // brown, with the rust coming through
-      hoursRange: P.hours,
-      odoRange: P.odoMiles,
-      wearRange: P.wear,
-      owner: undefined,
-      plateNumber: undefined,
-    };
-    const unit = new QuadUnit({ spec, spawn: this.world.layout.rusty, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
-    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm], random));
-    unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, random);
-    unit.quad.usage.hours = pickReading(P.hours, random);
-    unit.quad.usage.odoMiles = pickReading(P.odoMiles, random);
-    unit.engine.wear = P.wear[0] + (P.wear[1] - P.wear[0]) * random();
-    unit.quad.tyres = new TyreSet(dealTyres(random, 4, this.tyreParams), this.tyreParams);
-    unit.quad.tyres.useLayout(unit.quad.layout.wheels);
-    unit.quad.parkBrake = true;
-    unit.quad.seatFrost = 0;
-    unit.where = 'at the back of the barn';
-    // What's wrong with it. The engine can't catch until every job is done (startBlocked); the rest shows as it would on any quad.
-    unit.barnFind = new BarnFind(plan, P);
-    unit.engine.startBlocked = true;
-    unit.quad.fuel.waterParams = this.fuelWaterParams;
-    if (random() < P.waterChance) unit.quad.fuel.water = unit.quad.fuel.bowlWater = P.tankWater; // years of damp air have left water in the old tank
-    unit.engine.battery = P.startBattery;
-    if (plan.jobs.includes('tyre')) {
-      unit.quad.faults.begin('puncture');
-      unit.quad.faults.levels.puncture = 0.9;
-      unit.quad.tyres.level(1);
-    }
-    if (plan.jobs.includes('fuel')) unit.engine.fouling = 0.35; // the varnish: it would only foul the plug
-    if (plan.jobs.includes('carb')) {
-      unit.quad.faults.begin('carb');
-      unit.quad.faults.levels.carb = 0.9;
-    }
-    // Dust and rust, and the tarp over the lot.
-    weatherModel(unit.quad.model, { rust: 0.5, dust: 0.25 }); // the metal well on its way to rust
-    unit.mud.coat.look.wear = P.bodyWear; // and the wear layer turned right up: rust in every fold, the edges rubbed bare
-    unit.tarp = buildTarp(unit.quad.poseWheelsSettled()); // draped over this donor's own shape, its wheels where they stand (#1618)
-    unit.quad.bodyRoot.add(unit.tarp);
-    unit.rustyLook = null; // rust patches, cracks, webs, cracked tyres and (on the yellow) a mouse nest: put on after the load (dressFinds), under the tarp
-    this.pendingLooks.push({ unit, damage });
-    this.units = [...this.units, unit];
-    return unit;
   }
 
   /**
@@ -4672,13 +4052,6 @@ export class Game {
     return Math.abs(m.y - this.world.heightAt(m.x, m.z)) < 0.12;
   }
 
-  /** Back from the save: each thing that was lying out is where it was left. */
-  restoreLostThings(data) {
-    this.lost.restore(data);
-    const items = this.lostItems();
-    for (const [kind, at] of Object.entries(this.lost.lying)) items[kind].item.putDown(new THREE.Vector3(at.x, 0, at.z), at.yaw);
-  }
-
   /** What a girl who comes across a thing left lying might do (chooser.js): bring it back, as an offer. */
   lostOffers(c) {
     const id = c.character.id;
@@ -4921,7 +4294,7 @@ export class Game {
       input.endFrame();
       return;
     }
-    this.updateFarmSave(dt);
+    this.farmKeeper.update(dt);
     this.updateEndOfDay(dt);
     this.features.run('input and prompts: later', fs, this.guard, this);
 
