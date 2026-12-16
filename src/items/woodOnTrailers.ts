@@ -8,7 +8,7 @@ import type { WoodPiece } from './woodPieces.ts';
 import type { ItemInteraction } from './itemShapes.ts';
 import { TRAILER_SPEC } from '../vehicle/trailerModel.js';
 
-/** A trailer wood goes on (vehicle/tipTrailer.js, vehicle/hayTrailer.js): how much is on, and putting a piece on or taking it off its books. */
+/** A trailer wood goes on (vehicle/tipTrailer.js, vehicle/hayTrailer.ts): how much is on, and putting a piece on or taking it off its books. */
 interface WoodTrailer {
   wood: { count: number };
   loadWood(piece: WoodPiece): boolean;

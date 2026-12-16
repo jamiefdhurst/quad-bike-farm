@@ -11,7 +11,7 @@ import { concreteTexture } from './kits/concrete.js';
 import { chamferedPostGeometry } from './kits/gates.js';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.js';
 import { vergeLeafTexture } from './laneVerge.js';
-import { boltGeometry } from '../vehicle/detail/fixings.js';
+import { boltGeometry } from '../vehicle/detail/fixings.ts';
 
 const TAU = Math.PI * 2;
 /** How much more light reflective tape gives back than plain white paint: its material's colour (1 is white). */

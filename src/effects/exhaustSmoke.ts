@@ -258,7 +258,7 @@ export class ExhaustSmoke {
     this.tmpQ = new THREE.Quaternion();
   }
 
-  /** Puts its drawing in `scene` (one made ahead in a holder of its own, vehicle/looksAhead.js). */
+  /** Puts its drawing in `scene` (one made ahead in a holder of its own, vehicle/looksAhead.ts). */
   moveTo(scene: THREE.Object3D): void {
     scene.add(this.points);
     scene.add(this.flash);

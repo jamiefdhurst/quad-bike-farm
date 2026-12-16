@@ -200,7 +200,7 @@ export const PARTS: HandParts = {
   engineMounts: { node: 'engineMounts', name: 'engine mounts' },
   engineTop: { node: 'engineTop', name: 'engine' },
   // The drive (#1466): the chainguard over the chain's top run, the chain, the rear axle's nuts and the chain adjusters at the axle (markers
-  // in detail/chainDrive.js, on every chain-driven model); the CVT's belt cover and the belt under it; the throttle cable where it is undone
+  // in detail/chainDrive.ts, on every chain-driven model); the CVT's belt cover and the belt under it; the throttle cable where it is undone
   // and set (the right grip, the tractor's hand throttle, a bay's carb or pump); the clutch cover and the plates under it.
   chainGuard: { node: 'chainGuard', name: 'chainguard' },
   chain: { node: 'chain', name: 'chain' },

@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { AG_WHEELS, AG_RAKE, forkZ, AG_BARS_AT, AG_FRAME, AG_SEAT, AG_BARS, AG_EXHAUST, AG_RIDER, AG_PILLION, AG_PEGS, AG_PILLION_PEGS } from '../src/vehicle/shepherdBody.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { AG_LAYOUT } from '../src/vehicle/shepherdModel.js';
 import { FOR_SALE } from '../src/farm/classifieds.ts';
-import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
+import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The farm bike (#75) as a Ridgeback Shepherd 200: the numbers read off the photos, the parts it must have by name, the

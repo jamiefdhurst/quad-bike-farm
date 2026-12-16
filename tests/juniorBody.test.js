@@ -6,8 +6,8 @@ import { shellGeometry } from '../src/vehicle/quadGeometry.js';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The kids' quad as the Viper Asp 50 (TODO 93): bulky pink plastics, a thick blue seat, the engine in the open with the choke on the carb, a
@@ -136,7 +136,7 @@ describe('the kids’ quad’s model', () => {
 
   it('has a thumb throttle that moves with the throttle', async () => {
     const paddle = kids.model.getObjectByName('thumbThrottle');
-    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.js');
+    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     poseThumbThrottle(kids.model, 0);
     const rest = paddle.rotation.x;
     poseThumbThrottle(kids.model, 1);

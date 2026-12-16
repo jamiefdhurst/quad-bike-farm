@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { createRandom } from '../src/core/random.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
-import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.js';
+import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.ts';
 import { YOU_ABOARD } from '../src/vehicle/benchSeat.ts';
 import { addBedCargo, cabCargoSave, restoreCabCargo, CAB_LOADS } from '../src/vehicle/bedCargo.ts';
 import {

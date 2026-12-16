@@ -65,12 +65,12 @@
       "why": "migrate, not a grate"
     },
     {
-      "file": "src/vehicle/cabModel.js",
+      "file": "src/vehicle/cabModel.ts",
       "name": "post",
       "why": "a cab's window pillar, part of the vehicle detail kit's world"
     },
     {
-      "file": "src/vehicle/dashParts.js",
+      "file": "src/vehicle/dashParts.ts",
       "name": "changeGate",
       "why": "a gear lever's gate on a dashboard"
     },

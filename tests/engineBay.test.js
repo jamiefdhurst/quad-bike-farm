@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { poseBonnet, BAY } from '../src/vehicle/engineBay.js';
+import { poseBonnet, BAY } from '../src/vehicle/engineBay.ts';
 import { TOR_SCREEN } from '../src/vehicle/torBody.ts';
 import { DEF_SCREEN } from '../src/vehicle/cragBody.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
@@ -11,7 +11,7 @@ let models;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { buildTorModel } = await import('../src/vehicle/torModel.js');
-  const { buildCragModel } = await import('../src/vehicle/cragModel.js');
+  const { buildCragModel } = await import('../src/vehicle/cragModel.ts');
   models = { tor: buildTorModel({}), crag: buildCragModel({}) };
 });
 
@@ -99,7 +99,7 @@ describe.each(['finch', 'griffin', 'vauclair'])('the %s\'s bonnet', (kind) => {
   let model;
   let body;
   beforeAll(async () => {
-    const { buildCarModel, CARS } = await import('../src/vehicle/carModel.js');
+    const { buildCarModel, CARS } = await import('../src/vehicle/carModel.ts');
     model = buildCarModel({ kind });
     body = CARS[kind];
   });

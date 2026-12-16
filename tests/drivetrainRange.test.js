@@ -164,7 +164,7 @@ describe('the range lever on the models', () => {
   const lever = (id) => models.find((m) => m.id === id).model.getObjectByName('rangeLever');
 
   it('leans the Bruin\'s and the Ursa\'s forward in H and back in L', async () => {
-    const { poseRangeLever } = await import('../src/vehicle/bruinControls.js');
+    const { poseRangeLever } = await import('../src/vehicle/bruinControls.ts');
     for (const id of ['bruin', 'ursa']) {
       const model = models.find((m) => m.id === id).model;
       poseRangeLever(model, false);

@@ -1,5 +1,5 @@
 import { FINISHING, finishingStatus } from './finishing.ts';
-import { mirrorHidden } from '../vehicle/mirrorView.js';
+import { mirrorHidden } from '../vehicle/mirrorView.ts';
 import { buildAhead } from './buildAhead.ts';
 import type { BuildAheadGame } from './buildAhead.ts';
 import { prepareAheadShaders } from '../core/gameShaders.ts';
@@ -19,7 +19,7 @@ export interface BeltsGame {
   redraw?: boolean;
 }
 
-/** A car's mirrors' pictures (vehicle/mirrorView.js). */
+/** A car's mirrors' pictures (vehicle/mirrorView.ts). */
 interface MirrorView { count: number, render(renderer: unknown, scene: unknown, i: number, hidden: unknown): void, setLive(on: boolean): void }
 
 /** The game as the start card reads it: what it builds ahead, its shaders and belts, and what says each step is done. */
@@ -33,6 +33,7 @@ export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & {
   riddenUnit: { quad: { model: Object3D } } | null;
   mirrorParams: { enabled: boolean, drawDistance: number };
   mirrorViewOf(unit: { quad: { model: Object3D } }): MirrorView;
+  companions: { root: Object3D }[];
 };
 
 /**

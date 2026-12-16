@@ -4,10 +4,10 @@ import { cars, sit, SEATS, CARS } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { quickRays } from './helpers/rays.js';
 import { bodyMesh } from '../src/npc/outfit.js';
-import { footMarkName, CAR_FLOOR_TOP, REAR_KNEES_OUT } from '../src/vehicle/footMarks.js';
+import { footMarkName, CAR_FLOOR_TOP, REAR_KNEES_OUT } from '../src/vehicle/footMarks.ts';
 import { footMarksFor } from '../src/npc/carFeet.js';
 import { hayRideMethods } from '../src/npc/companionHayRide.js';
-import { CARS as GAME_CARS } from '../src/vehicle/carModel.js';
+import { CARS as GAME_CARS } from '../src/vehicle/carModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The girls' feet in the cars (#610): each girl sat in the driver's and the passenger's seat of every car as the game sits her

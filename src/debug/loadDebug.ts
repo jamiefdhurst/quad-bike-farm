@@ -37,7 +37,7 @@ interface Hitched {
 
 /** Something you can carry that stands in a back. */
 interface Carried { held: boolean }
-/** A Tor's tub or a Crag's load space (vehicle/cargoHold.js). */
+/** A Tor's tub or a Crag's load space (vehicle/cargoHold.ts). */
 interface Back {
   items: Carried[];
   dropOut(item: Carried, dir: THREE.Vector3, speed: number): void;

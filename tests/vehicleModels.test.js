@@ -2,11 +2,11 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
-import { budgetFor, TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.js';
-import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.js';
+import { budgetFor, TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
+import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
 import { buildTrailerModel } from '../src/vehicle/trailerModel.js';
 import { buildTipTrailerModel } from '../src/vehicle/tipTrailerModel.js';
-import { findTouchPoints, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.js';
+import { findTouchPoints, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.ts';
 
 // The vehicle models as a whole (TODO 87): each within its triangle budget, the points people and things hang from where they were,
 // and the vehicles a detail item has finished kept in proportion with the real ones.

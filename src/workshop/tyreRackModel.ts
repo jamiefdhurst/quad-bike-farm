@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { treadTyre } from '../vehicle/detail/tread.js';
+import { treadTyre } from '../vehicle/detail/tread.ts';
 import { TYRE_SIZES, tyrePart } from '../vehicle/tyres.ts';
 import { boardFont } from '../world/boardFont.js';
 

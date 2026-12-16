@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { measureModel, proportionErrors, REAL_SIZES, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
+import { measureModel, proportionErrors, REAL_SIZES, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
 import { SCENERY_NAMES } from '../src/vehicle/names.ts';
 
 // The neighbour's newer tractor with its front loader (#926): its parts are where the Looks like list says, the loader lifts and lowers with its rams still joined to
@@ -13,7 +13,7 @@ let model;
 beforeEach(() => model && mod.setLoader(model, 0)); // each test starts with the bucket down, as it is parked
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  mod = await import('../src/vehicle/loaderTractorModel.js');
+  mod = await import('../src/vehicle/loaderTractorModel.ts');
   model = mod.buildLoaderTractorModel({ bodyColor: 0x23548f });
 });
 

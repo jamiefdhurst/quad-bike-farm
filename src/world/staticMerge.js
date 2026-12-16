@@ -32,7 +32,7 @@ export function mergeCandidate(m) {
   return true;
 }
 
-// Indexed or not is not part of the kind: the wear bake (vehicle/detail/wear.js) un-indexes a part with creases and leaves a smooth one indexed, so the
+// Indexed or not is not part of the kind: the wear bake (vehicle/detail/wear.ts) un-indexes a part with creases and leaves a smooth one indexed, so the
 // parts of one material came in both and were drawn as two meshes, or left alone (#1041). A merge with any indexed part numbers the others' triangles in order.
 const attributeKey = (geo) => `${Object.keys(geo.attributes).sort().map((k) => `${k}${geo.attributes[k].itemSize}${geo.attributes[k].array.constructor.name}${geo.attributes[k].normalized ? 'n' : ''}`).join(',')}`;
 
@@ -47,7 +47,7 @@ function whole(gen) {
 }
 
 /**
- * A mesh's geometry as it stands now, kept for a merge built over several frames (#1819): the wear bake (vehicle/detail/wear.js) gives a vehicle's parts new
+ * A mesh's geometry as it stands now, kept for a merge built over several frames (#1819): the wear bake (vehicle/detail/wear.ts) gives a vehicle's parts new
  * attributes a piece at a time behind the card, so a part read later than its group was sized could have other attributes, or more of them.
  */
 export function geometryNow(mesh) {

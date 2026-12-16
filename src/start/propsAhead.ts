@@ -24,7 +24,7 @@ export interface GlassAhead {
 /** The vehicle a unit or a look is of, as what is made ahead for it reads it. */
 interface AheadQuad { wipers?: unknown, model: Object3D }
 
-/** A look of a vehicle the mover may bring today (vehicle/looksAhead.js). */
+/** A look of a vehicle the mover may bring today (vehicle/looksAhead.ts). */
 interface Look extends GlassAhead { quad: AheadQuad, screen?: boolean }
 
 /** What `propsAheadRoots` reads: what was made ahead, wherever the game keeps it. Everything is optional, as a test's stand-in has little. */
@@ -83,7 +83,7 @@ export function propsAhead(g: PropsGame): void {
     if (q.model.userData.cabin && u.cabMist === undefined) u.cabMist = g.makeCabMist(q);
     if (hasBattery(u)) g.power.batteryOf(u);
   }
-  // And for each vehicle the mover may bring today, on its look (vehicle/looksAhead.js), once its wear is baked as the farm's are.
+  // And for each vehicle the mover may bring today, on its look (vehicle/looksAhead.ts), once its wear is baked as the farm's are.
   const looks = g.looksAhead;
   for (const [key, look] of looks?.looks ?? []) {
     if (!looks?.ready(key)) continue; // there is a look only when there are looks

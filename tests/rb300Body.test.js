@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { RB300_DECK, RB300_RACKS, RB300_FACE, RB300_CAGE, cagePieces, rearFaceAt, RB300_TAIL_X } from '../src/vehicle/rb300Body.ts';
-import { deckRows, deckY } from '../src/vehicle/farm300Deck.js';
+import { deckRows, deckY } from '../src/vehicle/farm300Deck.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
-import { rb300NeedleAngle, RB300_DIAL } from '../src/vehicle/dash.js';
+import { rb300NeedleAngle, RB300_DIAL } from '../src/vehicle/dash.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { POD } from '../src/vehicle/farm300Controls.js';
+import { POD } from '../src/vehicle/farm300Controls.ts';
 
 // The green quad as a Ridgeback-style KLF300 Rb300 (TODO 90): the body's numbers, the nose cage, the speedo's dial, the bars and the pod.
 
@@ -146,7 +146,7 @@ describe('the green quad’s model', () => {
   });
 
   it('rocks the lights switch left to right', async () => {
-    const { poseBarPod } = await import('../src/vehicle/farm300Controls.js');
+    const { poseBarPod } = await import('../src/vehicle/farm300Controls.ts');
     const r = green.model.getObjectByName('lightsRocker');
     poseBarPod(green.model, { lights: 'off' });
     const off = r.rotation.y;

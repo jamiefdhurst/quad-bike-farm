@@ -10,9 +10,9 @@ import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.js';
 import { POSTIE } from './postRound.js';
 import { RolesToday } from '../npc/roles.js';
 import { strapHalves, along, STRAP_OFF } from './postieStrap.js';
-import { ribbonGeometry } from '../vehicle/detail/belts.js';
+import { ribbonGeometry } from '../vehicle/detail/belts.ts';
 import { poseTorDoors } from '../vehicle/torModel.js';
-import { poseCragBackDoor } from '../vehicle/cragModel.js';
+import { poseCragBackDoor } from '../vehicle/cragModel.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (t) => t * t * (3 - 2 * t);

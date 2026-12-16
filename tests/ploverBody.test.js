@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { PLOVER_WHEELS, PLOVER_RAKE, forkZ, PLOVER_BARS_AT, PLOVER_FORK, PLOVER_FRAME, PLOVER_SEAT, PLOVER_BARS, PLOVER_EXHAUST, PLOVER_CARB, PLOVER_RIDER } from '../src/vehicle/ploverBody.ts';
 import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { PLOVER_LAYOUT } from '../src/vehicle/ploverModel.js';
-import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
+import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
 import { fenderGeometry } from '../src/vehicle/ploverDetail.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

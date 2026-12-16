@@ -16,7 +16,7 @@ beforeAll(async () => {
   m = {
     ...(await import('../src/vehicle/quad.js')),
     ...(await import('../src/vehicle/quadUnit.js')),
-    ...(await import('../src/vehicle/looksAhead.js')),
+    ...(await import('../src/vehicle/looksAhead.ts')),
     ...(await import('../src/vehicle/partsAhead.ts')),
     ...(await import('../src/vehicle/quadSpecs.ts')),
     YAK_SPEC: (await import('./helpers/vehicleModels.js')).ALL_SPECS.find((s) => s.utv),
@@ -25,7 +25,7 @@ beforeAll(async () => {
     ...(await import('../src/effects/mudCoat.ts')),
     ...(await import('../src/vehicle/underSeat.js')),
     ...(await import('../src/vehicle/utvModel.js')),
-    ...(await import('../src/vehicle/detail/tread.js')),
+    ...(await import('../src/vehicle/detail/tread.ts')),
     ...(await import('../src/world/moverRig.js')),
     ...(await import('../src/vehicle/transporterModel.js')),
     ...(await import('../src/vehicle/plantTrailerModel.js')),

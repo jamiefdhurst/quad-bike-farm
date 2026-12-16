@@ -12,7 +12,7 @@ import { PlugAdditive, treatPrompt, treatStep, treatRefusal } from '../src/items
 import { BOTTLE_LOOKS, buildBottleModel } from '../src/items/bottleModels.ts';
 import { BOTTLE_NAMES } from '../src/items/bottle.ts';
 import { JerryCan } from '../src/items/jerryCan.ts';
-import { CargoHold } from '../src/vehicle/cargoHold.js';
+import { CargoHold } from '../src/vehicle/cargoHold.ts';
 import { CARGO_FOOTPRINTS } from '../src/vehicle/tipTrailerModel.js';
 import { ToolsHost } from '../src/items/toolsHost.ts';
 

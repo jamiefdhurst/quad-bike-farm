@@ -3,7 +3,7 @@
 // in code; nothing is a real maker's or shop's name.
 
 import { canvasTexture } from './outbuildingProps.js';
-import { segText } from '../vehicle/dashParts.js';
+import { segText } from '../vehicle/dashParts.ts';
 
 const grain = (ctx, w, h, random, n, alpha = 0.08) => {
   for (let i = 0; i < n; i++) {

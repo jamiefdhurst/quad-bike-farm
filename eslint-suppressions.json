@@ -1036,29 +1036,14 @@
       "count": 1
     }
   },
-  "src/vehicle/cabModel.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/vehicle/carModel.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/vehicle/carbDrip.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/vehicle/cargoHold.js": {
+  "src/vehicle/cargoHold.ts": {
     "no-restricted-properties": {
       "count": 3
-    }
-  },
-  "src/vehicle/cragModel.js": {
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/vehicle/crankHandle.ts": {
@@ -1071,11 +1056,6 @@
       "count": 1
     }
   },
-  "src/vehicle/dash.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "src/vehicle/dashState.ts": {
     "no-restricted-properties": {
       "count": 1
@@ -1086,22 +1066,12 @@
       "count": 1
     }
   },
-  "src/vehicle/finchModel.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
   "src/vehicle/frozenCable.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/vehicle/griffinModel.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/vehicle/looksAhead.js": {
+  "src/vehicle/looksAhead.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1113,11 +1083,6 @@
   },
   "src/vehicle/manualDrivetrain.ts": {
     "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/mowerDetail.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },

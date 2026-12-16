@@ -6,9 +6,9 @@ import {
 import { T185_LAYOUT } from '../src/vehicle/t185Model.js';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
-import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
+import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The old three-wheeler as a trike, the Kestrel T185 (TODO 95): balloon tyres on plain silver rims, chrome legs in black
@@ -134,7 +134,7 @@ describe('the old three-wheeler’s model', () => {
     expect(bars.getObjectByName('lightsRocker').position.x).toBeGreaterThan(0.2);
     const paddle = bars.getObjectByName('thumbThrottle');
     expect(paddle.position.x).toBeLessThan(-0.25);
-    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.js');
+    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     poseThumbThrottle(m, 0);
     const rest = paddle.rotation.x;
     poseThumbThrottle(m, 1);

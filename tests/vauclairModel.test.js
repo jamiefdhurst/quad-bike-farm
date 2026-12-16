@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { build309Model, pose309Hatch, dentGeometry, onDoor, halfAt } from '../src/vehicle/vauclairModel.js';
-import { VAUCLAIR_CLUSTER } from '../src/vehicle/dash.js';
+import { VAUCLAIR_CLUSTER } from '../src/vehicle/dash.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
-import { poseCarControls, carLayout } from '../src/vehicle/carModel.js';
+import { poseCarControls, carLayout } from '../src/vehicle/carModel.ts';
 import { VAUCLAIR_BODY, VAUCLAIR_RIDE_LIFT, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_DENTS, VAUCLAIR_SHELF } from '../src/vehicle/vauclairBody.ts';
-import { MAKERS, MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { MAKERS, MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 

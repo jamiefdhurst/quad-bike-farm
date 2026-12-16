@@ -9,8 +9,8 @@ const ctx = new Proxy({}, {
 });
 vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, getContext: () => ctx }) });
 
-const { buildDash } = await import('../src/vehicle/dash.js');
-const { buildPod } = await import('../src/vehicle/dashPod.js');
+const { buildDash } = await import('../src/vehicle/dash.ts');
+const { buildPod } = await import('../src/vehicle/dashPod.ts');
 const { DASH_LAMPS, POD_LAMPS, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.ts');
 
 // The key on with power, the engine running (so the charge and oil lamps are really out), and every warning off: the fuel half full, the engine cold.

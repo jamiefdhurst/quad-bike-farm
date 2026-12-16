@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.js';
+import { measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
 
 describe('measuring a model against its real size', () => {
   // A box body 2 m long, 1 m wide, from 0.3 to 1.2 m up, on four wheels 0.6 m across at a 1.4 m wheelbase and 1 m track.

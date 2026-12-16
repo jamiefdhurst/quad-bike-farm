@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { boltGeometry, boltCircle, boltRow, boltsMesh, BOLT_KINDS } from '../src/vehicle/detail/fixings.js';
-import { cablePath, cableGeometry, hoseGeometry, pathLength } from '../src/vehicle/detail/cables.js';
-import { discGeometry, caliperGeometry, drumGeometry } from '../src/vehicle/detail/brakes.js';
+import { boltGeometry, boltCircle, boltRow, boltsMesh, BOLT_KINDS } from '../src/vehicle/detail/fixings.ts';
+import { cablePath, cableGeometry, hoseGeometry, pathLength } from '../src/vehicle/detail/cables.ts';
+import { discGeometry, caliperGeometry, drumGeometry } from '../src/vehicle/detail/brakes.ts';
 
 const box = (g) => {
   g.computeBoundingBox();

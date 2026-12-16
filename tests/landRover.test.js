@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { TOR_SPEC as L } from '../src/vehicle/quadSpecs.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { canTow } from '../src/vehicle/tipTrailer.js';
 import { featuresOf } from '../src/vehicle/quirks.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { LAYOUT } from '../src/world/layout.js';
-import { TOR_LAYOUT, CAB_GROUND_OFFSET } from '../src/vehicle/cabModel.js';
+import { TOR_LAYOUT, CAB_GROUND_OFFSET } from '../src/vehicle/cabModel.ts';
 
 describe('the Tor or Crag', () => {
   it('stands on its tyres at its size: the physics puts the ground where the model draws it, not inside the wheels', () => {

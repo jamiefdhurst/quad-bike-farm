@@ -2,10 +2,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildTrailerModel, TRAILER_SPEC, poseRamps, rampOpenAngle } from '../src/vehicle/trailerModel.js';
 import { buildTipTrailerModel, TIP_TRAILER_SPEC, CARGO_SPOTS, SEAT_AT } from '../src/vehicle/tipTrailerModel.js';
-import { TRAILER_SIZES } from '../src/vehicle/detail/realSizes.js';
-import { treadBlocks } from '../src/vehicle/detail/tread.js';
+import { TRAILER_SIZES } from '../src/vehicle/detail/realSizes.ts';
+import { treadBlocks } from '../src/vehicle/detail/tread.ts';
 import { TrailerCoat } from '../src/effects/trailerCoat.ts';
-import { MAKERS } from '../src/vehicle/detail/decals.js';
+import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 

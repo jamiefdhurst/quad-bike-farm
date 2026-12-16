@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { clearOfChassis, raisedFloor, findStepOff } from '../src/vehicle/dismount.ts';
-import { TOR_LAYOUT } from '../src/vehicle/cabModel.js';
+import { TOR_LAYOUT } from '../src/vehicle/cabModel.ts';
 import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 

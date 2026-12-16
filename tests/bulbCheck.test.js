@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { bulbCheck, lampStates, keyOnClock, DASH_LAMPS, POD_LAMPS, WARNING_LAMPS, DEFAULT_BULB_CHECK_PARAMS as P } from '../src/vehicle/dashState.ts';
 import { dealBlownBulb, bulbLamps, QuirkSet } from '../src/vehicle/quirks.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { setBlownBulb } from '../src/debug/vehicleDebug.js';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { createRandom } from '../src/core/random.ts';

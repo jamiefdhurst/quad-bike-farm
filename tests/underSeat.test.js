@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { budgetFor } from '../src/vehicle/detail/budgets.js';
+import { budgetFor } from '../src/vehicle/detail/budgets.ts';
 import { hasLiftSeat } from '../src/vehicle/bonnet.ts';
 import { poseSeat } from '../src/vehicle/underSeat.js';
 

@@ -9,7 +9,7 @@ let TipTrailer, HayTrailer, WoodPiece, WoodOnTrailers;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   ({ TipTrailer } = await import('../src/vehicle/tipTrailer.js'));
-  ({ HayTrailer } = await import('../src/vehicle/hayTrailer.js'));
+  ({ HayTrailer } = await import('../src/vehicle/hayTrailer.ts'));
   ({ WoodPiece } = await import('../src/items/woodPieces.ts'));
   ({ WoodOnTrailers } = await import('../src/items/woodOnTrailers.ts'));
 });

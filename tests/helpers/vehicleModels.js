@@ -15,21 +15,21 @@ export const ALL_SPECS = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SP
 export async function buildAllModels() {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { buildQuadModel } = await import('../../src/vehicle/quadModel.js');
-  const { buildMiniMotoModel } = await import('../../src/vehicle/miniMotoModel.js');
+  const { buildMiniMotoModel } = await import('../../src/vehicle/miniMotoModel.ts');
   const { buildPloverModel, PLOVER_LAYOUT } = await import('../../src/vehicle/ploverModel.js');
   const { buildAgModel, AG_LAYOUT } = await import('../../src/vehicle/shepherdModel.js');
   const { buildAtcModel } = await import('../../src/vehicle/t185Model.js');
-  const { buildMowerModel, MOWER_LAYOUT } = await import('../../src/vehicle/mowerModel.js');
+  const { buildMowerModel, MOWER_LAYOUT } = await import('../../src/vehicle/mowerModel.ts');
   const { buildTractorModel } = await import('../../src/vehicle/tractorModel.js');
   const { buildUtvModel } = await import('../../src/vehicle/utvModel.js');
-  const { buildCabModel } = await import('../../src/vehicle/cabModel.js');
-  const { buildCarModel, carLayout } = await import('../../src/vehicle/carModel.js');
+  const { buildCabModel } = await import('../../src/vehicle/cabModel.ts');
+  const { buildCarModel, carLayout } = await import('../../src/vehicle/carModel.ts');
   const { QUAD_LAYOUT, quadLayout } = await import('../../src/vehicle/quadPhysics.ts');
-  const { MOTO_LAYOUT } = await import('../../src/vehicle/miniMotoModel.js');
+  const { MOTO_LAYOUT } = await import('../../src/vehicle/miniMotoModel.ts');
   const { T185_LAYOUT } = await import('../../src/vehicle/t185Model.js');
   const { TRACTOR_LAYOUT } = await import('../../src/vehicle/tractorModel.js');
   const { UTV_LAYOUT } = await import('../../src/vehicle/utvModel.js');
-  const { TOR_LAYOUT, CRAG_LAYOUT } = await import('../../src/vehicle/cabModel.js');
+  const { TOR_LAYOUT, CRAG_LAYOUT } = await import('../../src/vehicle/cabModel.ts');
   return ALL_SPECS.map((spec) => {
     const o = { bodyColor: spec.bodyColor, dashStyle: spec.dashStyle };
     let model;

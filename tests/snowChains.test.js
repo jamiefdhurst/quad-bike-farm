@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P, coldFactor, chainWheels } from '../src/vehicle/snowChains.ts';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
 import { TyreSet } from '../src/vehicle/tyres.ts';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from '../src/vehicle/cabModel.js';
+import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from '../src/vehicle/cabModel.ts';
 import { addSnowChains, setSnowChains, snowChainTarget, CHAIN_BAG_SPOTS } from '../src/vehicle/snowChainsModel.js';
 import { fakeCanvas, triangles } from './helpers/vehicleModels.js';
-import { TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.js';
+import { TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
 
 // Snow chains for the Tor and the Crag (#142): fitting at a wheel, slower when cold; grip in snow and off it; wear only off the snow; the look.
 

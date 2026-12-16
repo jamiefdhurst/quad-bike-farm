@@ -24,7 +24,7 @@ import { BOTTLE_NAMES } from './bottle.ts';
 import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress, type Bonnet, type Seat } from '../vehicle/bonnet.ts';
 import type { UtvBed } from '../vehicle/utvBed.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { BAY, bayKind } from '../vehicle/engineBay.js';
+import { BAY, bayKind } from '../vehicle/engineBay.ts';
 import type { GroundSpot, PlacedItem } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
 import type { CarriedBottle } from './bottle.ts';

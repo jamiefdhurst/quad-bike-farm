@@ -5,7 +5,7 @@ import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
 import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { existsSync } from 'node:fs';
 import { AUDIO_PARAM_RANGES } from '../src/audio/audioParams.ts';
 

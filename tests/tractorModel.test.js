@@ -123,7 +123,7 @@ describe('tractor model', () => {
   });
 
   it('has only the three gauges the game can drive (rev counter, water temperature, fuel), all inside the plate', async () => {
-    const { buildDash } = await import('../src/vehicle/dash.js');
+    const { buildDash } = await import('../src/vehicle/dash.ts');
     const rings = buildDash('tractor').group.children.filter((o) => o.geometry?.type === 'TorusGeometry');
     expect(rings.length).toBe(6); // a bezel and its lip for each of three dials
     const plate = model.getObjectByName('dashPlate').geometry;

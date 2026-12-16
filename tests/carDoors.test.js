@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import { UtvMount, CLEAR } from '../src/vehicle/utvMount.js';
 import { DoorSwing, DOOR_READY, DOOR_WAIT } from '../src/vehicle/doorSwing.ts';
-import { CAR_STAND } from '../src/vehicle/carModel.js';
+import { CAR_STAND } from '../src/vehicle/carModel.ts';
 import { hayRideStates, hayRideMethods } from '../src/npc/companionHayRide.js';
 import { STATES } from '../src/npc/companion.js';
 

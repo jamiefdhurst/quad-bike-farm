@@ -33,7 +33,7 @@ describe('a worn belt as she sits', () => {
     const { OUTFITS } = await import('../src/npc/outfit.js');
     const { CHARACTERS } = await import('../src/npc/characters.js');
     const { poseUtvBelts } = await import('../src/vehicle/utvModel.js');
-    ({ WornBelt } = await import('../src/vehicle/detail/belts.js'));
+    ({ WornBelt } = await import('../src/vehicle/detail/belts.ts'));
     ({ fitGirlsBelts } = await import('../src/npc/beltSurface.js'));
     [{ rig }] = await buildAllGirls({ paint: true, only: 'amy' });
     await dress(rig, OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], 'polo');
@@ -112,7 +112,7 @@ describe('a worn belt as she sits', () => {
 
   it('smooths the webbing through its anchors exactly as three.js\'s curve does', async () => {
     const THREE = await import('three');
-    const { curvePoint } = await import('../src/vehicle/detail/belts.js');
+    const { curvePoint } = await import('../src/vehicle/detail/belts.ts');
     const pts = Array.from({ length: 7 }, (_, i) => new THREE.Vector3(Math.sin(i) * 0.3, i * 0.1, Math.cos(i * 1.3) * 0.2));
     pts.push(pts[6].clone()); // a repeated point, the short-span case
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
