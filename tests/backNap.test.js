@@ -104,10 +104,10 @@ describe('how the game wires the nap', () => {
     expect(() => run(n, { onBack: false }, 5)).not.toThrow();
   });
 
-  it('game.js makes napParams before it hands them to the companions', async () => {
-    const src = readSource('src/game.js');
-    const made = src.indexOf('this.napParams = ');
-    const used = src.indexOf('c.nap.p = this.napParams');
+  it('the load makes napParams before it hands them to the companions', async () => {
+    const src = readSource('src/npc/girlsHost.ts'); // where Game.load builds the girls since #1890
+    const made = src.indexOf('game.napParams = ');
+    const used = src.indexOf('c.nap.p = game.napParams');
     expect(made).toBeGreaterThan(-1);
     expect(used).toBeGreaterThan(made);
   });

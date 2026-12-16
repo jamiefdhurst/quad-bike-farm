@@ -37,6 +37,7 @@ export const FLOORS = {
     'src/items/tractorWorkHost.js': 44,
     'src/npc/girlControlsHost.js': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs
     'src/npc/moverWatchHost.js': 88, // one local smoke run read 100 (the smoke has a girl come to watch the Hornet delivered, #1349); set from one run, so 12 under rather than 2
+    'src/npc/girlsHost.ts': 91, // building the girls, out of Game.load (#1890): one local play run read 96.7, so 5 under it until five CI runs set it
     'src/npc/girlShedHost.js': 54, // one local smoke run read 66.8 (the panel's actions send each girl, and are refused with nothing in the barn, #328); set from one run, so 12 under rather than 2
     'src/workshop/manualHost.js': 80, // new (#221): one local run read 87.9 (the manual and manualAmy scenes open it and start a job); set from one run, so 8 under rather than 2
     'src/workshop/handJobHost.js': 30, // new (#220): one local run read 38.0 (the handPlug scene starts the job); set from one run, so 8 under rather than 2
