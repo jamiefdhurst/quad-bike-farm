@@ -2,7 +2,8 @@
 // romance, her skills, places to sit), her ways about the yard, the jumpers, coats and helmets on the barn's rail and hooks, and what she
 // has on today. Game.load calls each at the point its block stood, so nothing is built in another order and nothing a seed deals changes:
 // what is dealt from the farm's seed (her clothes, her polo's buttons, whose quad is whose, the colours on the rail) draws from the same
-// streams in the same order. Tested on a stand-in game in tests/girlsLoadParts.test.js.
+// streams in the same order. A host, as it puts what it makes on the game (tests/gameNames.test.js counts what a host gives the game).
+// Tested on a stand-in game in tests/girlsLoadParts.test.js.
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
