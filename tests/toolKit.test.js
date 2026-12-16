@@ -152,9 +152,9 @@ describe('the tool kit', () => {
   });
 
   it('is saved and loaded with the farm by the game', () => {
-    const game = readSource('src/game.js');
-    expect(game).toMatch(/tools: this\.toolBoard\.toJSON\(\)/);
-    expect(game).toMatch(/this\.toolBoard\.restore\(save\.tools\)/);
+    const game = readSource('src/farm/farmKeeper.ts'); // the game's save (#1890), where the game is `g`
+    expect(game).toMatch(/tools: g\.toolBoard\.toJSON\(\)/);
+    expect(game).toMatch(/g\.toolBoard\.restore\(save\.tools\)/);
   });
 });
 

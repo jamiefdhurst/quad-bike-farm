@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
+import { FarmMarket } from '../src/farm/farmMarket.ts'; // the game's sellable is a call to it (#1890)
 import { bodyWearFeature } from '../src/vehicle/bodyWearFeature.ts';
 import { standInGame } from './helpers/standInGame.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
@@ -49,10 +50,10 @@ describe('the game reading a body worn with use (#123)', () => {
 
   it('offers less for a body that has worn, and the show judge sees the grown wear', () => {
     const u = vehicle('farm300', 0.2);
-    const before = Game.prototype.sellable.call(host([u]))[0].offer.price;
+    const before = new FarmMarket(host([u]), () => 0).sellable()[0].offer.price;
     expect(Game.prototype.showCondition.call({}, u).bodyWear).toBe(0.2);
     u.bodyAge.set(0.9);
-    expect(Game.prototype.sellable.call(host([u]))[0].offer.price).toBeLessThan(before);
+    expect(new FarmMarket(host([u]), () => 0).sellable()[0].offer.price).toBeLessThan(before);
     expect(Game.prototype.showCondition.call({}, u).bodyWear).toBe(0.9);
   });
 });

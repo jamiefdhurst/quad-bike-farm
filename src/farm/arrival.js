@@ -68,6 +68,9 @@ export function carsAway(deal, carOf) {
 /**
  * The save's vehicles with the cars that were away today carried over from the last save unchanged, so a girl's car keeps its wear, faults and
  * fuel on a day she came with you (it was not on the farm to be captured).
+ * @param {*} vehicles
+ * @param {*} [saved]
+ * @param {*[]} [away]
  */
 export function keepAway(vehicles, saved = {}, away = []) {
   const out = { ...vehicles };

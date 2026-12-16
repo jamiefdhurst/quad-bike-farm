@@ -62,9 +62,9 @@ function unit() {
   };
 }
 
-/** The top-level keys game.js's captureFarm writes, read from the source so a new one can't be added without a fixture to show it. */
+/** The top-level keys the game's captureFarm writes (farm/farmKeeper.ts, #1890), read from the source so a new one can't be added without a fixture to show it. */
 function capturedKeys() {
-  const src = readSource('src/game.js');
+  const src = readSource('src/farm/farmKeeper.ts');
   const body = src.slice(src.indexOf('  captureFarm() {'));
   const ret = body.slice(body.indexOf('    return {'), body.indexOf('\n    };'));
   return [...ret.matchAll(/^ {6}(\w+):/gm)].map((m) => m[1]);

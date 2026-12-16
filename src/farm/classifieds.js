@@ -155,6 +155,8 @@ export function unlistedSpecs(specs) {
  * The ads on the board for a day: any model for sale, one the farm has too (#1343), never two of one model on a board. `owned` is the bought
  * records so far. Most days there are none. The same random numbers give the same board.
  * An ad: { id, specId, colour, hours, miles, wear, bodyWear, price, text }. `specs` maps id to the spec (for the hour and mile ranges).
+ * @param {() => number} random
+ * @param {{ specs: *, owned?: *[], P?: typeof DEFAULT_MARKET_PARAMS }} o
  */
 export function dealAds(random, { specs, owned = [], P = DEFAULT_MARKET_PARAMS }) {
   if (owned.length >= P.maxBought || random() >= P.adDayChance) return [];
@@ -257,6 +259,7 @@ export function usedSpec(spec, record) {
 
 /** The money, and the vehicles bought but not yet sold. Saved with the farm. */
 export class Market {
+  /** @param {typeof DEFAULT_MARKET_PARAMS} [P] @param {(() => number) | null} [random] */
   constructor(P = DEFAULT_MARKET_PARAMS, random = null) {
     this.p = P;
     this.purse = random ? dealPurse(random, P) : P.startPurseMin;
@@ -406,6 +409,9 @@ export function withBought(chosen, bought, specs) {
  * take the big spawns (none starts in the yard, and a bought car has no spot of its own on the pad); `firsts` the first of each big model by
  * model id, built in its slot as ever; `seconds` each big one after the first of its model, or a bought car (the girls' own cars are always
  * the first of theirs), built as an entry of its own.
+ * @template {{ id: string, unitId?: string }} S
+ * @param {S[]} stocked
+ * @returns {{ quads: S[], bigs: S[], firsts: Record<string, S>, seconds: S[] }}
  */
 export function fleetShape(stocked) {
   const isBig = (s) => !!(s.tractor || s.utv || s.landRover || s.car);
