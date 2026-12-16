@@ -29,39 +29,36 @@ import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
-import { Companion, makeGirlGround } from './npc/companion.js';
-import { CompanionVoice } from './npc/companionVoice.js';
-import { Speech, CompanionSounds } from './audio/companionAudio.js';
-import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companionParams.js';
+import { makeGirlGround } from './npc/companion.js';
+import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsLoad.ts';
+import { COMPANION_PARAM_RANGES } from './npc/companionParams.js';
 import { PILLION_PARAM_RANGES } from './npc/pillionParams.js';
 import { CHARACTERS } from './npc/characters.js';
 import { DEFAULT_NOTICE_PARAMS, NOTICE_PARAM_RANGES } from './npc/attention.js';
 import { Pair, PAIR_PARAM_RANGES, standBy } from './npc/pair.js';
-import { MakeUp, MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
+import { MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
 import { AskAlong } from './npc/askAlong.js';
 import { WAITING_PARAM_RANGES } from './npc/waiting.js';
 import { VEHICLE_LIGHT_PARAM_RANGES } from './effects/vehicleLights.js';
 import { hangBarnBoards } from './world/weatherStation.js';
-import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
-import { girlsLeftOut } from './npc/leftOut.js';
 import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
 import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
 import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsHost.ts';
 import { PadHost } from './input/padHost.ts';
-import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
-import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
-import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
+import { FAVOUR_PARAM_RANGES } from './npc/favour.js';
+import { FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
+import { Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
 import { TyreSet, dealTyres } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState } from './vehicle/brakeState.js';
 import { FrozenCable } from './vehicle/frozenCable.js';
 import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.js';
-import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
-import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
-import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
-import { farmRestSpots, viewpointSpot } from './npc/sitSpots.js';
+import { PRANK_PARAM_RANGES } from './npc/pranks.js';
+import { REVOFF_PARAM_RANGES } from './npc/revOff.js';
+import { HORN_PARAM_RANGES } from './npc/horns.js';
+import { viewpointSpot } from './npc/sitSpots.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES } from './vehicle/looseThings.js';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
@@ -90,9 +87,9 @@ import {
 } from './vehicle/trailerLoads.ts';
 import { TRAILER_PARAM_RANGES } from './vehicle/trailer.js';
 import { LOAD_PARAM_RANGES } from './vehicle/quadLoad.js';
-import { QuadNames, NAME_PARAM_RANGES } from './npc/quadNames.js';
-import { Ownership, OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
-import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
+import { NAME_PARAM_RANGES } from './npc/quadNames.js';
+import { OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
+import { CARE_PARAM_RANGES } from './npc/quadCare.js';
 import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
 import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
@@ -107,19 +104,18 @@ import { DEFAULT_NUMB_PARAMS, NUMB_PARAM_RANGES } from './npc/numbness.js';
 import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
 import { HeadStart } from './npc/headStart.js';
 import { Gossip, GOSSIP_PARAM_RANGES } from './npc/gossip.js';
-import { ThrottleGrab, GRAB_PARAM_RANGES } from './npc/throttleGrab.js';
-import { DEFAULT_NAP_PARAMS, NAP_PARAM_RANGES } from './npc/backNap.js';
-import { DEFAULT_BLINK_PARAMS, BLINK_PARAM_RANGES } from './npc/blink.js';
-import { DEFAULT_FACE_PARAMS, FACE_PARAM_RANGES } from './npc/faceExpression.js';
-import { PillionCoach } from './npc/pillionCoach.js';
-import { Lessons, DRILLS } from './npc/lessons.js';
-import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES } from './npc/sights.js';
-import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
-import { LAYOUT, stripPoint } from './world/layout.js';
+import { GRAB_PARAM_RANGES } from './npc/throttleGrab.js';
+import { NAP_PARAM_RANGES } from './npc/backNap.js';
+import { BLINK_PARAM_RANGES } from './npc/blink.js';
+import { FACE_PARAM_RANGES } from './npc/faceExpression.js';
+import { DRILLS } from './npc/lessons.js';
+import { SIGHT_PARAM_RANGES } from './npc/sights.js';
+import { OUTING_PARAM_RANGES } from './npc/outings.js';
+import { LAYOUT } from './world/layout.js';
 import { dealtLayout } from './world/quarry.js';
 import { dealNeighbourVehicles } from './world/neighbourFarm.js';
 import { namedLayout } from './world/fieldNames.js';
-import { DEFAULT_SHOWOFF_PARAMS, SHOWOFF_PARAM_RANGES } from './npc/showOff.js';
+import { SHOWOFF_PARAM_RANGES } from './npc/showOff.js';
 import { JUMP_PARAM_RANGES } from './npc/jumps.js';
 import { Nicking, NICK_PARAM_RANGES } from './npc/nicking.js';
 import { DEFAULT_LINEUP_PARAMS, LINEUP_PARAM_RANGES, parkRoute } from './npc/lineUp.js';
@@ -133,40 +129,31 @@ import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
 import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
 import { callSpot } from './npc/phoneCalls.js';
-import { DEFAULT_HOME_PARAMS, HOME_PARAM_RANGES } from './npc/homeParking.js';
+import { HOME_PARAM_RANGES } from './npc/homeParking.js';
 import { Tea } from './npc/tea.js';
 import { Flask } from './npc/flask.js';
 import { Lunch, whereToEat } from './npc/lunch.js';
 import { lunchBag } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
-import { dealPoloOpen } from './npc/polo.js';
-import { dealOutfit, outfitsFor, cardiganDay, DUNGAREES_DEALT, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
-import { RolesToday } from './npc/roles.js';
-import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
-import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
-import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
-import { Jumpers, dealJumperColours } from './npc/jumpers.js';
-import { JumperRail } from './world/jumperRail.js';
-import { Coats, dealCoatColours } from './npc/coats.js';
-import { LayersHost } from './npc/layersHost.js';
-import { Headgear } from './npc/headgear.js';
-import { HelmetView } from './npc/helmetView.js';
-import { HelmetHooks } from './world/helmetHooks.js';
+import { OUTFIT_PARAM_RANGES } from './npc/outfits.js';
+import { PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
+import { WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
+import { BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
 import { GogglesOverlay } from './hud/gogglesOverlay.js';
 import { DieselMistake } from './npc/dieselMistake.js';
 import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
 import { Discoveries, prankDiscovery } from './achievements/discoveries.js';
-import { Places, PLACE_PARAM_RANGES, isFine, nearestSpot, restStay } from './npc/places.js';
+import { PLACE_PARAM_RANGES, isFine, nearestSpot } from './npc/places.js';
 import { dozeStay } from './npc/dozing.js';
-import { Requests, REQUEST_PARAM_RANGES } from './npc/requests.js';
-import { Skills, SKILL_PARAM_RANGES, COACHING } from './npc/skills.js';
-import { Watching, WATCH_PARAM_RANGES } from './npc/watching.js';
+import { REQUEST_PARAM_RANGES } from './npc/requests.js';
+import { SKILL_PARAM_RANGES, COACHING } from './npc/skills.js';
+import { WATCH_PARAM_RANGES } from './npc/watching.js';
 import { BANTER } from './npc/banterLines.js';
-import { PubVisit, DEFAULT_PUB_PARAMS, PUB_PARAM_RANGES } from './npc/pubVisit.js';
-import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/earlier.js';
+import { PUB_PARAM_RANGES } from './npc/pubVisit.js';
+import { EARLIER_PARAM_RANGES } from './npc/earlier.js';
 
 import { JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
 import { OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
@@ -377,144 +364,12 @@ export class Game {
     this.lastUnit = this.homeUnit;
 
     lap('game · weather and effects');
-    // The companions (src/npc/characters.js), each starting beside her own quad in the yard.
-    const yard = this.girlUnits.filter((u, i) => u !== this.homeUnit && spawns[i].where === spawns[home].where);
-    const homes = [this.homeUnit, ...yard, ...this.girlUnits.filter((u) => u !== this.homeUnit && !yard.includes(u))];
-    const floor = { left: 0, banter: false }; // so one waits for the other to finish before chattering, and both for a bicker
-    this.talkFloor = floor;
-    // A game without the girls (npc/leftOut.js): nobody is built, and with autonomy off nothing waits on them to start.
-    const leftOut = girlsLeftOut(location.search);
-    if (leftOut) this.girlsAuto = false;
-    this.companions = (leftOut ? [] : CHARACTERS).map((character, i) => {
-      const c = new Companion({
-        scene: this.scene,
-        physics: this.physics,
-        RAPIER: this.RAPIER,
-        world: this.world,
-        quad: homes[i % homes.length].quad,
-        gltf: this.models.companion,
-        params: { ...DEFAULT_COMPANION_PARAMS, ...character.params },
-        name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.js)
-      });
-      c.character = character;
-      c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.js)
-      c.agenda = new Agenda(character.agendaOdds, c.params);
-      c.quads = this.girlUnits.map((u) => u.quad);
-      c.others = () => this.companions.filter((o) => o !== c);
-      c.trailers = () => [this.trailer, this.tipTrailer, this.sprayer, this.harrows]; // obstacles on foot and on wheels (vehicle/trailerObstacle.js)
-      c.followTarget = () => this.riddenUnit?.quad ?? null;
-      c.sounds = new CompanionSounds(this.audioHub, { voiceBank: character.voiceBank, rate: character.soundRate });
-      c.voice = new CompanionVoice({
-        companion: c,
-        speech: new Speech(),
-        sounds: c.sounds,
-        hud: this.hud,
-        params: c.params,
-        soundParams: this.audioHub.params,
-        lines: character.lines,
-        name: CHARACTERS.length > 1 ? character.name : null,
-        floor,
-      });
-      this.interaction.add({
-        target: c.proxy,
-        // While she's driving you can call her over from further away.
-        range: () => (c.fsm.is('driving') ? c.params.driveTalkRange : undefined),
-        // A person, not a thing: Enter talks to her (E is for things), from the ground, the seat or the back.
-        person: c,
-        prompt: () => ({ action: `Talk to ${c.name}`, key: 'Enter' }),
-        // Sat up on the tractor, she's inside its big get-on box, so she has to win over it to be asked down.
-        get priority() {
-          return c.fsm.is('onTrailer') ? 1 : 0;
-        },
-        feedback: 'own',
-        interact: () => this.openCompanionMenu(c),
-      });
-      return c;
-    });
-
-    lap('game · the girls');
-    // Who you favour: each girl keeps a quiet score of how you treat her (npc/favour.js), shown in the tuning panel.
-    this.favour = new Favour(CHARACTERS.map((ch) => ch.id));
-    for (const c of this.companions) {
-      const id = c.character.id;
-      // What holds both girls at once (npc/availability.js): nobody starts anything while you're in a menu or the diesel job is on.
-      c.worldHold = () => (this.menu.isOpen ? 'you have a menu open' : this.dieselJob ? 'the red diesel job is on' : null);
-      c.favourView = () => ({ mood: this.favour.mood(id), warmth: this.favour.warmth(id), sulk: this.favour.sulkDrive(id), standing: this.favour.standing(id) });
-    }
-
-    // The girls falling out with each other (npc/fallingOut.js): friction from races, borrowed quads and digs.
-    this.fallingOut = new FallingOut(CHARACTERS.map((ch) => ch.id));
-    this.fallingOutEvents = []; // banter moments waiting to be raised: fellOut, madeUp
-    this.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.js)
-    for (const c of this.companions) c.fallenOut = () => this.fallingOut.active;
-    // A girl who likes you a lot asks you round the back of the barn, then onto her favourite quad (npc/romance.js).
-    this.romance = new Romance(CHARACTERS.map((ch) => ch.id));
-    this.tryst = null; // the scene while it plays: { scene: Tryst, girl }
-
-    // What each girl is good at, and coaching her from the back (npc/skills.js); her driving reads the live levels.
-    this.skills = new Skills(CHARACTERS.map((ch) => ch.id));
-    for (const c of this.companions) {
-      const id = c.character.id;
-      c.skillLevels = this.skills.levels[id];
-      c.skillMomentWindow = () => this.skills.p.momentWindow;
-      c.onPractice = (skill) => {
-        this.skills.practice(id, skill);
-        c.voice.onPractice(skill);
-      };
-    }
-
-    // Showing her how (npc/watching.js): she's asked to watch, and learns it if she was looking when you did it.
-    this.watching = new Watching();
-
-    // Places to be: sitting on the bales or fence on a fine day, in the barn doorway when it rains (npc/places.js).
-    this.places = new Places();
-    // The layout's spots (sitSpots.js farmRestSpots), less the straw bales by the track.
-    const L0 = this.world.layout;
-    this.restSpots = farmRestSpots(L0).filter((s) => s.kind !== 'bale' || this.world.track.distanceTo(s.x, s.z, 10) >= L0.trackHalfWidth + 3);
+    // The companions (src/npc/characters.js), each starting beside her own quad in the yard, and her favour, rows, skills and places (npc/girlsLoad.ts).
+    buildGirls(this, spawns, home, location.search, () => lap('game · the girls'));
     // The clock and weather station on the barn wall (world/weatherStation.js).
     ({ station: this.station, wallClock: this.wallClock } = hangBarnBoards(this.scene, this.world.layout, this.world.props.barn.floorY));
     this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.js)
-    const fine = () => isFine(this.weather.name, this.weather.rain, this.places.p);
-    const spotTaken = (spot) => this.companions.some((o) => o.currentSpot()?.id === spot.id);
-    this.napParams = { ...DEFAULT_NAP_PARAMS }; // asleep on the back of a smooth ride (npc/backNap.js); made before the companions are wired to it
-    this.blinkParams = { ...DEFAULT_BLINK_PARAMS }; // her blinking (npc/blink.js)
-    this.faceParams = { ...DEFAULT_FACE_PARAMS }; // her expressions (npc/faceExpression.js)
-    for (const c of this.companions) {
-      c.blink.p = this.blinkParams;
-      c.expression.p = this.faceParams;
-      c.restStayFor = () => restStay(this.places.p);
-      c.dozeParams = this.places.p;
-      c.nap.p = this.napParams;
-      c.dozeSunny = () => fine() && this.sunWarmth() >= this.places.p.dozeSunAbove * 0.6 && (this.daylight?.darkness ?? 0) < this.places.p.darkAbove;
-      // Woken rudely: Amy minds (a little favour and a sulk), Jess laughs it off (companion.params.dozeMinds).
-      c.onWoken = (how) => {
-        if (how !== 'startled' || !c.params.dozeMinds) return;
-        this.favour.add(c.character.id, -this.places.p.dozeStartledFavour);
-        this.favour.sulk(c.character.id, this.places.p.dozeStartledSulk);
-      };
-      c.restSpotsNear = (here) => {
-        if (!fine()) return [];
-        const free = this.restSpots.filter((s) => s.kind !== 'shelter' && !spotTaken(s));
-        const near = nearestSpot(free, ['bale', 'fence', 'bench'], here, new Set(), this.places.p.restFrom);
-        return near ? [near] : [];
-      };
-    }
-
-    // Favours the girls ask of you: wash her quad, take her to the bales, fetch the can (npc/requests.js).
-    this.requests = new Requests();
-    this.pubParams = { ...DEFAULT_PUB_PARAMS };
-    this.pubVisit = new PubVisit(this.pubParams);
-    this.earlierParams = { ...DEFAULT_EARLIER_PARAMS };
-    this.earlier = new Earlier(this.earlierParams); // them bringing up something from earlier in the day (npc/earlier.js)
-    const baleSpots = this.world.layout.strawBaleSpots.filter(([x, z]) => this.world.track.distanceTo(x, z, 10) >= this.world.layout.trackHalfWidth + 3);
-    this.bales = baleSpots.map(([x, z]) => ({ x, z }));
-
-    // Pranks: Jess meddles with a quad's tap or choke, Amy hides the can or toolbox while you're away (npc/pranks.js).
-    this.pranks = new Pranks();
-    // Rev-offs: blip the throttle near a girl sat on a running quad and she may blip back (npc/revOff.js).
-    this.revOff = new RevOff();
-    // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.js).
-    this.horns = new Horns();
+    settleGirls(this); // where she sits and dozes, and the favours, pranks, rev-offs and horns (npc/girlsLoad.ts)
     // The bale trailer, how the girls get on and off things, the tractor's arch, the UTVs' beds and seats, the cabs' benches and the
     // tipping trailer (npc/ridingKit.ts).
     ({
@@ -538,24 +393,7 @@ export class Game {
     this.hayLater = []; // lines to say in a moment: { left, girl, key }
     this.itemHome = {}; // where a hidden item was taken from, by name
 
-    // What they call the quads, whose is whose, and placing a quad by ear (npc/quadNames.js, ownership.js, earing.js).
-    this.quadNames = new QuadNames(this.girlUnits.map((u) => u.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
-    this.ownership = new Ownership(undefined, createRandom(this.farmSeed ^ 0x0c1a));
-    this.quadCare = new QuadCare(this.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
-    this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
-    this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
-    this.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
-    this.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.js)
-    for (const c of this.companions) c.outingParams = this.outingParams;
-    for (const c of this.companions) c.outingSpots = () => outingSpots(this.world.layout, this.world.fields.hill?.waitSpot, stripPoint);
-    this.sightParams = { ...DEFAULT_SIGHT_PARAMS }; // what she takes you to see when you're on the back (npc/sights.js)
-    for (const c of this.companions) {
-      c.sightParams = this.sightParams;
-      c.sightsNow = () => this.sightsFor(c);
-    }
-    this.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.js)
-    this.showOffParams = { ...DEFAULT_SHOWOFF_PARAMS };
-    for (const c of this.companions) c.showOffParams = this.showOffParams;
+    girlsWays(this); // the quads' names and whose is whose, lessons, coaching, outings, sights and showing off (npc/girlsLoad.ts)
     setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsHost.ts)
     this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.js)
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
@@ -566,8 +404,6 @@ export class Game {
       // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.js, #190).
       Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
-    this.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.js)
-    for (const c of this.companions) c.homeParams = this.homeParams;
     this.tea = new Tea(); // tea left on the rear rack (npc/tea.js)
     this.dieselMistake = new DieselMistake(); // Jess pours red diesel into a quad (npc/dieselMistake.js)
     this.dieselJob = null; // her pouring: { spec, left }
@@ -580,22 +416,7 @@ export class Game {
     this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.js)
     this.lunchWhere = {}; // girl id -> { bag, spot, where }: what she is eating and where
     this.biscuitTin = new BiscuitTinView({ scene: this.scene, world: this.world });
-    // Jumpers from the barn rail on cold or wet days (npc/jumpers.js), in colours this farm dealt.
-    this.jumpers = new Jumpers(undefined, Math.random, dealJumperColours(createRandom(this.farmSeed ^ 0x1e57)));
-    // Wax jackets at the far end of the same rack, for the rain (npc/coats.js), in this farm's colours too.
-    this.coats = new Coats(undefined, Math.random, dealCoatColours(createRandom(this.farmSeed ^ 0xc0a7)));
-    this.jumperRail = new JumperRail(this.scene, this.world.layout, (x, z) => this.world.heightAt(x, z), this.jumpers.list, this.coats.list);
-    this.layers = new LayersHost(this); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.js, #186)
-    // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.js): yours, and one on each girl's head when she wears hers.
-    this.headgear = new Headgear(undefined, createRandom(this.seed ^ 0x4e1a));
-    this.helmetHooks = new HelmetHooks(this.scene, this.world.layout, (x, z) => this.world.heightAt(x, z));
-    this.helmetView = new HelmetView(this.scene, (x, z) => this.world.heightAt(x, z));
-    for (const c of this.companions) {
-      this.helmetView.dress(c);
-      this.headgear.girl(c.character.id); // hers start on the hooks
-    }
-    this.helmetHooks.show(this.headgear.onHooks());
-    this.helmetSeen = {}; // girl id -> where her loose helmet was last drawn, so it is only moved when it changes
+    hangGirlsKit(this, Math.random); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsLoad.ts)
     this.gogglesOverlay = new GogglesOverlay();
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.js)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
@@ -625,65 +446,7 @@ export class Game {
     this.nicking = new Nicking(undefined, createRandom(this.seed ^ 0x61c3)); // Jess taking a quad you left running (npc/nicking.js)
     this.headStart = new HeadStart(undefined, createRandom(this.seed ^ 0x4ead)); // starting your usual quad for you (npc/headStart.js)
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.js)
-    const capital = (id) => id[0].toUpperCase() + id.slice(1);
-    this.ownership.assign(
-      Object.fromEntries(this.companions.map((c) => [c.character.id, this.girlUnits.filter((u) => c.mayRide(u.quad) && c.voice.chatter.lines[`like${capital(u.model)}`]).map((u) => u.id)])),
-    );
-    // How many of her polo's buttons she has undone, dealt for this farm (so it's the same every day) between her own limits.
-    const buttonsRandom = createRandom(this.farmSeed ^ 0x9b07);
-    // What each girl has on top today (npc/outfits.js): dealt for this day of this farm, so a day replays the same; a crop-top only
-    // on a warm day.
-    this.outfitParams = { ...DEFAULT_OUTFIT_PARAMS };
-    const outfitRandom = createRandom((this.farmSeed ^ 0x0f17) + this.farm.day * 7919);
-    const shirtTieRandom = createRandom((this.farmSeed ^ 0x7e1e) + this.farm.day * 7919); // the shirt and tie's own, so it moved nobody's other outfits
-    const cardiganRandom = createRandom((this.farmSeed ^ 0xca2d) + this.farm.day * 7919);
-    const rugbyRandom = createRandom((this.farmSeed ^ 0x2b9e) + this.farm.day * 7919);
-    const dungareesRandom = createRandom((this.farmSeed ^ 0xd06a) + this.farm.day * 7919);
-    const ponytailRandom = createRandom((this.farmSeed ^ 0x9a17) + this.farm.day * 7919); // her hair tied back (npc/ponytail.js), its own too
-    this.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
-    const dealWeatherWear = weatherWear(this.farmSeed, this.farm.day, this.weather, (this.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS })); // a hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on streams of their own
-    this.bodyShakeParams = { ...DEFAULT_BODY_SHAKE_PARAMS };
-    this.roles = new RolesToday(this.farmSeed, this.farm.day, () => this.weather); // everyone else's clothes today, each role on a farm-seed stream of its own (npc/roles.js, #867)
-    const warm = this.weather.peak > this.outfitParams.warmAbove;
-    const forcedOutfit = new URLSearchParams(location.search).get('outfit');
-    for (const c of this.companions) {
-      const style = dealOutfit(outfitRandom, c.character.outfitOdds ?? { polo: 1 }, {
-        warm,
-        popped: c.character.poppedChance ?? 0,
-        underOpen: c.character.underOpen,
-        shirtButtons: c.character.shirtButtons,
-        tieLoose: c.character.tieLooseChance ?? 0,
-        extra: shirtTieRandom,
-        cool: cardiganDay(this.weather.peak, this.outfitParams), // a cardigan on a cool day (#868), from its own stream too
-        knit: cardiganRandom,
-        cardiganOpenChance: c.character.cardiganOpenChance ?? 0,
-        cardiganButtons: c.character.cardiganButtons,
-        cardiganPushed: !!c.character.cardiganPushed,
-        rugger: rugbyRandom, // a rugby shirt (#869), from its own stream
-        rugbyButtons: c.character.rugbyButtons,
-        bib: dungareesRandom, // dungarees (#870), from their own stream
-        dungarees: DUNGAREES_DEALT ? c.character.bottomOdds?.dungarees ?? 0 : 0, // held back until their look passes (#870)
-        strapDown: c.character.strapDownChance ?? 0,
-        sideOpen: c.character.sideOpenChance ?? 0,
-        p: this.outfitParams,
-      });
-      if (outfitsFor(c.character.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at
-      Object.assign(style, dealPonytail(ponytailRandom, c.character.ponytailChance ?? 0));
-      Object.assign(style, dealWeatherWear(c.character));
-      Object.assign(c.rig, { ponytailParams: this.ponytailParams, hairAir: () => ({ wind: this.wind, soaked: c.soaked, sheltered: !!c.coveredNow }) }); // the swing's tuning, shared, and the wind and rain on her hair (#129)
-      c.rig.bodyShake.params = this.bodyShakeParams; // and her body's give (npc/bodyShake.js)
-      c.outfit = { ...c.outfit, poloOpen: dealPoloOpen(c.character.poloOpen, buttonsRandom), style }; // fitted with her shirt just below
-    }
-    for (const c of this.companions) {
-      const id = c.character.id;
-      c.claimedSpec = this.ownership.claims[id] ?? null;
-      c.voice.favourite = c.claimedSpec; // the one she likes best is the one she says is hers
-      const mine = this.girlUnits.find((u) => u.id === c.claimedSpec);
-      if (mine) c.setShirt(mine.spec.bodyColor); // and her shirt is its colour, so you can see why
-      else c.dress(); // no favourite quad, so no shirt colour to wait for: her clothes are fitted as they are
-      c.voice.names = this.quadNames;
-      c.borrowPick = (specs) => this.ownership.borrowPick(id, specs);
-    }
+    dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsLoad.ts)
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.js).
     this.girlUnits.forEach((u, i) => u.quad.faults.roll(createRandom(this.farmSeed ^ (0xfa17 + i * 7919))));
