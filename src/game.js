@@ -31,11 +31,15 @@ import { RadialPad } from './hud/radialPad.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
 import { makeGirlGround } from './npc/companion.js';
 import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsLoad.ts';
+import * as rows from './npc/rowActs.ts';
+import * as romance from './npc/romanceActs.ts';
+import * as dares from './npc/dareActs.ts';
+import * as warmActs from './npc/warmActs.ts';
 import { COMPANION_PARAM_RANGES } from './npc/companionParams.js';
 import { PILLION_PARAM_RANGES } from './npc/pillionParams.js';
 import { CHARACTERS } from './npc/characters.js';
 import { DEFAULT_NOTICE_PARAMS, NOTICE_PARAM_RANGES } from './npc/attention.js';
-import { Pair, PAIR_PARAM_RANGES, standBy } from './npc/pair.js';
+import { Pair, PAIR_PARAM_RANGES } from './npc/pair.js';
 import { MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
 import { AskAlong } from './npc/askAlong.js';
 import { WAITING_PARAM_RANGES } from './npc/waiting.js';
@@ -49,7 +53,7 @@ import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy
 import { PadHost } from './input/padHost.ts';
 import { FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
-import { Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
+import { ROMANCE_PARAM_RANGES } from './npc/romance.js';
 import { TyreSet, dealTyres } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState } from './vehicle/brakeState.js';
@@ -67,7 +71,7 @@ import { StartCardHost } from './start/startCardHost.js';
 import { DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES } from './vehicle/creep.js';
 import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES } from './vehicle/pedalKeys.js';
 import { TRACTOR_GO_DRIVE_RANGES } from './npc/companionDriving.js';
-import { DEFAULT_CRANK_ATTEMPT_PARAMS, CRANK_ATTEMPT_PARAM_RANGES, needsStartingHandle } from './npc/crankAttempt.js';
+import { DEFAULT_CRANK_ATTEMPT_PARAMS, CRANK_ATTEMPT_PARAM_RANGES } from './npc/crankAttempt.js';
 import { DEFAULT_PUSH_PARAMS, PUSH_PARAM_RANGES } from './npc/pushStart.js';
 import { TRACTOR_START_PARAM_RANGES } from './npc/tractorStart.js';
 import { NOVICE_PARAM_RANGES } from './vehicle/autoShifter.js';
@@ -90,7 +94,7 @@ import { LOAD_PARAM_RANGES } from './vehicle/quadLoad.js';
 import { NAME_PARAM_RANGES } from './npc/quadNames.js';
 import { OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
 import { CARE_PARAM_RANGES } from './npc/quadCare.js';
-import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
+import { Warming, WARMING_PARAM_RANGES } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
 import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
 import { ReadyWaiting, READY_PARAM_RANGES } from './npc/readyWaiting.js';
@@ -126,7 +130,7 @@ import { TidyLoad, TIDY_LOAD_PARAM_RANGES } from './npc/tidyLoad.js';
 import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
 import { LostThings, LOST_PARAM_RANGES } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
-import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
+import { Dares, DARE_PARAM_RANGES, steepestBank } from './npc/dares.js';
 import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
 import { callSpot } from './npc/phoneCalls.js';
 import { HOME_PARAM_RANGES } from './npc/homeParking.js';
@@ -1214,40 +1218,10 @@ export class Game {
 
   askAlongState(id) { return asking.askAlongState(this, id); }
 
-  /** What the two as a pair needs to know (npc/pair.js): where each girl is, whether she's free, settled or setting off somewhere. */
-  pairContext() {
-    return {
-      fallenOut: this.fallingOut.active,
-      girls: this.companions.map((c) => {
-        const a = c.availability();
-        const leaving = c.fsm.is('walking') ? (c.intent.current?.key ?? null) : null;
-        const r = c.root.position;
-        return { id: c.character.id, x: r.x, z: r.z, heading: c.heading, free: a.free, settled: a.canRemark && c.fsm.is('idle'), leaving, pairWeight: c.params.pairWeight, tagWeight: c.params.tagWeight };
-      }),
-    };
-  }
-
-  /** One girl goes over to stand with the other, or tags along after her (npc/pair.js; the chooser's pick, or the debug panel's). */
-  handlePairEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const friend = this.companions.find((o) => o.character.id === e.friend);
-    if (!c || !friend) return;
-    if (e.type === 'pairUp') {
-      c.standWith(friend, this.pair.p);
-      c.voice.say('pairGo', { chance: 0.4 });
-    } else {
-      c.tagAlong(friend, e.side, this.pair.p);
-      c.voice.say('tagGo', { chance: 0.6 });
-    }
-  }
-
-  /** Whether this girl is with her friend, for the debug panel and the console. */
-  pairState(id) {
-    const c = this.companions.find((o) => o.character.id === id);
-    if (c?.fsm.is('walking') && c.fsm.data?.goal === 'follow') return `tagging along after ${c.fsm.data.friend.name}`;
-    if (c?.pairFacing != null) return `stood with ${c.others()[0]?.name ?? 'her friend'}`;
-    return 'no';
-  }
+  // The two as a pair (npc/rowActs.ts): what the chooser reads, her going over or tagging along, and whether she is, for the panel.
+  pairContext() { return rows.pairContext(this); }
+  handlePairEvent(e) { rows.handlePairEvent(this, e); }
+  pairState(id) { return rows.pairState(this, id); }
 
   /** The first companion (for the debug console and test scripts). */
   get companion() {
@@ -1279,112 +1253,22 @@ export class Game {
   makeScreenRain(q) { return makeScreenRain(this, q); }
   debugScreenRain(unit, what) { return debugScreenRain(this, unit, what); }
 
-  /** Something between the girls adds friction (fallingOut.js); `fault` is the girl most to blame, if she is one of them. */
-  noteFriction(kind, fault = null) {
-    const girl = this.companions.some((c) => c.character.id === fault) ? fault : null;
-    if (kind !== 'digs' && !girl) return;
-    this.handleFallingOut(this.fallingOut.add(kind, girl));
-  }
-
-  /** They've just fallen out or made up: the row (or the apology) is raised as a moment for the banter. */
-  handleFallingOut(event) {
-    if (!event) return;
-    if (event.type === 'fellOut') {
-      this.fallingOutEvents.push({ when: 'fellOut', edge: true, roles: { kind: event.kind, fault: event.fault } });
-      this.dayEvents.add('fellOut', { cause: event.kind, fault: event.fault });
-      this.sulking.fellOut(event.kind, event.fault, this.companions.map((c) => c.character.id)); // the one who came off worse may go and sulk
-      this.race.stand();
-      this.convoy.stand();
-    } else if (event.type === 'madeUp') {
-      this.fallingOutEvents.push({ when: 'madeUp', edge: true, roles: { sorry: event.sorry } });
-      this.dayEvents.add('madeUp');
-    }
-  }
-
-  /** What making up needs to know (npc/makeUp.js): how long the row has lasted, who is at fault, who is free, and whose own quad is there to give. */
-  makeUpContext() {
-    const fo = this.fallingOut;
-    return {
-      fallenOut: fo.active,
-      since: fo.elapsed,
-      fault: fo.fault,
-      girls: this.companions.map((c) => {
-        const friend = c.others()[0];
-        const unit = this.girlUnits.find((u) => u.id === c.voice.favourite);
-        const q = unit?.quad;
-        const spare = q && friend && !q.isTipped && !q.rider && !q.driver && !q.passenger && !q.isGhostRiding && Math.abs(q.speed) < 0.5 && friend.canDrive(q) && !friend.takenByOther(q);
-        const r = c.root.position;
-        return { id: c.character.id, x: r.x, z: r.z, free: c.availability().free, settled: c.availability().canRemark && c.fsm.is('idle'), quad: spare ? unit.id : null };
-      }),
-    };
-  }
-
-  /**
-   * She makes the first move (npc/makeUp.js): walks over to her friend with a mug of tea, or to offer her own quad, says so, and her
-   * friend takes it (the row ends, with no apology on top) or turns her down (it carries on and she waits before trying again).
-   */
-  handleMakeUp(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const friend = this.companions.find((o) => o.character.id === e.friend);
-    if (!c || !friend) return this.makeUp.cancel(e.girl);
-    let mug = null;
-    const giveUp = () => {
-      c.release('makeUp');
-      this.makeUp.cancel(e.girl);
-      if (mug) {
-        c.endCarry();
-        this.mugs.remove(mug);
-      }
-    };
-    if (e.how === 'tea') {
-      mug = this.mugs.make(e.girl === 'amy' ? 0x3a6ea5 : 0xb8322a);
-      mug.position.copy(c.root.position);
-      if (!c.startCarry('mug', mug, carryWeight('mug'), { inHand: true })) {
-        this.mugs.remove(mug);
-        mug = null;
-        return giveUp();
-      }
-    }
-    c.hold('makeUp', 'making it up with her friend');
-    const at = standBy(c.root.position, friend.root.position, this.pair.p);
-    const arrived = () => {
-      c.release('makeUp');
-      const gone = !this.fallingOut.active || friend.root.position.distanceTo(c.root.position) > 4;
-      if (gone) return giveUp();
-      c.voice.say(e.how === 'tea' ? 'makeUpTea' : 'makeUpQuad', { force: true });
-      const accepted = this.makeUp.offered(e.girl);
-      this.later.add(2.8, () => {
-        if (!this.fallingOut.active) return;
-        friend.voice.say(accepted ? 'makeUpTaken' : 'makeUpRefused', { force: true });
-        if (accepted) {
-          this.fallingOut.end();
-          if (e.how === 'quad') {
-            const unit = this.girlUnits.find((u) => u.id === e.quad);
-            if (unit && friend.availability().free && friend.canDrive(unit.quad) && !this.herOn(unit.quad) && unit !== this.riddenUnit) friend.requestDrive(unit.quad);
-          }
-        } else this.later.add(2.5, () => c.voice.say('makeUpTurnedDown', { force: true }));
-      });
-      if (!mug) return;
-      const side = c.root.localToWorld(new THREE.Vector3(-0.35, 0, 0.3));
-      if (accepted && friend.startCarry('mug', mug, carryWeight('mug'), { sip: true, onSipped: () => friend.putDownCarry(side, 0, () => this.mugs.remove(mug)) })) {
-        c.endCarry();
-        return;
-      }
-      c.putDownCarry(side, 0, () => this.mugs.remove(mug));
-    };
-    if (!c.sneakTo({ x: at.x, z: at.z }, arrived, 1.2)) giveUp();
-  }
+  // Falling out and making up (npc/rowActs.ts): friction noted, the row or the apology raised, and her first move to make it up.
+  noteFriction(kind, fault = null) { rows.noteFriction(this, kind, fault); }
+  handleFallingOut(event) { rows.handleFallingOut(this, event); }
+  makeUpContext() { return rows.makeUpContext(this); }
+  handleMakeUp(e) { rows.handleMakeUp(this, e); }
 
   // Round the back of the barn, and her quad ------------------------------------
 
-  /** The quad she likes best, if it is one she could be sat on the back of right now with nobody else on it. */
-  romanceQuad(c) {
-    const unit = this.girlUnits.find((u) => u.id === c.voice.favourite);
-    const q = unit?.quad;
-    if (!q || !q.hasPillion || q.isTipped || q.rider || q.driver || q.passenger || q.isGhostRiding || q.speed > 0.5) return null;
-    if (this.herOn(q) || !c.canRidePillion(q)) return null;
-    return unit;
-  }
+  // What the romance reads, her invitation and her quad, her wheel and the scene starting and ending (npc/romanceActs.ts).
+  romanceQuad(c) { return romance.romanceQuad(this, c); }
+  romanceContext() { return romance.romanceContext(this); }
+  handleRomanceEvent(e) { return romance.handleRomanceEvent(this, e); }
+  romanceGetOnQuad(c, unit, tries) { romance.romanceGetOnQuad(this, c, unit, tries); }
+  romanceWheelOptions(c) { return romance.romanceWheelOptions(this, c); }
+  startTryst(c, kind) { romance.startTryst(this, c, kind); }
+  endTryst(c, kind) { romance.endTryst(this, c, kind); }
 
   /** Is she sat on her favourite quad and you stood on foot beside it? */
   onHerQuad(c) {
@@ -1393,167 +1277,13 @@ export class Game {
       && this.player.position.distanceTo(q.position) < this.romance.p.quadRange;
   }
 
-  /** What the romance needs to know (npc/romance.js): how each girl rates you, whether she's free and near, and whether you are. */
-  romanceContext() {
-    const you = this.player.position;
-    const youFree = !this.player.isRiding && !this.menu.isOpen && !this.race.active && !this.drag.active && !this.recalling && !this.tryst;
-    const girls = this.companions.map((c) => {
-      const id = c.character.id;
-      return {
-        id,
-        score: this.favour.scores[id],
-        favoured: this.favour.mood(id) === 'favoured',
-        free: c.availability().free,
-        distance: c.root.position.distanceTo(you),
-        fallenOut: this.fallingOut.active,
-        quadOk: !!this.romanceQuad(c),
-      };
-    });
-    return { girls, youFree };
-  }
-
-  /** What an invitation or a lapsed one does: she says so, and for the quad one goes to sit on it. */
-  handleRomanceEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (e.type === 'invite') {
-      const unit = e.kind === 'quad' ? this.romanceQuad(c) : null;
-      if (e.kind === 'quad' && !unit) {
-        this.romance.cancel(e.girl);
-        return false;
-      }
-      c.voice.say(e.kind === 'quad' ? 'inviteQuad' : 'inviteBarn', { force: true });
-      if (unit) this.romanceGetOnQuad(c, unit, 3);
-      this.hud.toast(`${c.name} wants a word: talk to her`, 3);
-    } else if (e.type === 'lapsed') {
-      c.voice.say('inviteLapsed', { force: true });
-      if (e.kind === 'quad' && c.fsm.is('seated', 'mounting')) c.requestStandBeside();
-    }
-    return true;
-  }
-
-  /** She starts her favourite quad first if it isn't running (trying again if it won't catch), then gets on the back of it. */
-  romanceGetOnQuad(c, unit, tries) {
-    const q = unit.quad;
-    if (q.engine.isRunning) return c.requestMount(q);
-    c.requestStart(q, {
-      settleAt: this.romance.p.settleAt,
-      then: (ran) => {
-        if (!this.romance.pendingFor(c.character.id)) return; // it lapsed or you said no while she was at it
-        if (!this.romanceQuad(c)) return this.romance.cancel(c.character.id); // you got on it, or it's gone over
-        if (ran) c.requestMount(q);
-        else if (tries > 1) this.romanceGetOnQuad(c, unit, tries - 1);
-        else this.romance.cancel(c.character.id);
-      },
-    });
-  }
-
-  /** Her wheel options while she's asked: yes, or not now. */
-  romanceWheelOptions(c) {
-    const id = c.character.id;
-    const ask = this.romance.pendingFor(id);
-    if (!ask || this.tryst) return [];
-    const no = {
-      label: 'Not now',
-      run: () => {
-        this.romance.decline(id);
-        c.voice.say('inviteDeclined', { force: true });
-        if (ask.kind === 'quad' && c.fsm.is('seated', 'mounting')) c.requestStandBeside();
-      },
-    };
-    if (ask.kind === 'barn') return [{ label: 'Go round the back of the barn', run: () => this.startTryst(c, 'barn') }, no];
-    return this.onHerQuad(c) ? [{ label: 'Stand next to her on the quad', run: () => this.startTryst(c, 'quad') }, no] : [no];
-  }
-
-  startTryst(c, kind) {
-    if (kind === 'barn' && !c.fsm.is('idle')) return this.hud.toast(`${c.name} is busy`, 1.6);
-    this.closeMenu();
-    this.romance.accept(c.character.id);
-    this.tryst = { scene: new Tryst(c.character.id, kind, this.romance.p), girl: c };
-    this.player.moveEnabled = false;
-    this.player.lookEnabled = false;
-  }
-
   lookAtHer(c) { wheel.lookAtHer(this, c); }
 
-  endTryst(c, kind) {
-    const id = c.character.id;
-    this.tryst = null;
-    this.hud.setFade(0);
-    this.player.moveEnabled = true;
-    this.player.lookEnabled = true;
-    const friend = this.companions.find((o) => o !== c);
-    const result = this.romance.complete(id);
-    this.favour.add(id, 2);
-    if (result.type === 'lockedIn') {
-      this.favour.lock(id, this.romance.p.lockScore);
-      if (friend) this.later.add(6, () => friend.voice.say('sulkLockedOut', { force: true }));
-    } else if (friend && Math.random() < 0.6) this.later.add(8, () => friend.voice.say('teaseRomance', { force: true }));
-    if (kind === 'quad') c.requestStandBeside();
-  }
-
-  /** The wheel's two extras while they're fallen out and she's told you her side: take her side, or tell her to make up. */
-  // Jess's dares -----------------------------------------------------------
-  /** The dares that could be done now on this farm: the ramp, the ford and (if there is one) the fence, and the bank if there is a mini moto. */
-  dareKinds() {
-    const L = this.world.layout;
-    const kinds = [];
-    if (L.jumpRamp) kinds.push('ramp');
-    kinds.push('ford');
-    if (this.fence?.fence) kinds.push('fence');
-    if (this.units.some((u) => u.model === 'tz65')) kinds.push('bank');
-    return kinds;
-  }
-
-  daresContext() {
-    const p = this.player.position;
-    return {
-      kinds: this.dareKinds(),
-      girls: this.companions.map((c) => ({
-        id: c.character.id,
-        free: c.availability().free,
-        distance: Math.hypot(c.root.position.x - p.x, c.root.position.z - p.z),
-        weight: c.params.dareWeight ?? 0,
-      })),
-    };
-  }
-
-  /** The debug panel's and console's dare: she dares you to `kind` (any of the four if left out). */
-  startDare(id, kind) {
-    const c = this.companions.find((o) => o.character.id === id);
-    if (this.dares.active) return this.hud.toast(`${this.dares.describe()}`);
-    const kinds = this.dareKinds();
-    const k = kind ?? kinds[Math.floor(Math.random() * kinds.length)];
-    if (!kinds.includes(k)) return this.hud.toast(`There is nothing to ${DARE_KINDS[k]?.label ?? k} on this farm`);
-    const a = c.availability({ asked: true });
-    if (!a.free) return this.hud.toast(`${c.name} is busy (${a.why})`);
-    c.interrupt();
-    this.handleDare(this.dares.begin(id, k));
-  }
-
-  /** Acts on a dare (npc/dares.js): Jess says it, cheers or teases; Amy says what she thinks, or is worried after a tumble. */
-  handleDare(e) {
-    if (!e) return;
-    const jess = this.companions.find((o) => o.character.id === e.girl);
-    const friend = this.companions.find((o) => o.character.id !== e.girl);
-    if (!jess) return this.dares.cancel();
-    const Kind = e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) : '';
-    const near = (c) => c && c.availability().canRemark && Math.hypot(c.root.position.x - this.player.position.x, c.root.position.z - this.player.position.z) < 40;
-    if (e.type === 'dared') {
-      jess.voice.say(`dare${Kind}`, { force: true, urgent: true });
-      this.hud.toast(`${jess.name} dares you to ${DARE_KINDS[e.kind].label}`, 4);
-    } else if (e.type === 'done') {
-      jess.voice.say('dareWon', { force: true });
-      this.favour.add(e.girl, this.dares.p.favourWin);
-      if (friend) this.favour.add(friend.character.id, this.dares.p.favourAmy);
-      this.achievements.note(`dare${Kind}`);
-      if (e.fell && near(friend)) friend.voice.say('dareFell', { force: true });
-      else if (near(friend)) friend.voice.say(`dareAmy${Kind}`, { chance: 0.9 });
-    } else if (e.type === 'chicken') {
-      jess.voice.say('dareChicken', { force: true });
-    } else if (e.type === 'fell' && near(friend)) {
-      friend.voice.say('dareFell', { force: true });
-    }
-  }
+  // Jess's dares (npc/dareActs.ts): what can be dared on this farm, what the chooser reads, the panel's dare and what each step does.
+  dareKinds() { return dares.dareKinds(this); }
+  daresContext() { return dares.daresContext(this); }
+  startDare(id, kind) { dares.startDare(this, id, kind); }
+  handleDare(e) { dares.handleDare(this, e); }
 
   // A girl at the bench -----------------------------------------------------
   /** Whether you are within `range` metres of the workbench. */
@@ -1865,31 +1595,7 @@ export class Game {
     if (!set) m.finished();
   }
 
-  fallingOutWheelOptions(c) {
-    const fo = this.fallingOut;
-    const id = c.character.id;
-    if (!fo.active || fo.wantsToTell(id)) return [];
-    const friend = this.companions.find((o) => o !== c);
-    return [
-      {
-        label: "You're right",
-        run: () => {
-          if (!fo.sideWith(id)) return;
-          this.favour.add(id, fo.p.sideFavour);
-          if (friend) this.favour.add(friend.character.id, -fo.p.sideFavour);
-          c.voice.say('sideThanks', { force: true });
-        },
-      },
-      {
-        label: 'Make it up',
-        run: () => {
-          const event = fo.nudge(id);
-          if (event) this.handleFallingOut(event);
-          else c.voice.say('nudged', { force: true });
-        },
-      },
-    ];
-  }
+  fallingOutWheelOptions(c) { return rows.fallingOutWheelOptions(this, c); }
 
   /** Whether she could see `at` (a person's feet) past a hedge, the barn's walls or a vehicle (npc/girlSight.ts). */
   girlSees(c, at) { return girlSees(this, c, at); }
@@ -2168,65 +1874,11 @@ export class Game {
 
   // Warming their hands --------------------------------------------------
 
-  /** What warming hands needs to know (npc/warming.js): the weather, the girls and the idling quads. */
-  warmingContext() {
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      x: c.root.position.x,
-      z: c.root.position.z,
-      free: c.availability().free,
-      warmSpec: c.warmingAt?.unit.id ?? null,
-    }));
-    const quads = this.girlUnits.map((u) => {
-      const q = u.quad;
-      const idling = q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !q.isGhostRiding && q.speed < 0.3 && !this.herOn(q);
-      return { id: u.id, x: q.position.x, z: q.position.z, idling };
-    });
-    return { weather: this.weather, girls, quads };
-  }
-
-  /** Acts on warming hands (npc/warming.js): going (a choice she made), putting her hands out, leaving. */
-  handleWarmingEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (e.type === 'go') {
-      if (c.goWarm(this.girlUnits.find((u) => u.id === e.spec).quad)) c.voice.say(e.join ? 'warmJoin' : 'warmGo', { urgent: true, chance: 0.8 });
-    } else if (e.type === 'warm') c.voice.say('warmHands', { chance: 0.8 });
-    else if (e.type === 'leave') {
-      c.stopWarming();
-      if (e.off) c.voice.say('warmOff', { force: true });
-    }
-  }
-
-  // A head start on your usual quad ----------------------------------------
-
-  /** What the head start needs to know (npc/headStart.js): the day, where you are, the girls and which quads could be started. */
-  headStartContext() {
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      x: c.root.position.x,
-      z: c.root.position.z,
-      free: c.availability().free,
-      mood: this.favour.mood(c.character.id),
-      own: c.claimedSpec,
-    }));
-    const quads = this.girlUnits.map((u) => {
-      const q = u.quad;
-      const claimed = this.companions.some((c) => c.quad === q && c.fsm.is('walking', 'starting'));
-      const startable = !q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && !this.herOn(q) && !claimed;
-      return { id: u.id, x: q.position.x, z: q.position.z, startable };
-    });
-    return { cold: isChilly(this.weather, this.warming.p), you: { x: this.player.position.x, z: this.player.position.z, onFoot: !this.player.isRiding }, girls, quads };
-  }
-
-  /** Acts on the head start (npc/headStart.js): the favoured girl starting yours, or the neglected one starting her own (her choice). */
-  handleHeadStartEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const quad = this.girlUnits.find((u) => u.id === e.spec).quad;
-    if (c.takenByOther(quad, 'rider')) return;
-    if (e.type === 'warmFor') return void this.warmUpFor(c, quad.unit);
-    c.requestStart(quad);
-    c.voice.say('snubGo', { urgent: true, force: true });
-  }
+  // Warming hands and a head start on your usual quad (npc/warmActs.ts): what the chooser reads and what each event does.
+  warmingContext() { return warmActs.warmingContext(this); }
+  handleWarmingEvent(e) { warmActs.handleWarmingEvent(this, e); }
+  headStartContext() { return warmActs.headStartContext(this); }
+  handleHeadStartEvent(e) { warmActs.handleHeadStartEvent(this, e); }
 
   // Sitting on it while it warms ---------------------------------------------
 
@@ -2266,73 +1918,13 @@ export class Game {
     else c.requestStart(q);
   }
 
-  /** She starts it (if it isn't running) and takes her seat to enjoy the warm-up. */
-  warmSitGo(c, unit, spot) {
-    const q = unit.quad;
-    const id = c.character.id;
-    if (!spot || !c.fsm.is('idle')) return c.requestStart(q);
-    this.warmSit.begin(id);
-    this.warmSitQuads.set(id, q);
-    const sit = () => {
-      if (spot.cab) {
-        if (!this.boardCab(c, spot.cab, { passenger: true })) this.warmSit.drop(id);
-      } else {
-        c.requestMount(q);
-        c.seatedByChoice = false; // and stays there until you come, or she gives up
-      }
-    };
-    if (q.engine.isRunning) sit();
-    else if (spot.cab && !needsStartingHandle(q)) {
-      // In a cab she climbs in and starts it from the seat.
-      if (this.boardCab(c, spot.cab, { passenger: true })) c.startFromSeat(q, { settleAt: 0.3, then: (ran) => { if (!ran) { this.warmSit.drop(id); this.bigs.rideOf(spot.cab).dismiss(id); c.leaveTrailer(); } } });
-      else this.warmSit.drop(id);
-    } else c.requestStart(q, { settleAt: 0.3, then: (ran) => (ran || q.engine.isRunning ? sit() : this.warmSit.drop(id)) });
-  }
+  warmSitGo(c, unit, spot) { warmActs.warmSitGo(this, c, unit, spot); }
 
-  // Practising on her own ---------------------------------------------------
-
-  /** The parked manual (a clutch of its own, nobody on it) she would go and practise on: the nearest she can sit on the back of, or null. */
-  practiseUnitFor(c) {
-    const taken = new Set(this.practiseQuads.values());
-    const fit = (u) => {
-      const q = u.quad;
-      return q.faults.hasClutch && !taken.has(q) && !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && q.speed < 0.5 && !this.herOn(q)
-        && c.mayRide(q) && !c.takenByOther(q) && c.canRidePillion(q) && q.position.distanceTo(c.root.position) <= this.practising.p.goRange;
-    };
-    return this.girlUnits.filter(fit).sort((a, b) => a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position))[0] ?? null;
-  }
-
-  practiseContext() {
-    return {
-      girls: this.companions.map((c) => {
-        const id = c.character.id;
-        const free = c.availability().free && !this.menu.isOpen && !this.recalling;
-        return { id, free, unit: free ? this.practiseUnitFor(c)?.id ?? null : null, level: this.skills.level(id, 'starting') };
-      }),
-    };
-  }
-
-  /** She chose to practise (or the debug panel sent her): off to the quad, started first if it is off, then sat on the back of it. */
-  handlePractiseGo(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const unit = this.girlUnits.find((u) => u.id === e.unit);
-    if (!c || !unit) return void this.practising.drop(e.girl);
-    const q = unit.quad;
-    const id = c.character.id;
-    this.practiseQuads.set(id, q);
-    c.voice.say('practiseGo', { urgent: true, force: true });
-    const sit = () => (c.requestMount(q), c.seatedByChoice = false); // she stays there until she has done, or you come
-    if (q.engine.isRunning) sit();
-    else c.requestStart(q, { settleAt: 0.3, then: (ran) => (ran || q.engine.isRunning ? sit() : (this.practising.drop(id), this.practiseQuads.delete(id))) });
-  }
-
-  /** For the debug panel and the console: she goes now (the picked vehicle if it fits, else the nearest). Returns whether she set off. */
-  practiseNow(c, unit = null) {
-    const u = unit && unit.quad.faults.hasClutch && c.canRidePillion(unit.quad) && !unit.quad.rider && !unit.quad.driver ? unit : this.practiseUnitFor(c);
-    if (!u || !c.fsm.is('idle') || this.practising.has(c.character.id)) return false;
-    this.handlePractiseGo(this.practising.take({ girl: c.character.id, unit: u.id }));
-    return true;
-  }
+  // Practising on her own (npc/warmActs.ts): the quad she'd use, what the chooser reads, her going, and the panel's "go now".
+  practiseUnitFor(c) { return warmActs.practiseUnitFor(this, c); }
+  practiseContext() { return warmActs.practiseContext(this); }
+  handlePractiseGo(e) { warmActs.handlePractiseGo(this, e); }
+  practiseNow(c, unit = null) { return warmActs.practiseNow(this, c, unit); }
 
   // What the girls make of the quads ------------------------------------------
 
