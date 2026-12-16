@@ -7,13 +7,17 @@ import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.js';
 import { YOU_ABOARD } from '../src/vehicle/benchSeat.js';
 import { addBedCargo, cabCargoSave, restoreCabCargo, CAB_LOADS } from '../src/vehicle/bedCargo.ts';
-import { trailerOf, hitchBlock, loadBlock, handleLoadEvents, loadedPrompt, strapDown, updateLooseBed, looseOf } from '../src/vehicle/trailerLoads.ts';
+import {
+  trailerOf, hitchBlock, loadBlock, handleLoadEvents, loadedPrompt, strapDown, updateLooseBed, looseOf, updateTrailerLoad,
+} from '../src/vehicle/trailerLoads.ts';
 import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.js';
 import {
-  benchSeatFor, canRideBench, canSitOnBack, getOffBack, hintHandbrake, mount, mountBench, mountPillion, toggleParkBrake, tryDismount,
+  benchSeatFor, canRideBench, canSitOnBack, getOffBack, hintHandbrake, mount, mountBench, mountPillion, throwOff, toggleParkBrake, tryDismount,
 } from '../src/player/getOnOff.ts';
 import { unitPrompt, unitPress, unitHold } from '../src/interaction/unitPrompt.ts';
-import { boardCab, cabContext, handleCabEvent, handleTrailerGuide, tidyLoadContext, trailerGuideContext } from '../src/npc/ridingJobs.ts';
+import {
+  boardCab, cabContext, handleCabEvent, handleTidyLoad, handleTrailerGuide, tidyLoadContext, trailerGuideContext,
+} from '../src/npc/ridingJobs.ts';
 import { normalisePrompt } from '../src/interaction/prompt.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -235,6 +239,28 @@ describe('trailers and their loads (trailerLoads)', () => {
     expect(loadedPrompt({ trailer: { load: { mode: 'ramp' } }, units }, quad)).toEqual({ text: 'On the ramps   ·   hold X to wind it up (Shift X to pay out), V to push it up' });
   });
 
+  it('hands the bale trailer the winch\'s way and the push: X winches the nearest quad on, Shift X pays out, and a forced load holds', () => {
+    const foot = new THREE.Vector3(0, 0, -3);
+    const quad = q({ position: new THREE.Vector3(0, 0, -5) });
+    const t = {
+      model: { localToWorld: (v) => v.copy(foot) }, geometry: { footZ: -3 }, rampsOpen: true, load: null, loaded: null, hitched: false,
+      inReach: () => true, lineUp: () => ({ ok: false }),
+      startLoad: vi.fn(function (qd) { this.load = { mode: 'ramp', facing: 1, held: true }; this.loaded = qd; }),
+    };
+    const keys = (down = [], pressed = []) => ({ isDown: (k) => down.includes(k), wasPressed: (k) => pressed.includes(k) });
+    const g = {
+      trailer: t, player: { isRiding: false, position: foot.clone() }, menu: { isOpen: false }, handsFull: false, hud: toast(),
+      interaction: { focused: null }, units: [{ quad, spec: {} }], companions: [], bigs: { of: () => null, chainOn: () => null }, winch: { unit: null }, towRope: null,
+    };
+    expect(updateTrailerLoad(g, null, keys())).toEqual({ winch: 0, push: 0 });
+    expect(updateTrailerLoad(g, null, keys(['KeyX'], ['KeyX']))).toEqual({ winch: 1, push: 0 });
+    expect(t.startLoad).toHaveBeenCalledWith(quad, { winch: true, facing: 1 });
+    expect(updateTrailerLoad(g, null, keys(['KeyX', 'ShiftLeft']))).toEqual({ winch: -1, push: 0 });
+    g.player.isRiding = true;
+    g.loadForced = 'down';
+    expect(updateTrailerLoad(g, null, keys())).toEqual({ winch: -1, push: 0 });
+  });
+
   it('shakes what stands in a bed about its spot, and sits a tipped can on its side', () => {
     const model = new THREE.Object3D();
     model.name = 'jerryCan';
@@ -305,6 +331,51 @@ describe('getting on and off (getOnOff)', () => {
     expect(getOffBack(g)).toBe(false);
     expect(g.hud.toast).toHaveBeenCalledWith('Ask her to stop first');
     expect(tryDismount(rideGame())).toBeUndefined(); // not riding: nothing to get off
+  });
+
+  // A vehicle with step-off spots to try, on flat ground where nothing is in the way (or everything is).
+  const physical = (o = {}) => rideQuad({
+    scale: 1, velocity: new THREE.Vector3(0, 0, 9), localToWorld: (x, y, z) => ({ x, y, z }),
+    physics: { layout: { chassis: { hx: 0.5, hz: 1 } }, body: { translation: () => ({ x: 0, y: 0.5, z: 0 }) }, collider: 'chassis' }, ...o,
+  });
+  const steppable = (blocked = false, o = {}) => rideGame({
+    RAPIER, physics: { intersectionWithShape: () => (blocked ? {} : null), castRay: () => null },
+    world: { terrain: { collider: { handle: 1 } }, heightAt: () => 0 }, camera: { getWorldDirection: (v) => v.set(0, 0, -1) }, ...o,
+  });
+
+  it('jumps you clear at speed and leaves it going, the throttle where it was and no time for the brake', () => {
+    const quad = physical({ forwardSpeed: 9, speed: 9, throttle: 0.7 });
+    const g = steppable(false, { riddenUnit: { quad } });
+    tryDismount(g);
+    expect(quad.setRider).toHaveBeenCalledWith(null, null);
+    expect(quad.lastLeft).toEqual({ who: 'you', braked: false });
+    expect(quad.carryOn).toHaveBeenCalledWith(0.7);
+    expect(quad.holdRev).not.toHaveBeenCalled();
+    const [spot, aim] = g.player.leapOff.mock.calls[0];
+    expect(spot.y).toBeCloseTo(0.35);
+    expect(aim).toMatchObject({ carry: quad.velocity, speed: 9, collider: 'chassis' });
+    expect([aim.yaw, aim.pitch]).toEqual([expect.closeTo(0), expect.closeTo(0)]);
+    expect(aim.push.x).toBeGreaterThan(0.9); // to the left, the outside when going straight
+    const boxed = physical({ forwardSpeed: 9 });
+    const h = steppable(true, { riddenUnit: { quad: boxed } });
+    tryDismount(h);
+    expect(h.hud.toast).toHaveBeenCalledWith('No room to jump off here');
+    expect(boxed.setRider).not.toHaveBeenCalled();
+  });
+
+  it('throws you off a bike that went down, and the girl on the back with you, to the side it fell', () => {
+    const quad = physical({ speed: 2, bike: { fallSide: -1 } });
+    const pillion = { quad, seatKind: 'pillion', fsm: { is: (s) => s === 'seated', transition: vi.fn() }, root: { position: new THREE.Vector3(1, 0, 0) }, voice: { say: vi.fn() } };
+    const g = steppable(false, { companions: [pillion] });
+    throwOff(g, { quad, label: 'Trail 125' });
+    expect(g.hud.toast).toHaveBeenCalledWith('You came off the Trail 125', 2.5);
+    expect(pillion.fsm.transition).toHaveBeenCalledWith('thrown', { side: -1 });
+    expect(g.player.leapOff.mock.calls[0][1]).toMatchObject({ speed: 6 });
+    expect(pillion.voice.say).toHaveBeenCalledWith('youCameOff', { urgent: true });
+    const h = steppable(true, { companions: [] });
+    throwOff(h, { quad: physical(), label: 'Trail 125' });
+    expect(h.hud.toast).toHaveBeenCalledWith('You came off the Trail 125', 2.5);
+    expect(h.player.leapOff).not.toHaveBeenCalled();
   });
 
   it('puts you on the back behind her, or in the bench seat by the door', () => {
@@ -454,6 +525,36 @@ describe('the girls\' jobs around what you ride (ridingJobs)', () => {
     tor.engine.isRunning = true;
     handleCabEvent(g, { type: 'switchOff', girl: 'jess', cab: 'tor' });
     expect(tor.engine.setIgnition).toHaveBeenCalledWith(false);
+  });
+
+  it('loads the nearest loose thing into a Tor\'s back, and lets the job go when the girl or the vehicle is not there', () => {
+    const scene = new THREE.Scene();
+    const can = { held: false, model: new THREE.Object3D() };
+    scene.add(can.model);
+    can.model.position.set(3, 0, 0);
+    const model = new THREE.Object3D();
+    model.updateMatrixWorld();
+    const quad = { position: new THREE.Vector3(), speed: 0, model, tailgate: { want: false, open: 1 } };
+    const hold = { room: { z0: -1 }, items: [], freeSpot: () => 0, load: vi.fn(), dropOut: vi.fn() };
+    const tor = { kind: 'tor', unit: { id: 'tor', quad }, cargo: hold };
+    const later = [];
+    const amy = girl('amy', { sneakTo: (p, then) => { amy.root.position.copy(p); then(); return true; } });
+    const g = {
+      companions: [amy], scene, petrolCan: can, rackLoads: { onRack: () => false }, units: [tor.unit], bigs: { of: (u) => (u === tor.unit ? tor : null) },
+      tidyLoad: { p: { itemRange: 10, gateWait: 1, carrySeconds: 2, closeWait: 1, jobTimeout: 30 }, finished: vi.fn() },
+      later: { add: (t, f) => later.push([t, f]) },
+    };
+    handleTidyLoad(g, { girl: 'amy', vehicle: 'tor', mode: 'load' });
+    expect(quad.tailgate.want).toBe(true);
+    expect(later[0][0]).toBe(3);
+    later[0][1]();
+    expect(hold.load).toHaveBeenCalledWith(can);
+    later[1][1]();
+    expect(quad.tailgate.want).toBe(false); // shut again, as it was
+    expect(g.tidyLoad.finished).toHaveBeenCalledTimes(1);
+    handleTidyLoad(g, { girl: 'amy', vehicle: 'nothing', mode: 'load' });
+    handleTidyLoad(g, { girl: 'jess', vehicle: 'tor', mode: 'load' });
+    expect(g.tidyLoad.finished).toHaveBeenCalledTimes(3);
   });
 
   it('tells the tidying and the guide what they need, with no trailer behind you', () => {
