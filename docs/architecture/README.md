@@ -117,7 +117,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/player/` | 6 | You: walking, sitting, looking, the zoom. |
 | `src/farm/` | 7 | The farm over days: the save, the market and classifieds, the shed kit, the day's end and its story, the MOT, the rolling road's rules. |
 | `src/workshop/` | 7 | The barn's bench and its jobs, the notebook, the manual, the parts rack, the key board, the tool board, the pit and the shed kit's models. |
-| `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, and the radial wheel. |
+| `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, the radial wheel, and what the girls' wheels offer (`src/interaction/girlWheel.ts`). |
 | `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`src/hud/controls.js`). |
 | `src/photos/` | 7 | The camera, photo mode and the photo wall. |
 | `src/achievements/` | 7 | The bucket list, what you have found out, and the snapshot both read. |

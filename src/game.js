@@ -33,7 +33,6 @@ import { startBanks } from './audio/bankWant.js';
 import { RideWind, rideBuffers } from './audio/rideAudio.js';
 import { overlayPauses } from './core/pause.ts';
 import { Later } from './core/later.ts';
-import { handOverAction } from './npc/handOver.js';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.ts';
 import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
@@ -48,17 +47,14 @@ import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companio
 import { PILLION_PARAM_RANGES } from './npc/pillionParams.js';
 import { CHARACTERS } from './npc/characters.js';
 import { DEFAULT_NOTICE_PARAMS, NOTICE_PARAM_RANGES } from './npc/attention.js';
-import { NoticeWatch } from './npc/noticeWatch.js';
 import { Pair, PAIR_PARAM_RANGES, standBy } from './npc/pair.js';
 import { MakeUp, MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
-import { AskAlong, ALONG_KINDS } from './npc/askAlong.js';
-import { generalRequests } from './npc/generalRequests.js';
+import { AskAlong } from './npc/askAlong.js';
 import { WAITING_PARAM_RANGES } from './npc/waiting.js';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS, DAYLIGHT_PARAM_RANGES } from './world/daylight.js';
 import { VehicleLights, VEHICLE_LIGHT_PARAM_RANGES } from './effects/vehicleLights.js';
 import { hangBarnBoards } from './world/weatherStation.js';
 import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './world/forecast.js';
-import { OFFER_KINDS } from './npc/chooser.js';
 import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
@@ -104,13 +100,12 @@ import { TowHost } from './items/towHost.js';
 import { layBeltsAhead } from './npc/beltSurface.js';
 import { StartCardHost } from './start/startCardHost.js';
 import { GO_KINDS, TractorGo } from './npc/tractorGo.js';
-import { vehicleOptions, wheelChildren } from './npc/vehicleWheel.js';
 import { RadioAudio } from './audio/radioAudio.js';
 import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from './audio/radioStation.js';
 import { pickMusicFiles } from './audio/pickMusic.js';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './vehicle/radio.js';
-import { CarGo, Borrowing, mayDriveCar, refuseCarLine, CAR_KINDS } from './npc/carGo.js';
-import { GoingHome, leaveRoute, hasGone, homeVia, turnedCar } from './npc/goingHome.js';
+import { CarGo, Borrowing, CAR_KINDS } from './npc/carGo.js';
+import { GoingHome, leaveRoute, hasGone } from './npc/goingHome.js';
 import { LPlates, meanSkill } from './npc/lPlates.js';
 import { DrivingTest } from './npc/drivingTest.js';
 import { DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES } from './vehicle/creep.js';
@@ -143,7 +138,6 @@ import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
 import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
 import { ReadyWaiting, READY_PARAM_RANGES } from './npc/readyWaiting.js';
-import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './npc/playerWave.js';
 import { WarmSit, WARMSIT_PARAM_RANGES } from './npc/warmSit.js';
 import { Practising } from './npc/practising.js';
 import { DontFixIt } from './npc/dontFixIt.js';
@@ -162,15 +156,13 @@ import { DEFAULT_FACE_PARAMS, FACE_PARAM_RANGES } from './npc/faceExpression.js'
 import { PillionCoach } from './npc/pillionCoach.js';
 import { Lessons, DRILLS } from './npc/lessons.js';
 import { barnFrame, inBarnWalls, inDoorway, outsideDoor } from './world/barn.js';
-import { Race, RACE_PARAM_RANGES, planLap, pickQuads, racesIn } from './npc/race.js';
+import { Race, RACE_PARAM_RANGES, planLap } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
-import { askProblems } from './npc/asking.js';
 import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
 import { buildDragStrip } from './world/dragStrip.js';
 import { HillClimb, CLIMB_PARAM_RANGES, climbGates, climbRoute } from './npc/hillClimb.js';
 import { ConeCourse, ConeField, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, coneGates, coneSpots, knockRoute } from './npc/coneCourse.js';
-import { yourAsks } from './npc/yourAsks.js';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES, CHALLENGE_KINDS, judgeLineUp, formatChallenge } from './world/challenges.js';
 import { buildLineUpBays } from './world/lineUpBays.js';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES, RECORD_KINDS, formatValue } from './world/records.js';
@@ -189,7 +181,7 @@ import { WorkLight, WORK_LIGHT_PARAM_RANGES } from './npc/workLight.js';
 import { GeneratorStart, GENERATOR_START_PARAM_RANGES } from './npc/generatorStart.js';
 import { TidyLoad, TIDY_LOAD_PARAM_RANGES } from './npc/tidyLoad.js';
 import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
-import { LostThings, LOST_PARAM_RANGES, LOSABLE, coverAt } from './items/lostThings.js';
+import { LostThings, LOST_PARAM_RANGES, coverAt } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
@@ -203,7 +195,7 @@ import { lunchBag } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
-import { dealOutfit, outfitsFor, outfitRemark, cardiganDay, DUNGAREES_DEALT, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
+import { dealOutfit, outfitsFor, cardiganDay, DUNGAREES_DEALT, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { RolesToday } from './npc/roles.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
@@ -228,7 +220,7 @@ import { dozeStay } from './npc/dozing.js';
 import { SnoreAudio } from './audio/snoreAudio.js';
 import { Requests, REQUEST_PARAM_RANGES } from './npc/requests.js';
 import { Skills, SKILL_PARAM_RANGES, COACHING } from './npc/skills.js';
-import { Watching, WATCH_PARAM_RANGES, WATCH_THINGS } from './npc/watching.js';
+import { Watching, WATCH_PARAM_RANGES } from './npc/watching.js';
 import { BANTER } from './npc/banterLines.js';
 import { PubVisit, DEFAULT_PUB_PARAMS, PUB_PARAM_RANGES } from './npc/pubVisit.js';
 import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/earlier.js';
@@ -253,7 +245,6 @@ import { Sump, DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, startLevel } 
 import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from './vehicle/tankDip.js';
 import { fuelText } from './engine/diesel.js';
 import { FuelTank } from './items/fuelTank.js';
-import { Bell } from './world/bellBuild.js';
 import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS } from './world/flock.js';
 import { FlockView, setUpMoorFlock } from './world/flockView.js';
 import { SheepAudio } from './audio/sheepAudio.js';
@@ -361,7 +352,9 @@ import { Interaction } from './interaction/interaction.js';
 import { cueFor } from './interaction/feedback.js';
 import { normalisePrompt } from './interaction/prompt.js';
 import { Wheel } from './interaction/wheel.js';
-import { groupWheelOptions } from './interaction/wheelGroups.js';
+import * as wheel from './interaction/girlWheel.ts';
+import * as asking from './npc/askingHer.ts';
+import * as calling from './npc/callingBack.ts';
 import { Hud } from './hud/hud.js';
 import { MapView } from './hud/mapView.js';
 import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from './hud/farmMap.js';
@@ -418,6 +411,8 @@ export class Game {
     this.timer = new THREE.Timer();
     this.accumulator = 0;
     this.girlsAuto = true; // console: girls.autonomy
+    this.talkingTo = null; // the girl whose wheel is open: only she answers (interaction/girlWheel.ts openWheel)
+    this.attentionWorld = null; // who and what is about, for what the girls look at, made each frame (npc/callingBack.ts watchNotices)
 
     window.addEventListener('resize', () => this.onResize());
   }
@@ -1056,8 +1051,6 @@ export class Game {
     this.ranToday = new Set(); // ids of the quads whose engine has run since this day began: the rest are cold
     this.lineUpBays = buildLineUpBays(this.scene, (x, z) => this.world.heightAt(x, z), this.world.layout.lineUp);
     this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.js)
-    this.waveParams = { ...DEFAULT_WAVE_PARAMS }; // you wave at the girls (npc/playerWave.js)
-    this.lastWaveAnswer = new Map(); // girl id -> game clock seconds she last answered a wave (wall clock)
     this.readyWaiting = new ReadyWaiting(undefined, createRandom(this.seed ^ 0x2ead)); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.js)
     this.warmSit = new WarmSit(undefined, createRandom(this.seed ^ 0x3a2f)); // sat on your quad while it warms, for the shake (npc/warmSit.js)
     this.practising = new Practising(undefined, createRandom(this.seed ^ 0x9a17)); // Jess on a parked manual, finding the bite point on her own (npc/practising.js)
@@ -1232,14 +1225,7 @@ export class Game {
     this.setUpRadios();
     lap('game · what the girls do');
 
-    // The bell beside the barn doors: ring it and the girls come back to the barn, wherever they are.
-    this.bell = new Bell({ scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, position: L.bell, yaw: L.bell.yaw });
-    this.interaction.add({
-      target: this.bell.proxy,
-      prompt: () => (this.recalling ? 'Ring the bell again' : 'Ring the bell to call the girls back'),
-      feedback: 'own',
-      interact: () => this.ringBell(),
-    });
+    this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
     // A toolbox by the petrol tank, for tinkering with the quads (see workshop.js).
     this.toolbox = new Toolbox({ scene: this.scene, world: this.world, position: L.toolbox, yaw: L.toolbox.yaw });
@@ -1550,7 +1536,7 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Numb bum', this.numbParams, NUMB_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Sitting while it warms', this.warmSit.p, WARMSIT_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Ready and waiting', this.readyWaiting.p, READY_PARAM_RANGES);
-    registerTuning(TUNE.girlsAndYou, 'Waving', this.waveParams, WAVE_RANGES);
+    asking.setUpWaving(this); // you wave at the girls (npc/askingHer.ts)
     registerTuning(TUNE.girlsAndYou, 'Sulking in the cab', this.sulking.p, SULK_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Shelter in a cab', this.cabShelter.p, CAB_SHELTER_PARAM_RANGES);
     registerTuning(TUNE.world, 'Thunderstorm', this.thunderParams, THUNDER_PARAM_RANGES);
@@ -1713,11 +1699,7 @@ export class Game {
     this.world.setStreamLevel();
   }
 
-  /** On: the girls start things on their own as usual. Off: nothing new starts; they follow, ride and answer you. */
-  setGirlsAuto(on) {
-    this.girlsAuto = on;
-    for (const c of this.companions) c.params.ownMind = on;
-  }
+  setGirlsAuto(on) { calling.setGirlsAuto(this, on); }
 
   /** Free-fly for the player (flight.js). */
   setFlying(on) {
@@ -1921,30 +1903,12 @@ export class Game {
     return 'paying it out';
   }
 
-  /** The wheel's "Tractor" slice for a girl: up on the mudguard (or down again), or a go at driving it. */
-  tractorWheelOption(c) {
-    const { unit, mount } = this.bigs.of(c.trailer)?.kind === 'tractor' ? this.bigs.of(c.trailer) : this.bigs.nearest('tractor', c.root.position); // the one she's on or by (#1342)
-    const children = [];
-    if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get down off the tractor', run: () => (this.mudguard.dismiss(c.character.id), c.leaveTrailer()) });
-    else if (c.fsm.is('idle')) {
-      if (this.trailer.tractor !== unit.quad && mount.freeSlot(c.root.position)) children.push({ label: 'Climb up on the mudguard', run: () => this.askOntoTractor(c, unit.id) });
-      if (this.tractorFree(unit) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => this.askDriveVehicle(c, unit.id) });
-      if (this.canAskStart(c, unit.id)) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
-    }
-    return { label: 'Tractor', color: unit.spec.bodyColor, children };
-  }
-
   /** Nobody's on the tractor or on their way to it, it's stopped, and nothing is hitched to it. */
   tractorFree(unit = this.bigs.unitOf('tractor')) {
     const q = unit?.quad;
     if (!q) return false;
     const busy = (c) => (c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling') || (c.fsm.is('walking') && c.fsm.data?.goal === 'drive'))) || (c.onHayRide && c.trailer === this.bigs.of(unit).mount);
     return !q.rider && q.speed < 0.5 && this.trailer.tractor !== q && !this.companions.some(busy);
-  }
-
-  /** You ask her for a go on the tractor: Jess is thrilled, and Amy says no until her day has come. */
-  askDriveTractor(c) {
-    this.askDriveVehicle(c, 'tractor');
   }
 
   /** Which kind this unit is, or null. */
@@ -1964,25 +1928,8 @@ export class Game {
     return !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy);
   }
 
-  /**
-   * She can be asked to start it: stood about, it isn't running and nobody's on it or going to it. Either girl will, Amy too (she won't drive
-   * them until her day, but she'll start them); on the Tor or Crag with a flat battery that means the starting handle.
-   */
-  canAskStart(c, x) {
-    const q = this.bigs.unitOf(x)?.quad;
-    return !!q && c.fsm.is('idle') && !q.engine.isRunning && this.goFree(x);
-  }
-
-  /** You ask her for a go: Jess is thrilled, and Amy says no until her day has come. */
-  askDriveVehicle(c, x) {
-    const { kind, spec } = this.bigs.get(x);
-    const id = c.character.id;
-    const line = { tractor: ['tractorRefuse', 'tractorGoAsk'], utv: ['utvRefuse', 'utvGoAsk'], tor: ['torRefuse', 'torGoAsk'], crag: ['cragRefuse', 'cragGoAsk'], finch: [null, 'carGoOff'], griffin: [null, 'carGoOff'], vauclair: [null, 'carGoOff'] }[kind];
-    const refuse = spec.car ? refuseCarLine(id, spec) : this.tractorGo.ask(id) === 'refuse' ? line[0] : null; // a bought car is nobody's: either may
-    if (refuse) return void c.voice.say(refuse, { force: true });
-    this.startGo(c, x);
-    if (c.voice.say(line[1], { force: true })) c.voice.whichOf(this.bigs.unitOf(x).id, this.units.map((u) => u.id)); // which of two (#1342)
-  }
+  canAskStart(c, x) { return asking.canAskStart(this, c, x); }
+  askDriveVehicle(c, x) { asking.askDriveVehicle(this, c, x); }
 
   /** What the L plates need to know (npc/lPlates.js), or null without both girls. */
   lPlatesContext() {
@@ -2089,12 +2036,6 @@ export class Game {
     return out;
   }
 
-  /** The wheel's "Watch me" slices: she's stood about near you and there's something to show. */
-  watchWheelOptions(c) {
-    if (!this.askable(c, ['idle']) || c.root.position.distanceTo(this.player.position) > this.watching.p.watchRange) return [];
-    return this.watchableNow().map((thing) => ({ label: WATCH_THINGS[thing].label, run: () => this.startWatching(c, thing) }));
-  }
-
   /** She's asked to watch for `thing` (no check that you can do it: the debug panel starts it from anywhere). She holds still and looks. */
   startWatching(c, thing) {
     if (!this.watching.begin(c.character.id, thing)) return false;
@@ -2103,68 +2044,8 @@ export class Game {
     return true;
   }
 
-  /** You wave (key 6). Each girl answers by where she is and what she is doing (npc/playerWave.js). Returns what each did, for the tests and the console. */
-  waveAtGirls({ force = false, only = null } = {}) {
-    const now = performance.now() / 1000;
-    const you = this.player.position;
-    const done = [];
-    for (const c of this.companions) {
-      const id = c.character.id;
-      if (only && id !== only) continue;
-      if (this.player.isRiding && this.riddenUnit?.quad === c.quad) continue; // she's on your quad: nothing to wave at
-      const at = c.root.parent === this.scene ? c.root.position : c.quad?.position ?? c.root.position;
-      const asked = c.availability({ asked: true, pull: true });
-      const kinds = generalRequests({ state: c.fsm.name, avail: asked, youDistance: Math.hypot(at.x - you.x, at.z - you.z) });
-      const s = {
-        distance: Math.hypot(at.x - you.x, at.z - you.z),
-        state: c.fsm.is('driving') ? 'driving' : c.fsm.name,
-        askable: kinds.includes('come') || (c.fsm.is('driving') && asked.free),
-        canPullUp: !!c.drive?.canWaveStop?.(),
-        canRemark: c.availability().canRemark,
-        since: force ? Infinity : now - (this.lastWaveAnswer.get(id) ?? -Infinity),
-      };
-      const answer = answerWave(s, this.waveParams, id);
-      if (!answer) continue;
-      this.lastWaveAnswer.set(id, now);
-      if (answer.kind === 'waveBack') {
-        const from = { x: you.x, y: you.y + 1.5, z: you.z };
-        // Her hand goes up, or Jess pulls a face instead (the camera's face reaction); if she can't, a wave.
-        if (!c.react(answer.face ? 'face' : 'wave', { from, force: true })) c.react('wave', { from, force: true });
-      } else if (answer.kind === 'comeOver') {
-        c.interrupt();
-        c.requestComeHere(you);
-        c.voice.onRequest('come');
-      } else if (c.drive.waveStop(this.waveParams.driverWaits)) {
-        c.voice.onRequest('stop');
-      }
-      done.push({ id, kind: answer.kind });
-    }
-    return done;
-  }
-
-  /** You can ask her for something general now: she is in one of these states and free to be asked (soft jobs and holds give way). */
-  askable(c, states) {
-    return states.some((st) => c.fsm.is(st)) && c.availability({ asked: true, pull: true }).free;
-  }
-
-  /** The wheel's general slices, whatever she is up to (generalRequests.js): come here, stop, I'll be a minute. */
-  generalWheelOptions(c) {
-    const kinds = generalRequests({ state: c.fsm.name, avail: c.availability({ asked: true, pull: true }), youDistance: c.root.position.distanceTo(this.player.position) });
-    const ask = (kind, run) => () => {
-      c.interrupt();
-      this.leaveRides(c);
-      run();
-      c.voice.onRequest(kind);
-    };
-    const options = [];
-    for (const kind of this.lost.keeping(c.character.id)) options.push({ label: `Give me the ${LOSABLE[kind].name} back`, run: () => this.askForLost(c, kind) });
-    options.push(...this.keyBoard.wheelOptions(c)); // a key she has pocketed (workshop/keyBoard.js)
-    options.push(...this.toolBoard.wheelOptions(c)); // a tool she has borrowed off the board (workshop/toolBoard.js)
-    if (kinds.includes('come')) options.push({ label: 'Come here', run: ask('come', () => c.requestComeHere(this.player.position)) });
-    if (kinds.includes('stop')) options.push({ label: 'Stop there', run: ask('stop', () => c.requestStop()) });
-    if (kinds.includes('wait') && !this.readyWaiting.has(c.character.id)) options.push({ label: 'I\'ll be a minute', run: () => this.askToWait(c) });
-    return options;
-  }
+  waveAtGirls(o) { return asking.waveAtGirls(this, o); }
+  askable(c, states) { return asking.askable(c, states); }
 
   /** The wheel's "Steer the towed quad" slice: the rope is on a quad nobody is on, and she can sit on it; or, if she is, getting off it. */
   towSteerOption(c) {
@@ -2502,15 +2383,6 @@ export class Game {
     return this.woodPieces?.find((w) => w.held) ?? null;
   }
 
-  /** The wheel's "Trailer" slice for a girl: climb into the tipping trailer, or out again. */
-  tipTrailerWheelOption(c) {
-    const t = this.tipTrailer;
-    const children = [];
-    if (c.fsm.is('onTrailer') && c.trailer === t) children.push({ label: 'Get out of the trailer', run: () => (this.tipRide.dismiss(c.character.id), c.leaveTrailer()) });
-    else if (c.fsm.is('idle') && t.freeSlot()) children.push({ label: 'Get in the trailer', run: () => this.askIntoTipTrailer(c) });
-    return { label: 'Trailer', color: 0x9aa3a6, children };
-  }
-
   /** You asked her into the trailer: she goes at once and stays until you ask her out. */
   askIntoTipTrailer(c) {
     const t = this.tipTrailer;
@@ -2518,20 +2390,6 @@ export class Game {
     if (!slot || !c.boardTrailer(t, slot)) return this.hud.toast('She can\'t just now');
     this.tipRide.ask(c.character.id);
     c.voice.say('trailerAsked', { force: true });
-  }
-
-  /** The wheel's "UTV" slice for a girl: get in (she picks her own seat), ride in the bed, or get out again. */
-  utvWheelOption(c) {
-    const { unit, mount, ride, bed } = this.bigs.of(c.trailer)?.kind === 'utv' ? this.bigs.of(c.trailer) : this.bigs.nearest('utv', c.root.position); // the one she's in or by (#1342)
-    const children = [];
-    if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get out of the Yak', run: () => (ride.dismiss(c.character.id), c.leaveTrailer()) });
-    else if (c.fsm.is('idle') && this.utvFree(unit.id)) {
-      if (mount.freeSlot(c.root.position)) children.push({ label: 'Get in the Yak', run: () => this.askIntoUtv(c, false, unit.id) });
-      if (this.goFree(unit.id) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => this.askDriveVehicle(c, unit.id) });
-      if (this.canAskStart(c, unit.id)) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
-      if (!mount.bedBusy && bed.tip < 0.02) children.push({ label: 'Ride in the bed', run: () => this.askIntoUtv(c, true, unit.id) });
-    }
-    return { label: 'Yak', color: unit.spec.bodyColor, children };
   }
 
   /** Nobody is driving the UTV (`x`, a unit id or the first) and it is standing still. */
@@ -2588,46 +2446,6 @@ export class Game {
     const grip = c.grip === 'round' ? 'thumb round the handle' : 'thumb alongside your fingers';
     const key = quad.engine.ignitionOn ? '' : '   ·   K ignition first';
     return `Starting handle (${grip})   ·   hold P, let go to swing   ·   1 thumb round   ·   2 thumb alongside${key}`;
-  }
-
-  /** The wheel's slice for a Tor, Crag or a car (`l`, from `bigs.cabs()`) for a girl: get in (she picks her own seat), or get out again; drive it if she may. */
-  cabWheelOption(c, l) {
-    const { mount, ride, kind } = l;
-    const q = l.unit.quad;
-    const from = c.root.position;
-    const owner = l.spec.owner ? this.companions.find((o) => o.character.id === l.spec.owner)?.name ?? l.spec.owner : '';
-    const options = vehicleOptions({
-      name: l.spec.name,
-      inside: c.fsm.is('onTrailer') && c.trailer === mount,
-      idle: c.fsm.is('idle'),
-      busy: this.busyWhy(c),
-      moving: q.speed >= ride.p.stopSpeed,
-      youDriving: !!q.rider,
-      girlDriving: !!q.driver,
-      seatFree: !!(mount.freeSlot(from) || mount.freeRearSlot(from)),
-      hasBack: !!mount.rearSlots.length,
-      backFree: !!mount.freeRearSlot(from),
-      mayDrive: mayDriveCar(c.character.id, l.spec) || l.spec.owner === 'you', // asked to drive yours, she says it's yours (refuseCarLine)
-      ownerName: owner,
-      canDrive: c.canDrive(q),
-      driveFree: this.driveFree(l.unit.id),
-      running: q.engine.isRunning,
-      untouched: this.goFree(l.unit.id),
-    });
-    const children = wheelChildren(options, (key) => {
-      if (key === 'out') (ride.dismiss(c.character.id), c.leaveTrailer());
-      else if (key === 'in') this.askIntoCab(c, l);
-      else if (key === 'back') this.askIntoCab(c, l, { back: true });
-      else if (key === 'drive') this.askDriveVehicle(c, l.unit.id);
-      else if (key === 'start') c.requestStart(q);
-    });
-    return { label: l.spec.name, color: l.spec.bodyColor, children };
-  }
-
-  /** Why she can't be asked something just now, for a greyed wheel option. */
-  busyWhy(c) {
-    const why = c.availability({ asked: true, pull: true }).why;
-    return why && why !== 'free' ? `she's ${why}` : 'she\'s busy';
   }
 
   /**
@@ -3101,54 +2919,14 @@ export class Game {
     this.showRecap();
   }
 
-  /**
-   * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car in the row by the garden, drives down the drive,
-   * over the cattle grid and away along the lane; a girl you gave a lift this morning goes and sits in your car to wait. Returns whether anyone is going.
-   */
-  sendGirlsHome() {
-    const girls = [];
-    for (const c of this.companions) {
-      const id = c.character.id;
-      if (id === 'amy' && this.drivingTest.away) continue;
-      const kind = CAR_KINDS.find((k) => this.bigs.first(k)?.unit && this.bigs.first(k).spec.owner === id);
-      if (kind && this.goFree(kind) && this.riddenUnit !== this.bigs.unitOf(kind)) girls.push({ id, how: 'drive', kind });
-      else if (this.arrivalDeal.lift.includes(id) && this.bigs.first('vauclair')?.unit) girls.push({ id, how: 'lift' });
-    }
-    if (!girls.length) return false;
-    this.homeKinds = Object.fromEntries(girls.filter((g) => g.kind).map((g) => [g.id, g.kind]));
-    const dealRoute = createRandom(this.seed ^ 0xb4c1a);
-    this.homeVia = Object.fromEntries(girls.filter((g) => g.kind).map((g) => [g.id, homeVia(this.world.layout, g.id, dealRoute(), this.goingHome.p)]));
-    const gate = this.trafficHost.gate('road');
-    gate?.set(true, []);
-    for (const ev of this.goingHome.begin(girls)) this.sendHome(ev);
-    return true;
-  }
+  sendGirlsHome() { return calling.sendGirlsHome(this); }
 
   /** Who is going home and how far they have got, in a line (the console and the Girls tab). */
   describeGoingHome() {
     return this.goingHome.describe(Object.fromEntries(this.companions.map((c) => [c.character.id, c.name])));
   }
 
-  /** One girl sets off for her car, or for yours. */
-  sendHome(ev) {
-    const c = this.companions.find((o) => o.character.id === ev.girl);
-    if (!c) return this.goingHome.gone(ev.girl);
-    c.hold('goingHome', 'on her way home');
-    c.interrupt();
-    const seatedIn = c.onHayRide ? GO_KINDS.find((k) => k !== 'tractor' && this.bigs.mountOf(k) && c.trailer === this.bigs.mountOf(k)) : null; // sat in a cab or a car: she gets out first
-    if (seatedIn) {
-      this.bigs.rideOf(seatedIn).dismiss(ev.girl);
-      c.leaveTrailer();
-    }
-    if (ev.how === 'lift') {
-      c.voice.say('liftHome', { force: true });
-      if (!this.boardCab(c, 'vauclair', { passenger: true })) this.girlGone(ev.girl);
-      return;
-    }
-    c.voice.say('carHome', { force: true });
-    this.bigs.unitOf(this.homeKinds[ev.girl]).quad.placeAt(...turnedCar(this.world.layout.cars[this.homeKinds[ev.girl]])); // out of the row, facing the drive
-    this.driveHome(c);
-  }
+  sendHome(ev) { calling.sendHome(this, ev); }
 
   /** To her car and away (#1493): when sent, and again when found stood about on the way (npc/goingHomeFeature.ts). A drive ended short of the road isn't gone. */
   driveHome(c, id = c.character.id, kind = this.homeKinds[id], q = this.bigs.unitOf(kind).quad) {
@@ -3156,17 +2934,7 @@ export class Game {
     c.requestDrive(q, { park: { route: leaveRoute(this.world.layout.cars[kind], this.world.layout, this.goingHome.p, this.homeVia[id], q.position), light: true, then: () => hasGone(this.world.layout, this.goingHome.p, q.position, this.homeVia[id]) && this.girlGone(id) } });
   }
 
-  /** She has got away: her car and she are gone from the farm (hidden, switched off), or she is sat in yours. `gaveUp`: counted gone already, by the give-up. */
-  girlGone(id, { gaveUp = false } = {}) {
-    const g = this.goingHome.girls[id];
-    if (!g || (g.state === 'gone' && !gaveUp)) return;
-    if (g.how === 'drive') {
-      const q = this.bigs.unitOf(this.homeKinds[id])?.quad;
-      q?.engine.setIgnition(false);
-      for (const o of [q?.model, this.companions.find((c) => c.character.id === id)?.root]) if (o) o.visible = false;
-    }
-    this.goingHome.gone(id);
-  }
+  girlGone(id, o) { calling.girlGone(this, id, o); }
 
   /** The day's story, written from what happened and kept with the last few: it goes on the card and into the save (farm/dayStory.js). */
   writeDayStory() {
@@ -3530,64 +3298,10 @@ export class Game {
     return this.player.isRiding ? this.player.vehicle.unit : null;
   }
 
-  /**
-   * Tells the girls something happened that might catch their eye: `kind` (a NOTICE_KINDS key, attention.js), where (`at`, any
-   * { x, y, z }), and optionally `key` (what made it, so a repeat refreshes rather than piles up) and `strength` (1 usual). This is the
-   * one way anything in the world gets their attention; see .claude/rules/girls-minds.md.
-   */
-  notice(kind, at, { key = '', strength = 1 } = {}) {
-    for (const c of this.companions) c.notice({ kind, key, x: at.x, y: at.y, z: at.z, strength });
-  }
-
-  /** She's chosen `pick`; if it's something to ask you along to, she asks and waits instead (returns true). */
-  askBeforeGoing(c, pick, planned) {
-    const id = c.character.id;
-    if (planned || !ALONG_KINDS[pick.key] || (pick.key === 'race' && !pick.youRiding)) return false;
-    const ask = this.askAlong;
-    const ctx = {
-      distance: c.root.position.distanceTo(this.player.position),
-      youFree: !this.menu.isOpen && !this.tryst && !this.recalling,
-      company: c.needs.company,
-      askChance: c.params.askChance,
-      fallenOut: this.fallingOut.active,
-    };
-    if (!ask.shouldAsk(id, pick.key, ctx)) return false;
-    this.askGo[id] = { key: pick.key, together: pick.take, alone: pick.takeAlone ?? pick.take, satisfies: OFFER_KINDS[pick.key].satisfies, pace: OFFER_KINDS[pick.key].pace ?? null };
-    this.handleAskEvent(ask.ask(id, pick.key));
-    return true;
-  }
-
-  /** She asks: she says so, stands waiting for you, and her wheel offers the answer. */
-  handleAskEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    c.voice.say(ALONG_KINDS[e.key].line, { force: true });
-    c.hold('askAlong', 'asking you along');
-    const p = this.player.position;
-    c.attend({ x: p.x, y: p.y, z: p.z }, { weight: 3, seconds: this.askAlong.p.lapseAfter });
-    this.hud.toast(`${c.name} is asking you along: talk to her`, 3);
-  }
-
-  /** You said yes or not now (or it lapsed): she goes with you, shrugs and goes alone, or sulks and goes later (askAlong.js). */
-  answerAsk(c, yes) {
-    const id = c.character.id;
-    const r = this.askAlong.answer(id, yes, { goesAnyway: c.params.askGoesAnyway, standing: this.favour.standing(id) });
-    c.release('askAlong');
-    if (!r) return;
-    const go = this.askGo[id];
-    if (r.favour) this.favour.add(id, r.favour);
-    if (r.type === 'yes') {
-      c.voice.say('askYes', { force: true });
-      this.startAsked(c, go, go.together);
-    } else if (r.type === 'anyway') {
-      c.voice.say('askAnyway', { force: true });
-      this.startAsked(c, go, go.alone);
-    } else {
-      c.voice.say('askSulk', { force: true });
-      this.favour.sulk(id, r.mood);
-      if (c.fsm.is('seated', 'mounting')) c.requestStandBeside();
-    }
-    if (r.type !== 'sulk') delete this.askGo[id];
-  }
+  notice(kind, at, o) { calling.notice(this, kind, at, o); }
+  askBeforeGoing(c, pick, planned) { return asking.askBeforeGoing(this, c, pick, planned); }
+  handleAskEvent(e) { asking.handleAskEvent(this, e); }
+  answerAsk(c, yes) { asking.answerAsk(this, c, yes); }
 
   /** Carries out what she asked about, as the chooser would have, if she's still free to. */
   startAsked(c, go, run) {
@@ -3598,24 +3312,7 @@ export class Game {
     c.pace = go.pace;
   }
 
-  /** For the debug panel and console: whether she has asked you along, and to what. */
-  askAlongState(id) {
-    const ask = this.askAlong.pendingFor(id);
-    if (ask) return `asking you: ${ALONG_KINDS[ask.key].yes.toLowerCase()} (${Math.max(0, Math.round(ask.until - this.askAlong.clock))} s left)`;
-    const later = this.askAlong.later.find((l) => l.girl === id);
-    if (later) return `sulking, goes alone in ${Math.max(0, Math.round(later.at - this.askAlong.clock))} s`;
-    return 'no';
-  }
-
-  /** Her wheel options while she's asked you along: yes, or not now. */
-  askAlongWheelOptions(c) {
-    const ask = this.askAlong.pendingFor(c.character.id);
-    if (!ask) return [];
-    return [
-      { label: ALONG_KINDS[ask.key].yes, run: () => this.answerAsk(c, true) },
-      { label: 'Not now', run: () => this.answerAsk(c, false) },
-    ];
-  }
+  askAlongState(id) { return asking.askAlongState(this, id); }
 
   /** What the two as a pair needs to know (npc/pair.js): where each girl is, whether she's free, settled or setting off somewhere. */
   pairContext() {
@@ -3650,31 +3347,6 @@ export class Game {
     if (c?.fsm.is('walking') && c.fsm.data?.goal === 'follow') return `tagging along after ${c.fsm.data.friend.name}`;
     if (c?.pairFacing != null) return `stood with ${c.others()[0]?.name ?? 'her friend'}`;
     return 'no';
-  }
-
-  /** What the girls can see and hear this frame (attention.js): the people and moving vehicles about, and what the vehicles just did. */
-  watchNotices(dt) {
-    this.noticeWatch ??= new NoticeWatch(DEFAULT_NOTICE_PARAMS);
-    const vehicles = this.units.map((u) => {
-      const q = u.quad;
-      const p = q.position;
-      return { id: u.id, x: p.x, y: p.y + 0.8, z: p.z, events: u.engine.events.map((e) => e.type), rpm: u.engine.rpm, running: u.engine.isRunning, throttle: u.engine.throttle, idleRpm: u.engine.params.idleRpmWarm, maxRpm: u.engine.params.maxRpm, speed: Math.abs(q.forwardSpeed), horn: !!q.hornHeld, tipped: !!q.isTipped, airborne: !!q.airborne };
-    });
-    for (const n of this.noticeWatch.update(dt, vehicles)) this.notice(n.kind, n, { key: n.key, strength: n.strength });
-    const eye = this.camera.position;
-    this.attentionHeads ??= new Map();
-    const girls = this.companions.map((c) => {
-      const head = this.attentionHeads.get(c) ?? this.attentionHeads.set(c, new THREE.Vector3()).get(c);
-      c.root.getWorldPosition(head);
-      const ch = c.voice.chatter;
-      return { key: c.character.id, x: head.x, y: head.y + c.params.height * 0.93, z: head.z, speaking: ch.speakingUntil > ch.time };
-    });
-    this.attentionWorld = {
-      people: [{ key: 'you', x: eye.x, y: eye.y, z: eye.z }, ...girls],
-      vehicles: vehicles.filter((v) => v.speed > 0.5).map((v) => ({ key: v.id, x: v.x, y: v.y, z: v.z, speed: v.speed })),
-      engines: vehicles.filter((v) => v.running).map((v) => ({ x: v.x, z: v.z })), // what drowns out the rest, for her hearing
-      rain: this.weather.rain,
-    };
   }
 
   /** The first companion (for the debug console and test scripts). */
@@ -3985,13 +3657,7 @@ export class Game {
     this.player.lookEnabled = false;
   }
 
-  /** Turns you to look at her. */
-  lookAtHer(c) {
-    const from = this.player.position;
-    const to = c.root.getWorldPosition(c.tmpV.clone());
-    this.player.yaw = Math.atan2(-(to.x - from.x), -(to.z - from.z));
-    this.player.pitch = 0;
-  }
+  lookAtHer(c) { wheel.lookAtHer(this, c); }
 
   endTryst(c, kind) {
     const id = c.character.id;
@@ -4557,53 +4223,7 @@ export class Game {
     return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried' || !!this.toolBoard?.held;
   }
 
-  /** Enter this frame, unless the end of the day is on screen (it dismisses that). */
-  talkPressed(input) {
-    return input.wasPressed('Enter') && !this.dayRecap.active && !this.dayFade.active;
-  }
-
-  /** The girl in the middle of your view, near enough to talk to, whatever you are on (the ground's interactables are cleared on a quad). */
-  lookedGirl() {
-    const it = this.interaction.update(this.player, this.player.params.interactRange, (i) => i.person);
-    this.interaction.clear();
-    return it?.person ?? null;
-  }
-
-  /** Your own wheel: what you ask for rather than ask of her. Enter looking at nobody. */
-  openYourWheel() {
-    const ridden = this.player.isRiding && this.player.seat !== 'pillion' ? this.riddenUnit : null;
-    const runs = { call: () => this.mindsHost.callThem(), climb: () => this.askForClimb(), pit: () => this.askForPit(), cones: () => this.askForCones(), drag: () => this.askForDrag(ridden), race: () => this.askForRace(ridden) };
-    this.openWheel('You ask for', yourAsks({ riding: !!ridden, near: ridden ? this.askNear(ridden) : {} }).map((a) => ({ ...a, run: runs[a.id] })));
-    this.player.lookEnabled = false;
-    this.player.moveEnabled = false;
-  }
-
-  /** Your menu riding on the back: talk to her about the ride. */
-  openPassengerMenu() {
-    const c = this.herAtTheFront(this.boardUnit.quad) ?? this.herOn(this.boardUnit.quad);
-    if (!c) return void this.openYourWheel(); // sat on the back by yourself: nobody to talk to, E gets you off
-    const quad0 = this.boardUnit.quad;
-    this.passengerHer = c; // who any plan below is with, even once she's off the front
-    const drive = c.fsm.is('driving') ? c.drive : null;
-    const stopped = !drive || drive.phase === 'parked' || drive.done;
-    const actions = [];
-    const ask = (kind, label, run) => actions.push({ kind, label, run: () => (run(), c.voice.onRequest(kind)) });
-    if (stopped) ask('letMeOff', 'I\'ll get off here', () => this.getOffBack());
-    else ask('letMeOff', 'Let me off', () => ((this.passengerPlan = 'off'), drive.pullUp()));
-    if (drive && !stopped) {
-      ask('stopHere', 'Stop here', () => drive.pullUp());
-      ask('slower', 'Slow down a bit', () => drive.setCruiseScale(drive.cruiseScale * 0.75));
-      ask('faster', 'Go a bit faster', () => drive.setCruiseScale(drive.cruiseScale * 1.25));
-    }
-    if (drive && drive.phase === 'parked') ask('goAgain', 'Off we go again', () => drive.resume());
-    if (c.fsm.is('driving') && !quad0.hasBench) ask('swap', 'Let me drive', () => ((this.passengerPlan = 'swap'), drive?.pullUp()));
-    // Advice that fits what she's just got wrong (or is about to): only those are on the wheel.
-    const coaching = drive && !stopped ? drive.coachable() : [];
-    if (coaching.length) actions.push({ label: 'Coach her', children: coaching.map((key) => ({ label: COACHING[key].label, run: () => this.coachHer(c, key) })) });
-    this.openWheel(`Ask ${c.name} to`, actions, c);
-    this.player.lookEnabled = false;
-    this.player.moveEnabled = false;
-  }
+  openPassengerMenu() { wheel.openPassengerMenu(this); }
 
   /** You tell her how to do something from the back. She learns if it's the right moment; at the wrong one, or again too soon, she doesn't. */
   coachHer(c, key) {
@@ -4764,41 +4384,7 @@ export class Game {
 
   // Favours she asks for ----------------------------------------------------
 
-  /** What the favour logic needs to know about the farm right now. */
-  requestContext(ridden) {
-    const pos = this.player.position;
-    return {
-      you: { x: pos.x, z: pos.z, onFoot: !this.player.isRiding },
-      girls: this.companions.map((c) => ({
-        id: c.character.id,
-        x: c.root.position.x,
-        z: c.root.position.z,
-        free: c.availability().free,
-        favourite: c.voice.favourite,
-      })),
-      quads: this.girlUnits.map((u) => ({
-        id: u.id,
-        x: u.quad.position.x,
-        z: u.quad.position.z,
-        muddy: Math.max(u.mud.state.body, u.mud.state.wheels),
-        speed: u.quad.speed,
-        ridden: u === ridden,
-        hasPillion: u.quad.hasPillion,
-        pillion: this.companions.find((c) => c.isSeated && c.quad === u.quad && c.seatKind !== 'rider')?.character.id ?? null,
-        onGrid: (u.ride?.gridShare ?? 0) > 0,
-        slams: u.quad.seatSlams.filter((x) => x.kind === 'pillion').length,
-      })),
-      can: { ...this.petrolCan.model.getWorldPosition(new THREE.Vector3()), held: this.petrolCan.held }, // it may be standing in the trailer
-      bales: this.bales,
-      pub: this.world.props.village?.shape.pubStop ?? null, // where you pull up at the village pub (the girls' 'take me to the pub')
-      grid: !!this.world.cattleGrid,
-      tractor: {
-        exists: !!this.bigs.unitOf('tractor'),
-        running: !!this.bigs.unitOf('tractor')?.engine.isRunning,
-        mudguard: this.companions.find((c) => c.onHayRide && this.bigs.of(c.trailer)?.kind === 'tractor')?.character.id ?? null,
-      },
-    };
-  }
+  requestContext(ridden) { return asking.requestContext(this, ridden); }
 
   /** Acts on favours (npc/requests.js): asking (a choice she made, or the debug panel's), done, lapsed. */
   handleRequestEvent(e) {
@@ -4901,23 +4487,7 @@ export class Game {
     return byId(this.headStart.usual())?.quad ?? byId(c.voice.favourite)?.quad ?? free.sort((a, b) => a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position))[0]?.quad ?? null;
   }
 
-  /** "I'll be a minute": she gets a quad going and sits on the back of it, revving and tooting, until you come. Returns whether she set off. */
-  askToWait(c, forced = false) {
-    const id = c.character.id;
-    const q = this.readyQuadFor(c);
-    this.closeMenu();
-    if (!q || !(forced ? c.fsm.is('idle') : this.askable(c, ['idle', 'walking', 'driving']))) {
-      if (!forced) this.hud.toast(`${c.name} can't just now`);
-      return false;
-    }
-    this.readyWaiting.begin(id);
-    this.readyQuads.set(id, q);
-    c.voice.say('readyGo', { force: true });
-    const sit = () => (c.requestMount(q), c.seatedByChoice = false); // on the back, and she stays there until you come or give up
-    if (q.engine.isRunning) sit();
-    else c.requestStart(q, { settleAt: 0.3, then: (ran) => (ran || q.engine.isRunning ? sit() : this.readyWaiting.drop(id)) });
-    return true;
-  }
+  askToWait(c, forced) { return asking.askToWait(this, c, forced); }
 
   // Sulking in the cab ---------------------------------------------------
 
@@ -4942,12 +4512,7 @@ export class Game {
     } else if (r.kind === 'pushed') c.voice.say('sulkPushed', { force: true });
   }
 
-  /** The debug panel's and the console's way to send a girl to a cab now. Returns whether she set off. */
-  sendToCab(id, reason = 'rain', cab = null) {
-    const e = this.cabShelter.force(id, this.cabShelterContext(), reason, cab);
-    if (e) this.handleCabEvent(e);
-    return !!e;
-  }
+  sendToCab(id, reason, cab) { return asking.sendToCab(this, id, reason, cab); }
 
   // Warming their hands --------------------------------------------------
 
@@ -5168,56 +4733,11 @@ export class Game {
     c.voice.say(start ? 'napStart' : 'napGentle', { force: true });
   }
 
-  // Calling them back ------------------------------------------------------
-
-  /** Where each girl stands when called back: in front of the barn doors, side by side. */
-  recallSpot(i) {
-    const side = this.fallingOut.active ? 3.5 : 1.4; // fallen out, they keep their distance
-    const at = outsideDoor(this.world.layout, 3, i === 0 ? -side : side);
-    return { point: new THREE.Vector3(at.x, this.world.heightAt(at.x, at.z), at.z), facing: at.facing };
-  }
-
-  /** Ends the shared things the girls can be part of (a race, a climb, the cones, a convoy), so nobody is left waiting on them. */
-  standActivities() {
-    this.race.stand();
-    this.drag.stand();
-    this.hillClimb.stand();
-    this.pitClimb?.stand();
-    this.coneCourse.stand();
-    this.convoy.stand();
-  }
-
-  /** One girl told to stop (the console's `reset amy`): off whatever she is on, out of what she is doing, stood about for a minute ready for the next thing. */
-  settleGirl(c) {
-    this.standActivities();
-    c.settle();
-  }
-
-  /** Stop whatever they're doing and gather by the barn doors. */
-  recallGirls() {
-    this.standActivities();
-    this.recalling = { left: 120, spots: this.companions.map((c, i) => this.recallSpot(i)), said: false };
-    this.hud.toast('Girls: stop what you are doing and come to the barn');
-  }
-
-  /**
-   * The bell: they hear it anywhere on the farm. Rung while they're already on their way, it just gives them longer to get
-   * there, and one who isn't there yet may tell you she heard it the first time.
-   */
-  ringBell() {
-    this.bell.ring();
-    this.achievements.note('bell');
-    const r = this.recalling;
-    if (!r) return this.recallGirls();
-    r.left = 120;
-    if (!r.said) return;
-    const late = this.companions.filter((c, i) => !this.recallArrived(c, r.spots[i]));
-    late[Math.floor(Math.random() * late.length)]?.voice.say('bellAgain', { chance: 0.6 });
-  }
-
-  recallArrived(c, spot) {
-    return c.fsm.is('idle') && c.root.position.distanceTo(spot.point) < 2.5;
-  }
+  // Calling them back (npc/callingBack.ts): the bell, the console's `reset`, the panel and the recall's feature call these.
+  settleGirl(c) { calling.settleGirl(this, c); }
+  recallGirls() { calling.recallGirls(this); }
+  ringBell() { calling.ringBell(this); }
+  recallArrived(c, spot) { return calling.recallArrived(c, spot); }
 
   /** Tells whichever ride she is in (a cab, the tractor's arch, the tipping trailer) that she is leaving, so it doesn't send her back. */
   leaveRides(c) {
@@ -5760,17 +5280,7 @@ export class Game {
     return true;
   }
 
-  /** Sends a girl (who is stood about) to take a quad to the ramp; `asked` for the debug panel's, where soft jobs give way. Returns whether she went. */
-  sendToRamp(c, line, { asked = false } = {}) {
-    if (!c.fsm.is('idle')) return false;
-    const units = this.girlUnits.filter((u) => !u.quad.tractor && this.freeToTake(c, u));
-    units.sort((a, b) => (c.ownsQuad(b.quad) ? 1 : 0) - (c.ownsQuad(a.quad) ? 1 : 0) || a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position));
-    const plan = c.jumpPlan();
-    if (!units.length || !plan) return false;
-    if (line) c.voice.say(line, { force: true });
-    this.later.add(2, () => c.availability({ asked }).free && this.freeToTake(c, units[0]) && c.requestDrive(units[0].quad, { jump: plan })); // still free, and so is the quad
-    return true;
-  }
+  sendToRamp(c, line, o) { return asking.sendToRamp(this, c, line, o); }
 
   /** Whether she could take this quad off for a doughnut or the ramp: hers to ride, nobody on it or claiming it, and not yours. */
   freeToTake(c, u) { return c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit; }
@@ -5844,17 +5354,7 @@ export class Game {
     this.askGirls('race');
   }
 
-  /** Which starts you are at, on this quad, for what your wheel offers (the hill climb's cones, the cone course's, the drag strip). */
-  askNear(ridden) {
-    const q = ridden.quad;
-    const within = (g, r) => Math.hypot(q.position.x - g.x, q.position.z - g.z) < r;
-    return {
-      climb: within(this.climbGates[0], this.hillClimb.p.nearStart),
-      pit: !!this.pitClimb && this.pitClimb.distanceToStart(q.position) < this.pitClimb.p.nearStart,
-      cones: within(this.coneGates[0], this.coneCourse.p.nearStart),
-      drag: this.dragYou(ridden).near,
-    };
-  }
+  askNear(ridden) { return asking.askNear(this, ridden); }
 
   /**
    * The girls struggled to get onto the start line and face along it, so once one has arrived and is holding on the grid she is eased onto her
@@ -5885,77 +5385,12 @@ export class Game {
     return { girls: this.askedGirls(asked), options: this.askedOptions(ridden, asked), claims: this.ownership.claims, you: this.raceYou(ridden) };
   }
 
-  // Asking the girls ------------------------------------------------------------
-
-  /** The girls as a race, drag run or climb sees them. While you are asking for it they can be taken from walking, sitting or driving too. */
-  askedGirls(asked) {
-    return this.companions.map((c) => {
-      const a = c.availability(asked ? { asked: true, pull: true } : {});
-      return { id: c.character.id, name: c.name, free: a.free, why: a.why };
-    });
-  }
-
-  /** The quads each girl could take. Asked, a girl may take the one she is already on, and the quad you are on is the only one never offered. */
-  askedOptions(ridden, asked) {
-    const options = {};
-    for (const c of this.companions) {
-      options[c.character.id] = this.girlUnits
-        .filter((u) => {
-          if (u === ridden || !racesIn(u.spec) || !c.mayRide(u.quad) || c.takenByOther(u.quad) || u.quad.bog.stuck) return false;
-          if (!asked) return c.canDrive(u.quad) && !this.herOn(u.quad);
-          const on = this.herOn(u.quad);
-          return on ? on === c : c.canDrive(u.quad);
-        })
-        .map((u) => u.id);
-    }
-    return options;
-  }
-
-  /** Why nothing can start at all just now, for this kind of ask, or null. */
-  askBusy(kind) {
-    if (this.recalling) return 'the bell has been rung and they are coming back';
-    if (kind === 'climb' && this.hillClimb.active) return 'a girl is already out on the climb';
-    if (kind === 'cones' && this.coneCourse.active) return 'a girl is already out on the cone course';
-    if (kind !== 'climb' && this.hillClimb.active) return 'a girl is out on the hill climb';
-    if (kind !== 'cones' && this.coneCourse.active) return 'a girl is out on the cone course';
-    if (this.drag.active) return 'a drag race is on';
-    if (this.race.active) return 'a race is on';
-    if ((kind === 'climb' || kind === 'cones') && this.fallingOut.active) return 'the girls have fallen out';
-    return null;
-  }
-
-  /** What would stop an ask for this kind working now: a list of sentences, empty if nothing (npc/asking.js). The debug panel and console show it. */
-  askNow(kind, ridden = this.riddenUnit) {
-    const girls = this.askedGirls(true);
-    const options = this.askedOptions(ridden, true);
-    const distinct = kind === 'race' ? !!pickQuads(options, this.ownership.claims, () => 0) : null;
-    return askProblems(kind, { girls, options, busy: this.askBusy(kind), riding: !!this.raceYou(ridden).riding, distinct });
-  }
-
-  /**
-   * You ask the girls for a race, a drag run or the hill climb. It is a priority for them: they leave what they were doing, find a quad
-   * and set off. If they cannot in `ASK_PATIENCE` seconds the ask is called off with the reason (updateAsk), so it is never silent.
-   */
-  askGirls(kind) {
-    const busy = this.askBusy(kind);
-    if (busy) return this.hud.toast(`Not now: ${busy}`, 2.5);
-    this.asking = { kind, age: 0, tried: 0 };
-    this.lastAsk = null;
-    if (kind === 'race') this.race.forced = true;
-    else if (kind === 'drag') this.drag.forced = true;
-    else if (kind === 'cones') this.coneCourse.forced = true;
-    else this.hillClimb.forced = true;
-    this.hud.toast(kind === 'race' ? 'Asking the girls for a race' : kind === 'drag' ? 'Asking for a drag race' : kind === 'cones' ? 'Asking for someone to run the cones against you' : 'Asking for someone to race you up the hill', 2);
-  }
-
-  /** Takes her from whatever she was doing to drive `quad` with these options (requestDrive's), stopping a drive or getting her up first. */
-  sendToDrive(c, quad, options) {
-    c.interrupt();
-    c.warmingAt = null;
-    if (c.fsm.is('resting')) return void c.leaveRest(() => c.requestDrive(quad, options));
-    if (c.fsm.is('driving') && c.quad === quad && !c.drive?.race) return void c.stopDriving('off', () => c.requestDrive(quad, options));
-    c.requestDrive(quad, options);
-  }
+  // Asking the girls (npc/askingHer.ts): the contests, the panel, the console and the features call these.
+  askedGirls(asked) { return asking.askedGirls(this, asked); }
+  askedOptions(ridden, asked) { return asking.askedOptions(this, ridden, asked); }
+  askNow(kind, ridden) { return asking.askNow(this, kind, ridden); }
+  askGirls(kind) { asking.askGirls(this, kind); }
+  sendToDrive(c, quad, options) { asking.sendToDrive(c, quad, options); }
 
   /** Acts on a race (npc/race.js): the invite (one of them suggested it, or Jess dared you), the count, the go, the finish. */
   handleRaceEvent(e) {
@@ -6546,160 +5981,10 @@ export class Game {
     return started;
   }
 
-  /**
-   * You ask her to do something. A neglected girl sometimes says no, but only
-   * when her friend can take it on, so you're never left without: the friend
-   * does it, and often gloats.
-   */
-  askHer(c, action) {
-    const handOver = (o) => handOverAction(o, action, this.girlUnits.map((u) => u.quad), this.riddenUnit?.quad);
-    const friend = c.others().find(handOver);
-    const refusable = ['giveRide', 'follow', 'drive', 'start', 'mount', 'mountRack'].includes(action.kind);
-    if (friend && refusable && Math.random() < Math.max(this.favour.refuseChance(c.character.id), this.requests.refuseChance(c.character.id))) {
-      c.voice.say('refuseRequest', { force: true });
-      this.later.add(2.2, () => {
-        const take = handOver(friend); // checked again: she may have been asked or chosen something else, or you've got on it
-        if (!take) return;
-        take.run();
-        if (Math.random() < this.favour.p.gloatChance) friend.voice.say('gloatTakeOver', { force: true });
-        else friend.voice.onRequest(action.kind);
-      });
-      return;
-    }
-    action.run();
-    c.voice.onRequest(action.kind);
-  }
-
-  // Companion menu ---------------------------------------------------------
-
-  openCompanionMenu(c) {
-    // Asleep on the back: you talk to her and she wakes, gently.
-    if (c.nap.asleep) this.napWoke(c, 'gentle'), c.nap.wake('gentle');
-    // She's sat out or in the doorway: she gets up first (a moment, with a "hang on"), then you can talk.
-    if (c.isResting) {
-      const dozing = c.isDozing; // woken gently by you talking to her: her own line, not the "hang on"
-      if (dozing) c.wakeUp('gentle');
-      if (c.leaveRest(() => this.openCompanionMenu(c)) && !dozing) c.selfEvents.push('restLeave');
-      return;
-    }
-    if (c.isSeated && c.quad.speed > this.player.params.mountSpeed) {
-      this.hud.toast('She can\'t get off while it\'s moving');
-      return;
-    }
-    // Up on the tractor's wheel arch already: the one thing to ask is to come down.
-    if (c.fsm.is('onTrailer') && this.bigs.of(c.trailer)?.kind === 'tractor') {
-      this.openWheel(`Ask ${c.name} to`, [this.tractorWheelOption(c)], c);
-      this.player.lookEnabled = false;
-      this.player.moveEnabled = false;
-      return;
-    }
-    if (c.fsm.is('onTrailer') && c.trailer === this.tipTrailer) {
-      this.openWheel(`Ask ${c.name} to`, [this.tipTrailerWheelOption(c)], c);
-      this.player.lookEnabled = false;
-      this.player.moveEnabled = false;
-      return;
-    }
-    const ridingCab = c.fsm.is('onTrailer') && this.bigs.cabs().find((l) => l.mount && l.mount === c.trailer);
-    const inUtv = this.bigs.of(c.trailer)?.kind === 'utv'; // either of two
-    if (c.fsm.is('onTrailer') && c.trailer && (inUtv || ridingCab)) {
-      this.openWheel(`Ask ${c.name} to`, [inUtv ? this.utvWheelOption(c) : this.cabWheelOption(c, ridingCab), ...this.workLightWheelOptions(c)], c);
-      this.player.lookEnabled = false;
-      this.player.moveEnabled = false;
-      return;
-    }
-    const actions = c.getActions(this.girlUnits.map((u) => u.quad));
-    const general = this.generalWheelOptions(c);
-    if (!actions.length && !general.length) {
-      const why = c.availability({ asked: true, pull: true }).why;
-      this.hud.toast(why && why !== 'free' ? `${c.name} is ${why}` : 'She\'s busy');
-      return;
-    }
-    // She answers when you ask her something.
-    const answer = (a) => () => this.askHer(c, a);
-    // On the wheel: anything not about a particular quad, then a slice for each
-    // quad (nearest her first) opening a ring of what she could do with it.
-    const options = actions.filter((a) => !a.quad).map((a) => ({ label: a.label, run: answer(a) }));
-    const push = this.pushStartOption(c);
-    if (push) options.push(push);
-    options.push(...this.watchWheelOptions(c));
-    const tow = this.towSteerOption(c);
-    if (tow) options.push(tow);
-    options.push(...general);
-    const tractor = this.bigs.unitOf('tractor') && this.tractorWheelOption(c);
-    const other = 'Other vehicles'; // the top ring folds these into one slice (interaction/wheelGroups.js)
-    if (tractor?.children.length) options.push({ ...tractor, group: other });
-    const utv = this.bigs.unitOf('utv') && this.utvWheelOption(c);
-    if (utv?.children.length) options.push({ ...utv, group: other });
-    for (const l of this.bigs.cabs()) {
-      const tor = l.unit && this.cabWheelOption(c, l);
-      if (tor?.children.length) options.push({ ...tor, group: other });
-    }
-    const tipTrailer = this.tipTrailerWheelOption(c);
-    if (tipTrailer.children.length) options.push({ ...tipTrailer, group: other });
-    for (const unit of [...new Set(actions.filter((a) => a.quad).map((a) => a.quad.unit))]) {
-      const own = actions.filter((a) => a.quad === unit.quad);
-      options.push({
-        label: unit.name,
-        color: unit.spec.bodyColor,
-        group: 'Quads',
-        hint: unit.quad === c.quad && c.isSeated ? 'she\'s on it' : null,
-        children: own.map((a) => ({ label: a.short ?? a.label, run: answer(a) })),
-      });
-    }
-    // The quads she can do nothing with just now stay on the wheel, greyed, so its shape doesn't change under you.
-    const shown = new Set(actions.filter((a) => a.quad).map((a) => a.quad.unit));
-    const why = c.fsm.is('idle') ? 'not just now' : this.busyWhy(c);
-    for (const unit of this.girlUnits) {
-      if (!shown.has(unit)) options.push({ label: unit.name, color: unit.spec.bodyColor, group: 'Quads', children: [{ label: 'Not just now', disabled: true, hint: why }] });
-    }
-    options.push(...this.workLightWheelOptions(c));
-    options.push(...this.fallingOutWheelOptions(c));
-    options.push(...this.romanceWheelOptions(c));
-    options.unshift(...this.seatMoveHost.wheelOptions(c), ...this.askAlongWheelOptions(c)); // "You drive", with her on the back of yours
-    this.openWheel(`Ask ${c.name} to`, groupWheelOptions(options), c);
-    this.player.lookEnabled = false;
-    this.player.moveEnabled = false;
-  }
-
-  /** Opens the companion wheel, putting the help away so it isn't showing through. */
-  openWheel(title, options, her = null) {
-    this.hud.toggleHelp(false);
-    // Whatever you ask her takes her from what she was on her way to, and she says so (npc/intent.js).
-    if (her) {
-      const interrupting = (list) => list.map((o) => ({ ...o, ...(o.run ? { run: (...a) => (her.interrupt(), her.answerAsked(), o.run(...a)) } : {}), ...(o.children ? { children: interrupting(o.children) } : {}) }));
-      options = interrupting(options);
-    }
-    this.talkingTo = her; // only she answers, and only she stops what she was about to do
-    if (her && this.banterWatch) this.banterWatch.noteTalk(her, this.companions);
-    if (her) {
-      // Caught out, she owns up as soon as you speak to her.
-      const prank = this.pranks.unconfessed(her.character.id);
-      // Dressed up today (a shirt and tie), she says why the first time you talk to her (npc/outfits.js).
-      const remark = outfitRemark(her.outfit?.style, this.farm.day, her.outfitRemarkedOn);
-      if (prank) {
-        this.pranks.confess(prank);
-        her.voice.say('prankConfess', { force: true });
-      } else if (remark) {
-        her.outfitRemarkedOn = this.farm.day;
-        her.voice.say(remark, { force: true });
-      } else this.remindOfFavour(her);
-      this.favour.add(her.character.id, this.favour.p.talk);
-      her.needs.noticed(her.params.needTalkEase);
-      // Her friend stood there watching you talk to the other one.
-      const jealous = this.banterWatch?.talked?.jealous;
-      if (jealous) {
-        this.favour.add(jealous.character.id, -this.favour.p.ignored);
-        jealous.needs.slighted(jealous.params.needSlightBump);
-      }
-    }
-    this.menu.open(title, options);
-  }
-
-  closeMenu() {
-    if (this.menu.isOpen) this.menu.close();
-    this.player.lookEnabled = true;
-    this.player.moveEnabled = true;
-  }
+  // Talking to her (interaction/girlWheel.ts): her interactable, the workshop's wheels, the passenger feature and the tryst call these.
+  openCompanionMenu(c) { wheel.openCompanionMenu(this, c); }
+  openWheel(title, options, her) { wheel.openWheel(this, title, options, her); }
+  closeMenu() { wheel.closeMenu(this); }
 
   // Riding ---------------------------------------------------------------
 
@@ -6885,7 +6170,7 @@ export class Game {
       // On the back: Enter to talk to her about the ride, E to get off once she has stopped.
       this.interaction.clear();
       // E at a free seat moves you to it (vehicle/seatMoveHost.js).
-      if (this.talkPressed(input)) this.openPassengerMenu();
+      if (wheel.talkPressed(this, input)) wheel.openPassengerMenu(this);
       else if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.getOffBack();
     } else if (this.player.isRiding) {
       this.interaction.clear();
@@ -6895,10 +6180,10 @@ export class Game {
         if (input.wasPressed('Space')) toggleParkBrake(this, this.riddenUnit.quad);
         if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.tryDismount(); // E at a free seat moves you to it instead
         // Enter talks to the girl you are looking at, from the seat too, or opens your own wheel (a race and the rest).
-        if (this.talkPressed(input)) {
-          const her = this.lookedGirl();
-          if (her) this.openCompanionMenu(her);
-          else this.openYourWheel();
+        if (wheel.talkPressed(this, input)) {
+          const her = wheel.lookedGirl(this);
+          if (her) wheel.openCompanionMenu(this, her);
+          else wheel.openYourWheel(this);
         }
       }
     } else if (this.bench.isOpen) {
@@ -6947,9 +6232,9 @@ export class Game {
         focused.interact();
         if (cue) this.audioHub.useCue(cue);
       }
-      if (this.talkPressed(input)) {
-        if (focused?.person) this.openCompanionMenu(focused.person);
-        else this.openYourWheel();
+      if (wheel.talkPressed(this, input)) {
+        if (focused?.person) wheel.openCompanionMenu(this, focused.person);
+        else wheel.openYourWheel(this);
       }
       else if (!focused && input.wasPressed('KeyE') && this.winch) {
         // The winch hook on a tree: E on a trunk hooks it, E on the hooked trunk takes it off.
@@ -7011,7 +6296,7 @@ export class Game {
     this.features.run('farm features: air', fs, this.guard, this);
     fb.lap('farm features', performance.now());
     this.features.run('girls: village', fs, this.guard, this);
-    this.watchNotices(dt);
+    calling.watchNotices(this, dt);
     for (const c of this.companions) {
       c.update(dt, c.quad.unit.vibration, {
         world: this.attentionWorld, // who and what is about, for what she looks at (attention.js)
