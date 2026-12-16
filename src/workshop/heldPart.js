@@ -4,7 +4,7 @@
 // old part goes back as it was). Pure, no Three.js: partModels.js draws it from the reading, bench.js wires it, tests/heldPart.test.js checks it.
 
 import { DEFAULT_BENCH_PARAMS, PLUG_KINDS, readPlug } from './benchJobs.js';
-import { readScoring } from '../engine/topEnd.js';
+import { readScoring } from '../engine/topEnd.ts';
 
 /** The bench job whose look step hands you each part. */
 export const PART_OF_JOB = { plug: 'plug', yardService: 'plug', filter: 'filter', topEnd: 'piston', chain: 'chain' }; // the toolbox's service by hand looks at the old plug too (#1614)

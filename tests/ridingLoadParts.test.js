@@ -18,7 +18,7 @@ import { unitPrompt, unitPress, unitHold } from '../src/interaction/unitPrompt.t
 import {
   boardCab, cabContext, handleCabEvent, handleTidyLoad, handleTrailerGuide, tidyLoadContext, trailerGuideContext,
 } from '../src/npc/ridingJobs.ts';
-import { normalisePrompt } from '../src/interaction/prompt.js';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // What moved out of game.js for getting on, off and about, the loads, cabs and trailers (#1890, last line: riding), each on a stand-in game

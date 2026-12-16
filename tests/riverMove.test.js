@@ -6,8 +6,8 @@ import { createFields } from '../src/world/fields.js';
 import { createHill } from '../src/world/hill.js';
 import { createRiver } from '../src/world/river.js';
 import { Track } from '../src/world/track.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
-import { deepWaterGulp, stepWater } from '../src/engine/water.js';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
+import { deepWaterGulp, stepWater } from '../src/engine/water.ts';
 import { createGroundPlan, paintGround, paintContext } from '../src/world/groundTexture.js';
 import { pointInPolygon } from '../src/world/polygons.js';
 

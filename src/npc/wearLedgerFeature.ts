@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { WearLedger, LEDGER_PARAM_RANGES } from '../engine/wearLedger.js';
+import { WearLedger, LEDGER_PARAM_RANGES } from '../engine/wearLedger.ts';
 import { LeftRunning, LEFT_PARAM_RANGES } from './leftRunning.js';
 
 interface LedgerUnit {

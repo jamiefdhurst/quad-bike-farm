@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nearerPassenger } from '../src/interaction/seatLook.js';
+import { nearerPassenger } from '../src/interaction/seatLook.ts';
 
 const driver = { x: 0, z: 0.3 };
 const back = { x: 0, z: -0.4 };

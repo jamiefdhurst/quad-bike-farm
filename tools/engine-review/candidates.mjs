@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { SPECS, renderClip, bankFor, banks, startScript, idleScript, revScript, REV_SECONDS, driveScript } from './render.mjs';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
 import { measure } from '../engine-bank-model.mjs';
 

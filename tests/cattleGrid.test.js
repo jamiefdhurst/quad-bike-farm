@@ -4,8 +4,8 @@ import { createCattleGrid, createLaneGrid, gridNear, gridRumble } from '../src/w
 
 import { roadNetwork } from '../src/world/roads.js';
 import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from '../src/world/moorProps.js';
-import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.js';
-import { VibrationModel } from '../src/vibration/vibrationModel.js';
+import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
+import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 
 const grid = createCattleGrid(LAYOUT);
 

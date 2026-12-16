@@ -32,7 +32,7 @@ describe('close-up screens', () => {
   });
 
   it('closes the girls\' wheel on B and Esc, not on E or Q', () => {
-    const src = readSource('src/interaction/wheel.js');
+    const src = readSource('src/interaction/wheel.ts');
     expect(src).toContain("wasPressed('KeyB')");
     expect(src).not.toContain("wasPressed('KeyE')");
     expect(src).not.toContain("wasPressed('KeyQ')");

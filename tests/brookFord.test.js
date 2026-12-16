@@ -4,8 +4,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { riversidePlaces } from '../src/world/riverPlaces.js';
-import { waterGulp } from '../src/engine/water.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { waterGulp } from '../src/engine/water.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 // The ford where the grass boundary track crosses the east brook (#1060): a raised bed with a short ramp at each end, a wade, and a worn landing on each bank.
 

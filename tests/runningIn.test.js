@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { runInThrash, runInWearFactor, startRunningIn, stepRunningIn, isThrashedRunningIn } from '../src/engine/runningIn.js';
-import { fitBore } from '../src/engine/bigBore.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { runInThrash, runInWearFactor, startRunningIn, stepRunningIn, isThrashedRunningIn } from '../src/engine/runningIn.ts';
+import { fitBore } from '../src/engine/bigBore.ts';
 import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.js';
 
 const P = DEFAULT_ENGINE_PARAMS;

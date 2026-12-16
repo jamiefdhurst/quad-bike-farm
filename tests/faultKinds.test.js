@@ -6,7 +6,7 @@ import { jobAvailable } from '../src/workshop/benchJobs.js';
 import { SHED_JOB_FAULT, shedJobWhyNot } from '../src/workshop/shedJobs.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { captureVehicle, restoreVehicle, savedFaults } from '../src/farm/farmState.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';

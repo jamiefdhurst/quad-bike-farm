@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { HeldPart, PART_OF_JOB, PART_READINGS, PUT_CHOICES, CHAIN_HANG, PLUG_GAP, FILTER_CAKED, FILTER_DUSTY, guessPart, partLine, partReading, putText, turnToLight } from '../src/workshop/heldPart.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS as P, JOBS, readPlug } from '../src/workshop/benchJobs.js';
-import { readScoring } from '../src/engine/topEnd.js';
+import { readScoring } from '../src/engine/topEnd.ts';
 import { buildHeldPart, turnPart } from '../src/workshop/partModels.js';
 import { HELD } from '../src/items/heldView.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';

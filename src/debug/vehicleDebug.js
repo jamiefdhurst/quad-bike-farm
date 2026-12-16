@@ -1,8 +1,8 @@
 // Pure helpers behind the debug panel's Vehicles tab (no DOM, no Three.js), so what the buttons do is tested.
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../vehicle/tempGauge.js';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
-import { idealAdvance } from '../engine/ignitionTiming.js';
-import { condensation } from '../engine/heat.js';
+import { idealAdvance } from '../engine/ignitionTiming.ts';
+import { condensation } from '../engine/heat.ts';
 import { ODD_TYRE_WHEELS } from '../vehicle/bodges.js';
 
 /** Quirks that can't be had together, as the game deals them. */

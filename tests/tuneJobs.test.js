@@ -7,7 +7,7 @@ import { HandJobHost } from '../src/workshop/handJobHost.js';
 import { ToolKit } from '../src/items/toolKit.js';
 import { TyreSet } from '../src/vehicle/tyres.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { applyIdle } from '../src/vehicle/quadVariation.js';

@@ -5,9 +5,10 @@
 import { defineFeature } from '../core/feature.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { startPrompt } from '../npc/yourAsks.js';
-import { padPrompt } from '../input/padLabels.js';
+import { padPrompt } from '../input/padLabels.ts';
 import { BOOSTER_ID } from '../items/boosterPack.js';
-import { fuelText } from '../engine/diesel.js';
+import { fuelText } from '../engine/diesel.ts';
+import type { NormalPrompt } from '../interaction/prompt.ts';
 
 /** A prompt: an E action as a string, or { action, keys } or { text } (hud/hud.js). */
 type Prompt = string | object | null | undefined;
@@ -30,7 +31,7 @@ interface HudGame {
   snowBladeHost?: { seatPrompt(unit: HudUnit | null): Prompt } | null;
   hud: {
     setCrosshairVisible(on: boolean): void,
-    setPrompt(p: Prompt, pad: false | null | ((q: Prompt) => Prompt)): void,
+    setPrompt(p: Prompt, pad: false | null | ((q: NormalPrompt | null) => NormalPrompt | null | undefined)): void, // `pad` rewrites it normalised
     setStatus(text: string): void,
     toast(text: string, seconds?: number): void,
     update(dt: number): void,
@@ -159,7 +160,7 @@ function hudFrame(g: HudGame, dt: number): void {
   g.hud.setCrosshairVisible(!onBack || !!seatMove);
   if (onBack) p = seatMove ?? ''; // except looking at a free seat, which E moves you to
   const padMode = g.input.usingPad ? (riding ? 'ride' : 'foot') : null;
-  g.hud.setPrompt(p, padMode && ((q: Prompt) => padPrompt(q, padMode)));
+  g.hud.setPrompt(p, padMode && ((q: NormalPrompt | null) => padPrompt(q, padMode)));
   // No readout for the quad: its dash is all you get.
   g.hud.setStatus(status(g));
   // Anything the tractor has to say (the starter in gear, a gear change without the clutch) to whoever's at it.

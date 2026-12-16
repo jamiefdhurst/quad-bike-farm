@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { SAVE_KEY, SAVE_VERSION, readSave, openFarm, validSave, fleetFromSave, migrateSave } from '../src/farm/farmSave.js';
 import { captureVehicle, restoreVehicle, overnight, captureGirls, restoreGirls } from '../src/farm/farmState.js';
 import { MotWear } from '../src/farm/mot.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';

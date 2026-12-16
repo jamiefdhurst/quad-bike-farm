@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel, EngineState } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { waterGulp, stepWater, waterCatchFactor } from '../src/engine/water.js';
+import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { waterGulp, stepWater, waterCatchFactor } from '../src/engine/water.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 const seeded = (seed) => () => {

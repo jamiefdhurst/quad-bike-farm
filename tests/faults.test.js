@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, FAULT_KINDS, DEFAULT_FAULT_PARAMS, tyreSide, noticeable } from '../src/vehicle/faults.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { SPECS, bankFor } from './render.mjs';
 import { modelBank, welch } from './model.mjs';
 

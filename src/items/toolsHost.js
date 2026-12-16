@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BOOSTER_ID } from './boosterPack.js';
 import { pourStep } from './coolantBottle.js';
 import { doseStep } from './antiGelBottle.js';
-import { levelText } from '../engine/coolant.js';
+import { levelText } from '../engine/coolant.ts';
 import { bowlNeedsDraining } from '../npc/girlControls.js';
 import { walkRound } from '../npc/walkRound.js';
 import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.js';

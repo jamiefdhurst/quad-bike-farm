@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { engineFamily, canPull, fitIndex, pullEngine, fitEngine, captureSwap, restoreSwap, familyWords, engineName } from '../src/vehicle/engineSwap.js';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';

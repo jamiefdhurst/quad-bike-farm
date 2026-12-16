@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC } from '../src/vehicle/quadSpecs.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { applyIdle, applyTopRpm } from '../src/vehicle/quadVariation.js';

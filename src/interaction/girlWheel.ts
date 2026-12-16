@@ -4,7 +4,7 @@
 // wheelGroups.js; what it asks of the girls is src/npc/askingHer.ts. The game keeps a one-line delegate for each that something other than
 // the game calls. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
-import { groupWheelOptions } from './wheelGroups.js';
+import { groupWheelOptions } from './wheelGroups.ts';
 import { handOverAction } from '../npc/handOver.js';
 import { generalRequests } from '../npc/generalRequests.js';
 import { LOSABLE } from '../items/lostThings.js';

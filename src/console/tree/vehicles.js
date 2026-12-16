@@ -2,7 +2,7 @@
 // gameTree.js puts them together.
 
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../../vehicle/tempGauge.js';
-import { netCharge } from '../../engine/charging.js';
+import { netCharge } from '../../engine/charging.ts';
 import { strengthOf } from '../../vehicle/strength.js';
 import { group, slug } from '../shell.js';
 import { FAULT_KINDS, PLASTIC_PIECES } from '../../vehicle/faults.js';

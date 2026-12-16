@@ -2,9 +2,9 @@
 // controls help panel.
 
 import { spreads } from '../achievements/pages.js';
-import { normalisePrompt, promptSignature } from '../interaction/prompt.js';
+import { normalisePrompt, promptSignature } from '../interaction/prompt.ts';
 import { CONTROLS, controlsHtml } from './controls.js';
-import { KEYS_EVENT, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.js';
+import { KEYS_EVENT, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.ts';
 
 // The pad's section names buttons, not keys, so a moved key doesn't rename them.
 const PAD_SECTION = 'On a gamepad';

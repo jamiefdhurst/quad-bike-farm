@@ -11,12 +11,12 @@ beforeAll(async () => {
   await RAPIER.init();
   mods = {
     ...(await import('../src/vehicle/quad.js')),
-    ...(await import('../src/engine/engineModel.js')),
+    ...(await import('../src/engine/engineModel.ts')),
     ...(await import('../src/vehicle/vehicleParams.js')),
     ...(await import('../src/vehicle/quadSpecs.js')),
     ...(await import('../src/vehicle/fuelSystem.js')),
     ...(await import('../src/vehicle/controls.js')),
-    ...(await import('../src/engine/engineParams.js')),
+    ...(await import('../src/engine/engineParams.ts')),
     ...(await import('../src/vehicle/manualDrivetrain.js')),
   };
 }, 60000);

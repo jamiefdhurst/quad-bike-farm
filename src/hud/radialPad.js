@@ -1,6 +1,6 @@
 // The gamepad's radial menu (input/gamepad.js): a ring of what the pad has no button for, with the picked one lit. Drawn only while it is
 // open, and rebuilt only when what it shows changes.
-import { radialPositions } from '../input/gamepad.js';
+import { radialPositions } from '../input/gamepad.ts';
 
 const RADIUS = 170;
 

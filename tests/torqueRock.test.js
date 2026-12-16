@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TorqueRock, DEFAULT_TORQUE_PARAMS as P } from '../src/vibration/torqueRock.js';
-import { VibrationModel } from '../src/vibration/vibrationModel.js';
-import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.js';
+import { TorqueRock, DEFAULT_TORQUE_PARAMS as P } from '../src/vibration/torqueRock.ts';
+import { VibrationModel } from '../src/vibration/vibrationModel.ts';
+import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
 import { AMY_REVOFF_LINES, JESS_REVOFF_LINES } from '../src/npc/revOffLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 

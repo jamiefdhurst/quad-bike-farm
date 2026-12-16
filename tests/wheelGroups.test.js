@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupWheelOptions } from '../src/interaction/wheelGroups.js';
+import { groupWheelOptions } from '../src/interaction/wheelGroups.ts';
 
 const opt = (label, group) => ({ label, group, run: () => {} });
 

@@ -2,8 +2,8 @@
 // (world/vanEngine.js), played where the van is through the engine's own sound path, with the van's doors (the cars' door noises, doorSamples.js), its
 // handbrake's ratchet, its tyres on the gravel and the concrete, and the cattle grid's bars under each axle. In place of the lane's drone (trafficAudio.js).
 
-import { EngineModel } from '../engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../engine/engineParams.js';
+import { EngineModel } from '../engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../engine/engineParams.ts';
 import { EngineAudio } from './engineAudio.js';
 import { DEFAULT_AUDIO_PARAMS } from './audioParams.js';
 import { doorSamples, DOOR_PROFILES } from './doorSamples.js';

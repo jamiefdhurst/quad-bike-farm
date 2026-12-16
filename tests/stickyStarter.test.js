@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { StickyStarter, StuckHelp, TrickLearner, dealSticky, canStick, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 const P = DEFAULT_STICKY_PARAMS;
 const always = () => 0;

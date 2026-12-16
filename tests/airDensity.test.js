@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { airCharge, airPowerFactor, airMixture, airText } from '../src/engine/airDensity.js';
-import { idealJet } from '../src/engine/jetting.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { airCharge, airPowerFactor, airMixture, airText } from '../src/engine/airDensity.ts';
+import { idealJet } from '../src/engine/jetting.ts';
 import { Weather } from '../src/world/weather.js';
 
 const P = DEFAULT_ENGINE_PARAMS;

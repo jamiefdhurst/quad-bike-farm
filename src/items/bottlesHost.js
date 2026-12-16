@@ -7,7 +7,7 @@ import { OilBottle } from './oilBottle.js';
 import { CoolantBottle } from './coolantBottle.js';
 import { AntiGelBottle } from './antiGelBottle.js';
 import { PlugAdditive, treatPrompt, treatStep } from './plugAdditive.js';
-import { fuelText } from '../engine/diesel.js';
+import { fuelText } from '../engine/diesel.ts';
 import { buildBottleShelfModel } from '../world/bottleShelfModel.js';
 import { BOTTLE_SHELF } from '../world/bottleShelf.js';
 import { barnLocal, placeInBarn } from '../world/barn.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { VibrationModel } from '../src/vibration/vibrationModel.js';
-import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.js';
+import { VibrationModel } from '../src/vibration/vibrationModel.ts';
+import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
 import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.js';
 
 // Feeds the model one pulse per engine cycle, as the engine model does, and records when the body is kicked.

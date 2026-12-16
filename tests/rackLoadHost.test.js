@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RackHost } from '../src/items/rackHost.js';
-import { normalisePrompt } from '../src/interaction/prompt.js';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { RackLoad } from '../src/vehicle/rackLoad.js';
 
 // A stand-in game with just what the rack's prompts and acts read: E on a rack with a can or the toolbox in your hands, then the tap and

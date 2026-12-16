@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { padButton, padPrompt, keyCode, PAD_BUTTONS } from '../src/input/padLabels.js';
-import { normalisePrompt } from '../src/interaction/prompt.js';
-import { PadController, PAD } from '../src/input/gamepad.js';
+import { padButton, padPrompt, keyCode, PAD_BUTTONS } from '../src/input/padLabels.ts';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
+import { PadController, PAD } from '../src/input/gamepad.ts';
 
 const pad = (down = []) => ({
   connected: true,

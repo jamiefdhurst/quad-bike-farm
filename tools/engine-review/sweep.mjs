@@ -6,7 +6,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { renderLadder, SPECS, SR } from './ladder.mjs';
 import { spectrum, bandsDb } from './measures.mjs';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 
 const STEP = 1.6; // seconds at each rpm
 const SETTLE = 0.6; // of which this is skipped before measuring

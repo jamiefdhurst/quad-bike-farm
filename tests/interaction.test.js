@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Interaction } from '../src/interaction/interaction.js';
+import { Interaction } from '../src/interaction/interaction.ts';
 
 const box = (x, y, z, w, h, d) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));

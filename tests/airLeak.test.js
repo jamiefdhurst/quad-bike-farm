@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS, BENCH_ONLY_KINDS } from '../src/vehicle/faults.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable, bootLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
 import { pickHistory } from '../src/vehicle/history.js';
 
@@ -73,7 +73,7 @@ describe('what the engine does with it', () => {
   });
 
   it('adds to how readily it pops on the overrun', async () => {
-    const { popPropensity } = await import('../src/engine/runOn.js');
+    const { popPropensity } = await import('../src/engine/runOn.ts');
     const base = { lean: 0, wear: 0, heat: 0 };
     expect(popPropensity({ ...base, airLeak: 1 }, DEFAULT_ENGINE_PARAMS)).toBeGreaterThan(popPropensity({ ...base, airLeak: 0 }, DEFAULT_ENGINE_PARAMS));
   });

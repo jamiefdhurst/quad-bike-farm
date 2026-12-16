@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Weather, WEATHER_KINDS, TEMPERATURE_BANDS, pickTemperature, chillOf, bandOf, MILD_C, COLDEST_C } from '../src/world/weather.js';
-import { EngineModel, EngineState } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
+import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { frostAfter, frostedColour } from '../src/vehicle/seatFrost.js';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_TEMPERATURE_LINES, JESS_TEMPERATURE_LINES } from '../src/npc/temperatureLines.js';

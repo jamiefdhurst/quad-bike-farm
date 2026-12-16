@@ -7,7 +7,7 @@ import { PodRack } from '../src/vehicle/pods.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { ToolKit } from '../src/items/toolKit.js';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';

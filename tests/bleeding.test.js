@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_BLEED_PARAMS as P, BLEED_PARAM_RANGES, runsDry, stepBleed, airText } from '../src/vehicle/bleeding.js';
 
 describe('bleeding a diesel', () => {

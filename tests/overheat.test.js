@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { radiatorEffect, pickThermostat, thermostatSticks, hotLevel, flushThermostat, boilingC, boilsOver } from '../src/engine/coolant.js';
-import { gaugeReading } from '../src/engine/thermal.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { radiatorEffect, pickThermostat, thermostatSticks, hotLevel, flushThermostat, boilingC, boilsOver } from '../src/engine/coolant.ts';
+import { gaugeReading } from '../src/engine/thermal.ts';
 import { lampStates } from '../src/vehicle/dashState.js';
 import { pourStep, DEFAULT_COOLANT_BOTTLE_PARAMS } from '../src/items/coolantBottle.js';
 import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';

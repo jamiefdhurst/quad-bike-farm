@@ -9,7 +9,7 @@ import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.js';
-import { spitPropensity } from '../src/engine/spitBack.js';
+import { spitPropensity } from '../src/engine/spitBack.ts';
 import { CarbIcing } from '../src/vehicle/carbIcing.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

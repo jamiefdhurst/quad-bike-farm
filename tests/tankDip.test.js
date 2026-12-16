@@ -3,7 +3,7 @@ import { readTank, gaugeLies, DEFAULT_DIP_PARAMS as P } from '../src/vehicle/tan
 import { QuirkSet, DEFAULT_QUIRK_PARAMS } from '../src/vehicle/quirks.js';
 import { AMY_TANK_DIP_LINES } from '../src/npc/tankDipLines.js';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
-import { CONTEXTS } from '../src/input/controlMap.js';
+import { CONTEXTS } from '../src/input/controlMap.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const tank = (litres, noise = 0) => readTank({ litres, capacity: 12, reserve: 2, noise }, P);

@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { NOTICE_KINDS } from '../src/npc/attention.js';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.js';
 import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.js';
-import { VibrationModel } from '../src/vibration/vibrationModel.js';
+import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 
 const layout = { hill: { fence: { z: 100, fromX: -50, toX: 30, gap: { at: 10, half: 3 } } } };
 const make = (params) => new ElectricFence(createElectricFence(layout), { ...P, ...params });

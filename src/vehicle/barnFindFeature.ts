@@ -5,7 +5,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
-import { startRunningIn } from '../engine/runningIn.js';
+import { startRunningIn } from '../engine/runningIn.ts';
 
 interface FindEngine {
   params: { noStarter?: boolean };
@@ -14,6 +14,7 @@ interface FindEngine {
   startBlocked: boolean;
   state: string;
   isRunning: boolean;
+  runIn: number; // the first start sets it running in
 }
 interface BarnFind {
   brakeSeized: boolean;

@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { SPECS, renderClip, banks } from './render.mjs';
 import { borrow, trialAudio, writeWav, toPage, preview, details, SHOP, OUT, PY } from './candidates.mjs';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 
 // Idling, then the key off (or a stall) at 2.5 s, and 4 s more for it to run down.
 const AT = 2.5;

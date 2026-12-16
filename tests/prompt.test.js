@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalisePrompt, keyChip } from '../src/interaction/prompt.js';
+import { normalisePrompt, keyChip } from '../src/interaction/prompt.ts';
 
 describe('the one prompt', () => {
   it('reads a string as what E does', () => {

@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { SPECS, bankFor } from './render.mjs';
 import { bands, dist, note, play } from './fit.mjs';
 

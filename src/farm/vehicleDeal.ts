@@ -8,8 +8,9 @@
 
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { PAD_RANGES } from '../input/gamepad.js';
-import { pickLeak, pickThermostat, levelText } from '../engine/coolant.js';
+import { PAD_RANGES } from '../input/gamepad.ts';
+import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
+import type { EngineParams } from '../engine/engineParams.ts';
 import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked } from '../world/spawns.js';
 import { QuadUnit } from '../vehicle/quadUnit.js';
 import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.js';
@@ -100,7 +101,8 @@ export interface DealUnit {
 }
 
 interface DealEngine {
-  params: { idleRpmWarm: number, waterCooled?: boolean, strokes?: number, compressionIgnition?: boolean };
+  params: { idleRpmWarm: number, waterCooled?: boolean, strokes?: number, compressionIgnition?: boolean } & Pick<EngineParams, 'coolantLeakChance' |
+    'coolantLeakMin' | 'coolantLeakMax' | 'coolantStartMin' | 'coolantStartMax' | 'thermostatChance' | 'thermostatMin'>;
   wear: number;
   silencerBlown?: number;
   coolantLeak?: number;

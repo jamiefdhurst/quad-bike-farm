@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MIRROR_LIFT_FRAGMENT, MIRROR_LIFT_PARS, mirrorLift } from './mirrorLift.js';
-import { condensation } from '../engine/heat.js';
+import { condensation } from '../engine/heat.ts';
 
 // Exhaust smoke. One soft puff per firing pulse, so at idle you can see the
 // individual beats. How thick and what colour depends on the engine: white-grey

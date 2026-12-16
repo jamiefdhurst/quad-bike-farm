@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../src/effects/exhaustSmoke.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 const engine = (temperature, dayTemp) => ({
   params: DEFAULT_ENGINE_PARAMS, isRunning: true, temperature, dayTemp, throttle: 0, mixture: 0, fouling: 0, oilRich: 0, cylinders: 1, pulses: [], events: [], state: 'running',

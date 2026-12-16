@@ -4,7 +4,7 @@
 
 import {
   ACTIONS, KEYS_EVENT, actionName, canBind, keyLabel, keyStorage, loadBindings, physicalFor, rebind, resetBindings, saveBindings,
-} from '../input/keyMap.js';
+} from '../input/keyMap.ts';
 
 const storage = keyStorage();
 

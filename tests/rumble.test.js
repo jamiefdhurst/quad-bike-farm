@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Rumble, DEFAULT_RUMBLE_PARAMS as P, RUMBLE_RANGES, playRumble } from '../src/input/rumble.js';
+import { Rumble, DEFAULT_RUMBLE_PARAMS as P, RUMBLE_RANGES, playRumble } from '../src/input/rumble.ts';
 
 const vib = (o = {}) => ({ intensity: 0, jolts: [], bars: { x: 0, y: 0 }, ...o });
 const run = (r, v, seconds, opts, dt = 1 / 60) => {

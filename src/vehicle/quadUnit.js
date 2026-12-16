@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { hasLiftSeat } from './bonnet.js';
 import { quadLayout } from './quadPhysics.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { EngineModel } from '../engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.js';
+import { EngineModel } from '../engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.ts';
 import { SEAT_PARAM_RANGES } from './seatRide.js';
-import { TorqueRock } from '../vibration/torqueRock.js';
-import { VibrationModel } from '../vibration/vibrationModel.js';
-import { DEFAULT_VIBRATION_PARAMS, VIBRATION_PARAM_RANGES } from '../vibration/vibrationParams.js';
+import { TorqueRock } from '../vibration/torqueRock.ts';
+import { VibrationModel } from '../vibration/vibrationModel.ts';
+import { DEFAULT_VIBRATION_PARAMS, VIBRATION_PARAM_RANGES } from '../vibration/vibrationParams.ts';
 import { EngineAudio } from '../audio/engineAudio.js';
 import { RideAudio } from '../audio/rideAudio.js';
 import { DEFAULT_AUDIO_PARAMS, AUDIO_PARAM_RANGES } from '../audio/audioParams.js';
@@ -36,7 +36,7 @@ import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, C
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.js';
 import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.js';
 
-import { hotSteam } from '../engine/heat.js';
+import { hotSteam } from '../engine/heat.ts';
 import { steamSource } from './steamSource.js';
 import { Radio, RADIO_PARAMS, hasRadio } from './radio.js';
 import { BodyAge } from './bodyAge.js';
