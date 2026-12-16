@@ -255,7 +255,8 @@ import { PowerHost } from './items/powerHost.js';
 import { ToolsHost } from './items/toolsHost.js';
 import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/daySetUp.ts';
 import { sunWarmth, updateLeafFall } from './world/dayReads.ts';
-import { setUpGlass, makeScreenRain, makeCabMist, debugScreenRain, debugCabMist } from './vehicle/glass.ts';
+import { setUpGlass } from './effects/glassSetUp.ts';
+import { makeScreenRain, makeCabMist, debugScreenRain, debugCabMist } from './vehicle/glass.ts';
 import { updateStorm } from './npc/storm.ts';
 import { girlSees, sightsFor } from './npc/girlSight.ts';
 import { grassCoverAt } from './items/grassCover.ts';
@@ -1390,7 +1391,7 @@ export class Game {
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning(TUNE.girlsDo, 'Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
-    setUpGlass(this); // mud on the lens, rain on the windscreens and mist in the cabs (vehicle/glass.ts)
+    setUpGlass(this); // mud on the lens, rain on the windscreens and mist in the cabs (effects/glassSetUp.ts)
     registerTuning(TUNE.items, 'Bell', this.bell.params, BELL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Favour', this.favour.p, FAVOUR_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);

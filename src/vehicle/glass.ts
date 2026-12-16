@@ -1,18 +1,14 @@
 // The glass you look through (#1890, from game.js): mud on the lens of your view riding an open vehicle (effects/lensMud.js), rain on a
-// vehicle's windscreen (effects/screenRain.js) and mist inside a cab's (effects/cabMist.js). Their tuning, streams and the lens's canvas are
-// set up as the game loads, at the point they were, and stay on the game, as the features, the start and the panel read them there. Each
-// screen is made the first time it is wanted, here, through the game's delegate, which the features and the start call. Tested on
-// stand-in vehicles in tests/worldLoadParts.test.js.
+// vehicle's windscreen (effects/screenRain.js) and mist inside a cab's (effects/cabMist.js), set up as the game loads by
+// effects/glassSetUp.ts. Each screen is made the first time it is wanted, here, through the game's delegate, which the features and the
+// start call; the panel and the console soak, mist and splat them. Tested on stand-in vehicles in tests/worldLoadParts.test.js.
 
 import type { Object3D } from 'three';
-import { createRandom } from '../core/random.ts';
 import { hasAll } from '../core/lateGame.ts';
-import { registerTuning, TUNE } from '../core/tuning.ts';
-import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, wipeLens, addSplat } from '../effects/lensMud.js';
-import { LensMudView } from '../effects/lensMudView.js';
-import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain } from '../effects/screenRain.js';
+import { DEFAULT_LENS_PARAMS, createLens, wipeLens, addSplat } from '../effects/lensMud.js';
+import { DEFAULT_SCREEN_RAIN_PARAMS, createScreenRain, updateScreenRain } from '../effects/screenRain.js';
 import { ScreenRainView } from '../effects/screenRainView.js';
-import { DEFAULT_CAB_MIST_PARAMS, CAB_MIST_PARAM_RANGES, createCabMist, CabMistTalk } from '../effects/cabMist.js';
+import { DEFAULT_CAB_MIST_PARAMS, createCabMist, CabMistTalk } from '../effects/cabMist.js';
 import { CabMistView } from '../effects/cabMistView.js';
 import { wiperGeometry } from './wiperModel.js';
 
@@ -46,33 +42,6 @@ interface GlassUnit {
   quad: GlassQuad;
   screenRain?: ScreenRain | null;
   cabMist?: CabMist | null;
-}
-
-interface GlassGame {
-  seed: number;
-  lensParams?: typeof DEFAULT_LENS_PARAMS;
-  lens?: Lens;
-  lensRandom?: () => number;
-  lensView?: LensMudView;
-  screenRainParams?: typeof DEFAULT_SCREEN_RAIN_PARAMS;
-  screenRainRandom?: () => number;
-  cabMistParams?: typeof DEFAULT_CAB_MIST_PARAMS;
-}
-const isGlassGame = (g: object): g is GlassGame => hasAll(g, ['seed']);
-
-/** The lens, the screens' rain and the cabs' mist: their tuning, each on a stream of the game's seed, and the canvas the lens draws on. */
-export function setUpGlass(game: object): void {
-  if (!isGlassGame(game)) throw new Error('the glass needs the game\'s seed');
-  game.lensParams = { ...DEFAULT_LENS_PARAMS };
-  registerTuning(TUNE.driving, 'Mud on the lens', game.lensParams, LENS_PARAM_RANGES);
-  game.lens = createLens();
-  game.lensRandom = createRandom(game.seed ^ 0x1e45);
-  game.lensView = new LensMudView();
-  game.screenRainParams = { ...DEFAULT_SCREEN_RAIN_PARAMS };
-  registerTuning(TUNE.driving, 'Rain on the windscreen', game.screenRainParams, SCREEN_RAIN_PARAM_RANGES);
-  game.screenRainRandom = createRandom(game.seed ^ 0x5c4e);
-  game.cabMistParams = { ...DEFAULT_CAB_MIST_PARAMS };
-  registerTuning(TUNE.driving, 'Mist inside the cab', game.cabMistParams, CAB_MIST_PARAM_RANGES);
 }
 
 interface ScreenGame {
