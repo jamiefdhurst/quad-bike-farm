@@ -246,7 +246,7 @@ interface RideVehicle {
 /** A cattle grid: where its bars are, and their spacing (world/cattleGrid.js). */
 interface RideGrid { onGrid(x: number, z: number): boolean; pitch: number }
 
-/** The quad as its ride sounds read it (vehicle/quad.js). */
+/** The quad as its ride sounds read it (vehicle/quad.ts). */
 export interface RideQuad {
   physics: { vehicle: RideVehicle, body: { linvel(): { x: number, y: number, z: number } }, traction?: { spin?: number } | null };
   speed: number;
@@ -257,12 +257,12 @@ export interface RideQuad {
   brakes?: { takeClunk(): boolean } | null;
   faults: {
     started: { bearing?: boolean };
-    wheelOf: { bearing: number };
-    levels: { bearing: number };
+    wheelOf: Record<string, number>; // (the bearing's, among the other faults kept on a wheel)
+    levels: Record<string, number>;
     takeSlap(): number;
     takeJump(): boolean;
   };
-  layout: { wheels: { x: number, z: number }[] };
+  layout: { wheels: readonly { x: number, z: number }[] };
   quirks: { squeal(brake: number | undefined, speed: number): number };
   takeDoorSounds(): { heavy?: boolean, what: string, strength: number }[];
   takeIceHits(): string[];

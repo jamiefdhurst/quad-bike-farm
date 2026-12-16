@@ -1,7 +1,7 @@
 // The log splitter on the tractor's back, run off its hydraulics: it takes the place of the bale spike on the lift arms. Stand at it with a
 // round on the beam and hold E to push the ram into the wedge; the round comes apart into two logs, which you carry to the stack. The tractor
 // has to be running and parked (brake on or in neutral). Pure logic, no Three.js or Rapier: the game feeds it the keys and the engine and draws
-// what it says (vehicle/tractorModel.js for the splitter, items/woodPieces.ts for the rounds and logs). Tested in tests/logSplitter.test.js.
+// what it says (vehicle/tractorModel.ts for the splitter, items/woodPieces.ts for the rounds and logs). Tested in tests/logSplitter.test.js.
 
 import { isFiniteNumber, prop } from '../core/saveData.ts';
 

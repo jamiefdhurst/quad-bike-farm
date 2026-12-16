@@ -33,7 +33,7 @@ describe('the girls\' belts laid before play', () => {
   beforeAll(async () => {
     [{ model }] = await cars();
     ({ fitBeltTo, fitGirlsBelts, layBeltsAhead } = await import('../src/npc/beltSurface.js'));
-    ({ poseUtvBelts } = await import('../src/vehicle/utvModel.js'));
+    ({ poseUtvBelts } = await import('../src/vehicle/utvModel.ts'));
     [{ rig }] = await buildAllGirls({ paint: true, only: 'amy' });
     await sit(rig, model, 'left');
     poseUtvBelts(model, { left: false });

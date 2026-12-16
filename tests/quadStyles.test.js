@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { BODY_STYLES } from '../src/vehicle/quadModel.js';
+import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 
 // A spec naming a style the model builder doesn't know stops the game loading.

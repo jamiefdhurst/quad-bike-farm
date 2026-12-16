@@ -17,7 +17,7 @@ export interface BuildAheadGame extends PropsGame {
   looksAhead?: LooksAhead | null;
   market: { ads: Bought[], bought: Bought[] };
   specsById: Record<string, MarketSpec | undefined>;
-  world: unknown;
+  world: Parameters<typeof buildLookAhead>[1]; // its ground and its dust, which a look's mud and dust are made on
   units: (PropsGame['units'][number] & { quad: { partsAheadSteps(): Iterator<unknown> } })[];
 }
 

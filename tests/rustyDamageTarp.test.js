@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { createRandom } from '../src/core/random.ts';
-import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
+import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.ts';
 import { loadDonors, buildDonor, DONORS } from './helpers/rustyDamage.js';
 import { quickRays } from './helpers/rays.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -167,11 +167,11 @@ describe('a tarp over every part of what it covers, wheels included (#1618)', ()
   let groundOffset;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    ({ buildTarp, layTarpOnFloor } = await import('../src/vehicle/rustyLook.js'));
-    const plover = await import('../src/vehicle/ploverModel.js');
+    ({ buildTarp, layTarpOnFloor } = await import('../src/vehicle/rustyLook.ts'));
+    const plover = await import('../src/vehicle/ploverModel.ts');
     buildPloverModel = plover.buildPloverModel;
     PLOVER = plover;
-    ({ GROUND_OFFSET: groundOffset } = await import('../src/vehicle/quad.js'));
+    ({ GROUND_OFFSET: groundOffset } = await import('../src/vehicle/quad.ts'));
     await loadDonors();
   });
 

@@ -1,5 +1,5 @@
 // The little tipping trailer (#1890, from game.js): its tub, the muck in it, its weight on whatever pulls it, T to tip it, and the girl who rides
-// in it (vehicle/tipTrailer.js, vehicle/towing.ts, trailerRide.js). Kept as game.tipRide, for the wheel's ask and for whatever takes her out to
+// in it (vehicle/tipTrailer.ts, vehicle/towing.ts, trailerRide.js). Kept as game.tipRide, for the wheel's ask and for whatever takes her out to
 // dismiss her. Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
 import * as THREE from 'three';

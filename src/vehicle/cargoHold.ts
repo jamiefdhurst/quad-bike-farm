@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARGO_FOOTPRINTS } from './tipTrailerModel.js';
+import { CARGO_FOOTPRINTS } from './tipTrailerModel.ts';
 
 export const DEFAULT_CARGO_PARAMS = {
   tipOutSeconds: 0.6, // things tipped out of a bed fly this long
@@ -21,7 +21,7 @@ interface Flying { item: Cargo; from: THREE.Vector3; to: THREE.Vector3; yaw: num
 
 /**
  * A row of spots on a tipping bed where the pick-up items (jerry cans, the toolbox, the jump leads, the oil bottle) stand. The same
- * way the little tipping trailer holds them (vehicle/tipTrailer.js): the item's model is parented to a spot's anchor so it rides the bed
+ * way the little tipping trailer holds them (vehicle/tipTrailer.ts): the item's model is parented to a spot's anchor so it rides the bed
  * as it tips, and when the bed is high enough it slides out behind. An item picked up again just leaves its anchor, so nothing has to
  * be told. `anchors` are Object3Ds on the bed; `yawFor(item)` is the turn each stands at.
  */

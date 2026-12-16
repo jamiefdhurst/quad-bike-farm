@@ -1,6 +1,6 @@
 import { vi, expect } from 'vitest';
 import { createRandom } from '../../src/core/random.ts';
-import { planDamage, applyDamage } from '../../src/vehicle/rustyDamage.js';
+import { planDamage, applyDamage } from '../../src/vehicle/rustyDamage.ts';
 import { fakeCanvas } from './vehicleModels.js';
 import { quickRays } from './rays.js';
 
@@ -17,8 +17,8 @@ const loaded = {};
 /** Stubs the canvas and loads the models' modules: call from a beforeAll. Returns { weatherModel, buildTarp }. */
 export async function loadDonors() {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  ({ buildQuadModel } = await import('../../src/vehicle/quadModel.js'));
-  const { weatherModel, buildTarp } = await import('../../src/vehicle/rustyLook.js');
+  ({ buildQuadModel } = await import('../../src/vehicle/quadModel.ts'));
+  const { weatherModel, buildTarp } = await import('../../src/vehicle/rustyLook.ts');
   Object.assign(loaded, { weatherModel, buildTarp });
   return loaded;
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TIP_TRAILER_SPEC } from '../vehicle/tipTrailerModel.js';
+import { TIP_TRAILER_SPEC } from '../vehicle/tipTrailerModel.ts';
 
 const PATCHES = 160; // a ring: the oldest patch goes when there are more than this
 

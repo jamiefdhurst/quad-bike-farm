@@ -1,5 +1,5 @@
 import { Studio } from '../effects/studioShot.ts';
-import { vehicleStageSteps, VEHICLE_PICTURE_SIZE } from '../vehicle/vehiclePictures.js';
+import { vehicleStageSteps, VEHICLE_PICTURE_SIZE } from '../vehicle/vehiclePictures.ts';
 
 /**
  * The small ads' pictures (#1392), shot in the background and kept: one for each ad when it is dealt, kept for the day, and one for each of

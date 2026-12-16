@@ -12,7 +12,8 @@ import { PAD_RANGES } from '../input/gamepad.ts';
 import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
 import type { EngineParams } from '../engine/engineParams.ts';
 import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked } from '../world/spawns.js';
-import { QuadUnit } from '../vehicle/quadUnit.js';
+import { QuadUnit, type UnitOpts, type UnitLook } from '../vehicle/quadUnit.ts';
+import type { Quad } from '../vehicle/quad.ts';
 import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.ts';
 import { pickFleet } from '../vehicle/fleet.ts';
 import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../vehicle/quadVariation.ts';
@@ -47,8 +48,8 @@ import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from '../vehicle/tankDip.ts';
 import { BigFleet, kindOf, type BigEntry } from '../vehicle/bigFleet.ts';
 import { type DEFAULT_BODY_AGE_PARAMS } from '../vehicle/bodyAge.ts';
 import { DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, pickBarnFind, RUSTY_ID, BarnFind } from '../vehicle/barnFind.ts';
-import { planDamage } from '../vehicle/rustyDamage.js';
-import { weatherModel, buildTarp } from '../vehicle/rustyLook.js';
+import { planDamage } from '../vehicle/rustyDamage.ts';
+import { weatherModel, buildTarp } from '../vehicle/rustyLook.ts';
 import { CarbDrip } from '../vehicle/carbDrip.ts';
 import { pickWornGearbox } from '../vehicle/manualDrivetrain.ts';
 import { captureStock, tuneTarget, applyTune, clampSettings, stockSettings, type TuneSettings } from '../vehicle/tuneUp.ts';
@@ -70,7 +71,7 @@ type Params = Record<string, number>;
 interface Spec {
   id: string;
   unitId?: string;
-  name?: string;
+  name: string;
   plateNumbers?: string[];
   idleRange?: number[];
   roughnessRange?: number[];
@@ -86,7 +87,13 @@ interface Spec {
 }
 
 /** Where a vehicle starts (world/spawns.js). */
-interface Spawn { where?: string }
+interface Spawn { x: number; z: number; yaw: number; where?: string }
+
+/** A manual's gearbox, which every manual has: the deal stops on one without, as the JavaScript did reading it. */
+function gearboxOf(u: { id: string, quad: { gearbox: { gears: number } | null } }): { gears: number } {
+  if (!u.quad.gearbox) throw new TypeError(`${u.id} is a manual with no gearbox`);
+  return u.quad.gearbox;
+}
 
 /** A range a big vehicle's spec always has: the deal stops on one without, as the JavaScript did reading it. */
 function rangeOf(range: number[] | undefined, what: string): number[] {
@@ -148,15 +155,17 @@ interface DealEngine {
 interface DealQuad extends TowedQuad {
   params: typeof DEFAULT_VEHICLE_PARAMS;
   engine: DealEngine;
-  model: { userData: { podMount?: unknown } };
+  model: Quad['model'];
   bodyRoot: { add(o: unknown): void };
-  poseWheelsSettled(): unknown;
+  poseWheelsSettled(): ReturnType<Quad['poseWheelsSettled']>;
   fuel: { waterParams?: unknown, wax?: unknown, params: { noTap?: boolean, burnPerRev: number }, water?: number, bowlWater?: number, litres: number, tap: string, setLitres(l: number): void };
   usage: { hours: number, odoMiles: number };
   layout: { wheels: Parameters<TyreSet['useLayout']>[0] };
-  position: { x: number, z: number };
+  position: Quad['position'];
+  yaw: number; // (where the tractor's and the UTV's seats face: vehicle/tractorMount.ts, vehicle/utvMount.ts)
+  speed: number;
   manual?: boolean;
-  gearbox: { gears: number };
+  gearbox: { gears: number } | null; // (a manual's)
   drivetrain: object;
   faults: {
     leave(kind: string, level: number): void, begin(kind: string): void, levels: Record<string, number>, canHave(kind: string): boolean,
@@ -198,17 +207,18 @@ export interface DealGame {
   bodyAgeParams: typeof DEFAULT_BODY_AGE_PARAMS;
   units: DealUnit[];
   girlUnits?: DealUnit[];
-  world: {
+  world: UnitOpts['world'] & {
     spawn: unknown;
-    layout: { trackHalfWidth: number, rusty: unknown };
+    layout: { trackHalfWidth: number, rusty: Spawn };
     track: unknown;
     covered?: (x: number, z: number) => boolean;
     wear: { fromJSON(saved: unknown, kept: number): void };
   };
-  scene: unknown;
-  physics: unknown;
-  RAPIER: unknown;
-  audioHub: unknown;
+  // What every vehicle is built in (vehicle/quadUnit.ts).
+  scene: UnitOpts['scene'];
+  physics: UnitOpts['physics'];
+  RAPIER: UnitOpts['RAPIER'];
+  audioHub: UnitOpts['audioHub'];
   input: { padParams: object };
   weather?: { frost: number, seatFrost: number, temperature: number };
   workshop?: { settingsFor(unit: DealUnit): unknown } | null;
@@ -220,7 +230,7 @@ export interface DealGame {
   pods?: Record<string, unknown>;
   rustyUnit?: DealUnit | null;
   ploverUnit?: DealUnit | null;
-  addCab(spawn: unknown, spec: Spec, id?: string | null, look?: unknown): DealUnit;
+  addCab(spawn: unknown, spec: Spec, id?: string | null, look?: UnitLook | null): DealUnit;
   // Set by the deal, and read by the rest of the game.
   marketParams?: object;
   market?: unknown;
@@ -529,7 +539,7 @@ export class VehicleDeal {
   }
 
   /** A tractor's or UTV's idle, roughness, top revs and hours, each on the streams the load gave it. */
-  private bigUnit(spawn: Spawn, spec: Spec, id: string | null, look: unknown, streams: { own: number, top: number }) {
+  private bigUnit(spawn: Spawn, spec: Spec, id: string | null, look: UnitLook | null, streams: { own: number, top: number }) {
     const g = this.game;
     const random = createRandom(g.farmSeed ^ (streams.own + unitStream(id))); // a second has its own stream (#1343)
     const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, look });
@@ -544,7 +554,7 @@ export class VehicleDeal {
   }
 
   /** Builds the tractor, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addTractor(spawn: Spawn, spec = this.game.bigSpecs?.hartley, id: string | null = null, look: unknown = null): DealUnit {
+  addTractor(spawn: Spawn, spec = this.game.bigSpecs?.hartley, id: string | null = null, look: UnitLook | null = null): DealUnit {
     const g = this.game;
     if (!spec) throw new Error('no tractor this game');
     const { unit, random } = this.bigUnit(spawn, spec, id, look, { own: 0x7ac70, top: 0x70b6 }); // the spec as it is this game: bought, it has its own colour and hours
@@ -555,7 +565,7 @@ export class VehicleDeal {
   }
 
   /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addUtv(spawn: Spawn, spec = this.game.bigSpecs?.yak, id: string | null = null, look: unknown = null): DealUnit {
+  addUtv(spawn: Spawn, spec = this.game.bigSpecs?.yak, id: string | null = null, look: UnitLook | null = null): DealUnit {
     const g = this.game;
     if (!spec) throw new Error('no UTV this game');
     const { unit } = this.bigUnit(spawn, spec, id, look, { own: 0x07c5, top: 0x07c6 });
@@ -582,7 +592,7 @@ export class VehicleDeal {
     const plan = pickBarnFind(createRandom(g.farmSeed ^ 0xba2f), QUAD_SPECS, P);
     if (!plan) return null;
     const random = createRandom(g.farmSeed ^ 0xba30);
-    const damage = planDamage(createRandom(g.farmSeed ^ 0xba31), plan.donor.id); // which rack bars are gone, how many patches, cracks and webs (vehicle/rustyDamage.js)
+    const damage = planDamage(createRandom(g.farmSeed ^ 0xba31), plan.donor.id); // which rack bars are gone, how many patches, cracks and webs (vehicle/rustyDamage.ts)
     const spec = {
       ...plan.donor,
       decay: damage,
@@ -672,7 +682,7 @@ export class VehicleDeal {
   wearGearbox(): void {
     const g = this.game;
     const manual = g.units.filter((u) => u.quad.manual && !isBrandNew(u)); // a brand-new one has no worn gear (#1694)
-    const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: u.quad.gearbox.gears })), createRandom(g.farmSeed ^ 0x6ea4));
+    const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: gearboxOf(u).gears })), createRandom(g.farmSeed ^ 0x6ea4));
     const drivetrain = pick && g.units.find((u) => u.id === pick.id)?.quad.drivetrain;
     if (pick && drivetrain && wears(drivetrain)) drivetrain.wear(pick.gear, pick.wear);
   }

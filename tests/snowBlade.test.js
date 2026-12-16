@@ -153,7 +153,7 @@ describe('the snow blade on the RB300 model', () => {
   let addSnowBlade;
   beforeAll(async () => {
     const models = await buildAllModels();
-    ({ addSnowBlade, poseSnowBlade: pose, setSnowBlade } = await import('../src/vehicle/snowBladeModel.js'));
+    ({ addSnowBlade, poseSnowBlade: pose, setSnowBlade } = await import('../src/vehicle/snowBladeModel.ts'));
     model = models.find((m) => m.id === 'rb300').model;
     addSnowBlade(model);
   }, 60000);

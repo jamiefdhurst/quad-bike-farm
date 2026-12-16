@@ -14,8 +14,8 @@ beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   await RAPIER.init();
   m = {
-    ...(await import('../src/vehicle/quad.js')),
-    ...(await import('../src/vehicle/quadUnit.js')),
+    ...(await import('../src/vehicle/quad.ts')),
+    ...(await import('../src/vehicle/quadUnit.ts')),
     ...(await import('../src/vehicle/looksAhead.ts')),
     ...(await import('../src/vehicle/partsAhead.ts')),
     ...(await import('../src/vehicle/quadSpecs.ts')),
@@ -23,12 +23,12 @@ beforeAll(async () => {
     ...(await import('../src/engine/engineModel.ts')),
     ...(await import('../src/engine/engineParams.ts')),
     ...(await import('../src/effects/mudCoat.ts')),
-    ...(await import('../src/vehicle/underSeat.js')),
-    ...(await import('../src/vehicle/utvModel.js')),
+    ...(await import('../src/vehicle/underSeat.ts')),
+    ...(await import('../src/vehicle/utvModel.ts')),
     ...(await import('../src/vehicle/detail/tread.ts')),
     ...(await import('../src/world/moverRig.js')),
-    ...(await import('../src/vehicle/transporterModel.js')),
-    ...(await import('../src/vehicle/plantTrailerModel.js')),
+    ...(await import('../src/vehicle/transporterModel.ts')),
+    ...(await import('../src/vehicle/plantTrailerModel.ts')),
   };
 }, 60000);
 

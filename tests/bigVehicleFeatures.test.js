@@ -14,7 +14,7 @@ import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.ts';
 
 // The UTV's bed is posed on its model, which these stand-ins haven't got: the posing is utvModel's own.
-vi.mock('../src/vehicle/utvModel.js', () => ({ poseUtvBed: vi.fn() }));
+vi.mock('../src/vehicle/utvModel.ts', () => ({ poseUtvBed: vi.fn() }));
 
 // The big vehicles as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic each drives (who boards,
 // when a remark is due) has its own tests; these check what the feature does with what that logic says.

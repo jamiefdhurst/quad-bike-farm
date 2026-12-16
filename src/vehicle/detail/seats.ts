@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
-import { loftGeometry, sweepGeometry } from '../quadGeometry.js';
+import { loftGeometry, sweepGeometry } from '../quadGeometry.ts';
 
 // Seats (TODO 340): a car's bucket, a bench in pleats, and a tractor's pressed-steel pan on its spring. The sizes and where the
 // pleats and piping go are pure (`seatDims`, tested). A seat's origin is the middle of the cushion's top, at its front-to-back

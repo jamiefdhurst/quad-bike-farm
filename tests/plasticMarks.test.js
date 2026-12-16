@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { quickRays } from './helpers/rays.js';
-import { bodyMeshes, rayHit } from '../src/vehicle/rustyDamage.js';
+import { bodyMeshes, rayHit } from '../src/vehicle/rustyDamage.ts';
 
 const DROP = 0.006; // (plasticMarks.js)
 
@@ -15,7 +15,7 @@ let tiePlan;
 
 beforeAll(async () => {
   const all = await buildAllModels();
-  ({ PlasticMarks, tiePlan } = await import('../src/vehicle/plasticMarks.js'));
+  ({ PlasticMarks, tiePlan } = await import('../src/vehicle/plasticMarks.ts'));
   // The quads: the vehicles built from the quad model (the bikes, the mower, the tractor, the cabs and the cars bring their own).
   quads = all.filter(({ spec }) => !(spec.miniMoto || spec.farmBike || spec.mower || spec.classicBike || spec.threeWheeler || spec.tractor || spec.utv || spec.landRover || spec.car));
   for (const q of quads) {

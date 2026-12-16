@@ -100,7 +100,7 @@ function restMeshes(model: THREE.Object3D, rainGlass: THREE.Object3D): THREE.Mes
   const [x0, y0, x1, y1] = corners.reduce((b, c) => [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])], [Infinity, Infinity, -Infinity, -Infinity]);
   const out: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
   const isGlass = (o: THREE.Object3D): o is THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> =>
-    o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !!o.material.userData?.glass; // (glass is marked on a standard material, vehicle/wiperModel.js markGlass)
+    o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !!o.material.userData?.glass; // (glass is marked on a standard material, vehicle/wiperModel.ts markGlass)
   model.traverse((o) => {
     if (!isGlass(o) || o.parent === rainGlass) return;
     o.geometry.computeBoundingBox();

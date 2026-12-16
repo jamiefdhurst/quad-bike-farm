@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { lathe, taperedBox } from '../quadGeometry.js';
+import { lathe, taperedBox } from '../quadGeometry.ts';
 
 // Tyre tread for every vehicle (TODO 87): one carcass profile and one block layout per kind of tyre, so a quad's chevrons, a pit
 // bike's knobs and a Fergie's bar lugs are each drawn the way the real ones are. The layout is pure numbers (tested); `treadTyre`

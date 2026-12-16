@@ -18,9 +18,9 @@ let pickup;
 let trailer;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  pickupMod = await import('../src/vehicle/pickupModel.js');
-  trailerMod = await import('../src/vehicle/plantTrailerModel.js');
-  rigMod = await import('../src/vehicle/transporterModel.js');
+  pickupMod = await import('../src/vehicle/pickupModel.ts');
+  trailerMod = await import('../src/vehicle/plantTrailerModel.ts');
+  rigMod = await import('../src/vehicle/transporterModel.ts');
   pickup = pickupMod.buildPickupModel();
   trailer = trailerMod.buildPlantTrailerModel();
 });

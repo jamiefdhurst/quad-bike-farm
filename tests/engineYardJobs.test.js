@@ -74,7 +74,7 @@ describe('every vehicle with these jobs has them in its job spec (#1614)', () =>
 
   it("every part the jobs name is on the vehicle's model, or by a part it has", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { poseSeat } = await import('../src/vehicle/underSeat.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.ts');
     for (const { id, model } of await buildAllModels()) {
       poseSeat(model, 1); // the quads' battery is under the seat, built the first time it comes off
       for (const kind of ENGINE_YARD_KINDS) {

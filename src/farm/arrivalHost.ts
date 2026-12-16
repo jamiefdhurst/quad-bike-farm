@@ -14,7 +14,7 @@ import { placesAt, type PlacesLayout } from '../achievements/snapshot.ts';
 interface Spot { x: number; z: number }
 type Deal = ReturnType<typeof dealArrival>;
 
-/** A seat in a car, and the seats (vehicle/utvMount.js). */
+/** A seat in a car, and the seats (vehicle/utvMount.ts). */
 interface Slot { name: string }
 interface Seats { slots: Record<string, Slot | undefined> }
 interface CarUnit { quad: { position: Spot, engine: { runWarm(): void }, belts?: { buckledIn(seat: string): void } | null } }

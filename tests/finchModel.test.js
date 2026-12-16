@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.ts';
-import { poseTorDoors } from '../src/vehicle/torModel.js';
+import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { poseCarControls } from '../src/vehicle/carModel.ts';
 import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.ts';
 

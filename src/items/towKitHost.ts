@@ -13,7 +13,7 @@ import type { Anchor } from './winchAnchor.ts';
 import type { ItemWorld, ItemInteraction, ItemInteractable } from './itemShapes.ts';
 import { WinchAudio } from '../audio/winchAudio.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
-import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
+import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.ts';
 
 /** A quad, as the kit sees it: its model to hang the kit's places on, and what the chain, the rope and the winch pull. */
 type KitQuad = TowUnit['quad'];

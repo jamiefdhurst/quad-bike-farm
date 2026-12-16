@@ -27,7 +27,7 @@ describe('towing', () => {
 
 describe('what stands in the tipping trailer', () => {
   it('fits between the sides and the front wall, and clear of its neighbours, whichever item is in whichever spot', async () => {
-    const { CARGO_SPOTS, CARGO_YAWS, CARGO_YAW, CARGO_FOOTPRINTS, TIP_TRAILER_SPEC: S } = await import('../src/vehicle/tipTrailerModel.js');
+    const { CARGO_SPOTS, CARGO_YAWS, CARGO_YAW, CARGO_FOOTPRINTS, TIP_TRAILER_SPEC: S } = await import('../src/vehicle/tipTrailerModel.ts');
     const inner = S.halfWidth - 0.04; // the side wall is 0.04 thick
     const front = S.frontZ - 0.04;
     const turned = ([name, { w, d }]) => (Math.abs(Math.sin(CARGO_YAWS[name] ?? CARGO_YAW)) > 0.5 ? { w: d, d: w } : { w, d });

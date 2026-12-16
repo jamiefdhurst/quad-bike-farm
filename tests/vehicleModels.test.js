@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
 import { budgetFor, TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
 import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
-import { buildTrailerModel } from '../src/vehicle/trailerModel.js';
-import { buildTipTrailerModel } from '../src/vehicle/tipTrailerModel.js';
+import { buildTrailerModel } from '../src/vehicle/trailerModel.ts';
+import { buildTipTrailerModel } from '../src/vehicle/tipTrailerModel.ts';
 import { findTouchPoints, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.ts';
 
 // The vehicle models as a whole (TODO 87): each within its triangle budget, the points people and things hang from where they were,
@@ -95,7 +95,7 @@ describe('vehicle models', () => {
 
 describe('the red quad’s Farm300 fenders', () => {
   it('stop short of the tyres at the ends, so the front of the front tyre and the back of the rear one show', async () => {
-    const { FARM300 } = await import('../src/vehicle/quadModel.js');
+    const { FARM300 } = await import('../src/vehicle/quadModel.ts');
     const { WHEELS } = await import('../src/vehicle/quadPhysics.ts');
     const front = WHEELS.find((w) => w.front);
     const rear = WHEELS.find((w) => !w.front);

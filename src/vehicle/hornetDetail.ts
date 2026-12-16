@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bentTube, loftGeometry, rod } from './quadGeometry.js';
+import { bentTube, loftGeometry, rod } from './quadGeometry.ts';
 import { cableGeometry, hoseGeometry } from './detail/cables.ts';
-import { partMark } from './partMarks.js';
+import { partMark } from './partMarks.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import type { MatSet } from './detail/parts.ts';
 import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';

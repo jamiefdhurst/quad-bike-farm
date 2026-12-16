@@ -4,7 +4,7 @@ import {
   CabMistTalk, restGlass,
 } from '../src/effects/cabMist.ts';
 import { CabMistView } from '../src/effects/cabMistView.ts';
-import { wiperGeometry } from '../src/vehicle/wiperModel.js';
+import { wiperGeometry } from '../src/vehicle/wiperModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];

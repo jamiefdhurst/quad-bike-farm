@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
-import { lathe } from '../quadGeometry.js';
+import { lathe } from '../quadGeometry.ts';
 
 // Dash switchgear (TODO 340): toggles, rockers, pull and rotary knobs, warning lamp lenses, gauge bezels, air vents and a glovebox.
 // Each faces +Z out of a panel whose face is at z = 0 (the dash face; turn the group to suit). Moving parts are named so a poser can

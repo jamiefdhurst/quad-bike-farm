@@ -139,7 +139,7 @@ describe('the spotlamp models', () => {
   let spotlampSpots;
   beforeAll(async () => {
     models = await buildAllModels();
-    ({ addSpotlamps, spotlampSpots } = await import('../src/vehicle/spotlampModel.js'));
+    ({ addSpotlamps, spotlampSpots } = await import('../src/vehicle/spotlampModel.ts'));
   });
 
   it('puts two lamps above the headlamps, in front of them, on stalks that reach into the lamp housing', () => {

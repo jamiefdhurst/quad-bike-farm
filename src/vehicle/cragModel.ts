@@ -1,13 +1,13 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
-import { partMark } from './partMarks.js';
+import { partMark } from './partMarks.ts';
 import { buildDash } from './dash.ts';
 import type { DashState } from './dash.ts';
-import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.js';
-import { loftGeometry, mergeStatic } from './quadGeometry.js';
+import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.ts';
+import { loftGeometry, mergeStatic } from './quadGeometry.ts';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
 import { buildWiper } from './detail/fittings.ts';
-import { markWiper, addRainGlass, addWiperStalk } from './wiperModel.js';
+import { markWiper, addRainGlass, addWiperStalk } from './wiperModel.ts';
 import { buildGlovebox } from './detail/switchgear.ts';
 import { buildRadio } from './detail/radios.ts';
 import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.ts';

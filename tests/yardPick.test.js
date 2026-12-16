@@ -41,8 +41,8 @@ let models;
 beforeAll(async () => {
   models = await buildAllModels();
   // The parts made the first time a quad's seat comes off and the Yak's bed tips, so every part is there to find.
-  const { poseSeat } = await import('../src/vehicle/underSeat.js');
-  const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+  const { poseSeat } = await import('../src/vehicle/underSeat.ts');
+  const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
   for (const { id, model } of models) {
     if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
     else if (model.getObjectByName('seat') && model.getObjectByName('bodyRoot')) poseSeat(model, 1);

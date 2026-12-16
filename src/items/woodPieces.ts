@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPLITTER } from '../vehicle/tractorModel.js';
+import { SPLITTER } from '../vehicle/tractorModel.ts';
 import { STACK_SHAPE, stackSlot } from './logSplitter.ts';
 import { barkTexture, logEndTexture } from '../world/neighbourTextures.js';
 import { timberTexture } from '../world/kits/timber.js';
@@ -168,7 +168,7 @@ export class WoodPiece {
     this.proxy.position.y = 0.1;
   }
 
-  /** In the air, tipped out of the tub: nobody can pick it up until it lands (vehicle/tipTrailer.js puts it down). */
+  /** In the air, tipped out of the tub: nobody can pick it up until it lands (vehicle/tipTrailer.ts puts it down). */
   tipping(): void {
     this.state = 'tipping';
   }

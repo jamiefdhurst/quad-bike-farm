@@ -30,7 +30,7 @@ function bigEngine() {
 }
 // What a bought one is made into (farm/boughtCondition.ts) has tests of its own: here only that the wear step asks for it.
 vi.mock('../src/farm/boughtCondition.ts', async (importOriginal) => ({ ...(await importOriginal()), dealBoughtCondition: vi.fn() }));
-vi.mock('../src/vehicle/quadUnit.js', () => ({
+vi.mock('../src/vehicle/quadUnit.ts', () => ({
   QuadUnit: class {
     constructor({ spec, id }) {
       const { engine, vehicle, fuel } = bigEngine();

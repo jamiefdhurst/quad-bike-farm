@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
-import { bootGeometry, lathe, sweepGeometry } from '../quadGeometry.js';
+import { bootGeometry, lathe, sweepGeometry } from '../quadGeometry.ts';
 
 // Levers and pedals for the cabs (TODO 340): gear knobs, a lever in its gaiter, a transfer lever, handbrakes, pedals. A lever's
 // pivot is its group's origin and it stands up +Y; a pedal hangs from its pivot down -Y with its pad facing +Z (towards the

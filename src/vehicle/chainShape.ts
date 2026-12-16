@@ -22,7 +22,7 @@ export interface Sprocket extends ChainPoint { r: number }
 export interface ChainWear { slack: number; hook: number; off: unknown; dry: number }
 
 /** The faults a chain's look reads. */
-interface ChainFaults { started: { chain?: unknown }; levels: { chain: number }; kept: { chainOff?: unknown }; chainDryness: number }
+interface ChainFaults { started: { chain?: unknown }; levels: Record<string, number>; kept: { chainOff?: unknown }; chainDryness: number }
 
 type ChainLook = typeof CHAIN_LOOK;
 

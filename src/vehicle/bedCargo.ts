@@ -8,7 +8,7 @@ import { CargoHold, CARGO_PARAM_RANGES } from './cargoHold.ts';
 import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './cragBody.ts';
 import { TOR_TUB_ROOM } from './torBody.ts';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './tailgate.ts';
-import { BED_CARGO_YAWS, BED_CARGO_YAW } from './utvModel.js';
+import { BED_CARGO_YAWS, BED_CARGO_YAW } from './utvModel.ts';
 
 /** What is kept in a Tor's or Crag's back: the keys on the game. */
 export const CAB_LOADS = ['petrolCan', 'premixCan', 'dieselCan', 'toolbox', 'leads', 'oilBottle'] as const;

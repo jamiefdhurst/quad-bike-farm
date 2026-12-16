@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import type * as R from '@dimforge/rapier3d';
 import { TrailerMotion, DEFAULT_TRAILER_PARAMS } from './trailer.ts';
-import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
+import { TRACTOR_GROUND_OFFSET } from './tractorModel.ts';
 import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.ts';
 import { TrailerCoat } from '../effects/trailerCoat.ts';
 import type { TrailerGround } from '../effects/trailerCoat.ts';
-import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.js';
+import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.ts';
 import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
 import type { WoodKind, WoodSpot } from '../items/woodLoad.ts';
 import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.ts';
@@ -16,7 +16,7 @@ const PIN_BACK = 1.5; // the tractor's drawbar pin, metres behind its origin
 /** The ground and the mud the trailer reads from the world. */
 interface TrailerWorld extends TrailerGround { groundHeightAt(x: number, z: number): number }
 
-/** A quad (vehicle/quad.js), as the trailer pulls with it or carries it. */
+/** A quad (vehicle/quad.ts), as the trailer pulls with it or carries it. */
 interface TrailerQuad {
   position: THREE.Vector3;
   yaw: number;

@@ -75,12 +75,12 @@
       "why": "a gear lever's gate on a dashboard"
     },
     {
-      "file": "src/vehicle/yakDetail.js",
+      "file": "src/vehicle/yakDetail.ts",
       "name": "addYakGate",
       "why": "a vehicle's tailgate"
     },
     {
-      "file": "src/vehicle/torModel.js",
+      "file": "src/vehicle/torModel.ts",
       "name": "poseTorTailgate",
       "why": "a vehicle's tailgate opening"
     },

@@ -1,4 +1,4 @@
-// The UTV's tipping bed and its tailgate. Pure logic, no Three.js: the game poses the model from `tip` and `gate` (vehicle/utvModel.js
+// The UTV's tipping bed and its tailgate. Pure logic, no Three.js: the game poses the model from `tip` and `gate` (vehicle/utvModel.ts
 // poseUtvBed) and tested in tests/utvBed.test.js.
 //
 //   tip: how far the bed has risen, 0 down to 1 fully up; it climbs on a hydraulic ram, slowly, and comes down a little quicker

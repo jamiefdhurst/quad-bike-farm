@@ -11,7 +11,7 @@ import { POSTIE } from './postRound.js';
 import { RolesToday } from '../npc/roles.js';
 import { strapHalves, along, STRAP_OFF } from './postieStrap.js';
 import { ribbonGeometry } from '../vehicle/detail/belts.ts';
-import { poseTorDoors } from '../vehicle/torModel.js';
+import { poseTorDoors } from '../vehicle/torModel.ts';
 import { poseCragBackDoor } from '../vehicle/cragModel.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);

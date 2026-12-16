@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { part } from './part.ts';
 import { add, post, rbox as roundedBox, tube } from './cabModel.ts';
-import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.js';
-import { mergeStatic } from './quadGeometry.js';
-import { addRainGlassBetween, addWiperStalk, markWiper } from './wiperModel.js';
+import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.ts';
+import { mergeStatic } from './quadGeometry.ts';
+import { addRainGlassBetween, addWiperStalk, markWiper } from './wiperModel.ts';
 import { buildWiper } from './detail/fittings.ts';
 import { addIgnitionKey } from './dash.ts';
 import type { DashState } from './dash.ts';
@@ -322,8 +322,8 @@ export function finishCar<Q extends THREE.Object3D>(
   { wheels, wheelFor, amber, smoke, tailMat, clean, casts, glass }: {
     wheels: CarWheel[];
     wheelFor: (w: CarWheel) => THREE.Object3D;
-    amber: THREE.Material;
-    smoke: THREE.Material;
+    amber: THREE.MeshStandardMaterial;
+    smoke: THREE.MeshStandardMaterial; // (lit when it reverses, so a standard material with a glow)
     tailMat: THREE.Material;
     clean: THREE.Material[];
     casts: THREE.Material[];

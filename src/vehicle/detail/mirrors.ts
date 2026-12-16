@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
-import { sweepGeometry } from '../quadGeometry.js';
+import { sweepGeometry } from '../quadGeometry.ts';
 
 // Mirrors (TODO 340). The glass faces -Z (back, towards the driver) and the mount is at the group's origin. 'door' a housing on a
 // short stalk off the door's front corner; 'arm' a flat rectangular glass on a bent rod (a Tor's or a tractor's); 'wing' a

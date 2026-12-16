@@ -2,7 +2,7 @@ import { part } from './part.ts';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sweepGeometry } from './quadGeometry.js';
+import { sweepGeometry } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 
 // The red quad's bar controls (TODO 88), after the real machine's: a black switch pod on the left bar (a yellow LIGHTS rocker, a white

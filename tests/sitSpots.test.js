@@ -18,7 +18,7 @@ const { SIT_SURFACES, ROCK, viewpointSpot, farmRestSpots, sitSurface, perchOf, d
 const { LAYOUT } = await import('../src/world/layout.js');
 const { logSeats } = await import('../src/world/bonfire.js');
 const { hutShape } = await import('../src/world/hut.js');
-const { buildTrailerModel } = await import('../src/vehicle/trailerModel.js');
+const { buildTrailerModel } = await import('../src/vehicle/trailerModel.ts');
 const { placeFeet, footMarksFor } = await import('../src/npc/carFeet.js');
 
 /** Every rest spot she sits on, one of each place (the farm has many straw bales alike), as game.js and the hosts make them. */

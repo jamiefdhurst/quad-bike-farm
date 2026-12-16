@@ -4,7 +4,7 @@ import { SnowChains, DEFAULT_SNOW_CHAIN_PARAMS as P, coldFactor, chainWheels } f
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
 import { TyreSet } from '../src/vehicle/tyres.ts';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from '../src/vehicle/cabModel.ts';
-import { addSnowChains, setSnowChains, snowChainTarget, CHAIN_BAG_SPOTS } from '../src/vehicle/snowChainsModel.js';
+import { addSnowChains, setSnowChains, snowChainTarget, CHAIN_BAG_SPOTS } from '../src/vehicle/snowChainsModel.ts';
 import { fakeCanvas, triangles } from './helpers/vehicleModels.js';
 import { TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
 

@@ -917,8 +917,8 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
 
   it("every part the jobs name is on the vehicle's model", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { poseSeat } = await import('../src/vehicle/underSeat.js');
-    const { addSnorkel } = await import('../src/vehicle/snorkelModel.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.ts');
+    const { addSnorkel } = await import('../src/vehicle/snorkelModel.ts');
     for (const { id, model } of await buildAllModels()) {
       poseSeat(model, 1); // the quads' air box and boot are under the seat, built the first time it comes off
       addSnorkel(model); // the Tor's and Crag's, as quad.js adds it
@@ -1237,7 +1237,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
 
   it("every part the jobs name is on the vehicle's model", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
     for (const { id, model } of await buildAllModels()) {
       if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot')); // its engine under the bed, built the first time the bed tips
       for (const kind of INSIDE_KINDS) {
@@ -1438,7 +1438,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
 
   it("every part the jobs name is on the vehicle's model, and on every regular quad for the barn find", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
     const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
     const rustyParts = new Set(KINDS.flatMap((k) => Object.values(jobSpec('rusty', k)?.steps ?? {}).map((a) => JOB_SPECS.rusty.parts[a.on].node)));
     for (const { id, model } of await buildAllModels()) {
@@ -1654,7 +1654,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
 
   it("every part the jobs name is on the vehicle's model", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
     for (const { id, model } of await buildAllModels()) {
       if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
       for (const kind of KINDS) {
@@ -1668,7 +1668,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
   it('the throttle cable is on the right of the bars on everything with bars, and each drive part is named once on a model', async () => {
     const THREE = await import('three');
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
     for (const { id, model } of await buildAllModels()) {
       if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
       model.updateMatrixWorld(true);
@@ -2120,7 +2120,7 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS, buildAllModels } = await import('./helpers/vehicleModels.js');
     const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
-    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.js');
+    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.ts');
     for (const { id, spec, model } of await buildAllModels()) {
       const engine = (out) => ({ params: { ...spec.engine }, batteryOut: out });
       // As bench.js asks jobAvailable: the MOT wear on a Tor or a Crag only, spotlamps where quad.js can fit them (headlamps to mount them by).
@@ -2141,8 +2141,8 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
 
   it("every part the jobs name is on the vehicle's model", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { poseSeat } = await import('../src/vehicle/underSeat.js');
-    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.ts');
+    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.ts');
     for (const { id, model } of await buildAllModels()) {
       poseSeat(model, 1); // a quad's battery is under its seat, built the first time it comes off
       addSpotlamps(model); // as quad.js adds the pair, hidden until fitted
@@ -2332,8 +2332,8 @@ describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the
 
   it("every part the jobs name is on the vehicle's model, as the game dresses it (the blade added, the tarp over a barn find)", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { addSnowBlade } = await import('../src/vehicle/snowBladeModel.js');
-    const { buildTarp } = await import('../src/vehicle/rustyLook.js');
+    const { addSnowBlade } = await import('../src/vehicle/snowBladeModel.ts');
+    const { buildTarp } = await import('../src/vehicle/rustyLook.ts');
     for (const { id, model } of await buildAllModels()) {
       if (id === 'rb300') addSnowBlade(model);
       if (JOB_SPECS[id].jobs.tarp) (model.getObjectByName('bodyRoot') ?? model).add(buildTarp(model));

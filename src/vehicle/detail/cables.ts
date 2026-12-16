@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sweepGeometry } from '../quadGeometry.js';
+import { sweepGeometry } from '../quadGeometry.ts';
 
 // Cables and hoses for the vehicle models (TODO 87): throttle and brake cables from the bars, wiring looms, fuel and coolant hoses,
 // hydraulic pipes. A cable runs through the points it's clipped to and sags a little between them under its own weight (`cablePath`,

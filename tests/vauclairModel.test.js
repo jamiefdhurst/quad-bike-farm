@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { build309Model, pose309Hatch, dentGeometry, onDoor, halfAt } from '../src/vehicle/vauclairModel.js';
+import { build309Model, pose309Hatch, dentGeometry, onDoor, halfAt } from '../src/vehicle/vauclairModel.ts';
 import { VAUCLAIR_CLUSTER } from '../src/vehicle/dash.ts';
-import { poseTorDoors } from '../src/vehicle/torModel.js';
+import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { poseCarControls, carLayout } from '../src/vehicle/carModel.ts';
 import { VAUCLAIR_BODY, VAUCLAIR_RIDE_LIFT, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_DENTS, VAUCLAIR_SHELF } from '../src/vehicle/vauclairBody.ts';
 import { MAKERS, MAKER_FOR } from '../src/vehicle/detail/decals.ts';

@@ -77,7 +77,7 @@ describe('every vehicle with these jobs has them in its job spec (#1613)', () =>
     const THREE = await import('three');
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
-    const { poseSeat } = await import('../src/vehicle/underSeat.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.ts');
     const models = Object.fromEntries((await buildAllModels()).map((m) => [m.id, m.model]));
     const check = (id, model) => {
       poseSeat(model, 1); // the quads' air box is under the seat, built the first time it comes off

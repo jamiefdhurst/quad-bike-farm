@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import { WHEEL_NAMES, coldFactor } from './snowChains.ts';
 import type { SnowChains } from './snowChains.ts';
 import { ChainAudio } from '../audio/chainAudio.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
 import { defineFeature } from '../core/feature.ts';
-import { snowChainTarget } from './snowChainsModel.js';
+import { snowChainTarget } from './snowChainsModel.ts';
 
 // The snow chains as the game meets them (#142): on foot by a Tor's or Crag's wheel, hold E to fit a chain from the bag in the back or take
 // one off, while snow is lying or falling (or that wheel has one on), with the links clinking as you work and a click as the tensioner
@@ -190,7 +191,11 @@ export const snowChainsFeature = defineFeature({
   setup: (game) => {
     if (!isChainsGame(game)) throw new Error('updateSnowChains needs the units, you, your hands and the interactables');
     const host = new SnowChainsHost(game);
-    host.setUp(snowChainTarget);
+    host.setUp((model, i) => {
+      // A vehicle's model in play is always three's; the JavaScript threw finding the chains on anything else, as this does, naming it.
+      if (!(model instanceof THREE.Object3D)) throw new TypeError('updateSnowChains: a vehicle with no model');
+      return snowChainTarget(model, i);
+    });
     return host;
   },
   update: (host, frame) => host.update(frame.dt),

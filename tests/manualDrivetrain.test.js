@@ -6,7 +6,7 @@ import * as SPECS from '../src/vehicle/quadSpecs.ts';
 const { HARTLEY_SPEC, TOR_SPEC, CRAG_SPEC } = SPECS;
 // Every spec in the file, the lists' and the single ones' (by id, once each).
 const ALL_SPECS = [...new Map(Object.values(SPECS).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string').map((s) => [s.id, s])).values()];
-import { Quad } from '../src/vehicle/quad.js';
+import { Quad } from '../src/vehicle/quad.ts';
 import { createRandom } from '../src/core/random.ts';
 import { DEFAULT_VEHICLE_PARAMS as V } from '../src/vehicle/vehicleParams.ts';
 

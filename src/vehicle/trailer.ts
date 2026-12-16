@@ -86,8 +86,14 @@ export function edgePush(speed: number, omega: number, seatX: number): number {
   return speed * omega * (seatX < 0 ? 1 : -1); // a left turn throws everyone toward the right (negative x)
 }
 
+/**
+ * What the motion reads. The tipping trailer's params, and the sprayer's and the harrows' made from them, have no `jackknifeAngle`, so
+ * they never fold against the puller (#1970): a missing limit is read as none, as the JavaScript's `> undefined` read it.
+ */
+export type TrailerMotionParams = Omit<typeof DEFAULT_TRAILER_PARAMS, 'jackknifeAngle'> & { jackknifeAngle?: number };
+
 export class TrailerMotion {
-  declare p: typeof DEFAULT_TRAILER_PARAMS;
+  declare p: TrailerMotionParams;
   declare x: number;
   declare z: number;
   declare yaw: number;
@@ -106,7 +112,7 @@ export class TrailerMotion {
   declare jammed: boolean;
   declare justJammed: boolean;
 
-  constructor(params = { ...DEFAULT_TRAILER_PARAMS }) {
+  constructor(params: TrailerMotionParams = { ...DEFAULT_TRAILER_PARAMS }) {
     this.p = params;
     this.x = 0;
     this.z = 0;
@@ -178,7 +184,7 @@ export class TrailerMotion {
     } else {
       const free = wrap(this.yaw - pullerYaw);
       const limit = p.jackknifeAngle;
-      if (Math.abs(free) > limit) {
+      if (limit !== undefined && Math.abs(free) > limit) {
         // Folded against the puller: held at the limit, rigid, until pulled forward enough to straighten it.
         if (!this.jammed) this.justJammed = true;
         this.jammed = true;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
-import { mergeStatic } from './quadGeometry.js';
+import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
+import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER, MOWER_FOOT } from './mowerBody.ts';
 import { footMarkName } from './footMarks.ts';

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { YAK_BONNET, YAK_DASH, YAK_DOOR, YAK_BED, YAK_ROOF, loftTop } from '../src/vehicle/yakBody.ts';
 import { buildBuckledBelt, tongueGeometry } from '../src/vehicle/detail/belts.ts';
-import { poseUtvDoors, poseUtvBelts, BELTS, UTV_SEATS } from '../src/vehicle/utvModel.js';
+import { poseUtvDoors, poseUtvBelts, BELTS, UTV_SEATS } from '../src/vehicle/utvModel.ts';
 import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';

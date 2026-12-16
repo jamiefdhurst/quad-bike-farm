@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { towEffect, towLoad, type DEFAULT_TOW_PARAMS } from '../vehicle/towing.ts';
-import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.js';
+import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.ts';
 import { DEFAULT_SPLITTER_PARAMS, SPLITTER_PARAM_RANGES, LogSplitter, LogStack, splitterPowered, type SplitEvent, type SplitterParams } from './logSplitter.ts';
 import { WoodPiece, StackView, type StackSite } from './woodPieces.ts';
 import { WoodOnTrailers, type WoodTrailersGame } from './woodOnTrailers.ts';

@@ -9,7 +9,7 @@ import { joinDelivered } from '../src/farm/deliveryJoin.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
-import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.js';
+import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
 

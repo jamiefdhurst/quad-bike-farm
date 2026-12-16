@@ -6,14 +6,14 @@ Every vehicle, from the quads to the tractor and the girls' cars, is the same th
 
 A spec is a plain object: its `id` (its in-game model name), its name and label, a `style` and `dashStyle` for its model and dash, and overrides for each part's defaults: `engine` (over `DEFAULT_ENGINE_PARAMS` in `src/engine/engineParams.ts`), `vehicle` (`src/vehicle/vehicleParams.ts`), `vibration`, `audio` and `smoke`. `QUAD_SPECS` holds the quads; the bigger vehicles each have their own (`HARTLEY_SPEC`, `YAK_SPEC`, `TOR_SPEC`, `CRAG_SPEC` and the rest). Every vehicle is for sale in the classifieds (`FOR_SALE` in `src/farm/classifieds.ts`), and a real make is named only on the "After a ..." line at the top of its file (`tests/noRealMakes.test.js`).
 
-## The unit: `src/vehicle/quadUnit.js`
+## The unit: `src/vehicle/quadUnit.ts`
 
 `new QuadUnit({ spec, ... })` builds one vehicle and owns everything it is made of:
 
 | Part | Class | File |
 | --- | --- | --- |
 | The engine | `EngineModel` | `src/engine/engineModel.ts` |
-| The body, controls, physics and drivetrain | `Quad` | `src/vehicle/quad.js` |
+| The body, controls, physics and drivetrain | `Quad` | `src/vehicle/quad.ts` |
 | The shake | `VibrationModel`, `TorqueRock` | `src/vibration/vibrationModel.ts`, `src/vibration/torqueRock.ts` |
 | Exhaust smoke and steam | `ExhaustSmoke` | `src/effects/exhaustSmoke.ts` |
 | Mud, dust and ruts | `QuadMud`, `DustCloud` | `src/effects/quadMud.ts`, `src/effects/dustCloud.ts` |
@@ -65,7 +65,7 @@ flowchart TD
 
 ## The model
 
-Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.js`, `src/vehicle/quadGeometry.js`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.js`, `src/vehicle/utvModel.js` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.ts`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.js`), and small parts are left out far away (`src/world/farDetail.js`).
+Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.ts`, `src/vehicle/quadGeometry.ts`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.ts`, `src/vehicle/utvModel.ts` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.ts`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.js`), and small parts are left out far away (`src/world/farDetail.js`).
 
 ## Where the vehicles are kept
 

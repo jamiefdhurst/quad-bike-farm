@@ -24,6 +24,10 @@ export interface Deck {
   flareTaper?: number;
   archR: number;
   lowEdge: number;
+  /** The inner wings and the decks' end walls in black plastic, not paint (the Ursa's, ursaBody.ts). */
+  blackWalls?: boolean;
+  /** Only a black strip along the top of each flare, the wall below it painted (the Ursa's). */
+  paintedSkirt?: boolean;
 }
 /** A row across a deck: where it is along, how far down the roll, how far down the face (0 to 1), and its half width. */
 export interface DeckRow { z: number; dy: number; g: number; half: number }

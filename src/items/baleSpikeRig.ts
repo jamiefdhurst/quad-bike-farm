@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { BaleYard, SpikeLift, type Bale, type GroundAt, type SpikeParams } from './baleSpike.ts';
-import { poseBaleSpike, SPIKE_PLATE_Z, TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
+import { poseBaleSpike, SPIKE_PLATE_Z, TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.ts';
 
 const MOVED = 0.01; // metres a bale must have moved for its collider to be made again
 

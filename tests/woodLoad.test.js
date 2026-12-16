@@ -8,7 +8,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 let TipTrailer, HayTrailer, WoodPiece, WoodOnTrailers;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  ({ TipTrailer } = await import('../src/vehicle/tipTrailer.js'));
+  ({ TipTrailer } = await import('../src/vehicle/tipTrailer.ts'));
   ({ HayTrailer } = await import('../src/vehicle/hayTrailer.ts'));
   ({ WoodPiece } = await import('../src/items/woodPieces.ts'));
   ({ WoodOnTrailers } = await import('../src/items/woodOnTrailers.ts'));

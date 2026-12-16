@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { buildQuadLook } from '../src/vehicle/quad.js';
+import { buildQuadLook } from '../src/vehicle/quad.ts';
 
 // The frost's grain is on every seat from the build, at no strength, so the first frosty morning gives the seat no new program (#1805).
 

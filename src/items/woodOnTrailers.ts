@@ -1,14 +1,14 @@
 // Rounds and logs on the trailers (#342): E with one in your hands at the tipping trailer's tub or the bale trailer's bed lays it on, E at one
 // lying there takes it off, and the panel can fill either. Where they lie, how many fit and what they weigh is items/woodLoad.ts; the trailers
-// hold them (vehicle/tipTrailer.js tips them out). Built by the log splitter's set-up (items/tractorWorkHost.ts) as `game.woodOnTrailers`.
+// hold them (vehicle/tipTrailer.ts tips them out). Built by the log splitter's set-up (items/tractorWorkHost.ts) as `game.woodOnTrailers`.
 
 import * as THREE from 'three';
 import { woodLoadPrompt, type WoodLoadParams } from './woodLoad.ts';
 import type { WoodPiece } from './woodPieces.ts';
 import type { ItemInteraction } from './itemShapes.ts';
-import { TRAILER_SPEC } from '../vehicle/trailerModel.js';
+import { TRAILER_SPEC } from '../vehicle/trailerModel.ts';
 
-/** A trailer wood goes on (vehicle/tipTrailer.js, vehicle/hayTrailer.ts): how much is on, and putting a piece on or taking it off its books. */
+/** A trailer wood goes on (vehicle/tipTrailer.ts, vehicle/hayTrailer.ts): how much is on, and putting a piece on or taking it off its books. */
 interface WoodTrailer {
   wood: { count: number };
   loadWood(piece: WoodPiece): boolean;

@@ -17,11 +17,11 @@ let liftSeat;
 let quadModelOf;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
-  const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
+  const { buildQuadModel } = await import('../src/vehicle/quadModel.ts');
   const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
   const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
   farm300Model = () => buildQuadModel({ bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, chokeStyle: spec.chokeStyle });
-  const { poseSeat } = await import('../src/vehicle/underSeat.js');
+  const { poseSeat } = await import('../src/vehicle/underSeat.ts');
   liftSeat = poseSeat;
   quadModelOf = (id) => {
     const q = QUAD_SPECS.find((s) => s.id === id);
@@ -578,7 +578,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it("no rust patch lands on the old bike's magneto cover or its points, to be left floating when the cover comes off", async () => {
-    const { bodyMeshes } = await import('../src/vehicle/rustyDamage.js');
+    const { bodyMeshes } = await import('../src/vehicle/rustyDamage.ts');
     const names = bodyMeshes(models.plover).map((m) => m.name);
     expect(names).not.toContain('magnetoCover');
     expect(names.filter((n) => n.startsWith('points'))).toEqual([]);
@@ -1311,7 +1311,7 @@ describe('the electrics by hand at the bench (#1468)', () => {
     built = await buildAllModels();
     ({ Seat, Bonnet } = await import('../src/vehicle/bonnet.ts'));
     ({ poseBonnet } = await import('../src/vehicle/engineBay.ts'));
-    spot = await import('../src/vehicle/spotlampModel.js');
+    spot = await import('../src/vehicle/spotlampModel.ts');
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   }, 120000);
 
@@ -1419,9 +1419,9 @@ describe('the body and kit by hand at the bench (#1469)', () => {
   beforeAll(async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     built = await buildAllModels();
-    ({ PlasticMarks } = await import('../src/vehicle/plasticMarks.js'));
-    blade = await import('../src/vehicle/snowBladeModel.js');
-    ({ buildTarp } = await import('../src/vehicle/rustyLook.js'));
+    ({ PlasticMarks } = await import('../src/vehicle/plasticMarks.ts'));
+    blade = await import('../src/vehicle/snowBladeModel.ts');
+    ({ buildTarp } = await import('../src/vehicle/rustyLook.ts'));
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   }, 120000);
 
