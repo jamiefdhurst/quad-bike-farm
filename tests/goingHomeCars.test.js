@@ -7,6 +7,7 @@ import { detourVia, DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
 import { CARS, CAR_STAND } from '../src/vehicle/carModel.js';
 import { GoingHome, turnedCar, leaveRoute, goneBeyond, routeAhead } from '../src/npc/goingHome.js';
 import { updateGoingHome } from '../src/npc/goingHomeFeature.ts';
+import { CarsHost } from '../src/npc/carsHost.ts';
 
 // The girls getting into their cars when you call it a day on the new farm (#1493). The real layout: each girl's car turned out of the row
 // by the garden as the game turns it, the place she gets in from clear of the garden wall, the hedges and the other cars, and a walk to it
@@ -100,6 +101,7 @@ describe('sending her again (#1493)', () => {
       bigs: { unitOf: (k) => (k === 'finch' ? { quad } : null) }, trafficHost: { gate: () => null, blockers: () => [] }, finishCallingIt: vi.fn(),
     };
     for (const m of ['driveHome', 'girlGone']) h[m] = Game.prototype[m].bind(h);
+    h.carsHost = new CarsHost(h); // where the game's driveHome hands to (npc/carsHost.ts)
     return { h, amy, quad };
   }
   const run = (h, seconds) => { for (let t = 0; t < seconds; t += 0.5) updateGoingHome(h, 0.5); }; // the leaving's feature (npc/goingHomeFeature.ts)

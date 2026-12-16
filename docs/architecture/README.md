@@ -38,7 +38,7 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 6. **The girls** (`src/npc/companion.js`), their minds (`src/npc/mindsHost.js`) and every feature they take part in.
 7. **The features on the list** (`this.features.setUp`), each set up in turn and its tuning registered, then the barn's bench, notebook and parts rack, which read them.
 8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.js`).
-9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` sits you in your car with the girls.
+9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` (`src/farm/arrivalHost.ts`) sits you in your car with the girls.
 10. **The sounds** (`loadSounds`, `src/audio/loadSounds.ts`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
 
 Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.
@@ -73,7 +73,7 @@ flowchart TD
 ```
 
 - **Building ahead.** What would otherwise be built in a frame of play is built a little at a time here: the vehicles' wear baked into their textures, the lane's traffic, the girls' changes of clothes (`src/npc/swapQueue.js`). Its features run behind the start card and the pause card too, each with a `when` that says so (`src/start/startCardFeature.ts` and the rest), and `FrameState.baked` says whether the wear bake ran.
-- **Input and prompts.** Keys and the pad (`src/core/input.ts`, `src/input/gamepad.js`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.js`) finds what you are looking at and shows its prompt.
+- **Input and prompts.** Keys and the pad (`src/core/input.ts`, `src/input/gamepad.js`, read at the top of the frame by `src/input/padHost.ts`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.js`) finds what you are looking at and shows its prompt.
 - **Physics.** The time since the last frame is spent in fixed steps of 1/60 s (`fixedUpdate`): you, the winch and tow ropes, and every vehicle's physics. What is drawn is interpolated between the last two steps.
 - **Vehicles.** Each `QuadUnit.update`: fuel, engine, vibration, the model posed, smoke, mud and sound.
 - **Farm features.** Each job, trailer and farm feature that updates every frame, and the first points of the features list.

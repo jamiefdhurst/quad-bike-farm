@@ -4,6 +4,7 @@ import { Game } from '../src/game.js';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
+import { CarsHost } from '../src/npc/carsHost.ts';
 import { usedSpec } from '../src/farm/classifieds.js';
 
 // A car bought from the cork board belongs to nobody (#1343): a stand-in game (game.js is never built in a test) with the girls' own cars,
@@ -42,6 +43,7 @@ function standIn() {
     carGo: { started: vi.fn() },
     tractorSeen: {},
   });
+  h.carsHost = new CarsHost(h); // the goes the game's own lines hand to (npc/carsHost.ts)
   const own = { finch: unitFor(FINCH_SPEC, 'finch', 0), griffin: unitFor(GRIFFIN_SPEC, 'griffin', 5), vauclair: unitFor(VAUCLAIR_SPEC, 'vauclair', 10) };
   for (const spec of [FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC]) h.bigs.push({ kind: spec.id, spec, car: true, unit: own[spec.id], mount: {}, ride: {} });
   const unit = unitFor(bought, 'finch-2', 40);

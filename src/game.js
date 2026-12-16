@@ -56,7 +56,11 @@ import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { girlsLeftOut } from './npc/leftOut.js';
-import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, keepAway, Arrival } from './farm/arrival.js';
+import { keepAway } from './farm/arrival.js';
+import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
+import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
+import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsHost.ts';
+import { PadHost } from './input/padHost.ts';
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
@@ -84,7 +88,6 @@ import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
 import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
-import { PitClimb, PIT_PARAM_RANGES, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
 import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
@@ -93,18 +96,13 @@ import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
 import { TowHost } from './items/towHost.js';
 import { StartCardHost } from './start/startCardHost.js';
-import { GO_KINDS, TractorGo } from './npc/tractorGo.js';
-import { CarGo, Borrowing, CAR_KINDS } from './npc/carGo.js';
-import { GoingHome, leaveRoute, hasGone } from './npc/goingHome.js';
-import { LPlates, meanSkill } from './npc/lPlates.js';
-import { DrivingTest } from './npc/drivingTest.js';
 import { DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES } from './vehicle/creep.js';
 import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES } from './vehicle/pedalKeys.js';
-import { DEFAULT_TRACTOR_GO_DRIVE, TRACTOR_GO_DRIVE_RANGES, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './npc/companionDriving.js';
+import { TRACTOR_GO_DRIVE_RANGES } from './npc/companionDriving.js';
 import { DEFAULT_CRANK_ATTEMPT_PARAMS, CRANK_ATTEMPT_PARAM_RANGES, needsStartingHandle } from './npc/crankAttempt.js';
 import { DEFAULT_PUSH_PARAMS, PUSH_PARAM_RANGES } from './npc/pushStart.js';
-import { DEFAULT_TRACTOR_START_PARAMS, TRACTOR_START_PARAM_RANGES } from './npc/tractorStart.js';
-import { DEFAULT_NOVICE_PARAMS, NOVICE_PARAM_RANGES } from './vehicle/autoShifter.js';
+import { TRACTOR_START_PARAM_RANGES } from './npc/tractorStart.js';
+import { NOVICE_PARAM_RANGES } from './vehicle/autoShifter.js';
 import { HAYSEAT_PARAM_RANGES } from './npc/companionHayRide.js';
 import { MOVE_PARAM_RANGES } from './npc/companionMoves.js';
 import { IDLE_POSE_PARAM_RANGES } from './npc/poseMoves.js';
@@ -144,24 +142,14 @@ import { DEFAULT_BLINK_PARAMS, BLINK_PARAM_RANGES } from './npc/blink.js';
 import { DEFAULT_FACE_PARAMS, FACE_PARAM_RANGES } from './npc/faceExpression.js';
 import { PillionCoach } from './npc/pillionCoach.js';
 import { Lessons, DRILLS } from './npc/lessons.js';
-import { Race, RACE_PARAM_RANGES, planLap } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
-import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
-import { buildDragStrip } from './world/dragStrip.js';
-import { HillClimb, CLIMB_PARAM_RANGES, climbGates, climbRoute } from './npc/hillClimb.js';
-import { ConeCourse, ConeField, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, coneGates, coneSpots, knockRoute } from './npc/coneCourse.js';
-import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES, CHALLENGE_KINDS, judgeLineUp, formatChallenge } from './world/challenges.js';
-import { buildLineUpBays } from './world/lineUpBays.js';
-import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES, RECORD_KINDS, formatValue } from './world/records.js';
-import { LAYOUT, stripFrame, stripPoint } from './world/layout.js';
+import { LAYOUT, stripPoint } from './world/layout.js';
 import { dealtLayout } from './world/quarry.js';
 import { dealNeighbourVehicles } from './world/neighbourFarm.js';
 import { namedLayout } from './world/fieldNames.js';
-import { Convoy, CONVOY_PARAM_RANGES } from './npc/convoy.js';
-import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './npc/doughnuts.js';
 import { DEFAULT_SHOWOFF_PARAMS, SHOWOFF_PARAM_RANGES } from './npc/showOff.js';
-import { JumpWatch, JUMP_PARAM_RANGES, rampPoint } from './npc/jumps.js';
+import { JUMP_PARAM_RANGES } from './npc/jumps.js';
 import { Nicking, NICK_PARAM_RANGES } from './npc/nicking.js';
 import { DEFAULT_LINEUP_PARAMS, LINEUP_PARAM_RANGES, parkRoute } from './npc/lineUp.js';
 import { TrailerGuide, TRAILER_GUIDE_PARAM_RANGES } from './npc/trailerGuide.js';
@@ -200,8 +188,6 @@ import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
 import { Discoveries, prankDiscovery } from './achievements/discoveries.js';
-import { placesAt } from './achievements/snapshot.js';
-import { buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse, nearestTrackFraction } from './world/startLine.js';
 import { Places, PLACE_PARAM_RANGES, isFine, nearestSpot, restStay } from './npc/places.js';
 import { dozeStay } from './npc/dozing.js';
 import { Requests, REQUEST_PARAM_RANGES } from './npc/requests.js';
@@ -332,10 +318,6 @@ import { GameConsole } from './console/gameConsole.js';
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
 const MAX_FRAME_DT = 0.1;
-const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
-
-const OWNED_KINDS = [...CAR_KINDS, 'vauclair']; // the farm's cars with an owner, yours too (#229); a bought car has none and is anyone's (#1343)
-const CAB_KINDS = ['tor', 'crag', ...OWNED_KINDS]; // the Tor, the Crag and the cars: a cab with seats behind the wheel (`bigs.cabs()`)
 
 
 export class Game {
@@ -370,6 +352,7 @@ export class Game {
 
     this.input = new Input(canvas);
     this.radialPad = new RadialPad();
+    this.padHost = new PadHost(this); // what the pad's buttons mean, read at the top of each frame (input/padHost.ts)
     this.hud = new Hud(document.getElementById('hud'));
     this.interaction = new Interaction();
     this.menu = new Wheel(document.getElementById('hud')); // the companion wheel
@@ -620,20 +603,7 @@ export class Game {
     for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
       this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(this.bigSpecs[spec.id]), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
     }
-    // How you arrive this morning (farm/arrival.js): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car at home.
-    this.arrivalParams = { ...DEFAULT_ARRIVAL_PARAMS };
-    registerTuning(TUNE.girlsDo, 'Arriving in your car', this.arrivalParams, ARRIVAL_PARAM_RANGES);
-    this.arrivalDeal = dealArrival(createRandom(this.seed ^ 0x2291), girlsLeftOut(location.search) ? [] : CHARACTERS.map((ch) => ch.id), this.arrivalParams);
-    const carSpecs = { finch: FINCH_SPEC, griffin: GRIFFIN_SPEC };
-    this.carsAway = carsAway(this.arrivalDeal, (g) => CAR_KINDS.find((k) => carSpecs[k].owner === g));
-    // The girls' own cars (vehicle/carModel.js), by the Dutch barn unless she came with you: built and ridden like the Tor and the Crag, so
-    // they are in `bigs` too (`car` set, no unit while at home), but each is driven only by its owner (spec.owner) and minds if you take it.
-    for (const kind of CAR_KINDS) {
-      const spec = carSpecs[kind];
-      this.bigs.push({ kind, spec, car: true, unit: this.carsAway.includes(kind) ? null : this.addCab({ ...this.world.layout.cars[kind] }, spec), mount: null, ride: null });
-    }
-    // Your own car (#229), always here: where you arrive each morning, pulled up on the pad by the Dutch barn (farm/arrival.js).
-    this.bigs.push({ kind: 'vauclair', spec: VAUCLAIR_SPEC, car: true, unit: this.addCab({ ...this.world.layout.cars.vauclair }, VAUCLAIR_SPEC), mount: null, ride: null });
+    addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalHost.ts)
     addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
     this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
@@ -837,29 +807,13 @@ export class Game {
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
     registerTuning(TUNE.driving, 'Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
     ({ sprayer: this.sprayer, harrows: this.harrows } = buildFieldTrailers(this)); // and E at the tipping trailer (npc/ridingKit.ts)
-    // Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js). The girls' own numbers are shared objects.
-    this.tractorGo = new TractorGo(undefined, createRandom(this.seed ^ 0x70c0));
-    this.tractorDrive = { ...DEFAULT_TRACTOR_GO_DRIVE };
-    this.tractorStartParams = { ...DEFAULT_TRACTOR_START_PARAMS };
-    this.noviceParams = { ...DEFAULT_NOVICE_PARAMS };
-    this.utvDrive = { ...DEFAULT_UTV_GO_DRIVE }; // and the same for the UTV and the Tor or Crag (the same ranges)
-    this.cabDrive = { ...DEFAULT_CAB_GO_DRIVE };
-    // The girls' own cars: each takes hers down the road now and then, and minds if you take it (npc/carGo.js).
-    this.carGo = new CarGo(undefined, createRandom(this.seed ^ 0x0ca9));
-    this.borrowing = Object.fromEntries(CAR_KINDS.map((k) => [k, new Borrowing(this.carGo.p)]));
-    this.goingHome = new GoingHome(); // calling it a day sends them home in their cars (npc/goingHome.js)
-    this.homeKinds = {}; // girl id -> the car she is driving home in
-    this.homeVia = {}; // girl id -> 'lane' or 'backLane': which way she drives out (npc/goingHome.js)
+    setUpCarsDay(this); // the girls' goes on the big vehicles and in their cars, going home, the L plates and Amy's test (npc/carsHost.ts)
     this.crankParams = { ...DEFAULT_CRANK_ATTEMPT_PARAMS };
     this.pushParams = { ...DEFAULT_PUSH_PARAMS };
     this.towSteerParams = { ...DEFAULT_TOW_STEER_PARAMS }; // a girl steering a dead quad on the tow rope (npc/towSteer.js)
     this.strandedParams = { ...DEFAULT_STRANDED_PARAMS }; // a girl stuck out in the field, calling you (npc/stranded.js)
     this.keepParams = { ...DEFAULT_KEEPALIVE_PARAMS }; // keeping a sick one alive from the back (npc/keepAlive.js), shared by both girls
     for (const c of this.companions) Object.assign(c, { tractorGo: this.tractorDrive, utvGo: this.utvDrive, cabGo: this.cabDrive, carGo: this.carGo, crankParams: this.crankParams, pushParams: this.pushParams, towSteerParams: this.towSteerParams, strandedParams: this.strandedParams, strandedHost: (c, e) => this.onStranded(c, e), keepParams: this.keepParams, numbShared: this.numbParams, tractorStartParams: this.tractorStartParams, noviceParams: this.noviceParams });
-    // Jess tapes L plates to Amy's quad; Amy peels them off, and once she's confident they go on the tractor (npc/lPlates.js).
-    this.lPlates = new LPlates(undefined, createRandom(this.seed ^ 0x1b1a));
-    // Amy's driving test (npc/drivingTest.js): practices in the Finch with you beside her, the booking, the nerves, the morning away, the result.
-    this.drivingTest = new DrivingTest(undefined, createRandom((this.farmSeed ^ 0x7e57) + this.farm.day * 7919));
     this.tractorSeen = {}; // girl id -> what we've already noticed about her go, for her lines
     this.hayLater = []; // lines to say in a moment: { left, girl, key }
     this.itemHome = {}; // where a hidden item was taken from, by name
@@ -871,9 +825,6 @@ export class Game {
     this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
     this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
     this.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
-    // Racing: the girls race a lap of the track from a start line by the yard (npc/race.js).
-    this.doughnutWatch = new DoughnutWatch(); // Amy watches Jess's doughnuts and has a go (npc/doughnuts.js)
-    for (const c of this.companions) c.doughnutParams = this.doughnutWatch.p;
     this.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.js)
     for (const c of this.companions) c.outingParams = this.outingParams;
     for (const c of this.companions) c.outingSpots = () => outingSpots(this.world.layout, this.world.fields.hill?.waitSpot, stripPoint);
@@ -885,11 +836,7 @@ export class Game {
     this.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.js)
     this.showOffParams = { ...DEFAULT_SHOWOFF_PARAMS };
     for (const c of this.companions) c.showOffParams = this.showOffParams;
-    this.jumpWatch = new JumpWatch(); // the girls take turns at the ramp and rate each other's landings (npc/jumps.js)
-    for (const c of this.companions) {
-      c.jumpParams = this.jumpWatch.p;
-      c.jumpClear = (ramp, jp) => this.jumpLineClear(c, ramp, jp);
-    }
+    setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsHost.ts)
     this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.js)
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
     for (const c of this.companions) {
@@ -930,47 +877,9 @@ export class Game {
     this.helmetHooks.show(this.headgear.onHooks());
     this.helmetSeen = {}; // girl id -> where her loose helmet was last drawn, so it is only moved when it changes
     this.gogglesOverlay = new GogglesOverlay();
-    this.convoy = new Convoy(); // follow the leader, swapping places (npc/convoy.js)
-    this.race = new Race();
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.js)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
-    this.raceStart = nearestTrackFraction(this.world.track, this.world.layout.yard.x, this.world.layout.yard.z);
-    buildStartLine(this.scene, (x, z) => this.world.heightAt(x, z), this.world.track, this.raceStart, this.world.layout.trackHalfWidth);
-    this.drag = new Drag(); // a drag race down the straight, against one girl (npc/drag.js)
-    buildDragStrip(this.scene, (x, z) => this.world.heightAt(x, z), this.world.layout.dragStrip);
-    this.records = new Records(this.farm.day); // the bests, kept from day to day, on the barn's chalkboard (world/records.js)
-    this.recordParams = { ...DEFAULT_RECORD_PARAMS };
-    this.climbGates = climbGates(this.world.layout.hill.climb);
-    this.hillClimb = new HillClimb(this.climbGates, undefined, createRandom(this.seed ^ 0x5c1b)); // timed runs up the hill pasture (npc/hillClimb.js)
-    buildClimbCones(this.scene, (x, z) => this.world.heightAt(x, z), this.climbGates);
-    registerTuning(TUNE.girlsDo, 'Hill climb', this.hillClimb.p, CLIMB_PARAM_RANGES);
-    // The pit climb: your timed run up the gravel pit's climb wall (world/pitClimb.js), on the board beside the hill climb.
-    const quarry = this.world.fields.quarry;
-    this.pitGates = quarry ? climbGates(quarry.climb) : null;
-    this.pitClimb = quarry ? new PitClimb(this.pitGates) : null;
-    if (quarry) {
-      buildClimbFlags(this.scene, (x, z) => this.world.heightAt(x, z), this.pitGates); // flags planted in the wall, not cones standing plumb against it
-      registerTuning(TUNE.world, 'Pit climb', this.pitClimb.p, PIT_PARAM_RANGES);
-    }
-    // Amy's cone course (npc/coneCourse.js): the same kind of timed run on the grass, with cones that fall over and penalties for them.
-    this.coneGates = coneGates(this.world.layout.coneCourse);
-    this.coneCourse = new ConeCourse(this.coneGates, { ...DEFAULT_CONE_PARAMS }, createRandom(this.seed ^ 0x3c0e));
-    this.coneField = new ConeField(coneSpots(this.coneGates), this.coneCourse.p);
-    this.coneView = buildConeCourse(this.scene, (x, z) => this.world.heightAt(x, z), this.coneField.cones);
-    this.coneKnocking = false; // the girl running it means to knock the cones (Jess, now and then)
-    this.coneProxy = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 3), new THREE.MeshBasicMaterial({ visible: false })); // look at it and press E to stand them up
-    this.coneProxy.position.set(this.coneGates[0].x, this.world.heightAt(this.coneGates[0].x, this.coneGates[0].z) + 0.7, this.coneGates[0].z);
-    this.scene.add(this.coneProxy);
-    registerTuning(TUNE.girlsDo, 'Cone course', this.coneCourse.p, CONE_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Records', this.recordParams, RECORD_PARAM_RANGES);
-    // The challenges on the barn's chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.
-    this.challengeParams = { ...DEFAULT_CHALLENGE_PARAMS };
-    registerTuning(TUNE.items, 'Challenges', this.challengeParams, CHALLENGE_PARAM_RANGES);
-    this.challenges = new Challenges(this.farm.day);
-    this.coldRun = new ColdStartRun(this.challengeParams);
-    this.cleanWatch = new CleanWatch();
-    this.ranToday = new Set(); // ids of the quads whose engine has run since this day began: the rest are cold
-    this.lineUpBays = buildLineUpBays(this.scene, (x, z) => this.world.heightAt(x, z), this.world.layout.lineUp);
+    setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsHost.ts)
     this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.js)
     this.readyWaiting = new ReadyWaiting(undefined, createRandom(this.seed ^ 0x2ead)); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.js)
     this.warmSit = new WarmSit(undefined, createRandom(this.seed ^ 0x3a2f)); // sat on your quad while it warms, for the shake (npc/warmSit.js)
@@ -1335,13 +1244,7 @@ export class Game {
       feedback: 'paper',
       interact: () => this.classifiedsView.open(),
     });
-    this.interaction.add({
-      target: this.jobBoardView.recordsProxy,
-      isAvailable: () => !this.handsFull && !this.player.isRiding,
-      prompt: () => this.jobBoardView.recordsPrompt(),
-      feedback: 'paper',
-      interact: () => this.jobBoardView.open(),
-    });
+    addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsHost.ts)
 
     for (const what of ['you', 'goggles']) {
       this.interaction.add({
@@ -1361,14 +1264,7 @@ export class Game {
       interact: () => this.photos.openBoard(),
     });
 
-    // The cone course: stand the knocked cones up.
-    this.interaction.add({
-      target: this.coneProxy,
-      isAvailable: () => !this.handsFull && !this.player.isRiding && this.coneField.downCount > 0 && !this.coneCourse.active,
-      prompt: () => 'Stand the cones up',
-      feedback: 'putDown',
-      interact: () => this.standCones(),
-    });
+    addConeTidy(this); // the cone course: stand the knocked cones up (npc/contestsHost.ts)
 
     // Start facing the quad she's standing by, wherever it ended up.
     const q = this.homeUnit.quad.position;
@@ -1447,10 +1343,7 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Asleep on the back', this.napParams, NAP_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Blinking', this.blinkParams, BLINK_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Faces', this.faceParams, FACE_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Racing', this.race.p, RACE_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Drag race', this.drag.p, DRAG_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Follow the leader', this.convoy.p, CONVOY_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Doughnuts', this.doughnutWatch.p, DOUGHNUT_PARAM_RANGES);
+    tuneContests(this); // racing, the drag race, follow the leader and the doughnuts, in the Tune tab's order (npc/contestsHost.ts)
     registerTuning(TUNE.girlsDo, 'Drives that go somewhere', this.outingParams, OUTING_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Taking you to see something', this.sightParams, SIGHT_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Showing off', this.showOffParams, SHOWOFF_PARAM_RANGES);
@@ -1492,45 +1385,14 @@ export class Game {
     this.restoreDay();
     await new Promise((r) => setTimeout(r, 0));
     this.settleVehicles();
-    this.arriveInCar();
+    arriveInCar(this);
     lap('game · settling');
     await loadSounds(this, report);
     lap('game · sounds');
   }
 
-  /**
-   * The morning (#229, farm/arrival.js): you are sat in your car on the pad by the Dutch barn, engine running and warm. A girl you gave a lift is
-   * sat in it with you; each of the others is at the wheel of her own car beside it, engine running too. Done once the cars are on their wheels.
-   */
-  arriveInCar() {
-    const mine = this.bigs.first('vauclair');
-    if (!mine?.unit) return;
-    mine.unit.quad.engine.runWarm();
-    this.mount(mine.unit);
-    this.startPlaces = placesAt(mine.unit.quad.position, this.world.layout); // the end of the road doesn't count until you've left it (achievements/snapshot.js)
-    const seats = liftSeats(this.arrivalDeal.lift);
-    this.startTestMorning();
-    for (const c of this.companions) {
-      const id = c.character.id;
-      if (this.drivingTest.away && id === 'amy') continue; // she is off to her test, not sat in the car
-      const own = this.bigs.cabs().find((l) => l.car && l.spec.owner === id && l.unit);
-      const l = seats[id] ? mine : own;
-      const slot = l?.mount.slots[seats[id] ?? 'driver'];
-      if (!slot || !c.sitInNow(l.mount, slot)) continue;
-      // Sat and belted from the start, so the belt is laid over her behind the start card (layBeltsAhead), not in a frame of play (#1818).
-      c.rig.settle();
-      l.unit.quad.belts?.buckledIn(slot.name);
-      l.ride.ask(id); // she stays sat until the morning lets her out (farm/arrivalFeature.ts)
-      if (l !== mine) l.unit.quad.engine.runWarm();
-    }
-    this.arrival = new Arrival(this.arrivalDeal);
-    if (this.drivingTest.away) this.arrival.out.add('amy');
-  }
-
-  /** This morning in a line, for the Girls tab and the console (farm/arrival.js). */
-  describeArrival() {
-    return this.arrival ? this.arrival.describe(Object.fromEntries(this.companions.map((c) => [c.character.id, c.name]))) : 'you did not arrive in your car today';
-  }
+  /** This morning in a line, for the Girls tab and the console (farm/arrivalHost.ts). */
+  describeArrival() { return describeArrival(this); }
 
   /**
    * Every vehicle spawns a little above the ground. Left to drop once the game starts, they all land at once, thud and knock on
@@ -1627,46 +1489,9 @@ export class Game {
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
-  /** What the pad's buttons mean right now (input/gamepad.js): a menu, the saddle, on foot, or nothing behind the start card. */
-  padContext() {
-    if (this.isPaused()) return { mode: 'paused' };
-    const bucketOpen = this.hud.bucketOpen;
-    if (this.menu.isOpen) return { mode: 'menu', menu: 'wheel' };
-    if (this.bench.isOpen) return { mode: 'menu', menu: 'bench' };
-    if (this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
-    if (this.player.isRiding) {
-      const q = this.riddenUnit?.quad;
-      return { mode: 'ride', seat: this.player.seat, bucketOpen, gear: q?.manual ? q.drivetrain.gear : null, gears: q?.gearbox?.gears ?? 0 };
-    }
-    return { mode: 'foot', bucketOpen };
-  }
-
-  /** Reads the pad at the top of a frame: Start plays, pauses or shuts the radial menu, and the radial menu is drawn. */
-  pollPad(dt) {
-    const s = this.input.poll(dt, this.padContext());
-    this.radialPad.update(s.radial);
-    if (s.start) {
-      if (this.isPaused()) this.startFromPad();
-      else this.pauseFromPad();
-    }
-  }
-
-  startFromPad() {
-    if (!this.card.playable) return; // as a click: not until the card says "Ready"
-    this.audioHub.unlock();
-    document.getElementById('overlay').classList.add('hidden');
-    this.input.padPlaying = true;
-    this.input.requestPointerLock();
-  }
-
-  pauseFromPad() {
-    this.input.padPlaying = false;
-    if (this.input.pointerLocked) this.input.exitPointerLock(); // its lockchange shows the card
-    else {
-      document.getElementById('overlay').classList.remove('hidden');
-      this.closeMenu();
-    }
-  }
+  /** The pad's Start, as a click on the card (input/padHost.ts); the frame report stands in a pause that does nothing. */
+  startFromPad() { this.padHost.start(); }
+  pauseFromPad() { this.padHost.pause(); }
 
   /** Where you are at the river and how the crossing stands, and what it sounds like where you listen (world.js), for the panel and the console. */
   describeRiver() { return this.world.describeRiver(this.boardUnit ? this.boardUnit.quad.position : this.camera.position); }
@@ -1704,115 +1529,29 @@ export class Game {
     return !q.rider && q.speed < 0.5 && this.trailer.tractor !== q && !this.companions.some(busy);
   }
 
-  /** Which kind this unit is, or null. */
-  goKindOf(quad) {
-    const kind = this.bigs.of(quad)?.kind; // either of two (#1342)
-    return GO_KINDS.includes(kind) ? kind : null;
-  }
-
-  /** Nobody is in or on it or on their way to it, it's stopped, and (for the tractor) nothing is hitched; for the UTV the bed is down and empty. */
-  goFree(x) {
-    const { kind, unit, mount, bed } = this.bigs.get(x) ?? {}; // a kind (the first of it) or a unit id (that one, #1342)
-    if (!unit) return false;
-    if (kind === 'tractor') return this.tractorFree(unit);
-    const q = unit.quad;
-    const busy = (c) => (c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank'].includes(c.fsm.data?.goal)))) || (c.onHayRide && c.trailer === mount);
-    if (kind === 'utv' && (bed.tip > 0.02 || mount.bedBusy)) return false;
-    return !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy);
-  }
+  // The girls' goes on the big vehicles and in their cars, the L plates, Amy's test and the drive home (npc/carsHost.ts), for the chooser,
+  // the wheel, the panel and the console.
+  goKindOf(quad) { return this.carsHost.goKindOf(quad); }
+  goFree(x) { return this.carsHost.goFree(x); }
+  driveFree(x) { return this.carsHost.driveFree(x); }
+  startGo(c, x) { this.carsHost.startGo(c, x); }
+  lPlatesContext() { return this.carsHost.lPlatesContext(); }
+  handleLPlateEvent(ev) { this.carsHost.handleLPlateEvent(ev); }
+  handleDrivingTestEvent(ev) { this.carsHost.handleDrivingTestEvent(ev); }
+  carGoContext(ridden) { return this.carsHost.carGoContext(ridden); }
+  handleCarGoEvent(ev) { this.carsHost.handleCarGoEvent(ev); }
+  describeCars() { return this.carsHost.describeCars(); }
+  tractorGoContext(ridden) { return this.carsHost.tractorGoContext(ridden); }
+  handleGoEvent(ev) { this.carsHost.handleGoEvent(ev); }
+  describeGoingHome() { return this.carsHost.describeGoingHome(); }
+  driveHome(...a) { this.carsHost.driveHome(...a); }
+  lunchCar(id) { return this.carsHost.lunchCar(id); }
+  knockOnWindow(c) { this.carsHost.knockOnWindow(c); }
+  clampedSpot(spot, target) { return this.carsHost.clampedSpot(spot, target); }
 
   canAskStart(c, x) { return asking.canAskStart(this, c, x); }
   askDriveVehicle(c, x) { asking.askDriveVehicle(this, c, x); }
 
-  /** What the L plates need to know (npc/lPlates.js), or null without both girls. */
-  lPlatesContext() {
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    const jess = this.companions.find((c) => c.character.id === 'jess');
-    if (!amy || !jess) return null;
-    const mine = this.girlUnits.find((u) => u.id === amy.claimedSpec);
-    const near = mine ? Math.hypot(amy.root.position.x - mine.quad.position.x, amy.root.position.z - mine.quad.position.z) < 4 : false;
-    return { amyFree: amy.availability().free, jessFree: jess.availability().free, amyByQuad: near, hasQuad: !!mine, confidence: meanSkill(this.skills.levels.amy), tractorFree: this.tractorFree() };
-  }
-
-  /** Acts on the L plates (npc/lPlates.js): Jess taping them on and Amy moving them to the tractor (their choices), Amy peeling them off. */
-  handleLPlateEvent(ev) {
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    const jess = this.companions.find((c) => c.character.id === 'jess');
-    if (ev.type === 'jessTape') {
-      jess.voice.say('lplateTape', { force: true });
-      this.hayLater.push({ left: 4, girl: amy, key: 'lplateFound' });
-    } else if (ev.type === 'amyPeel') {
-      amy.voice.say('lplatePeel', { force: true });
-      this.hayLater.push({ left: 3.5, girl: jess, key: 'lplateCheek' });
-    } else if (ev.type === 'amyStick') {
-      amy.voice.say('lplateStick', { force: true });
-      this.hayLater.push({ left: 4, girl: jess, key: 'lplateTractor' });
-    }
-  }
-
-  /** The morning of Amy's test (npc/drivingTest.js): she is gone, hidden and held, and her car stays where it is until she is back. */
-  startTestMorning() {
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    if (!amy) return;
-    for (const ev of this.drivingTest.startDay(this.farm.day)) this.handleDrivingTestEvent(ev);
-  }
-
-  /** Acts on Amy's test (npc/drivingTest.js): what each girl says, her morning away, the result and what it is worth. */
-  handleDrivingTestEvent(ev) {
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    const jess = this.companions.find((c) => c.character.id === 'jess');
-    if (!amy) return;
-    const jessSays = (key, left = 4) => jess && this.hayLater.push({ left, girl: jess, key });
-    if (ev.type === 'practice') {
-      amy.voice.say('testPractice', { force: true });
-      if (ev.n < ev.of) jessSays('jessTestPractice', 6);
-    } else if (ev.type === 'booked') {
-      this.hud.toast(`Amy has booked her driving test, for day ${ev.testDay}`);
-      this.hayLater.push({ left: 5, girl: amy, key: 'testBooked' });
-      jessSays('jessTestBooked', 10);
-    } else if (ev.type === 'nervous') {
-      amy.voice.say('testNervous', { force: true });
-      jessSays('jessTestNervous');
-    } else if (ev.type === 'leaves') {
-      amy.voice.say('testLeaves', { force: true });
-      amy.hold('drivingTest', 'at her driving test');
-      amy.root.visible = false;
-      this.hud.toast('Amy has gone to her driving test, in the village');
-      jessSays('jessTestLeaves', 1);
-    } else if (ev.type === 'passed' || ev.type === 'failed') {
-      this.testBack(amy);
-      const passed = ev.type === 'passed';
-      this.dayEvents.add(passed ? 'passedTest' : 'failedTest', { fails: ev.fails });
-      if (passed) {
-        this.favour.add('amy', this.drivingTest.p.passFavour);
-        this.achievements.note('amyPassed');
-      }
-      amy.voice.say(passed ? 'testPassed' : 'testFailed', { force: true });
-      jessSays(passed ? 'jessTestPassed' : 'jessTestFailed', 5);
-      this.hud.toast(passed ? 'Amy passed her driving test' : 'Amy failed her driving test');
-    }
-  }
-
-  /** She is back from the village: on foot by the Finch (someone dropped her), free again. */
-  testBack(amy) {
-    const at = this.bigs.first('finch')?.unit?.quad.position ?? this.world.layout.cars.finch;
-    const x = at.x + 2.5;
-    const z = at.z + 0.5;
-    amy.root.position.set(x, this.world.heightAt(x, z), z);
-    amy.syncCollider?.();
-    amy.root.visible = true;
-    amy.release('drivingTest');
-  }
-
-  /** She walks over and has a go at starting and driving the tractor, the UTV or the Tor or Crag. */
-  startGo(c, x) {
-    const { kind, unit, spec } = this.bigs.get(x); // a kind (the first of it) or the unit she chose (#1342)
-    if (!c.homeQuad && c.quad !== unit.quad) c.homeQuad = c.quad;
-    if (spec.car && spec.owner) this.carGo.started(c.character.id); // her own car's go clock; a bought car's go is a go like the Tor's
-    else this.tractorGo.started(c.character.id);
-    this.tractorSeen[c.character.id] = { stalls: 0, hops: 0, crunches: 0, setOff: false, wasDriving: false, kind, vehicle: unit.id, joinRolled: false, joined: null };
-    c.requestDrive(unit.quad);
-  }
 
   /**
    * Jess takes one now and then, Amy has her day, and each of them says what's happening on her go (npc/tractorGo.js, tractorGoLines.js,
@@ -1856,62 +1595,9 @@ export class Game {
     return { label: 'Push start it', run: () => c.requestPush(unit.quad) };
   }
 
-  /** What a go in her own car needs to know (npc/carGo.js): for each girl, whether she is free and her car is. */
-  carGoContext(ridden) {
-    const girls = {};
-    for (const c of this.companions) {
-      const id = c.character.id;
-      const kind = CAR_KINDS.find((k) => this.bigs.first(k)?.unit && this.bigs.first(k).spec.owner === id) ?? null;
-      const eager = id === 'amy' && kind === 'finch' && this.drivingTest.wantsPractice(this.farm.day); // learning to drive, and not out with you yet today
-      girls[id] = { free: c.availability().free, car: kind, carFree: !!kind && this.goFree(kind) && ridden !== this.bigs.unitOf(kind), weight: (c.params.carGoWeight ?? 0) * (eager ? this.drivingTest.p.askWeight : 1), eager };
-    }
-    return { girls };
-  }
-
-  /** She takes her car out (npc/carGo.js): she says so and goes, the same go as the Tor's and Crag's, down the road and back. */
-  handleCarGoEvent(ev) {
-    const c = this.companions.find((o) => o.character.id === ev.girl);
-    if (!c) return;
-    c.voice.say('carGoOff', { force: true });
-    if (ev.girl === 'amy' && ev.vehicle === 'finch') this.drivingTest.goBegan();
-    this.startGo(c, ev.vehicle);
-  }
-
   /** Every unit that has a radio (the radios' feature, the console and the panel; vehicle/radiosHost.ts switches them). */
   radioUnits() {
     return this.units.filter((u) => u.quad.radio);
-  }
-
-  /** The girls' cars in a line, for the Girls tab and the console: where each is, who has it, and when its owner next takes it out. */
-  describeCars() {
-    return CAR_KINDS.filter((k) => this.bigs.first(k)?.unit).map((k) => {
-      const l = this.bigs.first(k);
-      const q = l.unit.quad;
-      const owner = this.companions.find((c) => c.character.id === l.spec.owner);
-      const driver = this.riddenUnit === l.unit ? 'you' : this.companions.find((c) => c.quad === q && c.fsm.is('driving'))?.name;
-      const aboard = this.companions.filter((c) => c.onHayRide && c.trailer === l.mount).map((c) => c.name);
-      const out = this.borrowing[k].out;
-      const next = Math.max(0, (this.carGo.lastGo[l.spec.owner] ?? -Infinity) + this.carGo.p.every, this.carGo.p.firstAfter) - this.carGo.clock;
-      const parts = [driver ? `${driver} driving` : 'parked', aboard.length ? `${aboard.join(' and ')} in it` : null, out ? (out.withHer ? 'you have it, with her' : out.seen ? 'you have it, and she saw' : 'you have it, unseen') : null, next > 0 ? `${owner?.name ?? l.spec.owner} out in it in ${Math.round(next)} s` : `${owner?.name ?? l.spec.owner} may take it out`];
-      return `${l.spec.name}: ${parts.filter(Boolean).join(', ')}`;
-    }).join('; ');
-  }
-
-  /** What a go on the big vehicles needs to know (npc/tractorGo.js): who is free and which of them are free to take. */
-  tractorGoContext(ridden) {
-    const girlsFree = {};
-    for (const c of this.companions) girlsFree[c.character.id] = c.availability().free;
-    const youOn = !!ridden && GO_KINDS.includes(this.bigs.of(ridden)?.kind);
-    const vehicles = this.bigs.allOf(GO_KINDS).filter((b) => !b.spec.owner && this.goFree(b.unit.id) && ridden !== b.unit).map((b) => b.unit.id); // each one by its id, so of two tractors she takes one (#1342); an owned car is its owner's alone (carGoContext), yours is yours, and a bought one is anyone's (#1343)
-    return { free: girlsFree, vehicles: youOn ? [] : vehicles };
-  }
-
-  /** Acts on a go on the big vehicles (npc/tractorGo.js): Jess's go (her choice) or Amy's day. */
-  handleGoEvent(ev) {
-    const c = this.companions.find((o) => o.character.id === ev.girl);
-    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk', finch: 'carGoOff', griffin: 'carGoOff', vauclair: 'carGoOff' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
-    if (c.voice.say(ev.type === 'amyDay' ? 'tractorDay' : ask, { force: true })) c.voice.whichOf(this.bigs.unitOf(ev.vehicle).id, this.units.map((u) => u.id));
-    this.startGo(c, ev.vehicle);
   }
 
   /** You asked her to climb up on the tractor's wheel arch: she goes at once and stays until you ask her down. */
@@ -2209,19 +1895,6 @@ export class Game {
     return `Starting handle (${grip})   ·   hold P, let go to swing   ·   1 thumb round   ·   2 thumb alongside${key}`;
   }
 
-  /**
-   * Nobody is at the wheel, or on their way to it, and it's stopped. Unlike goFree, someone sat in the other seats (you, or her friend on the
-   * bench) doesn't stop her taking the wheel, for the Tor and the Crag and the girls' cars.
-   */
-  driveFree(x) {
-    if (!CAB_KINDS.includes(this.bigs.get(x)?.kind)) return this.goFree(x);
-    const unit = this.bigs.unitOf(x);
-    if (!unit) return false;
-    const q = unit.quad;
-    const busy = (c) => c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank'].includes(c.fsm.data?.goal)));
-    return !q.rider && !q.driver && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy);
-  }
-
   /** You asked her into a Tor or Crag: she goes at once and stays until you ask her out. `back`: the 200TDi's back bench. */
   askIntoCab(c, l, { back = false } = {}) {
     const from = c.root.position;
@@ -2254,12 +1927,6 @@ export class Game {
     }
     this.pushing = unit;
     q.pushDir = pushDirection(localAlong(d.x, d.z, q.yaw), p);
-  }
-
-  /** Something has gone well or badly for a girl (npc/memory.js): she feels differently about that kind of thing for a while. `id` may be 'you'. */
-  noteOutcome(id, outcome) {
-    const c = this.companions.find((o) => o.character.id === id);
-    c?.memory.note(outcome, c.params);
   }
 
   /** A girl stuck out in the field (npc/stranded.js): she shouts where she is, and what comes of you coming, or not, is her favour of you. */
@@ -2682,18 +2349,7 @@ export class Game {
 
   sendGirlsHome() { return calling.sendGirlsHome(this); }
 
-  /** Who is going home and how far they have got, in a line (the console and the Girls tab). */
-  describeGoingHome() {
-    return this.goingHome.describe(Object.fromEntries(this.companions.map((c) => [c.character.id, c.name])));
-  }
-
   sendHome(ev) { calling.sendHome(this, ev); }
-
-  /** To her car and away (#1493): when sent, and again when found stood about on the way (npc/goingHomeFeature.ts). A drive ended short of the road isn't gone. */
-  driveHome(c, id = c.character.id, kind = this.homeKinds[id], q = this.bigs.unitOf(kind).quad) {
-    c.hold('goingHome', 'on her way home');
-    c.requestDrive(q, { park: { route: leaveRoute(this.world.layout.cars[kind], this.world.layout, this.goingHome.p, this.homeVia[id], q.position), light: true, then: () => hasGone(this.world.layout, this.goingHome.p, q.position, this.homeVia[id]) && this.girlGone(id) } });
-  }
 
   girlGone(id, o) { calling.girlGone(this, id, o); }
 
@@ -3664,15 +3320,6 @@ export class Game {
     }
   }
 
-  /** The spot she brings it to, kept inside the field she's in (as a wander is), facing what she's lighting. */
-  clampedSpot(spot, target) {
-    const fields = this.world.fields;
-    const area = fields?.areaOf(target.x, target.z);
-    if (!fields || area === 'out') return spot;
-    const c = fields.clampToArea(area, spot.x, spot.z, area === 'road' || area === 'end' ? 1.5 : 3);
-    return { x: c.x, z: c.z, yaw: Math.atan2(target.x - c.x, target.z - c.z) };
-  }
-
   // Mowing -----------------------------------------------------------------------------
 
   /** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.js, world/mowView.js). */
@@ -4057,19 +3704,6 @@ export class Game {
     return c && c.quad === quad ? c : null;
   }
 
-  /** You knock on the window of a Tor or Crag with a sulking girl in it. */
-  knockOnWindow(c) {
-    const id = c.character.id;
-    const r = this.sulking.knock(id, { neglected: this.favour.mood(id) === 'neglected' });
-    if (!r) return;
-    this.hud.toast(r.kind === 'ignored' ? `You knock. ${c.name} doesn't look round` : 'You knock on the window', 1.5);
-    if (r.kind === 'answer') c.voice.say('sulkAnswer', { force: true });
-    else if (r.kind === 'rev') {
-      c.voice.say('sulkAnswer', { force: true });
-      this.sulkRev = { quad: c.quad, left: this.sulking.p.revSeconds };
-    } else if (r.kind === 'pushed') c.voice.say('sulkPushed', { force: true });
-  }
-
   sendToCab(id, reason, cab) { return asking.sendToCab(this, id, reason, cab); }
 
   // Warming their hands --------------------------------------------------
@@ -4404,13 +4038,6 @@ export class Game {
       tin: !!this.biscuitTin,
       girls: this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, hunger: c.needs.hunger })),
     };
-  }
-
-  /** Her own car, if it is on the farm and nobody is in it. */
-  lunchCar(id) {
-    const kind = CAR_KINDS.find((k) => ({ finch: FINCH_SPEC, griffin: GRIFFIN_SPEC })[k].owner === id);
-    const u = kind && this.bigs.first(kind)?.unit;
-    return u && Math.abs(u.quad.speed) < 0.3 ? u.quad : null;
   }
 
   /** Where a girl eats today: the Tor's tailgate when it is parked and dry, the bales, or the bales in the barn out of the rain. */
@@ -4828,120 +4455,26 @@ export class Game {
 
   // The jump ------------------------------------------------------------------
 
-  /** Whether the line from the run-up to well past the landing is free of parked quads, you and the other girl (not the quad she's going to take). */
-  jumpLineClear(girl, ramp, jp) {
-    const others = [...this.girlUnits.map((u) => u.quad.position), this.player.position, ...this.companions.filter((o) => o !== girl).map((o) => o.root.position)];
-    for (let along = -jp.runUp; along <= ramp.length + 24; along += 3) {
-      const pt = rampPoint(ramp, along);
-      if (others.some((o) => Math.hypot(o.x - pt.x, o.z - pt.z) < 3)) return false;
-    }
-    return true;
-  }
-
   sendToRamp(c, line, o) { return asking.sendToRamp(this, c, line, o); }
 
   /** Whether she could take this quad off for a doughnut or the ramp: hers to ride, nobody on it or claiming it, and not yours. */
   freeToTake(c, u) { return c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit; }
 
-  // Follow the leader --------------------------------------------------------
+  // Racing, the drag race and follow the leader (npc/racesHost.ts), for the chooser, the wheel, the panel and the console --------------------
 
-  /** What follow the leader needs to know (npc/convoy.js): who is free, which quads each could take, and whether anything else is on. */
-  convoyContext(ridden) {
-    const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().free }));
-    const options = {};
-    for (const c of this.companions) {
-      options[c.character.id] = this.girlUnits.filter((u) => u !== ridden && c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && !u.quad.bog.stuck).map((u) => u.id);
-    }
-    return { girls, options, claims: this.ownership.claims, busy: this.race.active || this.drag.active || !!this.recalling || this.fallingOut.active };
-  }
-
-  /** Acts on follow the leader (npc/convoy.js): the invite (one of them suggested it), the follower overtaking, the end. */
-  handleConvoyEvent(e) {
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const cv = this.convoy;
-    if (e.type === 'invite') {
-      byId[e.leader].voice.say('convoyInvite', { force: true });
-      this.later.add(3.5, () => byId[e.follower]?.voice.say('convoyAccept', { force: true }));
-      const quadOf = (id) => this.girlUnits.find((u) => u.id === e.picks[id]).quad;
-      byId[e.leader].requestDrive(quadOf(e.leader), { convoyLead: true });
-      byId[e.follower].requestDrive(quadOf(e.follower), { follow: true, followWho: () => quadOf(e.leader) });
-    } else if (e.type === 'swap') {
-      // The follower is to overtake whoever is in front.
-      const f = byId[e.follower];
-      if (!f.drive?.startPass()) cv.passFailed();
-    } else if (e.type === 'end') {
-      for (const c of this.companions) if (c.fsm.is('driving') && c.drive && !c.drive.done) c.drive.endActivity();
-    }
-  }
-
-  // Racing ------------------------------------------------------------------
-
-  /**
-   * The lap as waypoints for a girl on her side of the track: a staging point `STAGE_BACK` metres behind the line (so she comes at the
-   * grid along the track and ends up facing the right way), the grid point, then round the loop and back to the grid point.
-   */
-  raceRoute(lateral) {
-    const L = this.world.layout;
-    const h = this.world.heights;
-    const hazards = [...this.world.bogHazards(), ...(h.puddles ?? []).map((p) => ({ x: p.x, z: p.z, radius: L.puddleRadius + 1.5 }))]; // a puddle at speed drowns the engine, so well clear
-    const track = this.world.track;
-    const at = (back) => {
-      const s = track.sample(this.raceStart - back / track.totalLength);
-      return { x: s.x - s.tz * lateral, z: s.z + s.tx * lateral };
-    };
-    return [at(RACE_STAGE_BACK), at(0), ...planLap(track, this.raceStart, hazards, { spacing: this.race.p.routeSpacing, margin: this.race.p.hazardMargin, lateral })];
-  }
-
-  /** Where you are for the race: on a quad or not, how near the start line, and whether you've sat still there. */
-  raceYou(ridden) {
-    const q = ridden?.quad;
-    if (!q || !this.girlUnits.includes(ridden)) return { riding: null, near: false, still: false };
-    const line = this.world.track.sample(this.raceStart);
-    return {
-      riding: ridden.id,
-      near: Math.hypot(q.position.x - line.x, q.position.z - line.z) < this.race.p.nearLine,
-      still: Math.abs(q.forwardSpeed) < 1 && q.engine.isRunning,
-    };
-  }
-
-  /** You ask the girls for a race, from the saddle near the start line. They start one as soon as both are free. */
-  askForRace(ridden) {
-    if (!this.raceYou(ridden).riding) return this.hud.toast('You need to be on a quad to ask for a race', 2);
-    if (!this.raceYou(ridden).near) return this.hud.toast('Ride up to the start line by the yard first', 2);
-    if (this.race.active) return this.hud.toast('There is a race on already', 1.6);
-    this.askGirls('race');
-  }
+  raceYou(ridden) { return this.racesHost.raceYou(ridden); }
+  askForRace(ridden) { this.racesHost.askForRace(ridden); }
+  raceContext(ridden) { return this.racesHost.raceContext(ridden); }
+  handleRaceEvent(e) { this.racesHost.handleRaceEvent(e); }
+  dragYou(ridden) { return this.racesHost.dragYou(ridden); }
+  askForDrag(ridden) { this.racesHost.askForDrag(ridden); }
+  dragRoute(lane) { return this.racesHost.dragRoute(lane); }
+  dragContext(ridden) { return this.racesHost.dragContext(ridden); }
+  dragApproach(e, ridden) { this.racesHost.dragApproach(e, ridden); }
+  convoyContext(ridden) { return this.racesHost.convoyContext(ridden); }
+  handleConvoyEvent(e) { this.racesHost.handleConvoyEvent(e); }
 
   askNear(ridden) { return asking.askNear(this, ridden); }
-
-  /**
-   * The girls struggled to get onto the start line and face along it, so once one has arrived and is holding on the grid she is eased onto her
-   * exact point and round to face the right way, over about a second, until the start. (Used by both the lap race and the drag race.)
-   */
-  helpOnGrid(dt) {
-    if (!(this.race.phase === 'gather' || this.race.phase === 'countdown' || this.drag.phase === 'gather' || this.drag.phase === 'countdown')) return;
-    for (const c of this.companions) {
-      const race = c.drive?.race;
-      if (!race || race.assistYaw === undefined || c.drive.phase !== 'grid') continue;
-      const q = c.quad;
-      const target = race.route[race.gridIndex];
-      if (!q || !target || Math.abs(q.forwardSpeed) > 1.5) continue;
-      const k = Math.min(1, dt * 2.5);
-      const dx = target.x - q.position.x;
-      const dz = target.z - q.position.z;
-      const dist = Math.hypot(dx, dz);
-      const off = Math.atan2(Math.sin(race.assistYaw - q.yaw), Math.cos(race.assistYaw - q.yaw));
-      if (dist < 0.05 && Math.abs(off) < 0.02) continue;
-      if (dist > 5) continue; // she's nowhere near it: not for this to fix
-      q.placeAt(q.position.x + dx * k, q.position.z + dz * k, q.yaw + off * k);
-    }
-  }
-
-  /** What a race needs to know (npc/race.js): who is free, which quads each could take, and you at the line. */
-  raceContext(ridden) {
-    const asked = this.asking?.kind === 'race';
-    return { girls: this.askedGirls(asked), options: this.askedOptions(ridden, asked), claims: this.ownership.claims, you: this.raceYou(ridden) };
-  }
 
   // Asking the girls (npc/askingHer.ts): the contests, the panel, the console and the features call these.
   askedGirls(asked) { return asking.askedGirls(this, asked); }
@@ -4950,306 +4483,23 @@ export class Game {
   askGirls(kind) { asking.askGirls(this, kind); }
   sendToDrive(c, quad, options) { asking.sendToDrive(c, quad, options); }
 
-  /** Acts on a race (npc/race.js): the invite (one of them suggested it, or Jess dared you), the count, the go, the finish. */
-  handleRaceEvent(e) {
-    const p = this.race.p;
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    if (e.type === 'invite') {
-      byId[e.challenger].voice.say(e.youIn ? 'raceInviteYou' : 'raceInvite', { force: true });
-      this.later.add(3.5, () => byId[e.other]?.voice.say(e.youIn ? 'raceJoinYou' : 'raceAccept', { force: true }));
-      if (e.youIn) this.hud.toast('Race: line up on the start line by the yard, pointing along the track', 4);
-      let side = 1;
-      for (const [id, spec] of Object.entries(e.picks)) {
-        const c = byId[id];
-        if (!c) continue; // you
-        const quad = this.girlUnits.find((u) => u.id === spec).quad;
-        const confidence = c.driveConfidence ?? c.params.driveConfidence;
-        const race = {
-          route: this.raceRoute((e.youIn ? p.gridSpacing : 1.5) * side),
-          gridIndex: 1,
-          assistYaw: Math.atan2(this.world.track.sample(this.raceStart).tx, this.world.track.sample(this.raceStart).tz), // eased round on the grid (helpOnGrid), not driven round again
-          cruise: p.cruiseBase + p.cruiseConfidence * confidence + (Math.random() * 2 - 1) * p.cruiseSpread,
-          throttle: p.throttle,
-          keepDriving: Math.random() < p.keepRidingChance,
-          go: () => this.race.go(),
-          alive: () => this.race.active,
-          onGrid: () => this.race.grid(id),
-          onFinish: () => this.race.finish(id),
-          onAbort: () => this.race.abort(id),
-        };
-        side = -side;
-        this.sendToDrive(c, quad, { race });
-      }
-    } else if (e.type === 'countdown') byId[this.race.challenger]?.voice.say('raceCount', { force: true });
-    else if (e.type === 'go') {
-      if (this.race.picks.you) this.hud.toast('Go!', 1.2);
-    } else if (e.type === 'youDropped') this.hud.toast('The girls are going without you', 2.5);
-    else if (e.type === 'finish') {
-      this.noteRecord('lap', e.girl, e.time, this.race.picks?.[e.girl]);
-      if (e.girl === 'you') {
-        this.dayEvents.add('youRaced', { place: e.place });
-        this.achievements.note('races');
-        if (e.place === 1) this.achievements.note('raceWins');
-      }
-      if (e.girl === 'you') this.hud.toast(['', 'You won!', 'You came second', 'You came third'][e.place] ?? `You finished`, 3);
-      else if (e.place === 1) byId[e.girl].voice.say(e.youIn ? 'raceBeatYou' : 'raceWin', { force: true });
-      else this.later.add(2.5, () => byId[e.girl]?.voice.say(e.ahead.includes('you') ? 'raceLoseToYou' : 'raceLose', { force: true }));
-    } else if (e.type === 'out') {
-      if (e.girl === 'you') this.hud.toast('You are out of the race', 2.5);
-      else byId[e.girl]?.voice.say('raceOut', { force: true });
-    } else if (e.type === 'result' && e.winner && e.loser) {
-      this.raceResult = { winner: e.winner, loser: e.loser };
-      this.noteOutcome(e.winner, 'raceWon');
-      this.noteOutcome(e.loser, 'raceLost');
-      this.noteFriction('race', e.loser);
-      this.dayEvents.add('race', { winner: e.winner, loser: e.loser });
-    }
-  }
+  // The records, the challenges and the timed runs (npc/timedRunsHost.ts), for the chooser, the wheel, the board, the panel and the console --
 
-  // Drag racing --------------------------------------------------------------
-
-  /** Where you are for the drag race: on a quad or not, how near the start line, how still, your throttle and which side of the strip's middle. */
-  dragYou(ridden) {
-    const q = ridden?.quad;
-    if (!q || !this.girlUnits.includes(ridden)) return { riding: null, near: false, still: false, stalled: true, throttle: 0, across: 0 };
-    const strip = this.world.layout.dragStrip;
-    const f = stripFrame(strip, q.position.x, q.position.z);
-    return {
-      riding: ridden.id,
-      near: Math.hypot(f.along, f.across) < this.drag.p.nearStrip,
-      still: Math.abs(q.forwardSpeed) < 1 && q.engine.isRunning,
-      stalled: !q.engine.isRunning,
-      throttle: q.throttle ?? 0,
-      across: f.across,
-    };
-  }
-
-  /** You ask one of the girls for a drag race, from the saddle near the strip's start. */
-  askForDrag(ridden) {
-    if (this.race.active || this.drag.active) return this.hud.toast('There is a race on already', 1.6);
-    if (!this.dragYou(ridden).riding) return;
-    this.askGirls('drag');
-  }
-
-  /** The route for a girl in the drag race: the staging point behind the line, her grid point, then down the strip and past the finish. */
-  dragRoute(lane) {
-    return dragRoute(this.world.layout.dragStrip, lane, this.drag.p.gridBack);
-  }
-
-  /** What the drag challenge needs to know to offer it (npc/drag.js): who is free, which quads each could take, and you. */
-  dragContext(ridden) {
-    const asked = this.asking?.kind === 'drag';
-    return { girls: this.askedGirls(asked), options: this.askedOptions(ridden, asked), claims: this.ownership.claims, busy: this.race.active, you: this.dragYou(ridden) };
-  }
-
-  /** Jess drives over to sit beside you and challenge you (her choice: npc/drag.js). */
-  dragApproach(e, ridden) {
-    const drag = this.drag;
-    const q = ridden?.quad;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (!q || !c) return drag.cancel([], true);
-    const side = { x: -Math.cos(q.yaw), z: Math.sin(q.yaw) };
-    const beside = { x: q.position.x + side.x * 3.2, z: q.position.z + side.z * 3.2 };
-    const quad = this.girlUnits.find((u) => u.id === e.pick).quad;
-    c.requestDrive(quad, {
-      race: {
-        route: [beside],
-        gridIndex: 0,
-        cruise: 9,
-        throttle: 0.7,
-        go: () => false,
-        alive: () => drag.active,
-        onGrid: () => drag.grid(e.girl),
-        onFinish: () => {},
-        onAbort: () => drag.abort(e.girl),
-        blip: () => drag.blipping(),
-      },
-    });
-  }
-
-
-  // Records and the hill climb --------------------------------------------------
-
-  /** A result for the chalkboard. Returns { record, quadBest, previous }; you are told when you set one. */
-  noteRecord(kind, who, value, quadId) {
-    const r = this.records.submit(kind, who, value, quadId);
-    if (r.record) {
-      this.jobBoardView.refresh();
-      if (who === 'you') {
-        this.achievements.note('records');
-        this.hud.toast(`New record on the board: ${RECORD_KINDS[kind].label}, ${formatValue(kind, value)}`, 4);
-      }
-    }
-    return r;
-  }
-
-  // The challenges on the chalkboard --------------------------------------------
-
-  /** The quads that are cold: not run since the day began. */
-  coldQuadIds() {
-    return this.girlUnits.filter((u) => !this.ranToday.has(u.id) && !u.engine.isRunning).map((u) => u.id);
-  }
-
-  /** The chalkboard's 1: the cold-start clock runs from now, until every quad that is cold has been started. */
-  startColdStart() {
-    if (this.coldRun.active) {
-      this.coldRun.cancel();
-      this.hud.toast('Cold start: called off', 2.5);
-      return;
-    }
-    const cold = this.coldQuadIds();
-    if (!this.coldRun.start(cold)) {
-      this.hud.toast(`Cold start: only ${cold.length} quad${cold.length === 1 ? ' is' : 's are'} cold, it needs ${this.challengeParams.coldMin}. They have been run today`, 5);
-      return;
-    }
-    this.hud.toast(`Cold start: ${cold.length} quads to start in ${formatChallenge('coldStart', this.challengeParams.coldLimit)}. Go!`, 5);
-  }
-
-  /** How the quads stand in the bays now, without putting it on the board. */
-  lineUpNow() {
-    const parked = this.girlUnits.map((u) => ({
-      id: u.id, x: u.quad.position.x, z: u.quad.position.z, yaw: u.quad.yaw, speed: Math.abs(u.quad.speed),
-      occupied: !!(u.quad.rider || u.quad.driver),
-    }));
-    return judgeLineUp(this.lineUpBays.bays, parked, this.challengeParams);
-  }
-
-  /** The chalkboard's 2: judges the quads parked in the yard's bays. */
-  judgeLineUp() {
-    const r = this.lineUpNow();
-    if (!r.ok) {
-      this.hud.toast(`Line-up: ${r.why}`, 5);
-      return r;
-    }
-    this.finishChallenge('lineUp', r.score);
-    return r;
-  }
-
-  /** What the challenges are doing, for the panel and the console. */
-  describeChallenges() {
-    const cold = this.coldRun;
-    const running = cold.active ? `cold start running: ${Math.floor(cold.time)} s, ${cold.left.size} of ${cold.total} left` : `${this.coldQuadIds().length} quads are cold`;
-    return `${this.challenges.lines().map((l) => `${l.label}: ${l.text}`).join('; ')}. ${running}`;
-  }
-
-  /** A result for a challenge: to the board with a toast, and a girl says something. */
-  finishChallenge(kind, value) {
-    const r = this.noteChallenge(kind, value);
-    const text = formatChallenge(kind, value);
-    this.hud.toast(`${CHALLENGE_KINDS[kind].label}: ${text}${r.best ? '. Your best!' : ''}`, 4);
-    this.companions.find((c) => c.availability().canRemark)?.voice.say(r.best ? 'challengeBest' : 'challengeDone', { force: true });
-    return r;
-  }
-
-  noteChallenge(kind, value) {
-    const r = this.challenges.submit(kind, value);
-    if (r.best) this.jobBoardView.refresh();
-    return r;
-  }
-
-  /** You ask to be timed up the hill (Enter by the start cones): the clock runs when you ride through them. */
-  askForClimb() {
-    this.hillClimb.arm();
-    this.askGirls('climb');
-    this.hud.toast('Hill climb: ride through the start cones when you are ready, then up through the gates to the top', 5);
-  }
-
-  /** What the hill climb needs to know to offer it to a girl (npc/hillClimb.js). */
-  climbContext(ridden, kind = 'climb') {
-    const asked = this.asking?.kind === kind;
-    return {
-      girls: this.askedGirls(asked),
-      options: this.askedOptions(ridden, asked),
-      claims: this.ownership.claims,
-      busy: this.race.active || this.drag.active || (kind === 'climb' ? this.coneCourse.active : this.hillClimb.active) || !!this.recalling || this.fallingOut.active,
-      dark: !asked && this.daylight.darkness > 0.6, // asked, she'll go up in the dark (the quads have lights)
-    };
-  }
-
-  /** She chose to climb: she drives her quad to the cones, waits a moment, then goes (HerDrive's race mode through the gates). */
-  startHillClimb(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const unit = this.girlUnits.find((u) => u.id === e.pick);
-    if (!c || !unit) return this.hillClimb.stand();
-    const hc = this.hillClimb;
-    // From the farm she goes down the lane and across the ford (world/fields.js gateways), then along the pasture's bottom to the cones.
-    const lane = this.world.layout.hill.lane;
-    const there = climbRoute(this.climbGates, hc.p);
-    const via = this.world.fields.route(unit.quad.position, there[0]).slice(0, -1).map((p) => ({ x: p.x, z: p.z }));
-    if (via.length) via.push({ x: lane.x, z: this.world.layout.hill.stream.z + 9 });
-    const route = [...via, ...there];
-    const s = this.climbGates[0];
-    const confidence = c.driveConfidence ?? c.params.driveConfidence;
-    c.voice.say('climbOff', { force: true });
-    this.sendToDrive(c, unit.quad, {
-      race: {
-        route,
-        gridIndex: via.length + 1,
-        assistYaw: Math.atan2(s.tx, s.tz),
-        cruise: hc.p.cruise + 3 * confidence,
-        throttle: 1,
-        keepDriving: Math.random() < this.race.p.keepRidingChance,
-        go: () => hc.go(),
-        alive: () => hc.active,
-        onGrid: () => hc.grid(e.girl),
-        onFinish: () => {},
-        onAbort: () => hc.abort(e.girl),
-      },
-    });
-  }
-
-  /** You ask to be timed up the gravel pit's wall (Enter by the cones on its floor): the clock runs when you ride through them. */
-  askForPit() {
-    this.pitClimb.arm();
-    this.hud.toast(PIT_ASK_MESSAGE, 5);
-  }
-
-  // Amy's cone course -----------------------------------------------------------
-
-  /** You ask to be timed round the cones (Enter by the first ones): Amy lays them out, and the clock runs when you ride through the start. */
-  askForCones() {
-    this.coneField.standUp();
-    this.coneCourse.arm();
-    this.askGirls('cones');
-    this.hud.toast('Cone course: ride through the first cones when you are ready, then weave through every gap. Each cone down costs 2 seconds', 5);
-  }
-
-  /** Stands the cones up (your E at them, or Amy tidying, or a new run starting). */
-  standCones() {
-    this.coneField.standUp();
-  }
-
-  /** She chose the cone course: she drives to the first cones, waits, then weaves through (HerDrive's race mode through the gates). */
-  startConeCourse(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const unit = this.girlUnits.find((u) => u.id === e.pick);
-    if (!c || !unit) return this.coneCourse.stand();
-    const cc = this.coneCourse;
-    this.coneField.standUp();
-    let there = climbRoute(this.coneGates, cc.p, 5);
-    this.coneKnocking = cc.knocksOnPurpose(e.girl);
-    if (this.coneKnocking) there = knockRoute(this.coneGates, there);
-    const via = this.world.fields.route(unit.quad.position, there[0]).slice(0, -1).map((p) => ({ x: p.x, z: p.z }));
-    const route = [...via, ...there];
-    const s = this.coneGates[0];
-    const confidence = c.driveConfidence ?? c.params.driveConfidence;
-    c.voice.say(this.coneKnocking ? 'coneKnock' : 'coneOff', { force: true });
-    this.sendToDrive(c, unit.quad, {
-      race: {
-        route,
-        gridIndex: via.length + 1,
-        assistYaw: Math.atan2(s.tx, s.tz),
-        cruise: (e.girl === 'jess' ? cc.p.cruiseJess : cc.p.cruiseAmy) + confidence,
-        throttle: 1,
-        keepDriving: Math.random() < this.race.p.keepRidingChance,
-        go: () => cc.go(),
-        alive: () => cc.active,
-        onGrid: () => cc.grid(e.girl),
-        onFinish: () => {},
-        onAbort: () => cc.abort(e.girl),
-      },
-    });
-  }
+  noteRecord(kind, who, value, quadId) { return this.timedRuns.noteRecord(kind, who, value, quadId); }
+  noteOutcome(id, outcome) { this.timedRuns.noteOutcome(id, outcome); }
+  startColdStart() { this.timedRuns.startColdStart(); }
+  lineUpNow() { return this.timedRuns.lineUpNow(); }
+  judgeLineUp() { return this.timedRuns.judgeLineUp(); }
+  describeChallenges() { return this.timedRuns.describeChallenges(); }
+  finishChallenge(kind, value) { return this.timedRuns.finishChallenge(kind, value); }
+  noteChallenge(kind, value) { return this.timedRuns.noteChallenge(kind, value); }
+  askForClimb() { this.timedRuns.askForClimb(); }
+  climbContext(ridden, kind) { return this.timedRuns.climbContext(ridden, kind); }
+  startHillClimb(e) { this.timedRuns.startHillClimb(e); }
+  askForPit() { this.timedRuns.askForPit(); }
+  askForCones() { this.timedRuns.askForCones(); }
+  standCones() { this.timedRuns.standCones(); }
+  startConeCourse(e) { this.timedRuns.startConeCourse(e); }
 
   // Pranks -----------------------------------------------------------------
 
@@ -5635,7 +4885,7 @@ export class Game {
     fs.dt = dt;
     fs.input = input;
     fs.auto = this.girlsAuto; // and again below, where the frame reads it: a console command can change it in between
-    this.pollPad(dt);
+    this.padHost.poll(dt);
     // Paused: the farm as it stands behind the card and nothing else, so no time passes. Nothing moves, so it is drawn when the pause
     // starts, the window changes and twice a second; the first frame runs regardless, to place everything behind the start screen.
     this.setPaused(this.isPaused());
@@ -5838,7 +5088,7 @@ export class Game {
     this.features.run('farm features: practising', fs, this.guard, this);
     this.bell.update(dt);
     this.features.run('farm features: lane', fs, this.guard, this);
-    this.helpOnGrid(dt);
+    this.racesHost.helpOnGrid(dt);
     this.features.run('farm features: air', fs, this.guard, this);
     fb.lap('farm features', performance.now());
     this.features.run('girls: village', fs, this.guard, this);

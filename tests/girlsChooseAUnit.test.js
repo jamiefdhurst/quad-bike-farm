@@ -7,6 +7,7 @@ import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { mudguardFeature } from '../src/npc/mudguardFeature.ts';
 import { tractorWheelOption } from '../src/interaction/girlWheel.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
+import { CarsHost } from '../src/npc/carsHost.ts';
 import { QuadOpinion } from '../src/npc/quadOpinion.js';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
@@ -60,6 +61,7 @@ function standIn(pick = 0.99) {
     mudguard: { dismiss: vi.fn() },
     weather: { rain: 0, warmth: 1 },
   });
+  h.carsHost = new CarsHost(h); // the goes the game's own lines hand to (npc/carsHost.ts)
   for (const unit of tractors) h.bigs.push({ kind: 'tractor', spec: HARTLEY_SPEC, unit, mount: seats() });
   for (const unit of tors) h.bigs.push({ kind: 'tor', spec: TOR_SPEC, unit, mount: seats(), ride: ride() });
   return { h, tractors, tors, jess };
