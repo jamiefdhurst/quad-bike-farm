@@ -257,7 +257,7 @@ Graded from my own shots at 22 spots by day (13:00) and 6 at dusk (19:12, alread
 | The hill at night | block | Black (dusk shots 1, 3, 6): the sheep's wool, the fence's stout posts and the gorse's yellow faces are the only pale things, and the hut is a black shape; nothing says there is a hut or a rock up there |
 | The top of the hill against the sky | block | (walk) Nothing behind it: from the foot and the banks the top meets a bare sky (shots 01, 03); no wall, hedge, wind-bent thorn or far landscape for the climb to climb towards |
 | How the hut got there | block | (walk) It is a 4 m hut on iron wheels set 38 degree banks up with no track, gateway or ruts to it; on the plan it is about 75 m from Back Lane's south stretch |
-| The electric fence's sound | block | (walk) "Very fake": synthesised in `audio/fenceAudio.js` (a click per tick, a falling snap for a zap) |
+| The electric fence's sound | block | (walk) "Very fake": synthesised in `audio/fenceAudio.ts` (a click per tick, a falling snap for a zap) |
 | The sheep | block | Graded with the sheep field (#674): the same model and the same sliding walk |
 
 ## The river and its meadow (#677)
