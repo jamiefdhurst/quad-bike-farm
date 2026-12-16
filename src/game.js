@@ -11,15 +11,10 @@ import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
-import { Player, PLAYER_CAPSULE } from './player/player.js';
+import { Player } from './player/player.js';
 import { DEFAULT_PLAYER_PARAMS, PLAYER_PARAM_RANGES } from './player/playerParams.js';
 import { QuadUnit } from './vehicle/quadUnit.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from './vehicle/quadSpecs.js';
-import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from './vehicle/cabModel.js';
-import { CARS, CAR_STAND } from './vehicle/carModel.js';
-import { nearerPassenger } from './interaction/seatLook.js';
-import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES, pickRearSeat, rearDoor } from './vehicle/rearAccess.js';
-import { STEP_OFF_SPOTS, findStepOff } from './vehicle/dismount.js';
 import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from './vehicle/bikeLean.js';
 import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from './vehicle/riderLean.js';
 import { pickFleet } from './vehicle/fleet.js';
@@ -58,11 +53,9 @@ import { Pair, PAIR_PARAM_RANGES, standBy } from './npc/pair.js';
 import { MakeUp, MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
 import { AskAlong, ALONG_KINDS } from './npc/askAlong.js';
 import { generalRequests } from './npc/generalRequests.js';
-import { DEFAULT_WAITING_PARAMS, WAITING_PARAM_RANGES } from './npc/waiting.js';
+import { WAITING_PARAM_RANGES } from './npc/waiting.js';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS, DAYLIGHT_PARAM_RANGES } from './world/daylight.js';
 import { VehicleLights, VEHICLE_LIGHT_PARAM_RANGES } from './effects/vehicleLights.js';
-import { MUD_STATE_RANGES } from './effects/quadMud.js';
-import { WEAR_LOOK_RANGES } from './effects/mudCoat.js';
 import { hangBarnBoards } from './world/weatherStation.js';
 import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './world/forecast.js';
 import { OFFER_KINDS } from './npc/chooser.js';
@@ -102,24 +95,12 @@ import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
 import { PitClimb, PIT_PARAM_RANGES, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
-import { TractorMount } from './vehicle/tractorMount.js';
-import { UtvMount } from './vehicle/utvMount.js';
-import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
-import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from './vehicle/utvBed.js';
 import { BigFleet, kindOf } from './vehicle/bigFleet.js';
-import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
-import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, baleTrailerKg } from './vehicle/towing.js';
-import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
-import { BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
-import { CargoHold, CARGO_PARAM_RANGES, slideLimits } from './vehicle/cargoHold.js';
-import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES, newLoose, shuffleStep, tipStep, floorPush, slideStep, slideTip, fallsOut } from './vehicle/looseThings.js';
-import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './vehicle/cragBody.js';
-import { TOR_TUB_ROOM, TOR_END, TOR_GATE } from './vehicle/torBody.js';
+import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES } from './vehicle/looseThings.js';
+import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
 import { TowHost } from './items/towHost.js';
-import { Tailgate, TAILGATE_PARAM_RANGES } from './vehicle/tailgate.js';
-import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './npc/utvRide.js';
 import { layBeltsAhead } from './npc/beltSurface.js';
 import { StartCardHost } from './start/startCardHost.js';
 import { GO_KINDS, TractorGo } from './npc/tractorGo.js';
@@ -139,12 +120,22 @@ import { DEFAULT_CRANK_ATTEMPT_PARAMS, CRANK_ATTEMPT_PARAM_RANGES, needsStarting
 import { DEFAULT_PUSH_PARAMS, PUSH_PARAM_RANGES } from './npc/pushStart.js';
 import { DEFAULT_TRACTOR_START_PARAMS, TRACTOR_START_PARAM_RANGES } from './npc/tractorStart.js';
 import { DEFAULT_NOVICE_PARAMS, NOVICE_PARAM_RANGES } from './vehicle/autoShifter.js';
-import { HAYSEAT_PARAM_RANGES, DEFAULT_HAYSEAT_PARAMS } from './npc/companionHayRide.js';
-import { DEFAULT_MOVE_PARAMS, MOVE_PARAM_RANGES } from './npc/companionMoves.js';
-import { DEFAULT_IDLE_POSE_PARAMS, IDLE_POSE_PARAM_RANGES } from './npc/poseMoves.js';
-import { HayTrailer } from './vehicle/hayTrailer.js';
+import { HAYSEAT_PARAM_RANGES } from './npc/companionHayRide.js';
+import { MOVE_PARAM_RANGES } from './npc/companionMoves.js';
+import { IDLE_POSE_PARAM_RANGES } from './npc/poseMoves.js';
+import { addCabCargo, addUtvCargo, cabCargoSave, restoreCabCargo } from './vehicle/bedCargo.ts';
+import { buildFieldTrailers, buildRides } from './npc/ridingKit.ts';
+import { addUnitPrompt } from './interaction/unitPrompt.ts';
+import { boardCab, cabContext, handleCabEvent, handleTidyLoad, handleTrailerGuide, tidyLoadContext, trailerGuideContext } from './npc/ridingJobs.ts';
+import {
+  benchMountOf, canSitOnBack, findDismountSpot, getOffBack, hintHandbrake, mount, sitOnBack, throwOff, toggleParkBrake, tryDismount,
+} from './player/getOnOff.ts';
+import {
+  drawbarAction, handleLoadEvents, hitchBlock, loadBlock, looseOf, setUpDrawbars, toggleHitch, trailerOf, updateLooseBed, updateTrailerLoad,
+  weighBaleTrailer,
+} from './vehicle/trailerLoads.ts';
 import { TRAILER_PARAM_RANGES } from './vehicle/trailer.js';
-import { LOAD_PARAM_RANGES, mayLoad } from './vehicle/quadLoad.js';
+import { LOAD_PARAM_RANGES } from './vehicle/quadLoad.js';
 import { QuadNames, NAME_PARAM_RANGES } from './npc/quadNames.js';
 import { Ownership, OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
 import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
@@ -193,8 +184,7 @@ import { DEFAULT_SHOWOFF_PARAMS, SHOWOFF_PARAM_RANGES } from './npc/showOff.js';
 import { JumpWatch, JUMP_PARAM_RANGES, rampPoint } from './npc/jumps.js';
 import { Nicking, NICK_PARAM_RANGES } from './npc/nicking.js';
 import { DEFAULT_LINEUP_PARAMS, LINEUP_PARAM_RANGES, parkRoute } from './npc/lineUp.js';
-import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from './vehicle/trailerObstacle.js';
-import { TrailerGuide, TRAILER_GUIDE_PARAM_RANGES, guideSpot } from './npc/trailerGuide.js';
+import { TrailerGuide, TRAILER_GUIDE_PARAM_RANGES } from './npc/trailerGuide.js';
 import { WorkLight, WORK_LIGHT_PARAM_RANGES } from './npc/workLight.js';
 import { GeneratorStart, GENERATOR_START_PARAM_RANGES } from './npc/generatorStart.js';
 import { TidyLoad, TIDY_LOAD_PARAM_RANGES } from './npc/tidyLoad.js';
@@ -288,7 +278,6 @@ import { Toolbox } from './items/toolbox.js';
 import { JumpLeads, JUMP_LEAD_PARAM_RANGES } from './items/jumpLeads.js';
 import { Hose, HOSE_PARAM_RANGES } from './items/hose.js';
 import { Winch, WINCH_PARAM_RANGES } from './items/winch.js';
-import { isHeavy } from './items/winchAnchor.js';
 import { WinchAudio } from './audio/winchAudio.js';
 import { Chain, CHAIN_PARAM_RANGES, DEFAULT_CHAIN_PARAMS } from './items/chain.js';
 import { TowRope, TOW_ROPE_PARAM_RANGES } from './items/towRope.js';
@@ -316,7 +305,6 @@ import { Rain } from './effects/rain.js';
 import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './world/thunder.js';
 import { ThunderAudio } from './audio/thunderAudio.js';
 
-import { washMud } from './effects/mudBuildUp.js';
 import { WIPER_PARAMS, WIPER_PARAM_RANGES } from './vehicle/wipers.js';
 import { wiperGeometry } from './vehicle/wiperModel.js';
 import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain } from './effects/screenRain.js';
@@ -365,9 +353,7 @@ import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from './world/haymaking.js';
 import { MowHost } from './world/mowHost.js';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from './world/mowing.js';
 import { MowView } from './world/mowView.js';
-import { SprayerTrailer, SPRAYER_PARAM_RANGES } from './vehicle/sprayerTrailer.js';
 import { sprayWanted } from './world/spraying.js';
-import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from './vehicle/harrowTrailer.js';
 import { harrowWanted } from './world/harrowing.js';
 import { FieldWorkHost } from './world/fieldWorkHost.js';
 import { TractorWorkHost } from './items/tractorWorkHost.js';
@@ -393,7 +379,6 @@ const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage befo
 const OWNED_KINDS = [...CAR_KINDS, 'vauclair']; // the farm's cars with an owner, yours too (#229); a bought car has none and is anyone's (#1343)
 const CAB_KINDS = ['tor', 'crag', ...OWNED_KINDS]; // the Tor, the Crag and the cars: a cab with seats behind the wheel (`bigs.cabs()`)
 
-const CAB_LOADS = ['petrolCan', 'premixCan', 'dieselCan', 'toolbox', 'leads', 'oilBottle']; // what is kept in a Tor's or Crag's back (the keys on the game)
 
 export class Game {
   constructor(RAPIER, canvas) {
@@ -924,107 +909,19 @@ export class Game {
     this.revOff = new RevOff();
     // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.js).
     this.horns = new Horns();
-    // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.js, npc/hayRide.js, npc/companionHayRide.js).
-    this.trailer = new HayTrailer({ scene: this.scene, world: this.world });
-    const tl = this.world.layout.trailer;
-    this.trailer.addObstacle(this.physics, this.RAPIER);
-    this.trailer.place(tl.x, tl.z, tl.yaw);
-    this.haySeat = { ...DEFAULT_HAYSEAT_PARAMS };
-    for (const c of this.companions) c.hay = this.haySeat;
-    // How they get on and off things, and stand about (npc/companionMoves.js, npc/poseMoves.js): one set for both.
-    this.moveParams = { ...DEFAULT_MOVE_PARAMS };
-    this.idlePoseParams = { ...DEFAULT_IDLE_POSE_PARAMS };
-    this.waitingParams = { ...DEFAULT_WAITING_PARAMS };
-    for (const c of this.companions) Object.assign(c, { moveParams: this.moveParams, idlePoseParams: this.idlePoseParams, waitingParams: this.waitingParams });
-    // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.js); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).
-    for (const b of this.bigs.all('tractor')) b.mount = new TractorMount(b.unit.quad, (x, z) => this.world.heightAt(x, z));
-    // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.js, npc/utvRide.js, vehicle/utvMount.js), tuned as one.
-    this.utvBedParams = { ...DEFAULT_UTV_BED_PARAMS };
-    registerTuning(TUNE.driving, 'Yak bed', this.utvBedParams, UTV_BED_PARAM_RANGES);
-    this.utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };
-    registerTuning(TUNE.driving, 'Yak riders', this.utvRideParams, UTV_RIDE_PARAM_RANGES);
-    this.bigs.all('utv').forEach((b, i) => {
-      b.bed = b.unit.quad.tipBed = new UtvBed(this.utvBedParams); // the quad holds it too: its engine is under the bed (bonnet.js bedAccess, #924)
-      b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + i * 0x100))); // the first on the stream it always had
-      b.mount = new UtvMount(b.unit.quad, (x, z) => this.world.heightAt(x, z));
-      b.petrolSaid = false; // the girls have remarked on it running badly on petrol
-      this.addUtvCargo(b);
-    });
-    // The Tor's and Crag's benches: the same riding as the UTV's, with no bed to ride in (vehicle/utvMount.js, npc/utvRide.js).
-    for (const l of this.bigs.cabs()) {
-      const tor = l.kind === 'tor';
-      // The 200TDi has a back bench too (CRAG_REAR_SEATS): the girls take it when the front's full, or now and then by choice. The cars
-      // have two seats in front and two behind (CARS), reached past a tipped front seat as the 200TDi's are.
-      const rear = l.car ? CARS[l.kind].rear : tor ? {} : CRAG_REAR_SEATS;
-      const nth = this.bigs.list.filter((b) => b.kind === l.kind).indexOf(l); // a second of a kind has its own stream and shares the first's tunings
-      const seed = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d }[l.kind] + nth * 0x100;
-      const first = nth > 0 ? this.bigs.first(l.kind).ride : null;
-      l.ride = new UtvRide(first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(this.seed ^ seed), { rear: Object.keys(rear), front: l.car ? ['left'] : undefined });
-      if (!first) { // the first of a kind is the one the panel tunes; a second shares its numbers
-        if (l.kind === 'tor') registerTuning(TUNE.driving, 'Tor riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'crag') registerTuning(TUNE.driving, 'Crag riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'finch') registerTuning(TUNE.driving, 'Finch riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'vauclair') registerTuning(TUNE.driving, 'Vauclair riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else registerTuning(TUNE.driving, 'Griffin riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-      }
-      l.mount = l.unit ? new UtvMount(l.unit.quad, (x, z) => this.world.heightAt(x, z), l.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!l.car }) : null;
-      if (l.unit) l.unit.quad.tipHold = { left: 0, driver: 0 }; // seconds a backrest stays tipped after you climb past it
-      if (l.unit && (tor || l.kind === 'crag')) this.addCabCargo(l);
-      else if (l.unit) {
-        const hatch = (l.unit.quad.tailgate ??= new Tailgate()).p; // T lifts a car's hatch
-        if (first) continue; // the panel tunes the first of a kind
-        if (l.kind === 'griffin') registerTuning(TUNE.driving, 'Griffin hatch', hatch, TAILGATE_PARAM_RANGES);
-        else if (l.kind === 'finch') registerTuning(TUNE.driving, 'Finch hatch', hatch, TAILGATE_PARAM_RANGES);
-        else registerTuning(TUNE.driving, 'Vauclair hatch', hatch, TAILGATE_PARAM_RANGES);
-      }
-    }
-    this.rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
-    registerTuning(TUNE.driving, 'Crag back seats', this.rearAccess, REAR_ACCESS_PARAM_RANGES);
-    // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.js, npc/trailerRide.js).
-    this.tipTrailer = new TipTrailer({ scene: this.scene, world: this.world });
-    // The trailers' wear and the mud on them, settable like a vehicle's.
-    registerTuning(TUNE.driving, 'Bale trailer wear', this.trailer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning(TUNE.driving, 'Bale trailer mud', this.trailer.coat.state, MUD_STATE_RANGES);
-    registerTuning(TUNE.driving, 'Tipping trailer wear', this.tipTrailer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning(TUNE.driving, 'Tipping trailer mud', this.tipTrailer.coat.state, MUD_STATE_RANGES);
-    const tt = this.world.layout.tipTrailer;
-    this.tipTrailer.addObstacle(this.physics, this.RAPIER);
-    this.tipTrailer.place(tt.x, tt.z, tt.yaw);
-    this.towParams = { ...DEFAULT_TOW_PARAMS };
-    this.woodLoadParams = { ...DEFAULT_WOOD_LOAD_PARAMS }; // rounds and logs on the trailers: how many fit and what they weigh (items/woodLoad.js)
-    registerTuning(TUNE.driving, 'Tipping trailer', this.tipTrailer.p, TIP_TRAILER_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Trailer tub', this.tipTrailer.bed.p, UTV_BED_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Wood on a trailer', this.woodLoadParams, WOOD_LOAD_PARAM_RANGES);
-    registerTuning(TUNE.driving, 'Towing', this.towParams, TOW_PARAM_RANGES);
+    // The bale trailer, how the girls get on and off things, the tractor's arch, the UTVs' beds and seats, the cabs' benches and the
+    // tipping trailer (npc/ridingKit.ts).
+    ({
+      trailer: this.trailer, haySeat: this.haySeat, moveParams: this.moveParams, idlePoseParams: this.idlePoseParams, waitingParams: this.waitingParams,
+      utvBedParams: this.utvBedParams, utvRideParams: this.utvRideParams, rearAccess: this.rearAccess, tipTrailer: this.tipTrailer,
+      towParams: this.towParams, woodLoadParams: this.woodLoadParams,
+    } = buildRides(this));
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
     registerTuning(TUNE.driving, 'Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
-    // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.js; the job is world/spraying.js).
-    this.sprayer = new SprayerTrailer({ scene: this.scene, world: this.world });
-    registerTuning(TUNE.driving, 'Sprayer trailer wear', this.sprayer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning(TUNE.driving, 'Sprayer trailer mud', this.sprayer.coat.state, MUD_STATE_RANGES);
-    const sprayerAt = this.world.layout.sprayer;
-    this.sprayer.addObstacle(this.physics, this.RAPIER);
-    this.sprayer.place(sprayerAt.x, sprayerAt.z, sprayerAt.yaw);
-    registerTuning(TUNE.driving, 'Sprayer trailer', this.sprayer.p, SPRAYER_PARAM_RANGES);
-    // The chain harrows behind a tractor or a quad with a rack (vehicle/harrowTrailer.js; the job is world/harrowing.js).
-    this.harrows = new HarrowTrailer({ scene: this.scene, world: this.world, params: { ...DEFAULT_HARROW_TRAILER_PARAMS } });
-    registerTuning(TUNE.driving, 'Harrows wear', this.harrows.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning(TUNE.driving, 'Harrows mud', this.harrows.coat.state, MUD_STATE_RANGES);
-    const harrowsAt = this.world.layout.harrows;
-    this.harrows.addObstacle(this.physics, this.RAPIER);
-    this.harrows.place(harrowsAt.x, harrowsAt.z, harrowsAt.yaw);
-    registerTuning(TUNE.driving, 'Harrows carrier', this.harrows.p, HARROW_TRAILER_PARAM_RANGES);
-    this.interaction.add({
-      target: this.tipTrailer.proxy,
-      priority: -1, // a can or the toolbox standing in the tub wins when you look at it
-      isAvailable: () => !!this.heldLoad() || (!this.handsFull && !this.player.isRiding),
-      prompt: () => this.tipTrailerPrompt(),
-      feedback: 'putDown',
-      interact: () => this.loadTipTrailer(),
-      hold: (dt) => this.farmJobs.forkMuck(dt),
-    });    // Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js). The girls' own numbers are shared objects.
+    ({ sprayer: this.sprayer, harrows: this.harrows } = buildFieldTrailers(this)); // and E at the tipping trailer (npc/ridingKit.ts)
+    // Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js). The girls' own numbers are shared objects.
     this.tractorGo = new TractorGo(undefined, createRandom(this.seed ^ 0x70c0));
     this.tractorDrive = { ...DEFAULT_TRACTOR_GO_DRIVE };
     this.tractorStartParams = { ...DEFAULT_TRACTOR_START_PARAMS };
@@ -1386,7 +1283,7 @@ export class Game {
     // The tow rope on the red and blue quads' racks (items/towRope.js): a quad towing a quad, with a girl steering the dead one.
     this.towRope = new TowRope({ scene: this.scene });
     this.setUpKitSpots();
-    this.setUpDrawbars();
+    setUpDrawbars(this);
     this.interaction.add({
       target: this.hose.proxy,
       isAvailable: () => !this.handsFull,
@@ -1423,7 +1320,7 @@ export class Game {
     });
     this.rackLoads = new RackHost(this); // the cans and toolbox on the rear racks (items/rackHost.js)
     this.rackLoads.setUpRackLoads();
-    this.restoreCabCargo();
+    restoreCabCargo(this);
     // The workbench: jobs on a quad parked in the painted bay (workshop/bench.js).
     this.interaction.add({
       target: this.bench.proxy,
@@ -1963,89 +1860,16 @@ export class Game {
   describeRiver() { return this.world.describeRiver(this.boardUnit ? this.boardUnit.quad.position : this.camera.position); }
   describeRiverSound() { return this.world.describeRiverSound(this.camera.position, this.daylight?.darkness ?? 0, this.weather.wind); }
 
-  /** J on the tractor or a quad with a rack: hook a trailer on when the hitch is at its ring, or take it off when you're stopped. */
-  toggleHitch() {
-    const unit = this.riddenUnit;
-    if (!unit || !canTow(unit.quad)) return;
-    const q = unit.quad;
-    const tractor = this.bigs.isTractor(q);
-    const hay = tractor ? this.trailer : null;
-    const tip = this.tipTrailer;
-    const mine = [hay, tip, this.sprayer, this.harrows].filter(Boolean);
-    const blocked = this.hitchBlock(q);
-    if (blocked) return this.hud.toast(blocked, 2);
-    const on = mine.find((t) => t.hitched && (t === hay ? t.tractor === q : t.puller === q));
-    if (on) {
-      if (q.speed > 0.5) return this.hud.toast('Stop before you unhitch the trailer', 2);
-      on.unhitch();
-      return this.hud.toast(tractor ? 'Trailer unhitched, bale spike fitted again' : 'Trailer unhitched', 2);
-    }
-    const can = mine.find((t) => t.canHitch(q));
-    if (can) {
-      can.hitch(q);
-      this.achievements.note('hitched');
-      return this.hud.toast(tractor ? 'Trailer hitched, bale spike taken off' : 'Trailer hitched', 2);
-    }
-    const near = Math.min(...mine.filter((t) => !t.hitched).map((t) => t.gap(q)));
-    this.hud.toast(near < 8 ? 'Back the hitch up to the trailer\'s ring' : 'No trailer behind you', 2);
-  }
-
-  /** Why this vehicle's hitch is not free to take a trailer, or null. */
-  hitchBlock(q) {
-    const b = this.bigs.of(q);
-    if (b?.kind === 'tractor') {
-      if (b.chain && b.chain.state !== 'stowed') return 'The tow chain is on the drawbar';
-      if (this.baleRig.held && this.baleRig.tractor === q) return 'Put the bale down first: it is on the spike';
-    } else if (this.towRope.state !== 'stowed' && this.towRope.puller === q) return 'The tow rope is on the hitch';
-    return null;
-  }
-
-  /**
-   * A trailer's drawbar, for E on foot (J is the same from the seat): { prompt, run } to hook on the vehicle parked at its ring or take it off,
-   * or null when there is nothing to do.
-   */
-  drawbarAction(t, name) {
-    if (t.hitched) {
-      const q = t.tractor ?? t.puller;
-      if (q.rider || q.driver) return null; // somebody is on it: J is theirs
-      if (q.speed > 0.5) return { prompt: { info: `The ${name} is moving` } };
-      return { prompt: `Unhitch the ${name}`, run: () => (t.unhitch(), this.hud.toast(`${name[0].toUpperCase()}${name.slice(1)} unhitched${this.bigs.isTractor(q) ? ', bale spike fitted again' : ''}`, 2)) };
-    }
-    const q = this.units.map((u) => u.quad).find((c) => (t === this.trailer ? this.bigs.isTractor(c) : canTow(c)) && !c.rider && !c.driver && !c.pinned && t.canHitch(c)); // not one on the mover's trailer
-    if (!q) return null;
-    const why = this.hitchBlock(q);
-    if (why) return { prompt: { info: why } };
-    return {
-      prompt: `Hook on the ${name}`,
-      run: () => {
-        t.hitch(q);
-        this.achievements.note('hitched');
-        this.hud.toast(`${name[0].toUpperCase()}${name.slice(1)} hitched${this.bigs.isTractor(q) ? ', bale spike taken off' : ''}`, 2);
-      },
-    };
-  }
-
-  /** A box at each trailer's drawbar to look at: E hooks it on to the vehicle backed up to its ring, or takes it off. */
-  setUpDrawbars() {
-    for (const [t, name] of [[this.trailer, 'bale trailer'], [this.tipTrailer, 'tipping trailer'], [this.sprayer, 'sprayer'], [this.harrows, 'harrows']]) {
-      const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.9), new THREE.MeshBasicMaterial({ visible: false }));
-      proxy.position.set(0, 0.5, t.motion.p.drawLength);
-      t.model.add(proxy);
-      this.interaction.add({
-        target: proxy,
-        priority: 1, // the trailer's own box is round it
-        isAvailable: () => !this.player.isRiding && !this.handsFull && !!this.drawbarAction(t, name),
-        prompt: () => this.drawbarAction(t, name)?.prompt ?? { info: '' },
-        feedback: 'latch',
-        interact: () => this.drawbarAction(t, name)?.run?.(),
-      });
-    }
-  }
-
-  /** The trailer a vehicle has on its hook, if any. */
-  trailerOf(quad) {
-    return [this.trailer, this.tipTrailer, this.sprayer, this.harrows].find((t) => t.hitched && (t.tractor ?? t.puller) === quad) ?? null;
-  }
+  /** Hooking a trailer on and what rides on one (vehicle/trailerLoads.ts): J from the seat, E at a drawbar, the bale trailer's load. */
+  toggleHitch() { toggleHitch(this); }
+  hitchBlock(q) { return hitchBlock(this, q); }
+  drawbarAction(t, name) { return drawbarAction(this, t, name); }
+  trailerOf(quad) { return trailerOf(this, quad); }
+  weighBaleTrailer(t) { weighBaleTrailer(this, t); }
+  updateTrailerLoad(dt, ridden, input) { this.loadCtx = updateTrailerLoad(this, ridden, input); }
+  loadBlock(unit) { return loadBlock(this, unit); }
+  handleLoadEvents(events) { handleLoadEvents(this, events); }
+  updateLooseBed(hold, quad, dt) { updateLooseBed(this, hold, quad, dt); }
 
   /** A trailer that has just folded up against what is pulling it (reversed too far on the lock): the puller can't push any further. */
   noteFolded(t, ridden) {
@@ -2064,94 +1888,6 @@ export class Game {
     t.motion.setHitchAngle(fold ? limit + 0.05 : 0, q.yaw, t.pinOf(q));
     t.apply();
     return fold ? 'Trailer folded against it' : 'Trailer straightened';
-  }
-
-  /** Everything about a quad on the bale trailer: T for the ramps, hold X to winch (with Shift to pay out), V to push it up, and the load's inputs. */
-  /**
-   * A quad or wood on the bale trailer is weight for the tractor pulling it (the empty trailer takes nothing). `hayWeighs` is the tractor
-   * it last weighed on, so the one that drops it, or of two the one it has left for the other, is let go (#1341).
-   */
-  weighBaleTrailer(t) {
-    const puller = t.hitched ? t.tractor : null;
-    const kg = baleTrailerKg(t, this.woodLoadParams);
-    const weighed = this.hayWeighs || null;
-    if (weighed && weighed !== (kg > 0 ? puller : null)) {
-      if (!this.tipTrailer.hitched || this.tipTrailer.puller !== weighed) Object.assign(weighed.tow, { driveFactor: 1, brakeFactor: 1 });
-      this.hayWeighs = null;
-    }
-    if (puller && kg > 0) {
-      Object.assign(puller.tow, towEffect(kg, true, this.towParams));
-      this.hayWeighs = puller;
-    }
-  }
-
-  updateTrailerLoad(dt, ridden, input) {
-    const t = this.trailer;
-    this.loadCtx = { winch: 0, push: 0 };
-    const onFoot = !this.player.isRiding && !this.menu.isOpen;
-    const g = t.geometry;
-    const foot = t.model.localToWorld(new THREE.Vector3(0, 0, g.footZ));
-    const seated = !!ridden && t.hitched && ridden.quad === t.tractor && ridden.quad.speed < 0.8 && !ridden.quad.isTipped;
-    const nearRear = onFoot && this.player.position.distanceTo(foot) < 5;
-    if ((nearRear || seated) && input.wasPressed('KeyT') && !this.handsFull) {
-      const note = t.toggleRamps();
-      this.hud.toast(note ?? (t.rampWant ? 'Ramps down' : 'Ramps up'), 1.8);
-    }
-    if (this.loadForced && t.load) {
-      this.loadCtx.winch = this.loadForced === 'down' ? -1 : 1;
-      if (this.loadForced === 'up' && t.load.mode === 'aboard') this.loadForced = null;
-    } else if (!t.load) this.loadForced = null;
-    if (!onFoot) return;
-    const eligible = (unit) => this.loadBlock(unit);
-    // Pushed (V) straight onto the foot of the ramp it starts up by itself.
-    if (!t.load && t.rampsOpen) {
-      for (const unit of this.units) {
-        const q = unit.quad;
-        if (!q.pushDir || eligible(unit)) continue;
-        const line = t.lineUp(q);
-        if (line.ok && q.pushDir * line.facing > 0) {
-          t.startLoad(q, { winch: false, facing: line.facing });
-          break;
-        }
-      }
-    }
-    const looked = this.interaction.focused?.unit;
-    if (t.load) {
-      const q = t.loaded;
-      if (!t.load.held) this.loadCtx.push = q.pushDir * t.load.facing;
-    }
-    // Hold X near the foot of the ramp to winch the nearest quad on (Shift to pay out).
-    const near = this.player.position.distanceTo(foot) < 9;
-    if (near && t.rampsOpen && input.isDown('KeyX') && !this.handsFull && looked !== this.winch?.unit && this.bigs.of(looked)?.kind !== 'tractor') {
-      const out = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-      if (t.load && (t.load.mode !== 'aboard' || !t.load.strapped)) this.loadCtx.winch = out ? -1 : 1;
-      else if (t.load?.strapped && input.wasPressed('KeyX')) this.hud.toast('Undo the strap first (E on the quad)', 2);
-      else if (!t.load && !out) {
-        const fits = this.units
-          .filter((u) => t.inReach(u.quad) && !u.quad.pinned) // not one on the mover's trailer
-          .sort((a, b) => a.quad.position.distanceTo(foot) - b.quad.position.distanceTo(foot));
-        const pick = fits.find((u) => !eligible(u));
-        if (pick) {
-          t.startLoad(pick.quad, { winch: true, facing: 1 });
-          this.loadCtx.winch = 1;
-        } else if (input.wasPressed('KeyX')) {
-          this.hud.toast(fits.length ? eligible(fits[0]) : 'No quad within reach of the winch', 2.4);
-        }
-      }
-    }
-  }
-
-  /** Why this quad can't go on the trailer now, or null if it can (vehicle/quadLoad.js mayLoad). */
-  loadBlock(unit) {
-    const q = unit.quad;
-    const busy = this.companions.some((c) => c.quad === q && !c.fsm.is('idle'));
-    return mayLoad({
-      running: q.engine.isRunning,
-      occupied: !!(q.rider || q.driver || q.passenger || q.input || q.ghost || busy),
-      tipped: q.isTipped,
-      excluded: !!(unit.spec.tractor || unit.spec.utv || unit.spec.landRover || unit.spec.car || unit.barnFind),
-      hooked: !!(q.towed || this.winch?.target === q || !!this.bigs.chainOn(q) || this.towRope?.target === q),
-    });
   }
 
   /** Debug panel and console: ramps down at once, and the trailer's winch fetches this quad up (as holding X would). Returns a note. */
@@ -2183,47 +1919,6 @@ export class Game {
     t.load.strapped = false;
     this.loadForced = 'down';
     return 'paying it out';
-  }
-
-  /** What happened to the load this step: a toast and now and then a word from a girl. */
-  handleLoadEvents(events = []) {
-    const t = this.trailer;
-    const say = (key) => this.loadVoice(key, t.model.position);
-    for (const e of events) {
-      if (e === 'aboard') {
-        this.hud.toast('It is on: E on the quad to strap it down', 2.4);
-        say('loadAboard');
-      } else if (e === 'released') this.hud.toast('Let go at the foot of the ramp', 1.6);
-      else if (e === 'thump') this.hud.toast('It slid into the front. Strap it down', 2);
-      else if (e === 'slid') {
-        this.hud.toast('It slid off the back', 2);
-        say('loadSlid');
-      }
-    }
-  }
-
-  loadedPrompt(quad) {
-    const l = this.trailer.load;
-    if (!l || l.mode !== 'aboard') return { text: 'On the ramps   ·   hold X to wind it up (Shift X to pay out), V to push it up' };
-    if (l.strapped) return 'Undo the strap';
-    return `Strap the ${this.units.find((u) => u.quad === quad)?.label ?? 'quad'} down`;
-  }
-
-  /** E on a quad on the trailer: the ratchet strap. */
-  strapDown(quad) {
-    const l = this.trailer.load;
-    if (!l) return;
-    const note = l.toggleStrap();
-    if (note) return this.hud.toast(note, 2);
-    this.hud.toast(l.strapped ? 'Strapped down' : 'Strap off', 1.6);
-    if (l.strapped) this.loadVoice('loadStrap', quad.position);
-  }
-
-  /** One of the girls near the trailer, picked from the seed, says a loading line. */
-  loadVoice(key, at) {
-    this.loadRandom ??= createRandom(this.seed ^ 0x10ad);
-    const near = this.companions.filter((c) => c.root.position.distanceTo(at) < 25);
-    if (near.length) near[Math.floor(this.loadRandom() * near.length)].voice.say(key, { urgent: false });
   }
 
   /** The wheel's "Tractor" slice for a girl: up on the mudguard (or down again), or a go at driving it. */
@@ -2587,158 +2282,7 @@ export class Game {
   }
 
   /** E on a vehicle (`interaction.add`): ride it, hook a cable or the leads on, fill or wash it, and so on. Each vehicle on the farm has one, a delivered one from when it is unloaded (#1347). */
-  addUnitPrompt(unit, quad = unit.quad) {
-    unit.interaction = this.interaction.add({
-      unit,
-      target: quad.proxy,
-      prompt: () => {
-        if (quad.loadedOn) return this.loadedPrompt(quad);
-        if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.model === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
-        if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) return `Ask ${this.herDriving(quad).name} to stop and let you on`;
-        if (this.tooFastToMount(quad)) {
-          return { text: `The ${unit.label} is going too fast to get on   ·   K ignition` };
-        }
-        if (this.leads.held) return this.leads.ends.length ? `Clamp the other end on the ${unit.label}   ·   G put the leads down` : `Clamp the jump leads on the ${unit.label}   ·   G put them down`;
-        if (this.leads.ends.includes(quad)) return `Take the jump leads off the ${unit.label}`;
-        const winch = this.winch;
-        if (winch?.state === 'carried') {
-          if (unit === winch.unit) return { info: 'You are holding the winch hook', keys: [['G', 'Put it back']] };
-          if (isHeavy(unit.spec)) return `Hook the winch cable on the ${unit.label}: the ${winch.unit.label} will pull itself up to it   ·   G put it back`;
-          return `Hook the winch cable on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
-        }
-        if (winch?.state === 'hooked' && winch.target === quad) return 'Unhook the winch   ·   hold X by the RB300 to wind in';
-        const chain = this.bigs.carriedChain();
-        if (chain) {
-          if (quad === chain.tractor) return { info: 'You are holding the tow chain', keys: [['G', 'Put it back']] };
-          return `Hook the tractor's chain on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
-        }
-        if (this.bigs.chainOn(quad)) return 'Unhook the tow chain';
-        const rope = this.towRope;
-        if (rope.state === 'carried') {
-          if (quad === rope.puller) return { info: 'You are holding the tow rope', keys: [['G', 'Put it back']] };
-          return `Hook the tow rope on the ${unit.label}   ·   G put it back`;
-        }
-        if (rope.state === 'hooked' && rope.target === quad) return 'Unhook the tow rope';
-        if (this.hose.held) {
-          const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
-          return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
-        }
-        if (this.tools.seatPrompt(unit) || this.tools.bonnetPrompt(unit) || this.tools.bedPrompt(unit) || this.power.heldBattery()) return this.tools.seatPrompt(unit) ?? this.tools.bonnetPrompt(unit) ?? this.tools.bedPrompt(unit) ?? this.power.batteryPrompt(unit); // a quad's seat (#922), a bonnet (#920) or the Yak's bed (#924) first
-        if (this.toolbox.held) {
-          return this.workshop.prompt(unit);
-        }
-        if (this.coolantBottle.held) return { action: `Top up the ${unit.label}'s coolant`, hold: true, keys: [['G', 'Put the bottle down']] };
-        if (this.antiGelBottle.held) return { action: `Treat the ${unit.label}'s diesel`, hold: true, keys: [['G', 'Put the bottle down']] };
-        if (this.can.held) {
-          const pct = Math.round(quad.fuel.level * 100);
-          if (quad.fuel.space < 0.01) return { text: `The ${unit.label} is full   ·   G put the can down` };
-          if (this.can.litres < 0.01) return { text: 'The can is empty   ·   G put the can down' };
-          return { text: `Hold E to fill the ${unit.label} (${pct}%) with ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)}   ·   G put the can down` };
-        }
-        if (quad.crank && quad.atCrank && !this.player.isRiding) return { text: this.crankPrompt(quad) };
-        if (this.sulkerIn(quad)) return { text: `${this.sulkerIn(quad).name} is sulking in the ${unit.label}   ·   E knock on the window` };
-        if (quad.isTipped || this.tools.seatOffPrompt(unit)) return quad.isTipped ? `Right the ${unit.label}` : this.tools.seatOffPrompt(unit); // its seat off: nobody gets on (#922)
-        if (this.canRideBench(quad)) return this.lookingAtBack(quad) ? `Get in the back (${this.herAtTheFront(quad).name}'s driving)` : `Get in beside ${this.herAtTheFront(quad).name} (she's driving)`;
-        if (quad.hasBench && this.herAtTheFront(quad) && !quad.passenger && !this.benchSeatFor(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and the bench is full` };
-        if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger && this.herOnBack(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and ${this.herOnBack(quad).name}'s on the back: no room` };
-        if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) return `Get on the back (${this.herAtTheFront(quad).name}'s driving)`;
-        if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) return `Sit ${quad.hasBench ? (this.lookingAtBack(quad) ? 'in the back' : 'in the passenger seat') : 'on the back'} of the ${unit.label}`;
-        return {
-          action: `Ride the ${unit.label}`,
-          keys: [
-            ...(quad.tractor
-              ? [['K', 'Key'], ['R', 'Start'], ['Q Z', 'Hand throttle'], ['O', 'Stop knob'], ['Y', this.tools.stickKey(unit)]]
-              : unit.spec.utv
-                ? [['K', 'Key'], ['R', 'Start'], ['T', 'Tip the bed'], ['Y', this.tools.stickKey(unit)]] // the reverse lever is on the dash: only from the seat
-                : unit.spec.landRover
-                  ? [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', this.tools.stickKey(unit)], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])]
-                : unit.spec.car
-                  ? [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', this.tools.stickKey(unit)]]
-                : [['K', 'Ignition'], ...(quad.engine.params.noStarter ? [] : [['R', 'Start']]), ...(quad.engine.params.pullStart ? [['O', quad.engine.params.kickStart ? 'Kick' : 'Pull-start']] : []), ...(quad.engine.params.manualTiming ? [['[ ]', 'Spark lever']] : []), ...(quad.barLights ? [['P', 'Lights']] : []), ...(hasChoke(quad.engine.params) ? [['Q Z', 'Choke']] : []), ...(quad.fuel.params.noTap ? [] : [['F', 'Fuel tap']]), ...(quad.sump ? [['Y', this.tools.stickKey(unit)]] : quad.engine.params.tickler ? [['Y', 'Tickle']] : []), ...(quad.reverseStyle === 'none' ? [['V', 'Push (no reverse)']] : [])]),
-            ['U', this.tools.tankKey(unit)],
-          ],
-        };
-      },
-      feedback: 'own',
-      interact: () => {
-        if (quad.loadedOn) return this.audioHub.useCue('latch'), this.strapDown(quad);
-        if (unit.barnFind && !unit.barnFind.tarpOff) return;
-        if (this.leads.held) return this.audioHub.useCue('latch'), this.tools.clampLeads(quad);
-        if (this.leads.ends.includes(quad)) return this.audioHub.useCue('latch'), this.leads.unclamp(this.camera);
-        if (this.winch?.state === 'carried') {
-          if (unit !== this.winch.unit) (this.audioHub.useCue('latch'), this.winch.hookOn(quad));
-          return;
-        }
-        if (this.winch?.state === 'hooked' && this.winch.target === quad) {
-          this.winch.unhook(this.camera);
-          return;
-        }
-        const carried = this.bigs.carriedChain();
-        if (carried) {
-          if (quad !== carried.tractor) carried.hookOn(quad);
-          return;
-        }
-        if (this.bigs.chainOn(quad)) {
-          this.bigs.chainOn(quad).unhook(this.camera);
-          return;
-        }
-        if (this.towRope.state === 'carried') {
-          if (quad !== this.towRope.puller) this.towRope.hookOn(quad);
-          return;
-        }
-        if (this.towRope.state === 'hooked' && this.towRope.target === quad) {
-          this.towRope.unhook(this.camera);
-          return;
-        }
-        if (this.tools.pressAtSeat(unit) || this.tools.pressAtBonnet(unit) || this.tools.pressAtBed(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E takes a quad's seat off (#922) or lifts a bonnet (#920), or is for pouring or spraying
-        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
-        if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
-        if (this.toolbox.held) {
-          this.achievements.note('toolbox');
-          return this.workshop.putDownBy(unit); // down open by it: the jobs are on its parts (#1616)
-        }
-        if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) {
-          // She pulls up and moves onto the back for you.
-          const c = this.herDriving(quad);
-          c.requestMount(quad);
-          c.voice.onRequest('back');
-          return;
-        }
-        if (this.tooFastToMount(quad) || (!quad.isTipped && this.tools.seatOffPrompt(unit))) return; // (or its seat off, #922)
-        if (this.sulkerIn(quad)) return this.knockOnWindow(this.sulkerIn(quad));
-        if (quad.isTipped) quad.rightItself();
-        else if (this.canRideBench(quad)) this.mountBench(unit);
-        else if (quad.hasBench && this.herAtTheFront(quad)) return; // she's driving and the bench is full
-        else if (this.herAtTheFront(quad) && this.herOnBack(quad)) return;
-        else if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) this.mountPillion(unit);
-        else if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) this.sitOnBack(unit);
-        else this.mount(unit);
-      },
-      hold: (dt) => {
-        if (this.coolantBottle.held) return !this.tools.engineBlocked(unit, 'coolant') && this.tools.coolantTopUp(unit, dt);
-        if (this.antiGelBottle.held) return this.tools.antiGelDose(unit, dt);
-        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return !this.tools.engineBlocked(unit, 'battery') && this.power.boostWithPack(unit, dt);
-        if (this.hose.held) {
-          // Close enough and the jet reaches it: the mud comes off.
-          const near = quad.position.distanceTo(this.player.position) < this.hose.params.washRange + 1.2;
-          if (near) {
-            washMud(unit.mud.state, dt, unit.mud.params);
-            this.washing = unit;
-            this.favourQuad(unit, this.favour.p.washPerSecond * dt);
-          }
-          return false;
-        }
-        if (!this.can.held || this.tooFastToMount(quad)) return false;
-        const wanted = Math.min(this.can.params.pourRate * dt, quad.fuel.space);
-        const poured = quad.fuel.add(this.can.take(wanted), this.can.oil, this.can.diesel, this.can.water, this.can.additive) > 0;
-        if (poured) {
-          this.wrongMix = this.mixWrongFor(quad, this.can);
-          this.achievements.note('fuelPoured');
-        }
-        return poured;
-      },
-    });
-  }
+  addUnitPrompt(unit) { addUnitPrompt(this, unit); } // interaction/unitPrompt.ts
 
   /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
   addUtv(spawn, spec = this.bigSpecs.yak, id = null, look = null) { // the spec as it is this game: bought, it has its own colour and hours
@@ -2787,82 +2331,10 @@ export class Game {
     return [this.oilBottle, this.coolantBottle, this.antiGelBottle, this.plugAdditive];
   }
 
-  /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.js). They tip out with the bed. */
-  addUtvCargo(b) {
-    b.cargo = this.addBedCargo(b.unit.quad, { name: "Yak's bed", blocked: () => (b.bed.tip > 0.02 ? 'The bed is up' : null), yawFor: (item) => BED_CARGO_YAWS[item.model.name] ?? BED_CARGO_YAW });
-    if (this.bigs.first('utv') === b) registerTuning(TUNE.driving, 'Yak load', b.cargo.p, CARGO_PARAM_RANGES); // the panel tunes the first; a second keeps the defaults
-  }
-
-  /**
-   * The Tor's tub and the 200TDi's load space: the same standing and loading as the UTV's bed, a tailgate dropped or a back door swung
-   * out (vehicle/tailgate.js). What stands there slides on the corners and the brakes (updateLooseBed) and goes over the open edge.
-   */
-  addCabCargo(l) {
-    const quad = l.unit.quad;
-    const crag = l.kind === 'crag';
-    const tail = (quad.tailgate ??= new Tailgate());
-    const open = () => tail.open >= 0.6;
-    l.cargo = this.addBedCargo(quad, {
-      name: crag ? "Crag's load space" : "Tor's tub",
-      blocked: () => (crag && !open() ? 'The back door is shut   ·   T to open it' : null),
-      yawFor: crag ? (item) => DEF_LOAD_YAWS[item.model.name] ?? DEF_LOAD_YAW : () => BED_CARGO_YAW,
-      host: quad.model,
-    });
-    l.cargo.room = crag ? DEF_LOAD_ROOM : TOR_TUB_ROOM;
-    l.cargo.backOpen = open;
-    if (this.bigs.first(l.kind) !== l) return; // the panel tunes the first of a kind
-    if (crag) {
-      registerTuning(TUNE.driving, 'Crag load', l.cargo.p, CARGO_PARAM_RANGES);
-      registerTuning(TUNE.driving, 'Crag back door', tail.p, TAILGATE_PARAM_RANGES);
-    } else {
-      registerTuning(TUNE.driving, 'Tor load', l.cargo.p, CARGO_PARAM_RANGES);
-      registerTuning(TUNE.driving, 'Tor tailgate', tail.p, TAILGATE_PARAM_RANGES);
-    }
-  }
-
-  /** The things loaded into a Tor's or Crag's tub or load space, as `{ spot, item }` with the item's key on the game, for the save. */
-  cabCargoSave(unit) {
-    const l = this.bigs.cabs().find((x) => x.unit === unit && x.cargo);
-    if (!l) return [];
-    return l.cargo.contents().map((c) => ({ spot: c.spot, item: CAB_LOADS.find((k) => this[k] === c.item) })).filter((c) => c.item);
-  }
-
-  /** A remembered farm has the tub and load space as they were left. */
-  restoreCabCargo() {
-    for (const l of this.bigs.cabs()) {
-      if (!l.unit || !l.cargo) continue;
-      for (const c of this.farm.save?.vehicles?.[l.unit.id]?.cargo ?? []) {
-        const item = CAB_LOADS.includes(c.item) ? this[c.item] : null;
-        if (item && !item.held && !this.rackLoads.onRack(item) && !l.cargo.holds(item)) l.cargo.load(item, c.spot);
-      }
-    }
-  }
-
-  /** A row of cargo spots (`bedCargo0`...) and a `bedProxy` box on a model to look at: what you hold goes in, unless `blocked` says why not. */
-  addBedCargo(quad, { name, blocked, yawFor, host = null }) {
-    const bed = host ?? quad.model.getObjectByName('bed');
-    const anchors = [];
-    for (let i = 0; bed.getObjectByName(`bedCargo${i}`); i++) anchors.push(bed.getObjectByName(`bedCargo${i}`));
-    const hold = new CargoHold({ scene: this.scene, ground: (x, z) => this.world.heightAt(x, z), anchors, yawFor });
-    this.interaction.add({
-      target: bed.getObjectByName('bedProxy'),
-      priority: 1, // looking into the bed with something in your hands wins over the vehicle as a whole (and its tank)
-      isAvailable: () => !!this.heldLoad() && !this.player.isRiding,
-      prompt: () => {
-        const what = this.loadName(this.heldLoad());
-        const why = blocked();
-        if (why) return { text: `${why}   ·   G put the ${what} down` };
-        if (hold.freeSpot() === null) return { text: `It is full   ·   G put the ${what} down` };
-        return `Put the ${what} in the ${name}`;
-      },
-      feedback: 'putDown',
-      interact: () => {
-        const item = this.heldLoad();
-        if (item && !blocked()) hold.load(item);
-      },
-    });
-    return hold;
-  }
+  /** A vehicle's bed, tub or load space as somewhere to stand what you carry, and what the save keeps of it (vehicle/bedCargo.ts). */
+  addUtvCargo(b) { addUtvCargo(this, b); }
+  addCabCargo(l) { addCabCargo(this, l); }
+  cabCargoSave(unit) { return cabCargoSave(this, unit); }
 
   // The bonfire ---------------------------------------------------------------------
 
@@ -3028,25 +2500,6 @@ export class Game {
   /** The log or round in your hands (items/woodPieces.js), if any. */
   get heldWood() {
     return this.woodPieces?.find((w) => w.held) ?? null;
-  }
-
-  tipTrailerPrompt() {
-    const item = this.heldLoad();
-    const t = this.tipTrailer;
-    if (!item) {
-      if (this.farmJobs.canForkMuck()) return { text: this.muck.full ? 'The tub is full of muck   ·   T to tip it' : 'Hold E to fork muck into the trailer' };
-      return { text: t.cargo.length || t.bed.tip > 0.02 || !this.muck.empty ? 'T to tip the trailer' : 'The little tipping trailer   ·   T to tip it' };
-    }
-    const what = this.loadName(item);
-    if (t.bed.tip > 0.02) return { text: `The tub is up   ·   G put the ${what} down` };
-    if (t.freeCargoSpot() === null) return { text: `The trailer is full   ·   G put the ${what} down` };
-    return `Put the ${what} in the trailer`;
-  }
-
-  /** E at the trailer with a can, the toolbox, the jump leads or a bottle in your hands: stand it in the tub. */
-  loadTipTrailer() {
-    const item = this.heldLoad();
-    if (item) this.tipTrailer.load(item);
   }
 
   /** The wheel's "Trailer" slice for a girl: climb into the tipping trailer, or out again. */
@@ -4248,11 +3701,6 @@ export class Game {
     return this.companions.find((c) => c.quad === quad && c.fsm.is('mounting', 'seated', 'dismounting', 'driving', 'shuffling')) ?? null;
   }
 
-  /** You could sit on the back of this quad: it's parked, upright and nobody's on it. */
-  canSitOnBack(quad) {
-    return (quad.hasPillion || (quad.hasBench && !!this.benchSeatFor(quad, this.lookingAtBack(quad)))) && !quad.driver && !quad.isTipped && !quad.passenger && !quad.rider && !this.herOn(quad) && quad.speed < 0.5 && !this.handsFull;
-  }
-
   /**
    * Where the winch hook, the tow chain and the tow rope are kept, each a small box to look at: E takes it, G puts it back
    * (the hook worked from the seat stays X, a vehicle control). The rope is on every red and blue quad's rack.
@@ -4299,84 +3747,6 @@ export class Game {
         },
       });
     }
-  }
-
-  /** Whether you are looking at the passenger's or the back seat rather than the driver's: E there sits you in it (interaction/seatLook.js). */
-  lookingAtPassengerSeat(quad) {
-    const at = this.interaction.focusPoint;
-    if (!at || this.interaction.focused?.unit?.quad !== quad) return false;
-    if (this.lookingAtBack(quad)) return true;
-    const spot = (anchor) => {
-      if (!anchor) return null;
-      const l = quad.model.worldToLocal(anchor.getWorldPosition(new THREE.Vector3()));
-      return { x: l.x, z: l.z };
-    };
-    const look = quad.model.worldToLocal(at.clone());
-    return nearerPassenger({ x: look.x, z: look.z }, spot(quad.cameraAnchor), spot(quad.hasBench ? quad.benchCameras.left : quad.pillionCameraAnchor));
-  }
-
-  /** On the back of a parked quad with nobody driving; sooner or later a girl comes and takes you for a ride. */
-  sitOnBack(unit) {
-    if (unit.quad.hasBench) this.mountBench(unit);
-    else this.mountPillion(unit);
-  }
-
-  /** Looking at the back half of a car with a back bench (the 200TDi), so E is for the back seats rather than the front. */
-  lookingAtBack(quad) {
-    const at = this.interaction.focusPoint;
-    if (!quad.rearSeats?.length || !at || this.interaction.focused?.unit?.quad !== quad) return false;
-    return quad.model.worldToLocal(at.clone()).z < this.rearAccess.backHalfZ;
-  }
-
-  /** On the back while she drives. */
-  mountPillion(unit) {
-    if (this.player.isRiding) return;
-    this.player.mount(unit.quad, 'pillion');
-    this.favourQuad(unit, this.favour.p.favouriteQuad);
-    unit.quad.passenger = this.player;
-    this.lastUnit = unit;
-    this.input.takeWheelSteps();
-    this.herAtTheFront(unit.quad)?.voice.onRequest('passengerOn');
-  }
-
-  /** The UTV's, Tor's or Crag's seats as somewhere to ride (vehicle/utvMount.js), or null for anything else. */
-  benchMountOf(quad) {
-    const b = this.bigs.of(quad);
-    return b && b.kind !== 'tractor' ? b.mount : null;
-  }
-
-  /**
-   * The bench seat you would take, or null if it's full. Girls aboard or on their way count as taking one. `back`: one on the 200TDi's
-   * back bench instead, nearest the door on your side (the driver's door only with nobody at the wheel).
-   */
-  benchSeatFor(quad, back = false) {
-    const mount = this.benchMountOf(quad);
-    if (!mount) return null;
-    if (back) {
-      const driverSide = quad.model.worldToLocal(this.player.position.clone()).x < 0 && !quad.driver && !quad.rider;
-      return pickRearSeat(mount.rearSlots.filter((s) => s.girl).map((s) => s.name), driverSide, mount.rearSlots.map((s) => s.name));
-    }
-    return pickBenchSeat(BENCH_SEATS.filter((s) => !mount.slots[s] || mount.slots[s].girl)); // a seat a car hasn't got (the middle) counts as taken
-  }
-
-  /** You could get in beside the girl driving the UTV, Tor or Crag: she's at the wheel, the seat is free and you're not in the middle of something. */
-  canRideBench(quad) {
-    return quad.hasBench && !!this.herAtTheFront(quad) && !quad.passenger && !quad.rider && !quad.isTipped && !this.handsFull && !!this.benchSeatFor(quad, this.lookingAtBack(quad));
-  }
-
-  /** In the UTV's, Tor's or Crag's other seat while she drives (the quads' pillion, on a bench). */
-  mountBench(unit) {
-    if (this.player.isRiding) return;
-    const back = this.lookingAtBack(unit.quad);
-    const seat = this.benchSeatFor(unit.quad, back);
-    if (!seat) return;
-    this.player.mount(unit.quad, 'pillion', seat);
-    this.benchMountOf(unit.quad).slots[seat].girl = YOU_ABOARD;
-    if (back) unit.quad.tipHold[rearDoor(seat, !!(unit.quad.driver || unit.quad.rider))] = this.rearAccess.holdSeconds; // the front seat tips as you climb past
-    unit.quad.passenger = this.player;
-    this.lastUnit = unit;
-    this.input.takeWheelSteps();
-    this.herAtTheFront(unit.quad)?.voice.onRequest('passengerOn');
   }
 
   /** A cab's mist: its grid over the rain glass, its drawing, its wipers as the grid sees them and the girls' talk. Null for a model with no rain glass. */
@@ -4856,62 +4226,9 @@ export class Game {
 
   // Guiding a trailer back --------------------------------------------------
 
-  /** What guiding needs to know (npc/trailerGuide.js): the trailer on what you're riding and how it lies against it, and the girls. */
-  trailerGuideContext(ridden) {
-    const q = ridden?.quad;
-    const t = q ? this.trailerOf(q) : null;
-    const m = t?.motion;
-    const cam = this.camera.position;
-    return {
-      hitched: !!t,
-      speed: q ? q.forwardSpeed : 0,
-      angle: m?.hitchAngle ?? 0,
-      jammed: !!m?.jammed,
-      limit: m?.p.jackknifeAngle ?? 1,
-      steer: q ? q.steer / ((q.params.maxSteerDeg * Math.PI) / 180) : 0,
-      you: { x: cam.x, z: cam.z },
-      girls: this.companions.map((g) => ({ id: g.character.id, x: g.root.position.x, z: g.root.position.z, free: g.availability().free, weight: g.params.trailerGuideWeight ?? 0 })),
-    };
-  }
-
-  /** Where the guide stands now, behind the trailer you are reversing. */
-  trailerGuideSpot(c, t) {
-    const m = t.motion;
-    const rear = t === this.tipTrailer ? -TIP_TRAILER_FOOTPRINT.rearZ : -BALE_TRAILER_FOOTPRINT.rearZ;
-    const s = guideSpot(m, rear, { x: c.root.position.x, z: c.root.position.z }, this.trailerGuide.p);
-    return { point: new THREE.Vector3(s.x, this.world.heightAt(s.x, s.z), s.z), facing: s.facing };
-  }
-
-  /** She walks round behind the trailer and stands; she stays there, calling. */
-  handleTrailerGuide(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (!c) return;
-    if (e.type === 'go') {
-      c.hold('trailerGuide', 'guiding you back with the trailer');
-      c.voice.say('guideOffer', { urgent: true, force: true });
-      const t0 = this.trailerOf(this.riddenUnit?.quad);
-      if (t0) {
-        const s = this.trailerGuideSpot(c, t0);
-        c.walkTo(s.point, s.facing);
-      }
-    } else if (e.type === 'call') {
-      c.voice.say(`guide${e.call[0].toUpperCase()}${e.call.slice(1)}`, { urgent: true, force: true });
-      this.regroupGuide(c);
-    } else if (e.type === 'cross') {
-      c.voice.say(e.hard ? 'guideCrossHard' : 'guideCross', { urgent: true, force: true });
-    } else if (e.type === 'done') {
-      c.release('trailerGuide');
-      c.voice.say(e.why === 'quit' ? 'guideQuit' : e.why === 'finished' ? 'guideDone' : 'guideWalked', { chance: e.why === 'left' ? 0.4 : 1 });
-    }
-  }
-
-  /** Back behind the trailer if it has moved off from her. */
-  regroupGuide(c) {
-    const t = this.trailerOf(this.riddenUnit?.quad);
-    if (!t || !c.fsm.is('idle', 'walking')) return;
-    const s = this.trailerGuideSpot(c, t);
-    if (Math.hypot(c.root.position.x - s.point.x, c.root.position.z - s.point.z) > 3.5) c.walkTo(s.point, s.facing);
-  }
+  /** What guiding needs to know and what she does (npc/ridingJobs.ts), for the girls' chooser, its feature and the panel. */
+  trailerGuideContext(ridden) { return trailerGuideContext(this, ridden); }
+  handleTrailerGuide(e) { handleTrailerGuide(this, e); }
 
   // Lights to work by -------------------------------------------------------
 
@@ -5057,59 +4374,9 @@ export class Game {
 
   // Loading a Tor or Crag's back ------------------------------------------------
 
-  /** The Tor and the Crag with a back to load that have nobody in them, and the things lying near each (loose on the ground, not carried). */
-  tidyLoadVehicles() {
-    return this.bigs.cabs().filter((l) => l.unit && l.cargo).map((l) => {
-      const q = l.unit.quad;
-      const parked = this.riddenUnit !== l.unit && !q.rider && !q.driver && !q.passenger && !this.companions.some((c) => c.trailer === l.mount) && Math.abs(q.speed) < 0.3;
-      return { id: l.unit.id, x: q.position.x, z: q.position.z, free: parked && !q.isTipped, loose: this.looseLoadsNear(l).length, loaded: l.cargo.items.length, room: l.cargo.anchors.length - l.cargo.items.length };
-    });
-  }
-
-  /** What is lying on the ground near this Tor or Crag that would go in its back, nearest first. */
-  looseLoadsNear(l, range = this.tidyLoad.p.itemRange) {
-    const at = l.unit.quad.position;
-    return CAB_LOADS.map((k) => this[k]).filter((i) => i && !i.held && i.model.parent === this.scene && !this.rackLoads.onRack(i))
-      .map((i) => ({ i, d: Math.hypot(i.model.position.x - at.x, i.model.position.z - at.z) })).filter((x) => x.d <= range).sort((a, b) => a.d - b.d).map((x) => x.i);
-  }
-
-  /** What a girl loading a Tor's or Crag's back needs to know (npc/tidyLoad.js). */
-  tidyLoadContext() {
-    return {
-      vehicles: this.tidyLoadVehicles(),
-      girls: this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().free, weight: c.params.tidyLoadWeight ?? 0 })),
-    };
-  }
-
-  /** She walks round to the back, opens it, puts one thing in or takes one out, and shuts it again (a choice she made, or the debug panel's). */
-  handleTidyLoad(e) {
-    if (!e) return;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const l = this.bigs.of(this.units.find((u) => u.id === e.vehicle)); // by its unit id, so she goes to the one of two she chose
-    const m = this.tidyLoad;
-    const q = l.unit.quad;
-    const hold = l.cargo;
-    const back = () => new THREE.Vector3(0, 0, -1).transformDirection(q.model.matrixWorld).setY(0).normalize();
-    const stand = q.model.localToWorld(new THREE.Vector3(0, 0, hold.room.z0 - 1.4));
-    const wasOpen = q.tailgate.want;
-    const finish = () => {
-      if (!wasOpen) q.tailgate.want = false;
-      m.finished();
-    };
-    const act = () => {
-      const near = Math.hypot(c.root.position.x - stand.x, c.root.position.z - stand.z) < 3;
-      if (!near || Math.abs(q.speed) > 0.3) return m.finished();
-      q.tailgate.want = true;
-      this.later.add(m.p.gateWait + m.p.carrySeconds, () => {
-        const item = e.mode === 'load' ? this.looseLoadsNear(l)[0] : hold.items[hold.items.length - 1];
-        if (!item || q.tailgate.open < 0.6 || (e.mode === 'load' && hold.freeSpot() === null)) return finish();
-        if (e.mode === 'load') hold.load(item);
-        else hold.dropOut(item, back(), 0.7);
-        this.later.add(m.p.closeWait, finish);
-      });
-    };
-    if (!c.sneakTo(stand, act, m.p.jobTimeout - 5)) m.finished();
-  }
+  /** What a girl loading a Tor's or Crag's back needs to know, and what she does (npc/ridingJobs.ts), for the chooser and the panel. */
+  tidyLoadContext() { return tidyLoadContext(this); }
+  handleTidyLoad(e) { handleTidyLoad(this, e); }
 
   /** Debug panel and console: put the red jerry can or the toolbox in the Tor's or Crag's back (door or gate open, loose), or clear it. */
   debugBack(unit, what) {
@@ -5288,37 +4555,6 @@ export class Game {
 
   get handsFull() {
     return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried' || !!this.toolBoard?.held;
-  }
-
-  /** Off the back: only once she's stopped (or nearly). */
-  getOffBack() {
-    const quad = this.boardUnit.quad;
-    if (quad.speed > this.player.params.dismountSpeed) {
-      this.hud.toast('Ask her to stop first');
-      return false;
-    }
-    // Out of the 200TDi's back by the door you'd have come in by, its front seat tipping as you go.
-    const backDoor = quad.rearSeats?.includes(this.player.benchSeat) ? rearDoor(this.player.benchSeat, !!(quad.driver || quad.rider)) : null;
-    if (backDoor) quad.tipHold[backDoor] = this.rearAccess.holdSeconds;
-    const spot = this.findDismountSpot(
-      quad,
-      quad.hasBench
-        ? benchDismountSpots(backDoor === 'driver' && quad.driverStand ? quad.driverStand : quad.benchStand)
-        : [
-            [1.05, -0.6],
-            [-1.05, -0.6],
-            [0, -1.9],
-          ],
-    );
-    if (!spot) {
-      this.hud.toast('No room to get off here');
-      return false;
-    }
-    const slot = this.benchMountOf(quad)?.slots[this.player.benchSeat];
-    if (slot?.girl === YOU_ABOARD) slot.girl = null;
-    quad.passenger = null;
-    this.player.dismount(spot, quad.yaw + Math.PI);
-    return true;
   }
 
   /** Enter this frame, unless the end of the day is on screen (it dismisses that). */
@@ -5630,25 +4866,9 @@ export class Game {
 
   // Sheltering in a cab --------------------------------------------------
 
-  /** The UTV, the Tor and the Crag and the girls' cars as somewhere to get in out of the weather: where each is, whether it is free to climb into, and how many seats. */
-  cabContext() {
-    return this.bigs.allOf(['utv', ...CAB_KINDS]).map(({ kind, unit, mount, bed }) => { // each one by its unit id, so of two she picks one (#1342)
-      const q = unit.quad;
-      const busy = (c) => c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank', 'start'].includes(c.fsm.data?.goal)));
-      const open = !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy) && !this.cabShelter.isSulkCab(unit.id) && !(kind === 'utv' && (bed.tip > 0.02 || mount.bedBusy));
-      const seats = [mount.slots.left, mount.slots.mid].filter((s) => s && !s.girl).length;
-      return { id: unit.id, x: q.position.x, z: q.position.z, open, seats, running: q.engine.isRunning, warm: kind !== 'utv' };
-    });
-  }
-
-  /** She climbs into this cab (when she's stood about). Returns whether she set off. */
-  boardCab(c, kind, { passenger = false } = {}) {
-    const mount = this.bigs.mountOf(kind);
-    const slot = passenger ? mount.slots.left : mount.freeSlot(c.root.position); // sulking, she takes the passenger's seat
-    if (!slot || slot.girl || !c.boardTrailer(mount, slot)) return false;
-    this.bigs.rideOf(kind).ask(c.character.id); // she stays until the weather turns or she's bored
-    return true;
-  }
+  /** The cabs as somewhere to get in out of the weather, and her climbing into one (npc/ridingJobs.ts). */
+  cabContext() { return cabContext(this); }
+  boardCab(c, kind, o) { return boardCab(this, c, kind, o); }
 
   /** What the cab shelter needs to know about the girls and cabs right now. */
   cabShelterContext() {
@@ -5668,36 +4888,8 @@ export class Game {
     };
   }
 
-  /** Acts on what the cab shelter decided (also the debug panel's button, through `sendToCab`). */
-  handleCabEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (e.type === 'go') {
-      const unit = this.bigs.unitOf(e.cab);
-      const go = () => {
-        if (!this.boardCab(c, e.cab, { passenger: e.reason === 'sulk' })) this.cabShelter.drop(e.girl, []);
-      };
-      if (e.reason !== 'sulk') c.voice.say(e.reason === 'cold' ? 'cabColdGo' : 'cabRainGo', { urgent: true, chance: 0.9 });
-      const settleAt = e.reason === 'sulk' ? 0.3 : 0.5;
-      if (e.start && needsStartingHandle(unit.quad)) {
-        c.requestStart(unit.quad, { settleAt, then: (ran) => (ran || unit.quad.engine.isRunning ? go() : this.cabShelter.drop(e.girl, [])) });
-      } else if (e.start) {
-        // Climbs in first and starts it from the seat, choke and all, rather than standing out in the cold.
-        if (this.boardCab(c, e.cab, { passenger: e.reason === 'sulk' })) {
-          c.startFromSeat(unit.quad, { settleAt, then: (ran) => { if (!ran) { this.cabShelter.drop(e.girl, []); this.bigs.rideOf(e.cab).dismiss(e.girl); c.leaveTrailer(); } } });
-        } else this.cabShelter.drop(e.girl, []);
-      } else go();
-    } else if (e.type === 'in') {
-      if (e.reason !== 'sulk') c.voice.say('cabIn', { chance: 0.8 });
-    }
-    else if (e.type === 'out') {
-      this.bigs.rideOf(e.cab).dismiss(e.girl);
-      c.leaveTrailer();
-      if (e.reason !== 'sulk') c.voice.say('cabOut', { chance: 0.6 });
-    } else if (e.type === 'switchOff') {
-      const q = this.bigs.unitOf(e.cab).quad;
-      if (q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !this.companions.some((o) => o.onHayRide && o.trailer === this.bigs.mountOf(e.cab))) q.engine.setIgnition(false);
-    }
-  }
+  /** Acts on what the cab shelter decided (also the debug panel's button, through `sendToCab`): npc/ridingJobs.ts. */
+  handleCabEvent(e) { handleCabEvent(this, e); }
 
   // Ready and waiting -----------------------------------------------------
 
@@ -6049,61 +5241,8 @@ export class Game {
     return { girls, quads };
   }
 
-  /** The loose state of this model on its vehicle (vehicle/looseThings.js), made when first asked for; loading a bed clears it (CargoHold.load). */
-  looseOf(model) {
-    return (model.userData.loose ??= newLoose());
-  }
-
-  /**
-   * What the vehicle is doing to a load in a tub or load space, in the model's own frame: how it is accelerating (a corner, the brakes,
-   * a pull away) turned round, and the slope's share of gravity (vehicle/looseThings.js floorPush). Smoothed, since the physics steps.
-   */
-  loadPush(hold, quad, dt) {
-    const m = (hold.motion ??= { pos: new THREE.Vector3(), vel: new THREE.Vector3(), accel: new THREE.Vector3(), seen: false });
-    if (dt > 0 && m.seen) {
-      const vel = quad.position.clone().sub(m.pos).divideScalar(dt);
-      const a = vel.clone().sub(m.vel).divideScalar(dt);
-      m.vel.copy(vel);
-      if (vel.length() < 40 && a.length() < 30) m.accel.lerp(a.setY(0), 1 - Math.exp(-dt * 10)); // (a jump of position is not a push)
-    }
-    m.pos.copy(quad.position);
-    m.seen = true;
-    const inv = quad.model.getWorldQuaternion(new THREE.Quaternion()).invert();
-    const a = m.accel.clone().applyQuaternion(inv);
-    const g = new THREE.Vector3(0, -9.81, 0).applyQuaternion(inv);
-    return floorPush(a, g);
-  }
-
-  /**
-   * What stands in a bed shuffles about its spot with the shake of the vehicle, and a can shaken hard for long enough goes over. In a
-   * tub or load space (`hold.room`) it also slides when the corner, the brakes or a slope push it, stops at the walls, and out of an open
-   * back it goes over the edge.
-   */
-  updateLooseBed(hold, quad, dt) {
-    const shake = quad.unit?.vibration?.intensity ?? 0;
-    const push = hold.room ? this.loadPush(hold, quad, dt) : null;
-    const open = hold.backOpen?.() ?? false;
-    for (const item of hold.items) {
-      if (!hold.holds(item)) continue;
-      const m = item.model;
-      const s = this.looseOf(m);
-      shuffleStep(s, dt, shake, this.loose.p);
-      if (m.name === 'jerryCan') tipStep(s, dt, shake, this.loose.p);
-      const yaw = hold.yawFor(item) + s.twist;
-      if (push) {
-        const spot = hold.anchors[m.userData.spot].position;
-        const hit = slideStep(s, dt, push, slideLimits(hold.room, spot, m.name, hold.yawFor(item), open), this.loose.p);
-        if (m.name === 'jerryCan') slideTip(s, hit, this.loose.p);
-        if (open && fallsOut(hold.room.z0 - (spot.z + s.sz), shake, this.loose.p)) {
-          hold.dropOut(item, new THREE.Vector3(0, 0, -1).transformDirection(quad.model.matrixWorld).setY(0).normalize(), 0.5);
-          continue;
-        }
-      }
-      m.position.set(s.x + s.sx, s.tipped ? 0.18 : 0, s.z + s.sz); // on its side it sits half its width up
-      m.rotation.order = 'YXZ';
-      m.rotation.set(0, yaw, s.tipped ? Math.PI / 2 : 0);
-    }
-  }
+  /** The loose state of this model on its vehicle (vehicle/trailerLoads.ts). */
+  looseOf(model) { return looseOf(model); }
 
   /** Acts on tea on the rack (npc/tea.js): putting a mug down (a choice she made, or the debug panel's), collecting it, losing it. */
   handleTeaEvent(e) {
@@ -7564,21 +6703,15 @@ export class Game {
 
   // Riding ---------------------------------------------------------------
 
-  toggleParkBrake(quad) {
-    quad.parkBrake = !quad.parkBrake;
-    if (quad.parkBrake) this.achievements.note('parkBrake');
-  }
-
-  mount(unit) {
-    if (this.player.isRiding || this.tooFastToMount(unit.quad) || unit.quad.liftSeat?.seated === false) return; // (its seat off, #922)
-    const atWheel = this.bigs.cabs().find((l) => l.unit === unit)?.mount?.slots.driver?.girl; // a girl sat in her parked car of a morning
-    if (atWheel) return void this.hud.toast(`${atWheel.name} is in the driver's seat`, 2);
-    this.player.mount(unit.quad);
-    this.favourQuad(unit, this.favour.p.favouriteQuad);
-    unit.quad.setRider(this.player, this.input);
-    this.lastUnit = unit;
-    this.input.takeWheelSteps();
-  }
+  /** Getting on and off (player/getOnOff.ts), for the console, the scenes, the smoke test and the seat moves. */
+  mount(unit) { mount(this, unit); }
+  tryDismount() { tryDismount(this); }
+  findDismountSpot(quad, candidates, lift) { return findDismountSpot(this, quad, candidates, lift); }
+  hintHandbrake(quad) { hintHandbrake(this, quad); }
+  getOffBack() { return getOffBack(this); }
+  canSitOnBack(quad) { return canSitOnBack(this, quad); }
+  sitOnBack(unit) { sitOnBack(this, unit); }
+  benchMountOf(quad) { return benchMountOf(this, quad); }
 
   /** A moving quad you can't catch hold of (whether or not anyone is on it). */
   tooFastToMount(quad) {
@@ -7588,116 +6721,6 @@ export class Game {
   /** The companion at the controls of this quad and still going, if any. */
   herDriving(quad) {
     return this.companions.find((c) => c.quad === quad && c.fsm.is('driving') && c.drive?.phase !== 'stop') ?? null;
-  }
-
-  tryDismount() {
-    const quad = this.riddenUnit.quad;
-    if (Math.abs(quad.forwardSpeed) > this.player.params.dismountSpeed) {
-      this.jumpOff(quad);
-      return;
-    }
-    const spot = this.findDismountSpot(quad);
-    if (!spot) {
-      this.hud.toast('No room to get off here');
-      return;
-    }
-    const throttle = quad.throttle;
-    quad.setRider(null, null);
-    quad.lastLeft = { who: 'you', braked: quad.parkBrake };
-    this.hintHandbrake(quad);
-    quad.holdRev(throttle); // still revving when you got off: it stays revving
-    this.player.dismount(spot, quad.yaw + Math.PI);
-  }
-
-  /** Leaving the controls without the parking brake on, getting out or moving to another seat: the first time, how to set it. */
-  hintHandbrake(quad) {
-    if (quad.parkBrake || this.handbrakeHinted) return;
-    this.handbrakeHinted = true;
-    this.hud.toast('Space sets the parking brake, or it will roll off a slope', 3);
-  }
-
-  /** A two-wheeler has gone down under you (bikeLean.js): thrown clear to the side it fell, the engine dead, and whoever's near has a word. */
-  throwOff(unit) {
-    const quad = unit.quad;
-    const side = quad.bike.fallSide;
-    const spot = this.findDismountSpot(quad, [[side * 1.1, -0.15], [-side * 1.1, -0.15], [0, -1.8]], 0.3);
-    this.hud.toast(`You came off the ${unit.label}`, 2.5);
-    // Whoever is on the back (the farm bike has room) goes over with it, to the same side.
-    for (const c of this.companions) if (c.quad === quad && c.fsm.is('seated') && c.seatKind === 'pillion') c.fsm.transition('thrown', { side });
-    if (!spot) return; // nowhere clear to land: you stay put, and T rights it
-    const push = new THREE.Vector3(spot.x - quad.position.x, 0, spot.z - quad.position.z).normalize();
-    const look = this.camera.getWorldDirection(new THREE.Vector3());
-    const carry = quad.velocity;
-    quad.setRider(null, null);
-    quad.lastLeft = { who: 'you', braked: false };
-    this.player.leapOff(spot, {
-      yaw: Math.atan2(-look.x, -look.z),
-      pitch: Math.asin(THREE.MathUtils.clamp(look.y, -1, 1)),
-      carry,
-      push,
-      speed: Math.max(quad.speed, 6),
-      collider: quad.physics.collider,
-    });
-    const near = this.companions.filter((c) => c.root.position.distanceTo(quad.position) < 40).sort((a, b) => a.root.position.distanceTo(quad.position) - b.root.position.distanceTo(quad.position))[0];
-    near?.voice.say('youCameOff', { urgent: true });
-  }
-
-  /**
-   * Getting off at speed: jump clear to the outside of the turn (or whichever
-   * side is free) and let the quad carry on without you, throttle and bars
-   * left where they were.
-   */
-  jumpOff(quad) {
-    // Positive steer turns left, so the outside of the turn is the right (-x).
-    const side = quad.steer > 0.02 ? -1 : 1;
-    const spot = this.findDismountSpot(
-      quad,
-      [
-        [side * 1.05, -0.15],
-        [-side * 1.05, -0.15],
-        [0, -1.8],
-      ],
-      0.3,
-    );
-    if (!spot) {
-      this.hud.toast('No room to jump off here');
-      return;
-    }
-    const throttle = quad.throttle;
-    const speed = quad.speed;
-    const carry = quad.velocity;
-    const push = new THREE.Vector3(spot.x - quad.position.x, 0, spot.z - quad.position.z).normalize();
-    // Keep looking wherever you were looking.
-    const look = this.camera.getWorldDirection(new THREE.Vector3());
-    quad.setRider(null, null);
-    quad.lastLeft = { who: 'you', braked: false }; // jumped off at speed: no time for the brake
-    quad.carryOn(throttle);
-    this.player.leapOff(spot, {
-      yaw: Math.atan2(-look.x, -look.z),
-      pitch: Math.asin(THREE.MathUtils.clamp(look.y, -1, 1)),
-      carry,
-      push,
-      speed,
-      collider: quad.physics.collider,
-    });
-  }
-
-  /**
-   * Free spot beside the bike for the player's feet, trying each [x, z] offset
-   * in chassis space in turn (default: left, right, behind, then in front).
-   * `lift` raises the feet off the ground, for jumping off.
-   */
-  findDismountSpot(quad, candidates = STEP_OFF_SPOTS, lift = 0) {
-    const vehicle = {
-      chassis: quad.physics.layout?.chassis,
-      scale: quad.scale,
-      toWorld: (lx, lz) => quad.localToWorld(lx, 0, lz),
-      standY: quad.physics.body.translation().y,
-      body: quad.physics.body,
-    };
-    const env = { physics: this.physics, RAPIER: this.RAPIER, terrainHandle: this.world.terrain.collider.handle, heightAt: (x, z) => this.world.heightAt(x, z), capsule: PLAYER_CAPSULE };
-    const spot = findStepOff(env, vehicle, candidates, lift);
-    return spot ? new THREE.Vector3(spot.x, spot.y, spot.z) : null;
   }
 
   /** A race, drag race, follow the leader or recall is on, so a girl shouldn't walk out of it. */
@@ -7867,9 +6890,9 @@ export class Game {
     } else if (this.player.isRiding) {
       this.interaction.clear();
       this.riddenUnit.quad.handleFrameInput(dt);
-      if (this.riddenUnit.quad.bike?.takeFall()) this.throwOff(this.riddenUnit);
+      if (this.riddenUnit.quad.bike?.takeFall()) throwOff(this, this.riddenUnit);
       else {
-        if (input.wasPressed('Space')) this.toggleParkBrake(this.riddenUnit.quad);
+        if (input.wasPressed('Space')) toggleParkBrake(this, this.riddenUnit.quad);
         if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.tryDismount(); // E at a free seat moves you to it instead
         // Enter talks to the girl you are looking at, from the seat too, or opens your own wheel (a race and the rest).
         if (this.talkPressed(input)) {

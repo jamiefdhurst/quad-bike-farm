@@ -126,7 +126,12 @@ export function planSeats(ids, taken, random, p = DEFAULT_UTV_RIDE_PARAMS, rear 
 }
 
 export class UtvRide {
-  /** `rear`: a back bench's seats, nearest the door first, where there is one (the 200TDi, the cars). `front`: the seats beside the driver. */
+  /**
+   * `rear`: a back bench's seats, nearest the door first, where there is one (the 200TDi, the cars). `front`: the seats beside the driver.
+   * @param {typeof DEFAULT_UTV_RIDE_PARAMS} [params]
+   * @param {() => number} [random]
+   * @param {{ rear?: string[], front?: string[] }} [seats]
+   */
   constructor(params = { ...DEFAULT_UTV_RIDE_PARAMS }, random = Math.random, { rear = [], front = ['mid', 'left'] } = {}) {
     this.p = params;
     this.random = random;
