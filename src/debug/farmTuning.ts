@@ -1,5 +1,6 @@
 // The Tune tab's groups for what Game.load builds (#1890), registered once everything they tune is made, in the order load() always
-// registered them. The panel sorts groups by category and name (debug/tuneCategories.js), so this order shows only in an exported session.
+// registered them. The panel sorts groups by category and name (debug/tuneCategories.js), so this order shows only in an exported
+// session and the console's `ls tune`.
 
 import { registerTuning, TUNE, type TuningParams } from '../core/tuning.ts';
 import { ACHIEVEMENT_PARAM_RANGES } from '../achievements/achievements.js';
@@ -178,7 +179,7 @@ interface FarmTuningGame {
   winch?: WithParams | null;
   workLight: Tuned;
 }
-const NEEDS = ['achievements', 'antiGelBottle', 'audioHub', 'bell', 'bigs', 'blinkParams', 'bodyShakeParams', 'cabDrive', 'cabShelter', 'chainParams', 'companions', 'comparing', 'complexionParams', 'coolantBottle', 'crankParams', 'dieselCan', 'earlierParams', 'faceParams', 'fallingOut', 'favour', 'generatorStart', 'gossip', 'haySeat', 'homeParams', 'horns', 'hose', 'idlePoseParams', 'jumpWatch', 'leads', 'lineUpParams', 'loose', 'lost', 'makeUp', 'moveParams', 'muddyParams', 'napParams', 'nicking', 'noviceParams', 'numbParams', 'oilBottle', 'outfitParams', 'outingParams', 'ownership', 'pair', 'petrolCan', 'places', 'player', 'plugAdditive', 'ponytailParams', 'pranks', 'premixCan', 'pubParams', 'pushParams', 'quadCare', 'quadNames', 'readyWaiting', 'requests', 'revOff', 'romance', 'showOffParams', 'sightParams', 'skills', 'soakParams', 'strandedParams', 'sulking', 'throttleGrab', 'tidyLoad', 'tidyUp', 'towRope', 'towSteerParams', 'tractorDrive', 'tractorStartParams', 'trailer', 'trailerGuide', 'utvDrive', 'vehicleLights', 'waitingParams', 'warmSit', 'warming', 'watching', 'weatherWearParams', 'workLight'];
+const NEEDS = ['achievements', 'antiGelBottle', 'audioHub', 'bell', 'bigs', 'blinkParams', 'bodyShakeParams', 'cabDrive', 'cabShelter', 'chainParams', 'companions', 'comparing', 'complexionParams', 'coolantBottle', 'crankParams', 'dieselCan', 'earlierParams', 'faceParams', 'fallingOut', 'favour', 'generatorStart', 'gossip', 'haySeat', 'homeParams', 'horns', 'hose', 'idlePoseParams', 'jumpWatch', 'leads', 'lineUpParams', 'loose', 'lost', 'makeUp', 'moveParams', 'muddyParams', 'napParams', 'nicking', 'noviceParams', 'numbParams', 'oilBottle', 'outfitParams', 'outingParams', 'ownership', 'pair', 'petrolCan', 'places', 'player', 'plugAdditive', 'ponytailParams', 'pranks', 'premixCan', 'pubParams', 'pushParams', 'quadCare', 'quadNames', 'readyWaiting', 'requests', 'revOff', 'romance', 'showOffParams', 'sightParams', 'skills', 'soakParams', 'strandedParams', 'sulking', 'throttleGrab', 'tidyLoad', 'tidyUp', 'towRope', 'towSteerParams', 'tractorDrive', 'tractorStartParams', 'trailer', 'trailerGuide', 'utvDrive', 'vehicleLights', 'waitingParams', 'warmSit', 'warming', 'watching', 'weatherWearParams', 'workLight'] satisfies readonly (keyof FarmTuningGame)[];
 const isFarmTuningGame = (g: object): g is FarmTuningGame => NEEDS.every((n) => n in g);
 
 /** Register every Tune group load() makes that isn't a feature's own, the girls' figures and pillion seats last. */
