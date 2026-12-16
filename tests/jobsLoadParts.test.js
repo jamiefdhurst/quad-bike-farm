@@ -6,12 +6,12 @@ import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.js';
 import { DEFAULT_SHOW_PARAMS } from '../src/farm/showDay.js';
 import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { setUpFuel } from '../src/items/fuelSpots.ts';
-import { setUpTowKit } from '../src/items/towKit.ts';
-import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from '../src/workshop/benchKit.ts';
+import { setUpFuel } from '../src/items/fuelHost.ts';
+import { setUpTowKit } from '../src/items/towKitHost.ts';
+import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from '../src/workshop/benchHost.ts';
 import { FireHost } from '../src/npc/fireHost.ts';
 import { DayEndHost } from '../src/farm/endOfDayHost.ts';
-import { setUpFarmJobs, setUpPayAndNotices } from '../src/farm/jobsSetUp.ts';
+import { setUpFarmJobs, setUpPayAndNotices } from '../src/farm/jobsHost.ts';
 
 // The jobs' blocks of Game.load and the methods that served them (#1890, last line: jobs), each on a stand-in game: refuelling, the tow kit,
 // the bench and its kit, the bonfire, the end of the day, the farm's jobs and the boards. What each builds from its models is stubbed (the
@@ -214,7 +214,7 @@ describe('the tow kit (setUpTowKit)', () => {
   });
 });
 
-describe('the bench and its kit (benchKit.ts)', () => {
+describe('the bench and its kit (benchHost.ts)', () => {
   stubPage();
 
   const benchGame = () => {
@@ -365,7 +365,7 @@ describe('the end of the day (DayEndHost)', () => {
   });
 });
 
-describe('the farm jobs and the boards (jobsSetUp.ts)', () => {
+describe('the farm jobs and the boards (jobsHost.ts)', () => {
   stubPage();
 
   const jobsGame = () => ({
@@ -402,7 +402,8 @@ describe('the farm jobs and the boards (jobsSetUp.ts)', () => {
     expect(g.coinAudio.chinked).toBe(0.35);
     expect(g.saySomethingAboutMoney).toHaveBeenCalledWith('moneyIn', { chance: g.marketTalkParams.jobPaidChance });
     const boards = g.interaction.items.filter((i) => i.feedback === 'paper');
-    expect(boards.map((i) => i.target)).toEqual([g.jobBoardView.proxy, g.moneyTin.proxy, g.shedView.proxy, g.classifiedsView.proxy, undefined]);
+    // The records on the chalkboard are the contests' (npc/contestsHost.ts addRecordsReading), added by the load straight after these.
+    expect(boards.map((i) => i.target)).toEqual([g.jobBoardView.proxy, g.moneyTin.proxy, g.shedView.proxy, g.classifiedsView.proxy]);
     expect(boards[2].priority).toBe(1);
     expect(boards[0].priority).toBeUndefined();
     expect(g.dayEnd).toBeInstanceOf(DayEndHost);

@@ -170,7 +170,7 @@ import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/ear
 
 import { JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
 import { OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
-import { setUpFuel } from './items/fuelSpots.ts';
+import { setUpFuel } from './items/fuelHost.ts';
 import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
 import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
@@ -194,8 +194,8 @@ import { HOSE_PARAM_RANGES } from './items/hose.js';
 import { WINCH_PARAM_RANGES } from './items/winch.js';
 import { CHAIN_PARAM_RANGES } from './items/chain.js';
 import { TOW_ROPE_PARAM_RANGES } from './items/towRope.js';
-import { setUpTowKit } from './items/towKit.ts';
-import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from './workshop/benchKit.ts';
+import { setUpTowKit } from './items/towKitHost.ts';
+import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from './workshop/benchHost.ts';
 import { DEFAULT_TOW_STEER_PARAMS, TOW_STEER_RANGES } from './npc/towSteer.js';
 import { DEFAULT_STRANDED_PARAMS, STRANDED_RANGES } from './npc/stranded.js';
 import { nearestNamedSpot } from './npc/spotNames.js';
@@ -227,10 +227,7 @@ import { unitStream } from './farm/secondBigs.js';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
 import { FarmMarket } from './farm/farmMarket.ts';
-import { setUpFarmJobs, setUpPayAndNotices } from './farm/jobsSetUp.ts';
-import { SprayerTrailer, SPRAYER_PARAM_RANGES } from './vehicle/sprayerTrailer.js';
-import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from './vehicle/harrowTrailer.js';
->>>>>>> 3c46f6c3 (Let the names check read the moved load blocks as handed the game, and name the boards' set-up for what it does)
+import { setUpFarmJobs, setUpPayAndNotices } from './farm/jobsHost.ts';
 import { Interaction } from './interaction/interaction.js';
 import { cueFor } from './interaction/feedback.js';
 import { normalisePrompt } from './interaction/prompt.js';
@@ -694,7 +691,7 @@ export class Game {
     for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
 
     const L = this.world.layout;
-    setUpFuel(this, random); // the petrol tank, the red diesel bowser and the three cans, whose spots draw on this stream here (items/fuelSpots.ts)
+    setUpFuel(this, random); // the petrol tank, the red diesel bowser and the three cans, whose spots draw on this stream here (items/fuelHost.ts)
 
     setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);
@@ -704,14 +701,14 @@ export class Game {
 
     this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
-    setUpToolbox(this); // the toolbox up on the workbench, and the workshop (workshop/benchKit.ts)
+    setUpToolbox(this); // the toolbox up on the workbench, and the workshop (workshop/benchHost.ts)
     this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, createRandom(this.seed ^ 0x6d17)); // Jess's dares (npc/dares.js)
     registerTuning(TUNE.girlsDo, 'Dares', this.dares.p, DARE_PARAM_RANGES);
     // The features on the list (src/features.js, #1885), each set up in turn with its tuning: here, where all they read is built and before
     // anything that reads them while loading (the parts rack reads the lane's parcel spot).
     this.features.setUp(this, registerTuning);
-    setUpBench(this); // the bench, the logbook, the parts rack, a girl at the bench and the phones (workshop/benchKit.ts)
-    setUpTowKit(this); // the hose, the winch, the chains and the tow rope, and where each is kept (items/towKit.ts)
+    setUpBench(this); // the bench, the logbook, the parts rack, a girl at the bench and the phones (workshop/benchHost.ts)
+    setUpTowKit(this); // the hose, the winch, the chains and the tow rope, and where each is kept (items/towKitHost.ts)
     setUpDrawbars(this);
     setUpBenchKit(this); // the jump leads, the tools, the power and the map, and E at the hose, the leads and the toolbox
     this.rackLoads = new RackHost(this); // the cans and toolbox on the rear racks (items/rackHost.js)
@@ -719,7 +716,7 @@ export class Game {
     restoreCabCargo(this);
     addBenchPrompts(this); // E at the workbench, at her asking for a hand there, and at the logbook
 
-    setUpFarmJobs(this); // the muck, the tractor's tools, the bonfire, the field work, the board and its jobs, and the lawns (farm/jobsSetUp.ts)
+    setUpFarmJobs(this); // the muck, the tractor's tools, the bonfire, the field work, the board and its jobs, and the lawns (farm/jobsHost.ts)
     setUpPayAndNotices(this); // the pay, the ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each
     addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsHost.ts)
 
@@ -2045,7 +2042,7 @@ export class Game {
     }
   }
 
-  // Mowing (set up in farm/jobsSetUp.ts) ----------------------------------------------
+  // Mowing (set up in farm/jobsHost.ts) -----------------------------------------------
 
   /** The ride-on mower (a spec with `mower: true`), if this farm has one. */
   get mowerUnit() {
@@ -3736,7 +3733,7 @@ export class Game {
       this.wrongMix = null;
       if (!input.isDown('KeyE')) this.eHeld = 0;
       if (focused?.hold && input.isDown('KeyE') && focused.hold(dt)) pouring = true;
-      // The winch hook, tow chain and tow rope are taken with E at where they are kept (items/towKit.ts) and put back with G.
+      // The winch hook, tow chain and tow rope are taken with E at where they are kept (items/towKitHost.ts) and put back with G.
       // Putting something down makes its small sound: whatever G did, if your hands are empty of what they held.
       const putting = input.wasPressed('KeyG') && this.handsFull;
       if (input.wasPressed('KeyG')) {
