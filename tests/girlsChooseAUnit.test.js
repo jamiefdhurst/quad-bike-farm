@@ -5,6 +5,7 @@ import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { mudguardFeature } from '../src/npc/mudguardFeature.ts';
+import { tractorWheelOption } from '../src/interaction/girlWheel.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
 import { QuadOpinion } from '../src/npc/quadOpinion.js';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.js';
@@ -139,7 +140,7 @@ describe('a cab of two the same', () => {
     const { h, tractors } = standIn();
     const jess = Object.assign(girl('jess', 95), { fsm: { is: (s) => s === 'idle' }, canDrive: () => true });
     h.companions = [jess];
-    h.tractorWheelOption(jess).children.find((o) => o.label === 'Drive it').run();
+    tractorWheelOption(h, jess).children.find((o) => o.label === 'Drive it').run();
     expect(jess.requestDrive).toHaveBeenCalledWith(tractors[1].quad);
   });
 });
