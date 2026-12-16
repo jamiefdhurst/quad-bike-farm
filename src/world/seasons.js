@@ -51,6 +51,7 @@ export function dateOfYearDay(dayOfYear, year = 1) {
 
 /**
  * The date for today: from the farm's seed and the day, or the middle of the forced season. `start` is the farm's first day of the year.
+ * @param {{ farmSeed?: number, day?: number, forced?: string | null, createRandom: (seed: number) => () => number }} o
  */
 export function dateToday({ farmSeed, day, forced = null, createRandom }) {
   const f = forcedSeason(forced);

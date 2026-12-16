@@ -2,6 +2,7 @@
 // pit, the village and its MOT. A file for each area (#1886); gameTree.js puts them together.
 
 import { group } from '../shell.js';
+import { describeQuarry } from '../../world/dayReads.ts';
 import { num, flag, text } from './values.js';
 import { debugZapFence } from '../../world/animalsHost.ts';
 
@@ -55,7 +56,7 @@ export function placesBranches({ g }) {
     sound: text(() => g.describeRiverSound(), 'how loud the river is where you are: its babble and murmur, the willows and how often a bird calls (#999)'),
   }), 'the river past the pasture, and its crossing');
   const pit = group(() => ({
-    now: text(() => g.describeQuarry(), 'where you are at the gravel pit, how it is dealt on this farm, and the pit climb'),
+    now: text(() => describeQuarry(g), 'where you are at the gravel pit, how it is dealt on this farm, and the pit climb'),
     ask: flag(() => !!g.pitClimb?.youArmed, (v) => v && g.askForPit(), 'set to true: ask to be timed up the pit climb now (the clock runs when you ride through the start cones)'),
     pond: text(() => { const q = g.world.fields.quarry; return q ? `${q.pond.rx.toFixed(1)} by ${q.pond.rz.toFixed(1)} m, ${q.pond.water} m of water` : 'none'; }, 'the pit\'s pond'),
   }), 'the gravel pit north of the barley field, and its pit climb');

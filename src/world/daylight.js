@@ -149,6 +149,10 @@ export function clockHands(hour) {
  * or let it draw one; `random` draws the start and the fall.
  */
 export class Daylight {
+  /**
+   * @param {typeof DEFAULT_DAYLIGHT_PARAMS} [p]
+   * @param {{ start?: number | null, random?: () => number }} [o]
+   */
   constructor(p = { ...DEFAULT_DAYLIGHT_PARAMS }, { start = null, random = Math.random } = {}) {
     this.p = p;
     this.hour = start ?? p.startEarliest + (p.startLatest - p.startEarliest) * random();

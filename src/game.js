@@ -50,10 +50,8 @@ import { Pair, PAIR_PARAM_RANGES, standBy } from './npc/pair.js';
 import { MakeUp, MAKE_UP_PARAM_RANGES } from './npc/makeUp.js';
 import { AskAlong } from './npc/askAlong.js';
 import { WAITING_PARAM_RANGES } from './npc/waiting.js';
-import { Daylight, DEFAULT_DAYLIGHT_PARAMS, DAYLIGHT_PARAM_RANGES } from './world/daylight.js';
-import { VehicleLights, VEHICLE_LIGHT_PARAM_RANGES } from './effects/vehicleLights.js';
+import { VEHICLE_LIGHT_PARAM_RANGES } from './effects/vehicleLights.js';
 import { hangBarnBoards } from './world/weatherStation.js';
-import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './world/forecast.js';
 import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
@@ -81,7 +79,6 @@ import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js
 import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks, dealBlownBulb } from './vehicle/quirks.js';
 import { BODGE_KINDS, BODGE_PARAMS, BODGE_PARAM_RANGES as OWNER_BODGE_RANGES, dealBodges } from './vehicle/bodges.js';
 import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
-import { leftRunningSituation } from './npc/leftRunning.js';
 import { CarbDrip } from './vehicle/carbDrip.js';
 import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
@@ -95,7 +92,6 @@ import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES } from './vehicle/looseThings.
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
 import { TowHost } from './items/towHost.js';
-import { layBeltsAhead } from './npc/beltSurface.js';
 import { StartCardHost } from './start/startCardHost.js';
 import { GO_KINDS, TractorGo } from './npc/tractorGo.js';
 import { CarGo, Borrowing, CAR_KINDS } from './npc/carGo.js';
@@ -142,7 +138,6 @@ import { DEFAULT_NUMB_PARAMS, NUMB_PARAM_RANGES } from './npc/numbness.js';
 import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
 import { HeadStart } from './npc/headStart.js';
 import { Gossip, GOSSIP_PARAM_RANGES } from './npc/gossip.js';
-import { canSee } from './npc/sight.js';
 import { ThrottleGrab, GRAB_PARAM_RANGES } from './npc/throttleGrab.js';
 import { DEFAULT_NAP_PARAMS, NAP_PARAM_RANGES } from './npc/backNap.js';
 import { DEFAULT_BLINK_PARAMS, BLINK_PARAM_RANGES } from './npc/blink.js';
@@ -150,7 +145,7 @@ import { DEFAULT_FACE_PARAMS, FACE_PARAM_RANGES } from './npc/faceExpression.js'
 import { PillionCoach } from './npc/pillionCoach.js';
 import { Lessons, DRILLS } from './npc/lessons.js';
 import { Race, RACE_PARAM_RANGES, planLap } from './npc/race.js';
-import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
+import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
 import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
 import { buildDragStrip } from './world/dragStrip.js';
@@ -174,7 +169,7 @@ import { WorkLight, WORK_LIGHT_PARAM_RANGES } from './npc/workLight.js';
 import { GeneratorStart, GENERATOR_START_PARAM_RANGES } from './npc/generatorStart.js';
 import { TidyLoad, TIDY_LOAD_PARAM_RANGES } from './npc/tidyLoad.js';
 import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
-import { LostThings, LOST_PARAM_RANGES, coverAt } from './items/lostThings.js';
+import { LostThings, LOST_PARAM_RANGES } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
@@ -258,30 +253,22 @@ import { TRACTOR_GROUND_OFFSET } from './vehicle/tractorModel.js';
 import { SplitAudio } from './audio/splitAudio.js';
 import { PowerHost } from './items/powerHost.js';
 import { ToolsHost } from './items/toolsHost.js';
-import { WeatherHost } from './world/weatherHost.js';
-import { Weather, pickWeatherKind, pickTemperature } from './world/weather.js';
-import { dateToday, daylightParams, weatherWeights, temperatureBandWeights, groundFor, isAutumn, isWinter } from './world/seasons.js';
-import { Wind, pickHeading, DEFAULT_WIND_PARAMS, WIND_PARAM_RANGES } from './world/wind.js';
+import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/dayHost.ts';
+import { sunWarmth, updateLeafFall } from './world/dayReads.ts';
+import { setUpGlass } from './effects/glassHost.ts';
+import { makeScreenRain, makeCabMist, debugScreenRain, debugCabMist } from './vehicle/glass.ts';
+import { updateStorm } from './npc/storm.ts';
+import { girlSees, sightsFor } from './npc/girlSight.ts';
+import { grassCoverAt } from './items/grassCover.ts';
+import { applyDebugCamera, resizeView, updateSmokeScale } from './core/view.ts';
+import { isWinter } from './world/seasons.js';
 import { FootstepWalkers } from './audio/footstepWalkers.js';
 import { MOT_PARAMS, withCertificate, girlMinds } from './farm/mot.js';
-import { Snow } from './effects/snow.js';
-import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './world/snowCoat.js';
-import { WorldSnow } from './world/snowCoatView.js';
-import { leavesInAir, DEFAULT_AUTUMN_PARAMS, AUTUMN_PARAM_RANGES } from './world/autumn.js';
-import { LeafFall } from './world/autumnView.js';
 import { Conkers } from './npc/conkers.js';
 import { ConkerAudio } from './audio/conkerAudio.js';
-import { Rain } from './effects/rain.js';
-import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './world/thunder.js';
 
 import { WIPER_PARAMS, WIPER_PARAM_RANGES } from './vehicle/wipers.js';
-import { wiperGeometry } from './vehicle/wiperModel.js';
-import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain } from './effects/screenRain.js';
-import { ScreenRainView } from './effects/screenRainView.js';
-import { DEFAULT_CAB_MIST_PARAMS, CAB_MIST_PARAM_RANGES, createCabMist, CabMistTalk } from './effects/cabMist.js';
-import { CabMistView } from './effects/cabMistView.js';
-import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, wipeLens, isOpenVehicle, addSplat } from './effects/lensMud.js';
-import { LensMudView } from './effects/lensMudView.js';
+import { isOpenVehicle } from './effects/lensMud.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES } from './npc/complexion.js';
@@ -289,7 +276,7 @@ import { Workshop } from './workshop/workshop.js';
 import { PodRack } from './vehicle/pods.js';
 import { buildPod } from './vehicle/dashPod.js';
 import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
-import { DashClock, pickReading, pickRelatedReading, setDashClock, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
+import { setDashClockToDay, pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
 import { Bench } from './workshop/bench.js';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from './vehicle/fuelWater.js';
 import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
@@ -358,7 +345,7 @@ export class Game {
 
     // How often and at what resolution a frame is drawn, and how far the ground cover reaches (core/graphics.ts).
     this.graphics = { ...DEFAULT_GRAPHICS_PARAMS };
-    registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
+    registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => resizeView(this) });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.js, #1885)
     this.frameState = { dt: 0, ridden: null, input: null, auto: false, baked: false }; // handed to each of them, filled in again each frame
@@ -392,17 +379,14 @@ export class Game {
     this.talkingTo = null; // the girl whose wheel is open: only she answers (interaction/girlWheel.ts openWheel)
     this.attentionWorld = null; // who and what is about, for what the girls look at, made each frame (npc/callingBack.ts watchNotices)
 
-    window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('resize', () => resizeView(this)); // core/view.ts
   }
 
   async load(report) {
-    // The farm's date and season (world/seasons.js) have to be known before the world is built: autumn turns the trees and the wood's floor, and
-    // winter dulls them. The farm has its own calendar, started on a date dealt from its seed; ?season=spring|summer|autumn|winter forces one.
+    // The farm's date and season have to be known before the world is built: autumn turns the trees and the wood's floor, and winter dulls them.
     const farmPeek = openFarm({ search: location.search, storage: browserStorage() });
     this.seed = startSeed(); // a new farm's seed (the farm's own, once it has one, deals its date and its gravel pit)
-    this.date = dateToday({ farmSeed: farmPeek.farmSeed ?? this.seed, day: farmPeek.day, forced: new URLSearchParams(location.search).get('season'), createRandom });
-    this.season = this.date.season;
-    this.autumn = isAutumn(this.season);
+    setUpDate(this, farmPeek, location.search); // world/dayHost.ts
     const layout = dealNeighbourVehicles(namedLayout(dealtLayout(LAYOUT, farmPeek.farmSeed ?? this.seed), farmPeek.farmSeed ?? this.seed, farmPeek.save?.fieldNames), farmPeek.farmSeed ?? this.seed); // the farm's field names: kept, or dealt from its seed (world/fieldNames.js); the neighbour's quad and trailer dealt their wear from it too (#925)
     // The ground's 1 m grid, worked out in workers while the models load (world/groundSampler.js, #1107): null if they can't, and the World does it.
     const groundHeights = sampleGroundInWorkers(layout);
@@ -518,15 +502,8 @@ export class Game {
     const historyRandom = createRandom(this.seed ^ 0x4157);
     const faultChance = pickFaultChance(historyRandom);
     for (const unit of this.units) this.applyHistory(unit, historyRandom, faultChance, kept[unit.id]);
-    // The time of day (world/daylight.js): its own start each game, morning or afternoon (?time=16.5 starts it then), running on into the night.
-    const forcedTime = new URLSearchParams(location.search).get('time');
-    this.daylight = new Daylight(daylightParams(DEFAULT_DAYLIGHT_PARAMS, this.date), { random: createRandom(this.seed ^ 0xc10c), start: forcedTime !== null && Number.isFinite(+forcedTime) ? +forcedTime : null });
-    this.vehicleLights = new VehicleLights(this.scene); // real light from the lit vehicles' lamps, a fixed pool (effects/vehicleLights.js)
-    // The dashboards' clocks read the time of day; their flashing and cycling keep to real seconds.
-    const dash = new DashClock(this.daylight.seconds());
-    dash.text = () => this.daylight.text();
-    dash.rate = () => this.daylight.p.clockRate; // the hour meters count game hours
-    setDashClock(dash);
+    setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/dayHost.ts)
+    setDashClockToDay(this);
     this.podRack = new PodRack(this.units.map((u) => u.id));
     this.podRack.place(createRandom(this.farmSeed ^ 0x90d5));
     this.pods = { analogue: buildPod('analogue'), digital: buildPod('digital') };
@@ -689,51 +666,17 @@ export class Game {
     this.world.wear.fromJSON(this.farm.save?.lane, this.farmParams.laneKept); // the green lane's ruts, half dried out overnight
     logStart(this);
     this.updateSmokeScale();
-    // This game's weather, picked after everything else so a seed keeps its layout (?weather=rain forces one).
-    const forced = new URLSearchParams(location.search).get('weather');
-    const kind = forced ?? pickWeatherKind(random, weatherWeights(this.season));
-    const forcedTemp = new URLSearchParams(location.search).get('temp'); // ?temp=-3 forces the day's temperature in degrees C
-    // The picked temperature is the day's warmest; ?temp= sets it as it is when the game starts.
-    const celsius = forcedTemp !== null && forcedTemp !== '' && Number.isFinite(+forcedTemp) ? this.daylight.peakFor(+forcedTemp) : pickTemperature(kind, createRandom(this.seed ^ 0x7e3b), temperatureBandWeights(this.season));
-    this.weather = new Weather(kind, random, celsius);
-    this.weather.season = this.season; // for the girls' remark on the time of year (companionVoice.watchWeather)
-    this.weather.groundWet = groundFor(this.season).wet; // the ground never dries below the season's damp: winter's mud, spring's soft going
-    this.weather.wet = Math.max(this.weather.wet, this.weather.groundWet);
-    this.world.dustParams.seasonDust = groundFor(this.season).dust; this.world.props.moor?.setDate(this.date); // the Moor's plants for the farm's date (#713)
-    this.weather.temperature = Math.round(this.daylight.temperature(celsius) * 10) / 10;
-    // Whether the day turns to something else, and what the barn's forecast board says about it (world/forecast.js); a forced weather stays put.
-    this.forecastParams = { ...DEFAULT_FORECAST_PARAMS };
-    this.forecastRandom = createRandom(this.seed ^ 0x2c9d);
-    this.forecast = new Forecast(kind, this.daylight.hour, this.forecastRandom, this.forecastParams, { frozen: forced !== null });
-    this.weather.promise = this.forecast.promise();
-    // The day's wind: which way it blows and its gusts (world/wind.js), dealt from the game's seed like the weather.
-    const windRandom = createRandom(this.seed ^ 0x817d);
-    this.wind = new Wind(windRandom, pickHeading(windRandom), { ...DEFAULT_WIND_PARAMS });
-    this.wind.update(0, this.weather.wind);
-    this.world.daylight = this.daylight;
+    dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/dayHost.ts)
     for (const unit of this.units) unit.quad.seatFrost = this.weather.seatFrost;
     for (const unit of this.units) {
       const q = unit.quad;
       if (q.engine.params.compressionIgnition) q.fuel.wax = dealWax(this.dieselWaxRandom, this.weather.temperature, !!this.world.covered?.(q.position.x, q.position.z), this.dieselWaxParams);
     }
     for (const unit of this.units) unit.quad.iceCable.deal(this.frozenCableRandom, this.weather.frost, !!this.world.covered?.(unit.quad.position.x, unit.quad.position.z));
-    this.world.setWeather(this.weather);
-    this.rain = new Rain(this.scene);
-    this.thunderParams = { ...DEFAULT_THUNDER_PARAMS }; // lightning and thunder in a storm (world/thunder.js)
-    this.thunder = new Thunderstorm(this.thunderParams, createRandom(this.seed ^ 0x7d1f));
-    this.flashWhite = new THREE.Color(0xdfe8ff);
-    this.snow = new Snow(this.scene);
-    // Snow on roofs, hedges, trees, props and parked vehicles, not only the ground (world/snowCoat.js). A snowy game is coated as it loads; any
-    // other is left plain, so its shaders cost nothing, until the console or the panel brings snow in.
-    this.snowCoatParams = { ...DEFAULT_SNOW_COAT_PARAMS };
-    registerTuning(TUNE.world, 'Snow coat', this.snowCoatParams, SNOW_COAT_PARAM_RANGES);
-    this.worldSnow = new WorldSnow(this.snowCoatParams);
+    setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/dayHost.ts)
     lap('game · the other vehicles and the day');
-    this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind, the snow coat and the snow the blade clears (world/weatherHost.js)
-    if (this.weather.cover > 0 || this.weather.snow > 0) this.weatherHost.coatSnow();
-    // Leaves coming down under the trees, and Jess's conkers (world/autumn.js, npc/conkers.js): only on an autumn day.
-    this.autumnParams = { ...DEFAULT_AUTUMN_PARAMS };
-    this.leafFall = new LeafFall(this.scene);
+    setUpWeatherHost(this); // the weather's host and the leaves coming down (world/dayHost.ts)
+    // Jess's conkers (npc/conkers.js): only on an autumn day.
     this.conkers = new Conkers(this.autumnParams, createRandom(this.farmSeed ^ 0xc0c4));
     this.conkerAudio = new ConkerAudio(this.audioHub);
     this.splitAudio = new SplitAudio(this.audioHub);
@@ -1448,19 +1391,7 @@ export class Game {
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning(TUNE.girlsDo, 'Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
-    // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
-    this.lensParams = { ...DEFAULT_LENS_PARAMS };
-    registerTuning(TUNE.driving, 'Mud on the lens', this.lensParams, LENS_PARAM_RANGES);
-    this.lens = createLens();
-    this.lensRandom = createRandom(this.seed ^ 0x1e45);
-    this.lensView = new LensMudView();
-    // Rain on the windscreens and the wipers clearing it (effects/screenRain.js), for the vehicles with a screen near you.
-    this.screenRainParams = { ...DEFAULT_SCREEN_RAIN_PARAMS };
-    registerTuning(TUNE.driving, 'Rain on the windscreen', this.screenRainParams, SCREEN_RAIN_PARAM_RANGES);
-    this.screenRainRandom = createRandom(this.seed ^ 0x5c4e);
-    // Mist on the inside of a cab's glass from breath and wet clothes, cleared by the heater, the wipers and the girls' sleeves (effects/cabMist.js).
-    this.cabMistParams = { ...DEFAULT_CAB_MIST_PARAMS };
-    registerTuning(TUNE.driving, 'Mist inside the cab', this.cabMistParams, CAB_MIST_PARAM_RANGES);
+    setUpGlass(this); // mud on the lens, rain on the windscreens and mist in the cabs (effects/glassHost.ts)
     registerTuning(TUNE.items, 'Bell', this.bell.params, BELL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Favour', this.favour.p, FAVOUR_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
@@ -1471,7 +1402,6 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Making up', this.makeUp.p, MAKE_UP_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Romance', this.romance.p, ROMANCE_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Pranks', this.pranks.p, PRANK_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Autumn', this.autumnParams, AUTUMN_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Rev-offs', this.revOff.p, REVOFF_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Horns', this.horns.p, HORN_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Tractor creep', DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES);
@@ -1489,8 +1419,6 @@ export class Game {
     registerTuning(TUNE.girlsMoving, 'Getting on and off', this.moveParams, MOVE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Standing about', this.idlePoseParams, IDLE_POSE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Waiting about', this.waitingParams, WAITING_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Time of day', this.daylight.p, DAYLIGHT_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Forecast', this.forecastParams, FORECAST_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Vehicle lights', this.vehicleLights.p, VEHICLE_LIGHT_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Trailer', this.trailer.p, TRAILER_PARAM_RANGES);
     registerTuning(TUNE.items, 'Loading ramps', this.trailer.lp, LOAD_PARAM_RANGES, { onChange: () => this.trailer.refreshRamps() });
@@ -1514,7 +1442,6 @@ export class Game {
     asking.setUpWaving(this); // you wave at the girls (npc/askingHer.ts)
     registerTuning(TUNE.girlsAndYou, 'Sulking in the cab', this.sulking.p, SULK_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Shelter in a cab', this.cabShelter.p, CAB_SHELTER_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Thunderstorm', this.thunderParams, THUNDER_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Talking about you', this.gossip.p, GOSSIP_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Hand on the throttle', this.throttleGrab.p, GRAB_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Asleep on the back', this.napParams, NAP_PARAM_RANGES);
@@ -1541,7 +1468,6 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Skills', this.skills.p, SKILL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Watching you', this.watching.p, WATCH_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Places', this.places.p, PLACE_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Wind', this.wind.p, WIND_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Favours asked', this.requests.p, REQUEST_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Girls at the pub', this.pubParams, PUB_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Girls calling back', this.earlierParams, EARLIER_PARAM_RANGES);
@@ -1559,7 +1485,7 @@ export class Game {
     this.debugGui = new DebugGui(this);
     this.console = new GameConsole(this);
 
-    this.applyDebugCamera();
+    applyDebugCamera(this, location.search); // core/view.ts
     if (import.meta.env.DEV || location.search.includes('smoke')) window.game = this; // ?smoke lets tools/smoke.mjs drive the built game
     lap('game · panel and console');
     report('Settling…');
@@ -1651,32 +1577,11 @@ export class Game {
     this.hud.toast(on ? 'Flying: WASD, Space up, C down, Shift fast' : 'Walking', 1.6);
   }
 
-  /** ?cam=x,y,z,yawDeg,pitchDeg places the camera, for screenshots while developing. */
-  applyDebugCamera() {
-    const cam = new URLSearchParams(location.search).get('cam');
-    if (!cam) return;
-    const [x, y, z, yaw = 0, pitch = 0] = cam.split(',').map(Number);
-    this.debugCamera = true;
-    this.camera.position.set(x, y, z);
-    this.camera.rotation.set((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ');
-  }
-
   /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.ts, #372, #1805). Resolves
    * when they are linked; `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
   prepareShaders() {
     this.shadersReady ??= prepareGameShaders(this);
     return this.shadersReady;
-  }
-
-  /**
-   * Behind the start or pause card: each girl sat belted in a car has her worn belt laid over her, `ms` a frame, so play starts with it
-   * laid rather than laying it whole in one of its first frames (#1818). In play the cab does the same within the "Seat belts" `layMs`
-   * (updateCab). The card's picture is drawn again once the last is laid.
-   */
-  layBeltsAhead(ms) {
-    const laying = layBeltsAhead(this.bigs.cabs(), this.companions, ms);
-    if (this.beltsLaying && !laying) this.redraw = true;
-    this.beltsLaying = laying;
   }
 
   /** Behind the start screen, once the first frame has put the camera at your eyes: the ground that view wants, built and painted, so none of
@@ -1761,24 +1666,6 @@ export class Game {
       document.getElementById('overlay').classList.remove('hidden');
       this.closeMenu();
     }
-  }
-
-  /** Where you are at the gravel pit and how it is dealt, with the pit climb, for the panel and the console. */
-  describeQuarry() {
-    const quarry = this.world.fields.quarry;
-    if (!quarry) return 'no gravel pit on this farm';
-    const at = this.boardUnit ? this.boardUnit.quad.position : this.camera.position;
-    const { a, s } = quarry.polar(at.x, at.z);
-    const where = !quarry.inQuarry(at.x, at.z) ? 'you are away from it' : quarry.inPit(at.x, at.z) ? `you are down in it, ${(quarry.rimAt(a) - s).toFixed(0)} m in from the lip` : `you are ${(s - quarry.rimAt(a)).toFixed(0)} m from the lip`;
-    const p = quarry.pit;
-    const wall = quarry.frameAt(p.climbAt, 10);
-    const dx = wall.x - p.x;
-    const dz = wall.z - p.z;
-    const side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north';
-    const pc = this.pitClimb;
-    const climb = pc.running ? `timing ${pc.run.time.toFixed(1)} s` : pc.youArmed ? 'you are asked for' : 'idle';
-    const best = this.records.best('pit');
-    return `${where}; ${p.depth.toFixed(1)} m deep, ${(p.rx * 2).toFixed(0)} by ${(p.rz * 2).toFixed(0)} m; climb wall on the ${side} side, ${p.buttresses.length} buttresses; haul roads ${quarry.roadLength.toFixed(0)} m (to the lip and down the ${p.road.dir > 0 ? 'clockwise' : 'anticlockwise'} side) and ${quarry.rampPoints[quarry.rampPoints.length - 1].at.toFixed(0)} m (the other way); ${p.heaps.length} heaps; pit climb ${climb}${best ? `, best ${formatValue('pit', best.value)}` : ''}`;
   }
 
   /** Where you are at the river and how the crossing stands, and what it sounds like where you listen (world.js), for the panel and the console. */
@@ -2939,19 +2826,6 @@ export class Game {
     return describeFarm({ day: this.farm.day, seeded: this.farm.seeded, wiped: !!this.farmWiped, started: !!this.farmStarted, savedAgo });
   }
 
-  /** One line about the farm's date and season, for the debug panel and the console. */
-  seasonText() {
-    const d = this.date;
-    return `${d.dom} ${d.monthName}, year ${d.year}: ${this.season} (${groundFor(this.season).label}); daylight ${this.daylight.p.sunrise}-${this.daylight.p.sunset}`;
-  }
-
-  /** The season is part of how the world is built (the trees, the wood's floor), so a different one means loading again with ?season= (the debug panel and console). */
-  reloadAsSeason(season) {
-    const params = new URLSearchParams(location.search);
-    params.set('season', season);
-    location.search = params.toString();
-  }
-
   /** Forgets the farm: the next load deals a new one. Nothing is saved from this game after it. */
   wipeFarm() {
     wipeSave(this.farmStorage);
@@ -3258,47 +3132,11 @@ export class Game {
     }
   }
 
-  /** A cab's mist: its grid over the rain glass, its drawing, its wipers as the grid sees them and the girls' talk. Null for a model with no rain glass. */
-  makeCabMist(q) {
-    const glass = q.model.getObjectByName('rainGlass');
-    if (!glass) return null;
-    const grid = createCabMist(glass.userData.panes, this.cabMistParams);
-    return { grid, view: new CabMistView(q.model, grid), wipers: wiperGeometry(q.model), blade: 0, acc: 0, dirty: true, talk: new CabMistTalk(), slots: [0.2, 0.5, 0.8] };
-  }
-
-  /** The debug panel and console: the cab's glass misted over, or cleared. */
-  debugCabMist(unit, what) {
-    const ms = unit?.quad.model.userData.cabin ? (unit.cabMist ??= this.makeCabMist(unit.quad)) : null;
-    if (!ms) return false;
-    ms.grid.cells.forEach((_, k) => { ms.grid.cells[k] = what === 'clear' ? 0 : ms.grid.on[k] ? 1 : 0; });
-    ms.grid.rest = what === 'clear' ? 0 : 1;
-    ms.view.update();
-    return true;
-  }
-
-  /** A vehicle's windscreen for the rain: its panes, its wipers as the drops see them, and the drops' view. Null for a model with no rain glass. */
-  makeScreenRain(q) {
-    const glass = q.model.getObjectByName('rainGlass');
-    if (!glass) return null;
-    return { glass: createScreenRain(glass.userData.panes), wipers: wiperGeometry(q.model), blade: 0, view: new ScreenRainView(glass, this.screenRainParams.maxDrops) };
-  }
-
-  /** The debug panel and console: the screen of `unit` soaked as in a downpour, or wiped clean. */
-  debugScreenRain(unit, what) {
-    const sr = unit?.quad.wipers ? (unit.screenRain ??= this.makeScreenRain(unit.quad)) : null;
-    if (!sr) return false;
-    if (what === 'clear') sr.glass.drops.length = 0;
-    else for (let i = 0; i < 4; i++) updateScreenRain(sr.glass, 1, { rain: 1, speed: 0 }, this.screenRainRandom, this.screenRainParams);
-    sr.view.update(sr.glass);
-    return true;
-  }
-
-  /** The debug panel and console: a splat of mud on the lens now, or a wipe. */
-  debugLens(what) {
-    if (what === 'splat') for (let i = 0; i < 3; i++) addSplat(this.lens, this.lensRandom, this.lensParams, 'mud');
-    else if (what === 'clear') this.lens.splats.length = 0;
-    else wipeLens(this.lens, this.lensParams);
-  }
+  // The glass (vehicle/glass.ts): the cabs' and screens' features, the start and the panel ask the game for these.
+  makeCabMist(q) { return makeCabMist(this, q); }
+  debugCabMist(unit, what) { return debugCabMist(this, unit, what); }
+  makeScreenRain(q) { return makeScreenRain(this, q); }
+  debugScreenRain(unit, what) { return debugScreenRain(this, unit, what); }
 
   /** Something between the girls adds friction (fallingOut.js); `fault` is the girl most to blame, if she is one of them. */
   noteFriction(kind, fault = null) {
@@ -3946,75 +3784,10 @@ export class Game {
     ];
   }
 
-  /** Whether she could see `at` (a spot on the ground, a person's feet) from her eyes: not past a hedge, the barn's walls or a vehicle (npc/sight.js). */
-  girlSees(c, at) {
-    const eye = { x: c.root.position.x, y: c.root.position.y + 1.4, z: c.root.position.z };
-    const to = { x: at.x, y: at.y + this.player.params.eyeHeight, z: at.z };
-    return canSee(eye, to, {
-      hedges: this.world.fields.hedges,
-      buildings: this.world.sightBuildings,
-      blockedBy: (a, b) => this.vehicleBlocksSight(a, b),
-    });
-  }
+  /** Whether she could see `at` (a person's feet) past a hedge, the barn's walls or a vehicle (npc/girlSight.ts). */
+  girlSees(c, at) { return girlSees(this, c, at); }
 
-  /** Whether a vehicle or trailer, as the physics has it, is between two eyes. */
-  vehicleBlocksSight(a, b) {
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const dz = b.z - a.z;
-    const len = Math.hypot(dx, dy, dz);
-    if (len < 0.01) return false;
-    const mine = new Set([...this.units.map((u) => u.quad.physics.collider.handle), ...[this.trailer, this.tipTrailer, this.sprayer, this.harrows].map((t) => t?.obstacle?.collider.handle)]);
-    const hit = this.physics.castRay(new this.RAPIER.Ray(a, { x: dx / len, y: dy / len, z: dz / len }), len, true, undefined, undefined, undefined, undefined, (c) => mine.has(c.handle));
-    return !!hit;
-  }
-
-  /**
-   * A thunderstorm (world/thunder.js): lightning lights the sky, thunder follows and the girls hear it. Amy won't ride in one (she gets off
-   * a quad stood still and says so); Jess would. Nothing is ever hit.
-   */
-  updateStorm(dt, indoor) {
-    const storm = this.weather.storm;
-    for (const e of this.thunder.update(dt, storm)) {
-      if (e.type !== 'thunder') continue;
-      const loud = Thunderstorm.loudness(e.strike.distance, this.thunderParams);
-      const cracks = Thunderstorm.cracks(e.strike.distance, this.thunderParams);
-      this.thunderAudio?.rumble(loud, cracks, indoor);
-      // It comes from the whole sky, so it is placed where you are; how near the strike was is its strength.
-      this.notice('thunder', this.camera.position, { key: 'thunder', strength: loud * 1.4 });
-      const near = this.companions.filter((c) => c.availability().canRemark);
-      near[Math.floor(Math.random() * near.length)]?.voice.say(cracks ? 'thunderClose' : 'thunderFar', { chance: cracks ? 0.8 : 0.3 });
-    }
-    const f = this.thunder.flash;
-    if (f > 0.002) {
-      // The whole sky and everything under it lit at once, less in the barn.
-      const k = f * (1 - 0.8 * indoor);
-      const sky = this.world.sky;
-      sky.hemi.intensity += 2.5 * k;
-      sky.sun.intensity += 2 * k;
-      this.renderer.toneMappingExposure *= 1 + 0.5 * k;
-      for (const c of [sky.scene.fog.color, sky.scene.background]) c.lerp(this.flashWhite, 0.5 * k);
-      for (const u of [sky.uniforms.horizonColor, sky.uniforms.zenithColor]) u.value.lerp(this.flashWhite, 0.6 * k);
-    }
-    for (const c of this.companions) {
-      c.inStorm = storm > 0.5;
-      // Amy gets off a quad she is sat on, stood still, once; she won't be on one in this.
-      if (c.inStorm && c.refusesStorm() && c.fsm.is('seated') && c.quad && c.quad.speed < 1) {
-        if (!c.stormTold) {
-          c.stormTold = true;
-          c.voice.say('stormGetOff', { urgent: true, chance: 1 });
-          c.requestStandBeside(c.quad);
-        }
-      } else if (!c.inStorm) {
-        c.stormTold = false;
-      }
-    }
-  }
-
-  /** A strike of lightning now (the debug panel and the console): `distance` metres off, or at random. */
-  strikeNow(distance) {
-    return this.thunder.strike(distance);
-  }
+  updateStorm(dt, indoor) { updateStorm(this, dt, indoor); } // npc/storm.ts, run by the weather's feature
 
   /** Carrying the can, the hose, the toolbox or the winch hook. */
   /** Whichever jerry can you're holding, else the red petrol one. */
@@ -4112,22 +3885,8 @@ export class Game {
     for (const c of this.companions) if (c.voice.favourite === unit.id) this.favour.add(c.character.id, amount);
   }
 
-  /** What there is to take you to see now (npc/sights.js): a gate left open, the view up the hill, a quad left running that isn't hers. */
-  sightsFor(girl) {
-    const hill = this.world.fields?.hill;
-    const running = [];
-    for (const unit of this.girlUnits) {
-      const q = unit.quad;
-      const who = this.wearWatch?.left.culprit(unit.id);
-      if (!who || q === girl.quad || q.rider || q.driver || q.passenger || !unit.engine.isRunning) continue;
-      running.push({ x: q.position.x, z: q.position.z, line: leftRunningSituation(who, this.wearWatch.left.times(who), this.wearWatch.left.p) });
-    }
-    return {
-      gates: gatesFoundOpen(this.world.props?.gates ?? []),
-      view: hill?.waitSpot ? { x: hill.waitSpot.x, z: hill.waitSpot.z, look: { x: hill.waitSpot.x, z: hill.waitSpot.z + 50 } } : null,
-      running,
-    };
-  }
+  /** What there is to take you to see now: a gate left open, the view up the hill, a quad left running that isn't hers (npc/girlSight.ts). */
+  sightsFor(girl) { return sightsFor(this, girl); }
 
   /**
    * A girl who got a sick quad going (npc/keepAlive.js) goes and sits on the back of it, instead of switching it off, while it runs with nobody
@@ -4160,11 +3919,8 @@ export class Game {
     };
   }
 
-  /** How bright and warm the sun is on the farm now (0..1): what makes it a day for dozing outside. */
-  sunWarmth() {
-    const w = this.weather;
-    return Math.min(1, w.def.sky.sunIntensity / 2.6) * (1 - w.rain) * w.sunUp;
-  }
+  /** How bright and warm the sun is on the farm now (0..1): what makes it a day for dozing outside (world/dayReads.ts). */
+  sunWarmth() { return sunWarmth(this.weather); }
 
   /** Acts on places to be (npc/places.js): running for the barn doorway (a choice she made), coming out once it's dry. */
   handlePlaceAction(a) {
@@ -5521,13 +5277,7 @@ export class Game {
   }
 
   /** Acts on pranks (npc/pranks.js): starting one (a choice she made), being found out, putting a hidden thing back. */
-  /** Leaves drifting down round you under the trees, dimmed with the daylight (world/autumn.js). */
-  updateLeafFall(dt) {
-    const cam = this.camera.position;
-    const light = this.daylight ? this.daylight.p.nightLight + (1 - this.daylight.p.nightLight) * this.daylight.sun.light : 1;
-    const count = this.autumn ? leavesInAir(this.autumnParams, this.world.fields.woods, cam.x, cam.z) : 0;
-    this.leafFall.update(dt, this.camera, this.weather.rain > 0.5 ? count * 0.4 : count, this.wind?.strength ?? 1, light);
-  }
+  updateLeafFall(dt) { updateLeafFall(this, dt); } // world/dayReads.ts, run by the weather's feature
 
   /** What the conkers need to know (npc/conkers.js): where you are, and where each girl is and whether she is free to throw. */
   conkerContext(ridden) {
@@ -5663,13 +5413,7 @@ export class Game {
     };
   }
 
-  /** How much long grass is over (x, z). */
-  grassCoverAt(x, z) {
-    const w = this.world;
-    const yard = w.layout.yard;
-    if (Math.hypot(x - yard.x, z - yard.z) < yard.radius || w.inBarn(x, z, 1) || w.outbuildings.builtAt(x, z, 0.5)) return 0; // hard ground, as the wear's exemptions
-    return coverAt(this.world.fields.areaOf(x, z), this.world.tarmacAt(x, z), this.world.stubbleAt(x, z), this.lost.p);
-  }
+  grassCoverAt(x, z) { return grassCoverAt(this, x, z); } // how much long grass is over (x, z) (items/grassCover.ts)
 
   /** Whether `item` is lying on the open ground (not held, carried, stood in a bed, on the bench or joined to a quad). */
   onTheGround(item) {
@@ -6233,22 +5977,5 @@ export class Game {
     return markers;
   }
 
-  /** The window changed size, or the render scale did. */
-  onResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
-    this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, this.graphics));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.redraw = true;
-    this.updateSmokeScale();
-  }
-
-  updateSmokeScale() {
-    for (const unit of this.units ?? []) unit.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-    this.bonfireView?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-    this.hutHost?.view?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-    this.generatorSmoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-    this.breathView?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-    this.trafficHost?.road?.smoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
-  }
+  updateSmokeScale() { updateSmokeScale(this); } // core/view.ts: the lane's hosts call it for smoke of their own
 }

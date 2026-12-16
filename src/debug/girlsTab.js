@@ -6,6 +6,7 @@ import { buttonText } from './buttonText.js';
 import { debugBuy } from '../farm/secondBigs.js';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { SEASONS } from '../world/seasons.js';
+import { describeQuarry, reloadAsSeason, seasonText } from '../world/dayReads.ts';
 import { describeFieldNames } from '../world/fieldNames.js';
 import { girlActions } from './girlActions.js';
 import { jobActions } from './jobActions.js';
@@ -339,8 +340,8 @@ export function buildGirlsTab(d) {
   show(sky, 'the day', () => `${g.weather.temperature} °C (${g.weather.band}), chill ${g.weather.chill.toFixed(2)}, frost ${g.weather.frost.toFixed(2)}`);
   show(sky, 'the forecast', () => g.forecast.describe(g.daylight.hour));
   button(sky, 'Turn the weather now (as forecast)', () => toast(g.weatherHost.turnNow() ? `The weather is turning to ${g.weather.name}` : 'This weather has nowhere to turn'));
-  button(sky, 'Lightning, close', () => g.strikeNow(150));
-  button(sky, 'Lightning, far off', () => g.strikeNow(2400));
+  button(sky, 'Lightning, close', () => g.thunder.strike(150));
+  button(sky, 'Lightning, far off', () => g.thunder.strike(2400));
   show(sky, 'the yard cleared of snow', () => `${Math.round(g.weatherHost.yardCleared() * 100)}% by the snow blade, under a cover of ${g.weather.cover.toFixed(2)}`);
   button(sky, 'Clear the snow off the yard', () => g.weatherHost.clearYard());
   button(sky, 'Fill in the snow the blade cleared', () => g.weatherHost.fillCleared());
@@ -575,7 +576,7 @@ export function buildGirlsTab(d) {
   for (const name of DAIRY_SOUND_NAMES) button(out, `Start ${DAIRY_SOUNDS[name].label} at the neighbour's`, () => g.neighbourHost.debugDairy(name) || toast('This farm\'s neighbour has nowhere for that'));
   show(out, 'the river', () => g.describeRiver());
   show(out, 'the river\'s sound', () => g.describeRiverSound());
-  show(out, 'the gravel pit', () => g.describeQuarry());
+  show(out, 'the gravel pit', () => describeQuarry(g));
   button(out, 'Ask to be timed up the pit climb', () => g.askForPit());
   show(out, 'the village down the lane', () => g.villageHost.describe());
   show(out, 'the village\'s sound', () => g.villageHost.describeSound());
@@ -589,7 +590,7 @@ export function buildGirlsTab(d) {
   show(mem, 'the calendar says', () => g.endOfDayNow().text);
   show(mem, 'going home', () => g.describeGoingHome());
   show(mem, "the day's story so far", () => g.storyNow().join(' '));
-  show(mem, 'the date', () => g.seasonText());
+  show(mem, 'the date', () => seasonText(g));
   show(mem, 'the show', () => g.describeShow());
   button(mem, 'Make today show day (judge the last quad ridden)', () => {
     g.showForced = true;
@@ -601,7 +602,7 @@ export function buildGirlsTab(d) {
     g.records.extra = [g.showKeeper.recordLine()];
     g.jobBoardView.refresh();
   });
-  for (const season of SEASONS) button(mem, `Load it as ${season}`, () => g.reloadAsSeason(season));
+  for (const season of SEASONS) button(mem, `Load it as ${season}`, () => reloadAsSeason(season));
   show(mem, 'field names', () => describeFieldNames(g.world.layout));
   show(mem, 'the notebook', () => `${g.discoveries.score().count} of ${g.discoveries.score().totalCount} things learnt`);
   button(mem, 'Write down everything in the notebook', () => g.discoveries.list.forEach((d) => g.discoveries.learn(d.id)));

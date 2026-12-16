@@ -21,6 +21,8 @@ export const FLOORS = {
     'src/items/feedingHost.ts': 64, // these three (#1890) from one local run, 5 under it, until five CI runs set them
     'src/vehicle/radiosHost.ts': 75,
     'src/world/animalsHost.ts': 87,
+    'src/world/dayHost.ts': 90, // these two (#1890) run whole as every farm loads, so read near 100; set by reckoning until five CI runs set them
+    'src/effects/glassHost.ts': 90,
     'src/items/powerHost.js': 64,
     'src/items/rackHost.js': 90,
     'src/items/toolsHost.js': 64,
