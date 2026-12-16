@@ -27,7 +27,7 @@ Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The ex
 1. **Audit before moving anything.** List what breaks the rule, where, and what it becomes, as a comment on the issue. When it changes what Jamie presses, sees or reads in play (a key, a prompt, a screen's behaviour, a name), stop and ask him to approve the list; a code or panel tidy that doesn't change play can go ahead.
 2. **Move the outliers** in small commits, each saying what changed for the player.
 3. **Add the test that keeps it there**, as the issue says. A cohesion fix without a test that fails on the next drift is half done.
-4. **Update the rule** to what was built, and the FAQ, `docs/game.md`, `src/hud/controls.js` and the glossary wherever a key, a name or a behaviour changed.
+4. **Update the rule** to what was built, and the FAQ, `docs/game.md`, `src/hud/controls.ts` and the glossary wherever a key, a name or a behaviour changed.
 5. **Lines on the walk for its place** (`/todo` step 12) for anything Jamie should feel in play (new keys, a screen that behaves differently).
 
 ## The check-up
@@ -41,7 +41,7 @@ Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The ex
    - names in prompts, toasts, the girls' lines, the FAQ and the console against `docs/glossary.md`, and new things with no entry;
    - new visible things against `looks.md` (bare blocks, unlit materials, wrong sizes);
    - **the layout against the plan**: compare `src/world/layout.js` with `docs/farm-plan.md`: every place on the plan is where it says (the farmstead's buildings within about 80 m of the yard, each field's landmark, each job on its own field), nothing in the world is on no place in the plan, and the plan's tables still name what is built. List what has drifted; fix the plan or the layout, whichever is wrong, as a small PR, and file the rest;
-   - **docs that no longer match**: for each player-facing commit since the last tidy, does the FAQ (`src/faq/sections/`), `docs/game.md` and `src/hud/controls.js` say what the game now does?
+   - **docs that no longer match**: for each player-facing commit since the last tidy, does the FAQ (`src/faq/sections/`), `docs/game.md` and `src/hud/controls.ts` say what the game now does?
 4. **Fix the small drift** (a stray button, a loose colour, a wrong name, a missing FAQ line, a missing prompt) in one PR from a worktree, labelled `🔨 task` and `🧩 cohesion`, as `/todo` does.
 5. **Propose issues for the rest**, as `/idea` does (labels `🧩 cohesion` and the area), with the one from step 2 for the code's shape, and ask Jamie before filing; file each yes with `node tools/fileIssue.mjs <draft>`, which lints it first (#1848).
 6. **Record it.** Add a line to the end of `docs/tidy.md`: the date, the commit you checked up to, in a few words what was fixed and filed, and the code's headline numbers from step 2. Write `node tools/codeHealth.mjs --json > docs/code-health.json`, so the next check compares with this one. Both go in the same PR.

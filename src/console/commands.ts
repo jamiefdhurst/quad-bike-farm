@@ -367,7 +367,7 @@ export function buildCommands(host: CommandHost): Command[] {
         if (a === 'here') {
           const me = host.locate('me');
           if (!me) throw new Error('cannot tell where you are');
-          const h =(me.heading * Math.PI) / 180;
+          const h = (me.heading * Math.PI) / 180;
           spot = { x: me.x + Math.sin(h) * 4, z: me.z + Math.cos(h) * 4, heading: me.heading + (t === 'me' ? 0 : 180) };
         } else if (a === 'to' || Number.isNaN(Number(a))) spot = target(t, a === 'to' ? b : a);
         else spot = { x: num(a, 'x'), z: num(b, 'z'), heading: c === undefined ? undefined : num(c, 'heading') };

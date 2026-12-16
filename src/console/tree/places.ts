@@ -81,7 +81,7 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
     postNow: text(() => g.trafficHost.describePost(), 'Bev, the post\'s driver: what she is doing, what she has on, and the wellies joke with Jess'),
     postJoke: num(() => g.trafficHost.joke.step, (v) => (g.trafficHost.joke.step = Math.max(0, Math.min(7, Math.round(v)))), 0, 7, '', 'the step of the wellies joke Bev and Jess are on next, 0 to 7 (kept by the farm)'),
     neighbour: flag(() => false, (v) => v && g.trafficHost.debugVisit('neighbour'), 'set to true: a neighbour calls'),
-    southGate: flag(() => southGate().isOpen, (v) => southGate().set(!!v),'the south gate onto the green lane: true is open'),
+    southGate: flag(() => southGate().isOpen, (v) => southGate().set(!!v), 'the south gate onto the green lane: true is open'),
     bypassGate: flag(() => !!g.trafficHost.gate('bypass')?.isOpen, (v) => g.trafficHost.gate('bypass')?.set(!!v), 'the field gate beside the drive\'s cattle grid: true is open (the new farm only)'),
   }), 'the public lane, the A-road, the visitors and the two gates');
   const road = group(() => ({
