@@ -3,13 +3,14 @@
 
 import { group } from '../shell.js';
 import { num, flag, text } from './values.js';
+import { debugZapFence } from '../../world/animalsHost.ts';
 
 /** @param {import('../gameTree.js').TreeContext} ctx */
 export function placesBranches({ g }) {
   const fence = group(() => ({
     on: flag(() => g.fence.live, (v) => { g.fenceParams.live = v ? 1 : 0; }, 'whether the electric fence on the hill is switched on'),
     last: text(() => (g.fence.lastZap ? `${g.fence.lastZap.id} (${g.fence.lastZap.kind})` : 'nobody yet'), 'who last got a jolt from it'),
-    zap: flag(() => false, (v) => v && g.debugZapFence(), 'set to true: you (or the quad you are on) catch the wire now'),
+    zap: flag(() => false, (v) => v && debugZapFence(g), 'set to true: you (or the quad you are on) catch the wire now'),
   }), 'the electric fence across the hill pasture');
   const lane = group(() => ({
     now: text(() => g.trafficHost.describe(), 'what is on the lane and who is visiting'),

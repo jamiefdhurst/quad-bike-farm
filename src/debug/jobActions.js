@@ -2,6 +2,8 @@
 // so both call the same game methods. A job is listed only when this farm has it. A label is a plain action: no ": " in it, because
 // the panel cuts a button's text there (buttonText.js) and the rest would be left as a tooltip.
 
+import { debugAnimals } from '../items/feedingHost.ts';
+
 /**
  * @typedef {object} JobAction
  * @property {string} verb    what the console calls it
@@ -102,11 +104,11 @@ export function jobActions(g) {
   }
 
   add('feed', 'Feed the animals', () => `hens ${Math.round(g.farmAnimals.hunger.hens * 100)}% hungry, pig ${Math.round(g.farmAnimals.hunger.pig * 100)}% hungry, bucket ${Math.round(g.feedBucket.feed * 100)}%; ${g.jobBoard.has('feed') ? (g.jobBoard.finished.has('feed') ? 'done' : 'on the board') : 'not today'}`, [
-    a('board', 'Put the feeding job on the board', () => g.debugAnimals('job')),
-    a('hungry', 'Make the hens and the pig hungry', () => g.debugAnimals('hungry')),
-    a('bucket', 'Fill the feed bucket', () => g.debugAnimals('bucket')),
-    a('done', 'Feed them both now', () => g.debugAnimals('fed')),
-    a('day', 'A fresh day for the animals', () => g.debugAnimals('day')),
+    a('board', 'Put the feeding job on the board', () => debugAnimals(g, 'job')),
+    a('hungry', 'Make the hens and the pig hungry', () => debugAnimals(g, 'hungry')),
+    a('bucket', 'Fill the feed bucket', () => debugAnimals(g, 'bucket')),
+    a('done', 'Feed them both now', () => debugAnimals(g, 'fed')),
+    a('day', 'A fresh day for the animals', () => debugAnimals(g, 'day')),
   ]);
 
   if (g.snowClear) {

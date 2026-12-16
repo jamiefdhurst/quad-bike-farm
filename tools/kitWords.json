@@ -125,6 +125,16 @@
       "why": "the lettering font for boards and signs"
     },
     {
+      "file": "src/world/animalsHost.ts",
+      "name": "debugZapFence",
+      "why": "the panel's and console's zap on the electric fence; builds nothing"
+    },
+    {
+      "file": "src/world/animalsHost.ts",
+      "name": "setUpFence",
+      "why": "the electric fence's state and sound, made in the load; builds nothing"
+    },
+    {
       "file": "src/world/driveProps.js",
       "name": "buildReflectorPosts",
       "why": "the drive's reflector posts, roadside markers and the only ones"

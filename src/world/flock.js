@@ -67,6 +67,7 @@ export class Flock {
   /**
    * `allowed(x, z)` says whether a sheep may stand there (not in the water, the wood, the gorse, up a bank too steep, or through a
    * hedge). `random` is a seeded 0..1 source, so the same game deals the same flock.
+   * @param {{ allowed: (x: number, z: number) => boolean, random?: () => number, params?: typeof DEFAULT_FLOCK_PARAMS, count?: number | null }} o
    */
   constructor({ allowed, random = Math.random, params = { ...DEFAULT_FLOCK_PARAMS }, count = null }) {
     this.allowed = allowed;

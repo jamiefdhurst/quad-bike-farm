@@ -1,5 +1,5 @@
 // The flocks (#1890, from game.js's updateFlock): each keeps clear of every vehicle that comes close (faster ones from further off), the girls
-// and you, and bleats now and then from where it is (world/flock.js). The flocks themselves are made in Game.load (setUpFlock), as the girls'
+// and you, and bleats now and then from where it is (world/flock.js). The flocks themselves are made in Game.load (animalsHost.ts), as the girls'
 // view of the Moor and the flock scene read them. Tested on a stand-in game in tests/animalFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';

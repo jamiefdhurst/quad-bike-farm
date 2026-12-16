@@ -1,6 +1,6 @@
 // The barn cat (#1890, from game.js's updateCat; world/cat.js has its rules): it prowls the yard, sleeps on a warm engine or in the sun on a seat
 // until you shoo it off, rubs round a girl stood about, goes into the barn when it is wet, frosty or dark, and runs from a revving or fast
-// vehicle. The cat, its look, its sound and shooing it are made in Game.load (setUpCat), as the console and the panel reach them. Tested on a
+// vehicle. The cat, its look, its sound and shooing it are made in Game.load (animalsHost.ts), as the console and the panel reach them. Tested on a
 // stand-in game in tests/animalFeatures.test.js.
 
 import * as THREE from 'three';

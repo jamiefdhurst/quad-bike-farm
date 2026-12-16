@@ -1,6 +1,6 @@
 // The electric fence across the hill pasture (#1890, from game.js's updateFence; world/electricFence.js has its rules): it ticks, its energiser's
 // light blinks with it, and a quad's nose or tail or your feet on the wire get a jolt, which you feel, hear and are told about. The fence and its
-// sound are made in Game.load (setUpFence), as the console switches it and zaps you. Tested on a stand-in game in tests/animalFeatures.test.js.
+// sound are made in Game.load (animalsHost.ts), as the console switches it and zaps you. Tested on a stand-in game in tests/animalFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
