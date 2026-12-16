@@ -1246,7 +1246,7 @@ export class Game {
     };
     sayPad(this.input.padNames());
     this.input.on('padchange', sayPad);
-    // The farm saves when you leave it, as well as every so often (updateFarmSave).
+    // The farm saves when you leave it, as well as every so often (farmKeeper.update).
     addEventListener('pagehide', () => this.saveFarm());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.saveFarm());
     this.renderer.setAnimationLoop(() => this.frame());

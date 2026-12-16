@@ -10,6 +10,34 @@ import { pickWornGearbox } from '../src/vehicle/manualDrivetrain.js';
 import { dealWax, DEFAULT_DIESEL_WAX_PARAMS } from '../src/vehicle/dieselWax.js';
 import { pickHistory } from '../src/vehicle/history.js';
 import { PodRack } from '../src/vehicle/pods.js';
+import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../src/vehicle/quadVariation.js';
+import { pickReading, pickRelatedReading } from '../src/vehicle/dashState.js';
+import { HARTLEY_SPEC, YAK_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { pickLeak, pickThermostat } from '../src/engine/coolant.js';
+import { dealBlownBulb } from '../src/vehicle/quirks.js';
+import { dealBodges } from '../src/vehicle/bodges.js';
+import { dealSticky, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';
+import { dealAds } from '../src/farm/classifieds.js';
+import { dealBoughtCondition } from '../src/farm/boughtCondition.js';
+
+// The deal builds its big vehicles as QuadUnits, which need a scene and physics: a stand-in with only what the deal reads stands in for one.
+function bigEngine() {
+  return {
+    engine: { params: { idleRpmWarm: 800, stallRpm: 500, loadDragRpm: 100, maxRpm: 2500, redlineRpm: 2300 }, wear: 0 },
+    vehicle: { clutchEngageRpm: 1000, clutchFullRpm: 1500, couplingRpm: 1200 },
+    fuel: { litres: 0, params: {}, setLitres(l) { this.litres = l; } },
+  };
+}
+// What a bought one is made into (farm/boughtCondition.js) has tests of its own: here only that the wear step asks for it.
+vi.mock('../src/farm/boughtCondition.js', async (importOriginal) => ({ ...(await importOriginal()), dealBoughtCondition: vi.fn() }));
+vi.mock('../src/vehicle/quadUnit.js', () => ({
+  QuadUnit: class {
+    constructor({ spec, id }) {
+      const { engine, vehicle, fuel } = bigEngine();
+      Object.assign(this, { spec, id: id ?? spec.id, model: spec.id, engine, quad: { params: vehicle, fuel, usage: { hours: 0, odoMiles: 0 } } });
+    }
+  },
+}));
 
 // The load's deal (#1890, farm/vehicleDeal.ts, from game.js's load) on a stand-in game: each step draws the streams the load drew, in its order,
 // so a seed deals what it did. The expected values are worked out here the way game.js's load worked them out before the move; the whole deal
@@ -111,6 +139,99 @@ describe('the load\'s deal (#1890)', () => {
   });
 });
 
+describe('the load\'s big vehicles and one-offs (#1890)', () => {
+  /** What the old addTractor and addUtv drew, in their order: idle, roughness, top revs on its own stream, hours, then the odometer. */
+  function expectedBig(spec, own, top, id = null) {
+    const { engine, vehicle, fuel } = bigEngine();
+    const r = createRandom(1234 ^ own);
+    const idleRpm = applyIdle(engine.params, vehicle, pickIdle(spec.idleRange, r));
+    const variation = applyVariation(spec, engine.params, fuel, r);
+    const topRpm = applyTopRpm(spec, engine.params, createRandom(1234 ^ top));
+    const hours = pickReading(spec.hoursRange, r);
+    const [lo, hi] = spec.hoursRange;
+    const odoMiles = pickRelatedReading(spec.odoRange, (hours - lo) / (hi - lo), r);
+    return { idleRpm, variation, topRpm, hours, odoMiles, r, id };
+  }
+
+  it('deals the tractor and the UTV their idles, roughness, revs, hours and miles as the load did, and a second on its own stream', () => {
+    const g = game([]);
+    const deal = new VehicleDeal(g);
+    const tractor = deal.addTractor({ where: 'by the barn' }, HARTLEY_SPEC);
+    const want = expectedBig(HARTLEY_SPEC, 0x7ac70, 0x70b6);
+    expect(tractor).toMatchObject({ idleRpm: want.idleRpm, variation: want.variation, topRpm: want.topRpm, where: 'by the barn' });
+    expect(tractor.quad.usage).toEqual({ hours: want.hours, odoMiles: want.odoMiles });
+    expect(tractor.quad.handSetting).toBe(pickReading(HARTLEY_SPEC.handStartRange, want.r)); // the hand throttle last
+    const utv = deal.addUtv({ where: 'in the yard' }, YAK_SPEC);
+    const wantUtv = expectedBig(YAK_SPEC, 0x07c5, 0x07c6);
+    expect(utv).toMatchObject({ idleRpm: wantUtv.idleRpm, variation: wantUtv.variation, topRpm: wantUtv.topRpm });
+    expect(utv.quad.usage).toEqual({ hours: wantUtv.hours, odoMiles: wantUtv.odoMiles });
+    expect(utv.quad.parkBrake).toBe(true);
+    const second = deal.addTractor({}, HARTLEY_SPEC, 'hartley-2');
+    expect(second.idleRpm).toBe(expectedBig(HARTLEY_SPEC, 0x7ac70 + 0x10000, 0x70b6 + 0x10000).idleRpm);
+    expect(g.units.map((u) => u.id)).toEqual(['hartley', 'yak', 'hartley-2']);
+  });
+
+  it('builds the farm\'s own big vehicles into the list, and a second after them', () => {
+    const g = game([], { bigSpecs: { hartley: HARTLEY_SPEC, yak: YAK_SPEC }, addCab: vi.fn() });
+    const deal = new VehicleDeal(g);
+    deal.bigVehicles(() => ({ where: 'here' }));
+    expect(g.girlUnits).toEqual([]); // the girls' quads are the ones dealt before the big vehicles
+    expect(g.bigs.first('tractor').unit.id).toBe('hartley');
+    expect(g.addCab).not.toHaveBeenCalled(); // no Tor or Crag this game
+    deal.secondBigs([{ ...HARTLEY_SPEC, unitId: 'hartley-2' }], () => ({ where: 'there' }));
+    expect(g.bigs.all('tractor').map((b) => b.unit.id)).toEqual(['hartley', 'hartley-2']);
+  });
+
+  it('leaks the coolant on two streams, so a vehicle that gained a radiator leaves the rest as they were, and skips a brand-new one\'s carb', () => {
+    const cooled = { waterCooled: true, coolantLeakChance: 0.5, coolantLeakMin: 0.5, coolantLeakMax: 1, coolantStartMin: 0.4, coolantStartMax: 0.8, thermostatChance: 0.5, thermostatMin: 0.3 };
+    const units = [unit('farm300'), unit('bruin'), unit('tz65'), unit('new', { brandNew: true })];
+    for (const u of units) Object.assign(u.engine.params, cooled);
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const g = game(units, {
+      podRack: new PodRack(units.map((u) => u.id)), bigs: { all: () => [{ unit: { id: 'hartley' } }] }, rustyUnit: { id: 'rusty' }, ploverUnit: { id: 'plover' },
+      history: { quads: {} }, farmParams: { laneKept: 0.5 }, world: { wear: { fromJSON: vi.fn() } },
+    });
+    new VehicleDeal(g).wear();
+    vi.restoreAllMocks();
+    const main = createRandom(1234 ^ 0x2b6d);
+    for (const id of ['farm300', 'tz65', 'new']) {
+      const u = units.find((x) => x.id === id);
+      const leak = pickLeak(main, cooled);
+      expect([u.engine.coolantLeak, u.engine.coolant, u.engine.thermostat], id).toEqual([leak.leak, leak.level, pickThermostat(main, cooled)]);
+    }
+    const gained = createRandom(1234 ^ 0x2b6e);
+    expect(units[1].engine.coolantLeak).toBe(pickLeak(gained, cooled).leak);
+    expect([...g.carbDrip.state.keys()]).toEqual(['farm300', 'bruin', 'tz65']);
+    expect(dealBoughtCondition.mock.calls.map(([u, game]) => [u.id, game])).toEqual(units.map((u) => [u.id, g]));
+    for (const id of ['hartley', 'rusty', 'plover']) expect(g.podRack.quadIds).toContain(id);
+    expect(g.world.wear.fromJSON).toHaveBeenCalledWith(undefined, 0.5);
+  });
+
+  it('deals the blown bulb, the bodge and the sticky starter from the farm\'s seed, passing a pod\'s quad and a brand-new one by', () => {
+    const units = QUAD_SPECS.slice(0, 4).map((spec, i) => {
+      const u = unit(spec.id, { brandNew: i === 3 });
+      Object.assign(u, { spec: { ...spec, brandNew: i === 3 } });
+      Object.assign(u.quad, { canBodge: true, giveBodges: vi.fn(), giveSticky: vi.fn() });
+      return u;
+    });
+    const podRack = new PodRack(units.map((u) => u.id));
+    podRack.fit('digital', units[0].id);
+    const g = game(units, { podRack });
+    new VehicleDeal(g).quirks();
+    const blown = dealBlownBulb(units.slice(1, 3).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle })), createRandom(1234 ^ 0xb01b));
+    for (const u of units) expect(u.quad.quirks.blownLamp, u.id).toBe(blown && u.id === blown.id ? blown.lamp : null);
+    const bodged = dealBodges(units.slice(0, 3).map((u) => u.id), createRandom(1234 ^ 0xb0d6));
+    for (const u of units) expect(u.quad.giveBodges.mock.calls.length, u.id).toBe(bodged && u.id === bodged.id ? 1 : 0);
+    const sticky = dealSticky(units.slice(0, 3).map((u) => u.id), createRandom(1234 ^ 0x57c4), { ...DEFAULT_STICKY_PARAMS });
+    const first = createRandom(7 ^ 0x57c5)();
+    for (const u of units) {
+      const [on, r] = u.quad.giveSticky.mock.calls[0];
+      expect(on, u.id).toBe(u.id === sticky);
+      expect(r()).toBe(first); // a fresh stream of the day's seed for each
+    }
+  });
+});
+
 describe('buying and selling (#1890)', () => {
   function marketGame(extra = {}) {
     const market = new Market({ ...DEFAULT_MARKET_PARAMS });
@@ -162,6 +283,36 @@ describe('buying and selling (#1890)', () => {
     g.market.purse = 0;
     m.buyShedPiece('compressor');
     expect(g.hud.toast.mock.calls.at(-1)[0]).toMatch(/short/);
+  });
+
+  it('buys an ad and sells a vehicle: noted, saved, redrawn, said and chinked', () => {
+    const market = {
+      whyNot: () => null, buy: vi.fn(() => 'the record'), sell: vi.fn(() => ({ price: 300, due: 'later' })), ads: [], bought: [], sold: [], purse: 0,
+    };
+    const g = marketGame({ market, specsById: { bruin: { name: 'Bruin', label: 'Bruin' } }, units: [{ id: 'farm300' }] });
+    g.trafficHost.mover.promise = (r) => `She brings ${r}.`;
+    g.trafficHost.collector.promise = (due) => `Collected ${due}.`;
+    const m = new FarmMarket(g, () => 0);
+    m.buyAd({ specId: 'bruin', colour: 0x2e2e30, price: 900 });
+    expect(market.buy.mock.calls[0][2]).toContain('farm300'); // the units here keep their ids
+    expect(g.notebook.note).toHaveBeenCalledWith({ name: 'Bruin' }, { kind: 'deal', deal: 'bought', price: 900 }, { by: 'you', saw: true });
+    expect(g.hud.toast.mock.calls[0][0]).toMatch(/^Bought: the .* She brings the record\.$/);
+    expect(g.saySomethingAboutMoney).toHaveBeenCalledWith('moneyBought', { chance: 0.5 });
+    const item = { unit: { id: 'farm300', label: 'red Farm 300' }, offer: { price: 300, notes: [] }, why: null };
+    m.sellUnit(item);
+    expect(g.hud.toast.mock.calls[1][0]).toBe('Sold: the red Farm 300 for £300. Collected later.');
+    expect(g.saySomethingAboutMoney).toHaveBeenCalledWith('moneySold', { chance: 0.5 });
+    expect(g.saveFarm).toHaveBeenCalledTimes(2);
+    expect(g.coinAudio.chink).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the debug panel\'s ads up from the chance it is handed', () => {
+    const specsById = Object.fromEntries(QUAD_SPECS.map((s) => [s.id, s]));
+    const g = marketGame({ specsById });
+    const n = new FarmMarket(g, () => 0.25).debugDealAds();
+    const P = { ...g.marketParams, adDayChance: 1, secondAdChance: 1, thirdAdChance: 1 };
+    expect(g.market.ads).toEqual(dealAds(createRandom((0.25 * 2 ** 31) >>> 0), { specs: specsById, owned: [], P }));
+    expect(n).toBe(g.market.ads.length);
   });
 
   it('stands kit in the barn and takes it away for the panel, and sets the purse and the ads', () => {
@@ -238,6 +389,53 @@ describe('the farm\'s keeper (#1890)', () => {
     expect(() => keeper.loadJson('{"day": 1}')).toThrow(/not a farm save/);
     expect(keeper.loadJson(JSON.stringify({ version: 2, day: 4, farmSeed: 9 }))).toBe('stored day 4: reload the page (without ?seed=) to play day 5');
     expect(g.farmWiped).toBe(true);
+  });
+
+  /** A thing the farm keeps: it writes its name, and notes when it is put back. */
+  const kept = (name, log) => ({ toJSON: () => name, restore: (d) => log.push([name, d]) });
+
+  it('dates the save by the clock it is handed, and writes each part\'s own', () => {
+    const log = [];
+    const { g } = keeperGame({
+      farmSeed: 9, fleetIds: ['farm300'], units: [], carsAway: [], bigs: { first: () => null }, podRack: { at: { analogue: 'toolbox' } },
+      history: { settingsFor: () => null }, rackLoads: { rackSave: () => null }, cabCargoSave: () => null,
+      world: { layout: { dealtFieldNames: ['Long Field'] }, wear: { toJSON: () => 'ruts' } },
+      favour: { scores: {} }, fallingOut: { friction: 0 }, skills: { levels: {} }, romance: { girls: {} }, companions: [],
+      market: kept('market', log), shed: kept('shed', log), achievements: kept('bucket', log), discoveries: kept('learnt', log), records: kept('records', log),
+      challenges: kept('challenges', log), photos: { wall: kept('photos', log) }, showKeeper: kept('shows', log),
+      trafficHost: { road: kept('road', log), postSave: () => 'post' }, villageHost: { mot: null }, notebook: { book: kept('logbook', log) }, stories: [],
+      spares: kept('spares', log), generator: kept('generator', log), lost: kept('lost', log), keyBoard: kept('keys', log), toolBoard: kept('tools', log),
+      headgear: { capture: () => 'headgear' }, baleRig: { yard: kept('bales', log) }, logStack: null,
+      boosterPack: { engine: { battery: 0.5 }, where: 'charger' }, batteries: new Map([['farm300', { out: true, where: 'shelf' }], ['inside', { out: false }]]),
+    });
+    const save = new FarmKeeper(g, () => 1234).captureFarm();
+    expect(save).toMatchObject({ day: 3, farmSeed: 9, savedAt: 1234, fleet: ['farm300'], fieldNames: ['Long Field'], market: 'market', lane: 'ruts', post: 'post', mot: undefined });
+    expect(save.boosterPack).toEqual({ charge: 0.5, where: 'charger' });
+    expect(save.batteries).toEqual({ farm300: { where: 'loose' } });
+  });
+
+  it('puts the rest of the day back in its old order, and nothing on a farm with no save', () => {
+    const log = [];
+    const call = (name) => () => log.push([name]);
+    const extra = {
+      favour: { ids: [] }, fallingOut: {}, skills: { ids: [] }, romance: { ids: [] }, companions: [], showRack: call('rack'),
+      achievements: kept('bucket', log), discoveries: kept('learnt', log), records: kept('records', log), challenges: kept('challenges', log),
+      photos: { wall: kept('photos', log), view: { refresh: call('photo wall') } }, showKeeper: { ...kept('shows', log), recordLine: () => 'rosettes', shelf: () => 'shelf' },
+      trafficHost: { road: kept('road', log) }, villageHost: { mot: kept('mot', log) }, jobBoardView: { refresh: call('job board') }, trophyShelf: { show: call('trophies') },
+      headgear: { restore: (d) => log.push(['headgear', d]), onHooks: () => [] }, helmetHooks: { show: call('hooks') }, spares: kept('spares', log),
+      power: { restoreBatteries: (d) => log.push(['batteries', d]), restoreBoosterPack: (d) => log.push(['booster', d]) }, generator: kept('generator', log),
+      lost: { ...kept('lost', log), lying: {} }, lostItems: () => ({}), keyBoard: kept('keys', log), toolBoard: kept('tools', log), sparesShelf: { showParcel: call('parcel') },
+    };
+    const { g } = keeperGame(extra);
+    new FarmKeeper(g, () => 0).restoreDay();
+    expect(log).toEqual([]);
+    g.farm.save = { bucket: 1, learnt: 2, records: 3, challenges: 4, photos: 5, shows: 6, road: 7, mot: 8, headgear: 9, spares: 10, batteries: 11, boosterPack: 12, generator: 13, lostThings: 14, keys: 15, tools: 16 };
+    new FarmKeeper(g, () => 0).restoreDay();
+    expect(log.map((e) => e.join(' '))).toEqual([
+      'rack', 'bucket 1', 'learnt 2', 'records 3', 'challenges 4', 'photos 5', 'photo wall', 'shows 6', 'road 7', 'mot 8', 'job board', 'trophies',
+      'headgear 9', 'hooks', 'spares 10', 'batteries 11', 'booster 12', 'generator 13', 'lost 14', 'keys 15', 'tools 16', 'parcel',
+    ]);
+    expect(g.records.extra).toEqual(['rosettes']);
   });
 
   it('puts each thing left lying back where it was', () => {
