@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loftGeometry, mergeStatic, rod } from './quadGeometry.js';
+import { loftGeometry, mergeStatic, rod } from './quadGeometry.ts';
 import { treadTyre, wornTyre, outerRadius } from './detail/tread.ts';
 import { decalMesh } from './detail/decals.ts';
 import { buildLamp } from './detail/lamps.ts';

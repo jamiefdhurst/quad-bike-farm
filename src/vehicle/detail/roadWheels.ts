@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, type KitMats } from './parts.ts';
 import { boltCircle } from './fixings.ts';
-import { lathe } from '../quadGeometry.js';
+import { lathe } from '../quadGeometry.ts';
 
 // Road wheels (TODO 340): a pressed steel wheel (plain, or with slots or round holes round its face), a domed hubcap, a full plastic
 // trim, and alloys in a few patterns. Axle along X, centred on the hub; `side` +1 is outboard to +X. They go in the wheel's `spin`

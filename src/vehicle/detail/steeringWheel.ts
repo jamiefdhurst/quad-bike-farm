@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
-import { sweepGeometry } from '../quadGeometry.js';
+import { sweepGeometry } from '../quadGeometry.ts';
 
 // Steering wheels (TODO 340). A wheel lies in its group's XZ plane with the column along +Y (as the cars' and the Tor's and Crag's wheels
 // sit on their columns): +Z is twelve o'clock, +X the driver's left (nine o'clock as they see it). The layout is pure: which way

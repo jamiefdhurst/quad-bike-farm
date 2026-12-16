@@ -9,7 +9,7 @@ import { slideLimits } from './cargoHold.ts';
 import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.ts';
 import { mayLoad } from './quadLoad.ts';
-import { canTow } from './tipTrailer.js';
+import { canTow } from './tipTrailer.ts';
 import { type DEFAULT_TOW_PARAMS, baleTrailerKg, towEffect } from './towing.ts';
 
 /** A vehicle, as hooking on and loading read it. */
@@ -19,6 +19,10 @@ export interface LoadQuad {
   model: THREE.Object3D;
   speed: number;
   isTipped: boolean;
+  // What makes it one that can tow: the tractor, or a quad with a hitch (tipTrailer.ts canTow).
+  tractor?: unknown;
+  mugAnchor?: unknown;
+  towHitch?: unknown;
   rider?: unknown;
   driver?: unknown;
   passenger?: unknown;

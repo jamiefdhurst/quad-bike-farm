@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { loftGeometry } from './quadGeometry.js';
+import { loftGeometry } from './quadGeometry.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import type { MatSet } from './detail/parts.ts';
 import { JUNIOR_FRONT, JUNIOR_TAIL, JUNIOR_SIDE_PLATE, JUNIOR_FLAP, JUNIOR_SEAT, juniorHalf, juniorRearFenderY } from './juniorBody.ts';

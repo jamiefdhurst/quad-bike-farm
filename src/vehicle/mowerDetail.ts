@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { loftGeometry, rod, mergeStatic } from './quadGeometry.js';
+import { loftGeometry, rod, mergeStatic } from './quadGeometry.ts';
 import { cableGeometry } from './detail/cables.ts';
-import { markBattery, partMark } from './partMarks.js';
+import { markBattery, partMark } from './partMarks.ts';
 import { treadTyre } from './detail/tread.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { boltsMesh, boltRow } from './detail/fixings.ts';
@@ -11,7 +11,7 @@ import { buildGrille } from './detail/fittings.ts';
 import { buildLever } from './detail/cabControls.ts';
 import { chokeSymbol } from './hornetDetail.ts';
 import type { MatSet } from './detail/parts.ts';
-import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js';
+import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.ts';
 import {
   MOWER_WHEELS as W, MOWER_FRAME, MOWER_BONNET, MOWER_GRILLE, MOWER_LAMP, MOWER_FRONT_WING, MOWER_TUB, MOWER_REAR_WING, MOWER_SEAT, MOWER_FOOT, MOWER_DASH,
   MOWER_STEER, MOWER_DECK, MOWER_BOX, MOWER_LEVERS, MOWER_ENGINE,

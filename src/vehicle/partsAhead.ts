@@ -4,8 +4,8 @@
 // up, 74 for a delivered quad's worn tyres. Made hidden, and shown by the same code that used to make them.
 
 import type { BufferGeometry, Mesh, Object3D } from 'three';
-import { buildUnderSeat } from './underSeat.js';
-import { buildBedBay } from './yakBay.js';
+import { buildUnderSeat } from './underSeat.ts';
+import { buildBedBay } from './yakBay.ts';
 import { wearLook, wornTyre } from './detail/tread.ts';
 
 /** A mesh, told by Three.js's own flag (`isMesh`), as the JavaScript tested it. */

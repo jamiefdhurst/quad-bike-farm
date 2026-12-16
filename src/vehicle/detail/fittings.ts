@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
-import { sweepGeometry } from '../quadGeometry.js';
+import { sweepGeometry } from '../quadGeometry.ts';
 
 // Body fittings (TODO 340): door handles, grab handles, bonnet catches, hinges, grilles, wipers and window seals. Each stands out
 // of a panel whose face is at z = 0, facing +Z (turn the group to suit the panel). Pure: the slats and holes of a grille

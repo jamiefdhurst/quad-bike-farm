@@ -1,7 +1,7 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
-import { PART_MAT, box, buildWheel, addJockeyWheel, addChain, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.js';
-import { rod } from './quadGeometry.js';
+import { PART_MAT, box, buildWheel, addJockeyWheel, addChain, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.ts';
+import { rod } from './quadGeometry.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // The chain harrows: a set of harrow mats, a lattice of steel links with a pointed tine at every joint, about 3.4 m across, hung on chains from a

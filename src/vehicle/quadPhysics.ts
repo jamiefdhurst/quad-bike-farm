@@ -24,6 +24,8 @@ export interface LayoutWheel {
   stiffness?: number;
   driven?: boolean;
   gripScale?: number;
+  /** A small wheel out to the side that only stops it falling over (the mini moto's): never the flat one, no plastics over it. */
+  outrigger?: boolean;
 }
 
 /** Where the wheels, their mounts and the bodywork box are. */
@@ -32,6 +34,8 @@ export interface Layout {
   topY: number;
   chassis: { hx: number; hy: number; hz: number; y: number };
   tyre?: typeof SHARED_WHEELS;
+  /** How far it starts already sunk on its springs (Quad), so it doesn't settle in front of you. */
+  spawnSag?: number;
 }
 
 /** What each wheel is standing on, refreshed every step. */

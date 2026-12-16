@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { labelMaterial, put } from './farm300Controls.ts';
-import { sweepGeometry, bentTube } from './quadGeometry.js';
+import { sweepGeometry, bentTube } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 
 // The blue quad's left switch pod (TODO 89), after a photo of the real one: a black body with a wide grey LIGHTS rocker on its left and

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
-import { lathe } from '../quadGeometry.js';
+import { lathe } from '../quadGeometry.ts';
 
 // Lamps for the vehicles (TODO 340): round and rectangular headlamps with a reflector behind a fluted lens, indicators, tail
 // clusters and a work lamp. Each faces +Z with its lens's front at about z = 0 and the body behind. The lens is a mesh named

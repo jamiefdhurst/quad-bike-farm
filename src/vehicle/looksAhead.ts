@@ -4,9 +4,9 @@
 // built in a frame of play was a 44 ms frame on the Mac and 71 as a laptop (the model and the smoke), and its wear baked over the frames after.
 
 import * as THREE from 'three';
-import { buildQuadLook } from './quad.js';
+import { buildQuadLook } from './quad.ts';
 import { QUAD_LAYOUT } from './quadPhysics.ts';
-import { quadOptions, unitSmokes, unitEffects } from './quadUnit.js';
+import { quadOptions, unitSmokes, unitEffects, type LookableSpec, type UnitLook } from './quadUnit.ts';
 import { MudCoat } from '../effects/mudCoat.ts';
 import { usedSpec, type Bought, type MarketSpec, type UsedSpec } from '../farm/classifieds.ts';
 import { partsAheadSteps } from './partsAhead.ts';
@@ -57,16 +57,23 @@ export function arrivalsWanted(ads: readonly Bought[], bought: readonly Bought[]
  * A vehicle's look built ahead: what `new QuadUnit({ look })` takes. Its smoke is made in a holder of its own and moved into the scene when the vehicle
  * is made, so a look that is never used leaves nothing behind.
  */
-export function buildLookAhead(spec: { utv?: unknown }, world: unknown): Look & { smokes: unknown; effects: unknown } {
+export function buildLookAhead(spec: LookableSpec, world: Parameters<typeof unitEffects>[2]): Look & UnitLook {
   const options = quadOptions(spec);
   const quad = buildQuadLook(options);
   // The coat reads the model and its wheels' groups, as it does from the Quad when one is built at the load (effects/mudCoat.ts).
-  const wheels = (options.layout ?? QUAD_LAYOUT).wheels.map((w: { name: string }) => ({ object: quad.model.getObjectByName(w.name) }));
+  const wheels = (options.layout ?? QUAD_LAYOUT).wheels.map((w) => ({ object: wheelOf(quad.model, w.name) }));
   const coat = new MudCoat({ model: quad.model, wheels });
   // After its wear is baked, what it makes on first use: every worn look of its tyres, as its tread is dealt only when it comes (partsAhead.js).
   const parts = partsAheadSteps(quad.model, { plasticMarks: quad.plasticMarks, bedBay: !!spec.utv });
   // `screen`: it has a windscreen with wipers, so its rain's view is made with the look too (start/propsAhead.ts, #1806), as is a cab's mist.
   return { quad, coat, parts, smokes: unitSmokes(spec, new THREE.Group(), world), effects: unitEffects(spec, new THREE.Group(), world), screen: !!options.wipers };
+}
+
+/** A wheel's group on a model: every model has one for each of its layout's wheels, and the coat threw on one without, as this does, naming it. */
+function wheelOf(model: THREE.Object3D, name: string): THREE.Object3D {
+  const wheel = model.getObjectByName(name);
+  if (!wheel) throw new TypeError(`a vehicle's look has no wheel ${name}`);
+  return wheel;
 }
 
 const clock = () => performance.now();

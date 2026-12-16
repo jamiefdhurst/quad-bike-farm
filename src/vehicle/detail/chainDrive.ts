@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor, type ChainPoint, type ChainWear, type Sprocket } from '../chainShape.ts';
-import { partMark } from '../partMarks.js';
+import { partMark } from '../partMarks.ts';
 
 // A drive chain and its two sprockets for the chain-driven vehicles (#48): toothed sprockets and a chain of plates and rollers that follows
 // how stretched the quad's chain is (chainShape.js has the shapes, pure). `buildChainDrive` adds it to a model and returns the drive, which

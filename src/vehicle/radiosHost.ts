@@ -8,8 +8,14 @@ import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from '../audio/radi
 import { pickMusicFiles } from '../audio/pickMusic.ts';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './radio.ts';
 
-/** A vehicle with a radio, as these read it. */
-interface RadioUnit { quad: { radio: { station: string, set(on: boolean): void } } }
+/** A vehicle with a radio, as these read it (null on one without, which none of these is asked about). */
+interface RadioUnit { quad: { radio: { station: string, set(on: boolean): void } | null } }
+
+/** The set a vehicle asked about has: the JavaScript threw reading one without, as this does, naming it. */
+function radioOf(unit: RadioUnit): { station: string, set(on: boolean): void } {
+  if (!unit.quad.radio) throw new TypeError('a vehicle with no radio');
+  return unit.quad.radio;
+}
 /** What is on a station now (audio/radioAudio.ts nowPlaying). */
 interface NowPlaying { kind: string; title: string; left: number }
 
@@ -32,12 +38,12 @@ export function setUpRadios(game: RadiosGame): void {
 
 /** Switches every radio on or off together (the debug panel and the console). */
 export function setAllRadios(game: RadiosGame, on: boolean): void {
-  for (const u of game.radioUnits()) u.quad.radio.set(on);
+  for (const u of game.radioUnits()) radioOf(u).set(on);
 }
 
 /** What a set is playing, for the debug panel and the console: its station, and what is on it. */
 export function describeRadioStation(game: RadiosGame, unit: RadioUnit): string {
-  const radio = unit.quad.radio;
+  const radio = radioOf(unit);
   const now = game.radioAudio?.nowPlaying(radio.station) ?? null;
   const what = !now ? 'nothing yet' : now.kind === 'music' ? `a song, ${now.title}` : now.kind === 'silence' ? 'nothing yet' : `${now.kind}, ${now.title}`;
   return `${stationById(radio.station).name}: ${what}${now ? ` (${Math.round(now.left)} s left)` : ''}`;
@@ -45,7 +51,7 @@ export function describeRadioStation(game: RadiosGame, unit: RadioUnit): string 
 
 /** Asks for a folder of music and adds it to the station this set is tuned to, for the rest of the session. Resolves to what happened. */
 export async function addRadioMusic(game: RadiosGame, unit: RadioUnit): Promise<string> {
-  const station = unit.quad.radio.station;
+  const station = radioOf(unit).station;
   const files = await pickMusicFiles();
   if (!files.length) return 'no music chosen';
   const added = (await game.radioAudio?.addMusic(station, files)) ?? 0;

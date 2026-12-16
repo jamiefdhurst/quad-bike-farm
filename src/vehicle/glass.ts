@@ -10,7 +10,7 @@ import { DEFAULT_SCREEN_RAIN_PARAMS, createScreenRain, updateScreenRain } from '
 import { ScreenRainView } from '../effects/screenRainView.ts';
 import { DEFAULT_CAB_MIST_PARAMS, createCabMist, CabMistTalk } from '../effects/cabMist.ts';
 import { CabMistView } from '../effects/cabMistView.ts';
-import { wiperGeometry } from './wiperModel.js';
+import { wiperGeometry } from './wiperModel.ts';
 
 type Lens = ReturnType<typeof createLens>;
 type ScreenGlass = ReturnType<typeof createScreenRain>;

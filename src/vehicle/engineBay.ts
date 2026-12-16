@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { loftGeometry, mergeStatic } from './quadGeometry.js';
+import { loftGeometry, mergeStatic } from './quadGeometry.ts';
 import { cableGeometry, hoseGeometry } from './detail/cables.ts';
 import type { HoseOpts } from './detail/cables.ts';
-import { partMark, markBattery } from './partMarks.js';
+import { partMark, markBattery } from './partMarks.ts';
 import { boltsMesh, boltRow, boltCircle } from './detail/fixings.ts';
 import { buildBonnetCatch } from './detail/fittings.ts';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.ts';

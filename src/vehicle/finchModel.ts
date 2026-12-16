@@ -1,21 +1,21 @@
 import { addGaiterAndHandbrake, addScreenAndRoof, addScreenFittings, leaner, doorCard, doorGroup, doorPanelShape, doorWindow, hatchWithGlass, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.ts';
 import * as THREE from 'three';
-import { partMark } from './partMarks.js';
+import { partMark } from './partMarks.ts';
 import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.ts';
 import { buildDash } from './dash.ts';
 import type { DashState } from './dash.ts';
 import type { CarWheel } from './carShell.ts';
-import { addHazardSwitch } from './quadModel.js';
+import { addHazardSwitch } from './quadModel.ts';
 
 type Seat = { x: number; y: number; z: number };
-import { mergeStatic } from './quadGeometry.js';
+import { mergeStatic } from './quadGeometry.ts';
 import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.ts';
 import { buildLPlate } from './lPlateModel.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
 import { buildWiper } from './detail/fittings.ts';
-import { markGlass } from './wiperModel.js';
+import { markGlass } from './wiperModel.ts';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.ts';

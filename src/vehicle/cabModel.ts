@@ -1,10 +1,10 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
-import { markGlass } from './wiperModel.js';
+import { markGlass } from './wiperModel.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeStatic, rod } from './quadGeometry.js';
+import { mergeStatic, rod } from './quadGeometry.ts';
 import { treadTyre } from './detail/tread.ts';
-import { buildTorModel } from './torModel.js';
+import { buildTorModel } from './torModel.ts';
 import { buildCragModel } from './cragModel.ts';
 import { DEF_WHEELBASE, DEF_TRACK } from './cragBody.ts';
 

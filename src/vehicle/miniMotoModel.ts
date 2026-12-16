@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
-import { mergeStatic } from './quadGeometry.js';
+import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
+import { mergeStatic } from './quadGeometry.ts';
 import { buildDash } from './dash.ts';
 import { DASH_PLACE } from './dash.ts';
 import { TZ_WHEELS, TZ_BARS_AT } from './tz65Body.ts';
-import { buildTzSpin, buildTzFork, buildTzRearBrake, addTzFrame, addTzBody, addTzPegs, addTzEngine, addTzExhaust, addTzBars, addTzDecals, silverMaterial } from './tz65Detail.js';
+import { buildTzSpin, buildTzFork, buildTzRearBrake, addTzFrame, addTzBody, addTzPegs, addTzEngine, addTzExhaust, addTzBars, addTzDecals, silverMaterial } from './tz65Detail.ts';
 
 // The mini moto (TODO 94): the Tamura TZ 65, a small motocross bike (tz65Body.js has the numbers, tz65Detail.js the
 // parts). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.js). It has two wheels in a line and really leans:
@@ -67,7 +67,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
 
   addTzFrame(root, MAT, silver);
   addTzBody(root, MAT, paint, seatMat);
-  addTzEngine(root, MAT, paint);
+  addTzEngine(root, MAT);
   addTzExhaust(root, MAT);
   addTzPegs(root, MAT);
   addTzDecals(root);

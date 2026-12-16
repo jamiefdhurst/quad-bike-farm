@@ -2,11 +2,12 @@ import { angleName, BLADE_REACH, BLADE_WIDTH } from './snowBlade.ts';
 import type { SnowBlade } from './snowBlade.ts';
 import { pushLoad, packAfter, DEFAULT_SNOW_CLEAR_PARAMS } from '../world/snowClear.js';
 import { defineFeature } from '../core/feature.ts';
-import { snowBladeTarget } from './snowBladeModel.js';
+import { snowBladeTarget } from './snowBladeModel.ts';
+import type { Object3D } from 'three';
 
 // The snow blade as the game meets it (#141): T from the RB300's seat lets it down or winds it up on the winch, with the winch heard while it
 // moves; on foot, E at the blade moves its angle pin; and the prompt from the seat says which way T will take it. It takes the game as
-// `game`, so a test can stand in for it (tests/snowBladeHost.test.js). The blade's rules are in snowBlade.js, its look in snowBladeModel.js.
+// `game`, so a test can stand in for it (tests/snowBladeHost.test.js). The blade's rules are in snowBlade.js, its look in snowBladeModel.ts.
 // Let down on a moving RB300 it scrapes the snow off the strip it passes over and piles it beside it (world/snowClear.js, #1344), which
 // loads the engine and packs snow on its face.
 
@@ -23,7 +24,7 @@ export interface BladeQuad {
   forwardSpeed: number;
   isTipped?: boolean;
   yaw?: number;
-  model?: unknown;
+  model: Object3D;
   position: { x: number; y: number; z: number };
   pto: { load: number };
 }
