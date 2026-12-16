@@ -57,9 +57,9 @@ import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { girlsLeftOut } from './npc/leftOut.js';
 import { keepAway } from './farm/arrival.js';
-import { addCars, arriveInCar, describeArrival } from './farm/arriveInCar.ts';
+import { addCars, arriveInCar, describeArrival } from './farm/arrivalSetUp.ts';
 import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
-import { setUpJumps, setUpContests, tuneContests, addRecordsBoard, addConeTidy } from './npc/contestsSetUp.ts';
+import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsSetUp.ts';
 import { PadHost } from './input/padHost.ts';
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
@@ -603,7 +603,7 @@ export class Game {
     for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
       this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(this.bigSpecs[spec.id]), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
     }
-    addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arriveInCar.ts)
+    addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalSetUp.ts)
     addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
     this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
@@ -1244,7 +1244,7 @@ export class Game {
       feedback: 'paper',
       interact: () => this.classifiedsView.open(),
     });
-    addRecordsBoard(this); // the records on the chalkboard, read up close (npc/contestsSetUp.ts)
+    addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsSetUp.ts)
 
     for (const what of ['you', 'goggles']) {
       this.interaction.add({
@@ -1391,7 +1391,7 @@ export class Game {
     lap('game · sounds');
   }
 
-  /** This morning in a line, for the Girls tab and the console (farm/arriveInCar.ts). */
+  /** This morning in a line, for the Girls tab and the console (farm/arrivalSetUp.ts). */
   describeArrival() { return describeArrival(this); }
 
   /**

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { addCars, arriveInCar, describeArrival } from '../src/farm/arriveInCar.ts';
+import { addCars, arriveInCar, describeArrival } from '../src/farm/arrivalSetUp.ts';
 import { setUpCarsDay, CarsHost, CAB_KINDS } from '../src/npc/carsHost.ts';
-import { setUpJumps, setUpContests, tuneContests, addRecordsBoard, addConeTidy } from '../src/npc/contestsSetUp.ts';
+import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from '../src/npc/contestsSetUp.ts';
 import { RacesHost } from '../src/npc/racesHost.ts';
 import { TimedRunsHost } from '../src/npc/timedRunsHost.ts';
 import { PadHost } from '../src/input/padHost.ts';
@@ -46,7 +46,7 @@ function girl(id, extra = {}) {
   };
 }
 
-describe('the cars in the load (farm/arriveInCar.ts)', () => {
+describe('the cars in the load (farm/arrivalSetUp.ts)', () => {
   const standIn = (seed) => {
     const list = [];
     return { seed, world: { layout: LAYOUT }, bigs: { list, push: (e) => list.push(e) }, addCab: vi.fn((at, spec) => ({ at, spec, quad: {} })) };
@@ -247,7 +247,7 @@ describe('the contests in the load (npc/contestsSetUp.ts)', () => {
       interaction: { add: (e) => added.push(e) }, coneProxy: {}, coneField: { downCount: 2 }, coneCourse: { active: false }, player: { isRiding: false },
       standCones: vi.fn(), jobBoardView: { recordsProxy: {}, recordsPrompt: () => 'Read the records', open: vi.fn() },
     };
-    addRecordsBoard(g);
+    addRecordsReading(g);
     addConeTidy(g);
     const [records, cones] = added;
     expect(records.prompt()).toBe('Read the records');

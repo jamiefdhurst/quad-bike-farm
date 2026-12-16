@@ -162,7 +162,7 @@ interface RecordsBoardGame {
 const isRecordsBoardGame = (g: object): g is RecordsBoardGame => ['interaction', 'jobBoardView', 'player'].every((n) => n in g);
 
 /** The records on the barn's chalkboard (world/records.js): look at them and press E to read them up close. */
-export function addRecordsBoard(game: object): void {
+export function addRecordsReading(game: object): void {
   if (!isRecordsBoardGame(game)) throw new Error('the records board needs the chalkboard and the interaction list');
   game.interaction.add({
     target: game.jobBoardView.recordsProxy,

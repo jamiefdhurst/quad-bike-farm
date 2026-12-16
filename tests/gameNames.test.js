@@ -12,8 +12,9 @@ const LEFT_OUT = {
 
 const SRC = `${resolve('src')}/`;
 const sourceFiles = () => srcFiles('src').map((f) => join(SRC, f.slice('src/'.length)));
-// Where a parameter called `g` or `game` is the game: the hosts, and the debug and console code that is handed it. Elsewhere `g` is a colour, a context, a geometry.
-const paramsAreGame = (f) => /Host\.(js|ts)$/.test(f) || /^(debug|console)\//.test(f);
+// Where a parameter called `g` or `game` is the game: the hosts, what Game.load calls to set a part of it up (`*SetUp`, #1890), and the debug
+// and console code that is handed it. Elsewhere `g` is a colour, a context, a geometry.
+const paramsAreGame = (f) => /(Host|SetUp)\.(js|ts)$/.test(f) || /^(debug|console)\//.test(f);
 
 describe('names asked of the game', () => {
   const fixture = resolve('tests/fixtures/gameNames.js');
