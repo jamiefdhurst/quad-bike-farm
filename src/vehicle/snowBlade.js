@@ -1,4 +1,4 @@
-// A snow blade: fitted at the barn bench (the `snowBlade` job in workshop/benchJobs.js) to the RB300 only, on a push frame under the quad
+// A snow blade: fitted at the barn bench (the `snowBlade` job in workshop/benchJobs.ts) to the RB300 only, on a push frame under the quad
 // with its lift strap up to the front winch. From the seat T winds it up or lets it down (snowBladeHost.js); on foot the angle pin sets it
 // straight, or angled to throw the snow left or right. A badly fitted one has a sloppy pin, so the blade rattles on it at speed.
 // Pure logic, no Three.js; the model is snowBladeModel.js. The snow it clears is world/snowClear.js (#1344).

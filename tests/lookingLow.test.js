@@ -3,7 +3,7 @@ import { LOW_LOOKS, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES, walkRoundLow
 import { WALK_FINDINGS } from '../src/npc/walkRound.js';
 import { CONDITIONS } from '../src/npc/diagnosis.js';
 import { GIRL_JOBS } from '../src/npc/girlBench.js';
-import { JOBS } from '../src/workshop/benchJobs.js';
+import { JOBS } from '../src/workshop/benchJobs.ts';
 
 describe('getting down to look (#197)', () => {
   it('the walk-round kneels at a tyre it found, ducks under for the belt or the carb, and crouches at a bowl that wants draining', () => {

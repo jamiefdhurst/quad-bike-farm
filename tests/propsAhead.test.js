@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { countBuilt } from './helpers/countBuilt.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { MaterialPool } from '../src/core/materialPool.ts';
-import { PartShelf } from '../src/workshop/partModels.js';
-import { PART_READINGS, PLUG_GAP, CHAIN_HANG } from '../src/workshop/heldPart.js';
+import { PartShelf } from '../src/workshop/partModels.ts';
+import { PART_READINGS, PLUG_GAP, CHAIN_HANG } from '../src/workshop/heldPart.ts';
 import { DipView } from '../src/items/dipView.ts';
 import { buildRackStrap, prepareRackStraps } from '../src/items/rackStrap.ts';
 import { Mugs, MUG_COLOURS } from '../src/items/mug.ts';
@@ -34,7 +34,7 @@ describe('copies of a material from a pool (core/materialPool.ts)', () => {
   });
 });
 
-describe('the bench\'s parts (workshop/partModels.js PartShelf)', () => {
+describe('the bench\'s parts (workshop/partModels.ts PartShelf)', () => {
   it('has every part at every reading made once, and holding one up builds nothing', () => {
     const shelf = new PartShelf();
     for (const [part, kinds] of Object.entries(PART_READINGS)) {
@@ -126,11 +126,11 @@ describe('the rack straps, the mugs and the snow blade\'s strip', () => {
   });
 });
 
-describe('the key board (workshop/keyBoardModel.js)', () => {
+describe('the key board (workshop/keyBoardModel.ts)', () => {
   let m;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    m = await import('../src/workshop/keyBoardModel.js');
+    m = await import('../src/workshop/keyBoardModel.ts');
   });
 
   it('is laid out again for more vehicles or fewer in place, building nothing', () => {

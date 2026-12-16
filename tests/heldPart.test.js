@@ -1,15 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { HeldPart, PART_OF_JOB, PART_READINGS, PUT_CHOICES, CHAIN_HANG, PLUG_GAP, FILTER_CAKED, FILTER_DUSTY, guessPart, partLine, partReading, putText, turnToLight } from '../src/workshop/heldPart.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS as P, JOBS, readPlug } from '../src/workshop/benchJobs.js';
+import { HeldPart, PART_OF_JOB, PART_READINGS, PUT_CHOICES, CHAIN_HANG, PLUG_GAP, FILTER_CAKED, FILTER_DUSTY, guessPart, partLine, partReading, putText, turnToLight } from '../src/workshop/heldPart.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS as P, JOBS, readPlug } from '../src/workshop/benchJobs.ts';
 import { readScoring } from '../src/engine/topEnd.ts';
-import { buildHeldPart, turnPart } from '../src/workshop/partModels.js';
+import { buildHeldPart, turnPart } from '../src/workshop/partModels.ts';
 import { HELD } from '../src/items/heldView.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
 import { NOTICE_KINDS } from '../src/npc/attention.js';
 import { REACTIONS, reactionTo } from '../src/npc/reactions.js';
-import { Bench } from '../src/workshop/bench.js';
+import { Bench } from '../src/workshop/bench.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // #223: what you take off at the bench is held up in front of you showing its state, put down on the bench or back in, and the girls lean in

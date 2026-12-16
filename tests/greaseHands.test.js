@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { handWeights, mudKindOfPart } from '../src/effects/girlMud.js';
 import { GirlBench, DEFAULT_GIRL_BENCH_PARAMS as P } from '../src/npc/girlBench.js';
-import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
+import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import * as muddy from '../src/npc/muddiness.js';
 import { REACTIONS } from '../src/npc/reactions.js';
 import { ToolsHost } from '../src/items/toolsHost.ts';

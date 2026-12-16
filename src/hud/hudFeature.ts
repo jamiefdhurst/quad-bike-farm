@@ -136,7 +136,7 @@ function status(g: HudGame): string {
   if (ridden && g.harrows.puller === ridden.quad && g.harrow) return g.fieldWork.harrowStatus();
   if (ridden && g.tipTrailer.canHitch(ridden.quad)) return 'The hitch is at the trailer\'s ring\nJ to hitch it on';
   if (ridden && g.tipTrailer.puller === ridden.quad && ridden.quad.speed < 0.8) return 'Trailer hitched\nT to tip it, J to unhitch';
-  return g.bench.hand.status() ?? ''; // a job by hand: its guide (workshop/handJobHost.js, #220)
+  return g.bench.hand.status() ?? ''; // a job by hand: its guide (workshop/handJobHost.ts, #220)
 }
 
 function hudFrame(g: HudGame, dt: number): void {

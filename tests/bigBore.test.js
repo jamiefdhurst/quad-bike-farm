@@ -4,7 +4,7 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { canFitBore, fitBore, borePowerFactor, boreWearFactor } from '../src/engine/bigBore.ts';
 import { idealJet, jetError } from '../src/engine/jetting.ts';
 import { fuelHeat } from '../src/engine/thermal.ts';
-import { BenchJob, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
 

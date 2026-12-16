@@ -1,5 +1,5 @@
 // The top-end rebuild. A two-stroke that has scuffed or seized (no oil, too lean a jet) is not put right at the toolbox any more: the
-// barrel comes off at the bench (the `topEnd` job in workshop/benchJobs.js), you look at the scoring, fit a new piston and rings and
+// barrel comes off at the bench (the `topEnd` job in workshop/benchJobs.ts), you look at the scoring, fit a new piston and rings and
 // put it back together, and then it wants running in. Pure logic, no Three.js.
 
 import { fitNewPiston } from './pistonSlap.ts';

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres, DEFAULT_TYRE_PARAMS as TP } from '../src/vehicle/tyres.js';
-import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.js';
-import { Workshop } from '../src/workshop/workshop.js';
-import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.js';
-import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
+import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
+import { Workshop } from '../src/workshop/workshop.ts';
+import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.ts';
+import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 
 const punctured = () => {
   const f = new Faults({ ...FP }, () => 0.3);
@@ -63,7 +63,7 @@ describe('the plug kit in the toolbox', () => {
   });
 
   it('is not on the rack', async () => {
-    const { PART_IDS } = await import('../src/workshop/spares.js');
+    const { PART_IDS } = await import('../src/workshop/spares.ts');
     expect(PART_IDS).not.toContain('strip');
   });
 });

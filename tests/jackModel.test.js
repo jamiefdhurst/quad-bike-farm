@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildJack, buildAxleStand } from '../src/workshop/jackModel.js';
+import { buildJack, buildAxleStand } from '../src/workshop/jackModel.ts';
 
 const size = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
 

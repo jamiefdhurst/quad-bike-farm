@@ -46,7 +46,7 @@ export const PUMP_FUELS = {
   diesel: { label: 'diesel', price: 'dieselPrice', diesel: 1 },
 };
 
-/** What the garage's rack sells: spares-shelf part ids (workshop/spares.js) and the price's param. One at a time; it goes on the barn's rack. */
+/** What the garage's rack sells: spares-shelf part ids (workshop/spares.ts) and the price's param. One at a time; it goes on the barn's rack. */
 export const GARAGE_PARTS = {
   plug: { price: 'plugPrice' },
   tube: { price: 'tubePrice' },

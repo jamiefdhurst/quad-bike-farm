@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
 import { girlActions } from './girlActions.js';
 import { carryWeight } from '../npc/carrying.js';
-import { showSilencer } from '../workshop/kitYardSteps.js';
+import { showSilencer } from '../workshop/kitYardSteps.ts';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.js';
@@ -19,9 +19,9 @@ import { SliceClone } from '../world/sliceClone.js';
 import { VISITOR_KINDS } from '../world/traffic.js';
 import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.js';
 import { LORRY_PLAN, fromPlan } from '../world/layout.js';
-import { BenchJob } from '../workshop/benchJobs.js';
-import { jobSpec } from '../workshop/handJob.js';
-import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.js';
+import { BenchJob } from '../workshop/benchJobs.ts';
+import { jobSpec } from '../workshop/handJob.ts';
+import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.ts';
 import { complexionTarget, freckleAmount } from '../npc/complexion.js';
 import { ridesAstride } from '../npc/ridingPose.js';
 

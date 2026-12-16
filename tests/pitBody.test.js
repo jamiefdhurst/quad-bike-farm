@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { PitBody } from '../src/workshop/pitBody.js';
-import { PitCover } from '../src/workshop/pitCover.js';
-import { pitWay } from '../src/workshop/pitHost.js';
-import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLength, downInPit, inOpening, pitLocal, vehicleDown } from '../src/workshop/pitShape.js';
+import { PitBody } from '../src/workshop/pitBody.ts';
+import { PitCover } from '../src/workshop/pitCover.ts';
+import { pitWay } from '../src/workshop/pitHost.ts';
+import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLength, downInPit, inOpening, pitLocal, vehicleDown } from '../src/workshop/pitShape.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -232,7 +232,7 @@ describe("the pit's cover", () => {
 describe('working from down in the pit (#329)', () => {
   it('opens the bench on the vehicle over it, from below, and only from there', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const { PitHost } = await import('../src/workshop/pitHost.ts');
     const items = [];
     const opened = [];
     const unit = { label: 'Bruin', quad: { position: new THREE.Vector3(PIT.x, 0.4, PIT.z) }, engine: { isRunning: false, state: 'off' } };
@@ -269,7 +269,7 @@ describe('working from down in the pit (#329)', () => {
 
   it('refuses to wind the cover over a girl down in it, and to send a girl down under the cover', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const { PitHost } = await import('../src/workshop/pitHost.ts');
     const amy = { name: 'Amy', character: { id: 'amy' }, root: { position: new THREE.Vector3(0, -PIT_DEPTH, 0) }, availability: () => ({ free: true }) };
     const game = { scene: new THREE.Scene(), world: { heightAt: () => 0, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } }, player: { position: new THREE.Vector3(5, 0, 5) }, companions: [amy], units: [] };
     const host = new PitHost(game, {}, PIT);
@@ -298,7 +298,7 @@ describe('a girl walking into the pit and out, with her own walking (#329)', () 
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { World } = await import('../src/world/world.js');
     const { Companion } = await import('../src/npc/companion.js');
-    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const { PitHost } = await import('../src/workshop/pitHost.ts');
     const world = { heightAt: () => 0, detourBuildings: [], detourParams: { ...DEFAULT_DETOUR_PARAMS }, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } };
     world.detour = World.prototype.detour.bind(world);
     world.standAt = World.prototype.standAt.bind(world);
@@ -359,7 +359,7 @@ describe('a vehicle down in the pit (#329)', () => {
 
   it('stops the cover winding over it, which would lift it out', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const { PitHost } = await import('../src/workshop/pitHost.ts');
     const unit = { label: 'Bruin', quad: { position: { x: 0.9, y: 0.08, z: 0.3 }, physics: { wheelInfo: [{ contact: true, point: { x: 0.6, y: -0.7, z: -0.1 } }] } } };
     const game = { scene: new THREE.Scene(), world: { heightAt: () => 0, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } }, player: { position: new THREE.Vector3(9, 0, 9) }, companions: [], units: [unit] };
     const host = new PitHost(game, {}, PIT);
@@ -374,7 +374,7 @@ describe('a vehicle down in the pit (#329)', () => {
 describe('the bench opened from down in the pit (#329)', () => {
   it('lets the pit jobs go without the toolbox, but nothing else', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), body: { classList: { add() {}, remove() {} } } });
-    const { Bench } = await import('../src/workshop/bench.js');
+    const { Bench } = await import('../src/workshop/bench.ts');
     const bench = Object.assign(Object.create(Bench.prototype), { fromPit: true, shedWhyNot: () => null, partOk: () => true, batteryHandsOk: () => true, toolboxHere: () => false, stillFound: () => false });
     const unit = { engine: {}, quad: { faults: { plasticPieces: [], has: () => false, canHave: () => true } } };
     expect(bench.canBegin('exhaust', unit)).toBe(true);
@@ -387,7 +387,7 @@ describe('the bench opened from down in the pit (#329)', () => {
 describe("the cover's look", () => {
   it('has no two faces on one plane, alone or over the pit, however far it is wound', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit, buildPitCover } = await import('../src/workshop/shedModels.js');
+    const { buildPit, buildPitCover } = await import('../src/workshop/shedModels.ts');
     const { coplanarOverlaps } = await import('./helpers/coplanar.js');
     for (const covered of [0.05, 1.4, coverLength(PIT)]) {
       const cover = buildPitCover(PIT);

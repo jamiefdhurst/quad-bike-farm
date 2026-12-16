@@ -3,7 +3,7 @@ import { slapLevel, slapCarry, loosen, fitNewPiston, DEFAULT_SLAP_PARAMS as P } 
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { rebuildTopEnd } from '../src/engine/topEnd.ts';
 import { fitBore } from '../src/engine/bigBore.ts';
-import { DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
+import { DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 
 function seeded(seed) {
   return () => {

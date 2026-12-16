@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { CoinAudio } from '../audio/coinAudio.js';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { PARTS } from '../workshop/spares.js';
+import { PARTS } from '../workshop/spares.ts';
 import { MotHost } from './motHost.js';
 import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.js';
 import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds } from './villageShop.js';

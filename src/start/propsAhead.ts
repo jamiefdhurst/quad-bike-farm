@@ -1,8 +1,8 @@
 // Effects, items and props that play used to make the first time it wanted them, made behind the start or pause card instead (#1806): the
 // shed catalogue's pictures, the girls' lunch bags and phones, the coolant puddles' look, a tractor's tow chain for one delivered, every vehicle's
 // battery, and the rain and the mist on each cab's glass. Each was a few things built in a frame of play; together, many frames. What is made
-// at load with its host instead: the job by hand's plug, proxies and copies (workshop/handJobHost.js), the bench's parts (workshop/partModels.js
-// PartShelf), the dipstick's view (items/dipView.ts), the key board's hooks (workshop/keyBoardModel.js), the rack straps' and the mugs' pieces.
+// at load with its host instead: the job by hand's plug, proxies and copies (workshop/handJobHost.ts), the bench's parts (workshop/partModels.ts
+// PartShelf), the dipstick's view (items/dipView.ts), the key board's hooks (workshop/keyBoardModel.ts), the rack straps' and the mugs' pieces.
 
 import { hasBattery } from '../items/battery.ts';
 import { buildLunchBag } from '../items/lunchBag.ts';

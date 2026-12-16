@@ -1,6 +1,6 @@
 // Copies of a material wanted in play, without making one there (#1806): spares of each kind made at load by their host, each made a copy of
 // the material it stands in for (`Material.copy`, which is all `clone` does after making a new one) and given back when it is done with. The
-// job by hand's glow and see-through bodywork (workshop/handJobHost.js) take one for each mesh they change, a few dozen a job.
+// job by hand's glow and see-through bodywork (workshop/handJobHost.ts) take one for each mesh they change, a few dozen a job.
 
 import type { Material } from 'three';
 

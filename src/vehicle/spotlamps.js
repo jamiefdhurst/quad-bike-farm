@@ -1,4 +1,4 @@
-// Spotlamps: a pair of long-throw lamps fitted at the barn bench (the `spotlamps` job in workshop/benchJobs.js) to the quads and the
+// Spotlamps: a pair of long-throw lamps fitted at the barn bench (the `spotlamps` job in workshop/benchJobs.ts) to the quads and the
 // the Tor and the Crag, for riding the fields after dark. They have their own switch (9), need the key on and a battery, and load it more than the
 // headlights do. A narrow, bright beam that carries much further than a headlamp's. Done badly at the bench, they are aimed wrong
 // (low and a bit off to one side). Pure logic, no Three.js; the model is spotlampModel.js and the real light is in

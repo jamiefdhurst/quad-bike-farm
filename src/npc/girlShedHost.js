@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { finishJob } from '../workshop/benchJobs.js';
+import { finishJob } from '../workshop/benchJobs.ts';
 import { DEFAULT_SHED_PARAMS } from '../farm/shed.ts';
 import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob } from './girlShed.js';
 

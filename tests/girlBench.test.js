@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GirlBench, DEFAULT_GIRL_BENCH_PARAMS as P, pickJob, workSpot, ASK_STEPS } from '../src/npc/girlBench.js';
-import { DEFAULT_BENCH_PARAMS, JOBS, BenchJob } from '../src/workshop/benchJobs.js';
+import { DEFAULT_BENCH_PARAMS, JOBS, BenchJob } from '../src/workshop/benchJobs.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';

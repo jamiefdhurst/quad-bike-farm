@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PART_IDS, TYRE_IDS, jetShelfChange, partCount, rackPartFor } from '../src/workshop/spares.js';
-import { BenchJob, JOBS, jobPart, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
+import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PART_IDS, TYRE_IDS, jetShelfChange, partCount, rackPartFor } from '../src/workshop/spares.ts';
+import { BenchJob, JOBS, jobPart, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 
 const shelf = (over = {}) => new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0, ...over });
 

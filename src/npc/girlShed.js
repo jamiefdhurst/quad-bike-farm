@@ -1,11 +1,11 @@
 // A girl at the compressor or the parts washer (#328). With the piece standing in the barn and a vehicle parked near it that needs it, a free
 // girl may take it on herself (an offer each, chooser.js): the tyre pressures after a cold morning at the compressor; a gummed carb, a
-// gritty chain, caked brakes or a clogged fuel tap at the washer. She does the shed job's own steps (workshop/shedJobs.js) one at a time.
+// gritty chain, caked brakes or a clogged fuel tap at the washer. She does the shed job's own steps (workshop/shedJobs.ts) one at a time.
 // Amy takes her time and seldom slips; Jess rushes, skips looking first and often botches a "snug, not tight" step, so the fault comes back
 // part way, as it does when you botch it. Pure: the host (girlShedHost.js) says what is where, walks her there and finishes the job on the vehicle.
 
-import { BenchJob } from '../workshop/benchJobs.js';
-import { SHED_JOBS, SHED_JOB_FAULT } from '../workshop/shedJobs.js';
+import { BenchJob } from '../workshop/benchJobs.ts';
+import { SHED_JOBS, SHED_JOB_FAULT } from '../workshop/shedJobs.ts';
 
 export const DEFAULT_GIRL_SHED_PARAMS = {
   startAfter: 90, // seconds into the game before a girl thinks of it herself

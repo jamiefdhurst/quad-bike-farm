@@ -1,4 +1,4 @@
-// What the girls say when you go to switch on a vehicle with no key in it (workshop/keyBoard.js, #210): where it is, from who had it last.
+// What the girls say when you go to switch on a vehicle with no key in it (workshop/keyBoard.ts, #210): where it is, from who had it last.
 // Merged at the end of the main line sets (voiceLines.js, jessLines.js), so the banks before them stay as they are.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

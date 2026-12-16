@@ -100,7 +100,7 @@ export const HELD: Record<string, HeldEntry> = {
   chainHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
   winchHook: { at: [-0.2, -0.29, -0.39], rot: [0, 0, 0], grip: [[0, -0.03, 0]], show: [[0, 0.03, 0]] },
   ropeHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
-  // The parts you take off at the bench and hold up to look at (#223, workshop/partModels.js). `turn` is how far each side the part turns
+  // The parts you take off at the bench and hold up to look at (#223, workshop/partModels.ts). `turn` is how far each side the part turns
   // about its own upright axis to the light (heldPart.js turnToLight), so a part that turns keeps its Euler's z at 0 (see posesOf).
   // The plug stands up from below the view by its terminal, nose up; the feeler gauge's blade comes into the gap from your side, past the
   // near edge of the view (`still`: the gauge doesn't turn with the plug).

@@ -4,7 +4,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { headlessContext } from './helpers/worldModels.js';
-import { pitHoleRect, NO_HOLE } from '../src/workshop/pitHole.js';
+import { pitHoleRect, NO_HOLE } from '../src/workshop/pitHole.ts';
 import { MERGED_NAMES } from '../src/world/farDetail.js';
 
 const down = new THREE.Vector3(0, -1, 0);
@@ -13,7 +13,7 @@ const hitsAt = (root, x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z)
 describe('the inspection pit (#817)', () => {
   it('is a trench well below the floor, lined and floored, with steps down', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit, PIT_DEPTH } = await import('../src/workshop/shedModels.js');
+    const { buildPit, PIT_DEPTH } = await import('../src/workshop/shedModels.ts');
     const { group } = buildPit({ halfX: 1.9, halfZ: 0.45 });
     group.updateMatrixWorld(true);
     expect(PIT_DEPTH).toBeGreaterThanOrEqual(1.2);
@@ -29,14 +29,14 @@ describe('the inspection pit (#817)', () => {
 
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit } = await import('../src/workshop/shedModels.js');
+    const { buildPit } = await import('../src/workshop/shedModels.ts');
     const fights = coplanarOverlaps(buildPit().group, { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((f) => `${f.a} ${'xyz'[f.axis]}${f.dir > 0 ? '+' : '-'} at ${f.at.map((v) => v.toFixed(3))} area ${f.area.toFixed(4)}`)).toEqual([]);
   });
 
   it('has a cover of its own that lies over as much of the opening as it is wound over, the rest showing the trench (#329)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit, buildPitCover } = await import('../src/workshop/shedModels.js');
+    const { buildPit, buildPitCover } = await import('../src/workshop/shedModels.ts');
     const { group } = buildPit({ halfX: 1.9, halfZ: 0.45 });
     const cover = buildPitCover({ halfX: 1.9, halfZ: 0.45 });
     cover.setCovered(1.4);
@@ -52,7 +52,7 @@ describe('the inspection pit (#817)', () => {
 
   it('has the rest of its Looks like list: a lead lamp in a recess, a drip tray, a rag, a spanner, a filter and wheel guides (#329)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit, PIT_DEPTH } = await import('../src/workshop/shedModels.js');
+    const { buildPit, PIT_DEPTH } = await import('../src/workshop/shedModels.ts');
     const { group } = buildPit({ halfX: 1.9, halfZ: 0.45 });
     group.updateMatrixWorld(true);
     // Into the -z wall at the recess a ray goes past the wall's face; beside it, it stops there.
@@ -91,7 +91,7 @@ describe('the inspection pit (#817)', () => {
 
   it('shows the hole when it stands and fills it when it is taken away (ShedView.cutPit)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), body: { appendChild() {} } });
-    const { ShedView } = await import('../src/workshop/shedView.js');
+    const { ShedView } = await import('../src/workshop/shedView.ts');
     const plug = { visible: true };
     const pitHole = new THREE.Vector4();
     const pit = { x: 5, z: 6, halfX: 1.9, halfZ: 0.45, yaw: 0 };
@@ -111,8 +111,8 @@ describe('the inspection pit (#817)', () => {
 
   it('has lamps that burn with the generator and go dark without it (ShedView.setLamps)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildPit } = await import('../src/workshop/shedModels.js');
-    const { ShedView } = await import('../src/workshop/shedView.js');
+    const { buildPit } = await import('../src/workshop/shedModels.ts');
+    const { ShedView } = await import('../src/workshop/shedView.ts');
     const { lamp } = buildPit();
     const self = { pieces: { pit: { lamp } } };
     ShedView.prototype.setLamps.call(self, true);

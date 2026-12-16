@@ -110,7 +110,7 @@ export function historyTopics(knows, history, { faultsNow, settingsNow }, said) 
 export const HISTORY_FAULT_KINDS = { puncture: 'histPuncture', belt: 'histBelt', cable: 'histCable', carb: 'histCarb', mounts: 'histMounts', chain: 'histChain', valves: 'histValves', rod: 'histRod', rim: 'histRim', leak: 'histLeak', clutch: 'histClutch' };
 
 // A project off the cork board (#1695, farm/classifieds.ts): very broken when it comes, and every bit of it fixable. Each fault it can be dealt
-// is named with the bench or toolbox job that puts it right (workshop/benchJobs.js JOBS; tests/projectHistory.test.js runs each), and the shed's
+// is named with the bench or toolbox job that puts it right (workshop/benchJobs.ts JOBS; tests/projectHistory.test.js runs each), and the shed's
 // faults are left out, as those need kit bought from the catalogue first.
 export const PROJECT_FIX_JOB = {
   puncture: 'tyre', belt: 'newBelt', cable: 'cable', carb: 'carb', mounts: 'mounts', chain: 'chain', valves: 'valves', rod: 'crash', rim: 'crash',

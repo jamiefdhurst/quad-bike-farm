@@ -147,7 +147,7 @@ describe('the barn on the new farm', () => {
     group.position.set(0, 0, 0);
     group.rotation.set(0, 0, 0);
     group.updateMatrixWorld(true);
-    // The jack and the axle stands are models of their own (workshop/jackModel.js), looked at with theirs.
+    // The jack and the axle stands are models of their own (workshop/jackModel.ts), looked at with theirs.
     const own = (o) => { for (let q = o; q; q = q.parent) if (q.name === 'trolley-jack' || q.name === 'axle-stand') return true; return false; };
     const fights = coplanarOverlaps(group, { gap: 0.003, minArea: 2e-5, textured: true, skip: own });
     expect(fights.map((f) => `${'xyz'[f.axis]}${f.dir > 0 ? '+' : '-'} at ${f.at.map((v) => v.toFixed(2))} area ${f.area.toFixed(4)}`)).toEqual([]);
@@ -196,7 +196,7 @@ describe('getting into the barn', () => {
 
 describe('the seats and the desk in the barn', async () => {
   const { barnBaleSeats } = await import('../src/world/barn.js');
-  const { DESK } = await import('../src/workshop/deskModel.js');
+  const { DESK } = await import('../src/workshop/deskModel.ts');
   const inside = (p, m = 0.5) => insideBarn(two, p.x, p.z, m);
   it('has the girls sit on bale seats scattered inside, not in a row, all on the floor', () => {
     const seats = barnBaleSeats(two);

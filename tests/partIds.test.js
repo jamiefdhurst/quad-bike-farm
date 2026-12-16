@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SAVE_KEY, readSave, migrateSave, OLD_PART_IDS } from '../src/farm/farmSave.ts';
-import { Spares, ALL_PART_IDS } from '../src/workshop/spares.js';
+import { Spares, ALL_PART_IDS } from '../src/workshop/spares.ts';
 
 const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/saves/v2.json', import.meta.url), 'utf8'));
 const storageOf = (save) => ({ getItem: (k) => (k === SAVE_KEY ? JSON.stringify(save) : null), setItem() {}, removeItem() {} });

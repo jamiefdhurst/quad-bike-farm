@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { JOB_GROUPS, benchTools, groupOf, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from '../src/workshop/benchMenu.js';
-import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from '../src/workshop/benchJobs.js';
-import { SHED_JOB_KINDS } from '../src/workshop/shedJobs.js';
-import { Bench } from '../src/workshop/bench.js';
-import { PUT_CHOICES } from '../src/workshop/heldPart.js';
+import { JOB_GROUPS, benchTools, groupOf, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from '../src/workshop/benchMenu.ts';
+import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from '../src/workshop/benchJobs.ts';
+import { SHED_JOB_KINDS } from '../src/workshop/shedJobs.ts';
+import { Bench } from '../src/workshop/bench.ts';
+import { PUT_CHOICES } from '../src/workshop/heldPart.ts';
 
 // The bench menu's groups, moving and pointing (#394), and the tool slot on a step.
 

@@ -186,7 +186,7 @@ export function addAtcEngine(root, MAT) {
   rbox(0.15, 0.07, 0.14, 0.02, MAT.engine, 0, cy.h / 2 + 0.02, 0, barrel);
   rbox(0.1, 0.03, 0.1, 0.012, MAT.engineDark, 0, cy.h / 2 + 0.065, 0, barrel);
   mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.034, 10).rotateZ(Math.PI / 2).translate(0.1, cy.h / 2 + 0.02, 0), MAT.plastic, barrel, 'plugCap'); // the plug's cap, named for the job by hand
-  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js, #1458)
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.ts, #1458)
   seat.name = 'plugSeat';
   seat.position.set(0.075, cy.h / 2 + 0.02, 0);
   seat.rotation.z = -Math.PI / 2; // the plug points out of the head's left side

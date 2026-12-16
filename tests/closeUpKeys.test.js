@@ -5,7 +5,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 // .claude/rules/controls.md: a close-up screen is closed by B and Esc only. E acts on it and G does nothing there.
 const SCREENS = [
   'src/world/classifiedsView.js', 'src/world/jobBoard.js', 'src/world/moneyTinView.js', 'src/photos/photoBoard.ts',
-  'src/workshop/notebook.js', 'src/workshop/shedView.js', 'src/workshop/sparesShelf.js', 'src/workshop/bench.js',
+  'src/workshop/notebook.ts', 'src/workshop/shedView.ts', 'src/workshop/sparesShelf.ts', 'src/workshop/bench.ts',
 ];
 
 const handleInput = (path) => {
@@ -26,7 +26,7 @@ describe('close-up screens', () => {
   }
 
   it('lets E do nothing to close the read-only screens', () => {
-    for (const path of SCREENS.filter((p) => !p.endsWith('bench.js') && !p.endsWith('sparesShelf.js') && !p.endsWith('shedView.js'))) {
+    for (const path of SCREENS.filter((p) => !p.endsWith('bench.ts') && !p.endsWith('sparesShelf.ts') && !p.endsWith('shedView.ts'))) {
       expect(handleInput(path)).not.toContain("wasPressed('KeyE')");
     }
   });

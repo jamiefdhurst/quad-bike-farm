@@ -1105,7 +1105,7 @@ function mudflaps(root, z, top, bottom) {
 
 /**
  * The plug cap on an air-cooled head, and where the plug under it sits (#220): `plugSeat` is an empty marker on the head at the cap's foot,
- * its +y out of the head along the plug, so a job done by hand (workshop/handJob.js) can put a plug and the plug spanner there.
+ * its +y out of the head along the plug, so a job done by hand (workshop/handJob.ts) can put a plug and the plug spanner there.
  */
 function plugCap(cyl, up = 0, face = 0.245) {
   const a = [0.04, 0.26 + up, 0.04];
@@ -1120,7 +1120,7 @@ function plugCap(cyl, up = 0, face = 0.245) {
 }
 
 /**
- * An empty marker named for a part a job by hand works on (#222), where it really is on the model: the job specs (workshop/handJob.js
+ * An empty marker named for a part a job by hand works on (#222), where it really is on the model: the job specs (workshop/handJob.ts
  * PARTS) find it by name, and you point at it. Nothing is drawn: the part is modelled with the job that turns it.
  */
 function partMark(parent, name, x, y, z) {

@@ -1,6 +1,6 @@
 // The big-bore kit for the yellow. Pure logic, no Three.js.
 //
-// A bigger barrel and piston, fitted at the bench (the `bore` job in workshop/benchJobs.js). It pulls harder,
+// A bigger barrel and piston, fitted at the bench (the `bore` job in workshop/benchJobs.ts). It pulls harder,
 // makes more heat doing it, wears the engine faster, and wants a richer jet than the weather alone does
 // (jetting.js). A kit nipped up badly gives less of the power but all of the wear: `fit` is how well it went.
 

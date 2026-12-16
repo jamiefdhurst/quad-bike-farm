@@ -289,8 +289,8 @@ export function generalWheelOptions(game: WheelGame, c: MenuGirl): WheelOption[]
   };
   const options: WheelOption[] = [];
   for (const kind of game.lost.keeping(c.character.id)) options.push({ label: `Give me the ${LOST[kind]?.name} back`, run: () => game.askForLost(c, kind) });
-  options.push(...game.keyBoard.wheelOptions(c)); // a key she has pocketed (workshop/keyBoard.js)
-  options.push(...game.toolBoard.wheelOptions(c)); // a tool she has borrowed off the board (workshop/toolBoard.js)
+  options.push(...game.keyBoard.wheelOptions(c)); // a key she has pocketed (workshop/keyBoard.ts)
+  options.push(...game.toolBoard.wheelOptions(c)); // a tool she has borrowed off the board (workshop/toolBoard.ts)
   if (kinds.includes('come')) options.push({ label: 'Come here', run: ask('come', () => c.requestComeHere(game.player.position)) });
   if (kinds.includes('stop')) options.push({ label: 'Stop there', run: ask('stop', () => c.requestStop()) });
   if (kinds.includes('wait') && !game.readyWaiting.has(c.character.id)) options.push({ label: 'I\'ll be a minute', run: () => askToWait(game, c) });

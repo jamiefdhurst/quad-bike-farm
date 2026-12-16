@@ -96,7 +96,7 @@ export class World {
       ...(sh ? [{ minX: sh.x - sh.halfX, maxX: sh.x + sh.halfX, minZ: sh.z - sh.halfZ, maxZ: sh.z + sh.halfZ }] : []),
       ...(this.hutShape ? [this.hutShape.box()] : []),
     ];
-    this.pitBox = null; // the inspection pit's open part while it stands, walked round too (workshop/pitHost.js)
+    this.pitBox = null; // the inspection pit's open part while it stands, walked round too (workshop/pitHost.ts)
     this.pitDrop = null; // (x, z) => how far below the floor you stand there, in the pit (standAt)
     this.pitWay = null; // (from, to) => the head or foot of the pit's steps on the way in or out, or null (detour)
 
@@ -232,7 +232,7 @@ export class World {
 
   /** The first point to head for from `from` to `to` so as not to walk into a building (npc/detour.js), or null if the way is clear. */
   detour(from, to, prefer = null) {
-    const byTheSteps = this.pitWay?.(from, to); // in or out of the barn's pit by its steps (workshop/pitHost.js)
+    const byTheSteps = this.pitWay?.(from, to); // in or out of the barn's pit by its steps (workshop/pitHost.ts)
     if (byTheSteps) return byTheSteps;
     return detourVia(from, to, this.pitBox ? [...this.detourBuildings, this.pitBox] : this.detourBuildings, this.detourParams, prefer);
   }

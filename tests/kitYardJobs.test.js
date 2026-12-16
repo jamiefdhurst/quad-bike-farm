@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { KIT_YARD_KINDS, kitWhyNot, showSilencer, silencerParts } from '../src/workshop/kitYardSteps.js';
-import { groupOf } from '../src/workshop/benchMenu.js';
+import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
+import { KIT_YARD_KINDS, kitWhyNot, showSilencer, silencerParts } from '../src/workshop/kitYardSteps.ts';
+import { groupOf } from '../src/workshop/benchMenu.ts';
 import { PodRack } from '../src/vehicle/pods.js';
-import { Workshop } from '../src/workshop/workshop.js';
+import { Workshop } from '../src/workshop/workshop.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';

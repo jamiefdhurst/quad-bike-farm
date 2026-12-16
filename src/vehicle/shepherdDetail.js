@@ -244,7 +244,7 @@ export function addAgEngine(root, MAT) {
   mesh(new THREE.CylinderGeometry(cy.r * 1.2, cy.r * 1.2, 0.06, 18).translate(0, cy.h / 2 + 0.03, 0), MAT.engine, barrel);
   for (let i = 0; i < 4; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.5, cy.r * 1.5, 0.006, 18).translate(0, cy.h / 2 + 0.008 + i * 0.016, 0), MAT.engine, barrel);
   mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.075, 0), MAT.plastic, barrel, 'plugCap'); // named for the job by hand
-  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js, #1458)
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.ts, #1458)
   seat.name = 'plugSeat';
   seat.position.set(0, cy.h / 2 + 0.06, 0);
   barrel.add(seat);

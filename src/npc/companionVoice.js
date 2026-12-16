@@ -10,7 +10,7 @@ import { girlKnows, historyTopics } from '../vehicle/history.js';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.js';
 import { engineCondition, guessCondition } from './diagnosis.js';
 import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.js';
-import { PART_SEEN, guessPart, partLine } from '../workshop/heldPart.js';
+import { PART_SEEN, guessPart, partLine } from '../workshop/heldPart.ts';
 import { benchSituation } from './benchLines.js';
 import { isThrashed } from '../engine/wearLedger.ts';
 import { isThrashedRunningIn } from '../engine/runningIn.ts';
@@ -155,7 +155,7 @@ export class CompanionVoice {
   }
 
   /**
-   * You are holding up a part you have taken off (workshop/heldPart.js: the plug, the air filter, the piston or the chain) and she is near
+   * You are holding up a part you have taken off (workshop/heldPart.ts: the plug, the air filter, the piston or the chain) and she is near
    * enough to see it (PART_SEEN, the range she turns to look at it from): she says what she makes of it, as accurately as `diagnoseAccuracy`
    * (Amy 0.9, Jess 0.5). Returns what she said.
    */

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Workshop } from '../src/workshop/workshop.js';
+import { Workshop } from '../src/workshop/workshop.ts';
 import { Seat } from '../src/vehicle/bonnet.js';
 import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.js';
 

@@ -26,11 +26,12 @@ import { CoinAudio } from '../audio/coinAudio.js';
 import { TractorWorkHost, type TractorWorkGame } from '../items/tractorWorkHost.ts';
 import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.ts';
 import { FireHost } from '../npc/fireHost.ts';
-import { ShedView } from '../workshop/shedView.js';
+import { ShedView, type ShedGame } from '../workshop/shedView.ts';
 import { PhotoHost, type PhotoGame } from '../photos/photoHost.ts';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './marketTalk.ts';
 import { dealAds, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { DayEndHost } from './endOfDayHost.ts';
+import type { Shed } from './shed.ts';
 
 /** A board you look at and press E on. */
 interface Board { proxy: object; prompt(): unknown; open(): void }
@@ -58,7 +59,7 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
   market: { ads?: unknown, bought: object[], purse: number, earn(n: number): void };
   marketParams: typeof DEFAULT_MARKET_PARAMS;
   specsById: Record<string, MarketSpec>;
-  shed: unknown;
+  shed: Shed;
   date: Date;
   hud: { toast(text: string, seconds?: number): void };
   feedBucket: { params: object };
@@ -102,11 +103,11 @@ function assertJobsGame(game: object): asserts game is JobsGame {
   if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
 }
 /**
- * The game as the tractor's work reads it (items/tractorWorkHost.ts). The real game has all of it by the time the jobs are set up (game.js
- * makes the trailers, the menu and the physics first); the stand-in game in tests/jobsLoadParts.test.js stubs the host, so this checks only
- * what the jobs themselves ask for.
+ * The game as everything set up here reads it: the jobs' own reads above, and the tractor's work's and the catalogue's interfaces
+ * (items/tractorWorkHost.ts, workshop/shedView.ts). game.js hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs
+ * those hosts, so it has only what the jobs themselves read, which is all `assertJobsGame` checks.
  */
-const readsAsTractorWork = (g: JobsGame): g is JobsGame & TractorWorkGame => isJobsGame(g);
+export type JobsKitGame = JobsGame & TractorWorkGame & ShedGame;
 /** What the boards read that the jobs made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);
@@ -114,23 +115,21 @@ const made = <T>(x: T | undefined, what: string): T => {
 };
 
 /** The farm jobs: the chalkboard on the barn door lists today's, and the muck job is forked into the tipping trailer (world/farmJobs.js). */
-export function setUpFarmJobs(game: object): void {
+export function setUpFarmJobs(game: JobsKitGame): void {
   assertJobsGame(game);
   const g = game;
   const muckParams = { ...DEFAULT_MUCK_PARAMS };
   g.muckParams = muckParams;
   g.muck = new MuckLoad(muckParams);
   g.muckView = new MuckView({ scene: g.scene, tub: g.tipTrailer.tub, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: createRandom(g.seed ^ 0x3a9c) });
-  const forWork = g; // narrowed on its own, so what the jobs go on to put on the game keeps the jobs' own types
-  if (!readsAsTractorWork(forWork)) throw new Error('the tractor\'s work needs the whole game');
-  const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(forWork); // the bale spike and the log splitter on the tractor
+  const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(g); // the bale spike and the log splitter on the tractor
   g.tractorWork = tractorWork;
   tractorWork.setUpBaleSpike();
   tractorWork.setUpLogSplitter();
   g.fireHost = new FireHost(g); // the bonfire, the brushwood and the girls' sit by it
   const fieldWork: { setUpHay(): void, setUpSpraying(): void, setUpHarrowing(): void } = new FieldWorkHost(g); // spraying, harrowing and making hay
   g.fieldWork = fieldWork;
-  const farmJobs: { setUpServiceJob(): void, setUpSnowJob(): void } = new FarmJobsHost(g); // ticking jobs off the board, the muck, logs, silage and service jobs
+  const farmJobs = new FarmJobsHost(g); // ticking jobs off the board, the muck, logs, silage and service jobs
   g.farmJobs = farmJobs;
   const params = { ...DEFAULT_JOB_BOARD_PARAMS };
   g.jobBoardParams = params;
@@ -147,7 +146,7 @@ export function setUpFarmJobs(game: object): void {
     .filter((id: string) => id !== 'hay' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && hayStacked + DEFAULT_HAY_PARAMS.balesNeeded <= STACK_CAPACITY)); // the hay needs the tractor and room in the barn
   const defs = jobsFor(g.world.layout); // the chalkboard's words name each job's field on the new farm
   g.jobDefs = defs;
-  const board: Jobs = new JobBoard({ ids: jobIds, random: createRandom(g.seed ^ 0x7ab0), params, jobs: defs });
+  const board = new JobBoard({ ids: jobIds, random: createRandom(g.seed ^ 0x7ab0), params, jobs: defs });
   g.jobBoard = board;
   if (board.has('logs')) g.logStack?.startJob();
   if (feedWanted(createRandom((g.farmSeed ^ Math.imul(g.farm.day + 1, 0x85ebca6b)) >>> 0), params.feedChance)) board.add('feed', defs.feed);
@@ -177,7 +176,7 @@ function setUpMowing(g: JobsGame): void {
 }
 
 /** Pay for each job ticked off, the neighbours' ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each board. */
-export function setUpPayAndNotices(game: object): void {
+export function setUpPayAndNotices(game: JobsKitGame): void {
   assertJobsGame(game);
   const g = game;
   const board = made(g.jobBoard, 'the job board');

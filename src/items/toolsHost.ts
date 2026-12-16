@@ -92,6 +92,7 @@ export interface ToolQuad {
 /** A vehicle, as the tools read it: its quad, its engine and what kind of vehicle it is. */
 export interface ToolUnit {
   id: string;
+  name: string; // what the logbook files a note under (workshop/notebook.ts)
   label?: string;
   spec: { car?: unknown, utv?: unknown, landRover?: unknown, threeWheeler?: unknown, crag?: unknown };
   quad: ToolQuad;

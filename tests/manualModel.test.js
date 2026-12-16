@@ -6,7 +6,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 describe('the workshop manual model', () => {
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildManualModel } = await import('../src/workshop/manualModel.js');
+    const { buildManualModel } = await import('../src/workshop/manualModel.ts');
     const group = buildManualModel();
     const fights = coplanarOverlaps(group, { gap: 0.003, minArea: 2e-6, textured: true });
     expect([...new Set(fights.map((f) => `${f.a}/${f.b} axis ${f.axis} dir ${f.dir} same ${f.sameMesh}`))]).toEqual([]);
@@ -14,7 +14,7 @@ describe('the workshop manual model', () => {
 
   it('prints the page it is open at on its spread', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildManualModel } = await import('../src/workshop/manualModel.js');
+    const { buildManualModel } = await import('../src/workshop/manualModel.ts');
     const group = buildManualModel();
     expect(() => group.userData.paint(null, null, 1)).not.toThrow();
   });

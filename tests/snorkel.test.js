@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Snorkel, DEFAULT_SNORKEL_PARAMS as S, SNORKEL_PARAM_RANGES } from '../src/vehicle/snorkel.js';
 import { waterGulp, stepWater } from '../src/engine/water.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
-import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

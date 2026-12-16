@@ -85,22 +85,22 @@
       "why": "a vehicle's tailgate opening"
     },
     {
-      "file": "src/workshop/keyBoardModel.js",
+      "file": "src/workshop/keyBoardModel.ts",
       "name": "keyBoardLayout",
       "why": "the workshop's key board, a fixture of its own"
     },
     {
-      "file": "src/workshop/keyBoardModel.js",
+      "file": "src/workshop/keyBoardModel.ts",
       "name": "buildKeyBoardModel",
       "why": "the workshop's key board, a fixture of its own"
     },
     {
-      "file": "src/workshop/manualDrawing.js",
+      "file": "src/workshop/manualDrawing.ts",
       "name": "drawStains",
       "why": "stains on a workshop manual's pages, not on the ground"
     },
     {
-      "file": "src/workshop/toolBoardModel.js",
+      "file": "src/workshop/toolBoardModel.ts",
       "name": "buildToolBoardModel",
       "why": "the workshop's tool board, a fixture of its own"
     },

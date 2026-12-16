@@ -11,7 +11,7 @@ const load = async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const tools = await import('../src/items/toolModels.ts');
   const box = await import('../src/items/toolbox.ts');
-  const board = await import('../src/workshop/toolBoardModel.js');
+  const board = await import('../src/workshop/toolBoardModel.ts');
   return { ...tools, ...box, ...board };
 };
 

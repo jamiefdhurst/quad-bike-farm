@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { Bench } from '../src/workshop/bench.js';
-import { HandJobHost } from '../src/workshop/handJobHost.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
+import { Bench } from '../src/workshop/bench.ts';
+import { HandJobHost } from '../src/workshop/handJobHost.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { WorkshopManual } from '../src/workshop/manualHost.js';
-import { ManualBook, chapter, factsOf } from '../src/workshop/manual.js';
+import { WorkshopManual } from '../src/workshop/manualHost.ts';
+import { ManualBook, chapter, factsOf } from '../src/workshop/manual.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 
@@ -476,7 +476,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   }
 
   it("every vehicle's plug is changed on its own model, each of a car's four in turn, and everything is put back after", async () => {
-    const { JOB_SPECS } = await import('../src/workshop/handJob.js');
+    const { JOB_SPECS } = await import('../src/workshop/handJob.ts');
     const { poseBonnet } = await import('../src/vehicle/engineBay.js');
     for (const id of Object.keys(JOB_SPECS).filter((k) => JOB_SPECS[k].jobs.plug)) {
       const model = models[id];
@@ -597,8 +597,8 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it('started from the toolbox in the yard, the old plug goes in your pocket and only the box is to hand', async () => {
-    const { BenchJob: Job } = await import('../src/workshop/benchJobs.js');
-    const { jobSpec } = await import('../src/workshop/handJob.js');
+    const { BenchJob: Job } = await import('../src/workshop/benchJobs.ts');
+    const { jobSpec } = await import('../src/workshop/handJob.ts');
     const t = setup('hornet', models.hornet);
     t.bench.hand.start(t.unit, new Job('plug', t.bench.params, t.game.spares), jobSpec('hornet', 'plug'), { yard: true });
     step(t, 'plugCap');
@@ -615,7 +615,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it("the toolbox's Change the spark plug starts the job by hand in the yard, wanting the plug spanner in the box and a new plug on the shelf", async () => {
-    const { Workshop } = await import('../src/workshop/workshop.js');
+    const { Workshop } = await import('../src/workshop/workshop.ts');
     const t = setup('hornet', models.hornet);
     const toasts = [];
     let why = null;
@@ -644,7 +644,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it("a car's plug change wants four new plugs on the shelf, at the bench and from the toolbox", async () => {
-    const { Workshop } = await import('../src/workshop/workshop.js');
+    const { Workshop } = await import('../src/workshop/workshop.ts');
     const t = setup('tor', models.tor);
     t.shelf.has = (p) => t.shelf.count(p) > 0;
     t.shelf.n.plug = 3;
@@ -1025,7 +1025,7 @@ describe('the drive belt check in the bench menu (#1466)', () => {
   });
 
   it('says a wrong tool not held on in words that fit the fixing', async () => {
-    const { slipText } = await import('../src/workshop/handJobHost.js');
+    const { slipText } = await import('../src/workshop/handJobHost.ts');
     expect(slipText('spanner13', 'wheel nuts')).toBe('The 13 mm spanner is the wrong size for the wheel nuts');
     expect(slipText('socketSet', 'fuel tap')).toBe("The socket set won't get on the fuel tap: it wants a spanner");
     expect(slipText('crossScrewdriver', 'magneto cover')).toBe("The cross-head screwdriver cams out of the magneto cover's screws");

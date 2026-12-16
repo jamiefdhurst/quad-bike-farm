@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems } from '../src/workshop/handJob.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop/benchJobs.js';
-import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../src/workshop/tuneSteps.js';
-import { Workshop } from '../src/workshop/workshop.js';
-import { HandJobHost } from '../src/workshop/handJobHost.js';
+import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems } from '../src/workshop/handJob.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop/benchJobs.ts';
+import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../src/workshop/tuneSteps.ts';
+import { Workshop } from '../src/workshop/workshop.ts';
+import { HandJobHost } from '../src/workshop/handJobHost.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { TyreSet } from '../src/vehicle/tyres.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
@@ -105,8 +105,8 @@ describe('every vehicle with these jobs has them in its job spec (#1470)', () =>
   });
 
   it('every tuning job is a bench job, listed in the menu under Tuning, with a page in the manual', async () => {
-    const { groupOf } = await import('../src/workshop/benchMenu.js');
-    const { MANUAL_KINDS } = await import('../src/workshop/manual.js');
+    const { groupOf } = await import('../src/workshop/benchMenu.ts');
+    const { MANUAL_KINDS } = await import('../src/workshop/manual.ts');
     for (const kind of TUNE_KINDS) {
       expect(JOBS[kind], kind).toBe(TUNE_JOBS[kind]);
       expect(groupOf(kind), kind).toBe('tuning');

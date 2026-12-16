@@ -315,7 +315,7 @@ export function addPloverEngine(root, MAT, paint) {
   mesh(new THREE.CylinderGeometry(cy.r * 1.2, cy.r * 1.2, 0.05, 18).translate(0, cy.h / 2 + 0.025, 0), MAT.engine, barrel);
   for (let i = 0; i < 3; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.5, cy.r * 1.5, 0.006, 18).translate(0, cy.h / 2 + 0.008 + i * 0.016, 0), MAT.engine, barrel);
   mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.065, 0), MAT.plastic, barrel, 'plugCap'); // named: the plug job by hand pulls it off (#1458)
-  const seat = new THREE.Object3D(); // where the plug sits, on the head's top face, +y out along it (workshop/handJob.js)
+  const seat = new THREE.Object3D(); // where the plug sits, on the head's top face, +y out along it (workshop/handJob.ts)
   seat.name = 'plugSeat';
   seat.position.set(0, cy.h / 2 + 0.05, 0);
   barrel.add(seat);

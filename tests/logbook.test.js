@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Logbook, entryText, startingCandidates, startingEntries, shortName, formatEntry, formatClock, DEFAULT_LOGBOOK_PARAMS as P } from '../src/workshop/logbook.js';
+import { Logbook, entryText, startingCandidates, startingEntries, shortName, formatEntry, formatClock, DEFAULT_LOGBOOK_PARAMS as P } from '../src/workshop/logbook.ts';
 import { WALK_FINDINGS } from '../src/npc/walkRound.js';
-import { PLUG_KINDS, JOB_KINDS } from '../src/workshop/benchJobs.js';
+import { PLUG_KINDS, JOB_KINDS } from '../src/workshop/benchJobs.ts';
 import { QUIRK_KINDS } from '../src/vehicle/quirks.js';
 import { createRandom } from '../src/core/random.ts';
 
