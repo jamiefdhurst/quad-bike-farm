@@ -46,7 +46,9 @@ interface ToolBoardGame {
   world: { layout: { barn: { x: number, z: number } }, heightAt(x: number, z: number): number };
 }
 const NEEDS = ['audioHub', 'bench', 'camera', 'companions', 'grassCoverAt', 'handsFull', 'interaction', 'lost', 'openWheel', 'player', 'scene', 'toolbox', 'world'];
-const isToolBoardGame = (g: object): g is ToolBoardGame => NEEDS.every((n) => n in g);
+/** What is on the game when the features are set up: the bench is built after them (game.js), so it is read as it may be missing. */
+const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
+const isToolBoardGame = (g: object): g is ToolBoardGame => AT_SETUP.every((n) => n in g);
 
 /** Where a tool lies: a spot it was given, as the kit keeps it. One not given reads as NaN in the sums, as it did before (#1891). */
 const spotOf = (a: ToolAt): { x: number, z: number, yaw: number } => ({ x: a.x ?? NaN, z: a.z ?? NaN, yaw: a.yaw ?? NaN });

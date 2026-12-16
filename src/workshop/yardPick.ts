@@ -42,7 +42,9 @@ interface YardGame {
 }
 
 const NEEDS = ['bench', 'handsFull', 'interaction', 'openWheel', 'player', 'toolBoard', 'toolbox', 'units', 'workshop'];
-const isYardGame = (g: object): g is YardGame => NEEDS.every((n) => n in g);
+/** What is on the game when the features are set up: the bench is built after them (game.js), so it is read as it may be missing. */
+const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
+const isYardGame = (g: object): g is YardGame => AT_SETUP.every((n) => n in g);
 
 /**
  * The toolbox's jobs on the vehicle's own parts (#1616), in place of its panel. With the box standing open by a vehicle that is switched off
