@@ -18,7 +18,7 @@ Liberties are fine where the real thing would leave you blind in a way that isn'
 - `odoMiles`: total miles, starting from a random `odoRange` (suggested: roughly 2.5 times the hours in miles for the farm quads, 4 times for the sport quads, the loan [5, 60]).
 - `tripMiles` stays as it is (since the start of the game).
 - `neutral`: true when the ignition is on, it's not in reverse, the quad is stopped (under 0.3 m/s) and the clutch isn't biting (rpm below `clutchEngageRpm`). On these automatics that's "idling and going nowhere". It becomes a real neutral when the manual gearboxes arrive (TODO 52 and 60).
-- Lamp rules for everyone: **R** lit in reverse. **TEMP** (or OIL °C) lit when `tempGaugeFraction(...) >= HOT_FROM` (`src/vehicle/tempGauge.js`). **FUEL** lit when `fuelLevel <= reserveLevel`. All lamps and displays dark with `ignition` false (the battery's dead or the key's off), as now.
+- Lamp rules for everyone: **R** lit in reverse. **TEMP** (or OIL °C) lit when `tempGaugeFraction(...) >= HOT_FROM` (`src/vehicle/tempGauge.ts`). **FUEL** lit when `fuelLevel <= reserveLevel`. All lamps and displays dark with `ignition` false (the battery's dead or the key's off), as now.
 
 The starting hours and odometer are the first bit of TODO 66 ("A history"); the rest of that item stays for later.
 
@@ -120,7 +120,7 @@ It must not block the stock dash from the seated camera: check from the rider's 
 - Pods are fitted and taken off with the toolbox, at a quad that's switched off, from the toolbox panel (`src/workshop/workshop.js`): a short Pods section saying what's on this quad and what's in the toolbox, with keys to fit the analogue, fit the digital, or take off the one that's there (pick free keys; the panel's existing keys are T, R, L, C and the tuning keys). Each takes about 3 seconds, with a ratchet or clunk if there's one in the audio already; otherwise silent is fine.
 - A pod taken off goes into the toolbox. To move a pod from one quad to another you take it off the first and fit it to the second.
 - **At the start of each game** each pod is placed independently, at random, either in the toolbox or on one of the quads present that doesn't already have one, every option equally likely. Use the layout's seeded random so `?seed=` repeats it. The console says where each pod started.
-- Keep where the pods are as pure logic in a new module (for example `src/vehicle/pods.js`: start placement from a random source, fit, take off, which pod is where) with a test in `tests/`, like `boredom.js` and `bog.js`. The pods' drawing goes in its own module (for example `src/vehicle/dashPod.js`, `buildPod('analogue' | 'digital')` returning `{ group, update(state) }` like `buildDash`).
+- Keep where the pods are as pure logic in a new module (for example `src/vehicle/pods.ts`: start placement from a random source, fit, take off, which pod is where) with a test in `tests/`, like `boredom.js` and `bog.ts`. The pods' drawing goes in its own module (for example `src/vehicle/dashPod.js`, `buildPod('analogue' | 'digital')` returning `{ group, update(state) }` like `buildDash`).
 - A fitted pod is fed the same state as the stock dash, every frame, from `Quad.updateDash()`.
 
 ### Clock

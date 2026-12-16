@@ -2,9 +2,9 @@
 
 Every vehicle, from the quads to the tractor and the girls' cars, is the same three things: a **spec** that says what it is, a **unit** built from the spec that owns every part of it, and a **model** you see. The code is in `src/vehicle/`, with the engine in `src/engine/`, the shake in `src/vibration/`, the sound in `src/audio/` and the smoke in `src/effects/`.
 
-## A spec: `src/vehicle/quadSpecs.js`
+## A spec: `src/vehicle/quadSpecs.ts`
 
-A spec is a plain object: its `id` (its in-game model name), its name and label, a `style` and `dashStyle` for its model and dash, and overrides for each part's defaults: `engine` (over `DEFAULT_ENGINE_PARAMS` in `src/engine/engineParams.ts`), `vehicle` (`src/vehicle/vehicleParams.js`), `vibration`, `audio` and `smoke`. `QUAD_SPECS` holds the quads; the bigger vehicles each have their own (`HARTLEY_SPEC`, `YAK_SPEC`, `TOR_SPEC`, `CRAG_SPEC` and the rest). Every vehicle is for sale in the classifieds (`FOR_SALE` in `src/farm/classifieds.ts`), and a real make is named only on the "After a ..." line at the top of its file (`tests/noRealMakes.test.js`).
+A spec is a plain object: its `id` (its in-game model name), its name and label, a `style` and `dashStyle` for its model and dash, and overrides for each part's defaults: `engine` (over `DEFAULT_ENGINE_PARAMS` in `src/engine/engineParams.ts`), `vehicle` (`src/vehicle/vehicleParams.ts`), `vibration`, `audio` and `smoke`. `QUAD_SPECS` holds the quads; the bigger vehicles each have their own (`HARTLEY_SPEC`, `YAK_SPEC`, `TOR_SPEC`, `CRAG_SPEC` and the rest). Every vehicle is for sale in the classifieds (`FOR_SALE` in `src/farm/classifieds.ts`), and a real make is named only on the "After a ..." line at the top of its file (`tests/noRealMakes.test.js`).
 
 ## The unit: `src/vehicle/quadUnit.js`
 
@@ -19,9 +19,9 @@ A spec is a plain object: its `id` (its in-game model name), its name and label,
 | Mud, dust and ruts | `QuadMud`, `DustCloud` | `src/effects/quadMud.ts`, `src/effects/dustCloud.ts` |
 | The engine's sound | `EngineAudio` | `src/audio/engineAudio.ts` |
 | The ride's sounds | `RideAudio` | `src/audio/rideAudio.ts` |
-| The body's wear | `BodyAge` | `src/vehicle/bodyAge.js` |
+| The body's wear | `BodyAge` | `src/vehicle/bodyAge.ts` |
 
-It registers each part's tuning under the vehicle's full name (`src/vehicle/names.js`), as "<its name>/Engine", "<its name>/Vibration" and so on,, which the panel's Vehicles tab shows. A unit's `model` is its spec's id (what it is: its name, its lines, its price) and its `id` is which one it is (its save, its wear, the girls' opinion of it): the first of a model has the model's id, a second would be `bruin-2` (`src/vehicle/unitIds.js`).
+It registers each part's tuning under the vehicle's full name (`src/vehicle/names.ts`), as "<its name>/Engine", "<its name>/Vibration" and so on,, which the panel's Vehicles tab shows. A unit's `model` is its spec's id (what it is: its name, its lines, its price) and its `id` is which one it is (its save, its wear, the girls' opinion of it): the first of a model has the model's id, a second would be `bruin-2` (`src/vehicle/unitIds.ts`).
 
 ## How the parts read each other each step
 
@@ -44,10 +44,10 @@ flowchart TD
   load --> eng
 ```
 
-- **Controls.** `Quad.fixedUpdate` reads the controls: the keys while you ride, `setDriver` while a girl drives, and nothing when nobody is on it. Manual vehicles have a clutch and gears (`src/vehicle/manualDrivetrain.js`).
-- **Drivetrain** (`src/vehicle/drivetrain.js`). An automatic: a centrifugal clutch into a CVT. It reads the engine's `rpm` and `power` and turns them into a drive force on the wheels, and while the clutch is locked to a moving bike it puts braking load back on the engine (`src/vehicle/engineLoad.js`, which also reads the wheels' loads and grip from the last step).
-- **Physics** (`src/vehicle/quadPhysics.js`). A dynamic chassis and Rapier's ray-cast vehicle controller, with grip from the surface under each wheel (`src/vehicle/traction.js`, which asks `World.surfaceFeelAt`) and the bogs (`src/vehicle/bog.js`). It draws nothing; `Quad` mirrors it into the scene, interpolated between the last two steps.
-- **Engine model** (`src/engine/engineModel.ts`). A state machine (off, ignition, cranking, running, stalled) driven by mixture: the enrichment the choke supplies minus what a cold engine needs. It decides whether the engine catches, where it idles, how rough it runs and how much power it makes; running rich fouls the plug, and a fully fouled plug stalls it. Every engine has real temperatures in degrees (`src/engine/thermal.ts`): the metal's, heated by the fuel it burns and the sun and shed through its fins, and a water-cooled engine's coolant's, held in by the thermostat until warm and then cooled by the radiator, the wind and the fan. The gauge (`src/vehicle/tempGauge.js`), running hot, boiling over and pinking read the degrees directly; the 0 to 1 `temperature` and `heat` the rest of the game reads are worked out from them. The rest of `src/engine/` is one module for each thing an engine can do or suffer: wear, jetting, compression, run-on, spit back, a diesel's ways.
+- **Controls.** `Quad.fixedUpdate` reads the controls: the keys while you ride, `setDriver` while a girl drives, and nothing when nobody is on it. Manual vehicles have a clutch and gears (`src/vehicle/manualDrivetrain.ts`).
+- **Drivetrain** (`src/vehicle/drivetrain.ts`). An automatic: a centrifugal clutch into a CVT. It reads the engine's `rpm` and `power` and turns them into a drive force on the wheels, and while the clutch is locked to a moving bike it puts braking load back on the engine (`src/vehicle/engineLoad.ts`, which also reads the wheels' loads and grip from the last step).
+- **Physics** (`src/vehicle/quadPhysics.ts`). A dynamic chassis and Rapier's ray-cast vehicle controller, with grip from the surface under each wheel (`src/vehicle/traction.ts`, which asks `World.surfaceFeelAt`) and the bogs (`src/vehicle/bog.ts`). It draws nothing; `Quad` mirrors it into the scene, interpolated between the last two steps.
+- **Engine model** (`src/engine/engineModel.ts`). A state machine (off, ignition, cranking, running, stalled) driven by mixture: the enrichment the choke supplies minus what a cold engine needs. It decides whether the engine catches, where it idles, how rough it runs and how much power it makes; running rich fouls the plug, and a fully fouled plug stalls it. Every engine has real temperatures in degrees (`src/engine/thermal.ts`): the metal's, heated by the fuel it burns and the sun and shed through its fins, and a water-cooled engine's coolant's, held in by the thermostat until warm and then cooled by the radiator, the wind and the fan. The gauge (`src/vehicle/tempGauge.ts`), running hot, boiling over and pinking read the degrees directly; the 0 to 1 `temperature` and `heat` the rest of the game reads are worked out from them. The rest of `src/engine/` is one module for each thing an engine can do or suffer: wear, jetting, compression, run-on, spit back, a diesel's ways.
 - **Firing pulses.** Each power stroke is emitted as a pulse (`engine.pulses`, with its own timing and strength jitter), and the vibration, the smoke and the sound all play those same pulses. That is why a rough engine sounds, shakes and smokes lumpy together.
 - **Vibration** (`src/vibration/vibrationModel.ts`). Each pulse kicks a set of damped oscillators (body heave, pitch and roll, the handlebars, the rider's head) in a slightly random direction, strongest at idle and with a rough engine, fading as the revs rise. The body, the bars, the seated camera and anything sat on the bike move with it, and the pad rumbles with it.
 - **Exhaust smoke** (`src/effects/exhaustSmoke.ts`). One soft puff per pulse, so you can see the beats at idle: white-grey vapour when cold, darker when rich or flooded, a burst when you snap the throttle open, and a light haze once warm.
@@ -69,7 +69,7 @@ Every vehicle model is procedural, built in code from the detail kit, never a do
 
 ## Where the vehicles are kept
 
-`Game.load` deals which vehicles the farm has from its seed and its save, builds a `QuadUnit` for each, and puts back what the save kept, a step at a time through `VehicleDeal` (`src/farm/vehicleDeal.ts`: its idles, meters, history, tyres, quirks, the big vehicles, the barn find, the wear and the frost, each on its own stream; `restoreVehicles`, with `captureVehicle` and `restoreVehicle` in `src/farm/farmState.ts`). The bigger vehicles, the trailers and what goes with them are handled together in `src/vehicle/bigFleet.js`. Each frame, every unit's `fixedUpdate` runs in the physics stage and its `update` in the vehicles stage.
+`Game.load` deals which vehicles the farm has from its seed and its save, builds a `QuadUnit` for each, and puts back what the save kept, a step at a time through `VehicleDeal` (`src/farm/vehicleDeal.ts`: its idles, meters, history, tyres, quirks, the big vehicles, the barn find, the wear and the frost, each on its own stream; `restoreVehicles`, with `captureVehicle` and `restoreVehicle` in `src/farm/farmState.ts`). The bigger vehicles, the trailers and what goes with them are handled together in `src/vehicle/bigFleet.ts`. Each frame, every unit's `fixedUpdate` runs in the physics stage and its `update` in the vehicles stage.
 
 Riding them is in modules of its own, which `Game` calls or keeps a one-line delegate to: the load builds the trailers, beds and benches in `src/npc/ridingKit.ts`; E on a vehicle is `src/interaction/unitPrompt.ts`; getting on and off is `src/player/getOnOff.ts`; hooking on, the bale trailer's load and what shakes about in a bed are `src/vehicle/trailerLoads.ts`; the beds' cargo and what the save keeps of it is `src/vehicle/bedCargo.ts`; and the girls' cab shelter, loading a Tor's back and guiding a trailer back are `src/npc/ridingJobs.ts`.
 
@@ -79,8 +79,8 @@ A tuner who visits with a rolling road on a trailer, to measure a vehicle's powe
 
 ## Where to start reading
 
-- **To change how one vehicle drives or sounds:** its spec in `src/vehicle/quadSpecs.js`; try the numbers in the panel's Vehicles tab first.
+- **To change how one vehicle drives or sounds:** its spec in `src/vehicle/quadSpecs.ts`; try the numbers in the panel's Vehicles tab first.
 - **To change how every engine behaves:** `src/engine/engineModel.ts` and its params in `src/engine/engineParams.ts`, with `tests/engine.test.js`.
-- **To change grip, suspension or handling:** `src/vehicle/quadPhysics.js` and `src/vehicle/traction.js`.
+- **To change grip, suspension or handling:** `src/vehicle/quadPhysics.ts` and `src/vehicle/traction.ts`.
 - **To change the engine's sound:** `src/audio/engineWorklet.ts`, and render it with `tools/render_engine_sound.mjs` to hear it.
 - **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.ts`, and a phrase and nicknames in `src/npc/quadNames.js` for the girls' lines.
