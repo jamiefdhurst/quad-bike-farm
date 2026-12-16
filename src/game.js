@@ -35,6 +35,7 @@ import * as rows from './npc/rowActs.ts';
 import * as romance from './npc/romanceActs.ts';
 import * as dares from './npc/dareActs.ts';
 import * as warmActs from './npc/warmActs.ts';
+import * as talkActs from './npc/talkActs.ts';
 import { COMPANION_PARAM_RANGES } from './npc/companionParams.js';
 import { PILLION_PARAM_RANGES } from './npc/pillionParams.js';
 import { CHARACTERS } from './npc/characters.js';
@@ -103,7 +104,7 @@ import { Practising } from './npc/practising.js';
 import { DontFixIt } from './npc/dontFixIt.js';
 import { ComparingNotes, COMPARE_PARAM_RANGES } from './npc/comparingNotes.js';
 import { OPINION_PARAMS, OPINION_PARAM_RANGES } from './npc/quadOpinion.js';
-import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES, strengthOf, bonusFor } from './vehicle/strength.js';
+import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES, bonusFor } from './vehicle/strength.js';
 import { DEFAULT_NUMB_PARAMS, NUMB_PARAM_RANGES } from './npc/numbness.js';
 import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
 import { HeadStart } from './npc/headStart.js';
@@ -112,7 +113,6 @@ import { GRAB_PARAM_RANGES } from './npc/throttleGrab.js';
 import { NAP_PARAM_RANGES } from './npc/backNap.js';
 import { BLINK_PARAM_RANGES } from './npc/blink.js';
 import { FACE_PARAM_RANGES } from './npc/faceExpression.js';
-import { DRILLS } from './npc/lessons.js';
 import { SIGHT_PARAM_RANGES } from './npc/sights.js';
 import { OUTING_PARAM_RANGES } from './npc/outings.js';
 import { LAYOUT } from './world/layout.js';
@@ -150,8 +150,7 @@ import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
 import { Discoveries, prankDiscovery } from './achievements/discoveries.js';
-import { PLACE_PARAM_RANGES, isFine, nearestSpot } from './npc/places.js';
-import { dozeStay } from './npc/dozing.js';
+import { PLACE_PARAM_RANGES, nearestSpot } from './npc/places.js';
 import { REQUEST_PARAM_RANGES } from './npc/requests.js';
 import { SKILL_PARAM_RANGES, COACHING } from './npc/skills.js';
 import { WATCH_PARAM_RANGES } from './npc/watching.js';
@@ -1628,75 +1627,15 @@ export class Game {
     this.applyCoaching(c, key, true);
   }
 
-  /**
-   * Coaching lands on her by the same rules whoever gives it. `byYou` earns or costs you her favour; when the other girl
-   * coaches her there's no favour, and the driver answers after the coach has finished speaking.
-   */
-  applyCoaching(c, key, byYou) {
-    const { skill } = COACHING[key];
-    const id = c.character.id;
-    const fitting = !!c.drive?.isMoment(skill);
-    const result = this.skills.coach(id, skill, fitting);
-    const say = (situation) => (byYou ? c.voice.say(situation, { force: true }) : this.later.add(2.5, () => c.voice.say(situation, { force: true })));
-    if (result === 'taught') {
-      if (byYou) this.favour.add(id, this.skills.p.taughtFavour);
-      // She does it right away where she can.
-      if (skill === 'choke' && c.quad.choke > 0) c.quad.choke = 0;
-      if (skill === 'mud' && c.drive) c.drive.boost = 2;
-      say(`taught_${skill}`);
-    } else if (result === 'nagged') {
-      if (byYou) this.favour.add(id, this.skills.p.nagFavour);
-      say('coachNagged');
-    } else {
-      say('coachWrongTime');
-    }
-  }
-
-  // Driving lessons ---------------------------------------------------------
-
-  /** The girls sat on the back of the manual quad you are driving (the only ones who can teach you). */
-  lessonGirls(ridden) {
-    const q = ridden?.quad;
-    if (!q?.manual) return [];
-    return this.companions.filter((c) => c.quad === q && c.fsm.is('seated') && c.seatKind === 'pillion').map((c) => c.character.id);
-  }
-
-  /** The lessons she could offer now, as offers for this girl (npc/lessons.js). */
-  lessonOffers(id, ridden) {
-    return this.lessons.offers({ girls: this.lessonGirls(ridden) }).filter((o) => o.girl === id).map((o) => ({ ...o, take: () => this.handleLessonEvent(this.lessons.take(o)) }));
-  }
-
-  /** Says what a lesson event means (the words are the girl's; passing a drill is worth her favour, finishing them all more). */
-  handleLessonEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (!c) return;
-    const say = (situation) => c.voice.say(situation, { force: true });
-    const p = this.lessons.p;
-    if (e.type === 'begin') say('lessonBegin');
-    else if (e.type === 'set') say(`lessonSet_${e.drill}`);
-    else if (e.type === 'nudge') say('lessonNudge');
-    else if (e.type === 'good') say(`lessonGood_${e.drill}`);
-    else if (e.type === 'bad') say(`lessonBad_${e.why}`);
-    else if (e.type === 'passed') {
-      this.favour.add(e.girl, p.passFavour);
-      this.hud.toast(`${c.name}: ${DRILLS[e.drill].label}, passed`);
-      if (!this.lessons.graduated[e.girl]) say(`lessonPassed_${e.drill}`);
-    } else if (e.type === 'graduated') {
-      this.favour.add(e.girl, p.graduateFavour);
-      if (e.girl === 'amy') this.achievements.note('amysTest');
-      say('lessonDone');
-    } else if (e.type === 'end') {
-      if (e.why === 'gaveUp') say('lessonGiveUp');
-      else if (e.why === 'long') say('lessonBye');
-    }
-  }
+  // Coaching her and your driving lessons (npc/talkActs.ts): by you or by the other girl, the girls who can teach you, and each step.
+  applyCoaching(c, key, byYou) { talkActs.applyCoaching(this, c, key, byYou); }
+  lessonGirls(ridden) { return talkActs.lessonGirls(this, ridden); }
+  lessonOffers(id, ridden) { return talkActs.lessonOffers(this, id, ridden); }
+  handleLessonEvent(e) { talkActs.handleLessonEvent(this, e); }
 
   // Who you favour ----------------------------------------------------------
 
-  /** Whichever girl likes this quad best is pleased you're on it, or washing it. */
-  favourQuad(unit, amount) {
-    for (const c of this.companions) if (c.voice.favourite === unit.id) this.favour.add(c.character.id, amount);
-  }
+  favourQuad(unit, amount) { talkActs.favourQuad(this, unit, amount); } // her favourite quad ridden or washed (npc/talkActs.ts)
 
   /** What there is to take you to see now: a gate left open, the view up the hill, a quad left running that isn't hers (npc/girlSight.ts). */
   sightsFor(girl) { return sightsFor(this, girl); }
@@ -1716,74 +1655,21 @@ export class Game {
 
   // Places to be ------------------------------------------------------------
 
-  /** Rain sends them to the barn doorway; drying off lets them out. */
-  /** What places to be needs to know (npc/places.js): the rain, the spots and where each girl is at. */
-  placesContext() {
-    return {
-      rain: this.weather.rain,
-      dark: this.daylight?.darkness ?? 0,
-      fine: isFine(this.weather.name, this.weather.rain, this.places.p),
-      sun: this.sunWarmth(),
-      spots: this.restSpots,
-      girls: this.companions.map((c) => {
-        const spot = c.currentSpot();
-        return { id: c.character.id, dozeWeight: c.params.dozeWeight, x: c.root.position.x, z: c.root.position.z, spot, state: c.fsm.is('idle') ? 'idle' : c.isResting && c.restPhase === 'sat' ? 'resting' : 'busy' };
-      }),
-    };
-  }
+  // Places to be (npc/talkActs.ts): what the chooser reads, and the barn doorway in the rain, a doze in the sun, or off her spot.
+  placesContext() { return talkActs.placesContext(this); }
+  handlePlaceAction(a) { talkActs.handlePlaceAction(this, a); }
 
   /** How bright and warm the sun is on the farm now (0..1): what makes it a day for dozing outside (world/dayReads.ts). */
   sunWarmth() { return sunWarmth(this.weather); }
 
-  /** Acts on places to be (npc/places.js): running for the barn doorway (a choice she made), coming out once it's dry. */
-  handlePlaceAction(a) {
-    const c = this.companions.find((o) => o.character.id === a.girl);
-    if (a.do === 'shelter') {
-      const go = () => {
-        if (c.goRest(a.spot)) c.selfEvents.push(a.dark ? 'goInDark' : 'restRain');
-        else c.pendingSpot = null;
-      };
-      c.pendingSpot = a.spot; // held for her while she gets up, so her friend picks another
-      if (c.isResting) c.leaveRest(go);
-      else go();
-    } else if (a.do === 'doze') {
-      c.pendingSpot = a.spot;
-      if (c.goRest(a.spot, { stay: dozeStay(this.places.p), doze: true })) c.selfEvents.push('dozeGo');
-      else c.pendingSpot = null;
-    } else if (a.do === 'leave') c.leaveRest();
-  }
 
   // Favours she asks for ----------------------------------------------------
 
   requestContext(ridden) { return asking.requestContext(this, ridden); }
 
-  /** Acts on favours (npc/requests.js): asking (a choice she made, or the debug panel's), done, lapsed. */
-  handleRequestEvent(e) {
-    const r = e.request;
-    const girl = this.companions.find((c) => c.character.id === r.girl);
-    const kind = r.kind[0].toUpperCase() + r.kind.slice(1);
-    if (e.type === 'ask') girl?.voice.say(`ask${kind}`, { force: true });
-    else if (e.type === 'done') {
-      this.favour.add(r.girl, this.requests.p.doneFavour);
-      girl?.voice.say(`thanks${kind}`, { force: true });
-      // The favoured one crows if her friend's close enough to hear.
-      const friend = girl?.others().find((o) => o.root.position.distanceTo(girl.root.position) < 12);
-      if (friend && this.favour.mood(r.girl) === 'favoured' && Math.random() < 0.6) this.later.add(4, () => girl.voice.say('gloatFavour', { force: true }));
-    } else if (e.type === 'lapsed') this.favour.add(r.girl, this.requests.p.ignoredFavour);
-  }
-
-  /** Talking to her: she reminds you of what she asked, or holds a lapsed one against you (once). */
-  remindOfFavour(her) {
-    const id = her.character.id;
-    const open = this.requests.openFor(id);
-    const grudge = this.requests.grudge(id);
-    const cap = (k) => k[0].toUpperCase() + k.slice(1);
-    if (open) her.voice.say(`remind${cap(open.kind)}`, { force: true });
-    else if (grudge && !grudge.told) {
-      grudge.told = true;
-      her.voice.say(`grudge${cap(grudge.kind)}`, { force: true });
-    }
-  }
+  // Favours she asks for, done or let lapse, and reminding you of one when you talk to her (npc/talkActs.ts).
+  handleRequestEvent(e) { talkActs.handleRequestEvent(this, e); }
+  remindOfFavour(her) { talkActs.remindOfFavour(this, her); }
 
   // Rev-offs -----------------------------------------------------------------
 
@@ -1928,10 +1814,7 @@ export class Game {
 
   // What the girls make of the quads ------------------------------------------
 
-  /** The spec ids of the quads that have a hidden strength (vehicle/strength.js): the only ones the girls have views about. */
-  strengthIds() {
-    return this.girlUnits.filter((u) => strengthOf(u.spec)).map((u) => u.id);
-  }
+  strengthIds() { return talkActs.strengthIds(this); } // the quads with a hidden strength, the only ones they have views about (npc/talkActs.ts)
 
   /** The truth for a quad and a kind of ground (a share like the strength), which the girls only work out by riding. */
   strengthTruth = (id, kind) => bonusFor(this.girlUnits.find((u) => u.id === id)?.spec, kind);
@@ -1939,15 +1822,7 @@ export class Game {
   // Comparing notes --------------------------------------------------------
 
   /** The girls compare which quads shake them most (npc/comparingNotes.js): each line, Amy's note in her logbook, and the swap to settle it. */
-  /** What comparing notes needs to know (npc/comparingNotes.js): the girls and their buzz, and whether anyone else is talking. */
-  comparingContext() {
-    const exists = (id) => this.girlUnits.some((u) => u.id === id);
-    return {
-      girls: this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().free, buzz: c.content.buzz })),
-      floorFree: this.talkFloor.left <= 0 && !this.banter?.busy && !this.gossip.busy && !this.menu.isOpen,
-      only: exists,
-    };
-  }
+  comparingContext() { return talkActs.comparingContext(this); } // the girls, their buzz and whether anyone else is talking (npc/talkActs.ts)
 
   runComparing(steps) {
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));

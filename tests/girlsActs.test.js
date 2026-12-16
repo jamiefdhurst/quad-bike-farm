@@ -7,6 +7,8 @@ import * as rows from '../src/npc/rowActs.ts';
 import * as romance from '../src/npc/romanceActs.ts';
 import * as dares from '../src/npc/dareActs.ts';
 import * as warm from '../src/npc/warmActs.ts';
+import * as talk from '../src/npc/talkActs.ts';
+import { DEFAULT_PLACE_PARAMS } from '../src/npc/places.js';
 
 /** A girl, as the acts reach her: her states, where she stands, her voice and what she can be asked to do. */
 function girl(id, o = {}) {
@@ -261,5 +263,92 @@ describe('warming up and practising', () => {
     expect(warm.practiseUnitFor(g, g.amy)).toBe(null); // the one in reach is taken
     warm.handlePractiseGo(g, { girl: 'amy', unit: 'none' });
     expect(g.practising.drop).toHaveBeenCalledWith('amy');
+  });
+});
+
+describe('places, favours, coaching, lessons and the quads', () => {
+  const talkGame = () => {
+    const amy = girl('amy', { favourite: 'red', selfEvents: [], content: { buzz: 0.3 }, goRest: vi.fn(() => true), leaveRest: vi.fn((then) => then?.()), currentSpot: () => null });
+    const jess = girl('jess', { x: 2, selfEvents: [], content: { buzz: 0.6 }, goRest: vi.fn(() => false), leaveRest: vi.fn(), currentSpot: () => null });
+    amy.others = () => [jess];
+    jess.others = () => [amy];
+    const red = Object.assign(unit('red'), { spec: { id: 'red' } });
+    return {
+      amy, jess, seed: 4, companions: [amy, jess], girlUnits: [red],
+      weather: { name: 'sunny', rain: 0 }, daylight: { darkness: 0 }, places: { p: { ...DEFAULT_PLACE_PARAMS } }, restSpots: [{ id: 'bale', kind: 'bale' }],
+      favour: { add: vi.fn(), mood: () => 'favoured' },
+      requests: { p: { doneFavour: 2, ignoredFavour: -1 }, openFor: (id) => (id === 'amy' ? { kind: 'wash' } : null), grudge: () => ({ kind: 'can' }) },
+      skills: { p: { taughtFavour: 1, nagFavour: -1 }, coach: vi.fn(() => 'taught') },
+      lessons: { p: { passFavour: 2, graduateFavour: 5 }, graduated: {}, offers: () => [{ girl: 'amy', key: 'lesson' }, { girl: 'jess' }], take: (o) => ({ type: 'begin', girl: o.girl }) },
+      talkFloor: { left: 0 }, banter: null, gossip: { busy: false }, menu: { isOpen: false },
+      hud: { toast: vi.fn() }, achievements: { note: vi.fn() }, later: later(), sunWarmth: () => 0.8,
+    };
+  };
+
+  it('reads the places and sends her in from the rain, or leaves her be when she cannot get there', () => {
+    const g = talkGame();
+    expect(talk.placesContext(g)).toMatchObject({ fine: true, sun: 0.8, spots: g.restSpots });
+    g.amy.isResting = true;
+    talk.handlePlaceAction(g, { girl: 'amy', do: 'shelter', spot: { id: 'door' }, dark: true });
+    expect(g.amy.leaveRest).toHaveBeenCalled();
+    expect(g.amy.selfEvents).toEqual(['goInDark']);
+    talk.handlePlaceAction(g, { girl: 'jess', do: 'doze', spot: { id: 'bale' } });
+    expect(g.jess.pendingSpot).toBe(null);
+  });
+
+  it('thanks you for a favour done, and reminds you of an open one or holds a lapsed one against you once', () => {
+    const g = talkGame();
+    talk.handleRequestEvent(g, { type: 'done', request: { girl: 'amy', kind: 'wash' } });
+    expect(g.favour.add).toHaveBeenCalledWith('amy', 2);
+    expect(g.amy.voice.said).toEqual(['thanksWash']);
+    talk.remindOfFavour(g, g.amy);
+    expect(g.amy.voice.said[1]).toBe('remindWash');
+    const grudge = { kind: 'can' };
+    g.requests.grudge = () => grudge;
+    talk.remindOfFavour(g, g.jess);
+    talk.remindOfFavour(g, g.jess);
+    expect(g.jess.voice.said).toEqual(['grudgeCan']);
+    talk.favourQuad(g, { id: 'red' }, 3);
+    expect(g.favour.add).toHaveBeenLastCalledWith('amy', 3);
+  });
+
+  it('coaches her by you at once, by her friend a moment later', () => {
+    const g = talkGame();
+    g.amy.quad = { choke: 1 };
+    g.jess.quad = { choke: 1 };
+    talk.applyCoaching(g, g.amy, 'chokeOff', true);
+    expect(g.amy.quad.choke).toBe(0);
+    expect(g.amy.voice.said).toEqual(['taught_choke']);
+    expect(g.favour.add).toHaveBeenCalledWith('amy', 1);
+    talk.applyCoaching(g, g.jess, 'chokeOff', false);
+    expect(g.jess.voice.said).toEqual([]);
+    g.later.run();
+    expect(g.jess.voice.said).toEqual(['taught_choke']);
+  });
+
+  it('only teaches you from the back of a manual, and pays a drill passed', () => {
+    const g = talkGame();
+    const q = { manual: true };
+    g.amy.quad = q;
+    g.amy.state = 'seated';
+    g.amy.seatKind = 'pillion';
+    expect(talk.lessonGirls(g, { quad: q })).toEqual(['amy']);
+    expect(talk.lessonGirls(g, { quad: {} })).toEqual([]);
+    const [offer] = talk.lessonOffers(g, 'amy', { quad: q });
+    offer.take();
+    expect(g.amy.voice.said).toEqual(['lessonBegin']);
+    talk.handleLessonEvent(g, { type: 'passed', girl: 'amy', drill: 'pullAway' });
+    expect(g.hud.toast).toHaveBeenCalledWith('Amy: pulling away without revving it, passed');
+    expect(g.amy.voice.said[1]).toBe('lessonPassed_pullAway');
+  });
+
+  it('lets the girls compare notes only while nobody else is talking', () => {
+    const g = talkGame();
+    const ctx = talk.comparingContext(g);
+    expect(ctx.girls.map((c) => c.buzz)).toEqual([0.3, 0.6]);
+    expect(ctx.floorFree).toBe(true);
+    expect(ctx.only('red')).toBe(true);
+    g.gossip.busy = true;
+    expect(talk.comparingContext(g).floorFree).toBe(false);
   });
 });
