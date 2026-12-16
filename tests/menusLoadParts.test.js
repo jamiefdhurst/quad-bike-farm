@@ -391,9 +391,9 @@ describe('calling them back and sending them home (npc/callingBack.ts)', () => {
     const RAPIER = { ColliderDesc: { cuboid: () => ({ setTranslation: () => ({}) }) } };
     const physics = { createCollider: vi.fn() };
     const game = { scene: new THREE.Scene(), physics, RAPIER, world: { heightAt: () => 0 }, audioHub: null, recalling: null, interaction: { add: vi.fn() }, ringBell: vi.fn() };
-    calling.setUpBell(game, { x: 1, z: 2, yaw: 0 });
+    const bell = calling.setUpBell(game, { x: 1, z: 2, yaw: 0 });
     const thing = game.interaction.add.mock.calls[0][0];
-    expect(thing.target).toBe(game.bell.proxy);
+    expect(thing.target).toBe(bell.proxy);
     expect(thing.prompt()).toBe('Ring the bell to call the girls back');
     thing.interact();
     expect(game.ringBell).toHaveBeenCalled();

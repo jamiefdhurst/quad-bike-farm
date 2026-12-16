@@ -45,20 +45,19 @@ interface BellGame {
   audioHub: unknown;
   recalling: unknown;
   interaction: { add(thing: object): void };
-  bell?: Bell;
   ringBell(): void;
 }
 
 /** The bell beside the barn doors (`at`, the layout's place for it): ring it and the girls come back to the barn, wherever they are. */
-export function setUpBell(game: BellGame, at: { x: number, z: number, yaw: number }): void {
+export function setUpBell(game: BellGame, at: { x: number, z: number, yaw: number }): Bell {
   const bell = new Bell({ scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, position: at, yaw: at.yaw });
-  game.bell = bell;
   game.interaction.add({
     target: bell.proxy,
     prompt: () => (game.recalling ? 'Ring the bell again' : 'Ring the bell to call the girls back'),
     feedback: 'own',
     interact: () => game.ringBell(),
   });
+  return bell;
 }
 
 /** On: the girls start things on their own as usual. Off: nothing new starts; they follow, ride and answer you. */

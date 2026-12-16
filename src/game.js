@@ -411,6 +411,8 @@ export class Game {
     this.timer = new THREE.Timer();
     this.accumulator = 0;
     this.girlsAuto = true; // console: girls.autonomy
+    this.talkingTo = null; // the girl whose wheel is open: only she answers (interaction/girlWheel.ts openWheel)
+    this.attentionWorld = null; // who and what is about, for what the girls look at, made each frame (npc/callingBack.ts watchNotices)
 
     window.addEventListener('resize', () => this.onResize());
   }
@@ -1223,7 +1225,7 @@ export class Game {
     this.setUpRadios();
     lap('game · what the girls do');
 
-    calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
+    this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
     // A toolbox by the petrol tank, for tinkering with the quads (see workshop.js).
     this.toolbox = new Toolbox({ scene: this.scene, world: this.world, position: L.toolbox, yaw: L.toolbox.yaw });
