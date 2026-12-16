@@ -6,13 +6,6 @@ import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.ts';
 import { buildDash } from './dash.ts';
 import type { DashState } from './dash.ts';
 import { addHazardSwitch } from './quadModel.js';
-
-type Seat = { x: number; y: number; z: number };
-
-/** Whether a texture's image is a canvas to draw on (a label's is: cabModel.ts canvasTexture). */
-function isCanvas(x: unknown): x is HTMLCanvasElement {
-  return typeof x === 'object' && x !== null && 'getContext' in x && typeof x.getContext === 'function';
-}
 import { mergeStatic } from './quadGeometry.js';
 import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.ts';
 import { treadTyre } from './detail/tread.ts';
@@ -23,6 +16,13 @@ import { markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.ts';
+
+type Seat = { x: number; y: number; z: number };
+
+/** Whether a texture's image is a canvas to draw on (a label's is: cabModel.ts canvasTexture). */
+function isCanvas(x: unknown): x is HTMLCanvasElement {
+  return typeof x === 'object' && x !== null && 'getContext' in x && typeof x.getContext === 'function';
+}
 
 // The Griffin B at its real size (TODO 103), built from griffinBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's and the Finch's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob (hidden: it is injected),

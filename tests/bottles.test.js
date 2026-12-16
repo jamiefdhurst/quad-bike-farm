@@ -34,7 +34,7 @@ describe('the four bottles', () => {
       expect(b.held).toBe(false);
       expect(b.model.parent).toBe(b.scene);
       expect([b.model.position.x, b.model.position.z, b.model.rotation.y]).toEqual([4, 5, 1]);
-      // Into a bed's row of spots, as the cans and the toolbox go (vehicle/cargoHold.js), and it has a footprint there.
+      // Into a bed's row of spots, as the cans and the toolbox go (vehicle/cargoHold.ts), and it has a footprint there.
       const scene = new THREE.Scene();
       const anchor = new THREE.Object3D();
       scene.add(anchor);
