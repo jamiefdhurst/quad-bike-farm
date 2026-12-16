@@ -101,13 +101,13 @@ const isJobsGame = (g: object): g is JobsGame => ASKS.every((n) => n in g);
 function assertJobsGame(game: object): asserts game is JobsGame {
   if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
 }
-/** What the boards read that the jobs made: there, or the load is out of order. */
 /**
  * The game as the tractor's work reads it (items/tractorWorkHost.ts). The real game has all of it by the time the jobs are set up (game.js
  * makes the trailers, the menu and the physics first); the stand-in game in tests/jobsLoadParts.test.js stubs the host, so this checks only
  * what the jobs themselves ask for.
  */
 const readsAsTractorWork = (g: JobsGame): g is JobsGame & TractorWorkGame => isJobsGame(g);
+/** What the boards read that the jobs made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);
   return x;
