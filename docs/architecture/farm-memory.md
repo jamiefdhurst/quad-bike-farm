@@ -1,8 +1,8 @@
 # What the farm remembers
 
-The game is one farm over many days. Each load is the next day on the same farm: your vehicles with their wear and faults, the money, what the girls feel, what you have found out. What the farm *is* (which vehicles, their plates and quirks, the field names, the gravel pit) is dealt from a seed and stays the same; what varies each day (the weather, where things are parked) is dealt from the day's. The code is in `src/farm/`, with the save in `src/farm/farmSave.js` and the vehicles' and girls' parts in `src/farm/farmState.js`.
+The game is one farm over many days. Each load is the next day on the same farm: your vehicles with their wear and faults, the money, what the girls feel, what you have found out. What the farm *is* (which vehicles, their plates and quirks, the field names, the gravel pit) is dealt from a seed and stays the same; what varies each day (the weather, where things are parked) is dealt from the day's. The code is in `src/farm/`, with the save in `src/farm/farmSave.ts` and the vehicles' and girls' parts in `src/farm/farmState.ts`.
 
-## The save: `src/farm/farmSave.js`
+## The save: `src/farm/farmSave.ts`
 
 One save in the browser's `localStorage`, under `SAVE_KEY`, written as JSON. The module is pure: the storage is passed in (`browserStorage()` in the game, a stand-in in tests).
 
@@ -17,9 +17,9 @@ One save in the browser's `localStorage`, under `SAVE_KEY`, written as JSON. The
 | Kept | Captured by | Put back by |
 | --- | --- | --- |
 | The day, the farm's seed, the field names, which vehicles | `captureFarm` itself | `Game.load` |
-| Each vehicle: its engine's wear and faults (`ENGINE_KEPT`), fuel, tyres, mud, body wear, attachments, settings, what is on its rack | `captureVehicle`, `captureFleet` (`src/farm/farmState.js`) | `restoreVehicle`, through `restoreVehicles` (`src/farm/vehicleDeal.ts`), after `overnight` (the battery drains, mud dries off) |
-| The girls: favour, falling out, skills, romance, lessons, how they care for the quads, their coats | `captureGirls` (`src/farm/farmState.js`) | `restoreGirls`, in `restoreDay` (`src/farm/farmKeeper.ts`) |
-| The purse, what was bought and sold, the shed kit | `Market.toJSON` (`src/farm/classifieds.js`), `Shed.toJSON` (`src/farm/shed.js`) | `restore` on each, as the load deals the fleet (`src/farm/vehicleDeal.ts`) |
+| Each vehicle: its engine's wear and faults (`ENGINE_KEPT`), fuel, tyres, mud, body wear, attachments, settings, what is on its rack | `captureVehicle`, `captureFleet` (`src/farm/farmState.ts`) | `restoreVehicle`, through `restoreVehicles` (`src/farm/vehicleDeal.ts`), after `overnight` (the battery drains, mud dries off) |
+| The girls: favour, falling out, skills, romance, lessons, how they care for the quads, their coats | `captureGirls` (`src/farm/farmState.ts`) | `restoreGirls`, in `restoreDay` (`src/farm/farmKeeper.ts`) |
+| The purse, what was bought and sold, the shed kit | `Market.toJSON` (`src/farm/classifieds.ts`), `Shed.toJSON` (`src/farm/shed.ts`) | `restore` on each, as the load deals the fleet (`src/farm/vehicleDeal.ts`) |
 | The bucket list, discoveries, records, challenges, photos, show rosettes | each one's `toJSON` | `restoreDay` |
 | The logbook, the day's stories, spares, keys, tools, bales, logs, hay and the field jobs, lost things, batteries | each one's `toJSON` | where each is built, or `restoreDay` |
 
@@ -47,7 +47,7 @@ flowchart LR
 
 ## Where to start reading
 
-- **To keep something new between days:** `captureFarm` and `restoreDay` in `src/farm/farmKeeper.ts`, or `src/farm/farmState.js` for a vehicle's or a girl's, with a test in `tests/farm.test.js`.
+- **To keep something new between days:** `captureFarm` and `restoreDay` in `src/farm/farmKeeper.ts`, or `src/farm/farmState.ts` for a vehicle's or a girl's, with a test in `tests/farm.test.js`.
 - **To deal something new at random:** a new stream, `createRandom(this.farmSeed ^ 0x...)` for the farm's character or `this.seed` for the day's.
-- **To look at a farm someone else has:** `save copy` in the console copies the save as JSON; `src/farm/farmSave.js` is how it is read.
+- **To look at a farm someone else has:** `save copy` in the console copies the save as JSON; `src/farm/farmSave.ts` is how it is read.
 - **To start a farm again:** "New farm" on the start card (`src/start/startScreen.js`), which wipes the save (`wipeSave`), or `save wipe` in the console.

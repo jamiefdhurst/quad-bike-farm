@@ -60,7 +60,7 @@ Tea has no scene of its own. A scene is a list of console lines that sets someth
 
 ## What the farm keeps
 
-Nothing: a mug of tea lasts a few minutes and is gone by the next day, so the save doesn't hold it. A feature whose state should last (a girl's skill, a vehicle's wear) is captured and restored in `src/farm/farmState.js` (`captureGirls` and `restoreGirls` for a girl's), with a test. See [What the farm remembers](farm-memory.md).
+Nothing: a mug of tea lasts a few minutes and is gone by the next day, so the save doesn't hold it. A feature whose state should last (a girl's skill, a vehicle's wear) is captured and restored in `src/farm/farmState.ts` (`captureGirls` and `restoreGirls` for a girl's), with a test. See [What the farm remembers](farm-memory.md).
 
 ## Its FAQ answers
 
