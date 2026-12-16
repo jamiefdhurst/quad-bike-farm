@@ -115,7 +115,7 @@ import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLo
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
 import { CargoHold, CARGO_PARAM_RANGES, slideLimits } from './vehicle/cargoHold.js';
-import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES, newLoose, creepStep, offRack, shuffleStep, tipStep, floorPush, slideStep, slideTip, fallsOut } from './vehicle/looseThings.js';
+import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES, newLoose, shuffleStep, tipStep, floorPush, slideStep, slideTip, fallsOut } from './vehicle/looseThings.js';
 import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './vehicle/cragBody.js';
 import { TOR_TUB_ROOM, TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
@@ -211,10 +211,9 @@ import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, w
 import { PhoneCalls, PHONE_PARAM_RANGES, callSpot } from './npc/phoneCalls.js';
 import { PhoneAudio } from './audio/phoneAudio.js';
 import { DEFAULT_HOME_PARAMS, HOME_PARAM_RANGES } from './npc/homeParking.js';
-import { Tea, TEA_PARAM_RANGES } from './npc/tea.js';
-import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './npc/steam.js';
-import { Flask, FLASK_PARAM_RANGES } from './npc/flask.js';
-import { Lunch, LUNCH_PARAM_RANGES, whereToEat } from './npc/lunch.js';
+import { Tea } from './npc/tea.js';
+import { Flask } from './npc/flask.js';
+import { Lunch, whereToEat } from './npc/lunch.js';
 import { lunchBag } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
@@ -224,15 +223,15 @@ import { RolesToday } from './npc/roles.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
 import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
-import { Jumpers, JUMPER_PARAM_RANGES, dealJumperColours } from './npc/jumpers.js';
+import { Jumpers, dealJumperColours } from './npc/jumpers.js';
 import { JumperRail } from './world/jumperRail.js';
-import { Coats, COAT_PARAM_RANGES, dealCoatColours } from './npc/coats.js';
+import { Coats, dealCoatColours } from './npc/coats.js';
 import { LayersHost } from './npc/layersHost.js';
-import { Headgear, HEADGEAR_PARAM_RANGES } from './npc/headgear.js';
+import { Headgear } from './npc/headgear.js';
 import { HelmetView } from './npc/helmetView.js';
 import { HelmetHooks } from './world/helmetHooks.js';
 import { GogglesOverlay } from './hud/gogglesOverlay.js';
-import { DieselMistake, DIESEL_MISTAKE_PARAM_RANGES } from './npc/dieselMistake.js';
+import { DieselMistake } from './npc/dieselMistake.js';
 import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
@@ -1698,20 +1697,12 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Nicking your quad', this.nicking.p, NICK_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Lining them up', this.lineUpParams, LINEUP_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Home and jogging', this.homeParams, HOME_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Tea on the rack', this.tea.p, TEA_PARAM_RANGES);
     registerTuning(TUNE.items, 'Things walk off', this.loose.p, LOOSE_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Flask at the top of the hill', this.flask.p, FLASK_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Lunch and biscuits', this.lunch.p, LUNCH_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Steam and mugs in the hand', steamParams, STEAM_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Girls carrying things', carryParams, CARRY_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Jumpers', this.jumpers.p, JUMPER_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Wax jackets', this.coats.p, COAT_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Outfits', this.outfitParams, OUTFIT_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Ponytail', this.ponytailParams, PONYTAIL_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Dressing for the weather', this.weatherWearParams, WEATHER_WEAR_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
-    registerTuning(TUNE.engines, 'Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);
     registerTuning(TUNE.items, 'Jump leads', this.leads.params, JUMP_LEAD_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Skills', this.skills.p, SKILL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Watching you', this.watching.p, WATCH_PARAM_RANGES);
@@ -3166,8 +3157,6 @@ export class Game {
       feedback: () => (this.heldBrushwood ? 'putDown' : 'latch'),
       interact: () => this.bonfireAction().run(),
     });
-    this.fireClock = 0;
-    this.fireLastWarned = -Infinity;
   }
 
   get heldBrushwood() {
@@ -3276,40 +3265,6 @@ export class Game {
         this.achievements.note('fireSat');
       }
     }
-  }
-
-  /** The fire, every frame: it burns on the weather, draws itself, warns a vehicle that gets too close, and the girls sit by it. */
-  updateBonfire(dt, ridden) {
-    const f = this.bonfire;
-    const w = this.weather;
-    const s = this.world.layout.bonfire;
-    this.fireClock += dt;
-    for (const e of f.update(dt, { rain: w.rain, wind: Math.hypot(this.wind.x, this.wind.z) })) {
-      if (e.type === 'out' && Math.hypot(this.player.position.x - s.x, this.player.position.z - s.z) < 60) {
-        this.hud.toast(e.why === 'rain' ? 'The rain has put the fire out' : e.why === 'wind' ? 'The wind has blown the fire out' : 'The fire has burnt out', 3);
-      }
-    }
-    this.bonfireView.update(dt, f, { wind: this.wind, darkness: this.daylight?.darkness ?? 0 });
-    if (f.burning && ridden && Math.hypot(ridden.quad.position.x - s.x, ridden.quad.position.z - s.z) < f.p.dangerRange + 0.9) {
-      if (this.fireClock - this.fireLastWarned > 8) {
-        this.fireLastWarned = this.fireClock;
-        this.hud.toast('Mind the fire!', 1.6);
-      }
-    }
-    const spots = this.fireSpots;
-    const girls = {};
-    for (const c of this.companions) {
-      const id = c.character.id;
-      if (!this.fireSit.sessions.has(id)) continue;
-      const seat = this.fireSit.seatOf(id);
-      girls[id] = {
-        free: c.availability({ asked: true, mine: 'fire' }).free,
-        seated: c.isResting && c.restPhase === 'sat' && c.restSpot === spots[seat],
-        youNear: Math.hypot(c.root.position.x - this.player.position.x, c.root.position.z - this.player.position.z) < this.fireSit.p.youRange,
-        favoured: this.favour.mood(id) === 'favoured',
-      };
-    }
-    for (const e of this.fireSit.update(dt, { blazing: f.blazing, girls })) this.handleFireEvent(e);
   }
 
   debugLightFire() {
@@ -5133,25 +5088,6 @@ export class Game {
     this.handleGirlBench(this.girlBench.begin(id, plan.unit, plan.kind, 'asked', { slips: (c.params.benchSlip ?? 0) >= 0.5 }));
   }
 
-  updateGirlBench(dt) {
-    const gb = this.girlBench;
-    const ref = gb.session ?? gb.pending;
-    const unit = ref && this.units.find((u) => u.id === ref.unit);
-    const c = gb.girl && this.companions.find((o) => o.character.id === gb.girl);
-    const spot = workSpot(this.world.layout.bay);
-    const unitOk = !!unit && this.bench.unitInBay() === unit && !unit.engine.isRunning && unit.engine.state !== 'cranking';
-    const ctx = {
-      girl: c ? { there: c.fsm.is('idle') && Math.hypot(c.root.position.x - spot.x, c.root.position.z - spot.z) < 0.9 } : null,
-      unitOk,
-      benchOpen: this.bench.isOpen,
-    };
-    if (c && gb.session?.phase !== 'going' && unitOk) {
-      c.benchAt = spot;
-      c.workAtBench(gb.session, unit.quad); // watching it, and down at the wheel, the carb or the plug for a step that has her there (#197)
-    } else if (c) c.benchAt = null;
-    for (const e of gb.update(dt, ctx)) this.handleGirlBench(e);
-  }
-
   /** Acts on the girl at the bench (npc/girlBench.js): she walks over, speaks, is helped, finishes the job on the quad, or hands it to you. */
   handleGirlBench(e) {
     if (!e) return;
@@ -5215,26 +5151,6 @@ export class Game {
     c.interrupt();
     const bad = mood ?? Math.random() < (c.params.phoneMoodChance ?? 0);
     this.handlePhoneCall(this.phoneCalls.begin(id, 'asked', { mood: bad, moodSeconds: c.params.phoneMoodSeconds ?? 240 }));
-  }
-
-  updatePhoneCall(dt) {
-    const pc = this.phoneCalls;
-    const c = pc.girl && this.companions.find((o) => o.character.id === pc.girl);
-    const ctx = {
-      girl: c
-        ? {
-            free: c.availability({ asked: true, mine: 'phoneCall' }).free,
-            there: !!c.callSpot && c.fsm.is('idle') && Math.hypot(c.root.position.x - c.callSpot.x, c.root.position.z - c.callSpot.z) < 1.2,
-            youDistance: c.root.position.distanceTo(this.player.position),
-          }
-        : null,
-    };
-    if (c && pc.session?.phase === 'talking') {
-      // Keeps the phone at her ear for the whole call (an idle pose only holds for a while), turned away from you.
-      if (c.standingIdles?.name !== 'phoneCall') c.standingIdles?.force('phoneCall');
-      c.standingIdles.left = Math.max(c.standingIdles.left, 2);
-    }
-    for (const e of pc.update(dt, ctx)) this.handlePhoneCall(e);
   }
 
   /** Acts on a phone call (npc/phoneCalls.js): it rings, she goes off to answer, talks, comes back to tell you, and the mood sets in. */
@@ -6768,44 +6684,9 @@ export class Game {
     return { girls, quads };
   }
 
-  updateTea(dt, ridden) {
-    for (const e of this.tea.update(dt, this.teaContext(ridden))) this.handleTeaEvent(e);
-    this.mugs.update(dt);
-  }
-
   /** The loose state of this model on its vehicle (vehicle/looseThings.js), made when first asked for; loading a bed clears it (CargoHold.load). */
   looseOf(model) {
     return (model.userData.loose ??= newLoose());
-  }
-
-  /** Steam off the tea on the racks, in the girl's hands and at the flask, thinner as it cools and bent by the wind (npc/steam.js). */
-  updateSteam(dt) {
-    const air = this.weather.temperature;
-    const amount = (age) => steamAmount(teaTemperature(age, air, steamParams), air, steamParams);
-    for (const [girl, mug] of Object.entries(this.teaMugs)) {
-      const age = this.tea.ageOf(girl);
-      if (age != null) this.mugs.setSteam(mug, amount(age));
-    }
-    if (this.flaskSet) {
-      this.flaskSet.userData.age += dt;
-      for (const m of [...this.flaskSet.userData.mugs, this.flaskSet.userData.hers]) this.mugs.setSteam(m, amount(this.flaskSet.userData.age));
-    }
-    this.mugs.updateSteam(dt, this.wind);
-  }
-
-  /** A mug on a rack creeps with the shake of the quad under it, and goes over the edge in the end. */
-  updateLooseMugs(dt) {
-    for (const [girl, mug] of Object.entries(this.teaMugs)) {
-      const spec = this.tea.mugOf(girl)?.spec;
-      const unit = this.units.find((u) => u.id === spec);
-      if (!unit || mug.parent !== unit.quad.mugAnchor) continue;
-      const s = creepStep(this.looseOf(mug), dt, unit.vibration.intensity, this.loose.p);
-      mug.position.set(s.x, 0, s.z);
-      if (offRack(s, this.loose.p)) {
-        const e = this.tea.shaken(girl);
-        if (e) this.handleTeaEvent(e);
-      }
-    }
   }
 
   /**
@@ -7055,23 +6936,6 @@ export class Game {
     if (!Object.values(this.lunch.sessions).some((s) => s.kind === 'biscuit' && s.phase === 'eat')) this.biscuitTin.want(false);
   }
 
-  updateLunch(dt) {
-    this.biscuitTin.update(dt);
-    // Sat on her seat with her bag beside her: now she eats.
-    for (const c of this.companions) {
-      const id = c.character.id;
-      const w = this.lunchWhere[id];
-      if (w?.spot && this.lunch.phase(id) === 'go' && c.isResting && c.restPhase === 'sat' && c.restSpot === w.spot) this.eatLunch(id);
-    }
-    const youDistance = {};
-    const hungers = {};
-    for (const c of this.companions) {
-      youDistance[c.character.id] = Math.hypot(this.camera.position.x - c.root.position.x, this.camera.position.z - c.root.position.z);
-      hungers[c.character.id] = c.needs.hunger;
-    }
-    for (const e of this.lunch.update(dt, { hour: this.daylight?.hour ?? 12, day: this.farm.day, youDistance, girls: hungers })) this.handleLunchEvent(e);
-  }
-
   /** Debug panel and console: this girl fetches her lunch now (or a biscuit), however hungry she is. */
   debugLunch(id, kind = 'lunch') {
     const c = this.companions.find((o) => o.character.id === id);
@@ -7142,19 +7006,6 @@ export class Game {
     return { girls, youDistance: Math.hypot(this.player.position.x - v.x, this.player.position.z - v.z), youSlow: speed < 2, weather: this.flaskWeather() };
   }
 
-  updateFlask(dt) {
-    const v = this.flaskSpot;
-    const id = this.flask.girl;
-    const c = id && this.companions.find((o) => o.character.id === id);
-    const ctx = {
-      girl: c ? { free: c.availability({ asked: true, mine: 'flask' }).free, seated: c.isResting && c.restPhase === 'sat' && c.restSpot === v, x: c.root.position.x, z: c.root.position.z } : null,
-      youDistance: v ? Math.hypot(this.player.position.x - v.x, this.player.position.z - v.z) : Infinity,
-      favoured: !!id && this.favour.mood(id) === 'favoured',
-      weather: this.flaskWeather(),
-    };
-    for (const e of this.flask.update(dt, ctx)) this.handleFlaskEvent(e);
-  }
-
   /** Acts on the flask (npc/flask.js): she gets off or goes to the rock, the tea comes out, she speaks, it ends. */
   handleFlaskEvent(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
@@ -7202,7 +7053,7 @@ export class Game {
       o.position.set(x, 0, z);
     });
     this.scene.add(group);
-    group.userData = { mugs, age: 0 }; // the tea cools from the pour (updateSteam)
+    group.userData = { mugs, age: 0 }; // the tea cools from the pour (npc/steamFeature.ts)
     this.flaskSet = group;
     const c = this.companions.find((o) => o.character.id === this.flask.girl);
     const mug = c && this.mugs.make(c.character.id === 'amy' ? 0xe6dfd0 : 0xb8322a);
@@ -7247,33 +7098,6 @@ export class Game {
     const vehicles = {};
     for (const u of this.units) vehicles[u.id] = { speed: u.quad.speed, x: u.quad.position.x, z: u.quad.position.z };
     return { girls, vehicles, hooks: this.world.layout.helmetHooks };
-  }
-
-  updateHeadgear(dt, ridden) {
-    for (const e of this.headgear.update(dt, this.headgearContext())) this.handleHeadgearEvent(e);
-    this.syncHelmets();
-    // Amy minding your bare head, and liking it when you wear one.
-    const open = !!ridden && isOpenVehicle(ridden.model);
-    const here = this.player.isRiding && ridden ? ridden.quad.position : this.player.position;
-    const e = this.headgear.watch(dt, {
-      riding: open,
-      speed: open ? ridden.quad.forwardSpeed : 0,
-      girls: this.companions.map((c) => ({
-        id: c.character.id,
-        nags: c.params.helmetNags > 0,
-        canRemark: c.availability().canRemark || !!this.girlRide(c),
-        dist: Math.hypot(c.root.position.x - here.x, c.root.position.z - here.z),
-      })),
-    });
-    if (e) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      if (e.type === 'nag') c.voice.say('helmetNag', { urgent: true, force: true });
-      else {
-        c.voice.say('helmetPraise', { urgent: true, chance: 0.9 });
-        this.favour.add(e.girl, this.headgear.p.praiseFavour);
-      }
-    }
-    this.gogglesOverlay.update(this.headgear.you, open && !this.menu.isOpen);
   }
 
   /** Acts on helmets (npc/headgear.js): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
@@ -7384,26 +7208,6 @@ export class Game {
       }
     }, stay);
     if (!set) m.finished();
-  }
-
-  updateDieselMistake(dt, ridden) {
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const m = this.dieselMistake;
-    const unitOf = (spec) => this.girlUnits.find((u) => u.id === spec);
-    for (const e of m.update(dt, this.dieselContext(ridden))) this.handleDieselEvent(e);
-    const job = this.dieselJob;
-    if (job) {
-      const u = unitOf(job.spec);
-      const c = byId[job.girl];
-      const stillThere = c.root.position.distanceTo(u.quad.position) < 3.5 && !u.quad.rider && !u.quad.driver && Math.abs(u.quad.speed) < 0.3;
-      if (stillThere && job.left > 0) {
-        job.left -= dt;
-        u.quad.fuel.add(job.rate * dt, 0, 1);
-      } else {
-        this.dieselJob = null;
-        m.finished();
-      }
-    }
   }
 
   // Nicking your quad ---------------------------------------------------------
@@ -8871,22 +8675,6 @@ export class Game {
     this.guard.run('updateReady', () => this.updateReady(dt));
     this.guard.run('updateWarmSit', () => this.updateWarmSit(dt, ridden));
     this.features.run('farm features: practising', fs, this.guard, this);
-    if (auto || this.tea.forced) this.guard.run('updateTea', () => this.updateTea(dt, ridden));
-    this.guard.run('updateLooseMugs', () => this.updateLooseMugs(dt));
-    this.guard.run('updateSteam', () => this.updateSteam(dt));
-    this.guard.run('updateRackLoads', () => this.rackLoads.updateRackLoads(dt, input));
-    if (auto || this.flask.active) this.guard.run('updateFlask', () => this.updateFlask(dt));
-    this.guard.run('updateLunch', () => this.updateLunch(dt));
-    this.guard.run('updateBonfire', () => this.updateBonfire(dt, ridden));
-    this.features.run('farm features: hut', fs, this.guard, this);
-    if (auto || this.girlBench.active || this.girlBench.pending) this.guard.run('updateGirlBench', () => this.updateGirlBench(dt));
-    if (auto || this.phoneCalls.active) this.guard.run('updatePhoneCall', () => this.updatePhoneCall(dt));
-    this.features.run('farm features: dares', fs, this.guard, this);
-    if (auto) this.guard.run('updateJumpers', () => this.layers.updateJumpers(dt));
-    this.guard.run('updateCoats', () => this.layers.updateCoats(dt, auto));
-    this.guard.run('updateSleeves', () => this.layers.updateSleeves(dt)); // her sleeves up when working or hot (#186)
-    this.guard.run('updateHeadgear', () => this.updateHeadgear(dt, ridden));
-    if (auto || this.dieselMistake.forced) this.guard.run('updateDieselMistake', () => this.updateDieselMistake(dt, ridden));
     this.bell.update(dt);
     this.features.run('farm features: lane', fs, this.guard, this);
     this.helpOnGrid(dt);

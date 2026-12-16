@@ -334,7 +334,7 @@ export class HutHost {
 // On the feature list (src/features.js, #1885): the shepherd's hut on the hill, its stove, its kettle and the girls' stays.
 export const hutFeature = defineFeature({
   name: 'updateHut',
-  stage: 'farm features: hut',
+  stage: 'farm features: practising',
   needs: [
     'achievements', 'audioHub', 'companions', 'daylight', 'favour', 'handsFull', 'hud', 'interaction', 'mindsHost', 'player', 'scene',
     'weather', 'wind', 'world',

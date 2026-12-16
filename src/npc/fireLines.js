@@ -1,4 +1,4 @@
-// What the girls say about the bonfire (npc/fireSit.js, the game's updateBonfire): fireLit (you have lit it), fireOffer (suggesting a sit by
+// What the girls say about the bonfire (npc/fireSit.js, npc/bonfireFeature.ts): fireLit (you have lit it), fireOffer (suggesting a sit by
 // it), fireYes (you asked), fireSit (sat down), fireWarm (a while in), fireRomance (only said by the girl you are closest to, with you near),
 // fireOut (it died while she was sat there) and fireDone (she has had enough). Merged into the main line sets (voiceLines.js, jessLines.js),
 // so they're recorded with the rest. The girls call you "you".

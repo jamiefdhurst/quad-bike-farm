@@ -44,6 +44,13 @@ import { dogFeature } from './world/dogFeature.ts';
 import { farmAnimalsFeature } from './world/farmAnimalsFeature.ts';
 import { snowJobFeature } from './world/snowJobFeature.ts';
 import { fenceFeature } from './world/fenceFeature.ts';
+import { girlBenchFeature } from './npc/girlBenchFeature.ts';
+import { phoneCallFeature } from './npc/phoneCallFeature.ts';
+import { jumpersFeature } from './npc/jumpersFeature.ts';
+import { coatsFeature } from './npc/coatsFeature.ts';
+import { sleevesFeature } from './npc/sleevesFeature.ts';
+import { headgearFeature } from './npc/headgearFeature.ts';
+import { dieselMistakeFeature } from './npc/dieselMistakeFeature.ts';
 import { trafficFeature } from './world/trafficHost.js';
 import { neighbourFeature } from './world/neighbourHost.js';
 import { villageFeature } from './world/villageHost.js';
@@ -74,6 +81,13 @@ import { headStartFeature } from './npc/headStartFeature.ts';
 import { doughnutsFeature } from './npc/doughnutsFeature.ts';
 import { tarmacFeature } from './npc/tarmacFeature.ts';
 import { jumpsFeature } from './npc/jumpsFeature.ts';
+import { teaFeature } from './npc/teaFeature.ts';
+import { looseMugsFeature } from './npc/looseMugsFeature.ts';
+import { steamFeature } from './npc/steamFeature.ts';
+import { rackLoadsFeature } from './items/rackLoadsFeature.ts';
+import { flaskFeature } from './npc/flaskFeature.ts';
+import { lunchFeature } from './npc/lunchFeature.ts';
+import { bonfireFeature } from './npc/bonfireFeature.ts';
 import { recallFeature } from './npc/recallFeature.ts';
 import { raceYouFeature } from './npc/raceYouFeature.ts';
 import { convoyFeature } from './npc/convoyFeature.ts';
@@ -147,8 +161,6 @@ export const FRAME_POINTS = [
   'farm features: big vehicles', // after the gravel pit's remarks
   'farm features: sulking', // after the warming
   'farm features: practising', // after the warm sit
-  'farm features: hut', // after the bonfire
-  'farm features: dares', // after the phone call
   'farm features: lane', // after the bell
   'farm features: air', // after the help on the grid
   'girls: village', // the first of the girls
@@ -212,8 +224,22 @@ export const FEATURES = [
   tarmacFeature,
   jumpsFeature,
   nickingFeature,
+  teaFeature,
+  looseMugsFeature,
+  steamFeature,
+  rackLoadsFeature,
+  flaskFeature,
+  lunchFeature,
+  bonfireFeature,
   hutFeature,
+  girlBenchFeature,
+  phoneCallFeature,
   daresFeature,
+  jumpersFeature,
+  coatsFeature,
+  sleevesFeature,
+  headgearFeature,
+  dieselMistakeFeature,
   flockFeature,
   wildlifeFeature,
   farmBirdsFeature,
