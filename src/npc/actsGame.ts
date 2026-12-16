@@ -54,7 +54,7 @@ export interface ActGirl {
   startCarry(kind: string, thing: THREE.Object3D, weight: number, o: object): boolean;
   endCarry(): void;
   putDownCarry(at: THREE.Vector3, y: number, done: () => void): void;
-  sneakTo(at: { x: number, z: number }, arrived: () => void, near: number): boolean;
+  sneakTo(at: { x: number, z: number }, arrived: () => void, stay?: number): boolean;
   canDrive(q: ActQuad): boolean;
   takenByOther(q: ActQuad, role?: string): boolean;
   mayRide(q: ActQuad): boolean;

@@ -36,6 +36,8 @@ import * as romance from './npc/romanceActs.ts';
 import * as dares from './npc/dareActs.ts';
 import * as warmActs from './npc/warmActs.ts';
 import * as talkActs from './npc/talkActs.ts';
+import * as prankActs from './npc/prankActs.ts';
+import * as helmetActs from './npc/helmetActs.ts';
 import { COMPANION_PARAM_RANGES } from './npc/companionParams.js';
 import { PILLION_PARAM_RANGES } from './npc/pillionParams.js';
 import { CHARACTERS } from './npc/characters.js';
@@ -2222,74 +2224,13 @@ export class Game {
   }
 
   /** What helmets need to know (npc/headgear.js): the girls, what they're on and the vehicles' speeds. */
-  headgearContext() {
-    const girls = this.companions.map((c) => {
-      const ride = this.girlRide(c);
-      const p = c.params;
-      return {
-        id: c.character.id, free: c.availability().free, riding: !!ride, vehicle: ride?.id ?? null, x: c.root.position.x, z: c.root.position.z,
-        weight: p.helmetWeight, leave: p.helmetLeave, ground: p.helmetGround,
-      };
-    });
-    const vehicles = {};
-    for (const u of this.units) vehicles[u.id] = { speed: u.quad.speed, x: u.quad.position.x, z: u.quad.position.z };
-    return { girls, vehicles, hooks: this.world.layout.helmetHooks };
-  }
+  headgearContext() { return helmetActs.headgearContext(this); }
 
   /** Acts on helmets (npc/headgear.js): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
-  handleHeadgearEvent(e) {
-    if (!e) return;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (e.type === 'drop') return void c.voice.say('helmetFell', { chance: 0.7 });
-    if (e.type === 'doff' && e.place === 'ground') return void c.voice.say('leaveItLying', { chance: 0.5 }); // Jess says so; Amy has no line for it
-    if (e.type === 'don' && e.from === 'rack') return void this.helmetHooks.show(this.headgear.onHooks());
-    if (e.type !== 'fetch' && e.type !== 'hang') return;
-    const hooks = this.world.layout.helmetHooks;
-    const act = e.type === 'fetch'
-      ? () => {
-          this.headgear.put(e.girl);
-          c.voice.say('helmetOn', { urgent: true, chance: 0.9 });
-          this.helmetHooks.show(this.headgear.onHooks());
-        }
-      : () => {
-          this.headgear.leave(e.girl, 'rack');
-          this.helmetHooks.show(this.headgear.onHooks());
-        };
-    if (!c.sneakTo(hooks.stand, act, 2.6, { via: hooks.door.in, out: hooks.door.out })) this.headgear.cancel(e.girl);
-  }
+  handleHeadgearEvent(e) { helmetActs.handleHeadgearEvent(this, e); }
 
   /** Puts each girl's helmet where headgear.js says it is: on her head, on a seat, on the ground, or not out. */
-  syncHelmets() {
-    for (const c of this.companions) {
-      const id = c.character.id;
-      const g = this.headgear.girl(id);
-      if (this.helmetCarried?.owner === id) continue; // in a girl's hand, on its way to the hooks (tidyUp)
-      const p = this.headgear.p, on = c.helmetOnHead(g.place === 'head', p); // her ponytail under it, and seen putting it on (npc/helmetDon.js, #196)
-      this.helmetView.setWorn(id, g.place === 'head', id === 'jess' && !g.riding, p.helmetFit * c.params.helmetSize, p.helmetLift + c.params.helmetRaise, on);
-      let where = null;
-      let key = '';
-      if (g.place === 'ground') {
-        where = { x: g.x, z: g.z };
-        key = `g${g.x.toFixed(1)},${g.z.toFixed(1)}`;
-      } else if (g.place === 'seat') {
-        const unit = this.units.find((u) => u.id === g.vehicle);
-        const anchor = unit?.quad.riderAnchor;
-        if (anchor) {
-          const local = unit.quad.model.worldToLocal(anchor.getWorldPosition(new THREE.Vector3()));
-          where = { parent: unit.quad.model, local: local.add(new THREE.Vector3(0, 0.06, -0.3)), yaw: 0 };
-          key = `s${g.vehicle}`;
-        } else {
-          g.place = 'ground'; // nowhere to rest it on that vehicle: it goes on the floor beside it
-          g.x = unit?.quad.position.x ?? g.x;
-          g.z = unit?.quad.position.z ?? g.z;
-        }
-      }
-      if (this.helmetSeen[id] !== key) {
-        this.helmetSeen[id] = key;
-        this.helmetView.setLoose(id, where);
-      }
-    }
-  }
+  syncHelmets() { helmetActs.syncHelmets(this); }
 
   hookPrompt(what) {
     const y = this.headgear.you;
@@ -2297,17 +2238,7 @@ export class Game {
   }
 
   /** E at the hooks, and the debug panel and console: yours on or off. */
-  toggleYourGear(what) {
-    const on = what === 'you' ? this.headgear.toggleHelmet() : this.headgear.toggleGoggles();
-    this.helmetHooks.show(this.headgear.onHooks());
-    const name = what === 'you' ? 'helmet' : 'goggles';
-    this.hud.toast(on ? `Put your ${name} on` : `Hung your ${name} up`, 1.4);
-    if (on && what === 'goggles') {
-      const c = this.companions.find((o) => Math.hypot(o.root.position.x - this.player.position.x, o.root.position.z - this.player.position.z) < 14 && o.availability().canRemark);
-      c?.voice.say('gogglesOn', { chance: 0.7 });
-    }
-    return on;
-  }
+  toggleYourGear(what) { return helmetActs.toggleYourGear(this, what); }
 
   // Red diesel by mistake ----------------------------------------------------
 
@@ -2349,36 +2280,13 @@ export class Game {
   // Nicking your quad ---------------------------------------------------------
 
   /** She takes this quad off for a while; Amy, if she sees it go, objects. */
-  startNick(c, quad) {
-    c.nickQuad(quad, { seconds: this.nicking.awayFor(), returnSpeed: this.nicking.p.returnSpeed });
-    const watching = () => this.companions.find((o) => o !== c && o.availability().canRemark && o.root.position.distanceTo(quad.position) < 60);
-    this.later.add(3, () => watching()?.voice.say('nickWatch', { urgent: true }));
-  }
+  startNick(c, quad) { prankActs.startNick(this, c, quad); }
 
   /** What nicking your quad needs to know (npc/nicking.js): what you're riding, where you are, the quads and the girls. */
-  nickContext(ridden) {
-    const quads = this.girlUnits.map((u) => {
-      const q = u.quad;
-      const claimed = this.companions.some((c) => c.quad === q && c.fsm.is('walking', 'starting'));
-      return { id: u.id, x: q.position.x, z: q.position.z, running: q.engine.isRunning, free: !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && !this.herOn(q) && !claimed };
-    });
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      x: c.root.position.x,
-      z: c.root.position.z,
-      free: c.availability().free,
-      chance: c.params.nickChance ?? 0,
-    }));
-    const you = { x: this.player.position.x, z: this.player.position.z };
-    return { riding: ridden?.id ?? null, you, quads, girls };
-  }
+  nickContext(ridden) { return prankActs.nickContext(this, ridden); }
 
   /** Acts on nicking your quad (npc/nicking.js): Jess taking it (her choice). */
-  handleNickEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const quad = this.girlUnits.find((u) => u.id === e.spec).quad;
-    if (!c.takenByOther(quad, 'rider') && c.canDrive(quad)) this.startNick(c, quad);
-  }
+  handleNickEvent(e) { prankActs.handleNickEvent(this, e); }
 
   // The jump ------------------------------------------------------------------
 
@@ -2431,86 +2339,21 @@ export class Game {
   // Pranks -----------------------------------------------------------------
 
   /** What the prank logic needs to know about the farm right now. */
-  prankContext(ridden) {
-    const at = (thing) => thing.model.getWorldPosition(new THREE.Vector3()); // it may be standing in the trailer
-    const item = (thing, name) => ({ x: at(thing).x, z: at(thing).z, held: thing.held || !!thing.carried, home: this.itemHome[name] ?? thing.model.position });
-    return {
-      you: { x: this.player.position.x, z: this.player.position.z, riding: ridden?.id ?? null },
-      girls: this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, mood: this.favour.mood(c.character.id) })),
-      quads: this.girlUnits.map((u) => ({
-        id: u.id,
-        x: u.quad.position.x,
-        z: u.quad.position.z,
-        taken: !!u.quad.rider || this.companions.some((c) => c.quad === u.quad && !c.fsm.is('idle')),
-        running: u.quad.engine.isRunning,
-        tap: u.quad.fuel.tap,
-        hasTap: !u.quad.fuel.params.noTap, hasChoke: hasChoke(u.quad.engine.params),
-        choke: u.quad.choke,
-        temperature: u.quad.engine.temperature,
-      })),
-      items: { can: item(this.petrolCan, 'can'), toolbox: item(this.toolbox, 'toolbox') },
-      spots: this.world.layout.jerryCanSpots,
-    };
-  }
+  prankContext(ridden) { return prankActs.prankContext(this, ridden); }
 
-  /** Acts on pranks (npc/pranks.js): starting one (a choice she made), being found out, putting a hidden thing back. */
+  /** Leaves drifting down round you under the trees, dimmed with the daylight (world/autumn.js). */
   updateLeafFall(dt) { updateLeafFall(this, dt); } // world/dayReads.ts, run by the weather's feature
 
   /** What the conkers need to know (npc/conkers.js): where you are, and where each girl is and whether she is free to throw. */
-  conkerContext(ridden) {
-    const woods = this.world.fields.woods;
-    const cam = this.camera.position;
-    const girls = this.companions.map((c) => {
-      const r = c.root.position;
-      return { id: c.character.id, free: c.availability().free, x: r.x, z: r.z, inWoods: !!woods?.inWoods(r.x, r.z), throwing: !!c.throwing };
-    });
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    const amyNear = amy && amy.root.position.distanceTo(cam) < 30;
-    return {
-      autumn: this.autumn,
-      you: { x: cam.x, y: cam.y, z: cam.z },
-      girls,
-      youInWoods: !!woods?.inWoods(cam.x, cam.z),
-      youRiding: !!ridden,
-      wet: this.weather.wet,
-      amyCanRemark: !!amyNear && amy.availability().canRemark,
-    };
-  }
+  conkerContext(ridden) { return prankActs.conkerContext(this, ridden); }
 
   /** Jess throwing a conker at you, as an offer for the chooser (npc/conkers.js). */
-  conkerOffers(c, ridden) {
-    const ctx = this.conkerContext(ridden);
-    return this.conkers.offers(ctx).filter((o) => o.girl === c.character.id).map((o) => ({ ...o, take: () => this.handleConkerEvent(this.conkers.take(o, ctx)) }));
-  }
+  conkerOffers(c, ridden) { return prankActs.conkerOffers(this, c, ridden); }
 
   /** The throw and what follows it: her arm goes back, the conker flies, it lands with a thock and a line (npc/conkers.js). */
-  handleConkerEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (e.type === 'windup') {
-      if (!c?.throwConker(e.facing, e.seconds)) {
-        this.conkers.windup = null;
-        return;
-      }
-      c.attend(this.camera.position, { weight: 1, seconds: e.seconds + 1 });
-      c.voice.say('conkerGo', { force: true });
-    } else if (e.type === 'release') {
-      if (!this.conkerMesh) {
-        this.conkerMesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4a2a12, roughness: 0.35 }));
-        this.scene.add(this.conkerMesh);
-      }
-      this.conkerMesh.position.set(e.from.x, e.from.y, e.from.z);
-      this.conkerMesh.visible = true;
-    } else if (e.type === 'land') {
-      if (this.conkerMesh) this.conkerMesh.visible = false;
-      this.conkerAudio.thock(e.at, e.hit ? 1 : 0.5);
-      c?.voice.say(e.hit ? 'conkerHit' : 'conkerMiss', { force: true });
-      const amy = this.companions.find((o) => o.character.id === 'amy');
-      if (amy && amy !== c && amy.root.position.distanceTo(this.camera.position) < 40 && amy.availability().canRemark) amy.voice.say('conkerAmy', { chance: 0.7 });
-    } else if (e.type === 'remark') {
-      this.companions.find((o) => o.character.id === 'amy')?.voice.say(e.kind === 'slippery' ? 'conkerSlippery' : 'conkerWood', { force: true });
-    }
-  }
+  handleConkerEvent(e) { prankActs.handleConkerEvent(this, e); }
 
+  /** Acts on pranks (npc/pranks.js): starting one (a choice she made), being found out, putting a hidden thing back. */
   handlePrankEvent(e) {
     const a = e.prank;
     const girl = this.companions.find((c) => c.character.id === a.girl);
@@ -2529,52 +2372,10 @@ export class Game {
   }
 
   /** Time's up: she goes and fetches it back to where it was, or just puts it back if she's busy. */
-  restoreItem(girl, thing, kind, home) {
-    const put = () => {
-      thing.putDown(home, home.yaw);
-      if (home.y !== undefined) thing.model.position.y = home.y; // back on the bench, not under it
-    };
-    const at = thing.model.position;
-    const from = girl?.root.position;
-    const d = from ? Math.hypot(from.x - at.x, from.z - at.z) || 1 : 1;
-    const spot = from ? { x: at.x + ((from.x - at.x) / d) * 0.55, z: at.z + ((from.z - at.z) / d) * 0.55 } : null;
-    const act = () => {
-      if (thing.held || thing.carried) return;
-      if (!this.carryThing(girl, thing, kind, home, null)) put();
-    };
-    if (!girl || !spot || !girl.sneakTo(spot, act)) put();
-  }
+  restoreItem(girl, thing, kind, home) { prankActs.restoreItem(this, girl, thing, kind, home); }
 
   /** She sets off to do it; it only happens if it's still fair game when she gets there. */
-  startPrank(a, girl) {
-    if (!girl) return this.pranks.cancel(a);
-    const quad = a.quad ? this.girlUnits.find((u) => u.id === a.quad).quad : null;
-    const thing = a.item === 'can' ? this.petrolCan : a.item === 'toolbox' ? this.toolbox : null;
-    const at = quad ? quad.position : thing.model.position;
-    // Stops short of it, on her side (an arm's length from an item she's to pick up).
-    const from = girl.root.position;
-    const d = Math.hypot(from.x - at.x, from.z - at.z) || 1;
-    const gap = quad ? 1.3 : 0.55;
-    const spot = { x: at.x + ((from.x - at.x) / d) * gap, z: at.z + ((from.z - at.z) / d) * gap };
-    const act = () => {
-      if (quad) {
-        if (quad.rider || quad.engine.isRunning) return this.pranks.cancel(a);
-        if (a.kind === 'tap') quad.fuel.tap = 'off';
-        else quad.choke = 1;
-        this.pranks.apply(a);
-        return;
-      }
-      if (thing.held || thing.carried) return this.pranks.cancel(a);
-      this.itemHome[a.item] = { x: thing.model.position.x, z: thing.model.position.z, yaw: thing.model.rotation.y, y: thing.model.position.y };
-      // She picks it up, carries it to where she's hiding it and sets it down there.
-      const ok = this.carryThing(girl, thing, a.item, { x: a.spot.x, z: a.spot.z, yaw: Math.random() * Math.PI * 2 }, () => {
-        if (this.pranks.active.includes(a)) this.pranks.apply(a);
-        else delete this.itemHome[a.item];
-      });
-      if (!ok) this.pranks.cancel(a);
-    };
-    if (!girl.sneakTo(spot, act)) this.pranks.cancel(a);
-  }
+  startPrank(a, girl) { prankActs.startPrank(this, a, girl); }
 
   // Things left lying about (items/lostThings.js) ---------------------------------
 

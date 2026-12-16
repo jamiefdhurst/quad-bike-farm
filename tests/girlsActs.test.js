@@ -1,5 +1,6 @@
 // The girls' acts moved out of game.js (#1890): falling out and making up, the pair, the romance, the dares, warming hands, the head start,
-// sitting on it while it warms and practising (npc/rowActs.ts, romanceActs.ts, dareActs.ts, warmActs.ts), each on a stand-in game.
+// sitting on it while it warms, practising, places, requests and lessons, pranks, nicking a quad, conkers and helmets (npc/rowActs.ts,
+// romanceActs.ts, dareActs.ts, warmActs.ts, talkActs.ts, prankActs.ts, helmetActs.ts), each on a stand-in game.
 
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -8,6 +9,8 @@ import * as romance from '../src/npc/romanceActs.ts';
 import * as dares from '../src/npc/dareActs.ts';
 import * as warm from '../src/npc/warmActs.ts';
 import * as talk from '../src/npc/talkActs.ts';
+import * as prankActs from '../src/npc/prankActs.ts';
+import * as helmetActs from '../src/npc/helmetActs.ts';
 import { DEFAULT_PLACE_PARAMS } from '../src/npc/places.js';
 
 /** A girl, as the acts reach her: her states, where she stands, her voice and what she can be asked to do. */
@@ -350,5 +353,169 @@ describe('places, favours, coaching, lessons and the quads', () => {
     expect(ctx.only('red')).toBe(true);
     g.gossip.busy = true;
     expect(talk.comparingContext(g).floorFree).toBe(false);
+  });
+});
+
+describe('pranks, nicking a quad and conkers', () => {
+  const thing = (x) => {
+    const model = new THREE.Object3D();
+    model.position.set(x, 0.8, 0);
+    return { model, held: false, carried: null, putDown: vi.fn((at) => model.position.set(at.x, 0, at.z)) };
+  };
+  const prankGame = (o = {}) => {
+    const amy = girl('amy', { x: -1, throwConker: vi.fn(() => true), attend: vi.fn(), nickQuad: vi.fn() });
+    const jess = girl('jess', { x: 1, throwConker: vi.fn(() => true), attend: vi.fn(), nickQuad: vi.fn(), params: { nickChance: 0.3 } });
+    const red = unit('red', { x: 4 });
+    Object.assign(red.quad, { fuel: { tap: 'on', params: {} }, engine: { isRunning: false, temperature: 12, params: { choke: true } } });
+    return {
+      seed: 7, amy, jess, red, companions: [amy, jess], girlUnits: [red],
+      player: { position: new THREE.Vector3(10, 0, 0) }, camera: { position: new THREE.Vector3(0, 1.6, 0) }, scene: new THREE.Scene(),
+      favour: { mood: () => 'fine' }, petrolCan: thing(3), toolbox: thing(-3), itemHome: {},
+      world: { layout: { jerryCanSpots: [] }, fields: { woods: { inWoods: (x) => x < 5 } } },
+      pranks: { active: [], cancel: vi.fn(), apply: vi.fn() }, nicking: { p: { returnSpeed: 4 }, awayFor: () => 90 },
+      autumn: true, weather: { wet: 0 }, conkers: { windup: {}, offers: () => [{ girl: 'jess' }, { girl: 'amy' }], take: () => ({ type: 'remark', girl: 'amy', kind: 'slippery' }) },
+      conkerMesh: null, conkerAudio: { thock: vi.fn() }, later: later(), herOn: () => null,
+      carryThing: vi.fn((c, t, kind, home, done) => { t.model.position.set(home.x, 0, home.z); done?.(); return true; }),
+      ...o,
+    };
+  };
+
+  it('reads the quads, the girls and the items for the pranks', () => {
+    const g = prankGame();
+    const ctx = prankActs.prankContext(g, { id: 'red' });
+    expect(ctx.you).toEqual({ x: 10, z: 0, riding: 'red' });
+    expect(ctx.quads[0]).toMatchObject({ id: 'red', x: 4, tap: 'on', hasTap: true, temperature: 12, taken: false });
+    expect(ctx.items.can).toMatchObject({ x: 3, held: false });
+    expect(ctx.girls.map((c) => c.mood)).toEqual(['fine', 'fine']);
+  });
+
+  it('turns the tap off when she gets to the quad, and leaves it if you are on it by then', () => {
+    const g = prankGame();
+    const a = { girl: 'jess', kind: 'tap', quad: 'red', spot: { x: 0, z: 0 } };
+    prankActs.startPrank(g, a, g.jess);
+    g.jess.arrived();
+    expect(g.red.quad.fuel.tap).toBe('off');
+    expect(g.pranks.apply).toHaveBeenCalledWith(a);
+    g.red.quad.rider = {};
+    prankActs.startPrank(g, a, g.jess);
+    g.jess.arrived();
+    expect(g.pranks.cancel).toHaveBeenCalledWith(a);
+    prankActs.startPrank(g, a, undefined);
+    expect(g.pranks.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides the can and remembers where it was, the same way for the same seed, and fetches it back', () => {
+    const hide = () => {
+      const g = prankGame();
+      const a = { girl: 'jess', kind: 'hide', item: 'can', spot: { x: 20, z: 5 } };
+      g.pranks.active.push(a);
+      prankActs.startPrank(g, a, g.jess);
+      g.jess.arrived();
+      return g;
+    };
+    const g = hide();
+    expect(g.itemHome.can).toMatchObject({ x: 3, z: 0, y: 0.8 });
+    expect(g.petrolCan.model.position.x).toBe(20);
+    expect(g.pranks.apply).toHaveBeenCalled();
+    expect(hide().carryThing.mock.calls[0][3].yaw).toBe(g.carryThing.mock.calls[0][3].yaw);
+    prankActs.restoreItem(g, undefined, g.petrolCan, 'can', g.itemHome.can);
+    expect(g.petrolCan.putDown).toHaveBeenCalled();
+    expect(g.petrolCan.model.position.y).toBe(0.8);
+  });
+
+  it('lets Jess nick a free quad, Amy objecting if she sees it go', () => {
+    const g = prankGame();
+    const ctx = prankActs.nickContext(g, null);
+    expect(ctx.quads[0].free).toBe(true);
+    expect(ctx.girls.map((c) => c.chance)).toEqual([0, 0.3]);
+    prankActs.handleNickEvent(g, { girl: 'jess', spec: 'red' });
+    expect(g.jess.nickQuad).toHaveBeenCalledWith(g.red.quad, { seconds: 90, returnSpeed: 4 });
+    g.later.run();
+    expect(g.amy.voice.said).toContain('nickWatch');
+    expect(() => prankActs.handleNickEvent(g, { girl: 'nobody', spec: 'red' })).not.toThrow();
+  });
+
+  it('throws a conker: wind-up, the conker in flight, the thock and a line', () => {
+    const g = prankGame();
+    const ctx = prankActs.conkerContext(g, null);
+    expect(ctx).toMatchObject({ autumn: true, youInWoods: true, youRiding: false, amyCanRemark: true });
+    expect(prankActs.conkerOffers(g, g.jess, null).map((o) => o.girl)).toEqual(['jess']);
+    prankActs.handleConkerEvent(g, { type: 'windup', girl: 'jess', facing: 0, seconds: 1 });
+    expect(g.jess.voice.said).toContain('conkerGo');
+    prankActs.handleConkerEvent(g, { type: 'release', girl: 'jess', from: { x: 1, y: 1.5, z: 0 } });
+    expect(g.conkerMesh.visible).toBe(true);
+    prankActs.handleConkerEvent(g, { type: 'land', girl: 'jess', at: { x: 0, y: 0, z: 0 }, hit: true });
+    expect(g.conkerMesh.visible).toBe(false);
+    expect(g.conkerAudio.thock).toHaveBeenCalledWith({ x: 0, y: 0, z: 0 }, 1);
+    expect(g.jess.voice.said).toContain('conkerHit');
+    prankActs.conkerOffers(g, g.amy, null)[0].take();
+    expect(g.amy.voice.said).toContain('conkerSlippery');
+    g.jess.throwConker.mockReturnValue(false);
+    prankActs.handleConkerEvent(g, { type: 'windup', girl: 'jess', facing: 0, seconds: 1 });
+    expect(g.conkers.windup).toBe(null);
+  });
+});
+
+describe('helmets and goggles', () => {
+  const helmetGame = () => {
+    const amy = girl('amy', { helmetOnHead: () => 1, params: { helmetSize: 1, helmetRaise: 0, helmetWeight: 2 } });
+    const jess = girl('jess', { x: 3, helmetOnHead: () => 0, params: { helmetSize: 1.1, helmetRaise: 0.01 } });
+    const anchor = new THREE.Object3D();
+    const model = new THREE.Object3D();
+    model.add(anchor);
+    const places = { amy: { place: 'head', riding: true, x: 0, z: 0 }, jess: { place: 'seat', vehicle: 'red', x: 0, z: 0 } };
+    return {
+      amy, jess, companions: [amy, jess], places,
+      units: [{ id: 'red', quad: { speed: 3, position: new THREE.Vector3(5, 0, 1), model, riderAnchor: anchor } }, { id: 'bare', quad: { speed: 0, position: new THREE.Vector3(8, 0, 2), model: new THREE.Object3D(), riderAnchor: null } }],
+      player: { position: new THREE.Vector3(1, 0, 0) },
+      world: { layout: { helmetHooks: { stand: { x: 9, z: 9 }, door: { in: 'in', out: 'out' } } } },
+      headgear: {
+        p: { helmetFit: 1, helmetLift: 0.1 }, girl: (id) => places[id], put: vi.fn(), leave: vi.fn(), cancel: vi.fn(), onHooks: () => ['you'],
+        toggleHelmet: () => true, toggleGoggles: () => true,
+      },
+      helmetHooks: { show: vi.fn() }, helmetView: { setWorn: vi.fn(), setLoose: vi.fn() }, helmetCarried: null, helmetSeen: {},
+      hud: { toast: vi.fn() }, girlRide: (c) => (c === amy ? { id: 'red' } : null),
+    };
+  };
+
+  it('tells headgear who is riding what and how fast each vehicle goes', () => {
+    const ctx = helmetActs.headgearContext(helmetGame());
+    expect(ctx.girls.map((c) => c.vehicle)).toEqual(['red', null]);
+    expect(ctx.girls[0].weight).toBe(2);
+    expect(ctx.vehicles.red).toEqual({ speed: 3, x: 5, z: 1 });
+    expect(ctx.hooks.stand).toEqual({ x: 9, z: 9 });
+  });
+
+  it('sends her to the hooks for hers and says so when it is on', () => {
+    const g = helmetGame();
+    helmetActs.handleHeadgearEvent(g, { type: 'fetch', girl: 'jess' });
+    expect(g.jess.sneakTo.mock.calls[0][3]).toEqual({ via: 'in', out: 'out' });
+    g.jess.arrived();
+    expect(g.headgear.put).toHaveBeenCalledWith('jess');
+    expect(g.jess.voice.said).toContain('helmetOn');
+    helmetActs.handleHeadgearEvent(g, { type: 'drop', girl: 'amy' });
+    expect(g.amy.voice.said).toContain('helmetFell');
+    expect(() => helmetActs.handleHeadgearEvent(g, { type: 'drop', girl: 'nobody' })).not.toThrow();
+  });
+
+  it('puts each helmet on her head, on the seat, or on the ground when the vehicle has no seat for it, telling the view only of a change', () => {
+    const g = helmetGame();
+    helmetActs.syncHelmets(g);
+    expect(g.helmetView.setWorn).toHaveBeenCalledWith('amy', true, false, 1, 0.1, 1);
+    expect(g.helmetView.setLoose).toHaveBeenCalledWith('jess', expect.objectContaining({ yaw: 0 }));
+    expect(g.helmetSeen).toEqual({ amy: '', jess: 'sred' });
+    const calls = g.helmetView.setLoose.mock.calls.length;
+    helmetActs.syncHelmets(g);
+    expect(g.helmetView.setLoose.mock.calls.length).toBe(calls);
+    g.places.jess = { place: 'seat', vehicle: 'bare', x: 0, z: 0 };
+    helmetActs.syncHelmets(g);
+    expect(g.places.jess).toMatchObject({ place: 'ground', x: 8, z: 2 });
+  });
+
+  it('puts your goggles on at the hooks, and a girl nearby remarks on it', () => {
+    const g = helmetGame();
+    expect(helmetActs.toggleYourGear(g, 'goggles')).toBe(true);
+    expect(g.hud.toast).toHaveBeenCalledWith('Put your goggles on', 1.4);
+    expect(g.amy.voice.said).toContain('gogglesOn');
   });
 });
