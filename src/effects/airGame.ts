@@ -2,6 +2,8 @@
 // the barn and the hollow, the glass and the lens, and the places' sounds. One set of shapes for them all, each only what those features read,
 // so the stand-in games in tests/weatherFeatures.test.js need no more. Here, the lowest folder of those features, so each can import it.
 
+import type * as THREE from 'three';
+
 export interface Point { x: number; y: number; z: number; distanceTo(p: Point): number }
 
 /** A girl, as the weather's features see her. */
@@ -52,7 +54,7 @@ export interface AirUnit {
 export interface SmokeWind { smoke: { params: { windX: number, windZ: number } } }
 
 /** The scene, as a layer of air is added to it. */
-export type Scene = object;
+export type Scene = THREE.Object3D;
 
 /** The drawn ground's height, for a layer of air to sit on. */
 export type Ground = (x: number, z: number) => number;

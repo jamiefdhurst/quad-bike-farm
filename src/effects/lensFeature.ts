@@ -1,14 +1,13 @@
-// Mud and drops on your view riding an open vehicle (#1890, from game.js; lensMud.js, lensMudView.js): what a puddle, the quad ahead or hard rain
+// Mud and drops on your view riding an open vehicle (#1890, from game.js; lensMud.ts, lensMudView.ts): what a puddle, the quad ahead or hard rain
 // throws up, drying, and X to wipe it. The lens, its tuning, its stream and its canvas stay where the load makes them: the console and the panel
 // splat and wipe it, and the canvas is stacked among the page's other overlays in the order the load adds them. Tested on a stand-in game in
 // tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { updateLens, wipeLens, leaderAhead, isOpenVehicle } from './lensMud.js';
+import { updateLens, wipeLens, leaderAhead, isOpenVehicle } from './lensMud.ts';
+import type { Lens, LensParams } from './lensMud.ts';
 import type { AirUnit } from './airGame.ts';
 
-interface Lens { splats: unknown[] }
-interface LensParams { guard: number }
 interface LensGame {
   units: AirUnit[];
   weather: { rain: number };
