@@ -19,7 +19,7 @@ export class UtvMount {
   /**
    * `rear`: the back bench's seats where there is one (the 200TDi's CRAG_REAR_SEATS, each with the `door` it's reached by), and `stand`
    * then has a stand point for each door (`rearLeft` for the passenger's, `rearRight` for the driver's). `driver`: the driver's seat is a slot
-   * too (the cars'), for a girl sat at the wheel of her parked car of a morning (farm/arrival.js); nothing picks it by itself.
+   * too (the cars'), for a girl sat at the wheel of her parked car of a morning (farm/arrival.ts); nothing picks it by itself.
    * @param {Record<string, { x: number, z: number }>} [stand]
    * @param {object} [rear]
    */

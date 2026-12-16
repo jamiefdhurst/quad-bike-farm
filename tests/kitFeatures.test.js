@@ -32,11 +32,11 @@ import { DEFAULT_FUEL_WATER_PARAMS } from '../src/vehicle/fuelWater.js';
 import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.js';
 import { DEFAULT_MIRROR_PARAMS } from '../src/vehicle/mirrorView.js';
 import { runSwaps } from '../src/npc/swapQueue.js';
-import { achievementSnapshot } from '../src/achievements/snapshot.js';
+import { achievementSnapshot } from '../src/achievements/snapshot.ts';
 
 // The swap queue and the bucket list's snapshot read a whole game; here each is a stand-in, so the features are tested on their own.
 vi.mock('../src/npc/swapQueue.js', () => ({ runSwaps: vi.fn(() => 0) }));
-vi.mock('../src/achievements/snapshot.js', () => ({ achievementSnapshot: vi.fn(() => ({ the: 'snapshot' })) }));
+vi.mock('../src/achievements/snapshot.ts', () => ({ achievementSnapshot: vi.fn(() => ({ the: 'snapshot' })) }));
 
 // The tools, the HUD and the frame's own housekeeping as features on the list (#1890), each on a stand-in game that holds it to its needs.
 // The logic each drives (the dipstick, the tow rope, the rumble's motors) has its own tests; these check what the feature does with it.

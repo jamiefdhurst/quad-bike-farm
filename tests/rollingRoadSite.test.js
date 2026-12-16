@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces, Traffic, VISITOR_KINDS } from '../src/world/traffic.js';
 import { RIG, rigSite, toWorld, trailerPose, onDeck } from '../src/world/rollingRoadSite.js';
-import { onRollers } from '../src/farm/rollingRoad.js';
+import { onRollers } from '../src/farm/rollingRoad.ts';
 
 const places = visitPlaces(LAYOUT);
 const P = { ...DEFAULT_TRAFFIC_PARAMS };

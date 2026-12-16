@@ -6,7 +6,7 @@
 
 import { hasBattery } from '../items/battery.js';
 import { buildLunchBag } from '../items/lunchBag.js';
-import { tractorChain } from '../farm/deliveryJoin.js';
+import { tractorChain } from '../farm/deliveryJoin.ts';
 import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.js';
 import { coolantLook } from '../vehicle/coolantLeakFeature.ts';
 

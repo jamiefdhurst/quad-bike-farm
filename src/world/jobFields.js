@@ -147,5 +147,5 @@ export function liveMiddleFirst(live, cols, rows) {
 export function jobFieldLabel(layout, job) {
   const name = JOB_FIELDS[job];
   const field = fieldOf(layout, name);
-  return field ? field.label ?? name : null; // its dealt name, or its key where the layout has none (fieldNames.js `fieldLabel`, which this can't import: farm/farmSave.js reads the layout)
+  return field ? field.label ?? name : null; // its dealt name, or its key where the layout has none (fieldNames.js `fieldLabel`, which this can't import: farm/farmSave.ts reads the layout)
 }

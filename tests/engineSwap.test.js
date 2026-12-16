@@ -3,10 +3,10 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { engineFamily, canPull, fitIndex, pullEngine, fitEngine, captureSwap, restoreSwap, familyWords, engineName } from '../src/vehicle/engineSwap.js';
-import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.js';
 import { BenchJob, ENGINE_JOB_KINDS, JOBS, finishJob, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
-import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.js';
+import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 
 const random = () => 0.5;
 

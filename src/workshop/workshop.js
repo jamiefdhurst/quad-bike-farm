@@ -5,7 +5,7 @@ import { hasBattery } from '../items/battery.js';
 import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
-import { pressureWhyNot } from '../farm/shed.js';
+import { pressureWhyNot } from '../farm/shed.ts';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { jobSpec, yardFilter } from './handJob.js';
 import { BenchJob } from './benchJobs.js';
@@ -528,7 +528,7 @@ export class Workshop {
     return true;
   }
 
-  /** Why the pressures can't be changed from the toolbox, or null if they can (farm/shed.js): they are set at the barn's compressor. */
+  /** Why the pressures can't be changed from the toolbox, or null if they can (farm/shed.ts): they are set at the barn's compressor. */
   pressureWhyNot(unit) {
     const g = this.game;
     return pressureWhyNot(g.shed, g.farm.day, g.world.layout.shed.compressor, unit.quad.position.x, unit.quad.position.z, g.shedParams.hoseReach);

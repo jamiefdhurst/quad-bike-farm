@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { SHED_PIECE_IDS } from '../src/farm/shed.js';
+import { SHED_PIECE_IDS } from '../src/farm/shed.ts';
 
 // The shed catalogue's pictures (#1387): one for every piece of the shed kit, shot from its own model, and a piece without a model fails before
 // anything is drawn. The shoot itself needs WebGL, so a stand-in `render` is passed; the stage and its camera are built for real.

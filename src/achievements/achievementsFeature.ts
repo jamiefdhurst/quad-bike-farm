@@ -1,12 +1,13 @@
 // The bucket list as a feature (#1890, from game.js): each frame what you and the vehicles are doing is taken from the game
-// (achievements/snapshot.js, which reads the game whole) and the bucket list ticks off what it shows (achievements/achievements.js). Tested on
+// (achievements/snapshot.ts, which reads the game whole) and the bucket list ticks off what it shows (achievements/achievements.ts). Tested on
 // a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { achievementSnapshot } from './snapshot.js';
+import { achievementSnapshot, type SnapshotGame } from './snapshot.ts';
+import type { Snapshot } from './achievements.ts';
 
-interface AchievementsGame {
-  achievements: { update(dt: number, snapshot: object): void };
+interface AchievementsGame extends SnapshotGame {
+  achievements: { update(dt: number, snapshot: Snapshot): void };
 }
 const isAchievementsGame = (g: object): g is AchievementsGame => 'achievements' in g;
 

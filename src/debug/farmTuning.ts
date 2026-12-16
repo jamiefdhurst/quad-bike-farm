@@ -3,7 +3,7 @@
 // session and the console's `ls tune`.
 
 import { registerTuning, TUNE, type TuningParams } from '../core/tuning.ts';
-import { ACHIEVEMENT_PARAM_RANGES } from '../achievements/achievements.js';
+import { ACHIEVEMENT_PARAM_RANGES } from '../achievements/achievements.ts';
 import { SOUND_PARAM_RANGES } from '../audio/audioParams.js';
 import { VEHICLE_LIGHT_PARAM_RANGES } from '../effects/vehicleLights.js';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from '../items/antiGelBottle.js';
@@ -80,7 +80,7 @@ import { WARMING_PARAM_RANGES } from '../npc/warming.js';
 import { WARMSIT_PARAM_RANGES } from '../npc/warmSit.js';
 import { WATCH_PARAM_RANGES } from '../npc/watching.js';
 import { WORK_LIGHT_PARAM_RANGES } from '../npc/workLight.js';
-import { PLAYER_PARAM_RANGES } from '../player/playerParams.js';
+import { PLAYER_PARAM_RANGES } from '../player/playerParams.ts';
 import { NOVICE_PARAM_RANGES } from '../vehicle/autoShifter.js';
 import { CREEP_PARAM_RANGES, DEFAULT_CREEP_PARAMS } from '../vehicle/creep.js';
 import { LOOSE_PARAM_RANGES } from '../vehicle/looseThings.js';

@@ -1,5 +1,5 @@
-// What the girls say over the card when you call it a day (farm/dayRecap.js): dayDone, one general sign-off each, nothing about what
-// happened; and the show (farm/showDay.js): the evening before, the day itself and the slow race. Merged into the main line sets (voiceLines.js, jessLines.js).
+// What the girls say over the card when you call it a day (farm/dayRecap.ts): dayDone, one general sign-off each, nothing about what
+// happened; and the show (farm/showDay.ts): the evening before, the day itself and the slow race. Merged into the main line sets (voiceLines.js, jessLines.js).
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 

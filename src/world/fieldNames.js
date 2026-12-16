@@ -3,7 +3,7 @@
 // name only goes to a field it makes sense for: no "Brook Meadow" without water, no "Hill Pasture" on the flat. Pure: no Three.js, no DOM.
 
 import { createRandom } from '../core/random.ts';
-import { keptFieldNames } from '../farm/farmSave.js';
+import { keptFieldNames } from '../farm/farmSave.ts';
 
 /**
  * What a field can be said to be, worked out from the plan (layout.js `traitsOf`) or set by hand where only the plan knows:
@@ -82,7 +82,7 @@ export function dealFieldNames(fields, random, taken = []) {
   return Object.fromEntries(fields.map((f) => [f.name, dealt[f.name]]));
 }
 
-/** The names a save kept for `fields`, the ones it has a good name for (farm/farmSave.js); the rest are dealt from the seed. */
+/** The names a save kept for `fields`, the ones it has a good name for (farm/farmSave.ts); the rest are dealt from the seed. */
 export const usableFieldNames = keptFieldNames;
 
 /**

@@ -9,7 +9,7 @@ import { FIELD_KINDS } from '../src/world/fieldPlan.js';
 import { createFields } from '../src/world/fields.js';
 import { farmMapFeatures } from '../src/hud/farmMap.js';
 import { Track } from '../src/world/track.js';
-import { openFarm, writeSave, readSave, SAVE_KEY } from '../src/farm/farmSave.js';
+import { openFarm, writeSave, readSave, SAVE_KEY } from '../src/farm/farmSave.ts';
 
 // What the new farm's fields are called (#814): a list by kind, dealt to each farm from its seed, kept in its save.
 const two = LAYOUT;

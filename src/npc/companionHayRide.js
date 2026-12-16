@@ -85,7 +85,7 @@ export const hayRideMethods = {
     return true;
   },
 
-  /** Already sat in it, without walking over or climbing in: where the morning puts her (farm/arrival.js). Only when she's stood about. */
+  /** Already sat in it, without walking over or climbing in: where the morning puts her (farm/arrival.ts). Only when she's stood about. */
   sitInNow(trailer, slot) {
     if (!this.fsm.is('idle') || !slot || slot.girl) return false;
     slot.girl = this;

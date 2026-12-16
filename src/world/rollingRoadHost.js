@@ -1,4 +1,4 @@
-// The rolling road in the running game (farm/rollingRoad.js has the rules): the tuner turns up on her day as a visit of her own (traffic.js, a
+// The rolling road in the running game (farm/rollingRoad.ts has the rules): the tuner turns up on her day as a visit of her own (traffic.js, a
 // `stay` step), her Crag towing the trailer (rollingRoadModel.js), and sets up in front of the barn. You ride a quad onto the rollers, get off, look
 // at the screen on its post and press E: it takes the money from the tin, straps the quad down, holds its engine at a sweeping throttle against the rollers
 // (`quad.pto`, as the tractor's log splitter does) and writes down what the real engine model makes. The slip is handed over, the girls have their say, and
@@ -15,7 +15,7 @@ import { barnShape } from './barn.js';
 import { sayName, thePhrase } from '../vehicle/names.js';
 import { VanAudio } from '../audio/vanAudio.js';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.js';
-import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, daysToRoadDay, isRoadDay, onRollers, roadOpen, whyNotRun } from '../farm/rollingRoad.js';
+import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, daysToRoadDay, isRoadDay, onRollers, roadOpen, whyNotRun } from '../farm/rollingRoad.ts';
 
 const RAMP_SECONDS = 2.5; // the ramp takes this long to come down or go up
 const FIRST_DELAY = 20; // seconds into a game before she turns up on a road day that is already under way

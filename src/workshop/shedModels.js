@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.js';
 import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.js';
 
-// The shed kit for the barn (farm/shed.js), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the
+// The shed kit for the barn (farm/shed.ts), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the
 // vehicles). Each is a group with its feet at y 0 and its front towards +z, placed by the layout. The names and the maker are made up.
 
 const mat = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });

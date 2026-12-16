@@ -3,7 +3,7 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { Charger, chargeStep, DEFAULT_CHARGER_PARAMS as P } from '../src/workshop/charger.js';
 import { jumpTarget, DEFAULT_JUMP_LEAD_PARAMS } from '../src/items/jumpLeads.js';
 import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
-import { overnight } from '../src/farm/farmState.js';
+import { overnight } from '../src/farm/farmState.ts';
 
 const run = (e, seconds, controls = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) e.update(1 / 60, controls);

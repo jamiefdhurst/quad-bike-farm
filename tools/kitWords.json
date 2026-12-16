@@ -60,7 +60,7 @@
       "why": "what the girls notice; builds nothing"
     },
     {
-      "file": "src/farm/farmSave.js",
+      "file": "src/farm/farmSave.ts",
       "name": "migrateSave",
       "why": "migrate, not a grate"
     },

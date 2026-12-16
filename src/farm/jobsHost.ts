@@ -27,9 +27,9 @@ import { TractorWorkHost } from '../items/tractorWorkHost.js';
 import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.js';
 import { FireHost } from '../npc/fireHost.ts';
 import { ShedView } from '../workshop/shedView.js';
-import { PhotoHost } from '../photos/photoHost.js';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './marketTalk.js';
-import { dealAds, type DEFAULT_MARKET_PARAMS } from './classifieds.js';
+import { PhotoHost, type PhotoGame } from '../photos/photoHost.ts';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './marketTalk.ts';
+import { dealAds, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { DayEndHost } from './endOfDayHost.ts';
 
 /** A board you look at and press E on. */
@@ -43,9 +43,7 @@ interface Jobs {
 }
 
 /** The game, as the jobs and the boards read it. The fields they make are optional, as they are not there until they have made them. */
-interface JobsGame {
-  scene: object;
-  world: { layout: object, heightAt(x: number, z: number): number };
+interface JobsGame extends PhotoGame { // the photos are set up here too (photos/photoHost.ts)
   seed: number;
   farmSeed: number;
   farm: { day: number, save?: { hay?: { stacked?: number }, spray?: unknown, harrow?: unknown, mowing?: unknown } | null };
@@ -59,15 +57,14 @@ interface JobsGame {
   challenges: unknown;
   market: { ads?: unknown, bought: object[], purse: number, earn(n: number): void };
   marketParams: typeof DEFAULT_MARKET_PARAMS;
-  specsById: object;
+  specsById: Record<string, MarketSpec>;
   shed: unknown;
   date: Date;
-  audioHub: object;
   hud: { toast(text: string, seconds?: number): void };
   feedBucket: { params: object };
   interaction: { add(o: object): void };
   handsFull: boolean;
-  player: { isRiding: boolean };
+  player: PhotoGame['player'] & { isRiding: boolean };
   refreshMarketViews(): void;
   saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
   muckParams?: object;
@@ -177,7 +174,7 @@ export function setUpPayAndNotices(game: object): void {
   const g = game;
   const board = made(g.jobBoard, 'the job board');
   const jobBoardView = made(g.jobBoardView, "the job board's view");
-  // Each farm job ticked off pays (farm/classifieds.js); the neighbours' ads for vehicles are pinned up on the odd day, on the board beside the chalkboards.
+  // Each farm job ticked off pays (farm/classifieds.ts); the neighbours' ads for vehicles are pinned up on the odd day, on the board beside the chalkboards.
   board.onComplete = (id: string) => {
     g.market.earn(g.marketParams.jobPay);
     g.hud.toast(`+£${g.marketParams.jobPay} for the job: ${(board.jobs[id]?.chalk ?? 'done').replace(/\.$/, '')}. £${g.market.purse.toLocaleString('en-GB')} in the tin`, 4);
@@ -188,7 +185,7 @@ export function setUpPayAndNotices(game: object): void {
   g.market.ads = dealAds(createRandom((g.farmSeed ^ Math.imul(g.farm.day, 0x9e3779b1)) >>> 0), { specs: g.specsById, owned: g.market.bought, P: g.marketParams });
   const classifieds: Board = new ClassifiedsView({ game: g, market: g.market });
   g.classifiedsView = classifieds;
-  // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.js).
+  // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.ts).
   const tin: Board & { position: unknown } = new MoneyTinView({ game: g, market: g.market });
   g.moneyTin = tin;
   g.coinAudio = new CoinAudio(g.audioHub, tin.position);
@@ -198,7 +195,7 @@ export function setUpPayAndNotices(game: object): void {
   g.marketTalkParams = talkParams;
   registerTuning(TUNE.items, 'Money talk', talkParams, MARKET_TALK_RANGES);
   g.marketTalk = new MarketTalk(talkParams);
-  g.trophyShelf = new TrophyShelf({ game: g }); // under it: a rosette for each show placed at (farm/showDay.js)
+  g.trophyShelf = new TrophyShelf({ game: g }); // under it: a rosette for each show placed at (farm/showDay.ts)
   g.wallCalendar = new WallCalendar({ game: g, date: g.date }); // between the two boards: the days crossed off
   g.photos = new PhotoHost(g); // the camera key and the cork board beside the chalkboards (photos/)
   g.dayEnd = new DayEndHost(g); // calling it a day at the wall calendar, the show, the card and the fade

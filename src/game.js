@@ -10,13 +10,13 @@ import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
-import { Player } from './player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from './player/playerParams.js';
+import { Player } from './player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from './player/playerParams.ts';
 import { QuadUnit } from './vehicle/quadUnit.js';
 import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.js';
-import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, judgeQuad, previewText } from './farm/showDay.js';
+import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, judgeQuad, previewText } from './farm/showDay.ts';
 import { shortName } from './workshop/logbook.js';
-import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.js';
+import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.ts';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
 import { AudioHub } from './audio/engineAudio.js';
@@ -110,9 +110,9 @@ import { carryWeight } from './npc/carrying.js';
 import { GogglesOverlay } from './hud/gogglesOverlay.js';
 import { DieselMistake } from './npc/dieselMistake.js';
 import { Mugs } from './items/mug.js';
-import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS } from './achievements/achievements.js';
-import { paginate } from './achievements/pages.js';
-import { Discoveries, prankDiscovery } from './achievements/discoveries.js';
+import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS } from './achievements/achievements.ts';
+import { paginate } from './achievements/pages.ts';
+import { Discoveries, prankDiscovery } from './achievements/discoveries.ts';
 import { nearestSpot } from './npc/places.js';
 import { BANTER } from './npc/banterLines.js';
 
@@ -148,7 +148,7 @@ import { grassCoverAt } from './items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from './core/view.ts';
 import { isWinter } from './world/seasons.js';
 import { FootstepWalkers } from './audio/footstepWalkers.js';
-import { girlMinds } from './farm/mot.js';
+import { girlMinds } from './farm/mot.ts';
 import { Conkers } from './npc/conkers.js';
 import { ConkerAudio } from './audio/conkerAudio.js';
 
@@ -161,7 +161,7 @@ import { pickClassicFind, BarnFind } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { canPull, fitIndex } from './vehicle/engineSwap.js';
-import { unitStream } from './farm/secondBigs.js';
+import { unitStream } from './farm/secondBigs.ts';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
 import { FarmMarket } from './farm/farmMarket.ts';
@@ -260,7 +260,7 @@ export class Game {
     // Where things start varies a little each game; ?seed=N repeats a layout.
     const random = createRandom(this.seed);
     console.info(`Layout seed ${this.seed} (add ?seed=${this.seed} to the URL to repeat it)`);
-    // The farm that remembers (farm/farmSave.js): each load is the next day on the same farm, unless ?seed= is in the URL. What the farm
+    // The farm that remembers (farm/farmSave.ts): each load is the next day on the same farm, unless ?seed= is in the URL. What the farm
     // is (which vehicles, their plates, quirks and luck, the girls' quads) is dealt from the farm's seed, which is the first day's; what
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
     this.farmParams = { ...DEFAULT_FARM_PARAMS };
@@ -271,7 +271,7 @@ export class Game {
     registerTuning(TUNE.world, 'Show day', this.showParams, SHOW_PARAM_RANGES);
     this.briefingParams = { ...DEFAULT_BRIEFING_PARAMS };
     this.briefing = new Briefing(this.briefingParams);
-    this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.js)
+    this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.ts)
     // The farm, its purse and shed, which vehicles are here, where each starts, its idle, roughness, revs, meters and past (farm/vehicleDeal.ts).
     const deal = new VehicleDeal(this);
     const { spawns, home, bigSpawn, seconds } = deal.fleet(random);
@@ -352,7 +352,7 @@ export class Game {
     for (const c of this.companions) {
       c.walkParams = this.walkParams;
       c.knows = new FaultKnowledge(Math.random, this.wontParams);
-      c.motMinds = (specId) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.js)
+      c.motMinds = (specId) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.ts)
       // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.js, #190).
       Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
@@ -529,7 +529,7 @@ export class Game {
 
   setGirlsAuto(on) { calling.setGirlsAuto(this, on); }
 
-  /** Free-fly for the player (flight.js). */
+  /** Free-fly for the player (player/flight.ts). */
   setFlying(on) {
     if (on && this.player.isRiding) return this.hud.toast('Get off first');
     this.player.flying = on;
@@ -913,7 +913,7 @@ export class Game {
     return this.dayEnd.isShowToday();
   }
 
-  /** What the judge would read off a unit now (farm/showDay.js `judgeQuad` takes it): its mud, wear, damage and faults. */
+  /** What the judge would read off a unit now (farm/showDay.ts `judgeQuad` takes it): its mud, wear, damage and faults. */
   showCondition(unit) {
     const f = unit.quad.faults;
     return {
@@ -2519,7 +2519,7 @@ export class Game {
       this.hud.toast(this.audioHub.params.muted ? 'Sound off' : 'Sound on', 1.2);
     }
 
-    // 7: raise the camera, 8: photo mode (photos/photoHost.js), and 6 to wave, unless you are in a menu or with a girl in the barn.
+    // 7: raise the camera, 8: photo mode (photos/photoHost.ts), and 6 to wave, unless you are in a menu or with a girl in the barn.
     const noPhoto =
       this.menu.isOpen || this.bench.isOpen || this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
       this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen || this.tryst;

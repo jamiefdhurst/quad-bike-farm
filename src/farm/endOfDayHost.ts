@@ -1,16 +1,19 @@
-// Calling it a day (#1890, from game.js; farm/endOfDay.js): E on the wall calendar in the evening, with the girls in the barn, judges the show
+// Calling it a day (#1890, from game.js; farm/endOfDay.ts): E on the wall calendar in the evening, with the girls in the barn, judges the show
 // if it is show day, writes the day's story, saves the farm and puts the recap card up over the dark; a press on the card fades to black and
 // loads the next day. Built in Game.load where setUpEndOfDay was, as `game.dayEnd`; the fade, the card's state, the day's events and the kept
 // stories stay on the game, where the save, the banter, the pause and the calendar's own view read them. Tested on a stand-in game in
 // tests/jobsLoadParts.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { endOfDay, DayFade } from './endOfDay.js';
-import { dayRecap, todaysLog, DayRecap } from './dayRecap.js';
-import { DayEvents, writeStory, keepStory, validStories } from './dayStory.js';
-import { StoriesView } from './storiesView.js';
-import { DEFAULT_SHOW_PARAMS, isShowDay, isShowEve, runShow, showCard, showSpeech, rosetteSvg } from './showDay.js';
-import { moneyFacts } from './classifieds.js';
+import { endOfDay, DayFade } from './endOfDay.ts';
+import { dayRecap, todaysLog, DayRecap } from './dayRecap.ts';
+import { DayEvents, writeStory, keepStory, validStories, type Story } from './dayStory.ts';
+import { StoriesView } from './storiesView.ts';
+import {
+  DEFAULT_SHOW_PARAMS, isShowDay, isShowEve, runShow, showCard, showSpeech, rosetteSvg, type FarmDate, type Show, type ShowKeeper, type ShowQuad,
+} from './showDay.ts';
+import { moneyFacts } from './classifieds.ts';
+import type { FarmParams } from './farmSave.ts';
 import { formatEntry } from '../workshop/logbook.js';
 import { QUAD_SPECS } from '../vehicle/quadSpecs.js';
 
@@ -31,22 +34,8 @@ interface DayUnit { model: string; label: string; quad: unknown }
 /** What the calendar says about calling it a day. */
 export interface DayNow { ok: boolean; text: string }
 
-/** The show's result (farm/showDay.js runShow): where your quad was placed, or null for not at all. */
-interface Show { place: number | null }
-
 /** A line one of the girls says over the card, `at` seconds in. */
 interface RecapLine { girl: string; situation: string; at: number; done?: boolean }
-
-/** The farm's tunings the end of the day reads (farm/farmState.js). */
-interface FarmParams { endDayHour: number; endDayHomeRadius: number; recapJessDelay: number; recapLogLines: number; recapTickLines: number }
-
-interface ShowKeeper {
-  results: { month: string, place: number }[];
-  wins(): number;
-  add(day: number, date: Date, show: Show): void;
-  shelf(): unknown;
-  recordLine(): unknown;
-}
 
 interface Achievements {
   note(id: string): void;
@@ -56,8 +45,6 @@ interface Achievements {
   unlocked: Map<string, number>;
 }
 
-interface Fade { active: boolean; start(): void; update(dt: number, p: FarmParams): { alpha: number, done: boolean } }
-interface Card { active: boolean; open(): void; dismiss(p: FarmParams): boolean; update(dt: number): void }
 
 /** The game, as the end of the day reads it. The fields it makes are optional, as they are not there until it has made them. */
 interface DayGame {
@@ -69,7 +56,8 @@ interface DayGame {
   daylight: { hour: number, p: { sunset: number } };
   farm: { seeded: boolean, day: number, save?: { stories?: unknown } | null };
   farmStorage: unknown;
-  date: Date;
+  date: FarmDate;
+  player: { moveEnabled: boolean }; // the stories' card holds you still while it is up (farm/storiesView.ts)
   showForced?: boolean;
   showParams: typeof DEFAULT_SHOW_PARAMS;
   showKeeper: ShowKeeper;
@@ -80,7 +68,7 @@ interface DayGame {
   favour: { add(id: string, n: number): void };
   achievements: Achievements;
   notebook: { book: { entries: unknown[], day: number } };
-  market: { today: unknown, purse: number };
+  market: { today: Parameters<typeof moneyFacts>[0], purse: number };
   farmSeed: number;
   hud: { toast(text: string, seconds?: number): void };
   goingHome: { active: boolean };
@@ -90,13 +78,13 @@ interface DayGame {
   wallCalendar: { group: object };
   showPreview(): string;
   showEntry(): DayUnit | null;
-  showCondition(unit: DayUnit): object;
+  showCondition(unit: DayUnit): ShowQuad;
   sendGirlsHome(): boolean;
   saveFarm(): void;
-  dayFade?: Fade;
-  dayRecap?: Card;
-  dayEvents?: { add(kind: string, o: object): void, list: unknown[] };
-  stories?: unknown[];
+  dayFade?: DayFade;
+  dayRecap?: DayRecap;
+  dayEvents?: DayEvents;
+  stories?: Story[];
   storiesView?: { open(): void };
 }
 const ASKS = [
@@ -110,8 +98,8 @@ const esc = (t: unknown): string => String(t).replace(/[&<>]/g, (c) => ({ '&': '
 
 export class DayEndHost {
   game: DayGame;
-  fade: Fade;
-  card: Card;
+  fade: DayFade;
+  card: DayRecap;
   cardEl: HTMLDivElement;
   fadeEl: HTMLDivElement;
   /** the show judged as the day was called, or null */
@@ -128,8 +116,8 @@ export class DayEndHost {
     this.game = g;
     g.dayFade = this.fade = new DayFade();
     g.dayRecap = this.card = new DayRecap();
-    g.dayEvents = new DayEvents(); // what happened today, for the story on the card (farm/dayStory.js)
-    const stories: unknown[] = validStories(g.farm.save?.stories); // the last few days' stories, read on the calendar
+    g.dayEvents = new DayEvents(); // what happened today, for the story on the card (farm/dayStory.ts)
+    const stories: Story[] = validStories(g.farm.save?.stories); // the last few days' stories, read on the calendar
     g.stories = stories;
     const storiesView: { open(): void } = new StoriesView({ game: g });
     g.storiesView = storiesView;
@@ -169,13 +157,13 @@ export class DayEndHost {
     return now;
   }
 
-  /** The last Sunday of the month (farm/showDay.js), or made so from the debug panel. */
+  /** The last Sunday of the month (farm/showDay.ts), or made so from the debug panel. */
   isShowToday(): boolean {
     return !!this.game.showForced || isShowDay(this.game.date);
   }
 
   /** The farm's entries: yours first, then each girl's own quad (if it is not yours). */
-  showEntries(): { id: string, name: string, label: string, quad: object }[] {
+  showEntries(): { id: string, name: string, label: string, quad: ShowQuad }[] {
     const g = this.game;
     const mine = g.showEntry(); // on the game, as the show's preview there reads it too
     const out = [];
@@ -231,7 +219,7 @@ export class DayEndHost {
     this.showRecap();
   }
 
-  /** The day's story, written from what happened and kept with the last few: it goes on the card and into the save (farm/dayStory.js). */
+  /** The day's story, written from what happened and kept with the last few: it goes on the card and into the save (farm/dayStory.ts). */
   writeDayStory(): void {
     const g = this.game;
     if (this.lastShow) g.dayEvents?.add('show', { place: this.lastShow.place });

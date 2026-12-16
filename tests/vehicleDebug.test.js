@@ -4,7 +4,7 @@ import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummar
 import { FAULT_KINDS } from '../src/vehicle/faults.js';
 import { TyreSet } from '../src/vehicle/tyres.js';
 import { StickyStarter } from '../src/vehicle/stickyStarter.js';
-import { MotWear } from '../src/farm/mot.js';
+import { MotWear } from '../src/farm/mot.ts';
 import { QuirkSet } from '../src/vehicle/quirks.js';
 import { BrakeState } from '../src/vehicle/brakeState.js';
 import { CarbIcing } from '../src/vehicle/carbIcing.js';

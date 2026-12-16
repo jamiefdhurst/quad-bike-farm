@@ -5,14 +5,14 @@ import { ALL_VEHICLE_SPECS } from '../src/faq/facts.js';
 import { jobAvailable } from '../src/workshop/benchJobs.js';
 import { SHED_JOB_FAULT, shedJobWhyNot } from '../src/workshop/shedJobs.js';
 import { Workshop } from '../src/workshop/workshop.js';
-import { captureVehicle, restoreVehicle, savedFaults } from '../src/farm/farmState.js';
+import { captureVehicle, restoreVehicle, savedFaults } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { AirFilter } from '../src/vehicle/airFilter.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
-import { MotWear } from '../src/farm/mot.js';
+import { MotWear } from '../src/farm/mot.ts';
 import { setFault } from '../src/debug/vehicleDebug.js';
 
 // #258: a vehicle only gets the faults it has the part for, and each one it can get is put right somewhere on the farm.

@@ -141,8 +141,8 @@ describe('what Jess has learnt overnight', () => {
   });
 
   it('is kept in the girls\' save, and an older save without it loads', async () => {
-    const { captureGirls, restoreGirls } = await import('../src/farm/farmState.js');
-    const { DEFAULT_FARM_PARAMS } = await import('../src/farm/farmSave.js');
+    const { captureGirls, restoreGirls } = await import('../src/farm/farmState.ts');
+    const { DEFAULT_FARM_PARAMS } = await import('../src/farm/farmSave.ts');
     const a = new TrickLearner(['jess'], P);
     a.watch('jess', 2);
     a.watch('jess', 2);

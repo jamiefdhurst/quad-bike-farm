@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MoverWatchHost } from '../src/npc/moverWatchHost.js';
 import { MoverWatch, distanceToPath, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.js';
-import { bringPath } from '../src/farm/collection.js';
+import { bringPath } from '../src/farm/collection.ts';
 import { deliveryStop, RIG } from '../src/world/deliveryRoute.js';
 
 // A stand-in game (as tests/villageHost.test.js does): the mover's two hosts, two girls and what the watch host reads of them.

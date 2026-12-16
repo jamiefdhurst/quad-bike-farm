@@ -8,11 +8,11 @@ import { buildQuadLook } from './quad.js';
 import { QUAD_LAYOUT } from './quadPhysics.js';
 import { quadOptions, unitSmokes, unitEffects } from './quadUnit.js';
 import { MudCoat } from '../effects/mudCoat.js';
-import { usedSpec } from '../farm/classifieds.js';
+import { usedSpec } from '../farm/classifieds.ts';
 import { partsAheadSteps } from './partsAhead.js';
 
 /**
- * What a look is kept by: the vehicle as the ad describes it, which its bought record copies (classifieds.js `buy`), so the look built for an ad is
+ * What a look is kept by: the vehicle as the ad describes it, which its bought record copies (farm/classifieds.ts `buy`), so the look built for an ad is
  * the bought vehicle's with nothing handed over (and kept for it across a reload, while it is on its way).
  */
 export const lookKey = (x) => ['look', x.specId, x.colour, x.hours, x.miles, x.wear, x.bodyWear, x.brandNew ? 'new' : '', x.project ? 'project' : ''].join(':');

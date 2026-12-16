@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUDGET_FARM, MEASURE_ARGS, SPOTS, VIEW_SPOTS } from '../tools/frameBudget.mjs';
 import { REPORT_TITLE, browserName, parseReport, reportArgs, reportAsked, reportSearch, reportText, viewCount } from '../src/debug/frameReport.js';
 import { fromReport, pastedReport } from '../tools/perfReport.mjs';
-import { openFarm } from '../src/farm/farmSave.js';
+import { openFarm } from '../src/farm/farmSave.ts';
 
 const machine = {
   graphics: 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)',

@@ -3,7 +3,7 @@
 // romance and her skills, so both girls fit on the screen at once. The shared folder is a set of closed subfolders by subject
 // (the games, the day, the workshop, the jobs, the animals and the lane, the farm's memory, getting about), never a flat list.
 import { buttonText } from './buttonText.js';
-import { debugBuy } from '../farm/secondBigs.js';
+import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { SEASONS } from '../world/seasons.js';
 import { describeQuarry, reloadAsSeason, seasonText } from '../world/dayReads.ts';
@@ -456,7 +456,7 @@ export function buildGirlsTab(d) {
   button(shop, 'Order a pack of each spare', () => g.sparesShelf.debugOrderAll());
   button(shop, 'Open the parcel', () => (g.spares.hasParcel ? g.sparesShelf.collect() : toast('There is no parcel at the barn door')));
 
-  // The second-hand market: the purse and the classified ads in the barn (farm/classifieds.js).
+  // The second-hand market: the purse and the classified ads in the barn (farm/classifieds.ts).
   const market = sub('Second-hand market');
   show(market, 'the market', () => g.farmMarket.describeMarket());
   slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.farmMarket.debugSetPurse(v), 0, 5000, 10);
@@ -471,7 +471,7 @@ export function buildGirlsTab(d) {
   show(market, 'the collection', () => g.trafficHost.collector.status); // ...and the one who takes away what you sold (world/collectionHost.js, #1348)
   button(market, 'Collect the sold vehicle now', () => toast(g.trafficHost.collector.collectNow()));
 
-  // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.js).
+  // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.ts).
   const shedKit = sub('Shed kit: compressor, parts washer and pit');
   show(shedKit, 'the shed', () => g.farmMarket.describeShed());
   for (const [id, name] of [['compressor', 'compressor'], ['washer', 'parts washer'], ['pit', 'pit']]) {

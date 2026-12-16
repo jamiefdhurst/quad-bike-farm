@@ -5,7 +5,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 // after everything it deals and before the farm puts back what it remembers, the mover's build does the same, and the farm's one-offs pass it by.
 // The load's deal is farm/vehicleDeal.ts (#1890), where the game is `g`.
 const game = readSource('src/farm/vehicleDeal.ts');
-const delivery = readSource('src/farm/deliveryJoin.js');
+const delivery = readSource('src/farm/deliveryJoin.ts');
 
 describe('a brand-new vehicle in the game (#1694)', () => {
   it('is made pristine, or a project wrecked (#1695), at the load after the last deal and before restoreVehicles', () => {

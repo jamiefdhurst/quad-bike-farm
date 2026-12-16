@@ -1,4 +1,4 @@
-// What the girls say when you raise the camera (photos/photos.js): posing, pulling a face, putting it away, and looking at the wall afterwards.
+// What the girls say when you raise the camera (photos/photos.ts): posing, pulling a face, putting it away, and looking at the wall afterwards.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

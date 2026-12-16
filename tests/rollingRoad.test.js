@@ -17,7 +17,7 @@ import {
   verdictOf,
   whyNotPay,
   whyNotRun,
-} from '../src/farm/rollingRoad.js';
+} from '../src/farm/rollingRoad.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 
 const ALL_QUADS = [...QUAD_SPECS, ...EXTRA_SPECS];

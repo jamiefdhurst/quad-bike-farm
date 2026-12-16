@@ -10,8 +10,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { turnRoundLines } from '../src/world/turnRound.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
 // What the Moor is built from (#713): no two faces of a model on one plane (looks.md), and the ridge wall in a real Rapier world: a walking player
 // is stopped by it only after crossing the stile's turn-round line, and nothing at all gets through it along its whole length.

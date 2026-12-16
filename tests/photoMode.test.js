@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PhotoCam, DEFAULT_PHOTO_MODE_PARAMS, pngSize, pngName } from '../src/photos/photoMode.js';
+import { PhotoCam, DEFAULT_PHOTO_MODE_PARAMS, pngSize, pngName } from '../src/photos/photoMode.ts';
 
 const flat = () => 0;
 const none = { forward: 0, right: 0, up: 0 };

@@ -1,30 +1,30 @@
 // Buying and selling (#1890, from game.js): an ad bought off the barn board, a vehicle sold from it, shed kit bought from the catalogue, the
-// lines the debug panel and the console show, and their debug buttons. farm/classifieds.js and farm/shed.js hold the purse, the ads and the
+// lines the debug panel and the console show, and their debug buttons. farm/classifieds.ts and farm/shed.ts hold the purse, the ads and the
 // kit; this is the game's side of them: the toast, the chink, a girl's remark and the save straight after.
 // The game makes one (`game.farmMarket`) and keeps `buyAd`, `sellUnit`, `sellable`, `buyShedPiece` and `refreshMarketViews` as one-line calls
 // to it, for the board, the catalogue and the jobs that use them. Tested on a stand-in game in tests/dealLoadParts.test.js.
 
 import { createRandom } from '../core/random.ts';
 import { QUAD_SPECS } from '../vehicle/quadSpecs.js';
-import { FOR_SALE, dealAds, sellOffer, colourName, unitIdOf, boughtLabel, type DEFAULT_MARKET_PARAMS } from './classifieds.js';
-import { SHED_PIECES } from './shed.js';
-import { sellCondition } from './boughtCondition.js';
-import { MOT_PARAMS, withCertificate } from './mot.js';
-import { ALWAYS_TAKEN } from './secondBigs.js';
+import { FOR_SALE, dealAds, sellOffer, colourName, unitIdOf, boughtLabel, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
+import { SHED_PIECES } from './shed.ts';
+import { sellCondition, type BoughtUnit } from './boughtCondition.ts';
+import { MOT_PARAMS, withCertificate } from './mot.ts';
+import { ALWAYS_TAKEN } from './secondBigs.ts';
 
-/** An ad on the board, as buying reads it (farm/classifieds.js). */
+/** An ad on the board, as buying reads it (farm/classifieds.ts). */
 interface Ad { specId: string, colour: number, price: number, text: string }
 /** A bought vehicle on the way or here, as the market line reads it. */
 interface Bought { specId: string, colour: number }
-/** A shed piece's id (farm/shed.js). */
+/** A shed piece's id (farm/shed.ts). */
 type ShedId = keyof typeof SHED_PIECES;
 
 /** A vehicle, as selling reads it. */
-interface MarketUnit {
+interface MarketUnit extends BoughtUnit {
   id: string;
   model: string;
   label: string;
-  spec: { car?: unknown, owner?: unknown };
+  spec: BoughtUnit['spec'] & { car?: unknown, owner?: unknown };
   barnFind?: unknown;
   delivering?: unknown;
   collecting?: unknown;
@@ -61,7 +61,7 @@ export interface MarketGame {
     onTheWay(id: string, day: number): boolean;
     price(id: string): number;
   };
-  specsById: Record<string, { name: string, label?: string }>;
+  specsById: Record<string, MarketSpec & { name: string }>;
   stockedIds: string[];
   fleetIds: string[];
   units: MarketUnit[];

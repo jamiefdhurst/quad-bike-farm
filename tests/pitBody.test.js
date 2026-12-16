@@ -30,7 +30,7 @@ function barnFloor(pit, covered) {
   return { world, body };
 }
 
-/** Walks a character controller like the player's (player.js) from `from` along `dir` for `seconds`; returns where its feet ended up. */
+/** Walks a character controller like the player's (player.ts) from `from` along `dir` for `seconds`; returns where its feet ended up. */
 function walk(world, from, dir, seconds) {
   const half = 0.55;
   const r = 0.3;

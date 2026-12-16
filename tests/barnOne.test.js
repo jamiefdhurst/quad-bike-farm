@@ -9,8 +9,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
 import { barnFrameZs } from '../src/world/barnWide.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
 // The barn as one building on the new farm (#818): its size and place on the plan, its one pair of doors, the lamps, and that a walking player can get in at the doors
 // and not through a wall.

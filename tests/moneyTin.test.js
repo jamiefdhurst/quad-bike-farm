@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { tinLevel, TIN_STEPS, ledgerText, Market } from '../src/farm/classifieds.js';
+import { tinLevel, TIN_STEPS, ledgerText, Market } from '../src/farm/classifieds.ts';
 
 // The tin's label is drawn on a canvas; there is none in node, so stand one in.
 vi.stubGlobal('document', {

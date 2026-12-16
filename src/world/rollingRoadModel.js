@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mergeStatic } from '../vehicle/quadGeometry.js';
 import { RIG } from './rollingRoadSite.js';
 
-// The tuner's rolling road (farm/rollingRoad.js): a low flat-bed trailer with a pit in the deck for two steel rollers, a ramp that folds up
+// The tuner's rolling road (farm/rollingRoad.ts): a low flat-bed trailer with a pit in the deck for two steel rollers, a ramp that folds up
 // behind it, a cooling fan on a stand, a signboard, a red tool chest, a cable reel and a screen on a post. All procedural, built in the
 // trailer's own frame (origin at the middle of the deck on the ground, +z towards the tow vehicle, +x to the right of the way it is towed) from
 // the measurements in rollingRoadSite.js, so the colliders and the cradle always agree with what is drawn.

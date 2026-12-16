@@ -1,8 +1,8 @@
 import './classifieds.css';
 import * as THREE from 'three';
 import { buildTin, TIN } from './moneyTin.js';
-import { tinLevel, ledgerText } from '../farm/classifieds.js';
-import { moneyFacts } from '../farm/classifieds.js';
+import { tinLevel, ledgerText } from '../farm/classifieds.ts';
+import { moneyFacts } from '../farm/classifieds.ts';
 import { barnFrame, barnLocal, placeInBarn } from './barn.js';
 
 const SHELF = { long: 0.5, deep: 0.25, thick: 0.03 }; // metres

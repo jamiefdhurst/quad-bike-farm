@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Earlier } from '../src/npc/earlier.js';
 import { Banter } from '../src/npc/banter.js';
 import { BANTER } from '../src/npc/banterLines.js';
-import { DayEvents } from '../src/farm/dayStory.js';
+import { DayEvents } from '../src/farm/dayStory.ts';
 
 const AFTER = { earlierAfter: 100 };
 

@@ -1,7 +1,7 @@
 // Traffic on the public lane just outside the farm's east hedge, and the visitors who come in up the drive. Pure: no Three.js, no
 // sound. `Drive` is a vehicle following waypoints (it brakes for anything ahead); `Traffic` deals the vehicles that go by and the
 // visits; `Visit` is one visitor's trip (the post van's parcel, a neighbour calling) as a list of steps. The game draws it (trafficView.js),
-// owns the gate, and gets back events to sound and tell the girls about. The rolling road's tuner (farm/rollingRoad.js) comes the same way but
+// owns the gate, and gets back events to sound and tell the girls about. The rolling road's tuner (farm/rollingRoad.ts) comes the same way but
 // stays all day (a `stay` step), as a visit of her own that the traffic does not deal.
 
 import { rigSite } from './rollingRoadSite.js';

@@ -207,7 +207,7 @@ export class WallCalendar {
         ctx.fillStyle = 'rgba(255, 214, 80, 0.55)';
         ctx.fillRect(x - colW / 2 + 3, y - 27, colW - 6, rowH - 4);
       }
-      if (c.show) { // the show: a little red rosette under the date (farm/showDay.js)
+      if (c.show) { // the show: a little red rosette under the date (farm/showDay.ts)
         ctx.fillStyle = '#c0281c';
         ctx.beginPath();
         ctx.arc(x, y + 7, 5, 0, Math.PI * 2);

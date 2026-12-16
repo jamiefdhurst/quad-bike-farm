@@ -4,7 +4,7 @@
 import { logoSvg } from '../start/logo.js';
 import { CONTROLS } from '../hud/controls.js';
 import { CHARACTERS } from '../npc/characters.js';
-import { ACHIEVEMENTS } from '../achievements/achievements.js';
+import { ACHIEVEMENTS } from '../achievements/achievements.ts';
 import { FAQ_SECTIONS, VEHICLE_NOTES, GIRL_NOTES } from './faqContent.js';
 import { ALL_VEHICLE_SPECS, vehicleFacts } from './facts.js';
 import { parseGitLog, longDate } from './changes.js';

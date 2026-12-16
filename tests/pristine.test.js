@@ -3,13 +3,13 @@ import { makePristine, isBrandNew } from '../src/vehicle/pristine.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
 import { TyreSet, dealTyres } from '../src/vehicle/tyres.js';
-import { MotWear } from '../src/farm/mot.js';
+import { MotWear } from '../src/farm/mot.ts';
 import { BrakeState } from '../src/vehicle/brakeState.js';
 import { CarbIcing } from '../src/vehicle/carbIcing.js';
 import { FrozenCable } from '../src/vehicle/frozenCable.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { createRandom } from '../src/core/random.ts';
-import { usedSpec } from '../src/farm/classifieds.js';
+import { usedSpec } from '../src/farm/classifieds.ts';
 import * as specModule from '../src/vehicle/quadSpecs.js';
 
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);

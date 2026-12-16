@@ -8,8 +8,8 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { FARM_BRIDGE_SIZE } from '../src/world/farmBridge.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
 // The farm bridge (#689) on the new farm's river: its model and its colliders, walked over in a real Rapier world with the player's capsule.
 const two = LAYOUT;

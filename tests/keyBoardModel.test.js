@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { forLayout } from '../src/farm/farmSave.js';
+import { forLayout } from '../src/farm/farmSave.ts';
 
 const NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover'];
 

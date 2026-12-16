@@ -8,7 +8,7 @@ import { SHED_JOB_FAULT, SHED_JOBS } from '../src/workshop/shedJobs.js';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { Logbook } from '../src/workshop/logbook.js';
-import { Shed } from '../src/farm/shed.js';
+import { Shed } from '../src/farm/shed.ts';
 
 const FAULT_OF = { pressures: 'tyreCold', ...SHED_JOB_FAULT };
 

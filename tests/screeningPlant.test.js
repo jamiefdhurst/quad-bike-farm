@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
@@ -126,7 +126,7 @@ describe('where the plant stands', () => {
 });
 
 describe('walking on the plant', () => {
-  // The plant's colliders in a Rapier world with the player's capsule and controller set up as player.js does, the ground 6 cm under the pad's top.
+  // The plant's colliders in a Rapier world with the player's capsule and controller set up as player.ts does, the ground 6 cm under the pad's top.
   const HALF_HEIGHT = 0.55;
   const walk = async (from, to, seconds = 10) => {
     await RAPIER.init();

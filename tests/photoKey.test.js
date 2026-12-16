@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_BOARD } from '../src/photos/photoBoard.js';
+import { EMPTY_BOARD } from '../src/photos/photoBoard.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // The empty photo board told you to press 5, but the camera is 7 (found walking #1199). The key it names is the one game.js takes a photo on,

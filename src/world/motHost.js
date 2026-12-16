@@ -1,4 +1,4 @@
-// The MOT at Hollis Motors in the running game (farm/mot.js has the rules): park a Tor or Crag square in the painted bay, get out and press E on the
+// The MOT at Hollis Motors in the running game (farm/mot.ts has the rules): park a Tor or Crag square in the painted bay, get out and press E on the
 // clipboard by the east door. The garage takes the money from the tin and goes over it for a while; when the time is up it reads the vehicle's own
 // faults and wear, hands over the sheet, and the result goes in the farm's MOT log and Amy's logbook. VillageHost builds it and calls update();
 // the debug panel and the console use the debug* methods.
@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { thePhrase } from '../vehicle/names.js';
-import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES } from '../farm/mot.js';
+import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES } from '../farm/mot.ts';
 import { MotSheet } from './motView.js';
 import { pounds } from './villageShop.js';
 

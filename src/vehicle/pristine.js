@@ -1,4 +1,4 @@
-// A brand-new vehicle bought off the cork board (#1694, farm/classifieds.js): nothing wrong with it, nothing worn, nothing a previous owner left.
+// A brand-new vehicle bought off the cork board (#1694, farm/classifieds.ts): nothing wrong with it, nothing worn, nothing a previous owner left.
 // The panel's "Put it right" (debug/vehicleDebug.js fixEverything) does most of it; on top of that it has matched new tyres at the right pressure,
 // no quirks, no tinkering left in and no MOT wear. The game runs it on every load, before the farm puts back what it remembers of the vehicle, so
 // the wear it has had since is kept and only what is dealt fresh each load (quirks, a binding brake, a coolant leak, a sticky starter) stays away.

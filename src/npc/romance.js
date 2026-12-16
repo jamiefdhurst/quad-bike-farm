@@ -171,7 +171,7 @@ export class Romance {
     g.visits = 0;
     g.pending = null;
     g.nextInvite = this.clock + this.p.betrayedCooldown;
-    g.betrayed = true; // the farm remembers it into the next morning (farm/farmState.js)
+    g.betrayed = true; // the farm remembers it into the next morning (farm/farmState.ts)
     return true;
   }
 }

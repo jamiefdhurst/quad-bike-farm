@@ -112,7 +112,7 @@ describe('the looks made ahead (looksAhead.js)', () => {
     const store = new m.LooksAhead(fake);
     store.want(m.arrivalsWanted([a, b], [], specs));
     while (store.step(1000));
-    // `a` bought (classifieds.js copies the ad into its record) and `b` gone from the board
+    // `a` bought (classifieds.ts copies the ad into its record) and `b` gone from the board
     const record = { specId: a.specId, unitId: 'farm300-2', colour: a.colour, hours: a.hours, miles: a.miles, wear: a.wear, bodyWear: a.bodyWear, price: a.price, boughtDay: 1 };
     store.want(m.arrivalsWanted([], [record], specs));
     expect(store.looks.size).toBe(1);

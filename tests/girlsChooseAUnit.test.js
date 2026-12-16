@@ -9,7 +9,7 @@ import { tractorWheelOption } from '../src/interaction/girlWheel.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
 import { CarsHost } from '../src/npc/carsHost.ts';
 import { QuadOpinion } from '../src/npc/quadOpinion.js';
-import { captureGirls, restoreGirls } from '../src/farm/farmState.js';
+import { captureGirls, restoreGirls } from '../src/farm/farmState.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { Chatter } from '../src/npc/chatter.js';
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';

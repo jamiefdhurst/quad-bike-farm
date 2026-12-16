@@ -1,7 +1,7 @@
 // DOM overlay: crosshair, interaction prompt, riding status, toasts, her captions and the
 // controls help panel.
 
-import { spreads } from '../achievements/pages.js';
+import { spreads } from '../achievements/pages.ts';
 import { normalisePrompt, promptSignature } from '../interaction/prompt.ts';
 import { CONTROLS, controlsHtml } from './controls.js';
 import { KEYS_EVENT, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.ts';
@@ -114,7 +114,7 @@ export class Hud {
   }
 
   /**
-   * The bucket list as a notebook open at one spread (two pages), items crossed off in pen. `pages` come from achievements/pages.js
+   * The bucket list as a notebook open at one spread (two pages), items crossed off in pen. `pages` come from achievements/pages.ts
    * and `score` from Achievements; returns the spread it showed (clamped) and how many there are.
    */
   showBucket(pages, score, spread = 0, learnt = null) {

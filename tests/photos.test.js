@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_PHOTO_PARAMS as P, inFrame, photoReaction, isBlank, clockText, PhotoWall } from '../src/photos/photos.js';
+import { DEFAULT_PHOTO_PARAMS as P, inFrame, photoReaction, isBlank, clockText, PhotoWall } from '../src/photos/photos.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const shot = (n) => ({ data: `data:image/jpeg;base64,${n}`, day: 1, time: '10:00', girls: ['amy'] });

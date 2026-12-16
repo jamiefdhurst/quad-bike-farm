@@ -5,7 +5,7 @@
 import { PlayMinute, PlayRecord, makeNote, placeNameAt } from './playLog.ts';
 import type { PlaceNames, PlayNote } from './playLog.ts';
 import { gameVersion } from './gameVersion.ts';
-import { browserStorage } from '../farm/farmSave.js';
+import { browserStorage } from '../farm/farmSave.ts';
 import { reportAsked } from '../debug/frameReport.js';
 
 /** Where the dev server's plugin takes a note (vite.config.js). */

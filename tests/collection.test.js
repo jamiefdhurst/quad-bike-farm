@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { DEFAULT_DELIVERY_PARAMS } from '../src/farm/delivery.js';
-import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES } from '../src/farm/collection.js';
-import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.js';
+import { DEFAULT_DELIVERY_PARAMS } from '../src/farm/delivery.ts';
+import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES } from '../src/farm/collection.ts';
+import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.ts';
 import { CollectionHost } from '../src/world/collectionHost.js';
 import { wheelSpan } from '../src/world/deliveryHost.js';
 import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
