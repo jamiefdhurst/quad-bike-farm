@@ -1,4 +1,4 @@
-import { flushThermostat } from '../engine/coolant.js';
+import { flushThermostat } from '../engine/coolant.ts';
 import { CarriedBottle } from './bottle.js';
 
 // A bottle of coolant, which starts on the bottle shelf in the barn. Pick it up with E, carry it to a water-cooled vehicle and hold Y beside it to top

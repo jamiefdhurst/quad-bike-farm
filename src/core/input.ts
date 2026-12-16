@@ -2,8 +2,8 @@
 // Keys are tracked by KeyboardEvent.code so the layout doesn't matter. A gamepad (input/gamepad.js) is polled each frame and counts as
 // keys held and tapped in the same sets, plus analogue amounts for the stick and triggers, so the rest of the game reads one thing.
 
-import { KEYS_EVENT, keyStorage, loadBindings, makeKeyMap, translate } from '../input/keyMap.js';
-import { PadController, padStatus, DEFAULT_PAD_PARAMS } from '../input/gamepad.js';
+import { KEYS_EVENT, isBindings, keyStorage, loadBindings, makeKeyMap, translate } from '../input/keyMap.ts';
+import { PadController, padStatus, DEFAULT_PAD_PARAMS } from '../input/gamepad.ts';
 
 /** What the pad asks the game to do this frame. */
 export interface PadState {
@@ -17,10 +17,10 @@ const NO_PAD: PadState = { start: false, select: false, radial: null };
 /** What the game is doing, which decides what the pad's buttons mean (input/gamepad.js). */
 export interface PadContext {
   mode: 'foot' | 'ride' | 'menu' | 'paused';
-  menu?: unknown;
+  menu?: string;
   seat?: unknown;
-  gear?: unknown;
-  gears?: unknown;
+  gear?: number | null;
+  gears?: number;
   bucketOpen?: boolean;
 }
 
@@ -84,7 +84,8 @@ export class Input {
     // changed from the key editor on the pause card, which says so with an event.
     this.keyMap = makeKeyMap(loadBindings(keyStorage()));
     window.addEventListener?.(KEYS_EVENT, (e: Event) => {
-      this.keyMap = makeKeyMap(('detail' in e ? e.detail : null) ?? {});
+      const detail = 'detail' in e ? e.detail : null; // the editor's bindings (start/keyEditor.js), always from rebind
+      this.keyMap = makeKeyMap(isBindings(detail) ? detail : {});
       this.down.clear();
     });
     window.addEventListener('keydown', (e) => this.onKeyDown(e));

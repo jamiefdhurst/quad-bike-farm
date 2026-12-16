@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { popPropensity, runOnChance } from '../src/engine/runOn.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { popPropensity, runOnChance } from '../src/engine/runOn.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 
 const P = DEFAULT_ENGINE_PARAMS;

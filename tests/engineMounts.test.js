@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { VibrationModel } from '../src/vibration/vibrationModel.js';
-import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.js';
-import { engineShare, passThrough, lurchKick, MountClonk, DEFAULT_MOUNT_PARAMS as M } from '../src/vibration/engineMounts.js';
+import { VibrationModel } from '../src/vibration/vibrationModel.ts';
+import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
+import { engineShare, passThrough, lurchKick, MountClonk, DEFAULT_MOUNT_PARAMS as M } from '../src/vibration/engineMounts.ts';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { BenchJob, finishJob, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
 import { QUAD_SPECS, TOR_SPEC, HARTLEY_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.js';

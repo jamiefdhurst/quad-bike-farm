@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mixOil } from '../engine/lubrication.js';
+import { mixOil } from '../engine/lubrication.ts';
 import { holdInView, tipped } from './heldView.js';
 
 export const DEFAULT_JERRY_CAN_PARAMS = {

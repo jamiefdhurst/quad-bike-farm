@@ -3,8 +3,8 @@ import { buildCarModel, carLayout, sideShape, poseCarControls, poseCarSeats, car
 import { cabEyeToGlass } from '../src/vehicle/cabModel.js';
 import { poseUtvBelts } from '../src/vehicle/utvModel.js';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 

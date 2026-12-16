@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { hotSteam, pinkLevel, pinkHeat, pinkWork, coolTickRate, hotStartRich, airflow, condensation } from '../src/engine/heat.js';
-import { soakLevel } from '../src/engine/thermal.js';
-import { heatLevel, metalTarget, fuelHeat, finCooling } from '../src/engine/thermal.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { hotSteam, pinkLevel, pinkHeat, pinkWork, coolTickRate, hotStartRich, airflow, condensation } from '../src/engine/heat.ts';
+import { soakLevel } from '../src/engine/thermal.ts';
+import { heatLevel, metalTarget, fuelHeat, finCooling } from '../src/engine/thermal.ts';
 import { Weather, WEATHER_KINDS } from '../src/world/weather.js';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
 import { tempGaugeFraction, HOT_FROM } from '../src/vehicle/tempGauge.js';

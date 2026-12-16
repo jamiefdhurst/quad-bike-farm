@@ -10,7 +10,7 @@ import { YardPick } from '../src/workshop/yardPick.js';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.js';
 import { ToolKit } from '../src/items/toolKit.js';
 import { applyIdle } from '../src/vehicle/quadVariation.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { TyreSet } from '../src/vehicle/tyres.js';

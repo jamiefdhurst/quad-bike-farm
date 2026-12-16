@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { WearLedger, isThrashed } from '../src/engine/wearLedger.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { WearLedger, isThrashed } from '../src/engine/wearLedger.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.js';
 
 describe('WearLedger', () => {

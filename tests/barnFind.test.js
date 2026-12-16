@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { pickBarnFind, BarnFind, jobsFor, RUSTY_JOBS, DEFAULT_BARN_FIND_PARAMS as P } from '../src/vehicle/barnFind.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { createRandom } from '../src/core/random.ts';

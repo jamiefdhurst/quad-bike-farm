@@ -4,7 +4,7 @@
 // Pure logic, no Three.js. A "unit" here is anything with { spec, label, engine, audio: { params }, quad: { params, faults } }.
 
 import { applyIdle } from './quadVariation.js';
-import { startRunningIn } from '../engine/runningIn.js';
+import { startRunningIn } from '../engine/runningIn.ts';
 
 /** Specs that are not the girls' sort of quad: their engines stay where they are. */
 const NOT_QUADS = ['tractor', 'utv', 'landRover', 'car', 'miniMoto', 'classicBike', 'farmBike', 'threeWheeler'];

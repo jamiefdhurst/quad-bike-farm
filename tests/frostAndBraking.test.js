@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel, EngineState } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
 import { Drivetrain } from '../src/vehicle/drivetrain.js';

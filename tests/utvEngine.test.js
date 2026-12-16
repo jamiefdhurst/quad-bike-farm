@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { contaminant, stepDieselSoak } from '../src/engine/diesel.js';
+import { contaminant, stepDieselSoak } from '../src/engine/diesel.ts';
 import { reverseAllowed, REVERSE_STYLES } from '../src/vehicle/controls.js';
 import { YAK_SPEC, HARTLEY_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 
 const seeded = (seed) => () => {

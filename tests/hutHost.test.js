@@ -4,7 +4,7 @@ import { HutHost } from '../src/world/hutHost.js';
 import { hutShape } from '../src/world/hut.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.js';
-import { validFeedback } from '../src/interaction/feedback.js';
+import { validFeedback } from '../src/interaction/feedback.ts';
 
 // The hut as the player meets it: what each prompt says (an E action is a string so the HUD puts the key on it, a refusal is plain text), what
 // happens after the hold at the kettle, and what a girl does when she is asked up. A stand-in game, since game.js is never built in tests.

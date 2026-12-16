@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { coolingEffect, leakRate, stepPuddle, steamLevel, boilsOver, levelText, pickLeak } from '../src/engine/coolant.js';
-import { gaugeReading } from '../src/engine/thermal.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { coolingEffect, leakRate, stepPuddle, steamLevel, boilsOver, levelText, pickLeak } from '../src/engine/coolant.ts';
+import { gaugeReading } from '../src/engine/thermal.ts';
 import { tempGaugeFraction } from '../src/vehicle/tempGauge.js';
-import { stepThermal } from '../src/engine/thermal.js';
+import { stepThermal } from '../src/engine/thermal.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_COOLANT_LINES, JESS_COOLANT_LINES } from '../src/npc/coolantLines.js';

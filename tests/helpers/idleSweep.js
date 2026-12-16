@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
-import { EngineModel } from '../../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { EngineModel } from '../../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.js';
 import { applyIdle } from '../../src/vehicle/quadVariation.js';
 

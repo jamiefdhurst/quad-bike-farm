@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, keyLabel, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
   saveBindings, translate,
-} from '../src/input/keyMap.js';
+} from '../src/input/keyMap.ts';
 import { CONTROLS } from '../src/hud/controls.js';
 import { helpHtml } from '../src/hud/hud.js';
 

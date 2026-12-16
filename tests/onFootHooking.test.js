@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Game } from '../src/game.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { ToolsHost } from '../src/items/toolsHost.js';
-import { normalisePrompt } from '../src/interaction/prompt.js';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
 
 // A stand-in host: just what the drawbar, the hitch and the bottle code reads.
 const quad = (o = {}) => ({ rider: null, driver: null, speed: 0, mugAnchor: {}, ...o });

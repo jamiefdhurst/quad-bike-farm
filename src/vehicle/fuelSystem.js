@@ -5,7 +5,7 @@
 // RESERVE it can; OFF shuts it. When the bowl runs low the engine starts to
 // starve, which the engine model turns into a lean, misfiring stumble.
 
-import { mixOil } from '../engine/lubrication.js';
+import { mixOil } from '../engine/lubrication.ts';
 import { DEFAULT_FUEL_WATER_PARAMS, settleWater } from './fuelWater.js';
 
 export const DEFAULT_FUEL_PARAMS = {

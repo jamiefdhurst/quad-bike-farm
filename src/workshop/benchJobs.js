@@ -3,8 +3,8 @@
 // have a window: let go too early and it's loose, hold on too long and it's over-done, and either leaves
 // the job botched, so it works but not as well. Pure logic, no Three.js or DOM.
 
-import { canFitBore, fitBore } from '../engine/bigBore.js';
-import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../engine/topEnd.js';
+import { canFitBore, fitBore } from '../engine/bigBore.ts';
+import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../engine/topEnd.ts';
 import { tyrePart } from '../vehicle/tyres.js';
 import { SHED_JOBS, finishShedJob } from './shedJobs.js';
 import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';

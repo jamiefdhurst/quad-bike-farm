@@ -9,7 +9,7 @@ import { isOpenVehicle } from '../src/effects/lensMud.js';
 import { captureFleet, savedFor, restoreVehicle, overnight } from '../src/farm/farmState.js';
 import { validSave, migrateSave, SAVE_VERSION } from '../src/farm/farmSave.js';
 import { MotWear } from '../src/farm/mot.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';

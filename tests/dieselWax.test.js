@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { doseStep } from '../src/items/antiGelBottle.js';
 import { DEFAULT_DIESEL_WAX_PARAMS as P, DIESEL_WAX_PARAM_RANGES, waxWeather, dealWax, stepWax, pourAntiGel, waxText } from '../src/vehicle/dieselWax.js';

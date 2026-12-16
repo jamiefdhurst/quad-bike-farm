@@ -13,7 +13,7 @@ import { PodRack } from '../src/vehicle/pods.js';
 import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../src/vehicle/quadVariation.js';
 import { pickReading, pickRelatedReading } from '../src/vehicle/dashState.js';
 import { HARTLEY_SPEC, YAK_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { pickLeak, pickThermostat } from '../src/engine/coolant.js';
+import { pickLeak, pickThermostat } from '../src/engine/coolant.ts';
 import { dealBlownBulb } from '../src/vehicle/quirks.js';
 import { dealBodges } from '../src/vehicle/bodges.js';
 import { dealSticky, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';

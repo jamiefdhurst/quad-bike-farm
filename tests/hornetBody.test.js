@@ -183,7 +183,7 @@ describe('the yellow quad’s spec', () => {
 
   it('has a plain on / off lights switch on P, and its pull-start is on O now (P is the lights on every other vehicle)', async () => {
     expect(yellow.barLights).toBe('switch');
-    const { RADIAL_ITEMS } = await import('../src/input/gamepad.js');
+    const { RADIAL_ITEMS } = await import('../src/input/gamepad.ts');
     expect(RADIAL_ITEMS.find((i) => i.label === 'Pull-start').key).toBe('KeyO');
     expect(RADIAL_ITEMS.find((i) => i.label === 'Lights').key).toBe('KeyP');
   });

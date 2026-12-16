@@ -3,7 +3,7 @@ import { Shed, SHED_PIECES, SHED_PIECE_IDS, DEFAULT_SHED_PARAMS, inHoseReach } f
 import { LAYOUT } from '../src/world/layout.js';
 import { barnShape, insideBarn } from '../src/world/barn.js';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';

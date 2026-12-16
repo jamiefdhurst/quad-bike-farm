@@ -6,7 +6,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { DEFAULT_GEARBOX_PARAMS } from '../../src/vehicle/manualDrivetrain.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.js';
 import { SR, DT, SPECS, renderClip, bankFor, banks } from './ladder.mjs';

@@ -1,4 +1,4 @@
-import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.js';
+import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
 import { hasBattery } from '../items/battery.js';

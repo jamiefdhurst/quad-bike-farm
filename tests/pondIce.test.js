@@ -7,8 +7,8 @@ import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARA
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from '../src/world/puddleIce.js';
 import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { waterGulp } from '../src/engine/water.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { waterGulp } from '../src/engine/water.ts';
 import { BrakeState } from '../src/vehicle/brakeState.js';
 
 // Ice on the farm's ponds and on the edges of its river and stream (#248), on the real farm's water.

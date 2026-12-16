@@ -4,7 +4,7 @@ import { Shell, tabStep, hintChoices } from './shell.js';
 import { buildCommands } from './commands.js';
 import { buildGameTree } from './gameTree.js';
 import { createHost } from './gameHost.js';
-import { padStatus } from '../input/gamepad.js';
+import { padStatus } from '../input/gamepad.ts';
 
 const MAX_LINES = 300;
 

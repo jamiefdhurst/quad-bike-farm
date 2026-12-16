@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../src/engine/topEnd.js';
+import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../src/engine/topEnd.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 
 const engine = (over = {}) => ({ wear: 0.3, scuff: 0, seized: false, overheat: 0.4, runIn: 0, params: { strokes: 2, wearMax: 1 }, ...over });
 

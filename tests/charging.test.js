@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { alternatorOutput, netCharge, tooWeakToRun, lowBatteryStallRate, lampSupply, DEFAULT_CHARGING_PARAMS as C } from '../src/engine/charging.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
+import { alternatorOutput, netCharge, tooWeakToRun, lowBatteryStallRate, lampSupply, DEFAULT_CHARGING_PARAMS as C } from '../src/engine/charging.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 
 const IDLE = 1150;
 const MAX = 6200;

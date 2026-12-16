@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
-import { DEFAULT_ENGINE_PARAMS as D } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS as D } from '../src/engine/engineParams.ts';
 
 const specs = [...QUAD_SPECS, ...EXTRA_SPECS];
 const mid = ([a, b]) => (a + b) / 2;

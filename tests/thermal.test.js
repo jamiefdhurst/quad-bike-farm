@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { warmth, metalForWarmth, heatLevel, celsiusForHeat, soakLevel, metalForSoak, fuelHeat, finCooling, metalTarget, thermostatOpen, fanState, stepThermal } from '../src/engine/thermal.js';
-import * as heat from '../src/engine/heat.js';
-import { radiatorEffect } from '../src/engine/coolant.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { warmth, metalForWarmth, heatLevel, celsiusForHeat, soakLevel, metalForSoak, fuelHeat, finCooling, metalTarget, thermostatOpen, fanState, stepThermal } from '../src/engine/thermal.ts';
+import * as heat from '../src/engine/heat.ts';
+import { radiatorEffect } from '../src/engine/coolant.ts';
 import { engineReadouts } from '../src/debug/vehicleDebug.js';
 
 const AIR = { ...DEFAULT_ENGINE_PARAMS };

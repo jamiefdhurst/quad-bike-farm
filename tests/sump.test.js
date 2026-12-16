@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { sumpLube } from '../src/engine/lubrication.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { sumpLube } from '../src/engine/lubrication.ts';
 import { Sump, DEFAULT_SUMP_PARAMS as P, hasSump, pickBurner, startLevel, oilPressureLamp, readStick } from '../src/vehicle/sump.js';
 import { createRandom } from '../src/core/random.ts';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { idealJet, jetError, leanStarve, jetTrue, jetText, adviceText } from '../src/engine/jetting.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { idealJet, jetError, leanStarve, jetTrue, jetText, adviceText } from '../src/engine/jetting.ts';
 import { DEFAULT_TUNE_PARAMS, captureStock, stockSettings, limits, nudge, applyTune } from '../src/vehicle/tuneUp.js';
 import { AMY_JET_LINES, JESS_JET_LINES } from '../src/npc/jetLines.js';
 

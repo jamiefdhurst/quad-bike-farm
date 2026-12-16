@@ -2,8 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { EngineAudio } from '../src/audio/engineAudio.js';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 

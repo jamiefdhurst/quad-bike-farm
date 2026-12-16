@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { pickFleet, DEFAULT_FLEET_PARAMS } from '../src/vehicle/fleet.js';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { rollTurn, rollCatch, rollSpeedFor } from '../src/engine/bumpStart.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { rollTurn, rollCatch, rollSpeedFor } from '../src/engine/bumpStart.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 const seeded = (seed) => () => {

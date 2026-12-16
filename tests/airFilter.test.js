@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AirFilter, DEFAULT_FILTER_PARAMS as FP } from '../src/vehicle/airFilter.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

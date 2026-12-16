@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 
 // Small seeded PRNG so runs are repeatable.
 function seededRandom(seed) {

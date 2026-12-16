@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SnowBladeHost } from '../src/vehicle/snowBladeHost.js';
 import { SnowBlade, DEFAULT_SNOW_BLADE_PARAMS as S } from '../src/vehicle/snowBlade.js';
-import { normalisePrompt } from '../src/interaction/prompt.js';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { SnowClear } from '../src/world/snowClear.js';
 
 // The snow blade as the game meets it (#141), on a stand-in game: T from the seat, the winch heard, the seat's prompt and E's prompt.

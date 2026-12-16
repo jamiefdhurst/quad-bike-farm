@@ -300,12 +300,12 @@
       "count": 2
     }
   },
-  "src/engine/engineModel.js": {
+  "src/engine/engineModel.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/engine/thermal.js": {
+  "src/engine/thermal.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1215,7 +1215,7 @@
       "count": 1
     }
   },
-  "src/vibration/vibrationModel.js": {
+  "src/vibration/vibrationModel.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },

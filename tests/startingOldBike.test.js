@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from '../src/npc/startingAttempt.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
 

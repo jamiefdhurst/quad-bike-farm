@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
 
 describe('corroded battery terminals', () => {
   it('starts from running and the wire brush clears it fully in the yard', () => {

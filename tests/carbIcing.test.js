@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CarbIcing, icingWeather, DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../src/vehicle/carbIcing.js';
-import { EngineModel } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 
 const cold = { running: true, throttle: 0.4, revs: 0.4, temperature: 5, damp: 0.8, engineTemp: 0.5 };
 const run = (c, seconds, state) => {

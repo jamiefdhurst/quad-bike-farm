@@ -4,7 +4,7 @@
 // game in tests/jobsLoadParts.test.js.
 
 import { randomJerryCanSpots } from '../world/spawns.js';
-import { fuelText } from '../engine/diesel.js';
+import { fuelText } from '../engine/diesel.ts';
 import { FuelTank } from './fuelTank.js';
 import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './jerryCan.js';
 import { BottlesHost } from './bottlesHost.js';

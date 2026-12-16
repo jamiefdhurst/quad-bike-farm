@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { glowNeeded, stepGlow, glowReady, compressionCatchFactor } from '../src/engine/compression.js';
-import { EngineModel, EngineState } from '../src/engine/engineModel.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
+import { glowNeeded, stepGlow, glowReady, compressionCatchFactor } from '../src/engine/compression.ts';
+import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { Faults, faultKindsFor, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 
 const seeded = (seed) => () => {

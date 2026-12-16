@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
 import { FAULT_KINDS } from '../src/vehicle/faults.js';
 import { TyreSet } from '../src/vehicle/tyres.js';

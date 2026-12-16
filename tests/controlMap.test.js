@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { CONTEXTS, entries } from '../src/input/controlMap.js';
-import { ACTION_CODES, keyLabel } from '../src/input/keyMap.js';
+import { CONTEXTS, entries } from '../src/input/controlMap.ts';
+import { ACTION_CODES, keyLabel } from '../src/input/keyMap.ts';
 import { CONTROLS } from '../src/hud/controls.js';
 
 const all = entries();

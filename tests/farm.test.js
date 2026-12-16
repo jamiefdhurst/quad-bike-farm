@@ -4,7 +4,7 @@ import { MotWear } from '../src/farm/mot.js';
 import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.js';
 import { Bonnet, Seat } from '../src/vehicle/bonnet.js';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';

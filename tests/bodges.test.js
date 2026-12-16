@@ -5,7 +5,7 @@ import { buildGameTree } from '../src/console/gameTree.js';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_SILENCER_LINES, JESS_SILENCER_LINES } from '../src/npc/silencerLines.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { EngineModel } from '../src/engine/engineModel.js';
+import { EngineModel } from '../src/engine/engineModel.ts';
 
 // A previous owner's bodges (#165): one quad a farm, dealt from the farm's seed, with a loud exhaust, a light bar wired past the key and
 // a smaller tyre on one back corner.

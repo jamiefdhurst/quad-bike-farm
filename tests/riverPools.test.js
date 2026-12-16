@@ -4,8 +4,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createRiver } from '../src/world/river.js';
 import { waterEdge } from '../src/world/riverPlaces.js';
-import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
-import { deepWaterGulp, stepWater, waterGulp } from '../src/engine/water.js';
+import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
+import { deepWaterGulp, stepWater, waterGulp } from '../src/engine/water.ts';
 import { DEFAULT_STREAM_PARAMS } from '../src/world/streamLevel.js';
 
 // The river's pools and riffles (#1000). Everything here is measured on the surface a player sees, the ground at the river's middle (the land less the

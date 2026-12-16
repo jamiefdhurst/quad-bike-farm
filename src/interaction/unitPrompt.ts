@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { washMud } from '../effects/mudBuildUp.js';
-import { fuelText } from '../engine/diesel.js';
+import { fuelText } from '../engine/diesel.ts';
 import { BOOSTER_ID } from '../items/boosterPack.js';
 import { isHeavy } from '../items/winchAnchor.js';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../player/getOnOff.ts';
 import { hasChoke } from '../vehicle/controls.js';
 import { loadedPrompt, strapDown, type LoadingGame, type LoadQuad } from '../vehicle/trailerLoads.ts';
-import { nearerPassenger } from './seatLook.js';
+import { nearerPassenger } from './seatLook.ts';
 
 /** What a vehicle's own controls are, for the keys its prompt lists. */
 interface EngineParams { noStarter?: boolean; pullStart?: boolean; kickStart?: boolean; manualTiming?: boolean; tickler?: boolean }
