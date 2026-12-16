@@ -11,7 +11,7 @@ flowchart LR
   chooser -->|she takes it| game[game.js<br/>handleTeaEvent]
   rules -->|events: collect, fall| game
   game --> girl[npc/companion.js<br/>walk, carry, put down]
-  game --> mug[items/mug.js<br/>the mug, steam, stain]
+  game --> mug[items/mug.ts<br/>the mug, steam, stain]
   game --> voice[npc/teaLines.js<br/>what she says]
   tune[core/tuning.ts<br/>Tea on the rack] -.-> rules
 ```
@@ -38,9 +38,9 @@ A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.js` says w
 
 The game holds the tea's state and acts on its events:
 
-- In `Game.load`: `this.tea = new Tea()`, and `this.mugs = new Mugs(...)` (`src/items/mug.js`), the mugs you see.
+- In `Game.load`: `this.tea = new Tea()`, and `this.mugs = new Mugs(...)` (`src/items/mug.ts`), the mugs you see.
 - `handleTeaEvent(e)` does what each event means in the world. For `place`, she takes a mug in her hand (`startCarry`), says a `teaGo` line, walks to the back of the quad (`sneakTo`), puts it on the rack (`putDownCarry`, `Mugs.putMug`) and tells the rules it is there (`tea.placed`). For `collect`, she walks back, lifts it, sips and puts it down. For `fall`, the mug drops with the quad's speed and she says `teaFell` or `teaShaken`.
-- Elsewhere it touches other features: the rack can't take a load while a mug is on it (`src/items/rackHost.js`).
+- Elsewhere it touches other features: the rack can't take a load while a mug is on it (`src/items/rackHost.ts`).
 
 Each frame is three features on the list in `src/features.js` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.js`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.js`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
 
