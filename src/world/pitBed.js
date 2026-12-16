@@ -1,7 +1,7 @@
 // The gravel pit's sound (#1005): it comes in over the same 40 m outside the pit's hedge as the pit's ground (`quarry.weight`), so you hear it
 // riding up to the lane gate, and is gone out in the open. The wind over the lip, jackdaws and rooks off the walls by day (sand martins in summer),
 // the screening plant's loose tin and the site cabin's door in the wind, the pond's drip and frogs, and a car now and then on the lane, faint.
-// Pure: where you are, the pit (quarry.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/pitAudio.js`.
+// Pure: where you are, the pit (quarry.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/pitAudio.ts`.
 
 import { dayBirds } from './riverBed.js';
 import { pondEdge, FROG_MONTHS } from './woodsBed.js';

@@ -15,10 +15,10 @@ A spec is a plain object: its `id` (its in-game model name), its name and label,
 | The engine | `EngineModel` | `src/engine/engineModel.ts` |
 | The body, controls, physics and drivetrain | `Quad` | `src/vehicle/quad.js` |
 | The shake | `VibrationModel`, `TorqueRock` | `src/vibration/vibrationModel.ts`, `src/vibration/torqueRock.ts` |
-| Exhaust smoke and steam | `ExhaustSmoke` | `src/effects/exhaustSmoke.js` |
-| Mud, dust and ruts | `QuadMud`, `DustCloud` | `src/effects/quadMud.js`, `src/effects/dustCloud.js` |
-| The engine's sound | `EngineAudio` | `src/audio/engineAudio.js` |
-| The ride's sounds | `RideAudio` | `src/audio/rideAudio.js` |
+| Exhaust smoke and steam | `ExhaustSmoke` | `src/effects/exhaustSmoke.ts` |
+| Mud, dust and ruts | `QuadMud`, `DustCloud` | `src/effects/quadMud.ts`, `src/effects/dustCloud.ts` |
+| The engine's sound | `EngineAudio` | `src/audio/engineAudio.ts` |
+| The ride's sounds | `RideAudio` | `src/audio/rideAudio.ts` |
 | The body's wear | `BodyAge` | `src/vehicle/bodyAge.js` |
 
 It registers each part's tuning under the vehicle's full name (`src/vehicle/names.js`), as "<its name>/Engine", "<its name>/Vibration" and so on,, which the panel's Vehicles tab shows. A unit's `model` is its spec's id (what it is: its name, its lines, its price) and its `id` is which one it is (its save, its wear, the girls' opinion of it): the first of a model has the model's id, a second would be `bruin-2` (`src/vehicle/unitIds.js`).
@@ -50,18 +50,18 @@ flowchart TD
 - **Engine model** (`src/engine/engineModel.ts`). A state machine (off, ignition, cranking, running, stalled) driven by mixture: the enrichment the choke supplies minus what a cold engine needs. It decides whether the engine catches, where it idles, how rough it runs and how much power it makes; running rich fouls the plug, and a fully fouled plug stalls it. Every engine has real temperatures in degrees (`src/engine/thermal.ts`): the metal's, heated by the fuel it burns and the sun and shed through its fins, and a water-cooled engine's coolant's, held in by the thermostat until warm and then cooled by the radiator, the wind and the fan. The gauge (`src/vehicle/tempGauge.js`), running hot, boiling over and pinking read the degrees directly; the 0 to 1 `temperature` and `heat` the rest of the game reads are worked out from them. The rest of `src/engine/` is one module for each thing an engine can do or suffer: wear, jetting, compression, run-on, spit back, a diesel's ways.
 - **Firing pulses.** Each power stroke is emitted as a pulse (`engine.pulses`, with its own timing and strength jitter), and the vibration, the smoke and the sound all play those same pulses. That is why a rough engine sounds, shakes and smokes lumpy together.
 - **Vibration** (`src/vibration/vibrationModel.ts`). Each pulse kicks a set of damped oscillators (body heave, pitch and roll, the handlebars, the rider's head) in a slightly random direction, strongest at idle and with a rough engine, fading as the revs rise. The body, the bars, the seated camera and anything sat on the bike move with it, and the pad rumbles with it.
-- **Exhaust smoke** (`src/effects/exhaustSmoke.js`). One soft puff per pulse, so you can see the beats at idle: white-grey vapour when cold, darker when rich or flooded, a burst when you snap the throttle open, and a light haze once warm.
+- **Exhaust smoke** (`src/effects/exhaustSmoke.ts`). One soft puff per pulse, so you can see the beats at idle: white-grey vapour when cold, darker when rich or flooded, a burst when you snap the throttle open, and a light haze once warm.
 
 ## The sound
 
-- **The engine** (`src/audio/engineAudio.js`, playing in an AudioWorklet, `src/audio/engineWorklet.js`). Three ways to make it, chosen in the panel (Audio, `engineSound`):
+- **The engine** (`src/audio/engineAudio.ts`, playing in an AudioWorklet, `src/audio/engineWorklet.ts`). Three ways to make it, chosen in the panel (Audio, `engineSound`):
   - *pulse* (the default): every pulse plays one real recorded idle firing at close to its own speed, cut off with a short crossfade when the next one starts. As the revs rise the firings come closer together, so the exhaust's character stays the same machine as at idle, as a real engine's does, and once the gap is shorter than a firing's main burst, the firing plays faster to fit. Each firing plays from the bank's bare pulses, the idle with its recorded resonances (pipe, silencer, body) divided out once at load, as `tools/engine-bank-model.mjs` measured them into the bank's JSON, and the resonances go back on the mix fixed whatever the revs. With `pulseModel` off, an EQ that follows the revs takes out some of the deep thump and lifts the mid-range rasp instead. Each quad revs on its own idle: the red on the main quad recording, the blue on the ATV recording, the orange on the 250cc motocross bike. The green and the yellow blend into real rev recordings as they rev (`pulseRevLo` to `pulseRevHi`): the green from a Ténéré 250 into a farm ATV, the yellow from a DT 125 into an 85cc motocross bike, each firing still at its own speed.
   - *recorded*: every pulse plays one real recorded pulse, cut from CC0 recordings and resampled to last exactly one engine cycle. The four-strokes idle on quad recordings and rev on two recordings of ATVs being ridden (one driving away, one riding round a quarry), blended across 1,500 to 2,100 rpm. Both ATVs move about in front of the microphone, so the slicer takes the distance out of their loudness and levels it to rise with rpm instead. At higher revs each grain spans several real recorded firings, so there are fewer joins. The two-stroke uses its own bank, with idle from a two-stroke motocross bike and revs from a 250cc motocross bike and a second two-stroke dirt bike. While the revs are steady, playback reads straight on through the recording rather than jumping between unrelated pulses. Because pulses still come from the engine model, a cold idle is still lumpy, misfires are still missing beats, and it stays in sync with the vibration and smoke. Cranking is a looped starter recording.
   - *synth*: a pulse-driven exhaust synth with a simulated pipe and silencer.
 
   The recordings are banks in `public/audio/` (`engine-bank-*.flac` with a JSON each), cut by `tools/slice_engine_audio.py` (the instructions are at its top), and a vehicle's bank is fetched only when it is on or you come near. `node tools/render_engine_sound.mjs <vehicle id> out.wav` renders one offline through the real engine model and worklet.
-- **The ride** (`src/audio/rideAudio.js`, `src/audio/rideEvents.js`). Riding sounds like the ground: grass swish, grit on the track, squelch and splash at the puddles, suspension knocks and landing thuds, and wind for the rider that rises with speed.
-- **Distance** (`src/audio/propagation.js`). Each vehicle's sound reaches you through a delay line set to its distance over the speed of sound, so one driving past rises and falls in pitch and sounds duller further away.
+- **The ride** (`src/audio/rideAudio.ts`, `src/audio/rideEvents.ts`). Riding sounds like the ground: grass swish, grit on the track, squelch and splash at the puddles, suspension knocks and landing thuds, and wind for the rider that rises with speed.
+- **Distance** (`src/audio/propagation.ts`). Each vehicle's sound reaches you through a delay line set to its distance over the speed of sound, so one driving past rises and falls in pitch and sounds duller further away.
 
 ## The model
 
@@ -82,5 +82,5 @@ A tuner who visits with a rolling road on a trailer, to measure a vehicle's powe
 - **To change how one vehicle drives or sounds:** its spec in `src/vehicle/quadSpecs.js`; try the numbers in the panel's Vehicles tab first.
 - **To change how every engine behaves:** `src/engine/engineModel.ts` and its params in `src/engine/engineParams.ts`, with `tests/engine.test.js`.
 - **To change grip, suspension or handling:** `src/vehicle/quadPhysics.js` and `src/vehicle/traction.js`.
-- **To change the engine's sound:** `src/audio/engineWorklet.js`, and render it with `tools/render_engine_sound.mjs` to hear it.
+- **To change the engine's sound:** `src/audio/engineWorklet.ts`, and render it with `tools/render_engine_sound.mjs` to hear it.
 - **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.ts`, and a phrase and nicknames in `src/npc/quadNames.js` for the girls' lines.

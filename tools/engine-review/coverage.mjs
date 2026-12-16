@@ -1,7 +1,7 @@
 // For each vehicle: the revs it reaches against the revs its bank's usable grains were recorded at, for the kinds it plays up there.
 import { readFileSync } from 'node:fs';
 import { SPECS } from './render.mjs';
-import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
+import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 const q = (r, f) => Math.round(r[Math.floor(f * (r.length - 1))] ?? 0);
 console.log('vehicle   bank                 mode      maxRpm  revLo-Hi    pitchF div | rev grains: n  p50  p90  top   | idle grains top');

@@ -1,6 +1,6 @@
 // The river's sound (#999): water over stones at the crossing and the other riffles (#1000) and a murmur along the deep pools, from the nearest point of
 // the river, louder when the stream is up and in rain, heard from about 40 m; and by day rooks, a pied wagtail, a moorhen and the willows' leaves in the
-// wind. Pure: where you are, the river (brook.js) and the weather in, how much of each out; the sound itself is made on the spot by `audio/riverAudio.js`.
+// wind. Pure: where you are, the river (brook.js) and the weather in, how much of each out; the sound itself is made on the spot by `audio/riverAudio.ts`.
 
 export const DEFAULT_RIVER_SOUND_PARAMS = {
   heardFrom: 40, // m from the river's water at which its sound has fallen to nothing

@@ -1,7 +1,7 @@
 // The farm's birds by day (#124): a dawn chorus from the hedges round you as the light comes, thinning to the odd song by mid-morning, and rooks
 // going over in a loose flock in the hour before sunset. Pure: the hour, the day's sunrise and sunset, the month and the rain in, which birds are
 // due and how thick (`birdsDue`); then `FarmBirds` picks who sings where and when, and sends a flock across, as events for
-// audio/farmBirdsAudio.js to play. The barn's swallows on a warm day and its bats at dusk (#1246) are on the same schedule (`barnBirdsDue`),
+// audio/farmBirdsAudio.ts to play. The barn's swallows on a warm day and its bats at dusk (#1246) are on the same schedule (`barnBirdsDue`),
 // flown round the barn's own walls by `BarnBirds`; the night's birds (#1248) join it too.
 
 import { barnShape, barnFrame } from './barn.js';
@@ -386,7 +386,7 @@ export class BarnBirds {
 
 // Far off (#1247): someone else's tractor working a field beyond the farm's edge, and an aeroplane going over high up, so the farm isn't the
 // only place in the valley. On the same schedule as the birds: `farSoundsDue` says which can come, `FarSounds` when and where, as events for
-// audio/farSoundsAudio.js. Counted in real seconds, not the game's hours (a game hour is five real minutes).
+// audio/farSoundsAudio.ts. Counted in real seconds, not the game's hours (a game hour is five real minutes).
 
 export const DEFAULT_FAR_SOUND_PARAMS = {
   tractorVolume: 1, // the far tractor's loudness
@@ -569,7 +569,7 @@ export const FOX_NEAR = [30, 70]; // metres from you a vixen screams from: close
 export const OWL_REACH = 100; // metres from you the calling owl's tree can be (nothing is started beyond 120 m)
 export const OWL_ANSWER = [15, 80]; // metres between the hooting male's tree and the answering female's
 const FORCED_NIGHT = 90; // seconds a forced run of owls calls for
-const HOOT_LEN = 5.7; // seconds a tawny's full hoot runs (audio/woodsAudio.js's owlHoot)
+const HOOT_LEN = 5.7; // seconds a tawny's full hoot runs (audio/woodsAudio.ts's owlHoot)
 const KEWICK_LEN = 0.45; // and the answering "ke-wick"
 const SCREAM_LEN = [0.7, 1.2]; // seconds one scream lasts
 const SCREAM_GAP = [1.2, 3.5]; // seconds between one scream and the next in a run

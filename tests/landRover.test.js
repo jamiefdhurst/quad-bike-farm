@@ -6,7 +6,7 @@ import { canTow } from '../src/vehicle/tipTrailer.js';
 import { featuresOf } from '../src/vehicle/quirks.js';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
+import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { TOR_LAYOUT, CAB_GROUND_OFFSET } from '../src/vehicle/cabModel.js';
 

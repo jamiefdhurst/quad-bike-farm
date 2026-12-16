@@ -4,7 +4,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { updateComplexion } from './complexion.js';
-import { isOpenVehicle } from '../effects/lensMud.js';
+import { isOpenVehicle } from '../effects/lensMud.ts';
 import type { AirGirl, AirUnit } from '../effects/airGame.ts';
 
 interface FaceGirl extends AirGirl {

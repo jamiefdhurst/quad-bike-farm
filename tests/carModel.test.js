@@ -6,7 +6,7 @@ import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpec
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
+import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 
 // A canvas that accepts every drawing call and does nothing, so the models (whose dash, trim and plates are drawn on canvases) build in node.
 function fakeCanvas() {

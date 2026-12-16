@@ -70,7 +70,7 @@ export class LogSplitter {
     this.pressed = 0; // how far through the press the round is, 0..1 (it stays if you let go: it is still wedged)
     this.load = 0; // the engine load it asks for now, 0..1
     this.moving = false;
-    this.dir = 0; // which way the ram moved this step: 1 out, -1 back, 0 still (the sound reads it, audio/splitAudio.js)
+    this.dir = 0; // which way the ram moved this step: 1 out, -1 back, 0 still (the sound reads it, audio/splitAudio.ts)
     this.pressing = false; // and whether its face is pushing into the round
   }
 

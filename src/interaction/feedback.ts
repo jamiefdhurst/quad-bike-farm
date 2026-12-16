@@ -1,11 +1,11 @@
-import { USE_CUES } from '../audio/useAudio.js';
+import { USE_CUES } from '../audio/useAudio.ts';
 
 /** What an interactable gives back: a cue, 'own' or 'hold', or a function giving one (FEEDBACK says which). */
 export type Feedback = string | (() => string);
 
 /**
  * What an interactable gives back when you use it (.claude/rules/controls.md, "Every act"). Each says one of:
- *   a cue from audio/useAudio.js   the dispatcher plays that small sound (pickUp, putDown, latch, paper)
+ *   a cue from audio/useAudio.ts   the dispatcher plays that small sound (pickUp, putDown, latch, paper)
  *   'own'                          the act already makes its own sound and shows its own change (a bell, an engine, a purchase's chink)
  *   'hold'                         E does nothing on a press; holding it works the thing, and the hold has the sound (pouring, forking)
  * or a function giving one of those, for an interactable whose act depends on what you hold. Pure.

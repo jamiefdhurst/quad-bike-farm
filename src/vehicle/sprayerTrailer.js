@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TrailerMotion } from './trailer.js';
-import { TrailerCoat } from '../effects/trailerCoat.js';
+import { TrailerCoat } from '../effects/trailerCoat.ts';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { GROUND_OFFSET } from './quad.js';
 import { TrailerObstacle } from './trailerObstacle.js';

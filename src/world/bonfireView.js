@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.js';
+import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
 
 // The bonfire as you see it (world/bonfire.js says what state it is in): a ring of stones, the pile of cuttings growing as bundles go on, flames
 // that flicker and lean, an orange glow on the ground, sparks, woodsmoke on the wind, a flickering point light made at the start (only its

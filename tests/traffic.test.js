@@ -263,7 +263,7 @@ describe('the girls and the lane', () => {
   });
 
   it('shifts the drone with speed and goes quiet when stood', async () => {
-    const { droneFor } = await import('../src/audio/trafficAudio.js');
+    const { droneFor } = await import('../src/audio/trafficAudio.ts');
     expect(droneFor('van', 15).hz).toBeGreaterThan(droneFor('van', 2).hz);
     expect(droneFor('van', 0).tyre).toBe(0);
     expect(droneFor('tractor', 6).hz).toBeLessThan(droneFor('van', 6).hz);

@@ -1,4 +1,4 @@
-import { Studio } from '../effects/studioShot.js';
+import { Studio } from '../effects/studioShot.ts';
 import { vehicleStageSteps, VEHICLE_PICTURE_SIZE } from '../vehicle/vehiclePictures.js';
 
 /**

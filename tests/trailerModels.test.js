@@ -4,7 +4,7 @@ import { buildTrailerModel, TRAILER_SPEC, poseRamps, rampOpenAngle } from '../sr
 import { buildTipTrailerModel, TIP_TRAILER_SPEC, CARGO_SPOTS, SEAT_AT } from '../src/vehicle/tipTrailerModel.js';
 import { TRAILER_SIZES } from '../src/vehicle/detail/realSizes.js';
 import { treadBlocks } from '../src/vehicle/detail/tread.js';
-import { TrailerCoat } from '../src/effects/trailerCoat.js';
+import { TrailerCoat } from '../src/effects/trailerCoat.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';

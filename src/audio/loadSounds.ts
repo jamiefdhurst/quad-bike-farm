@@ -2,14 +2,14 @@
 // and its recorded banks, the ride sounds and both girls' voices. The context starts suspended (no click yet); clicking to play only switches it
 // on (AudioHub.unlock). Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
-import { startBanks } from './bankWant.js';
-import { rideBuffers } from './rideAudio.js';
+import { startBanks } from './bankWant.ts';
+import { rideBuffers, type RideHub } from './rideAudio.ts';
 
 interface At { x: number; y: number; z: number }
 
 /** The game as its sounds are loaded: the hub, where you sit, the vehicles and the girls. */
 export interface SoundsGame {
-  audioHub: { prepare(onBank: () => void, names: string[]): Promise<unknown> | null | undefined };
+  audioHub: RideHub & { prepare(onBank: () => void, names: string[]): Promise<unknown> | null | undefined };
   player: { position: At, vehicle?: { unit?: { quad: { position: At } } } | null };
   units: { spec: { audio?: { recBank?: string } }, quad: { position: At, engine: { state: string } } }[];
   companions: { sounds: { ensure(): void, loading: unknown } }[];

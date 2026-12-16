@@ -9,7 +9,7 @@ import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postie
 import { OUTFITS } from '../src/npc/outfit.js';
 import { writeSave, readSave } from '../src/farm/farmSave.ts';
 import { TrafficHost } from '../src/world/trafficHost.js';
-import { VanAudio } from '../src/audio/vanAudio.js';
+import { VanAudio } from '../src/audio/vanAudio.ts';
 
 // The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
 // the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.

@@ -60,7 +60,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = trim.seat;
-  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, dashMetal, dashMetal2, felt, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
+  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, dashMetal, dashMetal2, felt, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.ts)
   quad.userData.cabin = { min: [-0.9, 0.4, TOR_CAB.rear - 0.04], max: [0.9, TOR_CAB.top + 0.05, TOR_SCREEN.baseZ + 0.02] }; // the paint inside it stays clean too (cabinMud.js)
   quad.userData.steerGain = 7; // a big wheel, a lot of turns lock to lock
   quad.userData.liveMaterials = [sideMat]; // what the game lights directly (the sidelamps, a radio's display): the mud coat leaves them be
@@ -213,7 +213,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
       d.name = s > 0 ? 'doorLeft' : 'doorRight';
       d.userData.keep = true;
       d.position.set(s * door.x, 0, door.hinge);
-      d.userData.mudRest = [s * door.x, 0, door.hinge]; // the dirt on it swings with it (effects/mudCoat.js)
+      d.userData.mudRest = [s * door.x, 0, door.hinge]; // the dirt on it swings with it (effects/mudCoat.ts)
       const len = door.hinge - door.rear;
       const lowH = door.y1 - door.y0;
       rbox(0.05, lowH, len, 0.012, paint, 0, (door.y0 + door.y1) / 2, -len / 2, d); // the lower panel
@@ -456,7 +456,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
       pull.position.z += (want - pull.position.z) * 0.4;
     };
     quad.userData.dash = dash;
-    quad.userData.metalBody = true; // painted steel (or aluminium) panels, not plastic: they chip and rust rather than fade (effects/wearLayer.js)
+    quad.userData.metalBody = true; // painted steel (or aluminium) panels, not plastic: they chip and rust rather than fade (effects/wearLayer.ts)
     quad.userData.podMount = null;
     // The radio: a housing the same olive hung under the shelf's lip and standing proud of it, with a head unit set in its face (display, buttons, a big knob).
     const R_ = D.radio;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DoorSounds } from '../src/vehicle/doorSounds.js';
-import { doorSamples, DOOR_PROFILES } from '../src/audio/doorSamples.js';
+import { doorSamples, DOOR_PROFILES } from '../src/audio/doorSamples.ts';
 import { DoorSwing } from '../src/vehicle/doorSwing.js';
 import { Tailgate } from '../src/vehicle/tailgate.js';
 

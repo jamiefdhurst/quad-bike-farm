@@ -1,5 +1,5 @@
 // A boiler suit for the bench (#185). Amy pulls hers on over everything before a messy job at the bench and takes it off after; Jess
-// doesn't bother, and gets grease on her clothes (npc/muddiness.js keeps how much, effects/girlMud.js draws it). Who suits up is a chance
+// doesn't bother, and gets grease on her clothes (npc/muddiness.js keeps how much, effects/girlMud.ts draws it). Who suits up is a chance
 // in characters.js (`overallsOdds`), not a rule; the bench (girlBench.js) says when. The suit itself is outfit.js and polo.js BOILER.
 // Pure. docs/decisions/girls.md, "Overalls for the bench (#185, was TODO 294)".
 

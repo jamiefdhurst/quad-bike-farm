@@ -10,7 +10,7 @@ import { canvasTexture } from './outbuildingProps.js';
 import { matrixAt } from './hillProps.js';
 import { createRiver } from './river.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
-import { swayMaterials } from '../effects/windSway.js';
+import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces } from './riverPlaces.js';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.js';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';

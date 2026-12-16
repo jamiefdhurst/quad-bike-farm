@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { spokenLines, unrecordedLines } from '../src/audio/voiceCoverage.js';
+import { spokenLines, unrecordedLines } from '../src/audio/voiceCoverage.ts';
 
 const amy = { id: 'amy', lines: { hello: { lines: ['Hi.', 'Hello.', () => 'computed'] }, bye: { lines: ['Hi.', 'Bye.'] } } };
 const banter = [{ lines: [['amy', 'Oi.'], ['jess', 'Not me.']] }];

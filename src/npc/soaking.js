@@ -1,9 +1,9 @@
 // How wet and cold a girl is from the rain. Pure logic, no Three.js. Caught out in the rain without a coat she soaks through (the longer and
 // the harder it rains the wetter), and once she is soaked she gets cold: she shivers, wants a heater, a jumper or the stove, and a warm
-// place dries her. Mud is muddiness.js (the hose and a splash wet that too); this is water. The look is effects/girlMud.js, on her skin,
+// place dries her. Mud is muddiness.js (the hose and a splash wet that too); this is water. The look is effects/girlMud.ts, on her skin,
 // her hair and her clothes; her hair dries last.
 
-import { isOpenVehicle } from '../effects/lensMud.js';
+import { isOpenVehicle } from '../effects/lensMud.ts';
 
 /** Out of the rain: in the barn, the hut or a cab she has sheltered in, or aboard a vehicle with a cab or a roof (`aboardSpec` is its spec id, null on foot). */
 export function underCover({ inBarn = false, inCab = false, inHut = false, aboardSpec = null }) {

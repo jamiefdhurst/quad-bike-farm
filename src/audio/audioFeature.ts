@@ -1,5 +1,5 @@
 // The sound's own frame as a feature (#1890, from game.js): the hub first, as it sets the listener where the camera is, then your steps and
-// the girls', heard from there (audio/footsteps.js). Tested on a stand-in game in tests/kitFeatures.test.js.
+// the girls', heard from there (audio/footsteps.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
 

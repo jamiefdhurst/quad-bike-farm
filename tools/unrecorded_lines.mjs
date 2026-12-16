@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { BANTER } from '../src/npc/banterLines.js';
-import { unrecordedLines } from '../src/audio/voiceCoverage.js';
+import { unrecordedLines } from '../src/audio/voiceCoverage.ts';
 
 const only = process.argv[2];
 let missing = 0;

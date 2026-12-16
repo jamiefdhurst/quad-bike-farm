@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import {
   DEFAULT_CAB_MIST_PARAMS as P, CAB_MIST_PARAM_RANGES, createCabMist, cabMistRates, updateCabMist, cabMistCover, wipeCabMistSector, wipePatch, wipeSwipe, drawLine, smileyStrokes, sideX,
   CabMistTalk, restGlass,
-} from '../src/effects/cabMist.js';
-import { CabMistView } from '../src/effects/cabMistView.js';
+} from '../src/effects/cabMist.ts';
+import { CabMistView } from '../src/effects/cabMistView.ts';
 import { wiperGeometry } from '../src/vehicle/wiperModel.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

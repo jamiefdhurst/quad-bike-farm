@@ -1,6 +1,6 @@
 // Hollow Wood's sound (#980): it comes in as the trees close round you, over the same 40 m as the wood's ground (`woods.weight`), and is gone out in
 // the open. Birdsong by day, the wind in the canopy, leaves under your wheels in autumn, the pond's drip and its frogs, and a tawny owl from dusk.
-// Pure: where you are, the wood (woods.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/woodsAudio.js`.
+// Pure: where you are, the wood (woods.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/woodsAudio.ts`.
 
 import { dayBirds } from './riverBed.js';
 import { chorusSeason } from './farmBirds.js';

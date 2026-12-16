@@ -43,7 +43,7 @@ vi.mock('../src/npc/companionVoice.js', () => ({
     onPractice(skill) { this.practised.push(skill); }
   },
 }));
-vi.mock('../src/audio/companionAudio.js', () => ({ CompanionSounds: class { constructor(hub, o) { this.o = o; } }, Speech: class {} }));
+vi.mock('../src/audio/companionAudio.ts', () => ({ CompanionSounds: class { constructor(hub, o) { this.o = o; } }, Speech: class {} }));
 
 const { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } = await import('../src/npc/girlsHost.ts');
 

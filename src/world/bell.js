@@ -1,6 +1,6 @@
 // The bell on the post beside the barn doors: ring it and the girls come back to the barn (game.js ringBell). Pure: the swing
 // and when the clapper strikes (BellSwing), and the sound of one strike as samples (bellStrike). The model is in bellBuild.js,
-// the sound's playback in audio/bellAudio.js.
+// the sound's playback in audio/bellAudio.ts.
 
 export const DEFAULT_BELL_PARAMS = {
   pitch: 560, // Hz, the bell's prime: a small brass yard bell

@@ -17,7 +17,7 @@ export const DEFAULT_BARN_FIND_PARAMS = {
   odoMiles: [4200, 7800], // odometer
   classicMinJobs: 4, // the old bike (always in the barn, ploverBody.js) needs at least this many of its seven jobs...
   classicMaxJobs: 5, // ...and at most this many
-  bodyWear: 0.95, // how worn its body looks (the wear layer, effects/wearLayer.js): rust in every fold, the edges rubbed bare
+  bodyWear: 0.95, // how worn its body looks (the wear layer, effects/wearLayer.ts): rust in every fold, the edges rubbed bare
 };
 
 export const BARN_FIND_RANGES = {

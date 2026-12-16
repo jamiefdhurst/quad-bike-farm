@@ -33,7 +33,7 @@ export const QUAD_SPECS = [
     stockBhp: 18, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'hill', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.5, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.5, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('farm300'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('farm300'),
     bodyColor: 0xa8271f,
@@ -85,7 +85,7 @@ export const QUAD_SPECS = [
     stockBhp: 26, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'mud', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('bruin'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('bruin'),
     bodyColor: 0x1d4fa3,
@@ -159,7 +159,7 @@ export const QUAD_SPECS = [
     stockBhp: 24, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'tarmac', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'sport', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.4, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.4, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     label: sayName('hornet'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('hornet'),
@@ -271,7 +271,7 @@ export const QUAD_SPECS = [
     stockBhp: 21, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'mud', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('rb300'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('rb300'),
     bodyColor: 0x33692c, // a deep green, a shade towards olive
@@ -363,7 +363,7 @@ export const QUAD_SPECS = [
     stockBhp: 38, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'tarmac', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'sport', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('adder'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('adder'),
     bodyColor: 0xe86a12,
@@ -467,7 +467,7 @@ export const EXTRA_SPECS = [
     id: 'asp',
     stockBhp: 4, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.65, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.65, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('asp'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('asp'),
     bodyColor: 0xd596ad, // a faded pink, paler than it was
@@ -576,7 +576,7 @@ export const EXTRA_SPECS = [
     id: 'tz65',
     stockBhp: 6, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     miniMoto: true,
     label: sayName('tz65'), // what the girls and the toasts call it (vehicle/names.js)
@@ -688,7 +688,7 @@ export const EXTRA_SPECS = [
     id: 't185',
     stockBhp: 17, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'trike', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     threeWheeler: true,
     barLights: 'switch', // a plain on / off rocker on the left bar (P: off, dipped; lightSwitch.js), starting on
@@ -802,7 +802,7 @@ export const EXTRA_SPECS = [
     id: 'ursa',
     stockBhp: 29, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-    bodyWear: 0, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     steadyLights: true, // a battery runs its headlight, so it doesn't follow the revs like the old quads' (headlight.js)
     label: sayName('ursa'), // what the girls and the toasts call it (vehicle/names.js)
     name: fullName('ursa'),
@@ -874,7 +874,7 @@ export const EXTRA_SPECS = [
     id: 'shepherd',
     stockBhp: 13, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has; a 21 inch tyre of its own is a later idea
-    bodyWear: 0.45, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.45, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     farmBike: true,
     label: sayName('shepherd'), // what the girls and the toasts call it (vehicle/names.js)
@@ -977,7 +977,7 @@ export const EXTRA_SPECS = [
     id: 'clipper',
     stockBhp: 8, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has
-    bodyWear: 0.55, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+    bodyWear: 0.55, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     mower: true,
     barLights: 'switch', // a plain on / off rocker (P: off, on; lightSwitch.js), starting off
     label: sayName('clipper'), // what the girls and the toasts call it (vehicle/names.js)
@@ -1079,7 +1079,7 @@ export const EXTRA_SPECS = [
 export const HARTLEY_SPEC = {
   id: 'hartley',
   tyreSize: 'tractor', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.0, z: 1.37 }, // where its steam leaves, in the model's own space: just behind the grille, under the nose's top (#916)
   steadyLights: true, // a battery runs its lights
   barLights: 'switch', // a plain on / off switch low on the panel's right (P: off, on; lightSwitch.js), starting on
@@ -1226,7 +1226,7 @@ export const YAK_SPEC = {
   id: 'yak',
   wipers: ['slow'], // the windscreen wipers' speeds after off (wipers.js): one speed, on or off
   tyreSize: 'utv', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 0.78, z: 1.36 }, // where its steam leaves, in the model's own space: just behind the mesh grille, under the hood's front edge (#916)
   label: sayName('yak'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('yak'),
@@ -1381,7 +1381,7 @@ export const TOR_SPEC = {
   id: 'tor',
   wipers: ['slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a two-speed toggle on the dash
   tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.08, z: 1.58 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('tor'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('tor'),
@@ -1532,7 +1532,7 @@ export const CRAG_SPEC = {
   id: 'crag',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.04, z: 1.67 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('crag'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('crag'),
@@ -1711,7 +1711,7 @@ export const FINCH_SPEC = {
   id: 'finch',
   wipers: ['slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk with two speeds
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.2, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js): a careful owner's car
+  bodyWear: 0.2, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts): a careful owner's car
   radiatorAt: { x: 0, y: 0.62, z: 1.77 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('finch'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('finch'),
@@ -1796,7 +1796,7 @@ export const GRIFFIN_SPEC = {
   id: 'griffin',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 0.66, z: 1.85 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('griffin'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('griffin'),
@@ -1892,7 +1892,7 @@ export const VAUCLAIR_SPEC = {
   id: 'vauclair',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
-  bodyWear: 0.12, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js): an everyday old car (0.3 and 0.2 read as rusty on silver)
+  bodyWear: 0.12, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts): an everyday old car (0.3 and 0.2 read as rusty on silver)
   radiatorAt: { x: 0, y: 0.66, z: 1.92 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('vauclair'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('vauclair'),
@@ -2007,7 +2007,7 @@ export const VAUCLAIR_SPEC = {
 export const PLOVER_SPEC = {
   id: 'plover',
   tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has; a 19 inch tyre of its own is a later idea
-  bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
+  bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
   classicBike: true,
   label: sayName('plover'), // what the girls and the toasts call it (vehicle/names.js)

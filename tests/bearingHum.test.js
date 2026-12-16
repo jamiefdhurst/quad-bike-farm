@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bearingHum, humSource } from '../src/audio/bearingHum.js';
-import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { bearingHum, humSource } from '../src/audio/bearingHum.ts';
+import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 
 const on = (speed, level) => bearingHum({ speed, level, started: true });
 

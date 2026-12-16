@@ -8,7 +8,8 @@ import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.js';
 import { FarmAnimalsView } from '../world/farmAnimalsView.js';
 import { FeedBucket, FeedBin } from './feedBucket.ts';
 import type { ItemWorld } from './itemShapes.ts';
-import { AnimalAudio } from '../audio/animalAudio.js';
+import { AnimalAudio } from '../audio/animalAudio.ts';
+import type { SoundHub } from '../audio/soundHub.ts';
 
 type Which = 'hens' | 'pig';
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -31,7 +32,7 @@ export interface FeedingGame {
   scene: THREE.Scene;
   physics: unknown;
   RAPIER: unknown;
-  audioHub: unknown;
+  audioHub: SoundHub;
   farmSeed: number;
   camera: THREE.Camera;
   interaction: { add(o: Interactable): void };

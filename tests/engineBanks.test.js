@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as SPECS from '../src/vehicle/quadSpecs.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
-import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
+import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
@@ -11,7 +11,7 @@ describe('engine banks', () => {
     // Every spec quadSpecs.js exports, so a new vehicle is checked without being added here. The hub's BANK_NAMES (which banks
     // load while the game loads) is read from its source: engineAudio.js imports the worklet by URL, which only Vite understands.
     const specs = Object.values(SPECS).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s?.id && s?.audio);
-    const hub = JSON.parse(readSource('src/audio/engineAudio.js').match(/const BANK_NAMES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+    const hub = JSON.parse(readSource('src/audio/engineAudio.ts').match(/const BANK_NAMES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
     expect(specs.length).toBeGreaterThan(12);
     for (const spec of specs) {
       const bank = spec.audio.recBank;

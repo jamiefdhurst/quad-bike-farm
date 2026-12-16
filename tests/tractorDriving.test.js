@@ -7,7 +7,7 @@ import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { existsSync } from 'node:fs';
-import { AUDIO_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { AUDIO_PARAM_RANGES } from '../src/audio/audioParams.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

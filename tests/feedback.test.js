@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FEEDBACK, validFeedback, cueFor } from '../src/interaction/feedback.ts';
-import { USE_CUES, useSamples } from '../src/audio/useAudio.js';
+import { USE_CUES, useSamples } from '../src/audio/useAudio.ts';
 
 // .claude/rules/controls.md: using anything makes a sound and shows a change.
 describe('what an interactable gives back', () => {

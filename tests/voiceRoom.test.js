@@ -38,7 +38,7 @@ describe('her sounds apply the room to the line playing', () => {
   const node = () => ({ connect: (n) => n ?? node(), gain: param(), frequency: param(), detune: param(), playbackRate: {}, positionX: param(), positionY: param(), positionZ: param(), start() {}, Q: {} });
   const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; }, setValueAtTime(v) { this.value = v; } });
   it('muffles a line already playing and sends it to the echo', async () => {
-    const { CompanionSounds } = await import('../src/audio/companionAudio.js');
+    const { CompanionSounds } = await import('../src/audio/companionAudio.ts');
     const reverb = {};
     const hub = { master: {}, reverb, ctx: { currentTime: 0, createBufferSource: node, createGain: node, createPanner: node, createBiquadFilter: node, createAnalyser: node } };
     const s = new CompanionSounds(hub);

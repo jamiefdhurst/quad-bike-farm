@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createScreenRain, updateScreenRain, addDrop, onGlass, wipeSector, screenCover, DEFAULT_SCREEN_RAIN_PARAMS as P } from '../src/effects/screenRain.js';
+import { createScreenRain, updateScreenRain, addDrop, onGlass, wipeSector, screenCover, DEFAULT_SCREEN_RAIN_PARAMS as P } from '../src/effects/screenRain.ts';
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const seeded = (s = 1) => () => ((s = (s * 16807) % 2147483647) / 2147483647);

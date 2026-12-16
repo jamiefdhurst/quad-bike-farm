@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { wantsBank, startBanks, BANK_NEAR } from '../src/audio/bankWant.js';
+import { wantsBank, startBanks, BANK_NEAR } from '../src/audio/bankWant.ts';
 
 describe('which engine banks are fetched', () => {
   it('fetches for a vehicle that is on, however far away', () => {

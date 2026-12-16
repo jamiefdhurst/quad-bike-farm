@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RadioKey } from './radio.js';
-import { stationById } from '../audio/radioStation.js';
+import { stationById } from '../audio/radioStation.ts';
 import { idealAdvance } from '../engine/ignitionTiming.ts';
 import { lampSupply } from '../engine/charging.ts';
 import { buildQuadModel, poseSuspension, setHeadlights, setTaillights, setSignalLamps, poseSignalControls, poseParkBrake } from './quadModel.js';
@@ -1650,7 +1650,7 @@ export class Quad {
     const supply = onBattery ? lampSupply(e.battery, e.rpm, e.params.idleRpmWarm, e.params.maxRpm, e.params.batteryWeakBelow) : 1;
     const level = (this.lights ? beams.level : look.level) * this.quirks.headlight(dt) * supply;
     setHeadlights(this.model, lit, level, beams ? beams.colour : look.colour, beams);
-    // For the real light the pool gives the lit vehicles (effects/vehicleLights.js).
+    // For the real light the pool gives the lit vehicles (effects/vehicleLights.ts).
     this.headlightLevel = lit ? level : 0;
     this.headlightColour = beams ? beams.colour : look.colour;
     this.headlightReach = beams?.reach ?? 1;

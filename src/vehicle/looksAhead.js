@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildQuadLook } from './quad.js';
 import { QUAD_LAYOUT } from './quadPhysics.js';
 import { quadOptions, unitSmokes, unitEffects } from './quadUnit.js';
-import { MudCoat } from '../effects/mudCoat.js';
+import { MudCoat } from '../effects/mudCoat.ts';
 import { usedSpec } from '../farm/classifieds.ts';
 import { partsAheadSteps } from './partsAhead.js';
 
@@ -36,7 +36,7 @@ export function arrivalsWanted(ads, bought, specs) {
 export function buildLookAhead(spec, world) {
   const options = quadOptions(spec);
   const quad = buildQuadLook(options);
-  // The coat reads the model and its wheels' groups, as it does from the Quad when one is built at the load (effects/mudCoat.js).
+  // The coat reads the model and its wheels' groups, as it does from the Quad when one is built at the load (effects/mudCoat.ts).
   const wheels = (options.layout ?? QUAD_LAYOUT).wheels.map((w) => ({ object: quad.model.getObjectByName(w.name) }));
   const coat = new MudCoat({ model: quad.model, wheels });
   // After its wear is baked, what it makes on first use: every worn look of its tyres, as its tread is dealt only when it comes (partsAhead.js).

@@ -7,7 +7,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { HEADGEAR_PARAM_RANGES } from './headgear.js';
-import { isOpenVehicle } from '../effects/lensMud.js';
+import { isOpenVehicle } from '../effects/lensMud.ts';
 import { girlById, hasAll, type FoodGirl, type Point } from './foodGame.ts';
 
 interface HelmetGirl extends FoodGirl { params: { helmetNags: number } }

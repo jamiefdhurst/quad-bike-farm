@@ -20,12 +20,12 @@ import { woodsSoundFeature } from '../src/world/woodsSoundFeature.ts';
 import { createSoak, DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.js';
 import { createComplexion, DEFAULT_COMPLEXION_PARAMS } from '../src/npc/complexion.js';
 import { createMuddiness, DEFAULT_MUDDY_PARAMS } from '../src/npc/muddiness.js';
-import { createLens, DEFAULT_LENS_PARAMS } from '../src/effects/lensMud.js';
-import { createCabMist, CabMistTalk, DEFAULT_CAB_MIST_PARAMS } from '../src/effects/cabMist.js';
+import { createLens, DEFAULT_LENS_PARAMS } from '../src/effects/lensMud.ts';
+import { createCabMist, CabMistTalk, DEFAULT_CAB_MIST_PARAMS } from '../src/effects/cabMist.ts';
 import { createRandom } from '../src/core/random.ts';
 
 // The layers of air draw their blobs on a canvas, which the tests have none of: what a layer draws is its own.
-vi.mock('../src/effects/hazeLayer.js', () => ({
+vi.mock('../src/effects/hazeLayer.ts', () => ({
   HazeLayer: class {
     blobs = [{ sprite: {} }];
     update = vi.fn();
@@ -35,7 +35,7 @@ vi.mock('../src/effects/hazeLayer.js', () => ({
 let breathFeature;
 beforeAll(async () => {
   globalThis.window ??= { innerHeight: 700 }; // the breath's points are sized to the window
-  ({ breathFeature } = await import('../src/effects/breathView.js'));
+  ({ breathFeature } = await import('../src/effects/breathView.ts'));
 });
 
 // The weather on you and the air as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic each drives

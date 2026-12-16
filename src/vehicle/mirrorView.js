@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mirrorLift } from '../effects/mirrorLift.js';
+import { mirrorLift } from '../effects/mirrorLift.ts';
 
 // Working mirrors (#61, was TODO 166). A glass is any mesh a vehicle's model names 'mirrorGlass' (its face looking back, along -Z).
 // While you drive that vehicle, and look forward, a camera at each glass renders the world behind it, one mirror a pass, into a small

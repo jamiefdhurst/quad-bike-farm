@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BellSwing, DEFAULT_BELL_PARAMS } from './bell.js';
-import { BellAudio } from '../audio/bellAudio.js';
+import { BellAudio } from '../audio/bellAudio.ts';
 
 /**
  * The bell on a post beside the barn doors (layout.bell): a timber post with an arm out towards the yard, a brass bell hung

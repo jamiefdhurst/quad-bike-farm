@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createMudState, updateMudBuildUp } from '../src/effects/mudBuildUp.js';
-import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.js';
+import { createMudState, updateMudBuildUp } from '../src/effects/mudBuildUp.ts';
+import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.ts';
 
 const p = { ...DEFAULT_MUD_PARAMS };
 const on = (mud, puddle = 0) => [0, 1, 2, 3].map((i) => ({ contact: true, mud, puddle, driven: i >= 2 }));

@@ -1,19 +1,18 @@
-// Mist on the inside of the glass of the cabs near you (#1890, from game.js; cabMist.js, drawn by cabMistView.js): people aboard fog it on a
+// Mist on the inside of the glass of the cabs near you (#1890, from game.js; cabMist.ts, drawn by cabMistView.ts): people aboard fog it on a
 // cold wet day, the heater clears it once the engine is warm (from the demister slots up), the wipers clear what they sweep, and a girl who
 // has said so wipes her side or draws on it. Each cab's mist and the tuning stay on the game, as the start makes them ahead and the console and
 // the panel mist and clear them. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
-import { cabMistRates, updateCabMist, wipeCabMistSector, cabMistCover, sideX, smileyStrokes, drawLine, wipeSwipe } from './cabMist.js';
-import type { DEFAULT_CAB_MIST_PARAMS } from './cabMist.js';
+import { cabMistRates, updateCabMist, wipeCabMistSector, cabMistCover, sideX, smileyStrokes, drawLine, wipeSwipe } from './cabMist.ts';
+import type { CabMist, DEFAULT_CAB_MIST_PARAMS } from './cabMist.ts';
 import type { AirGirl, AirUnit, Point } from './airGame.ts';
 
-interface CabGrid { box: number[] }
 interface CabMistState {
-  grid: CabGrid;
+  grid: CabMist;
   view: { update(): void, setLight(v: number): void };
-  wipers: object[];
+  wipers: Parameters<typeof wipeCabMistSector>[1][];
   blade: number;
   acc: number;
   dirty: boolean;

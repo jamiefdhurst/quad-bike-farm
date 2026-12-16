@@ -12,7 +12,7 @@ import { girlsLeftOut } from './leftOut.js';
 import { Companion } from './companion.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { Agenda } from './agenda.js';
-import { CompanionSounds, Speech } from '../audio/companionAudio.js';
+import { CompanionSounds, Speech, type VoiceHub } from '../audio/companionAudio.ts';
 import { CompanionVoice } from './companionVoice.js';
 import { Favour } from './favour.js';
 import { FallingOut } from './fallingOut.js';
@@ -104,7 +104,7 @@ export interface GirlsLoadGame {
     heightAt(x: number, z: number): number;
   };
   models: { companion: unknown };
-  audioHub: { params: unknown };
+  audioHub: VoiceHub & { params: unknown };
   hud: unknown;
   interaction: { add(item: object): void };
   menu: { isOpen: boolean };

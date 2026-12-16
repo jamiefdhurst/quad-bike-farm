@@ -1,13 +1,13 @@
 // The radio in the Tor and the Crag and the girls' cars: on or off, how loud, and how well it holds the one station. It needs the key on (a flat
 // battery silences it, and so does the starter motor, which takes the supply for as long as it turns). Pure, so it is tested without
-// Web Audio; the sound is audio/radioAudio.js, and what is on air is audio/radioStation.js.
+// Web Audio; the sound is audio/radioAudio.ts, and what is on air is audio/radioStation.ts.
 //
 // Each vehicle's set has its own character (RADIO_PROFILES): the Tor's is an old dash radio with a tinny speaker that picks up the
 // ignition and drifts off the station; the 200TDi's is a plainer stereo; Amy's Finch has a cassette radio with a little warble; Jess's
-// Griffin has a bassy aftermarket head unit that is loud and clean. Each set is tuned to a station (audio/radioStation.js); a short press of
+// Griffin has a bassy aftermarket head unit that is loud and clean. Each set is tuned to a station (audio/radioStation.ts); a short press of
 // the key on a set that is on steps to the next one, and holding it switches it off (RadioKey).
 
-import { DEFAULT_STATION, nextStationId, stationById } from '../audio/radioStation.js';
+import { DEFAULT_STATION, nextStationId, stationById } from '../audio/radioStation.ts';
 
 export const DEFAULT_RADIO_PARAMS = {
   startVolume: 0.5, // how loud it is the first time it goes on, 0 to 1

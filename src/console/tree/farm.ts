@@ -19,6 +19,7 @@ interface Sellable { unit: { model: string }, why?: unknown }
 
 /** The game as the farm's branches read it. */
 export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
+  audioHub: RadiosGame['audioHub'] & FeedingGame['audioHub'];
   radioUnits(): (ReturnType<RadiosGame['radioUnits']>[number] & { quad: { radio: { on: boolean } } })[];
   muck: { load: number, laid: number, done: boolean };
   farmJobs: FeedingGame['farmJobs'] & {

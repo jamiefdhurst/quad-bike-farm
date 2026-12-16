@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LENS_PARAMS as P, createLens, updateLens, wipeLens, leaderAhead, splatRates, isOpenVehicle, lensCoverage, addSplat } from '../src/effects/lensMud.js';
+import { DEFAULT_LENS_PARAMS as P, createLens, updateLens, wipeLens, leaderAhead, splatRates, isOpenVehicle, lensCoverage, addSplat } from '../src/effects/lensMud.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const calm = { speed: 8, puddle: 0, leader: null, rain: 0, covered: false };

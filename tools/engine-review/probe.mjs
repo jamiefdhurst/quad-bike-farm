@@ -5,7 +5,8 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
+import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.ts';
+import { readScript } from '../sourceFiles.mjs';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { SPECS } from './render.mjs';
 
@@ -28,7 +29,7 @@ const revsPerFiring = (eng.strokes === 2 ? 1 : 2) / Math.max(1, eng.cylinders ??
 const { bankFor } = await import('./render.mjs');
 const sandbox = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: () => {} }; } } };
 vm.createContext(sandbox);
-vm.runInContext(`${readFileSync(process.env.WORKLET || 'src/audio/engineWorklet.js', 'utf8')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+vm.runInContext(`${process.env.WORKLET ? readFileSync(process.env.WORKLET, 'utf8') : readScript('src/audio/engineWorklet.ts')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
 const proc = new sandbox.EngineProcessor();
 proc.onMessage({ bank: bankFor(`public/audio/${params.recBank}.json`) });
 

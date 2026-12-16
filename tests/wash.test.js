@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createMudState, washMud, updateMudBuildUp } from '../src/effects/mudBuildUp.js';
-import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.js';
+import { createMudState, washMud, updateMudBuildUp } from '../src/effects/mudBuildUp.ts';
+import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.ts';
 
 describe('washing the mud off', () => {
   it('takes the wheels off quickest and the bodywork steadily, leaving it wet and shiny', () => {

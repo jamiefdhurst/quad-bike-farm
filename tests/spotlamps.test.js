@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { Spotlamps, DEFAULT_SPOTLAMP_PARAMS as P, SPOTLAMP_PARAM_RANGES } from '../src/vehicle/spotlamps.js';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
-import { pickLit, VehicleLights } from '../src/effects/vehicleLights.js';
+import { pickLit, VehicleLights } from '../src/effects/vehicleLights.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 function doJob(job, flawAt) {

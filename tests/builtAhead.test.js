@@ -22,7 +22,7 @@ beforeAll(async () => {
     YAK_SPEC: (await import('./helpers/vehicleModels.js')).ALL_SPECS.find((s) => s.utv),
     ...(await import('../src/engine/engineModel.ts')),
     ...(await import('../src/engine/engineParams.ts')),
-    ...(await import('../src/effects/mudCoat.js')),
+    ...(await import('../src/effects/mudCoat.ts')),
     ...(await import('../src/vehicle/underSeat.js')),
     ...(await import('../src/vehicle/utvModel.js')),
     ...(await import('../src/vehicle/detail/tread.js')),

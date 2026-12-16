@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// The look of the long bottoms' cloth (#183), on the garment shorts.js builds: a shader patch that runs before the mud's (effects/girlMud.js,
+// The look of the long bottoms' cloth (#183), on the garment shorts.js builds: a shader patch that runs before the mud's (effects/girlMud.ts,
 // which keeps it). Jeans are mid-blue twill, faded on the fronts of her thighs and her knees; leggings black with a slight sheen; joggers
 // grey marl, with a ribbed cuff gathered at the ankle. All of them crease across the front of her knee and deeper behind it, the creases
 // always faintly there and deepening as she bends her knee (`trackBend`, each frame before the garment is drawn).

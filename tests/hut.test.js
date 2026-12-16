@@ -4,7 +4,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createHill } from '../src/world/hill.js';
 import { Track } from '../src/world/track.js';
 import { hutShape, Stove, DEFAULT_HUT_PARAMS as P, HUT_PARAM_RANGES, HUT_INSIDE } from '../src/world/hut.js';
-import { popRate } from '../src/audio/hutAudio.js';
+import { popRate } from '../src/audio/hutAudio.ts';
 
 const shape = hutShape(LAYOUT);
 const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));

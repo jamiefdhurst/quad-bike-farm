@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { dopplerFactor, TravelDelay, airCutoff, distanceLevel, SPEED_OF_SOUND } from '../src/audio/propagation.js';
-import { RideEvents, createSurfaceSampler } from '../src/audio/rideEvents.js';
-import { DEFAULT_SOUND_PARAMS } from '../src/audio/audioParams.js';
+import { dopplerFactor, TravelDelay, airCutoff, distanceLevel, SPEED_OF_SOUND } from '../src/audio/propagation.ts';
+import { RideEvents, createSurfaceSampler } from '../src/audio/rideEvents.ts';
+import { DEFAULT_SOUND_PARAMS } from '../src/audio/audioParams.ts';
 
 const c = SPEED_OF_SOUND;
 const still = { x: 0, y: 0, z: 0 };

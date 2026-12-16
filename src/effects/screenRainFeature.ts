@@ -1,18 +1,18 @@
-// Rain on the windscreens of the vehicles near you (#1890, from game.js; screenRain.js, drawn by screenRainView.js): beading and running and
+// Rain on the windscreens of the vehicles near you (#1890, from game.js; screenRain.ts, drawn by screenRainView.ts): beading and running and
 // blown up the glass, and the wipers clearing it where they sweep. A girl driving sets the wipers herself (npc/girlControlsHost.js). Each
 // screen's drops, its tuning and its stream stay on the game, as the start makes the screens ahead and the console and the panel soak and dry
 // them. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { updateScreenRain, wipeSector } from './screenRain.js';
-import type { DEFAULT_SCREEN_RAIN_PARAMS } from './screenRain.js';
+import { updateScreenRain, wipeSector } from './screenRain.ts';
+import type { ScreenRain, ScreenRainParams, Wiper } from './screenRain.ts';
 import type { AirUnit, Point } from './airGame.ts';
 
 interface Screen {
-  glass: object;
-  wipers: Parameters<typeof wipeSector>[1][];
+  glass: ScreenRain;
+  wipers: Wiper[];
   blade: number;
-  view: { update(glass: object): void };
+  view: { update(glass: ScreenRain): void };
 }
 interface WipedUnit extends AirUnit {
   quad: AirUnit['quad'] & { wipers?: { blade: number } };
@@ -23,7 +23,7 @@ interface ScreenRainGame {
   camera: { position: Point };
   weather: { rain: number };
   world: { covered(x: number, z: number): unknown };
-  screenRainParams: typeof DEFAULT_SCREEN_RAIN_PARAMS;
+  screenRainParams: ScreenRainParams;
   screenRainRandom: () => number;
   makeScreenRain(q: object): Screen | null;
 }

@@ -13,17 +13,17 @@ import { TrafficView } from './trafficView.js';
 import { showHidden } from '../core/shaderPrep.ts';
 import { GATE_PARAM_RANGES } from './gates.js';
 import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMinding.js';
-import { TrafficAudio } from '../audio/trafficAudio.js';
+import { TrafficAudio } from '../audio/trafficAudio.ts';
 import { RollingRoadHost } from './rollingRoadHost.js';
 import { DeliveryHost } from './deliveryHost.js';
 import { CollectionHost } from './collectionHost.js';
 import { LANE_TARMAC_LIFT } from './props.js';
 import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from './postRound.js';
 import { POSTIE_VOICE } from '../npc/postieLines.js';
-import { CompanionSounds } from '../audio/companionAudio.js';
-import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.js';
+import { CompanionSounds } from '../audio/companionAudio.ts';
+import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
 import { axlesCrossed } from './vanEngine.js';
-import { createSurfaceSampler } from '../audio/rideEvents.js';
+import { createSurfaceSampler } from '../audio/rideEvents.ts';
 
 const STOCK_PLAY_MS = 4; // ms a frame of play the stock may spend copying bodies ahead (#1783): never a whole one, which takes 20 to 50
 const STOCK_PAUSED_MS = 12; // ms a paused frame spends on copies, after the one whole thing it builds
@@ -226,7 +226,7 @@ export class TrafficHost {
     this.audio.update(items, { x: cam.x, y: cam.y, z: cam.z, vx: 0, vz: 0 });
   }
 
-  /** The post van's engine, tyres and the grid under it (audio/vanAudio.js), in place of the lane's drone. */
+  /** The post van's engine, tyres and the grid under it (audio/vanAudio.ts), in place of the lane's drone. */
   postSound(dt, visit) {
     if (!visit) {
       this.gridAlong = null;
@@ -238,7 +238,7 @@ export class TrafficHost {
   }
 
   /**
-   * A visitor's van on the real engine (audio/vanAudio.js): `van` its VanAudio, `visit` the visit driving it (or none), `track` where its distance to the
+   * A visitor's van on the real engine (audio/vanAudio.ts): `van` its VanAudio, `visit` the visit driving it (or none), `track` where its distance to the
    * cattle grid is kept between frames (`gridAlong`), `towing` with a trailer behind.
    */
   vanSound(dt, van, visit, track, towing = false) {

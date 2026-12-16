@@ -1,6 +1,6 @@
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
-import { swayMaterials } from '../effects/windSway.js';
+import { swayMaterials } from '../effects/windSway.ts';
 import { inPlace } from './jobFields.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
@@ -578,7 +578,7 @@ function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, 
     );
     anchors.push({ x, y: heights.heightAt(x, z), z, r: OAK_TRUNK * s });
   }
-  // Trees and hedges lean and rock in the wind (effects/windSway.js; the metres are at the top in an ordinary wind, wind.js).
+  // Trees and hedges lean and rock in the wind (effects/windSway.ts; the metres are at the top in an ordinary wind, wind.js).
   swayMaterials(models.treeA.scene, 'tree', 8);
   swayMaterials(models.treeB.scene, 'tree', 8);
   scatter.oaks(models, mats);

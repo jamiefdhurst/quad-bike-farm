@@ -9,7 +9,7 @@ Run everything from the repo root. Inputs (the worklet, banks, specs) are read f
 `.scratch/engine-review/`** (WAVs, `data.json`, `compare.json`, `fit.json`, `sweep/`, `banks/`, `site/`), which is untracked.
 
 `WORKLET=<path>` makes `render`, `probe`, `fit`, `trend`, `calibrate` and `sections` play a copy of the worklet in place of
-`src/audio/engineWorklet.js`. `prototype/engineWorklet.js` is that copy with the review's new settings, which play exactly as the
+`src/audio/engineWorklet.ts`. `prototype/engineWorklet.js` is that copy with the review's new settings, which play exactly as the
 game's while they are left at 0: `pulseRate`, `pulseRateJitter`, `pulseSplit`, `pulseSteady`, `pulseHighFollow`, `pulseTopFollow`
 (with `pulseTopFrom` and `pulseTopTo`), `pulseBurst`, `pulseCylinders`, `pulseCylGain`, `pulseCylTime`, `pulseFireJitter`, `pulseStrengthJitter` and the
 source-filter mode that was tried and dropped. It is the reference the next issues port from. `prototype/calibrated.json` is the

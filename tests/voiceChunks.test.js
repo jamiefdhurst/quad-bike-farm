@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VoiceChunks, chunkOf, bankFiles } from '../src/audio/voiceChunks.js';
+import { VoiceChunks, chunkOf, bankFiles } from '../src/audio/voiceChunks.ts';
 
 const decoder = () => {
   const calls = [];

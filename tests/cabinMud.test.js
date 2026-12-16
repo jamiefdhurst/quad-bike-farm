@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cabinBox, cabinInside } from '../src/effects/cabinMud.js';
+import { cabinBox, cabinInside } from '../src/effects/cabinMud.ts';
 
 const box = { min: [-0.8, 0.2, -1.5], max: [0.8, 1.4, 0.7] };
 

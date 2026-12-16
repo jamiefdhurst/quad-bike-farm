@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createSurfaceSampler } from '../src/audio/rideEvents.js';
-import { Footsteps, surfaceName, stepGain } from '../src/audio/footsteps.js';
-import { FootstepWalkers } from '../src/audio/footstepWalkers.js';
-import { stepSamples, STEP_KINDS } from '../src/audio/footstepSamples.js';
-import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { createSurfaceSampler } from '../src/audio/rideEvents.ts';
+import { Footsteps, surfaceName, stepGain } from '../src/audio/footsteps.ts';
+import { FootstepWalkers } from '../src/audio/footstepWalkers.ts';
+import { stepSamples, STEP_KINDS } from '../src/audio/footstepSamples.ts';
+import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 
 const P = DEFAULT_SOUND_PARAMS;
 const sum = (s) => Object.values(s).reduce((a, b) => a + b, 0);

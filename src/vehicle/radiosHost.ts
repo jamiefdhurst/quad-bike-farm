@@ -3,19 +3,19 @@
 // sat by is npc/radiosFeature.ts; the set itself is vehicle/radio.js. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { RadioAudio } from '../audio/radioAudio.js';
-import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from '../audio/radioStation.js';
-import { pickMusicFiles } from '../audio/pickMusic.js';
+import { RadioAudio, type RadioHub } from '../audio/radioAudio.ts';
+import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from '../audio/radioStation.ts';
+import { pickMusicFiles } from '../audio/pickMusic.ts';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './radio.js';
 
 /** A vehicle with a radio, as these read it. */
 interface RadioUnit { quad: { radio: { station: string, set(on: boolean): void } } }
-/** What is on a station now (audio/radioAudio.js nowPlaying). */
+/** What is on a station now (audio/radioAudio.ts nowPlaying). */
 interface NowPlaying { kind: string; title: string; left: number }
 
 /** The game as its radios are made and switched. */
 export interface RadiosGame {
-  audioHub: unknown;
+  audioHub: RadioHub;
   radioAudio?: { p: object, nowPlaying(station: string): NowPlaying | null, addMusic(station: string, files: File[]): Promise<number> };
   hud: { toast(text: string, seconds?: number): void };
   radioUnits(): RadioUnit[];

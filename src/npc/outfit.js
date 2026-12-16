@@ -3541,7 +3541,7 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
   const t = performance.now();
   rig.withRestPose(() => {
     whileDressing(() => addGarments(rig, outfit));
-    rig.onDressed?.(); // mud and dust on what she has on (effects/girlMud.js), while the clothes are at rest
+    rig.onDressed?.(); // mud and dust on what she has on (effects/girlMud.ts), while the clothes are at rest
   });
   rig.model.traverse(ownShadowMaterial);
   // What was made on the page has its programs asked for now, before it is drawn (#1805), and only what is new (readyGarmentShaders); one her

@@ -5,7 +5,7 @@
 //
 //   WORKLET=tools/engine-review/prototype/engineWorklet.js node tools/engine-review/trend.mjs
 
-import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
+import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
 import { SPECS, bankFor } from './render.mjs';
 import { modelBank } from './model.mjs';

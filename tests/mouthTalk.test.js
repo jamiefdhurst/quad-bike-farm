@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { MouthTalk, talkOpening, syllableLevel, withTalk, DEFAULT_MOUTH_TALK_PARAMS as P, MOUTH_TALK_PARAM_RANGES } from '../src/npc/mouthTalk.js';
 import { FACE_POSES, Face } from '../src/npc/faceExpression.js';
 import { mouthAt, FACE } from '../src/npc/faceShape.js';
-import { CompanionSounds } from '../src/audio/companionAudio.js';
+import { CompanionSounds } from '../src/audio/companionAudio.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 
 // Loudness (RMS over 20 ms) measured from the recorded lines: a median syllable about 0.045, a loud one about 0.13 (#178).

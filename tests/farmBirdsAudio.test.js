@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { blackbirdSong, robinSong, wrenSong, rookCaw, swallowTwitter, batFlit, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.js';
-import { WildlifeAudio } from '../src/audio/wildlifeAudio.js';
+import { blackbirdSong, robinSong, wrenSong, rookCaw, swallowTwitter, batFlit, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.ts';
+import { WildlifeAudio } from '../src/audio/wildlifeAudio.ts';
 import { DEFAULT_FARM_BIRD_PARAMS } from '../src/world/farmBirds.js';
 import { createRandom } from '../src/core/random.ts';
 

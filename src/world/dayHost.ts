@@ -8,9 +8,9 @@ import type { Scene } from 'three';
 import { createRandom } from '../core/random.ts';
 import { hasAll } from '../core/lateGame.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { VehicleLights } from '../effects/vehicleLights.js';
-import { Rain } from '../effects/rain.js';
-import { Snow } from '../effects/snow.js';
+import { VehicleLights } from '../effects/vehicleLights.ts';
+import { Rain } from '../effects/rain.ts';
+import { Snow } from '../effects/snow.ts';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS, DAYLIGHT_PARAM_RANGES } from './daylight.js';
 import { dateToday, daylightParams, weatherWeights, temperatureBandWeights, groundFor, isAutumn } from './seasons.js';
 import { Weather, pickWeatherKind, pickTemperature } from './weather.js';
@@ -60,7 +60,7 @@ const isTimeGame = (g: object): g is TimeGame => hasAll(g, ['seed', 'date', 'sce
 
 /**
  * The time of day (world/daylight.js): its own start each game, morning or afternoon (`?time=16.5` starts it then), running on into the
- * night; and the real light from the lit vehicles' lamps, a fixed pool (effects/vehicleLights.js).
+ * night; and the real light from the lit vehicles' lamps, a fixed pool (effects/vehicleLights.ts).
  */
 export function setUpTimeOfDay(game: object, search: string): void {
   if (!isTimeGame(game)) throw new Error('the time of day needs the seed, the date and the scene');

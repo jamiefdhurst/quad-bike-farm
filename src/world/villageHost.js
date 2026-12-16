@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
-import { CoinAudio } from '../audio/coinAudio.js';
+import { CoinAudio } from '../audio/coinAudio.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { PARTS } from '../workshop/spares.ts';
 import { MotHost } from './motHost.js';

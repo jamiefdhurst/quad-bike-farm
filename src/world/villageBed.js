@@ -3,7 +3,7 @@
 // the pub's murmur and clink (louder at evening) and its door, the bell on the shop door, the pumps' click and the garage's compressor (in its hours),
 // a dog in a cottage garden, rooks in the street's oaks and the wind in the slates.
 // Pure: the village's layout, the brook, the road network, where you are, the hour and the weather in, how much of each out; the sound is made on the
-// spot by `audio/villageAudio.js`.
+// spot by `audio/villageAudio.ts`.
 
 import { roadNetwork } from './roads.js';
 
@@ -126,7 +126,7 @@ const QUIET = {
 /**
  * What to play at (x, z): `level` 0..1 how far into the village you are; then for each part its loudness 0..1, the seconds between its calls (`...Every`,
  * Infinity when none) and where it comes from (`...At`, null when not heard). `state` is { hour, darkness 0..1, wind 0..1, rain 0..1 }. `compressor` is
- * how loud it is when running: it cuts in and out on a clock of its own in `audio/villageAudio.js` (`compressorOn` of the garage's hours).
+ * how loud it is when running: it cuts in and out on a clock of its own in `audio/villageAudio.ts` (`compressorOn` of the garage's hours).
  */
 export function villageHeard(spots, x, z, state = {}, p = DEFAULT_VILLAGE_SOUND_PARAMS) {
   if (!spots) return QUIET;

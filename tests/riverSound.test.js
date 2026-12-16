@@ -3,8 +3,8 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { riverHeard, nearestRiver, dayBirds, DEFAULT_RIVER_SOUND_PARAMS as P, RIVER_SOUND_RANGES } from '../src/world/riverBed.js';
-import { RiverAudio } from '../src/audio/riverAudio.js';
-import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
+import { RiverAudio } from '../src/audio/riverAudio.ts';
+import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 import { TUNE } from '../src/core/tuning.ts';
 import { categoryInSource } from './helpers/tuneSource.js';
 

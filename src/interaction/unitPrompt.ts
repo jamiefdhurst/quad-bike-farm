@@ -5,7 +5,7 @@
 // are as they were. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
-import { washMud } from '../effects/mudBuildUp.js';
+import { washMud, type MudState } from '../effects/mudBuildUp.ts';
 import { fuelText } from '../engine/diesel.ts';
 import { BOOSTER_ID } from '../items/boosterPack.ts';
 import { isHeavy } from '../items/winchAnchor.ts';
@@ -46,7 +46,7 @@ export interface PromptUnit extends RideUnit {
   model?: string;
   barnFind?: { tarpOff: boolean } | null;
   spec: { utv?: boolean, landRover?: boolean, crag?: boolean, car?: boolean, tractor?: boolean, engine: { compressionIgnition?: boolean } };
-  mud: { state: { body: number, wheels: number }, params: object };
+  mud: { state: MudState, params: { washRate: number } };
   interaction?: unknown;
 }
 

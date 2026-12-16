@@ -4,7 +4,7 @@
 // code reads. game.js builds this and calls updateDaylight(), updateWind() and updateSnowCoat() inside the frame guard.
 
 import { KIND_WARMTH } from './forecast.js';
-import { windUniforms, swayMetres } from '../effects/windSway.js';
+import { windUniforms, swayMetres } from '../effects/windSway.ts';
 import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
 import { lightsWanted } from '../npc/girlControls.js';

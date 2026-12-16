@@ -39,7 +39,7 @@ const RADIUS = 14; // metres round the camera
 const HEIGHT = 9;
 const FALL = 0.9; // m/s: leaves come down slower than snow, tumbling
 
-/** Leaves drifting down round the camera, in a cylinder that moves with you. How many show is how many are in the air here (autumn.js). Snow's cousin (effects/snow.js). */
+/** Leaves drifting down round the camera, in a cylinder that moves with you. How many show is how many are in the air here (autumn.js). Snow's cousin (effects/snow.ts). */
 export class LeafFall {
   constructor(scene) {
     this.pos = new Float32Array(LEAVES * 3);

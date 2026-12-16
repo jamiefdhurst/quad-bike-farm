@@ -33,13 +33,13 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 1. **The farm's date and layout.** `openFarm` (`src/farm/farmSave.ts`) peeks at the save for the farm's seed and day; the season follows from them (`setUpDate`, `src/world/dayHost.ts`, which deals the time of day and the weather later in the load too), and the layout (`src/world/layout.js`) is dealt its field names and the neighbour's vehicles. The ground's 1 m grid starts being worked out in Web Workers (`src/world/groundSampler.js`).
 2. **The models** (`loadModels`), each counted on the card.
 3. **The world** (`new World`, `src/world/world.js`): heights, fields, roads, the ground's tiles, the sky and every prop. See [The world](world.md).
-4. **You** (`src/player/player.ts`) and the sound's mixer (`src/audio/engineAudio.js` and the `AudioHub` it plays through).
+4. **You** (`src/player/player.ts`) and the sound's mixer (`src/audio/engineAudio.ts` and the `AudioHub` it plays through).
 5. **The farm's own state**, opened from the save: the purse and the classifieds (`src/farm/classifieds.ts`), the shed kit (`src/farm/shed.ts`), which vehicles the farm has, and each vehicle built as a `QuadUnit` (`src/vehicle/quadUnit.js`) and given back what the save kept (`restoreVehicles`), dealt a step at a time by `VehicleDeal` (`src/farm/vehicleDeal.ts`). See [The vehicles](vehicles.md) and [What the farm remembers](farm-memory.md).
 6. **The girls** (`src/npc/companion.js`), their minds (`src/npc/mindsHost.js`) and every feature they take part in.
 7. **The features on the list** (`this.features.setUp`), each set up in turn and its tuning registered, then the barn's bench, notebook and parts rack, which read them (`src/workshop/benchHost.ts`). The day's kit and jobs are built around it, each a call where its block was: the cans and tanks (`src/items/fuelHost.ts`), the hose and the tow kit (`src/items/towKitHost.ts`), the bonfire (`src/npc/fireHost.ts`), the board's jobs, the money tin and the other boards (`src/farm/jobsHost.ts`), and calling it a day (`src/farm/endOfDayHost.ts`).
 8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.ts`).
 9. **Settling.** `restoreDay` (`src/farm/farmKeeper.ts`) puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` (`src/farm/arrivalHost.ts`) sits you in your car with the girls.
-10. **The sounds** (`loadSounds`, `src/audio/loadSounds.ts`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
+10. **The sounds** (`loadSounds`, `src/audio/loadSounds.ts`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.ts`), the ride sounds and the girls' voices, so the game never starts silent.
 
 Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.
 

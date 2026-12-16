@@ -6,8 +6,8 @@
 import type * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { MUD_STATE_RANGES } from '../effects/quadMud.js';
-import { WEAR_LOOK_RANGES } from '../effects/mudCoat.js';
+import { MUD_STATE_RANGES } from '../effects/quadMud.ts';
+import { WEAR_LOOK_RANGES } from '../effects/mudCoat.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from '../items/woodLoad.ts';
 import { addCabCargo, addUtvCargo, type CargoEntry, type CargoGame, type Carried } from '../vehicle/bedCargo.ts';
 import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.js';

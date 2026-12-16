@@ -10,7 +10,8 @@ import { basename } from 'node:path';
 import vm from 'node:vm';
 import { EngineModel } from '../../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../../src/engine/engineParams.ts';
-import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.js';
+import { DEFAULT_AUDIO_PARAMS } from '../../src/audio/audioParams.ts';
+import { readScript } from '../sourceFiles.mjs';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../../src/vehicle/quadSpecs.js';
 
 export const SR = 48000;
@@ -70,7 +71,7 @@ export function bankFor(path) {
 
 // The worklet in a sandbox with the audio thread's globals, its Math.random replaced by a seeded stream.
 function newProcessor(bankPath, seed) {
-  workletSource ??= `${readFileSync(process.env.WORKLET || 'src/audio/engineWorklet.js', 'utf8')}\n;this.EngineProcessor = EngineProcessor;`;
+  workletSource ??= `${process.env.WORKLET ? readFileSync(process.env.WORKLET, 'utf8') : readScript('src/audio/engineWorklet.ts')}\n;this.EngineProcessor = EngineProcessor;`;
   const sandbox = {
     sampleRate: SR,
     currentFrame: 0,

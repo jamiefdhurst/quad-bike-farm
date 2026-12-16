@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TrailerMotion, DEFAULT_TRAILER_PARAMS } from './trailer.js';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.js';
-import { TrailerCoat } from '../effects/trailerCoat.js';
+import { TrailerCoat } from '../effects/trailerCoat.ts';
 import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.js';
 import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
 import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.js';
