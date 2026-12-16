@@ -1,4 +1,4 @@
-// Building the girls as the farm loads (#1890, npc/girlsLoad.ts), on stand-in games: what each part puts on the game and on each girl, and
+// Building the girls as the farm loads (#1890, npc/girlsSetUp.ts), on stand-in games: what each part puts on the game and on each girl, and
 // that what the farm's seed deals (whose quad is whose, what each has on, her polo's buttons, the colours on the rail) is what game.js dealt
 // before the blocks moved. The pinned values were taken from main's code as it stood in Game.load.
 
@@ -45,7 +45,7 @@ vi.mock('../src/npc/companionVoice.js', () => ({
 }));
 vi.mock('../src/audio/companionAudio.js', () => ({ CompanionSounds: class { constructor(hub, o) { this.o = o; } }, Speech: class {} }));
 
-const { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } = await import('../src/npc/girlsLoad.ts');
+const { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } = await import('../src/npc/girlsSetUp.ts');
 
 const MODELS = ['red', 'blue', 'yellow', 'green', 'orange']; // so each girl has a liking for every quad (the `like` lines are by colour)
 const units = () => QUAD_SPECS.map((spec, i) => ({ id: spec.id, model: MODELS[i], spec, quad: { position: { x: i * 3, z: 0 } } }));

@@ -23,7 +23,7 @@ flowchart TD
 
 Each frame, in the "girls" stage, `Game.frame` calls `Companion.update` with what is around her, and then her voice's update.
 
-**Building them** (`src/npc/girlsLoad.ts`). `Game.load` builds the girls with five calls, each where its block stood so nothing is dealt in another order: `buildGirls` (each girl, her voice, the Enter that talks to her, and favour, rows, the romance, skills and places), `settleGirls` (where she sits and dozes, the favours, pranks, rev-offs and horns), `girlsWays` (the quads' names and whose is whose, lessons, outings, sights and showing off), `hangGirlsKit` (the jumpers, coats and helmets on the barn's rail and hooks) and `dressGirls` (what each has on today, dealt from the farm's seed).
+**Building them** (`src/npc/girlsSetUp.ts`). `Game.load` builds the girls with five calls, each where its block stood so nothing is dealt in another order: `buildGirls` (each girl, her voice, the Enter that talks to her, and favour, rows, the romance, skills and places), `settleGirls` (where she sits and dozes, the favours, pranks, rev-offs and horns), `girlsWays` (the quads' names and whose is whose, lessons, outings, sights and showing off), `hangGirlsKit` (the jumpers, coats and helmets on the barn's rail and hooks) and `dressGirls` (what each has on today, dealt from the farm's seed).
 
 ## Her mind and needs
 

@@ -30,7 +30,7 @@ import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
 import { makeGirlGround } from './npc/companion.js';
-import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsLoad.ts';
+import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsSetUp.ts';
 import * as rows from './npc/rowActs.ts';
 import * as romance from './npc/romanceActs.ts';
 import * as dares from './npc/dareActs.ts';
@@ -369,12 +369,12 @@ export class Game {
     this.lastUnit = this.homeUnit;
 
     lap('game · weather and effects');
-    // The companions (src/npc/characters.js), each starting beside her own quad in the yard, and her favour, rows, skills and places (npc/girlsLoad.ts).
+    // The companions (src/npc/characters.js), each starting beside her own quad in the yard, and her favour, rows, skills and places (npc/girlsSetUp.ts).
     buildGirls(this, spawns, home, location.search, () => lap('game · the girls'));
     // The clock and weather station on the barn wall (world/weatherStation.js).
     ({ station: this.station, wallClock: this.wallClock } = hangBarnBoards(this.scene, this.world.layout, this.world.props.barn.floorY));
     this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.js)
-    settleGirls(this); // where she sits and dozes, and the favours, pranks, rev-offs and horns (npc/girlsLoad.ts)
+    settleGirls(this); // where she sits and dozes, and the favours, pranks, rev-offs and horns (npc/girlsSetUp.ts)
     // The bale trailer, how the girls get on and off things, the tractor's arch, the UTVs' beds and seats, the cabs' benches and the
     // tipping trailer (npc/ridingKit.ts).
     ({
@@ -398,7 +398,7 @@ export class Game {
     this.hayLater = []; // lines to say in a moment: { left, girl, key }
     this.itemHome = {}; // where a hidden item was taken from, by name
 
-    girlsWays(this); // the quads' names and whose is whose, lessons, coaching, outings, sights and showing off (npc/girlsLoad.ts)
+    girlsWays(this); // the quads' names and whose is whose, lessons, coaching, outings, sights and showing off (npc/girlsSetUp.ts)
     setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsHost.ts)
     this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.js)
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
@@ -421,7 +421,7 @@ export class Game {
     this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.js)
     this.lunchWhere = {}; // girl id -> { bag, spot, where }: what she is eating and where
     this.biscuitTin = new BiscuitTinView({ scene: this.scene, world: this.world });
-    hangGirlsKit(this, Math.random); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsLoad.ts)
+    hangGirlsKit(this, Math.random); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsSetUp.ts)
     this.gogglesOverlay = new GogglesOverlay();
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.js)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
@@ -451,7 +451,7 @@ export class Game {
     this.nicking = new Nicking(undefined, createRandom(this.seed ^ 0x61c3)); // Jess taking a quad you left running (npc/nicking.js)
     this.headStart = new HeadStart(undefined, createRandom(this.seed ^ 0x4ead)); // starting your usual quad for you (npc/headStart.js)
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.js)
-    dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsLoad.ts)
+    dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsSetUp.ts)
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.js).
     this.girlUnits.forEach((u, i) => u.quad.faults.roll(createRandom(this.farmSeed ^ (0xfa17 + i * 7919))));

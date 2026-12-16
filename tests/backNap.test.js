@@ -105,7 +105,7 @@ describe('how the game wires the nap', () => {
   });
 
   it('the load makes napParams before it hands them to the companions', async () => {
-    const src = readSource('src/npc/girlsLoad.ts'); // where Game.load builds the girls since #1890
+    const src = readSource('src/npc/girlsSetUp.ts'); // where Game.load builds the girls since #1890
     const made = src.indexOf('game.napParams = ');
     const used = src.indexOf('c.nap.p = game.napParams');
     expect(made).toBeGreaterThan(-1);
