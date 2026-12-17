@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Where a girl's feet go in a car's seats (#610, the back seats #1608): empty markers for npc/carFeet.js to put the balls of her feet on. A car's seat is
+// Where a girl's feet go in a car's seats (#610, the back seats #1608): empty markers for npc/carFeet.ts to put the balls of her feet on. A car's seat is
 // only about 22 cm above its floor, so the sitting clip's shins, hanging straight down, went 20 cm through it. In front of the passenger's
 // seat the two marks lie on the floor's top (or its mat's), a little either side of the seat's middle; at the wheel the left one is on the
 // clutch's pad and the right one on the accelerator's, carried with them as they swing. A mark's +Y is the face the sole goes flat on.
@@ -65,7 +65,7 @@ export function addFootMarks(root: THREE.Object3D, { seats, matTop, rear = null 
 
 /** Metres between her two feet, side-saddle, both on the one footrest: the front one forward, the back one behind (#611). */
 export const SIDE_APART = 0.12;
-/** Side-saddle her knees go together, a little in from where the clip has them, rather than out (npc/carFeet.js placeFeet). */
+/** Side-saddle her knees go together, a little in from where the clip has them, rather than out (npc/carFeet.ts placeFeet). */
 const SIDE_KNEES = -0.03;
 
 /**

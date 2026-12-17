@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { solveTwoBone, orientHand } from '../src/npc/armIK.js';
+import { solveTwoBone, orientHand } from '../src/npc/armIK.ts';
 import { PillionDynamics } from '../src/npc/pillionDynamics.ts';
 import { DEFAULT_PILLION_PARAMS } from '../src/npc/pillionParams.ts';
 

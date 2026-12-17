@@ -83,7 +83,7 @@ function placketThrough(rig, layer) {
 describe("her polo's placket under a shirt or a second polo (#1657)", () => {
   const found = {};
   beforeAll(async () => {
-    const outfit = await import('../src/npc/outfit.js');
+    const outfit = await import('../src/npc/outfit.ts');
     bodyMesh = outfit.bodyMesh;
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');

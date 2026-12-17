@@ -2,7 +2,7 @@
 // gate climb's { x, z } once left both girls' necks and heads NaN for the rest of the game.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Companion } from '../src/npc/companion.js';
+import { Companion } from '../src/npc/companion.ts';
 
 const sent = (point) => {
   let data = null;

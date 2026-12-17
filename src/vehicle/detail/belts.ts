@@ -138,7 +138,7 @@ export function buildSeatBelt(name: string, { top, low, buckle, hip, lapOnly = f
   worn.visible = false;
   group.add(stowed, worn);
   const out = Math.sign(top[0] - hip[0]) || 1; // which way the pillar is
-  group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.js fitBeltTo)
+  group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.ts fitBeltTo)
   const face = [out, 0, 0]; // hanging down the pillar it lies flat against it
   if (!lapOnly) mesh(ribbonGeometry([top, [low[0], low[1] + 0.08, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
   mesh(rounded(0.03, 0.05, 0.008, 0.003).translate(low[0] - out * 0.01, low[1] + 0.1, low[2]), m.steel, stowed, 'beltTongue');

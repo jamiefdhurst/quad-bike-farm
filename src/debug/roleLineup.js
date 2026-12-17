@@ -2,8 +2,8 @@
 // she is dealt today, stood in a row behind the girls facing you. Built the first time the scene asks and kept for the session, so running
 // the scene again costs nothing; `scene end` takes them away. Only for looking at: nobody here moves, and the real ones are elsewhere.
 
-import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit } from '../npc/outfit.js';
+import { CharacterRig } from '../npc/characterRig.ts';
+import { applyOutfit } from '../npc/outfit.ts';
 import { ROLES } from '../npc/roles.ts';
 import { neighbourOutfit } from '../world/neighbourLook.js';
 

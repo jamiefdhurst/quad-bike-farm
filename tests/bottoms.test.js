@@ -5,7 +5,7 @@ import { createRandom } from '../src/core/random.ts';
 import { mudKindOfPart } from '../src/effects/girlMud.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.ts';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.ts';
 import { dealGilet, giletDay } from '../src/npc/gilet.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';

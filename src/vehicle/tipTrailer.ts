@@ -93,7 +93,7 @@ type TipBedParams = typeof DEFAULT_TIP_BED_PARAMS;
 /**
  * The little tipping trailer in the yard: its model, its motion (vehicle/trailer.ts), its tub (the UTV's tipping logic in utvBed.js) and
  * what's in it. Not a physics body: it follows the hitch, so it can't flip a quad or be driven into. The same face as the bale trailer
- * and the UTV's seats (`model`, `motion`, `slots`, `standPoint`, `freeSlot`) so a girl can climb in and sit (npc/companionHayRide.js).
+ * and the UTV's seats (`model`, `motion`, `slots`, `standPoint`, `freeSlot`) so a girl can climb in and sit (npc/companionHayRide.ts).
  */
 export class TipTrailer {
   declare scene: THREE.Object3D;

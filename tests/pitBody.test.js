@@ -297,7 +297,7 @@ describe('a girl walking into the pit and out, with her own walking (#329)', () 
   async function setUp() {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { World } = await import('../src/world/world.js');
-    const { Companion } = await import('../src/npc/companion.js');
+    const { Companion } = await import('../src/npc/companion.ts');
     const { PitHost } = await import('../src/workshop/pitHost.ts');
     const world = { heightAt: () => 0, detourBuildings: [], detourParams: { ...DEFAULT_DETOUR_PARAMS }, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } };
     world.detour = World.prototype.detour.bind(world);

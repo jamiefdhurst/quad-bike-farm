@@ -57,7 +57,7 @@ export class AutoShifter {
   declare params: typeof DEFAULT_SHIFTER_PARAMS;
   declare pending: number | null;
   declare timer: number;
-  /** how often she grinds a gear with no synchromesh (npc/companionDriving.js sets it), and whether she always does without one */
+  /** how often she grinds a gear with no synchromesh (npc/companionDriving.ts sets it), and whether she always does without one */
   declare declutchLevel?: () => number | undefined;
   declare grinds?: boolean;
 

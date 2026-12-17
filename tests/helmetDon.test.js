@@ -57,7 +57,7 @@ describe('putting a helmet on (helmetDon.js)', () => {
 });
 
 describe('when she puts it on (companionDonning.helmetOnHead)', async () => {
-  const { donningMethods } = await import('../src/npc/companionDonning.js');
+  const { donningMethods } = await import('../src/npc/companionDonning.ts');
   const girl = (id) => {
     const attended = [];
     const g = Object.assign(Object.create(donningMethods), {

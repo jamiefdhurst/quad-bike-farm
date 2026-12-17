@@ -29,7 +29,7 @@ import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.ts';
 import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.ts';
-import { makeGirlGround } from './npc/companion.js';
+import { makeGirlGround } from './npc/companion.ts';
 import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsHost.ts';
 import * as rows from './npc/rowActs.ts';
 import * as romance from './npc/romanceActs.ts';
@@ -123,7 +123,7 @@ import { BatteryItem } from './items/battery.ts';
 import { BOOSTER_ID } from './items/boosterPack.ts';
 import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.ts';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.ts';
-import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
+import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.ts';
 import { FaultKnowledge, DEFAULT_WONT_PARAMS, WONT_PARAM_RANGES } from './npc/wontRide.ts';
 import { Sump, startLevel } from './vehicle/sump.ts';
 import { setUpAnimals, setUpFence } from './world/animalsHost.ts';
@@ -285,7 +285,7 @@ export class Game {
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.ts)
     registerTuning(TUNE.girlsMoving, 'Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
     this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.ts)
-    this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.js)
+    this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.ts)
     registerTuning(TUNE.girlsDo, 'Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
     deal.sumps();
@@ -2064,7 +2064,7 @@ export class Game {
     this.flaskSet = null;
   }
 
-  /** What hangs on the barn's rack, and the coats left out over a quad's rack or a gate (npc/layersHost.js). */
+  /** What hangs on the barn's rack, and the coats left out over a quad's rack or a gate (npc/layersHost.ts). */
   showRack() {
     this.layers.showRack();
   }

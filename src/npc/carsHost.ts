@@ -6,7 +6,7 @@
 import { createRandom } from '../core/random.ts';
 import { CAR_KINDS, CarGo, Borrowing } from './carGo.ts';
 import { GO_KINDS, TractorGo } from './tractorGo.ts';
-import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.js';
+import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { LPlates, meanSkill } from './lPlates.ts';

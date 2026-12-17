@@ -27,7 +27,7 @@ Settled with Jamie on 4 December 2026 (#1626). Every line, outfit, scene and mec
 
 ## What she decides to do (needs and the chooser)
 
-What a girl does on her own follows from what she wants (`src/npc/needs.ts`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.ts`, run by `updateMinds` in `src/npc/mindsHost.js`, a feature on the list, every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
+What a girl does on her own follows from what she wants (`src/npc/needs.ts`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.ts`, run by `updateMinds` in `src/npc/mindsHost.ts`, a feature on the list, every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
 
 **Something a moment later** (a reply line, a hand-over, another go at something) goes through `this.later.add(seconds, fn)` (`src/core/later.ts`), never `setTimeout`: it runs on the game's clock, so it waits through a pause and is dropped at the end of the day, and a test fails on a new `setTimeout` in game.js (#256). Anything that acts when it fires checks again then: she is still `availability().free` (or `{ asked: true }` for your request), the quad is still free, and what she was to do still exists.
 
@@ -56,7 +56,7 @@ One answer, `companion.availability()` (`src/npc/availability.ts`, pure, tested)
 Decided in one place, `src/npc/attention.ts` (pure, tested). Never turn her head or set `rig.lookTarget` from a feature.
 
 - **Something happens that she would notice** (a sound, a crash, something worth turning to see): call `game.notice(kind, at, { key, strength })` where it happens. `kind` must be in `NOTICE_KINDS` (add it with its seconds, range, heard and interest, and its salience in `DEFAULT_NOTICE_PARAMS`, which is the "What catches the eye" tuning); the test fails for an unknown kind. Vehicle events (engine, horn, tipping, revving) come through `src/npc/noticeWatch.ts`: add a new one there rather than calling notice from the vehicle.
-- **A new state** (in `companion.js`, `companionDriving.js`, `companionHayRide.js`, `companionResting.js` or a new state file) has a `look`: `'free'` (whatever catches her eye), `'own'` (another poser has her head, as the pillion pose does, and gets attention's pick to turn it), or a function returning a focus `{ x, y, z, weight }` (`lookAtVehicle`, `lookAhead`). The test fails until it has one.
+- **A new state** (in `companion.ts`, `companionDriving.ts`, `companionHayRide.ts`, `companionResting.ts` or a new state file) has a `look`: `'free'` (whatever catches her eye), `'own'` (another poser has her head, as the pillion pose does, and gets attention's pick to turn it), or a function returning a focus `{ x, y, z, weight }` (`lookAtVehicle`, `lookAhead`). The test fails until it has one.
 - **A sub-activity inside a state** (warming her hands while idle) calls `companion.attend(point, { weight, seconds })` while it's doing it.
 - **Walking somewhere** needs nothing: from standing she looks at the target first (`lookLead`). A walk that mustn't pause puts `hurry: true` in the walking state's data.
 - **Something new that pins her where she stands** (hands on something, a pose) adds itself to `freeToTurn()`, so she doesn't turn round to look mid-way through it.
@@ -65,7 +65,7 @@ Decided in one place, `src/npc/attention.ts` (pure, tested). Never turn her head
 
 ## How her body reacts (reactions)
 
-A flinch, a step back, hands over her ears or her mouth, a cheer, turning away from smoke: `src/npc/reactions.ts` (pure, tested) says which and when, `src/npc/companionReacting.js` poses it (the last rig poser, so it shows over anything else). Never pose a startle, a recoil or a gesture of surprise inside a feature.
+A flinch, a step back, hands over her ears or her mouth, a cheer, turning away from smoke: `src/npc/reactions.ts` (pure, tested) says which and when, `src/npc/companionReacting.ts` poses it (the last rig poser, so it shows over anything else). Never pose a startle, a recoil or a gesture of surprise inside a feature.
 
 - **A notice that should make her move**: add a rule to `NOTICE_REACTIONS` (which reaction, within how many metres, a chance or the name of her param holding it, `notOwn` for things she shouldn't react to on her own vehicle). Nothing else is needed: every notice is checked.
 - **A feature that makes her react directly** (a line that goes with a jump back, smoke she breathed): call `companion.react(type, { from, strength })`, and fall back to something smaller if it returns false (she wasn't free to).

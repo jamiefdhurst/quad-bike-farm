@@ -105,7 +105,7 @@ describe('jumper lines and outfit', () => {
   });
 
   it('withJumper adds and removes a jumper without touching the rest', async () => {
-    const { OUTFITS, withJumper } = await import('../src/npc/outfit.js');
+    const { OUTFITS, withJumper } = await import('../src/npc/outfit.ts');
     const on = withJumper(OUTFITS.farmPolo, '#7b7d80');
     expect(on.jumper).toBe('#7b7d80');
     expect(on.polo).toBe(OUTFITS.farmPolo.polo);

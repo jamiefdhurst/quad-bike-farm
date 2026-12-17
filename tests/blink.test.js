@@ -90,7 +90,7 @@ describe('Blink', () => {
 
 describe('her eyes in play (Companion.updateEyes)', () => {
   it('shut while she is asleep or dozing, squeezed when she flinches or laughs, otherwise blinking', async () => {
-    const { Companion } = await import('../src/npc/companion.js');
+    const { Companion } = await import('../src/npc/companion.ts');
     const make = (over = {}) => {
       const lids = [];
       const c = {

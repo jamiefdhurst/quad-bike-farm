@@ -3,11 +3,11 @@ import * as THREE from 'three';
 
 // Each loose helmet is built once, ahead, and only moved after (#1831): building it the first time she put it down was a frame of play's build.
 const built = vi.hoisted(() => ({ n: 0 }));
-vi.mock('../src/npc/helmetModel.js', async (orig) => {
+vi.mock('../src/npc/helmetModel.ts', async (orig) => {
   const real = await orig();
   return { ...real, buildHelmet: (...a) => (built.n++, real.buildHelmet(...a)) };
 });
-const { HelmetView } = await import('../src/npc/helmetView.js');
+const { HelmetView } = await import('../src/npc/helmetView.ts');
 
 describe('the loose helmets (#1831)', () => {
   it('are made ahead, hidden in the scene, and putting one down or picking it up builds nothing', () => {

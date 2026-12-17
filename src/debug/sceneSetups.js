@@ -23,7 +23,7 @@ import { BenchJob } from '../workshop/benchJobs.ts';
 import { jobSpec } from '../workshop/handJob.ts';
 import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.ts';
 import { complexionTarget, freckleAmount } from '../npc/complexion.ts';
-import { ridesAstride } from '../npc/ridingPose.js';
+import { ridesAstride } from '../npc/ridingPose.ts';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);

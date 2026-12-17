@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MoverWatchHost } from '../src/npc/moverWatchHost.js';
+import { MoverWatchHost } from '../src/npc/moverWatchHost.ts';
 import { MoverWatch, distanceToPath, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.ts';
 import { bringPath } from '../src/farm/collection.ts';
 import { deliveryStop, RIG } from '../src/world/deliveryRoute.js';

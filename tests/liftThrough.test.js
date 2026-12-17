@@ -3,10 +3,10 @@ import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverW
 import { AMY_KEY_LINES, JESS_KEY_LINES } from '../src/npc/keyLines.ts';
 import { AMY_POST_LINES, JESS_POST_LINES } from '../src/npc/postieLines.ts';
 import { HerDrive } from '../src/npc/herDriving.ts';
-import { drivingMethods } from '../src/npc/companionDriving.js';
+import { drivingMethods } from '../src/npc/companionDriving.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { DEFAULT_OUTING_PARAMS } from '../src/npc/outings.ts';
-import { MindsHost } from '../src/npc/mindsHost.js';
+import { MindsHost } from '../src/npc/mindsHost.ts';
 import { OFFER_KINDS, needsMetBy } from '../src/npc/chooser.ts';
 import { DEFAULT_FAR_WALK_PARAMS, liftDrop, describeLift, onTheWay } from '../src/npc/farWalk.ts';
 import { afterDrive } from '../src/npc/driveMood.ts';
@@ -202,7 +202,7 @@ describe('the need she meets on a lift (#1066)', () => {
   });
 
   it('is what the minds meet when she takes one', async () => {
-    const src = readSource('src/npc/mindsHost.js');
+    const src = readSource('src/npc/mindsHost.ts');
     expect(src).toContain('c.needs.met(needsMetBy(pick))');
     expect(src).not.toContain('c.needs.met(OFFER_KINDS[pick.key].satisfies)');
   });

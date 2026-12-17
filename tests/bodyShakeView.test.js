@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { BodyShake } from '../src/npc/bodyShakeView.js';
+import { BodyShake } from '../src/npc/bodyShakeView.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { REGIONS } from '../src/npc/bodyShake.ts';
 

@@ -96,7 +96,7 @@ describe('falling out lines', async () => {
   const { CHARACTERS } = await import('../src/npc/characters.ts');
   const { BANTER } = await import('../src/npc/banterLines.ts');
   const { BANTER_TIMING } = await import('../src/npc/banter.ts');
-  const { Companion } = await import('../src/npc/companion.js');
+  const { Companion } = await import('../src/npc/companion.ts');
 
   it('each girl has her side for every cause, and a reply to being sided with or nudged', () => {
     for (const ch of Object.values(CHARACTERS)) {

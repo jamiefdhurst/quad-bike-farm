@@ -5,7 +5,7 @@ import { BenchJob, DEFAULT_BENCH_PARAMS as P, JOBS, readPlug } from '../src/work
 import { readScoring } from '../src/engine/topEnd.ts';
 import { buildHeldPart, turnPart } from '../src/workshop/partModels.ts';
 import { HELD } from '../src/items/heldView.ts';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { REACTIONS, reactionTo } from '../src/npc/reactions.ts';

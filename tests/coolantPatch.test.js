@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { coolantLeakFeature } from '../src/vehicle/coolantLeakFeature.ts';
 import { standInGame } from './helpers/standInGame.js';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 
 // The coolant leak's feature on a stand-in game (#1890): just what it reads.
 const host = (engine, at = { x: 12, z: -30 }) => coolantLeakFeature.setup(standInGame(coolantLeakFeature, {

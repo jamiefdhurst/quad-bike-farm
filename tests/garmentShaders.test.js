@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { ownShadowMaterial, readyGarmentShaders } from '../src/npc/outfit.js';
-import { CharacterRig } from '../src/npc/characterRig.js';
-import { Fitter } from '../src/npc/fitter.js';
+import { ownShadowMaterial, readyGarmentShaders } from '../src/npc/outfit.ts';
+import { CharacterRig } from '../src/npc/characterRig.ts';
+import { Fitter } from '../src/npc/fitter.ts';
 import { WeatherHost } from '../src/world/weatherHost.js';
 import { WorldSnow } from '../src/world/snowCoatView.js';
 import { DEFAULT_SNOW_COAT_PARAMS } from '../src/world/snowCoat.js';

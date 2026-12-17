@@ -1,5 +1,5 @@
 // Jumpers from the barn rail, each frame (#1890, from game.js): fetching and hanging one up, and one tied round her waist put back on
-// (npc/jumpers.ts, through the girls' layers in npc/layersHost.js, game.layers). Tested on a stand-in game in tests/foodFeatures.test.js.
+// (npc/jumpers.ts, through the girls' layers in npc/layersHost.ts, game.layers). Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';

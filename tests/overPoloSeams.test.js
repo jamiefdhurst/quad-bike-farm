@@ -59,7 +59,7 @@ function furthestApart(mesh, shell) {
 describe("the second polo's shell is closed (#1643)", () => {
   const girls = {};
   beforeAll(async () => {
-    const { OUTFITS } = await import('../src/npc/outfit.js');
+    const { OUTFITS } = await import('../src/npc/outfit.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const id of ['amy', 'jess']) {
       const [girl] = await buildAllGirls({ paint: true, only: id });

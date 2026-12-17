@@ -99,7 +99,7 @@ describe('lightning and thunder', () => {
 });
 
 describe('the girls in a storm', async () => {
-  const { drivingMethods } = await import('../src/npc/companionDriving.js');
+  const { drivingMethods } = await import('../src/npc/companionDriving.ts');
   const { CHARACTERS } = await import('../src/npc/characters.ts');
   const { NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } = await import('../src/npc/attention.ts');
   const { reactionTo } = await import('../src/npc/reactions.ts');

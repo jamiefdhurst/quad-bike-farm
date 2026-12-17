@@ -113,7 +113,7 @@ describe('What the panel says of her riding (#189)', () => {
 
 describe('Which quads she rides properly on (#189)', () => {
   it('is a quad she sits astride: not the tractor, a side-by-side or a car, or the mini moto', async () => {
-    const { ridesAstride } = await import('../src/npc/ridingPose.js');
+    const { ridesAstride } = await import('../src/npc/ridingPose.ts');
     const girl = { motoRide: false };
     expect(ridesAstride(girl, {})).toBe(true);
     expect(ridesAstride(girl, { tractor: true })).toBe(false);

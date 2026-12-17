@@ -11,7 +11,7 @@ export const DEFAULT_SEAT_BELT_PARAMS = {
   nagDelay: 1.5, // seconds you can sit unbelted with the key on before the bing starts
   bingEvery: 2, // seconds between bongs (every fourth flash of the lamp, sounding as it lights)
   flashRate: 2, // the dash lamp's flashes a second
-  followTolerance: 0.002, // metres a girl's worn belt may be left behind her as she moves before it is drawn again (npc/beltSurface.js, #1781)
+  followTolerance: 0.002, // metres a girl's worn belt may be left behind her as she moves before it is drawn again (npc/beltSurface.ts, #1781)
   layMs: 3, // milliseconds a frame, in play, spent laying a girl's worn belt over her as she buckles up (the whole is 30 to 45 ms, #1818)
 };
 

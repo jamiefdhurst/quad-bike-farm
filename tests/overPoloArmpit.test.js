@@ -88,7 +88,7 @@ function furthestOut(polo, over, pins) {
 describe('the second polo at her armpits (#306)', () => {
   const girls = {};
   beforeAll(async () => {
-    const { OUTFITS } = await import('../src/npc/outfit.js');
+    const { OUTFITS } = await import('../src/npc/outfit.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const id of ['amy', 'jess']) {
       const [girl] = await buildAllGirls({ paint: true, only: id });

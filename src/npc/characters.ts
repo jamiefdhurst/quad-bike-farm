@@ -23,7 +23,7 @@ export const CHARACTERS = [
     name: 'Amy',
     age: 23, // grown women in their early twenties who work on the farm (#1626)
     mapColour: '#3a5690', // her blue polo, for her dot on the farm map
-    iris: '#5f7a92', // blue-grey eyes (npc/eyes.js)
+    iris: '#5f7a92', // blue-grey eyes (npc/eyes.ts)
     poloOpen: [0, 1], // buttons of her polo undone, dealt for each farm between these
     // What she wears on top, dealt each day (npc/outfits.ts): mostly her polo. She never wears a crop-top, so its share is her polo's.
     // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in eight (#868), and a rugby shirt now and
@@ -130,7 +130,7 @@ export const CHARACTERS = [
     name: 'Jess',
     age: 22,
     mapColour: '#8e2238', // her burgundy polo
-    iris: '#7a5530', // hazel-brown eyes (npc/eyes.js)
+    iris: '#7a5530', // hazel-brown eyes (npc/eyes.ts)
     poloOpen: [0, 5], // buttons of her polo undone, dealt for each farm between these: none up to all of them
     // What she wears on top, dealt each day (npc/outfits.ts); the crop-top only on a warm day, its share her polo's otherwise.
     // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in twenty-five (#868), and a rugby shirt

@@ -82,7 +82,7 @@ const ARMS = [
 
 /** Puts her in one of POSES. */
 export async function pose(rig, { clip, spread = 0, lean = 0, hands = null }) {
-  const { solveTwoBone } = await import('../../src/npc/armIK.js');
+  const { solveTwoBone } = await import('../../src/npc/armIK.ts');
   rig.mixer.stopAllAction();
   rig.currentAction = null;
   rig.play(clip, { fade: 0 });
@@ -212,7 +212,7 @@ export const GROUPS = [
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
 export async function dress(rig, base, name) {
-  const { restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, setHood } = await import('../../src/npc/outfit.js');
+  const { restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, setHood } = await import('../../src/npc/outfit.ts');
   const { completeStyle } = await import('../../src/npc/outfits.ts');
   const [layers, style, hood = false] = OUTFITS_TRIED[name];
   const worn = withOveralls(withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), layers.overalls ?? null);
@@ -453,7 +453,7 @@ const say = (m) => Math.round(m * 1000);
  * what, value)` is told every reading.
  */
 export async function measureOutfit(rig, base, name, change = null, report = null, figure = null) {
-  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
+  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.ts');
   await dress(rig, base, name);
   change?.(rig);
   const body = bodyMesh(rig);
@@ -484,7 +484,7 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
   }
   // As her body gives with the shake, at its furthest: what it adds over her held still in the poses she shakes in (#1696).
   if (figure) {
-    const { BodyShake } = await import('../../src/npc/bodyShakeView.js');
+    const { BodyShake } = await import('../../src/npc/bodyShakeView.ts');
     const shaker = new BodyShake(rig, { figure: () => figure });
     for (const poseName of SHAKE_POSES) {
       await pose(rig, POSES[poseName]);
@@ -509,7 +509,7 @@ export function clothesSuite(id, group) {
     let base;
     let figure;
     beforeAll(async () => {
-      const { OUTFITS } = await import('../../src/npc/outfit.js');
+      const { OUTFITS } = await import('../../src/npc/outfit.ts');
       const { CHARACTERS } = await import('../../src/npc/characters.ts');
       [girl] = await buildAllGirls({ paint: true, only: id });
       const { params } = CHARACTERS.find((c) => c.id === id);
@@ -544,7 +544,7 @@ function printReadings(title, readings) {
 
 /** A girl built for the test of the test, and her own outfit. */
 export async function oneGirl(id) {
-  const { OUTFITS } = await import('../../src/npc/outfit.js');
+  const { OUTFITS } = await import('../../src/npc/outfit.ts');
   const { CHARACTERS } = await import('../../src/npc/characters.ts');
   const [girl] = await buildAllGirls({ paint: true, only: id });
   return { rig: girl.rig, base: OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit] };

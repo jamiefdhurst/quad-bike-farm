@@ -25,7 +25,7 @@ describe('the polo on each girl', () => {
   // Built straight on her body as the game builds it, every triangle counted as cloth (the stand-in texture here has no paint).
   let girls;
   beforeAll(async () => {
-    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.ts');
     girls = (await buildAllGirls()).map(({ id, rig }) => {
       const data = { ...bodyData(rig, bodyMesh(rig)), paint: () => 'skin' };
       return { id, data, ...buildTop(data, POLO) };
@@ -89,7 +89,7 @@ describe('the polo on each girl', () => {
   it('carries her skin on under the cloth past the V and down her middle, behind the cloth everywhere it goes', async () => {
     // Looking down an open neck from above, you see past the V's edges into the gap between the cloth and her, and down between
     // her breasts behind the cloth bridged across them, where her body is painted the polo's colour (#1726).
-    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.ts');
     const rigs = Object.fromEntries((await buildAllGirls()).map(({ id, rig }) => [id, rig]));
     for (const { id, data } of girls) {
       const covered = { ...bodyData(rigs[id], bodyMesh(rigs[id]), { cover: true }), paint: () => 'skin' };
@@ -148,8 +148,8 @@ describe('every top over her bust (#1143)', () => {
   let girls;
   beforeAll(async () => {
     const THREE = await import('three');
-    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
-    const { bodyFrame } = await import('../src/npc/figure.js');
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.ts');
+    const { bodyFrame } = await import('../src/npc/figure.ts');
     const { buildCropTop } = await import('../src/npc/crop.ts');
     const { JUMPER, COAT, PLAID, SHIRT } = await import('../src/npc/polo.ts');
     const tops = [
@@ -200,7 +200,7 @@ describe('a top under a jumper or a wax jacket (#1143)', () => {
   // Under a layer the top is drawn only where it can be seen: from below, the polo came a few millimetres through Jess's jumper where
   // the cloth under her bust comes back on to her belly.
   it('is hidden where the layer covers it, and shows at its neck', async () => {
-    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.ts');
     const { hiddenUnder, JUMPER, COAT } = await import('../src/npc/polo.ts');
     for (const { id, rig } of await buildAllGirls()) {
       const data = { ...bodyData(rig, bodyMesh(rig), { cover: true }), paint: () => 'skin' };
@@ -227,7 +227,7 @@ describe('her clothes as the game puts them on (#1143)', () => {
     girls = await buildAllGirls();
   }, 120000);
   it('reshapes her live with her hair tied back, keeping her paint on her (a new bust size gives her body a different number of corners)', async () => {
-    const { reshapeFigure, refitOutfit, OUTFITS, bodyMesh } = await import('../src/npc/outfit.js');
+    const { reshapeFigure, refitOutfit, OUTFITS, bodyMesh } = await import('../src/npc/outfit.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const { id, rig } of girls) {
       const { params } = CHARACTERS.find((c) => c.id === id);
@@ -253,7 +253,7 @@ describe('an open neck, however far undone (#1497)', () => {
   // on to the back of the shirt, a strip through her), and the tie lies in front of her.
   let girls;
   beforeAll(async () => {
-    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.ts');
     girls = (await buildAllGirls()).map(({ id, rig }) => {
       const body = bodyMesh(rig);
       const own = bodyData(rig, body);

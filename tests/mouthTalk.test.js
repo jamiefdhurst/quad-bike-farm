@@ -3,7 +3,7 @@ import { MouthTalk, talkOpening, syllableLevel, withTalk, DEFAULT_MOUTH_TALK_PAR
 import { FACE_POSES, Face } from '../src/npc/faceExpression.ts';
 import { mouthAt, FACE } from '../src/npc/faceShape.ts';
 import { CompanionSounds } from '../src/audio/companionAudio.ts';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 
 // Loudness (RMS over 20 ms) measured from the recorded lines: a median syllable about 0.045, a loud one about 0.13 (#178).
 const QUIET = 0.045;

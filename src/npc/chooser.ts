@@ -8,12 +8,19 @@
 
 import { gaussian } from './boredom.ts';
 import type { CompanionParams } from './companionParams.ts';
+import type { NeedName } from './needs.ts';
 
 /** Something she could do now: its kind, how keen she is on it, and the feature's own data. */
 export interface Offer { key: string, weight?: number, for?: string, [data: string]: unknown }
 
-/** Each need's level, 0..1, by name (needs.js). */
-export type NeedLevels = Record<string, number | undefined>;
+/** Each need's level, 0..1, by name (needs.ts): her Needs, or a plain object of them. */
+export type NeedLevels = Partial<Record<NeedName, number>>;
+
+/** Her level of need `n`, 0 for one not there. */
+function levelOf(needs: NeedLevels, n: string): number {
+  const v: unknown = Reflect.get(needs, n);
+  return typeof v === 'number' ? v : 0;
+}
 
 /** A kind of thing she could choose: see OFFER_KINDS. */
 export interface OfferKind {
@@ -144,7 +151,7 @@ export function scoreOffer(offer: Offer, needs: NeedLevels): number {
   const kind = OFFER_KINDS[offer.key];
   if (!kind) return 0;
   let sum = 0;
-  for (const [n, amount] of Object.entries(kind.satisfies)) sum += (needs[n] ?? 0) * amount;
+  for (const [n, amount] of Object.entries(kind.satisfies)) sum += levelOf(needs, n) * amount;
   if (kind.handsOnly) sum *= 1 - (needs.dry ?? 0) * DRY_SCORES.hands; // soaked, warm hands don't get her dry (#609)
   return sum * (offer.weight ?? 1);
 }
@@ -165,7 +172,7 @@ export function mainNeed(offer: Offer, needs: NeedLevels): string | null {
   let best: string | null = null;
   let bestShare = -1;
   for (const [n, amount] of Object.entries(kind.satisfies)) {
-    const share = (needs[n] ?? 0) * amount;
+    const share = levelOf(needs, n) * amount;
     if (share > bestShare) {
       best = n;
       bestShare = share;
@@ -174,19 +181,22 @@ export function mainNeed(offer: Offer, needs: NeedLevels): string | null {
   return best;
 }
 
+/** Her mind (the companion's `mind`): what she last chose and for which need, how long ago, the runners-up, why she's waiting, and when she thinks next. */
+export interface Mind {
+  last: { key: string, need: string | null, score?: number, asking?: boolean } | null; // (no need when it met none of hers)
+  since: number;
+  scored: { key: string, score: number }[];
+  waiting: string | null;
+  thinkIn: number;
+}
+
 /**
  * What her mind is doing, said for the debug panel and the console (`mind` is the companion's: { last, since, scored, waiting, thinkIn }):
  * { chose, nearly, next }.
  */
-export function describeMind(mind: {
-  last: { key: string, need: string } | null,
-  since: number,
-  scored: { key: string, score: number }[],
-  waiting: string | null,
-  thinkIn: number,
-}): { chose: string, nearly: string, next: string } {
+export function describeMind(mind: Mind): { chose: string, nearly: string, next: string } {
   const label = (key: string) => OFFER_KINDS[key]?.label ?? key;
-  const chose = mind.last ? `${label(mind.last.key)}, for ${NEED_WORDS[mind.last.need] ?? mind.last.need} (${Math.round(mind.since)} s ago)` : 'nothing yet';
+  const chose = mind.last ? `${label(mind.last.key)}, for ${NEED_WORDS[String(mind.last.need)] ?? mind.last.need} (${Math.round(mind.since)} s ago)` : 'nothing yet';
   const others = mind.scored.slice(0, 3);
   const nearly = others.length ? others.map((s) => `${label(s.key)} ${s.score.toFixed(2)}`).join('; ') : 'nothing on offer';
   const next = mind.waiting ? `not now: ${mind.waiting}` : `thinks again in ${Math.max(0, mind.thinkIn).toFixed(1)} s`;

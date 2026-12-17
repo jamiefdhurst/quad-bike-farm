@@ -15,8 +15,8 @@ import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from '
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.ts';
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.js';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.js';
-import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit } from '../npc/outfit.js';
+import { CharacterRig } from '../npc/characterRig.ts';
+import { applyOutfit } from '../npc/outfit.ts';
 import { RolesToday, ROLES } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';

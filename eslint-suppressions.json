@@ -429,11 +429,6 @@
       "count": 3
     }
   },
-  "src/npc/bustPatch.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/npc/cabShelter.ts": {
     "no-restricted-properties": {
       "count": 1
@@ -454,7 +449,7 @@
       "count": 3
     }
   },
-  "src/npc/clothWindView.js": {
+  "src/npc/clothWindView.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -464,34 +459,23 @@
       "count": 1
     }
   },
-  "src/npc/companion.js": {
+  "src/npc/companion.ts": {
     "no-restricted-properties": {
       "count": 25
-    },
-    "no-unused-vars": {
-      "count": 3
     }
   },
-  "src/npc/companionCarrying.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/npc/companionClimbing.js": {
+  "src/npc/companionClimbing.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/companionDriving.js": {
+  "src/npc/companionDriving.ts": {
     "no-restricted-properties": {
       "count": 6
     }
   },
-  "src/npc/companionHayRide.js": {
+  "src/npc/companionHayRide.ts": {
     "no-restricted-properties": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -500,22 +484,22 @@
       "count": 1
     }
   },
-  "src/npc/companionMoves.js": {
+  "src/npc/companionMoves.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/companionNumb.js": {
+  "src/npc/companionNumb.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/companionThrown.js": {
+  "src/npc/companionThrown.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/companionVoice.js": {
+  "src/npc/companionVoice.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -523,7 +507,7 @@
       "count": 9
     }
   },
-  "src/npc/companionWaving.js": {
+  "src/npc/companionWaving.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -654,7 +638,7 @@
       "count": 1
     }
   },
-  "src/npc/girlShedHost.js": {
+  "src/npc/girlShedHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
@@ -779,7 +763,7 @@
       "count": 1
     }
   },
-  "src/npc/pillionPose.js": {
+  "src/npc/pillionPose.ts": {
     "no-restricted-properties": {
       "count": 4
     }
@@ -804,7 +788,7 @@
       "count": 1
     }
   },
-  "src/npc/ponytailView.js": {
+  "src/npc/ponytailView.ts": {
     "no-restricted-properties": {
       "count": 1
     }

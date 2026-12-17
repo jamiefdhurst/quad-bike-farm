@@ -7,7 +7,7 @@ import { standBy } from '../npc/pair.ts';
 import { WAITING_IDLES } from '../npc/waiting.ts';
 import { exhaustSideOf } from '../npc/exhaustBurn.ts';
 import { meanSkill } from '../npc/lPlates.ts';
-import { ridingNow } from '../npc/ridingPose.js';
+import { ridingNow } from '../npc/ridingPose.ts';
 import { overGate } from '../npc/gateClimb.ts';
 import { offFacing } from '../npc/talkGestures.ts';
 import { debugCat, debugDog } from '../world/animalsHost.ts';

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { drivingMethods } from '../src/npc/companionDriving.js';
-import { shiverMethods } from '../src/npc/companionShiver.js';
+import { drivingMethods } from '../src/npc/companionDriving.ts';
+import { shiverMethods } from '../src/npc/companionShiver.ts';
 import { shiverShare, shiverAmounts, ColdShiver } from '../src/npc/coldShiver.ts';
 import { DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.ts';
 import { SEAT_POSES, EMPTY_POSE } from '../src/npc/poseMoves.ts';
@@ -76,7 +76,7 @@ describe('how much she shivers (#608)', () => {
   });
 
   it('runs in companion.js after her gait and before the pillion pose and the bars', () => {
-    const src = readSource('src/npc/companion.js');
+    const src = readSource('src/npc/companion.ts');
     const at = (call) => src.indexOf(`this.rig.posers.push((dt) => ${call}(dt))`);
     const [gait, shiver, pillion, bars] = ['this.poseGait', 'this.poseShiver', 'this.pillion.apply', 'this.poseDriving'].map(at);
     for (const i of [gait, shiver, pillion, bars]) expect(i).toBeGreaterThan(0);

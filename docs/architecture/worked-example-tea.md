@@ -7,10 +7,10 @@ A worked example: one small feature followed through every place it touches, so 
 ```mermaid
 flowchart LR
   rules[npc/tea.ts<br/>the rules, pure] -->|offers| chooser[npc/chooser.ts<br/>weighed against her needs]
-  minds[npc/mindsHost.js<br/>every couple of seconds] --> chooser
+  minds[npc/mindsHost.ts<br/>every couple of seconds] --> chooser
   chooser -->|she takes it| game[game.js<br/>handleTeaEvent]
   rules -->|events: collect, fall| game
-  game --> girl[npc/companion.js<br/>walk, carry, put down]
+  game --> girl[npc/companion.ts<br/>walk, carry, put down]
   game --> mug[items/mug.ts<br/>the mug, steam, stain]
   game --> voice[npc/teaLines.ts<br/>what she says]
   tune[core/tuning.ts<br/>Tea on the rack] -.-> rules
@@ -28,9 +28,9 @@ The feature's logic is one pure module, with no Three.js and no DOM, so it can b
 
 The context it is handed is built in `src/game.js` by `teaContext`: each girl's id, whether she is free and where she is, and each of the girls' quads with its speed, its rider and whether it has a rack (`quad.mugAnchor`).
 
-## Choosing to: `src/npc/chooser.ts` and `src/npc/mindsHost.js`
+## Choosing to: `src/npc/chooser.ts` and `src/npc/mindsHost.ts`
 
-A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.ts` says what tea meets: `tea: { label: 'make a cup of tea', satisfies: { warmth: 0.4, rest: 0.3, purpose: 0.5 } }`. Every couple of seconds while she is free, `MindsHost.updateMinds` (`src/npc/mindsHost.js`) gathers every feature's offers (tea's among them: `g.tea.offers(g.teaContext(ridden))`), and the chooser weighs each by the needs it meets (`src/npc/needs.ts`), times its weight (`weight` in the tea's params), times a whim. If tea wins, the host calls `g.handleTeaEvent(g.tea.take(o))`. The same host says where it is done (`tea: 'barn'`), and a girl whose plan for the day is "a proper cup of tea" (`src/npc/agenda.ts`) has it met by tea on the rack or the flask.
+A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.ts` says what tea meets: `tea: { label: 'make a cup of tea', satisfies: { warmth: 0.4, rest: 0.3, purpose: 0.5 } }`. Every couple of seconds while she is free, `MindsHost.updateMinds` (`src/npc/mindsHost.ts`) gathers every feature's offers (tea's among them: `g.tea.offers(g.teaContext(ridden))`), and the chooser weighs each by the needs it meets (`src/npc/needs.ts`), times its weight (`weight` in the tea's params), times a whim. If tea wins, the host calls `g.handleTeaEvent(g.tea.take(o))`. The same host says where it is done (`tea: 'barn'`), and a girl whose plan for the day is "a proper cup of tea" (`src/npc/agenda.ts`) has it met by tea on the rack or the flask.
 
 `.claude/rules/girls-minds.md` is the rule behind this: anything a girl decides to do on her own is an offer with an `OFFER_KINDS` entry.
 
@@ -46,7 +46,7 @@ Each frame is three features on the list in `src/features.js` (see [the map](REA
 
 ## What she says: `src/npc/teaLines.ts`
 
-Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`, `teaShaken`, in `AMY_TEA_LINES` and `JESS_TEA_LINES`, gathered into `src/npc/voiceLines.ts`. A line is chosen and spoken by her voice (`CompanionVoice.say` in `src/npc/companionVoice.js`); the recordings are made by `tools/generate_companion_voice.py` into `public/audio/` (`.claude/rules/voice-lines.md`). See [The girls](girls.md).
+Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`, `teaShaken`, in `AMY_TEA_LINES` and `JESS_TEA_LINES`, gathered into `src/npc/voiceLines.ts`. A line is chosen and spoken by her voice (`CompanionVoice.say` in `src/npc/companionVoice.ts`); the recordings are made by `tools/generate_companion_voice.py` into `public/audio/` (`.claude/rules/voice-lines.md`). See [The girls](girls.md).
 
 ## Its tuning
 

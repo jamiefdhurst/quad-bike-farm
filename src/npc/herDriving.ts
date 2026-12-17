@@ -59,7 +59,7 @@ export interface DriveQuad extends StartQuad {
 export interface Lead { position: Flat, yaw: number, forwardSpeed: number, engine?: { params?: { strokes?: number } }, dust?: number }
 
 /** The way to follow you (followWay): the point to aim for, or, with `wait`, the foot of the place (`to`) where she waits. */
-export type FollowWay = { point: Flat, wait?: undefined } | { point: Flat, wait: string, to: Flat };
+export type FollowWay = { point: Flat, wait?: false, to?: Flat } | { point: Flat, wait: string, to: Flat };
 
 /** A race she's in (see HerDrive's `race`). */
 export interface HerRace {
@@ -82,7 +82,7 @@ export interface HerDoughnut {
 }
 
 /** A place an outing goes (outings.js, sights.js): its name, the way there, and for a sight what she points at. */
-export interface OutingTrip { name: string, path: Flat[], spot?: Flat & { kind: string } }
+export interface OutingTrip { name: string, path: Flat[], spot?: Flat & { kind?: string } }
 
 /** Driving somewhere and back now and then (see HerDrive's `outing`). */
 export interface HerOuting {
@@ -93,7 +93,7 @@ export interface HerOuting {
 }
 
 /** The outing she is on. */
-interface Trip { name: string, stage: 'there' | 'back', sight: (Flat & { kind: string }) | null | undefined, oneWay: boolean, parkWithin: number }
+interface Trip { name: string, stage: 'there' | 'back', sight: (Flat & { kind?: string }) | null | undefined, oneWay: boolean, parkWithin: number }
 
 /** What she works: as a rider's keys. */
 export interface DriveControls { throttle: number, brake: number, steer: number, starter: boolean, reverse: boolean }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 
 const unit = (params) => ({
   engine: { dieselSoak: 0, fuelWater: 0, battery: 1, terminals: 0, knack: null, fouling: 0, rich: 0, temperature: 0.2, params: { batteryWeakBelow: 0.2, terminalsSlowFrom: 0.5, ...params } },

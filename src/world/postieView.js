@@ -4,8 +4,8 @@
 // back doors, leaning in for the parcel, carrying it in both hands, putting it down at the barn door, and waving out of her window as she drives by.
 
 import * as THREE from 'three';
-import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit, refitOutfit } from '../npc/outfit.js';
+import { CharacterRig } from '../npc/characterRig.ts';
+import { applyOutfit, refitOutfit } from '../npc/outfit.ts';
 import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.ts';
 import { POSTIE } from './postRound.js';
 import { RolesToday } from '../npc/roles.ts';

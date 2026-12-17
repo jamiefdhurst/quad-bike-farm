@@ -94,7 +94,7 @@ function cutsSeen(rig) {
 /** The polo's drawn triangles over her bust that face into her (src/npc/facing.ts), in figure.js's body frame, as tests/poloFit.test.js counts them. */
 async function facingIn(rig, region = BUST) {
   const { clothFacingIn } = await import('../src/npc/facing.ts');
-  const { bodyFrame } = await import('../src/npc/figure.js');
+  const { bodyFrame } = await import('../src/npc/figure.ts');
   const body = bodyMesh(rig);
   const frame = bodyFrame(body);
   const polo = rig.outfitParts.find((m) => m.name === 'polo');
@@ -113,7 +113,7 @@ async function facingIn(rig, region = BUST) {
 describe('her polo under an open layer (#1602)', () => {
   const found = {};
   beforeAll(async () => {
-    const outfit = await import('../src/npc/outfit.js');
+    const outfit = await import('../src/npc/outfit.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     bodyMesh = outfit.bodyMesh;

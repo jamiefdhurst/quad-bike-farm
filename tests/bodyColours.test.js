@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bodyColours } from '../src/npc/outfit.js';
+import { bodyColours } from '../src/npc/outfit.ts';
 
 // The paint on her body under her top: where her body comes through every layer (her armpits), it should look like the outer one.
 

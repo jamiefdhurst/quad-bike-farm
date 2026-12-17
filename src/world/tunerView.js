@@ -3,8 +3,8 @@
 // her, then walking to the trailer and standing by it while the rolling road is set up.
 
 import * as THREE from 'three';
-import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit, refitOutfit } from '../npc/outfit.js';
+import { CharacterRig } from '../npc/characterRig.ts';
+import { applyOutfit, refitOutfit } from '../npc/outfit.ts';
 import { EMPTY_POSE } from '../npc/poseMoves.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
 import { climbPose } from './postieView.js';

@@ -19,7 +19,7 @@ export interface MountSlot {
 
 /**
  * The tractor's wheel arches as somewhere to ride, with the same face as the bale trailer (`model`, `motion`, `slots`, `standPoint`,
- * `freeSlot`) so the girls' climb on, sit and climb down states (npc/companionHayRide.js) work on both.
+ * `freeSlot`) so the girls' climb on, sit and climb down states (npc/companionHayRide.ts) work on both.
  */
 export class TractorMount {
   declare quad: MountQuad;

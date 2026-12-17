@@ -16,7 +16,7 @@ import { drownOutFeature } from '../src/npc/drownOutFeature.ts';
 import { fallingOutFeature } from '../src/npc/fallingOutFeature.ts';
 import { romanceFeature } from '../src/npc/romanceFeature.ts';
 import { banterFeature } from '../src/npc/banterFeature.ts';
-import { mindsFeature, MindsHost } from '../src/npc/mindsHost.js';
+import { mindsFeature, MindsHost } from '../src/npc/mindsHost.ts';
 import { pairFeature } from '../src/npc/pairFeature.ts';
 import { DEFAULT_PAIR_PARAMS } from '../src/npc/pair.ts';
 import { Banter } from '../src/npc/banter.ts';

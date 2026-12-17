@@ -8,7 +8,7 @@ import { CHARACTERS } from '../src/npc/characters.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { LAYOUT } from '../src/world/layout.js';
 
-vi.mock('../src/npc/companion.js', () => ({
+vi.mock('../src/npc/companion.ts', () => ({
   Companion: class {
     constructor(o) {
       this.made = o;
@@ -31,7 +31,7 @@ vi.mock('../src/npc/companion.js', () => ({
     dress() { this.dressed = (this.dressed ?? 0) + 1; }
   },
 }));
-vi.mock('../src/npc/companionVoice.js', () => ({
+vi.mock('../src/npc/companionVoice.ts', () => ({
   CompanionVoice: class {
     constructor(o) {
       this.o = o;

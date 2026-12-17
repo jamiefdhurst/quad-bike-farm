@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cuppingMethods } from '../src/npc/companionCupping.js';
+import { cuppingMethods } from '../src/npc/companionCupping.ts';
 import { DEFAULT_STEAM_PARAMS as P, STEAM_PARAM_RANGES, teaTemperature, steamAmount, steamLean, wispOffset, cupLift, patStroke } from '../src/npc/steam.ts';
 
 describe('tea cooling and steam', () => {

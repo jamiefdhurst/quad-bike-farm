@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { PALETTE } from '../npc/outfit.js';
+import { PALETTE } from '../npc/outfit.ts';
 
 // Mud and dust on a girl (npc/muddiness.ts says how much). A shader blend on her body material, like the quads' (mudCoat.js): mud splashed on
 // her legs from the boots up, creeping higher as she gets muddier, and flecks on her face; dust dulls her hair, face and shirt. It is worked
-// out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.js) and get the
+// out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.ts) and get the
 // same treatment, each by its own rule: wellies (and trainers and welly socks) caked at the foot and splashed higher, and the shorts or long
 // bottoms, coat and tops sprayed on the back, the stripe from the back wheel, with the front much cleaner. Their vertices carry the same body-space position in a `girlPos` attribute
 // (a welly hangs from a bone, so its own position is not in body space), made when she is dressed. The colour in her face (npc/complexion.ts)
@@ -285,7 +285,7 @@ function markHands(mesh: THREE.SkinnedMesh): void {
   g.setAttribute('girlHand', new THREE.Float32BufferAttribute(handWeights(g, mesh.skeleton.bones.map((b) => b.name)), 1));
 }
 
-/** What the mud reads of a girl's rig (npc/characterRig.js): her model, her root, her bones, the clothes she has on, and its two hooks. */
+/** What the mud reads of a girl's rig (npc/characterRig.ts): her model, her root, her bones, the clothes she has on, and its two hooks. */
 export interface MuddyRig {
   model: THREE.Object3D;
   root: THREE.Object3D;

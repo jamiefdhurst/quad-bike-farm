@@ -22,8 +22,8 @@ import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES } from '../vehicle/towing.ts';
 import { TractorMount } from '../vehicle/tractorMount.ts';
 import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
 import { UtvMount } from '../vehicle/utvMount.ts';
-import { DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
-import { DEFAULT_MOVE_PARAMS } from './companionMoves.js';
+import { DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.ts';
+import { DEFAULT_MOVE_PARAMS } from './companionMoves.ts';
 import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.ts';
 import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './utvRide.ts';
 import { DEFAULT_WAITING_PARAMS } from './waiting.ts';
@@ -119,12 +119,12 @@ function buildBenches(game: RidingKitGame): void {
  */
 export function buildRides(game: RidingKitGame): Rides {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
-  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.ts, npc/companionHayRide.js).
+  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.ts, npc/companionHayRide.ts).
   const trailer: Trailer = new HayTrailer({ scene: game.scene, world: game.world });
   set(trailer, game, game.world.layout.trailer);
   const haySeat = { ...DEFAULT_HAYSEAT_PARAMS };
   for (const c of game.companions) Object.assign(c, { hay: haySeat });
-  // How they get on and off things, and stand about (npc/companionMoves.js, npc/poseMoves.ts): one set for both.
+  // How they get on and off things, and stand about (npc/companionMoves.ts, npc/poseMoves.ts): one set for both.
   const moves = { moveParams: { ...DEFAULT_MOVE_PARAMS }, idlePoseParams: { ...DEFAULT_IDLE_POSE_PARAMS }, waitingParams: { ...DEFAULT_WAITING_PARAMS } };
   for (const c of game.companions) Object.assign(c, moves);
   // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.ts); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).

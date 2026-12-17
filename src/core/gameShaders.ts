@@ -4,7 +4,7 @@
 // play (#1805)".
 
 import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.ts';
-import { readyGarmentShaders } from '../npc/outfit.js';
+import { readyGarmentShaders } from '../npc/outfit.ts';
 import { propsAheadRoots, type GlassAhead, type RootsGame } from '../start/propsAhead.ts';
 import { Group } from 'three';
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';

@@ -7,6 +7,8 @@
 // pit's chained lane gate) stays no way through. The way there goes over a shut gate only on foot (fieldMap.js `route`, `climb`), at a
 // cost of `climbCost` metres, so an open gateway nearly as short is still the one she takes.
 
+import type { Move } from './poseMoves.ts';
+
 export const DEFAULT_CLIMB_PARAMS = {
   climbCost: 8, // m added to her way on foot for each shut gate on it, so an open gateway nearly as short is still taken
   reach: 0.75, // m from the gate's line at which she sets about going over
@@ -160,7 +162,7 @@ const BESIDE = (w = 1) => ({ left: HAND(0.17, -0.06, true, w), right: HAND(-0.17
  *   spread 0..1 of her legs' spread astride it
  * Her hips never go higher than the top: a leg comes over the bar by her drawing it up, not by her being lifted clear (#191's recheck).
  */
-export const GATE_MOVES = {
+export const GATE_MOVES: Record<string, Move> = {
   climb: {
     keys: [
       { t: 0 },

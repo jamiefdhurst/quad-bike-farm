@@ -11,8 +11,8 @@ export function roleClothesSuite(id, names) {
     let base;
     beforeAll(async () => {
       const gltf = await loadCompanionGltf({ paint: true });
-      const { CharacterRig } = await import('../../src/npc/characterRig.js');
-      const { applyOutfit } = await import('../../src/npc/outfit.js');
+      const { CharacterRig } = await import('../../src/npc/characterRig.ts');
+      const { applyOutfit } = await import('../../src/npc/outfit.ts');
       const { ROLES, dealRole, roleOutfit } = await import('../../src/npc/roles.ts');
       const { neighbourOutfit } = await import('../../src/world/neighbourLook.js');
       const { createRandom } = await import('../../src/core/random.ts');

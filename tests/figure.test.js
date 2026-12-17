@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { figureOffset } from '../src/npc/figure.js';
+import { figureOffset } from '../src/npc/figure.ts';
 
 // Roughly where the shipped model's left bust apex sits, in body-frame units.
 const APEX = { x: 0.11, y: 0.725, z: 0.35 };
@@ -80,7 +80,7 @@ describe('a bigger bust', () => {
 
 describe('her seat', () => {
   it('turns a flat plate with a shelf under it into round cheeks, and leaves her front alone', async () => {
-    const { roundSeat } = await import('../src/npc/figure.js');
+    const { roundSeat } = await import('../src/npc/figure.ts');
     // A block bottom: flat at -0.3 from y 0 down to -0.25, then straight in to -0.1 below it, at a few points across her.
     const pts = [];
     for (const x of [0, 0.13, 0.25]) for (let y = 0.15; y >= -0.45; y -= 0.025) pts.push({ x, y, z: y > -0.26 && y < 0.05 ? -0.3 : -0.1 });
@@ -121,8 +121,8 @@ describe('two breasts, not one', () => {
 describe('the drawn bust (#1143)', () => {
   it('turns no triangle on her chest into her, on either girl', async () => {
     const { buildAllGirls } = await import('./helpers/girlModels.js');
-    const { bodyMesh } = await import('../src/npc/outfit.js');
-    const { bodyFrame } = await import('../src/npc/figure.js');
+    const { bodyMesh } = await import('../src/npc/outfit.ts');
+    const { bodyFrame } = await import('../src/npc/figure.ts');
     const { bodyFacingIn } = await import('../src/npc/facing.ts');
     for (const { id, rig } of await buildAllGirls()) {
       const body = bodyMesh(rig);
@@ -140,9 +140,9 @@ describe('the drawn bust (#1143)', () => {
     // where a top fitted close then went into her. None of its own points over her bust is inside her, along the lines it is drawn on.
     const THREE = await import('three');
     const { buildAllGirls } = await import('./helpers/girlModels.js');
-    const { bodyMesh } = await import('../src/npc/outfit.js');
-    const { bodyFrame } = await import('../src/npc/figure.js');
-    const { BUST_SHEET } = await import('../src/npc/bustPatch.js');
+    const { bodyMesh } = await import('../src/npc/outfit.ts');
+    const { bodyFrame } = await import('../src/npc/figure.ts');
+    const { BUST_SHEET } = await import('../src/npc/bustPatch.ts');
     for (const { id, rig } of await buildAllGirls()) {
       const body = bodyMesh(rig);
       const cover = body.userData.cover;

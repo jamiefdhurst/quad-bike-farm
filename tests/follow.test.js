@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
-import { drivingMethods } from '../src/npc/companionDriving.js';
+import { drivingMethods } from '../src/npc/companionDriving.ts';
 import { createFields } from '../src/world/fields.js';
 import { LAYOUT } from '../src/world/layout.js';
 
@@ -101,7 +101,7 @@ describe('when you get off and leave her following nobody', () => {
 
 describe('after she gives up following you', () => {
   it('and moves onto the back by choice, getting off is a choice she can make there (an offer), and does what it always did', async () => {
-    const { Companion } = await import('../src/npc/companion.js');
+    const { Companion } = await import('../src/npc/companion.ts');
     const c = Object.create(Companion.prototype);
     Object.assign(c, {
       params: { ...DEFAULT_COMPANION_PARAMS, ownMind: true },

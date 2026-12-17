@@ -9,12 +9,11 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { CHARACTERS } from './characters.ts';
 import { girlsLeftOut } from './leftOut.ts';
-import { Companion } from './companion.js';
+import { Companion } from './companion.ts';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
-import type { CompanionParams } from './companionParams.ts';
 import { Agenda } from './agenda.ts';
 import { CompanionSounds, Speech, type VoiceHub } from '../audio/companionAudio.ts';
-import { CompanionVoice } from './companionVoice.js';
+import { CompanionVoice } from './companionVoice.ts';
 import { Favour } from './favour.ts';
 import { FallingOut } from './fallingOut.ts';
 import { MakeUp } from './makeUp.ts';
@@ -46,10 +45,11 @@ import { DEFAULT_HOME_PARAMS } from './homeParking.ts';
 import { Jumpers, dealJumperColours } from './jumpers.ts';
 import { Coats, dealCoatColours } from './coats.ts';
 import { JumperRail } from '../world/jumperRail.js';
-import { LayersHost } from './layersHost.js';
+import { LayersHost, type LayersGame } from './layersHost.ts';
+import type { GirlQuad } from './girlState.ts';
 import { Headgear } from './headgear.ts';
 import { HelmetHooks } from '../world/helmetHooks.js';
-import { HelmetView } from './helmetView.js';
+import { HelmetView } from './helmetView.ts';
 import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.ts';
 import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.ts';
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.ts';
@@ -60,7 +60,7 @@ import { dealPoloOpen } from './polo.ts';
 type Character = (typeof CHARACTERS)[number];
 
 /** A quad as the girls are built round it. */
-interface LoadQuad { position: { x: number, z: number } }
+type LoadQuad = GirlQuad;
 /** A unit (a quad the girls know), as building them reads it. */
 interface LoadUnit { id: string, model: string, quad: LoadQuad, spec: { bodyColor: number } }
 /** Where each vehicle started: its yard or field. */
@@ -68,30 +68,8 @@ interface Spawn { where: string }
 /** A sitting spot from the layout (sitSpots.js). */
 interface Spot { id: string, kind: string, x: number, z: number }
 
-/** Her voice (companionVoice.js), as building her reads it. */
-interface GirlVoice { onPractice(skill: string): void, favourite: string | null, names: unknown, chatter: { lines: object } }
-
 /** A girl as she is once built: the Companion and what the farm wires onto her. */
-export interface Girl {
-  character: Character;
-  name: string;
-  params: CompanionParams;
-  proxy: object;
-  fsm: { is(...states: string[]): boolean };
-  voice: GirlVoice;
-  rig: { bodyShake: { params: unknown } };
-  outfit: object;
-  blink: { p: unknown };
-  expression: { p: unknown };
-  nap: { p: unknown };
-  soaked?: number;
-  coveredNow?: unknown;
-  claimedSpec?: string | null;
-  currentSpot(): { id: string } | null;
-  mayRide(q: LoadQuad): boolean;
-  setShirt(colour: number): void;
-  dress(): void;
-}
+export type Girl = Omit<Companion, 'voice'> & { voice: CompanionVoice, character: Character, claimedSpec?: string | null };
 
 /** What building the girls reads of the game, and what it puts on it. */
 export interface GirlsLoadGame {
@@ -99,7 +77,9 @@ export interface GirlsLoadGame {
   physics: unknown;
   RAPIER: unknown;
   world: {
-    layout: OutingLayout & RestLayout & { strawBaleSpots: [number, number][], trackHalfWidth: number, [k: string]: unknown };
+    layout: OutingLayout & RestLayout & {
+      strawBaleSpots: [number, number][], trackHalfWidth: number, jumperRail: LayersGame['world']['layout']['jumperRail'], [k: string]: unknown,
+    };
     track: { distanceTo(x: number, z: number, step: number): number };
     fields: { hill?: { waitSpot?: { x: number, z: number } | null } };
     heightAt(x: number, z: number): number;
@@ -117,7 +97,7 @@ export interface GirlsLoadGame {
   tipTrailer: unknown;
   sprayer: unknown;
   harrows: unknown;
-  weather: { name: string, kind: string, rain: number, peak: number };
+  weather: LayersGame['weather'] & { name: string, kind: string, peak: number };
   wind: unknown;
   daylight?: { darkness: number };
   farmSeed: number;
@@ -126,6 +106,7 @@ export interface GirlsLoadGame {
   girlsAuto: boolean;
   sunWarmth(): number;
   openCompanionMenu(c: Girl): void;
+  girlRide(c: Girl): unknown;
   sightsFor(c: Girl): unknown;
   // Put on the game here.
   talkFloor: { left: number, banter: boolean };
@@ -242,19 +223,12 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   game.restSpots = farmRestSpots(L0).filter((s: Spot) => s.kind !== 'bale' || game.world.track.distanceTo(s.x, s.z, 10) >= L0.trackHalfWidth + 3);
 }
 
-/** A Companion as it comes from its constructor: what building her reads before the farm's wiring goes on. */
-type Shell = Omit<Girl, 'character' | 'voice'> & { opinion: { girl: string | null } };
-const SHELL = ['name', 'params', 'proxy', 'fsm', 'rig', 'outfit', 'blink', 'expression', 'nap', 'opinion', 'currentSpot', 'mayRide', 'setShirt', 'dress'];
-const isShell = (o: object): o is Shell => SHELL.every((n) => n in o);
-/** Companion's constructor as this module calls it (companion.js, not yet typed). */
-const MakeCompanion: new (o: object) => object = Companion;
-/** And her voice's (companionVoice.js). */
-const MakeVoice: new (o: VoiceMaking) => GirlVoice = CompanionVoice;
-interface VoiceMaking { companion: object, speech: object, sounds: object, hud: unknown, params: object, soundParams: unknown }
-
-/** One girl: the Companion, her own agenda, sounds and voice, and the Enter on her that opens her wheel. */
+/**
+ * One girl: the Companion, her own agenda, sounds and voice, and the Enter on her that opens her wheel. Built with `Reflect.construct`
+ * from what this module reads of the game (its own narrow types, not the whole of Companion's setup), and checked with `instanceof`.
+ */
 function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, floor: { left: number, banter: boolean }): Girl {
-  const made = new MakeCompanion({
+  const made: unknown = Reflect.construct(Companion, [{
     scene: game.scene,
     physics: game.physics,
     RAPIER: game.RAPIER,
@@ -262,9 +236,9 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
     quad,
     gltf: game.models.companion,
     params: { ...DEFAULT_COMPANION_PARAMS, ...character.params },
-    name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.js)
-  });
-  if (!isShell(made)) throw new Error('A girl was built without what the farm wires onto her');
+    name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.ts)
+  }]);
+  if (!(made instanceof Companion)) throw new Error('A girl was built without what the farm wires onto her');
   const c = Object.assign(made, { character });
   c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.ts)
   const heard = Object.assign(c, {
@@ -286,7 +260,9 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
     name: CHARACTERS.length > 1 ? character.name : null,
     floor,
   };
-  const girl: Girl = Object.assign(heard, { voice: new MakeVoice(voice) });
+  const spoken: unknown = Reflect.construct(CompanionVoice, [voice]);
+  if (!(spoken instanceof CompanionVoice)) throw new Error('A girl was built without her voice');
+  const girl: Girl = Object.assign(heard, { voice: spoken });
   game.interaction.add({
     target: girl.proxy,
     // While she's driving you can call her over from further away.
@@ -380,7 +356,7 @@ export function girlsWays(game: GirlsLoadGame): void {
 
 /**
  * The jumpers and wax jackets on the barn rail, in colours this farm dealt (npc/jumpers.ts, coats.js), tied round her waist or left on a
- * rack (npc/layersHost.js), and the helmets and goggles on the hooks by the barn's south wall (npc/headgear.ts), hers starting there.
+ * rack (npc/layersHost.ts), and the helmets and goggles on the hooks by the barn's south wall (npc/headgear.ts), hers starting there.
  * `random` is what the jumpers and coats choose with day to day.
  */
 export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
@@ -394,7 +370,7 @@ export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   game.coats = coats;
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
   game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list);
-  game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.js, #186)
+  game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.ts, #186)
   // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
   game.headgear = new Headgear(undefined, createRandom(game.seed ^ 0x4e1a));
   game.helmetHooks = new HelmetHooks(game.scene, game.world.layout, heightAt);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildHelmet, buildGoggles, GOGGLE_LOOK } from '../npc/helmetModel.js';
+import { buildHelmet, buildGoggles, GOGGLE_LOOK } from '../npc/helmetModel.ts';
 
 // The hooks by the barn's south wall (headgear.js): a board with four pegs, Amy's helmet, Jess's, yours, and your goggles hanging from the
 // last. `show` says which helmets are hanging there (a girl who has hers, or you wearing yours, takes it off the peg).

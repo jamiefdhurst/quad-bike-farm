@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CHARACTERS, linesFor } from '../src/npc/characters.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
-import { Companion } from '../src/npc/companion.js';
+import { Companion } from '../src/npc/companion.ts';
 import { JESS_ONLY_QUAD_SITUATIONS } from '../src/npc/quadLines.ts';
 import { JESS_ONLY_SMOKE_SITUATIONS } from '../src/npc/smokeLines.ts';
 import { JESS_ONLY_DIESEL_SITUATIONS } from '../src/npc/dieselLines.ts';

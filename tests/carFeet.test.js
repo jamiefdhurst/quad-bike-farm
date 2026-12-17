@@ -3,10 +3,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { cars, sit, SEATS, CARS } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { quickRays } from './helpers/rays.js';
-import { bodyMesh } from '../src/npc/outfit.js';
+import { bodyMesh } from '../src/npc/outfit.ts';
 import { footMarkName, CAR_FLOOR_TOP, REAR_KNEES_OUT } from '../src/vehicle/footMarks.ts';
-import { footMarksFor } from '../src/npc/carFeet.js';
-import { hayRideMethods } from '../src/npc/companionHayRide.js';
+import { footMarksFor } from '../src/npc/carFeet.ts';
+import { hayRideMethods } from '../src/npc/companionHayRide.ts';
 import { CARS as GAME_CARS } from '../src/vehicle/carModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { GRIPS, HOLD, holdOffset, wristFor, holdPoint } from '../src/npc/grips.ts';
 import { CARRY_ITEMS } from '../src/npc/carrying.ts';
-import { holdWith, gripInWorld, placeByGrip, putInHand, handHold } from '../src/npc/companionGrip.js';
+import { holdWith, gripInWorld, placeByGrip, putInHand, handHold } from '../src/npc/companionGrip.ts';
 
 // Hands that hold things properly (#198): each thing she holds names where and how, and her wrist is aimed so her closed fingers,
 // which reach on past it, are on that, not her wrist.

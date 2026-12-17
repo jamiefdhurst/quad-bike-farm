@@ -33,6 +33,9 @@ export interface GarmentVert {
 /** A mesh of them: triangles as three indices into `verts`. */
 export interface GarmentMesh<V extends GarmentVert = GarmentVert> { verts: V[], tris: number[][] }
 
+/** What unfold reads and moves of a point: where it stands, where it is in her stored pose, its skinning, and whether it is held. */
+export interface UnfoldVert { rest: V3, bind?: V3, skin: number[], held?: boolean, edge?: string | null }
+
 /** Her body, as the garments are fitted to it. */
 export interface BodyData {
   verts: GarmentVert[];
@@ -478,9 +481,15 @@ export function easeBackFolds(mesh: { tris: number[][] }, start: V3[], rest: V3[
  * a Z, where cloth pushed straight out from a tight hollow, such as the crease between a full breast and her arm, crossed itself)
  * has its corners eased towards their neighbours, a round at a time, until none does. Changes `mesh.verts`' rest and bind.
  */
-export function unfold(mesh: GarmentMesh, { rounds = 80, stored = false, where = () => true }: { rounds?: number, stored?: boolean, where?: (v: GarmentVert) => unknown } = {}): void {
+export function unfold<V extends UnfoldVert>(
+  mesh: { verts: V[], tris: number[][] }, { rounds = 80, stored = false, where = () => true }: { rounds?: number, stored?: boolean, where?: (v: V) => unknown } = {},
+): void {
   // Standing (`rest`), or in her stored pose (`bind`, arms straight out), where her armpits and sides lie differently.
-  const at = (v: GarmentVert) => (stored ? v.bind : v.rest);
+  const at = (v: V): V3 => {
+    if (!stored) return v.rest;
+    if (!v.bind) throw new TypeError('unfold: a point has no stored pose');
+    return v.bind;
+  };
   // Points at the same place (either side of a cut along a band) move as one, and are each other's neighbours' neighbours.
   const key = (p: V3) => `${Math.round(p[0] * 1e5)},${Math.round(p[1] * 1e5)},${Math.round(p[2] * 1e5)}`;
   const groupOf = new Map<string, number>();

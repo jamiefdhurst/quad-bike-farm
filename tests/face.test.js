@@ -234,7 +234,7 @@ describe('her expression', () => {
 
 describe('her face in play (Companion.updateFace)', () => {
   it('follows her mood, a reaction and a laugh, and lays it on her brows and mouth', async () => {
-    const { Companion } = await import('../src/npc/companion.js');
+    const { Companion } = await import('../src/npc/companion.ts');
     const make = (over = {}) => {
       const laid = [];
       const c = { mood: { value: 0 }, reaction: null, laughLeft: 0, expression: new Face(), talk: new MouthTalk(), faceNow: {}, rig: {}, faceParts: { setFace: (ch) => laid.push({ ...ch }) }, ...over };

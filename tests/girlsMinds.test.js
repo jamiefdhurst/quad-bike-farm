@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { STATES } from '../src/npc/companion.js';
+import { STATES } from '../src/npc/companion.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { STATE_WHY } from '../src/npc/availability.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';

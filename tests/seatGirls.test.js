@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { drivingMethods } from '../src/npc/companionDriving.js';
-import { Companion } from '../src/npc/companion.js';
+import { drivingMethods } from '../src/npc/companionDriving.ts';
+import { Companion } from '../src/npc/companion.ts';
 import { Seat } from '../src/vehicle/bonnet.ts';
 import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.ts';
 
@@ -104,7 +104,7 @@ describe('getting on a quad with its seat off yourself (#922)', () => {
 
 describe('a girl on her way to a quad whose seat comes off (#922)', () => {
   it('says so when she gets there and stays stood, rather than getting on', async () => {
-    const { STATES } = await import('../src/npc/companion.js');
+    const { STATES } = await import('../src/npc/companion.ts');
     for (const goal of ['drive', 'mount']) {
       const { her, say } = girl();
       const q = quadWith(true);

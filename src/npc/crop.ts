@@ -99,7 +99,7 @@ export function cropFields(body: Pick<BodyData, 'bones' | 'boneNames' | 'verts'>
 export function buildCropTop(
   body: BodyData,
   p: CropParams = CROP,
-): { shell: GarmentMesh & { normals: unknown }, shade: number[], bust: Bust, groove: ShadedMesh | null } | null {
+): { shell: GarmentMesh & { normals: V3[] }, shade: number[], bust: Bust, groove: ShadedMesh | null } | null {
   const F = cropFields(body, p);
   if (!F) return null;
   const all: GarmentVert[] = [];

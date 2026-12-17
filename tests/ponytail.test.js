@@ -301,7 +301,7 @@ describe('her hair tied back as she turns her head (#1243)', () => {
   };
 
   it('puts each tied-back point where it was aimed, on her scalp', async () => {
-    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.ts');
     for (const { id, rig } of girls) {
       const base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
       refitOutfit(rig, { ...base, style: { ...base.style, ponytail: true } });
@@ -377,7 +377,7 @@ describe('her hair tied back as she turns her head (#1243)', () => {
   };
 
   it('keeps the band and the root of the tail out of her skull as she turns her head and the tail hangs', async () => {
-    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.ts');
     for (const { id, rig } of girls) {
       const base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
       refitOutfit(rig, { ...base, style: { ...base.style, ponytail: true } });
@@ -398,7 +398,7 @@ describe('her hair tied back as she turns her head (#1243)', () => {
   }, 120000);
 
   it('moves none of it off her head when she turns her head 60 degrees or nods', async () => {
-    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.ts');
     for (const { id, rig } of girls) {
       const { params } = CHARACTERS.find((c) => c.id === id);
       const base = OUTFITS[params.outfit];
@@ -418,7 +418,7 @@ describe('her hair tied back as she turns her head (#1243)', () => {
   }, 120000);
 
   it('gives her hair back its own skin weights when she lets it down', async () => {
-    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.ts');
     const { id, rig } = girls[0];
     const base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
     refitOutfit(rig, base);
@@ -432,7 +432,7 @@ describe('her hair tied back as she turns her head (#1243)', () => {
   }, 120000);
 
   it('blows her strands and darkens her ponytail on her, from the game\'s wind and her soaking (#129)', async () => {
-    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.ts');
     const { id, rig } = girls[0];
     const base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
     const weather = { wind: { heading: Math.PI, strength: 3 }, soaked: { hair: 0 } }; // blowing at her face (she faces +z)
