@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { HutHost } from '../src/world/hutHost.js';
-import { hutShape } from '../src/world/hut.js';
+import { hutShape } from '../src/world/hut.ts';
 import { LAYOUT } from '../src/world/layout.js';
-import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.js';
+import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.ts';
 import { validFeedback } from '../src/interaction/feedback.ts';
 
 // The hut as the player meets it: what each prompt says (an E action is a string so the HUD puts the key on it, a refusal is plain text), what

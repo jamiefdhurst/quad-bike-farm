@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { bag, put, ironTexture } from './yardKit.js';
-import { barnFrame, barnShape } from './barn.js';
+import { barnFrame, barnShape } from './barn.ts';
 
 const FOLLOW = 1.6; // how quickly the arrow comes round to the wind (the fraction of the gap it closes each second)
 const TAU = Math.PI * 2;

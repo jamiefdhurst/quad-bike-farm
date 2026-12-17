@@ -5,7 +5,7 @@
 // until then. Tested in tests/spraying.test.js.
 
 import { liveCells, countLive, liveMiddleFirst } from './jobFields.js';
-import { packCells, unpackCells } from './cellRuns.js';
+import { packCells, unpackCells } from './cellRuns.ts';
 
 export const SPRAY_CELL = 1; // metres a side of one cell of the field (fixed: the grid is built from it)
 

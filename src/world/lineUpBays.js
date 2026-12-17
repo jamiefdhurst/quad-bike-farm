@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { bayPlaces } from './challenges.js';
+import { bayPlaces } from './challenges.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { createRandom } from '../core/random.ts';
 

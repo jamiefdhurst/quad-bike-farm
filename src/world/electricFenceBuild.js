@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createElectricFence } from './electricFence.js';
+import { createElectricFence } from './electricFence.ts';
 
 const SPACING = 4; // m between posts
 const SAG = 0.05; // m a strand drops between posts

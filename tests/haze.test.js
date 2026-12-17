@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Haze, hazeOutput, DEFAULT_HAZE_PARAMS as P } from '../src/world/haze.js';
+import { Haze, hazeOutput, DEFAULT_HAZE_PARAMS as P } from '../src/world/haze.ts';
 import { AMY_SMOKE_LINES, JESS_SMOKE_LINES } from '../src/npc/smokeLines.ts';
 
 const yard = { x: 0, z: 0 };

@@ -4,7 +4,7 @@ import './keyBoard.css';
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { barnLocal, placeInBarn } from '../world/barn.js';
+import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { seen, type DEFAULT_LOST_PARAMS } from '../items/lostThings.ts';
 import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES, placeWords, type KeyParams, type KeyPlace, type BoardAct } from '../items/keys.ts';
 import { elementIn } from '../core/pageElement.ts';
@@ -53,7 +53,7 @@ interface KeyBoardGame {
   riddenUnit: BoardUnit | null;
   scene: THREE.Object3D;
   units: BoardUnit[];
-  world: { layout: { barn: { x: number, z: number } }, heightAt(x: number, z: number): number };
+  world: { layout: { barn: BarnData, keyBoard: { x: number, z: number, yaw?: number } }, heightAt(x: number, z: number): number };
 }
 const NEEDS = ['audioHub', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'interaction', 'lost', 'player', 'riddenUnit', 'scene', 'units', 'world'];
 const isKeyBoardGame = (g: object): g is KeyBoardGame => NEEDS.every((n) => n in g);

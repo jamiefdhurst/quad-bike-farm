@@ -248,7 +248,7 @@ describe('the drains', () => {
 
 describe('traffic along it', () => {
   it('waits at a passing place for what comes the other way, and both get through without sharing the road', async () => {
-    const { LaneDrive, shouldYield } = await import('../src/world/backLaneTraffic.js');
+    const { LaneDrive, shouldYield } = await import('../src/world/backLaneTraffic.ts');
     const all = [];
     const a = new LaneDrive({ id: 1, road, all, dir: 1, speed: 7 });
     const b = new LaneDrive({ id: 2, road, all, dir: -1, speed: 7 });
@@ -279,7 +279,7 @@ describe('traffic along it', () => {
   });
 
   it('is two vehicles of the same way, the second behind the first, never meeting', async () => {
-    const { LaneDrive } = await import('../src/world/backLaneTraffic.js');
+    const { LaneDrive } = await import('../src/world/backLaneTraffic.ts');
     const all = [];
     const a = new LaneDrive({ id: 1, road, all, dir: 1, speed: 6 });
     const b = new LaneDrive({ id: 2, road, all, dir: 1, speed: 8 }); // faster, dealt 3 s after the first at the same end (#1015)
@@ -302,7 +302,7 @@ describe('traffic along it', () => {
 
   // #1015: same-way vehicles drove through each other, a van at 4 m/s and a car at 9 m/s behind it reaching 0.00 m apart.
   it('keeps a fast vehicle at least 5 m behind a slow one the whole way round, either way', async () => {
-    const { LaneDrive } = await import('../src/world/backLaneTraffic.js');
+    const { LaneDrive } = await import('../src/world/backLaneTraffic.ts');
     for (const dir of [1, -1]) {
       const all = [];
       const van = new LaneDrive({ id: 1, road, all, dir, speed: 4 });
@@ -325,7 +325,7 @@ describe('traffic along it', () => {
   });
 
   it('never puts two vehicles in one passing place when two following each other meet one coming the other way', async () => {
-    const { LaneDrive } = await import('../src/world/backLaneTraffic.js');
+    const { LaneDrive } = await import('../src/world/backLaneTraffic.ts');
     for (const dir of [1, -1]) {
       const bay = road.bays.find((b, i) => b.side === dir && i >= 2 && i < road.bays.length - 2); // on the left of the two that follow
       const all = [];
@@ -405,7 +405,7 @@ describe('the lane\'s traffic on the new farm', () => {
 
 describe('a passing place on Back Lane', () => {
   it('is refused to a vehicle while another holds it, and is free again once that one pulls out (#1015)', async () => {
-    const { LaneDrive } = await import('../src/world/backLaneTraffic.js');
+    const { LaneDrive } = await import('../src/world/backLaneTraffic.ts');
     const bay = road.bays[5];
     const all = [];
     const waiter = new LaneDrive({ id: 1, road, all, dir: bay.side, speed: 7 });

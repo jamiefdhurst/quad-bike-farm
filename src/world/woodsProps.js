@@ -6,7 +6,7 @@ import { modelBounds } from './assets.js';
 import { matrixAt, buildPond } from './hillProps.js';
 import { woodsPlants } from './woods.js';
 import { buildConkers } from './autumnView.js';
-import { CONKERS_PER_TREE } from './autumn.js';
+import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.js';
 import { buildLogYardScenery } from './logYardProps.js';
 import { buildVeteranOak } from './landmarkProps.js';

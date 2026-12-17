@@ -8,7 +8,7 @@ import { roadNetwork } from '../src/world/roads.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { laneGaps, laneGates, laneHedgeRuns, laneStile, sidePoint, hedgeOffset, STILE_HALF, STILE_OWN_HALF, STILE_SOLID_TOP } from '../src/world/laneHedges.js';
-import { layLaneHedge } from '../src/world/hedgeLay.js';
+import { layLaneHedge } from '../src/world/hedgeLay.ts';
 import { CHASSIS_COLLIDER } from '../src/vehicle/quadPhysics.ts';
 import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.ts';
 
@@ -160,7 +160,7 @@ describe("Back Lane's stile on the farm's own ground", () => {
   });
 
   it("is on the farm's list of placed things, solid and its gap's own, breaking no rule", async () => {
-    const { farmPlacements, placementBreaks } = await import('../src/world/farmPlacement.js');
+    const { farmPlacements, placementBreaks } = await import('../src/world/farmPlacement.ts');
     const listed = farmPlacements(LAYOUT).filter((t) => t.name === "Back Lane's stile");
     expect(listed.length).toBe(1);
     expect(listed[0].solid).toBe(true);

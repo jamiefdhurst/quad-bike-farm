@@ -11,7 +11,7 @@ import { Visit, VISITOR_KINDS } from './traffic.js';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
-import { barnShape } from './barn.js';
+import { barnShape } from './barn.ts';
 import { sayName, thePhrase } from '../vehicle/names.ts';
 import { VanAudio } from '../audio/vanAudio.ts';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.ts';

@@ -1,7 +1,8 @@
 // What the bucket list needs to know about the game this frame, read off the running game (achievements.ts says what each field means).
 // Kept apart from achievements.ts so that stays pure; the places are plain boxes in the farm's layout.
 
-import { atFord } from '../world/hill.js';
+import { atFord } from '../world/hill.ts';
+import type { FordLayout } from '../world/hill.ts';
 import type { RideSnap, Snapshot } from './achievements.ts';
 
 const NOT_QUADS = ['hartley', 'yak', 'tor', 'crag', 'rusty'];
@@ -11,7 +12,7 @@ interface Box { minX: number, maxX: number, minZ: number, maxZ: number }
 interface Footprint { x: number, z: number, halfX: number, halfZ: number }
 /** The parts of the farm's layout the places are boxes in (world/layout.js). */
 export interface PlacesLayout {
-  hill: { pasture: Box, wood: Box };
+  hill: { pasture: Box, wood: Box } & FordLayout['hill'];
   dutchBarn: Footprint;
   fieldShed: Footprint;
   quarry?: Box | null;

@@ -3,7 +3,7 @@
 // each that the bell, the console, the panel and the features call. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
 import * as THREE from 'three';
-import { outsideDoor } from '../world/barn.js';
+import { outsideDoor } from '../world/barn.ts';
 import { Bell } from '../world/bellBuild.js';
 import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
 import { NoticeWatch } from './noticeWatch.ts';

@@ -105,22 +105,22 @@
       "why": "the workshop's tool board, a fixture of its own"
     },
     {
-      "file": "src/world/barn.js",
+      "file": "src/world/barn.ts",
       "name": "inBarnWalls",
       "why": "the barn's walls as a shape for the girls and the camera; builds nothing"
     },
     {
-      "file": "src/world/barn.js",
+      "file": "src/world/barn.ts",
       "name": "wallBoxes",
       "why": "the barn's wall colliders"
     },
     {
-      "file": "src/world/barn.js",
+      "file": "src/world/barn.ts",
       "name": "localWallBoxes",
       "why": "the barn's wall colliders"
     },
     {
-      "file": "src/world/boardFont.js",
+      "file": "src/world/boardFont.ts",
       "name": "boardFont",
       "why": "the lettering font for boards and signs"
     },
@@ -140,7 +140,7 @@
       "why": "the drive's reflector posts, roadside markers and the only ones"
     },
     {
-      "file": "src/world/electricFence.js",
+      "file": "src/world/electricFence.ts",
       "name": "createElectricFence",
       "why": "the electric fence's shock and state; builds nothing"
     },

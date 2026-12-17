@@ -1,7 +1,7 @@
 // The console's commands. They work on the tree (shell.ts) and on a `host`, the game seen through a small set of calls (gameHost.ts),
 // so they are tested here against a stand-in host. Keep every command in `GROUPS` order: `help` prints them like that.
 import { resolve, walk, show, describe, parseValue, pathCandidates, type Command, type Found, type Shell } from './shell.ts';
-import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
+import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { PART_READINGS } from '../workshop/heldPart.ts';
 import { TOOL_IDS } from '../items/toolKit.ts';
 import { noteLine, type PlayNote } from '../core/playLog.ts';

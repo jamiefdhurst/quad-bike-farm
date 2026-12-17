@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GroundWear, DEFAULT_WEAR_PARAMS } from '../src/world/groundWear.js';
+import { GroundWear, DEFAULT_WEAR_PARAMS } from '../src/world/groundWear.ts';
 import { WearTiles, TILE_CELLS, SLOT } from '../src/world/wearTiles.js';
 
 // Today's farm, then a ground of 1,420 by 1,040 m round it (the size the map is growing to).

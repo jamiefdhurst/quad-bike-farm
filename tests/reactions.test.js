@@ -3,7 +3,7 @@ import { REACTIONS, NOTICE_REACTIONS, reactionTo, reactionWeight, mayInterrupt }
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { nightNotice } from '../src/world/farmBirds.js';
+import { nightNotice } from '../src/world/farmBirds.ts';
 
 const n = (kind, o = {}) => ({ kind, x: 0, y: 1, z: 5, strength: 1, ...o });
 const ctx = (o = {}) => ({ distance: 3, own: false, can: () => true, current: null, ...o });

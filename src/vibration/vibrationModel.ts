@@ -7,7 +7,7 @@
 
 import { DEFAULT_VIBRATION_PARAMS } from './vibrationParams.ts';
 import type { VibrationParams } from './vibrationParams.ts';
-import { gridRumble } from '../world/cattleGrid.js';
+import { gridRumble } from '../world/cattleGrid.ts';
 import { engineShare, passThrough, lurchKick, MountClonk } from './engineMounts.ts';
 
 /** A firing to shake the machine with: when in the update (s), what kind and how hard. */

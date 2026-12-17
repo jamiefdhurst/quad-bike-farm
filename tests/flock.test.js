@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS as P, FLOCK_PARAM_RANGES } from '../src/world/flock.js';
+import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS as P, FLOCK_PARAM_RANGES } from '../src/world/flock.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const open = () => true;

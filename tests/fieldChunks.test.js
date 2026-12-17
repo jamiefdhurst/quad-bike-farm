@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FIELD_CHUNK, fieldChunks, cellsByChunk, runsOf, chunkWorked } from '../src/world/fieldChunks.js';
+import { FIELD_CHUNK, fieldChunks, cellsByChunk, runsOf, chunkWorked } from '../src/world/fieldChunks.ts';
 
 // A grid 40 across and 20 down whose field is everything left of a line that leans, so the right-hand chunks are part field or none of it.
 const COLS = 40;

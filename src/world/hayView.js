@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { squareBaleGeometry, squareBaleMaterials } from './squareBale.js';
-import { STACK_CAPACITY, stackSpots } from './haymaking.js';
+import { STACK_CAPACITY, stackSpots } from './haymaking.ts';
 import { createRandom } from '../core/random.ts';
-import { maskLayout, fillMask, fillState, paintCells, presence } from './hayMask.js';
+import { maskLayout, fillMask, fillState, paintCells, presence } from './hayMask.ts';
 import { tiledInstances } from './tiledInstances.js';
 
 // What the hay job looks like. The meadow's colour is drawn by the terrain's own shader from a small picture of the cells (hayMask.js), so it is

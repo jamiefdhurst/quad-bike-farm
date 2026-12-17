@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { tarmacMask } from '../src/world/roadWet.js';
-import { PaintSet, PAINT_PAD, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from '../src/world/groundPaint.js';
-import { cutTiles, groundBounds, tileShape, DEFAULT_GROUND_PARAMS } from '../src/world/groundTiles.js';
+import { PaintSet, PAINT_PAD, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from '../src/world/groundPaint.ts';
+import { cutTiles, groundBounds, tileShape, DEFAULT_GROUND_PARAMS } from '../src/world/groundTiles.ts';
 
 // The ground #681 grows the map to, not centred on the origin.
 const BIG = { ...LAYOUT, ground: { minX: -590, maxX: 830, minZ: -435, maxZ: 605 } };

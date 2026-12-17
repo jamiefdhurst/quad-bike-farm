@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { barnFrame, barnShape } from '../src/world/barn.js';
+import { barnFrame, barnShape } from '../src/world/barn.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { yardLightLevel, poleSpot, gableSpot, buildYardLights, FLOOD_CANDELA } from '../src/world/yardLights.js';

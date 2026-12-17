@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { barnFrame, insideBarn, barnShape } from '../src/world/barn.js';
+import { barnFrame, insideBarn, barnShape } from '../src/world/barn.ts';
 
 // The money tin's shelf hangs on the barn's back wall, whichever way the barn is turned (#978): on the new farm that wall is the east one.
 const two = LAYOUT;

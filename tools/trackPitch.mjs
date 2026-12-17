@@ -55,7 +55,7 @@ async function main([id = 'boundaryTrack', limitArg = '20']) {
   const { createTerrainHeight } = await import('../src/world/terrainHeight.js');
   const { Track } = await import('../src/world/track.js');
   const { roadNetwork } = await import('../src/world/roads.js');
-  const { createFields } = await import('../src/world/fields.js');
+  const { createFields } = await import('../src/world/fields.ts');
   const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
   const fields = createFields(LAYOUT);
   const net = roadNetwork(LAYOUT);

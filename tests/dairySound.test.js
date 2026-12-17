@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
-import { milkingAt, DEFAULT_MILKING_PARAMS } from '../src/world/dairyDay.js';
-import { dairySpots, dairyPlan, keepSound, muffleFor, buildingAt, outsideYard, describeDairy, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, DEFAULT_DAIRY_SOUND_PARAMS as P } from '../src/world/dairySound.js';
+import { milkingAt, DEFAULT_MILKING_PARAMS } from '../src/world/dairyDay.ts';
+import { dairySpots, dairyPlan, keepSound, muffleFor, buildingAt, outsideYard, describeDairy, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, DEFAULT_DAIRY_SOUND_PARAMS as P } from '../src/world/dairySound.ts';
 import { DairyAudio } from '../src/audio/dairyAudio.ts';
 import { createRandom } from '../src/core/random.ts';
 

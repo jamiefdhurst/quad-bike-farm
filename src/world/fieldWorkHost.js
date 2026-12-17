@@ -11,12 +11,12 @@ import { carryWeight } from '../npc/carrying.ts';
 import { towEffect, towLoad } from '../vehicle/towing.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.js';
 import { SprayView } from './sprayView.js';
-import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, HARROW_PHASE_TEXT, dealMolehills } from './harrowing.js';
+import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, HARROW_PHASE_TEXT, dealMolehills } from './harrowing.ts';
 import { HarrowView } from './harrowView.js';
-import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, trailerSlots } from './haymaking.js';
+import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, trailerSlots } from './haymaking.ts';
 import { HayView } from './hayView.js';
 import { liveMiddleFirst } from './jobFields.js';
-import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from './grassTracks.js';
+import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from './grassTracks.ts';
 import { HayLoading, HAY_LOADING_PARAM_RANGES } from '../npc/hayLoading.ts';
 
 export class FieldWorkHost {

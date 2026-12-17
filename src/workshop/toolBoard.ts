@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { barnFrame, barnLocal, placeInBarn } from '../world/barn.js';
+import { barnFrame, barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { seen, type DEFAULT_LOST_PARAMS } from '../items/lostThings.ts';
 import { holdInView } from '../items/heldView.ts';
 import { ToolKit, TOOL_BY_ID, TOOL_IDS, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES, PANEL_TOOLS } from '../items/toolKit.ts';
@@ -43,7 +43,10 @@ interface ToolBoardGame {
   player: { position: THREE.Vector3, yaw: number, isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
   scene: THREE.Object3D;
   toolbox: Toolbox;
-  world: { layout: { barn: { x: number, z: number } }, heightAt(x: number, z: number): number };
+  world: {
+    layout: { barn: BarnData, toolBoard: { x: number, z: number, yaw?: number, stand: { x: number, z: number } }, bench: { x: number, z: number, depth: number, height: number } };
+    heightAt(x: number, z: number): number;
+  };
 }
 const NEEDS = ['audioHub', 'bench', 'camera', 'companions', 'grassCoverAt', 'handsFull', 'interaction', 'lost', 'openWheel', 'player', 'scene', 'toolbox', 'world'];
 /** What is on the game when the features are set up: the bench is built after them (game.js), so it is read as it may be missing. */

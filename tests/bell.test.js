@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BellSwing, bellStrike, DEFAULT_BELL_PARAMS as P, BELL_PARAM_RANGES } from '../src/world/bell.js';
+import { BellSwing, bellStrike, DEFAULT_BELL_PARAMS as P, BELL_PARAM_RANGES } from '../src/world/bell.ts';
 import { AMY_RECALL_LINES, JESS_RECALL_LINES } from '../src/npc/recallLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';

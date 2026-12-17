@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createBrook } from '../src/world/brook.js';
+import { createBrook } from '../src/world/brook.ts';
 import { villageSpots, villageHeard, pubLevel, garageLevel, loudestPart, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS as P, VILLAGE_SOUND_RANGES } from '../src/world/villageBed.js';
 import { VillageAudio } from '../src/audio/villageAudio.ts';
 import { villageSoundPlaces } from '../src/console/gameHost.ts';

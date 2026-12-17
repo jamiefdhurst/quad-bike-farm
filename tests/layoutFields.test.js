@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 
 // A layout that says what its fields are (#662), with nothing else of the old farm in it: no road, hill, wood, quarry, village or gate. A small
 // farm with a slanting corner, three fields, a hedge that bends, a wall and two gateways.

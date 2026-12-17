@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { tiledInstances } from './tiledInstances.js';
-import { AUTUMN_TINTS, LEAF_COLOURS, conkerSpots } from './autumn.js';
+import { AUTUMN_TINTS, LEAF_COLOURS, conkerSpots } from './autumn.ts';
 import { matrixAt } from './hillProps.js';
 
 /** Turns the leaves of the oaks, bushes and hedges: the cut-out leaf materials (assets.js) get an orange or gold tint, each model its own. */

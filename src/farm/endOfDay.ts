@@ -1,7 +1,7 @@
 // Calling it a day: the wall calendar in the barn lets you cross the day off once it is evening and the girls are in, then the screen
 // fades to black while the farm saves and the page loads the next day (farmSave.ts: each load is the next day). Pure, tested.
 
-import { clockText } from '../world/daylight.js';
+import { clockText } from '../world/daylight.ts';
 import type { FarmParams } from './farmSave.ts';
 
 /**

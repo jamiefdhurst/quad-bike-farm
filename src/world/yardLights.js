@@ -8,7 +8,7 @@ import { timberTexture } from './kits/timber.js';
 import { bag, put, restingHeight } from './yardKit.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
-import { barnFrame, barnShape } from './barn.js';
+import { barnFrame, barnShape } from './barn.ts';
 
 export const FLOOD_CANDELA = 120; // candela of each floodlight at full, the cone's brightness on the yard
 const POLE = { h: 6.2, r: 0.115, arm: 1.1 };

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
-import { layHedge, layLaneHedge } from '../src/world/hedgeLay.js';
+import { createFields } from '../src/world/fields.ts';
+import { layHedge, layLaneHedge } from '../src/world/hedgeLay.ts';
 import { roadNetwork } from '../src/world/roads.js';
 import { laneHedgeRuns, laneGaps } from '../src/world/laneHedges.js';
-import { aRoadGaps } from '../src/world/aRoadFittings.js';
-import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, leafReach, blockWidth, bushHeight, widestBlock } from '../src/world/hedgeSolid.js';
+import { aRoadGaps } from '../src/world/aRoadFittings.ts';
+import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, leafReach, blockWidth, bushHeight, widestBlock } from '../src/world/hedgeSolid.ts';
 import { glbModel, outline } from './helpers/hedgeModels.js';
 
 // A hedge is solid as far as its leaves reach, and its leaves stay out of its gateways (#829). Built from the real hedge and bush models' vertices

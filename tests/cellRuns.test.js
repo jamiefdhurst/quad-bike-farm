@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { packCells, unpackCells } from '../src/world/cellRuns.js';
+import { packCells, unpackCells } from '../src/world/cellRuns.ts';
 
 const read = (text, live) => {
   const out = new Array(live.length).fill(null);

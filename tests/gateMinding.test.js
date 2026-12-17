@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GateMinder, DEFAULT_GATE_MIND_PARAMS as P } from '../src/world/gateMinding.js';
+import { GateMinder, DEFAULT_GATE_MIND_PARAMS as P } from '../src/world/gateMinding.ts';
 
 const gate = (open) => ({ x: 80, z: 2, open });
 const girl = (x, extra = {}) => ({ x, z: 2, speed: 3, going: true, ...extra });

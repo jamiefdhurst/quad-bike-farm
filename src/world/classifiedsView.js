@@ -1,8 +1,8 @@
 import './classifieds.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.js';
-import { boardFont } from './boardFont.js';
-import { AdPictures, adKey, unitKey } from './adPictures.js';
+import { barnShape, placeInBarn } from './barn.ts';
+import { boardFont } from './boardFont.ts';
+import { AdPictures, adKey, unitKey } from './adPictures.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import { adSpec } from '../vehicle/vehiclePictures.ts';
 

@@ -85,7 +85,7 @@ vi.mock('../src/farm/storiesView.ts', withStubs(['StoriesView']));
 vi.mock('../src/world/muckView.js', withStubs(['MuckView']));
 vi.mock('../src/items/tractorWorkHost.ts', withStubs(['TractorWorkHost']));
 vi.mock('../src/world/fieldWorkHost.js', withStubs(['FieldWorkHost']));
-vi.mock('../src/world/farmJobsHost.js', withStubs(['FarmJobsHost']));
+vi.mock('../src/world/farmJobsHost.ts', withStubs(['FarmJobsHost']));
 vi.mock('../src/world/jobBoard.js', withStubs(['JobBoardView']));
 vi.mock('../src/world/mowView.js', withStubs(['MowView']));
 vi.mock('../src/world/mowHost.js', withStubs(['MowHost']));

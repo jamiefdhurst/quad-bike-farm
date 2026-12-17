@@ -3,7 +3,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import * as THREE from 'three';
 import { DEFAULT_DELIVERY_PARAMS, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../src/farm/delivery.ts';
 import { Market, makeAd, withBought, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
-import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.js';
+import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.ts';
 import { DeliveryHost } from '../src/world/deliveryHost.js';
 import { joinDelivered } from '../src/farm/deliveryJoin.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';

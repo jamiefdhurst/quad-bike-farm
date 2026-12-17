@@ -21,7 +21,7 @@ import { Lessons } from '../src/npc/lessons.ts';
 import { Achievements } from '../src/achievements/achievements.ts';
 import { Discoveries } from '../src/achievements/discoveries.ts';
 import { Records } from '../src/world/records.js';
-import { Challenges } from '../src/world/challenges.js';
+import { Challenges } from '../src/world/challenges.ts';
 import { Shed } from '../src/farm/shed.ts';
 import { Market } from '../src/farm/classifieds.ts';
 import { Spares } from '../src/workshop/spares.ts';

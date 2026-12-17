@@ -7,7 +7,7 @@
 // A river or a stream freezes only at its edges, and only in a hard frost: a shelf along each bank, wider the harder the frost, and never
 // in the middle, where the water runs.
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from './puddleIce.js';
-import { landmarksOf, pondShape, POND } from './fieldLandmarks.js';
+import { landmarksOf, pondShape, POND } from './fieldLandmarks.ts';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const smoothstep = (a, b, x) => {

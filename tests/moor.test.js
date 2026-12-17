@@ -166,7 +166,7 @@ describe('climbing the stile', () => {
 
 describe('the moor gate', () => {
   it('is in Hill Pasture\'s wall near the plan\'s place, a gate the game can open onto Back Lane', async () => {
-    const { createFields } = await import('../src/world/fields.js');
+    const { createFields } = await import('../src/world/fields.ts');
     const fields = createFields(two);
     expect(fields.gates.moor).toBeTruthy();
     const [px, pz] = fromPlan(RESERVED_PLAN.moorGate.at);

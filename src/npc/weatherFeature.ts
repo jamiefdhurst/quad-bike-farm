@@ -6,8 +6,8 @@
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
 import { waterRemark, POND_REMARK_REACH } from './waterRemarks.ts';
-import { barnLampShare, lightBarn } from '../world/barn.js';
-import type { DEFAULT_BARN_PARAMS } from '../world/barn.js';
+import { barnLampShare, lightBarn } from '../world/barn.ts';
+import type { BarnData, DEFAULT_BARN_PARAMS } from '../world/barn.ts';
 import type { AirGirl, Point } from '../effects/airGame.ts';
 
 const BARN_BULB = 45; // candela of the bulb in the barn (raised from 30 with the strip lights in every bay), scaled by how far in you are and how gloomy the day is
@@ -27,10 +27,12 @@ interface WeatherUnit {
 }
 interface Falling { wind: WindXZ; update(dt: number, camera: object, amount: number, scale: number, covered: (x: number, z: number) => unknown): void }
 interface Bulb { material: Tinted; userData: { lit?: number } }
+interface Lamp { intensity: number }
 interface Barn {
-  lights?: object[];
-  light?: object;
-  light2?: object;
+  lights?: Lamp[];
+  light?: Lamp;
+  light2?: Lamp;
+  shadowLamps?: Array<Lamp & { shadow: { autoUpdate: boolean } }> | null;
   bulbs?: (Bulb | undefined)[];
   bulb?: Bulb;
   bulb2?: Bulb;
@@ -47,7 +49,7 @@ interface WeatherWorld {
   tapHeard(x: number, z: number, indoor: number): unknown;
   props?: { barn?: Barn };
   sky: { hemi: { intensity: number } };
-  layout: { barn: { x: number, z: number } };
+  layout: { barn: BarnData };
 }
 interface WeatherGame {
   weather: { rain: number, snow: number, wind: number, warmth: number };
@@ -131,7 +133,7 @@ export class WeatherFrame {
       const dark = game.daylight?.darkness ?? 0;
       // The bulb and the light work off the generator (items/generator.ts): with it off the barn is as dark as the day makes it.
       const lit = game.generator.powered;
-      const lamps = barn.lights ?? [barn.light, barn.light2].filter(Boolean); // however many hang in it, they share what two bulbs gave
+      const lamps = barn.lights ?? [barn.light, barn.light2].filter((l) => !!l); // however many hang in it, they share what two bulbs gave
       const level = lit ? barnLampShare(BARN_BULB, lamps.length) * Math.max(indoor * gloom, dark > 0.5 ? 0.8 : 0) : 0;
       lightBarn(barn, lamps, level, Math.hypot(cam.x - world.layout.barn.x, cam.z - world.layout.barn.z), world.barnParams); // and its lamp's shadows near (#465)
       if (this.bulbLit !== lit) {

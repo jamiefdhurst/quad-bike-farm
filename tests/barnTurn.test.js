@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
-import { barnRaw } from '../src/world/barnPlan.js';
+import { barnRaw } from '../src/world/barnPlan.ts';
 import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.js';
-import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.js';
+import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.ts';
 import { detourVia } from '../src/npc/detour.ts';
 import { workSpot } from '../src/npc/girlBench.ts';
-import { placeInBarn } from '../src/world/barn.js';
+import { placeInBarn } from '../src/world/barn.ts';
 
 // The barn turned a quarter left on the new farm: its doors face south (+z) and its width runs east and west.
 const A = LAYOUT.anchors;

@@ -1,7 +1,7 @@
 import './photoBoard.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from '../world/barn.js';
-import { boardFont } from '../world/boardFont.js';
+import { barnShape, placeInBarn } from '../world/barn.ts';
+import { boardFont } from '../world/boardFont.ts';
 import type { PhotoWall, Print } from './photos.ts';
 
 const BOARD_W = 1.3; // metres

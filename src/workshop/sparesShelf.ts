@@ -7,7 +7,7 @@ import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { buildSparesModel } from './sparesModel.ts';
 import { buildTyreRackModel } from './tyreRackModel.ts';
-import { barnShape, barnLocal, placeInBarn } from '../world/barn.js';
+import { barnShape, barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { engineName, familyWords } from '../vehicle/engineSwap.ts';
 import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount, rackPartFor, type SparesParams, type SpareEngine } from './spares.ts';
 import { needs } from './jobShapes.ts';
@@ -35,7 +35,11 @@ function wearOf(p: SpareEngine): number {
 export interface SparesGame {
   seed: number;
   scene: THREE.Object3D;
-  world: { layout: { barn: { x: number, z: number } }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
+  world: {
+    layout: { barn: BarnData, bench: { x: number, length: number }, helmetHooks: { x: number, length: number } };
+    heightAt(x: number, z: number): number;
+    groundHeightAt(x: number, z: number): number;
+  };
   trafficHost: SparesTraffic;
   interaction: ItemInteraction;
   handsFull: boolean;

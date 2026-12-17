@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createHill } from '../src/world/hill.js';
-import { createFields } from '../src/world/fields.js';
+import { createHill } from '../src/world/hill.ts';
+import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS } from '../src/world/flock.js';
+import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS } from '../src/world/flock.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const track = new Track(LAYOUT.trackPoints);

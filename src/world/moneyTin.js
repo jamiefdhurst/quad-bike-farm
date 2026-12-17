@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from './boardFont.js';
+import { boardFont } from './boardFont.ts';
 
 // The farm's money tin: a printed tin with a hinged lid, the kind that lives on a shelf in a barn. Procedural, no assets. Metres, in its own
 // frame: x from the back (towards the wall) to the front, y up from its base, z along the wall. The lid hinges on the back top edge (`lid`, turned

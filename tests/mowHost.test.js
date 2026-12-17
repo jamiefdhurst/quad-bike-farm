@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { MowHost } from '../src/world/mowHost.js';
 import { MowGrid, DEFAULT_MOW_PARAMS as P } from '../src/world/mowing.js';
-import { JobBoard, FARM_JOBS } from '../src/world/farmJobs.js';
+import { JobBoard, FARM_JOBS } from '../src/world/farmJobs.ts';
 
 // The mower as the player meets it: T on the seat, the refusal with the engine off, the lever's click, what the blade does to the engine and
 // the stripes, the seat switch, the grit, and the board ticked off. A stand-in game, since game.js is never built in tests.

@@ -11,14 +11,14 @@ import { buildVerge } from './laneVerge.js';
 import { HedgeSwap } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
 import { tiledInstances } from './tiledInstances.js';
-import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.js';
+import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.ts';
 import * as signs from './roadSigns.js';
 import * as furniture from './roadFurniture.js';
 
 export const A_ROAD_HEDGE_HEIGHT = 2.0; // m: a trimmed roadside hedge, lower than a single-track lane's
 const SIGN_FOOT = 0.04; // m: a post stands this far into the ground, so nothing shows a gap on a slope
 
-export { aRoadGaps } from './aRoadFittings.js'; // where its hedge breaks: pure, for the farm's list of placed things (farmPlacement.js, #1187)
+export { aRoadGaps } from './aRoadFittings.ts'; // where its hedge breaks: pure, for the farm's list of placed things (farmPlacement.js, #1187)
 
 /** Builds the A-road's hedges, trees and verge, and its junctions' and bus bay's furniture. `c` is the props context (props.js). Null on a farm without an A-road. */
 export function buildARoadProps(c) {

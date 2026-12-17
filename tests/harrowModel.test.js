@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildHarrowModel, poseHarrow, HARROW_SPEC } from '../src/vehicle/harrowModel.ts';
-import { DEFAULT_HARROW_PARAMS } from '../src/world/harrowing.js';
+import { DEFAULT_HARROW_PARAMS } from '../src/world/harrowing.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 

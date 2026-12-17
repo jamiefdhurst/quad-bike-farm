@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.js';
+import { barnShape, placeInBarn } from './barn.ts';
 
 const SHELF_W = 0.9; // as wide as the calendar above it
 const SHELF_D = 0.14;

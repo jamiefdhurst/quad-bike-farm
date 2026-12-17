@@ -1,4 +1,4 @@
-import { reverbSend, type DEFAULT_BARN_PARAMS } from '../world/barn.js';
+import { reverbSend, type DEFAULT_BARN_PARAMS } from '../world/barn.ts';
 
 /** What a girl's voice is lowpassed to when nothing is over her head (above hearing, so it does nothing). */
 export const VOICE_OPEN_CUTOFF = 20000;

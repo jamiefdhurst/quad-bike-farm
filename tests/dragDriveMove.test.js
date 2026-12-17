@@ -11,7 +11,7 @@ import { outingSpots } from '../src/npc/outings.ts';
 import { spotsFor } from '../src/npc/spotNames.ts';
 import { spawnKeepOut } from '../src/world/spawns.js';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { createRandom } from '../src/core/random.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';

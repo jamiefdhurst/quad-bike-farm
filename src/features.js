@@ -64,7 +64,7 @@ import { warmSitFeature } from './npc/warmSitFeature.ts';
 import { hutFeature } from './world/hutHost.js';
 import { flockFeature } from './world/flockFeature.ts';
 import { wildlifeFeature } from './world/wildlifeFeature.ts';
-import { farmBirdsFeature } from './world/farmBirdsHost.js';
+import { farmBirdsFeature } from './world/farmBirdsHost.ts';
 import { catFeature } from './world/catFeature.ts';
 import { dogFeature } from './world/dogFeature.ts';
 import { farmAnimalsFeature } from './world/farmAnimalsFeature.ts';

@@ -11,8 +11,8 @@ import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LAN
 import { Kids, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS } from './kids.js';
 import { TrafficView } from './trafficView.js';
 import { showHidden } from '../core/shaderPrep.ts';
-import { GATE_PARAM_RANGES } from './gates.js';
-import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMinding.js';
+import { GATE_PARAM_RANGES } from './gates.ts';
+import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMinding.ts';
 import { TrafficAudio } from '../audio/trafficAudio.ts';
 import { RollingRoadHost } from './rollingRoadHost.js';
 import { DeliveryHost } from './deliveryHost.js';

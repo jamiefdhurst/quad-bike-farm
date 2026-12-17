@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HutDoor, wantsShut, DOOR_OPEN_ANGLE } from '../src/world/hutDoor.js';
-import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.js';
+import { HutDoor, wantsShut, DOOR_OPEN_ANGLE } from '../src/world/hutDoor.ts';
+import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.ts';
 
 describe("the hut's door", () => {
   it('starts open, with the leaves back against the wall and the doorway clear', () => {

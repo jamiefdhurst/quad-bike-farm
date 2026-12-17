@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, clippedFields, FIELD_LANDMARKS_PLAN } from '../src/world/layout.js';
-import { createHill } from '../src/world/hill.js';
-import { createFields } from '../src/world/fields.js';
+import { createHill } from '../src/world/hill.ts';
+import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { hutShape } from '../src/world/hut.js';
-import { createElectricFence } from '../src/world/electricFence.js';
+import { hutShape } from '../src/world/hut.ts';
+import { createElectricFence } from '../src/world/electricFence.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
 import { steepestBank } from '../src/npc/dares.ts';
-import { DEFAULT_FLOCK_PARAMS, Flock, findFlockSpot, hillHalfFor, hillFlockAllowed } from '../src/world/flock.js';
+import { DEFAULT_FLOCK_PARAMS, Flock, findFlockSpot, hillHalfFor, hillFlockAllowed } from '../src/world/flock.ts';
 import { createRandom } from '../src/core/random.ts';
 import { pointInPolygon, polygonBounds } from '../src/world/polygons.js';
 

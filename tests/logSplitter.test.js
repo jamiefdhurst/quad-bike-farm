@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LogSplitter, LogStack, DEFAULT_SPLITTER_PARAMS as P, SPLITTER_PARAM_RANGES, splitterPowered, stackSlot, STACK_SHAPE } from '../src/items/logSplitter.ts';
 import { LAYOUT } from '../src/world/layout.js';
-import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.js';
+import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';
 
 function push(sp, seconds, opts = {}) {
   const events = [];

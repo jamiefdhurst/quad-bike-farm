@@ -6,8 +6,8 @@
 
 import { rigSite } from './rollingRoadSite.js';
 import { roadNetwork, KEEP_LEFT } from './roads.js';
-import { barnFrame } from './barn.js';
-import { LaneDrive } from './backLaneTraffic.js';
+import { barnFrame } from './barn.ts';
+import { LaneDrive } from './backLaneTraffic.ts';
 import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.js';
 import { sAlong } from './laneSigns.js';
 import { DEFAULT_POST_PARAMS, postSteps, cabOut, cabIn, actSpot, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.js';

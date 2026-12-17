@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { barnLocal, placeInBarn } from './barn.js';
-import { clockHands } from './daylight.js';
-import { boardFont } from './boardFont.js';
+import { barnLocal, placeInBarn } from './barn.ts';
+import { clockHands } from './daylight.ts';
+import { boardFont } from './boardFont.ts';
 
 // The clock and the little weather station on the barn's north wall, by the door end of the bench: three round dials on a board, a
 // clock, a thermometer and a barometer. The time and the temperature are the day's (daylight.js); the barometer reads the weather and

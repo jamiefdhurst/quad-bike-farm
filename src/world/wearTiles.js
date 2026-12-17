@@ -5,7 +5,7 @@
 // costs only what has been ridden over. The ground shader reads an atlas of the tiles that exist through a small table of where each is.
 // Pure logic; the world feeds it wheels and the weather's wetness, the terrain shader draws `atlas` and `index`.
 
-import { GroundWear, DEFAULT_WEAR_PARAMS } from './groundWear.js';
+import { GroundWear, DEFAULT_WEAR_PARAMS } from './groundWear.ts';
 
 export const TILE_CELLS = 32; // fine cells across a tile's core (64 m at 2 m a cell)
 export const TILE_MARGIN = 2; // cells of the next tile's ground that each tile keeps as well

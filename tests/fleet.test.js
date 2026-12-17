@@ -8,7 +8,7 @@ import { createRandom } from '../src/core/random.ts';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 
 describe('the fleet', () => {

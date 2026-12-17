@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Haymaking, DEFAULT_HAY_PARAMS, CUT, BALED } from '../src/world/haymaking.js';
-import { maskLayout, presence, fillMask, fillState, paintCells, MASK_TEXEL, MASK_MARGIN, EDGE_RAMP } from '../src/world/hayMask.js';
+import { Haymaking, DEFAULT_HAY_PARAMS, CUT, BALED } from '../src/world/haymaking.ts';
+import { maskLayout, presence, fillMask, fillState, paintCells, MASK_TEXEL, MASK_MARGIN, EDGE_RAMP } from '../src/world/hayMask.ts';
 import { LAYOUT } from '../src/world/layout.js';
 
 const rect = { minX: 40, maxX: 72, minZ: 50, maxZ: 68 };

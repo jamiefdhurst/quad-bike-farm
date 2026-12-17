@@ -3,7 +3,7 @@
 
 import { MAP_COLOURS as C, mapTransform, placeMarkers, mapAngle, countedName } from './farmMap.ts';
 import { sprayRuns, SPRAY_CELL, DOUBLED } from '../world/spraying.js';
-import { harrowRuns, HARROW_CELL, COMBED_ALONG_X } from '../world/harrowing.js';
+import { harrowRuns, HARROW_CELL, COMBED_ALONG_X } from '../world/harrowing.ts';
 import { placeOutline } from '../world/jobFields.js';
 import type { DEFAULT_MAP_PARAMS, MapFeatures, MapLabel, MapTransform, Rect, XZ } from './farmMap.ts';
 
@@ -37,7 +37,7 @@ export class MapView {
   declare counts: Record<string, () => number | undefined>;
   declare spray?: FieldJob | null; // the field being sprayed, from fieldWorkHost.js
   declare sprayWanted?: () => boolean;
-  declare harrow?: FieldJob | null;
+  declare harrow?: (FieldJob & Parameters<typeof harrowRuns>[0]) | null;
   declare harrowWanted?: () => boolean;
 
   /** `features` from farmMapFeatures, `params` DEFAULT_MAP_PARAMS (tuned live), `counts` what to add to a name that carries a count, by the label's `id`. */

@@ -4,7 +4,7 @@ import { buildWorldModels } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.js';
-import { wallBoxes } from '../src/world/barn.js';
+import { wallBoxes } from '../src/world/barn.ts';
 import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';

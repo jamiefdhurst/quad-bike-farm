@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from '../world/boardFont.js';
+import { boardFont } from '../world/boardFont.ts';
 
 // The key board by the barn doors (#210): an offcut of ply screwed to the wall, a row of brass cup hooks with each vehicle's name in marker
 // under it (some crossed out and written again), each key on its own ring with a fob (a plastic tag, a bottle opener, a loop of baler

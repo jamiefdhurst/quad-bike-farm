@@ -5,7 +5,7 @@
 // the girls act on their own or a scene is playing. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { barnFrame } from '../world/barn.js';
+import { barnFrame } from '../world/barn.ts';
 import type { FeelGirl } from './feelingsGame.ts';
 
 interface RomanceQuad { isTipped: boolean }

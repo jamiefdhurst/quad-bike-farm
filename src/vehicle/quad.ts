@@ -65,7 +65,7 @@ import { EngineLoad } from './engineLoad.ts';
 import { waterGulp, deepWaterGulp } from '../engine/water.ts';
 import { AirFilter } from './airFilter.ts';
 import { CarbIcing } from './carbIcing.ts';
-import { dustLevel } from '../world/dust.js';
+import { dustLevel } from '../world/dust.ts';
 import { CruiseControl } from './cruise.ts';
 import { Creep, mayCreep, DEFAULT_CREEP_PARAMS } from './creep.ts';
 import { stepPedalKey, DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS } from './pedalKeys.ts';
@@ -242,7 +242,7 @@ export interface QuadWorld {
   chill?: number;
   damp?: number;
   weather?: { temperature?: number; rain?: number; wet?: number; cover?: number } | null;
-  dustParams?: { filterBoost?: number } | null;
+  dustParams?: (Parameters<typeof dustLevel>[0] & { filterBoost?: number }) | null;
   ice?: {
     coverAt(x: number, z: number): number;
     load(x: number, z: number, load: number, speed: number, dt: number): string | null | undefined;

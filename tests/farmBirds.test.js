@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, TRACTOR_EAST_FROM, PLANE_CROSS } from '../src/world/farmBirds.js';
-import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.js';
-import { barnShape, barnFrame } from '../src/world/barn.js';
+import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, TRACTOR_EAST_FROM, PLANE_CROSS } from '../src/world/farmBirds.ts';
+import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.ts';
+import { barnShape, barnFrame } from '../src/world/barn.ts';
 import { createRandom } from '../src/core/random.ts';
-import { boundary, gap } from '../src/world/fieldPlan.js';
+import { boundary, gap } from '../src/world/fieldPlan.ts';
 
 // The farm's birds by day (#124): the dawn chorus and the rooks at dusk. Nothing here makes a sound.
 const sun = { sunrise: 7.25, sunset: 17.25 }; // an October day's
@@ -435,7 +435,7 @@ describe('what is heard from beyond the farm', () => {
 });
 
 // The night (#1248): owls from an hour after sunset to an hour before sunrise, and a vixen in full dark.
-import { nightDue, NightBirds, OWLS_AFTER, FOX_AFTER, FOX_NEAR, OWL_REACH, OWL_ANSWER } from '../src/world/farmBirds.js';
+import { nightDue, NightBirds, OWLS_AFTER, FOX_AFTER, FOX_NEAR, OWL_REACH, OWL_ANSWER } from '../src/world/farmBirds.ts';
 
 describe('the night\'s owls and fox: when', () => {
   it('has the owls from an hour after sunset to an hour before sunrise, through midnight, and none by day or at dusk', () => {

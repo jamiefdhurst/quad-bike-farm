@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, A_ROAD_PLAN, LANE_PLAN, BACK_LANE_PLAN, STREET_STUB_PLAN } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { neighbourLandShape, hedgeStretches } from '../src/world/neighbourLand.js';
-import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, bendBins } from '../src/world/aRoadFittings.js';
+import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, bendBins } from '../src/world/aRoadFittings.ts';
 import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.js';
 import { aRoadOut, junctionSOf } from '../src/world/laneRoutes.js';
 import { aRoadGaps } from '../src/world/aRoadProps.js';

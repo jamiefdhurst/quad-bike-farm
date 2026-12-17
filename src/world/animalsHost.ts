@@ -5,16 +5,16 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS } from './flock.js';
+import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, type FlockHill } from './flock.ts';
 import { FlockView, setUpMoorFlock } from './flockView.js';
 import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS } from './wildlife.js';
 import { WildlifeView } from './wildlifeView.js';
-import { Cat, DEFAULT_CAT_PARAMS } from './cat.js';
+import { Cat, DEFAULT_CAT_PARAMS } from './cat.ts';
 import { CatView } from './catView.js';
-import { Dog, DEFAULT_DOG_PARAMS } from './dog.js';
+import { Dog, DEFAULT_DOG_PARAMS } from './dog.ts';
 import { DogView } from './dogView.js';
-import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS } from './electricFence.js';
-import { barnFrame, inBarnWalls, inDoorway, outsideDoor } from './barn.js';
+import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS, type FencePlan } from './electricFence.ts';
+import { barnFrame, inBarnWalls, inDoorway, outsideDoor, type BarnData } from './barn.ts';
 import { SheepAudio } from '../audio/sheepAudio.ts';
 import { WildlifeAudio } from '../audio/wildlifeAudio.ts';
 import { CatAudio } from '../audio/catAudio.ts';
@@ -30,14 +30,14 @@ import type { FenceEvent } from './fenceFeature.ts';
 
 type Allowed = (x: number, z: number) => boolean;
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
-interface Hill { pasture: Rect; east?: Rect; sheepFieldOk: Allowed }
+interface Hill extends FlockHill { pasture: Rect; east?: Rect; sheepFieldOk: Allowed }
 
 /** The world, as the animals are put down in it. */
 interface AnimalWorld {
   layout: {
     yard: { x: number, z: number, radius: number };
-    barn: { x: number, z: number };
-    hill: { foot: unknown, paddocks: { east: { wall?: { z: number } } } };
+    barn: BarnData;
+    hill: { foot: number, paddocks: { east: { wall?: { z: number } } }, fence?: FencePlan | null };
   };
   fields: {
     hill?: Hill;

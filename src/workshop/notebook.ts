@@ -5,7 +5,7 @@ import { FINDING_OF_FAULT } from '../npc/wontRide.ts';
 import { Logbook, DEFAULT_LOGBOOK_PARAMS, LOGBOOK_PARAM_RANGES, shortName, startingCandidates, startingEntries, type LogWhat, type LogbookParams } from './logbook.ts';
 import { buildNotebookModel } from './notebookModel.ts';
 import { createRandom } from '../core/random.ts';
-import { barnLocal, placeInBarn } from '../world/barn.js';
+import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import type { Input } from '../core/input.ts';
 
 const FINDING_OF: Record<string, string | undefined> = FINDING_OF_FAULT;
@@ -32,7 +32,7 @@ export interface NotebookGame {
   units: NotebookUnit[];
   history: { quads: Record<string, Parameters<typeof startingCandidates>[0]['history']> };
   seed: number;
-  world: { layout: { bench: { x: number, z: number, height: number } }, heightAt(x: number, z: number): number };
+  world: { layout: { barn: BarnData, bench: { x: number, z: number, height: number, length: number } }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   player: { moveEnabled: boolean };
   hud: { toast(text: string): void };

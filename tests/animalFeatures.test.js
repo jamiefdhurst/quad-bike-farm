@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { standInGame } from './helpers/standInGame.js';
 import { flockFeature } from '../src/world/flockFeature.ts';
 import { wildlifeFeature } from '../src/world/wildlifeFeature.ts';
-import { farmBirdsFeature } from '../src/world/farmBirdsHost.js';
+import { farmBirdsFeature } from '../src/world/farmBirdsHost.ts';
 import { catFeature } from '../src/world/catFeature.ts';
 import { dogFeature } from '../src/world/dogFeature.ts';
 import { farmAnimalsFeature } from '../src/world/farmAnimalsFeature.ts';
@@ -15,10 +15,10 @@ import { mowingFeature } from '../src/world/mowingFeature.ts';
 import { snowJobFeature } from '../src/world/snowJobFeature.ts';
 import { baleSpikeFeature } from '../src/items/baleSpikeFeature.ts';
 import { logSplitterFeature } from '../src/items/logSplitterFeature.ts';
-import { DEFAULT_FLOCK_PARAMS } from '../src/world/flock.js';
-import { DEFAULT_CAT_PARAMS } from '../src/world/cat.js';
-import { DEFAULT_DOG_PARAMS } from '../src/world/dog.js';
-import { DEFAULT_FENCE_PARAMS } from '../src/world/electricFence.js';
+import { DEFAULT_FLOCK_PARAMS } from '../src/world/flock.ts';
+import { DEFAULT_CAT_PARAMS } from '../src/world/cat.ts';
+import { DEFAULT_DOG_PARAMS } from '../src/world/dog.ts';
+import { DEFAULT_FENCE_PARAMS } from '../src/world/electricFence.ts';
 import { TUNE } from '../src/core/tuning.ts';
 
 // The animals and the field work as features on the list (#1890), each on a stand-in game that holds it to its needs. The animals' own rules

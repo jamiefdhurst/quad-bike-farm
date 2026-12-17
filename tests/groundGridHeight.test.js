@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { GroundGrid } from '../src/world/groundTiles.js';
+import { GroundGrid } from '../src/world/groundTiles.ts';
 
 // The drawn ground's height (world.groundHeightAt, read off the 1 m grid the terrain holds for physics and its tiles) against the ground worked out
 // afresh (heightAt), over a few hundred points across the farm, its roads, the gravel pit and the river (#1782). The grid round each point is built

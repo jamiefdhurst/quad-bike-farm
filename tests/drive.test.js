@@ -5,15 +5,15 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, DRIVE_PLAN, LANE_PLAN, GATEWAYS_PLAN, newFields } from '../src/world/layout.js';
 import { createRoads } from '../src/world/roads.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { createCattleGrid } from '../src/world/cattleGrid.js';
+import { createCattleGrid } from '../src/world/cattleGrid.ts';
 import { Track } from '../src/world/track.js';
 import { visitPlaces, planVisit, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { leaveRoute, hasGone, goneBeyond } from '../src/npc/goingHome.ts';
 import { vergeGrassHeight } from '../src/world/driveProps.js';
 import { createRandom } from '../src/core/random.ts';
-import { planRoad, paintRoadOnGround } from '../src/world/groundTexture.js';
+import { planRoad, paintRoadOnGround } from '../src/world/groundTexture.ts';
 
 const two = LAYOUT;
 const road = two.road;

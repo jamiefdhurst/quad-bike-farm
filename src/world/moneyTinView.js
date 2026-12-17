@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildTin, TIN } from './moneyTin.js';
 import { tinLevel, ledgerText } from '../farm/classifieds.ts';
 import { moneyFacts } from '../farm/classifieds.ts';
-import { barnFrame, barnLocal, placeInBarn } from './barn.js';
+import { barnFrame, barnLocal, placeInBarn } from './barn.ts';
 
 const SHELF = { long: 0.5, deep: 0.25, thick: 0.03 }; // metres
 const SPEED = 3.2; // lid openness per second

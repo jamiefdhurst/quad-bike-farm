@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.js';
+import { barnShape, placeInBarn } from './barn.ts';
 import { MONTH_DAYS } from './seasons.js';
-import { boardFont } from './boardFont.js';
+import { boardFont } from './boardFont.ts';
 
 const CAL_W = 0.9; // metres
 const CAL_H = 1.2;

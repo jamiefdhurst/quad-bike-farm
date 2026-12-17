@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS as P, WILDLIFE_PARAM_RANGES } from '../src/world/wildlife.js';
 import { createRandom } from '../src/core/random.ts';
-import { boundary, gap } from '../src/world/fieldPlan.js';
+import { boundary, gap } from '../src/world/fieldPlan.ts';
 
 const hedges = [boundary(-50, 50, 50, 50, [gap(50, 4)])]; // the gap is 50 m along, at x 0
 const inGap = (h, s) => h.gaps.some((g) => Math.abs(s - g.at) < g.half);

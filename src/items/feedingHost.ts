@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.js';
+import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.ts';
 import { FarmAnimalsView } from '../world/farmAnimalsView.js';
 import { FeedBucket, FeedBin } from './feedBucket.ts';
 import type { ItemWorld } from './itemShapes.ts';

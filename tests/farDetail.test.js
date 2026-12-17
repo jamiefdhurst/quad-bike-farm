@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
-import { insideBarn } from '../src/world/barn.js';
+import { insideBarn } from '../src/world/barn.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { BrushwoodHeap } from '../src/items/brushwood.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';

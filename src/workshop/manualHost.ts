@@ -1,7 +1,7 @@
 import './manual.css';
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { barnLocal, placeInBarn } from '../world/barn.js';
+import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.ts';
 import type { ManualParams, ManualSpec, ManualChapter } from './manual.ts';
@@ -43,7 +43,7 @@ interface ManualGirl {
 /** The game, as the workshop manual reads it. */
 export interface ManualGame {
   rustyUnit?: { spec: ManualSpec } | null;
-  world: { layout: { bench: { x: number, z: number, height: number } }, heightAt(x: number, z: number): number };
+  world: { layout: { barn: BarnData, bench: { x: number, z: number, height: number, length: number } }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   interaction?: ItemInteraction;
   companions: ManualGirl[];

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BellSwing, DEFAULT_BELL_PARAMS } from './bell.js';
+import { BellSwing, DEFAULT_BELL_PARAMS } from './bell.ts';
 import { BellAudio } from '../audio/bellAudio.ts';
 
 /**

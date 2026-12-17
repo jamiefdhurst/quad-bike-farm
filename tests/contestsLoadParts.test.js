@@ -13,7 +13,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { formatValue } from '../src/world/records.js';
-import { formatChallenge } from '../src/world/challenges.js';
+import { formatChallenge } from '../src/world/challenges.ts';
 
 // The contests', the cars' and the pad's parts of game.js's load and the methods that served them (#1890, the last line): each on a stand-in
 // game. What a seed deals is pinned to what main's own code dealt before the move (seed 99 gives both girls a lift, 4242 neither).

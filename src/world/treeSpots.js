@@ -1,13 +1,13 @@
 // Where props.js stands the farm's own oaks and the distant tree clumps, as numbers (#1187): pure, so the farm's list of placed things
 // (farmPlacement.js) sees the trees the game draws. Each takes the builder's own random stream and draws from it in the order the builder always has.
 
-import { patchAt } from './patchwork.js';
+import { patchAt } from './patchwork.ts';
 import { nearNeighbourYard } from './neighbourFarm.js';
 import { inVillage, nearApproach } from './village.js';
-import { inLaneFittings } from './aRoadFittings.js';
+import { inLaneFittings } from './aRoadFittings.ts';
 import { pointInPolygon } from './polygons.js';
 import { Track } from './track.js';
-import { placementBreaks, placementContext, circleCorners } from './farmPlacement.js';
+import { placementBreaks, placementContext, circleCorners } from './farmPlacement.ts';
 
 /** The farm's hedgerow oaks (#1217): how far apart, and what they keep clear of. */
 export const HEDGE_OAKS = {

@@ -5,7 +5,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { HUT_INSIDE } from '../src/world/hut.js';
+import { HUT_INSIDE } from '../src/world/hut.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 
 const build = async () => {

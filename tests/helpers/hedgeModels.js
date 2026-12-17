@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { leafReach } from '../../src/world/hedgeSolid.js';
+import { leafReach } from '../../src/world/hedgeSolid.ts';
 
 // The hedge and bush models read straight from their .glb files, for the tests that lay hedges as the game does without Three.js's loader
 // (hedgeColliders.test.js, farmPlacement.test.js).

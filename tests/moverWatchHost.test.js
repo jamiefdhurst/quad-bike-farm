@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { MoverWatchHost } from '../src/npc/moverWatchHost.ts';
 import { MoverWatch, distanceToPath, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.ts';
 import { bringPath } from '../src/farm/collection.ts';
-import { deliveryStop, RIG } from '../src/world/deliveryRoute.js';
+import { deliveryStop, RIG } from '../src/world/deliveryRoute.ts';
 
 // A stand-in game (as tests/villageHost.test.js does): the mover's two hosts, two girls and what the watch host reads of them.
 function girl(id, { free = true, at = { x: 0, z: 0 }, ridden = 0, owner = false } = {}) {

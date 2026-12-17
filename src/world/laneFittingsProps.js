@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { roadNetwork } from './roads.js';
-import { bendBins } from './aRoadFittings.js';
+import { bendBins } from './aRoadFittings.ts';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
 import { gateLeaf, gatePost } from './kits/gates.js';

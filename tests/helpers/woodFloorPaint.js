@@ -1,4 +1,4 @@
-import { paintWoods } from '../../src/world/groundTexture.js';
+import { paintWoods } from '../../src/world/groundTexture.ts';
 import { pointInPolygon } from '../../src/world/polygons.js';
 
 /**

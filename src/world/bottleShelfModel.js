@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BOTTLE_SHELF, SHELF_PLACES, PLACE_OUT } from './bottleShelf.js';
+import { BOTTLE_SHELF, SHELF_PLACES, PLACE_OUT } from './bottleShelf.ts';
 import { timberTexture } from './kits/timber.js';
 import { canvasTexture } from './outbuildingProps.js';
 

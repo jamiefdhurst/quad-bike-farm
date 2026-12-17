@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from '../world/boardFont.js';
+import { boardFont } from '../world/boardFont.ts';
 
 // Amy's logbook as it lies on the bench: a hardback with a rounded spine, an elastic band, a ribbon, a label and a pencil. Origin on the
 // bench top, the spine along -x, 0.2 by 0.28 m.

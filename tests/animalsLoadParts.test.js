@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { setUpAnimals, setUpFence, shooCat, debugCat, debugDog, debugZapFence } from '../src/world/animalsHost.ts';
 import { setUpFarmAnimals, feedPrompt, feedAnimals, debugAnimals } from '../src/items/feedingHost.ts';
 import { setAllRadios, describeRadioStation, addRadioMusic } from '../src/vehicle/radiosHost.ts';
