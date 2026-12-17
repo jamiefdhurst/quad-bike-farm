@@ -1175,7 +1175,7 @@ export class CompanionVoice {
    * colour. Amy holds out on the nicknames for a while, then slips (`slipped`, which the game answers).
    */
   sayQuad(kind: string, specId: string, opts?: SayOpts): Line | null {
-    const girl = this.companion.character.id;
+    const girl = String(this.companion.character?.id); // (a stand-in girl with no character is neither of them, as before)
     const how = this.names?.refer(girl, specId) ?? { nick: null, slip: false };
     const line = this.say(quadKey(kind, specId, how.nick), opts);
     if (!line) return null;

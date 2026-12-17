@@ -46,7 +46,7 @@ describe('what the smoke run reaches', () => {
     expect(failures).toHaveLength(2);
     expect(failures[0]).toMatch(/all of src: the smoke run reached 79\.6% of it, under its floor of 80%/);
     expect(failures[0]).toMatch(/tools\/smokeActions\.mjs/);
-    expect(failures[1]).toMatch(/src\/npc\/mindsHost\.js: the smoke run reached 40\.0%/);
+    expect(failures[1]).toMatch(/src\/npc\/mindsHost\.ts: the smoke run reached 40\.0%/);
     expect(checkShares(shares, { ...floors, all: 79 }).failures).toHaveLength(1);
   });
 
