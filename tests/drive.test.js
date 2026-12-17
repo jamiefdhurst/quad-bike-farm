@@ -9,7 +9,7 @@ import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createCattleGrid } from '../src/world/cattleGrid.ts';
 import { Track } from '../src/world/track.ts';
-import { visitPlaces, planVisit, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { visitPlaces, planVisit, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { leaveRoute, hasGone, goneBeyond } from '../src/npc/goingHome.ts';
 import { vergeGrassHeight } from '../src/world/driveProps.js';
 import { createRandom } from '../src/core/random.ts';

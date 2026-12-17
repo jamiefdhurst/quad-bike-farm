@@ -1,4 +1,4 @@
-// What the girls say about the lane and who comes in at the gate (world/traffic.js): the post van, a neighbour calling, a gate left open.
+// What the girls say about the lane and who comes in at the gate (world/traffic.ts): the post van, a neighbour calling, a gate left open.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });

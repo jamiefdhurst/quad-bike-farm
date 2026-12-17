@@ -1,13 +1,13 @@
 // The neighbours' kids on mini motos, now and then along the public lane (#52). Pure: no Three.js, no sound. A `KidsGroup` is one to
 // three riders in single file on the lane's near side. If you or one of the girls is within sight of the end of the drive as they come up
 // to it (where it meets the lane, over the cattle grid) they stop outside, turn to look in and watch for a while, then ride on; otherwise they just go by. While they watch, the girls are
-// keener on what shows off (`showOffBoost`). Traffic (traffic.js) deals the groups and draws them with the lane's vehicles.
+// keener on what shows off (`showOffBoost`). Traffic (traffic.ts) deals the groups and draws them with the lane's vehicles.
 
-import { Drive, laneX, headingTo } from './traffic.js';
+import { Drive, laneX, headingTo } from './traffic.ts';
 
 type XZ = { x: number; z: number };
 export type KidsParams = typeof DEFAULT_KIDS_PARAMS;
-/** A rider's drive as the kids read it (traffic.js `Drive`). */
+/** A rider's drive as the kids read it (traffic.ts `Drive`). */
 export interface KidDrive extends XZ {
   yaw: number;
   speed: number;
@@ -24,11 +24,11 @@ export interface KidsEvent { type: string; x?: number; z?: number }
 /** What the kids are told each step. */
 export interface KidsDay { darkness?: number; fine?: boolean; watchers?: XZ[]; blockers?: unknown[] }
 
-/** A drive made by traffic.js, checked as it is made: it is not typed yet. */
+/** A drive made by traffic.ts, checked as it is made: it is not typed yet. */
 const isKidDrive = (d: unknown): d is KidDrive =>
   typeof d === 'object' && d !== null && 'x' in d && 'z' in d && 'yaw' in d && 'speed' in d && 'go' in d && 'update' in d;
 const kidDrive = (d: unknown): KidDrive => {
-  if (!isKidDrive(d)) throw new TypeError('kids: traffic.js made a drive without its place or its steps');
+  if (!isKidDrive(d)) throw new TypeError('kids: traffic.ts made a drive without its place or its steps');
   return d;
 };
 

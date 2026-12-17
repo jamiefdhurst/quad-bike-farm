@@ -1,6 +1,6 @@
 // How vehicles get along the lane now that it bends and meets the A-road (#687). Pure: no Three.js. The lane's road runs from the A-road junction in the
 // north (its start, s 0) round the bend and south to where it leaves the map, so a pass, a visitor or a girl driving home follows its points rather than a
-// straight line between its ends. Each route is a run of waypoints { x, z } on the left of the way, as traffic.js's `Drive` follows them.
+// straight line between its ends. Each route is a run of waypoints { x, z } on the left of the way, as traffic.ts's `Drive` follows them.
 
 import { KEEP_LEFT, pointAt, type Road, type RoadNetwork, type RoadPoint } from './roads.ts';
 import { sAlong } from './laneSigns.ts';

@@ -264,7 +264,7 @@ export const NEIGHBOUR_PLAN = {
     garden: { minX: 7.4, maxX: 14.6, minZ: 16.4, maxZ: 21.3, gate: { x: 11, z: 16.4, halfWidth: 0.6 } },
   },
   barn: { x: -26.5, z: -26, halfX: 13, halfZ: 8.5, wallHeight: 4.8, ridge: 7.6, door: { x: -13.5, z: -26, halfWidth: 2.6, height: 3.6 } }, // plan (971, 266.5)
-  // Her Tor, the one she drives to the farm (traffic.js `VISITOR_KINDS.neighbour`), her UTV and her old tractor: none in the way in or the tanker's way.
+  // Her Tor, the one she drives to the farm (traffic.ts `VISITOR_KINDS.neighbour`), her UTV and her old tractor: none in the way in or the tanker's way.
   parked: [
     { kind: 'tor', x: 30.5, z: 13.5, yaw: 1.2, colour: 0x5d6d4a, reg: 'K412 PBW' }, // plan (1028, 306)
     { kind: 'utv', x: 40.5, z: 29.5, yaw: 0.35, colour: 0x7a2a22 }, // plan (1038, 322)

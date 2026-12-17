@@ -1,6 +1,6 @@
 // The weather in the running game: the console's and the panel's switches for it, the time of day moving on, the forecast turning the day,
-// the wind on the hedges, trees and the vane, and the snow laid over the farm and the vehicles. The behaviour is weather.ts, forecast.js,
-// daylight.js, wind.ts and snowCoat.ts; the state (`weather`, `wind`, `forecast`, `daylight`) stays on the game, which a lot of other
+// the wind on the hedges, trees and the vane, and the snow laid over the farm and the vehicles. The behaviour is weather.ts, forecast.ts,
+// daylight.ts, wind.ts and snowCoat.ts; the state (`weather`, `wind`, `forecast`, `daylight`) stays on the game, which a lot of other
 // code reads. game.js builds this and calls updateDaylight(), updateWind() and updateSnowCoat() inside the frame guard.
 
 import { KIND_WARMTH, type Forecast, type Turn } from './forecast.ts';
@@ -195,7 +195,7 @@ export class WeatherHost {
   }
 
   /**
-   * The time of day moving on (world/daylight.js): the temperature with it, so the frost on the ground and the seats forms as the night
+   * The time of day moving on (world/daylight.ts): the temperature with it, so the frost on the ground and the seats forms as the night
    * cools and thaws as the morning warms. The sky follows in world.update.
    */
   updateDaylight(dt: number): void {
@@ -226,7 +226,7 @@ export class WeatherHost {
     g.vehicleLights.update(g.units, g.camera.position, board, g.lightingUnit ?? null, d.darkness);
   }
 
-  /** The weather turns to another kind (forecast.js): the sky eases across, the rain follows and the day's warmest moves; the girls notice. */
+  /** The weather turns to another kind (forecast.ts): the sky eases across, the rain follows and the day's warmest moves; the girls notice. */
   turn(turn: Turn): void {
     const g = this.g;
     const seconds = (g.forecastParams.shiftHours * 3600) / daylightOf(g).p.clockRate;

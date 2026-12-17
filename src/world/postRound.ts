@@ -1,6 +1,6 @@
 // The post's driver and her round (#122): who she is and what she wears, the steps of her call at the barn (out of the cab, round to the back door, the
 // parcel out, to the barn door, back in), when she waves as she drives by, and the running joke she has with Jess, which the farm keeps from day to day.
-// Pure: no Three.js, no sound. traffic.js plans the visit with `postSteps`; trafficView.js poses her from `driver.action`; trafficHost.js says the lines.
+// Pure: no Three.js, no sound. traffic.ts plans the visit with `postSteps`; trafficView.js poses her from `driver.action`; trafficHost.js says the lines.
 
 /**
  * The post's driver: a woman on the girls' model, a little older than them, with bright copper hair always tied back in a ponytail, so she is never
@@ -13,7 +13,7 @@ type XZ = { x: number; z: number };
 export interface Van { x: number; z: number; yaw: number }
 /** A spot in the van's frame. */
 export interface VanSpot { lx: number; lz: number }
-/** One step of her call, in traffic.js's step language plus `act` (see `postSteps`); a type, so it reads as a plain record where a visit's steps are listed. */
+/** One step of her call, in traffic.ts's step language plus `act` (see `postSteps`); a type, so it reads as a plain record where a visit's steps are listed. */
 export type PostStep = {
   type: string;
   event?: string;
@@ -148,7 +148,7 @@ export function postRoutes(van: Van, door: XZ): { toDoor: XZ[]; toCab: XZ[] } {
 }
 
 /**
- * The steps of the post's call once the van has stopped at the barn (`van` { x, z, yaw } where it stands), in traffic.js's step language plus `act`:
+ * The steps of the post's call once the van has stopped at the barn (`van` { x, z, yaw } where it stands), in traffic.ts's step language plus `act`:
  * { type: 'act', act, seconds, doors: { driver | back: curve }, startEvent, endEvent, carry }. Acts: climbOut, stepBack, openBack, reach, shutBack, putDown, stepUp, climbIn. One with `from` moves her
  * from it to `at` over its `move` span (`actSpot`).
  * The door curves: 'openShut' (opens at the start, shuts at the end), 'open', 'shut', and the cab's own (`doorAt`).
@@ -174,7 +174,7 @@ export function postSteps(van: Van, door: XZ): PostStep[] {
 
 /**
  * Out of the cab (#1707): she climbs down with the driver's door held open, then steps back behind its swing as it shuts, so it never shuts through
- * her. Bev's and the tuner's (traffic.js), ending at `VAN_SPOTS.clear`.
+ * her. Bev's and the tuner's (traffic.ts), ending at `VAN_SPOTS.clear`.
  */
 export function cabOut(van: Van): PostStep[] {
   const w = (s: VanSpot): XZ => vanToWorld(van, s.lx, s.lz);

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
-import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { Market } from '../src/farm/classifieds.ts';
 import { stockRpm, isRoadDay } from '../src/farm/rollingRoad.ts';

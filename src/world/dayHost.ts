@@ -59,7 +59,7 @@ interface TimeGame {
 const isTimeGame = (g: object): g is TimeGame => hasAll(g, ['seed', 'date', 'scene']);
 
 /**
- * The time of day (world/daylight.js): its own start each game, morning or afternoon (`?time=16.5` starts it then), running on into the
+ * The time of day (world/daylight.ts): its own start each game, morning or afternoon (`?time=16.5` starts it then), running on into the
  * night; and the real light from the lit vehicles' lamps, a fixed pool (effects/vehicleLights.ts).
  */
 export function setUpTimeOfDay(game: object, search: string): void {
@@ -88,7 +88,7 @@ const isWeatherGame = (g: object): g is WeatherGame => hasAll(g, ['seed', 'seaso
 /**
  * This game's weather, picked after everything else so a seed keeps its layout (`?weather=rain` forces one, `?temp=-3` the temperature as
  * the game starts): `random` is the layout's stream, which the weather draws from after the vehicles. Then whether the day turns to
- * something else and what the barn's forecast board says (world/forecast.js), and the day's wind (world/wind.ts), each on its own stream.
+ * something else and what the barn's forecast board says (world/forecast.ts), and the day's wind (world/wind.ts), each on its own stream.
  */
 export function dealWeather(game: object, random: () => number, search: string): void {
   if (!isWeatherGame(game)) throw new Error('the weather needs the seed, the season, the date, the time of day and the world');

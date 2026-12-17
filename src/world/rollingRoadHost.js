@@ -1,4 +1,4 @@
-// The rolling road in the running game (farm/rollingRoad.ts has the rules): the tuner turns up on her day as a visit of her own (traffic.js, a
+// The rolling road in the running game (farm/rollingRoad.ts has the rules): the tuner turns up on her day as a visit of her own (traffic.ts, a
 // `stay` step), her Crag towing the trailer (rollingRoadModel.js), and sets up in front of the barn. You ride a quad onto the rollers, get off, look
 // at the screen on its post and press E: it takes the money from the tin, straps the quad down, holds its engine at a sweeping throttle against the rollers
 // (`quad.pto`, as the tractor's log splitter does) and writes down what the real engine model makes. The slip is handed over, the girls have their say, and
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Visit, VISITOR_KINDS } from './traffic.js';
+import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.ts';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';

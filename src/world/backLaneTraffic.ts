@@ -1,4 +1,4 @@
-// Traffic along Back Lane (#686). Pure: no Three.js. A vehicle is a `LaneDrive`, which has the same face as traffic.js's `Drive` (x, z, yaw, speed, update(dt),
+// Traffic along Back Lane (#686). Pure: no Three.js. A vehicle is a `LaneDrive`, which has the same face as traffic.ts's `Drive` (x, z, yaw, speed, update(dt),
 // arrived) so the lane's view draws it, but moves by how far along the road it is (`s`), keeping to the left. On a single track two vehicles that meet cannot
 // pass except at a passing place, so the one with a bay on its left, nearer, before they would meet, pulls in and waits until the other has gone by. The
 // rest is in `shouldYield`. One going the same way as a vehicle ahead keeps its distance behind it, waits behind it while it waits in a passing place, and
@@ -67,7 +67,7 @@ export function shouldYield(
   return myCost < theirCost || (myCost === theirCost && a.id < b.id) ? { bay: mine, yields: true } : { bay: mine, yields: false };
 }
 
-/** One vehicle on the lane. Its `drive` is itself, as traffic.js's vehicles have a `drive`. */
+/** One vehicle on the lane. Its `drive` is itself, as traffic.ts's vehicles have a `drive`. */
 export class LaneDrive {
   declare id: number;
   declare road: LaneRoad;

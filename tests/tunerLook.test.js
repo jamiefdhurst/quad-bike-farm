@@ -5,7 +5,7 @@ import { OUTFITS, PALETTE } from '../src/npc/outfit.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { POSTIE, postieOutfit } from '../src/world/postRound.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.ts';
-import { VISITOR_KINDS, Visit, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { VISITOR_KINDS, Visit, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { readSource } from '../tools/sourceFiles.mjs';
 

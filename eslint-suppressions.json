@@ -1440,7 +1440,7 @@
       "count": 1
     }
   },
-  "src/world/traffic.js": {
+  "src/world/traffic.ts": {
     "no-restricted-properties": {
       "count": 1
     }

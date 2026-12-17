@@ -354,7 +354,7 @@ describe('traffic along it', () => {
 
 describe('the lane\'s traffic on the new farm', () => {
   it('sets vehicles off round Back Lane now and then, from either end, and they go the whole way', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     let seed = 3;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const traffic = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 0, aRoadEvery: 0 }, random });
@@ -371,7 +371,7 @@ describe('the lane\'s traffic on the new farm', () => {
   });
 
   it('spawns on its own when backEvery is set, and not at all on today\'s farm', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     const random = () => 0.5;
     const on = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 20 }, random });
     for (let t = 0; t < 600; t += 1) on.update(1, { blockers: [], darkness: 0 });
@@ -379,7 +379,7 @@ describe('the lane\'s traffic on the new farm', () => {
   });
 
   it('holds one dealt at an end until the last one dealt there going its way is far enough on, so they are never dealt on top of each other (#1015)', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     let seed = 11;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const traffic = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 0, aRoadEvery: 0 }, random });

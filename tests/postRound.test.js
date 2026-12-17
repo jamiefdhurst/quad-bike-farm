@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
-import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.js';
+import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.ts';
 import {
   POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, validJoke, tellJoke, JOKE_STEPS, LOOP_TO,
 } from '../src/world/postRound.ts';
@@ -290,7 +290,7 @@ describe('the running joke with Jess (#122)', () => {
   });
 });
 
-describe('the post on its visit (traffic.js)', () => {
+describe('the post on its visit (traffic.ts)', () => {
   it('builds the visit with the post\'s own steps only for the post', () => {
     const v = new Visit({ kind: 'neighbour', places, from: 1, to: 1, leaveOpen: false, params: P, colour: 0 });
     expect(v.steps.some((s) => s.type === 'act')).toBe(false);

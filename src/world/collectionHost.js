@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { Visit, VISITOR_KINDS } from './traffic.js';
+import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { planDelivery, RIG, deliveryStop } from './deliveryRoute.ts';
 import { DeliveryHost, BED, FAR } from './deliveryHost.js';
 import { tiltToGround, dueText } from '../farm/delivery.ts';
