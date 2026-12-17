@@ -46,7 +46,7 @@ export interface GroundRoad {
   washes?: Pt[] | null;
 }
 
-/** What a farm track has that the plain road does not: see `planTrack`. */
+/** What a track of earth or stone has that the tarmac does not: see `planTrack`. */
 export interface TrackPlan {
   puddles: Array<XZ & { r: number, tilt: number, rim: number }>;
   grips: Array<RoadPoint & { wobble: number }>;
