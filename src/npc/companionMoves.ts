@@ -133,7 +133,7 @@ interface MoveGirl extends MoveMixin {
   recoil?: unknown;
   attempt?: unknown;
   lowLook?: unknown;
-  seatAnchor(front: boolean): THREE.Object3D;
+  seatAnchor(front: boolean): THREE.Object3D | null;
   seatOffset(front?: boolean): THREE.Vector3;
 }
 
@@ -227,6 +227,7 @@ export const moveMethods: MoveMixin & ThisType<MoveGirl> = {
   /** Where her root goes sat on a quad's seat, and which way it faces, in the world. */
   quadSeatEnd(front) {
     const anchor = this.seatAnchor(front);
+    if (!anchor) throw new TypeError('her seat is missing'); // (as reading a missing one would have thrown)
     const root = anchor.localToWorld(this.seatOffset(front));
     _e.setFromQuaternion(anchor.getWorldQuaternion(_q), 'YXZ');
     return { root, heading: _e.y + (front ? 0 : this.sideAngle) };
