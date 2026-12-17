@@ -709,7 +709,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
     a.position.set(s * MUDGUARD.x, MUDGUARD.top, MUDGUARD.z);
     // She sits forward on the guard's shoulder rather than its crown, so her legs hang in front of it, clear of the guard and the tyre (#611):
     // `forward` along the anchor, and `drop` below its top to the guard there, less the 12 cm more a curved perch needs than the hay seat's raise
-    // (her seat hangs 18 cm below her hips: npc/sitSpots.js HIP_CLEAR).
+    // (her seat hangs 18 cm below her hips: npc/sitSpots.ts HIP_CLEAR).
     a.userData.perch = { forward: MUDGUARD_PERCH, drop: MUDGUARD.top - (REAR_R + Math.sqrt(MF_GUARD.r ** 2 - MUDGUARD_PERCH ** 2)) - 0.12 };
     root.add(a);
   }

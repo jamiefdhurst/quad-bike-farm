@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Pair, DEFAULT_PAIR_PARAMS as P, standBy, tagPoint, pairFacing, TAG_KINDS } from '../src/npc/pair.js';
+import { Pair, DEFAULT_PAIR_PARAMS as P, standBy, tagPoint, pairFacing, TAG_KINDS } from '../src/npc/pair.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const girl = (id, x, z, o = {}) => ({ id, x, z, heading: 0, free: true, settled: true, leaving: null, pairWeight: 1, tagWeight: 1, ...o });

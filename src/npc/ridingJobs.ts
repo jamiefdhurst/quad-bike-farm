@@ -1,6 +1,6 @@
 // The girls' jobs around what you ride (#1890, from game.js): climbing into a cab out of the weather (npc/cabShelter.ts), putting a can or the
-// toolbox into a Tor's or Crag's back or taking it out (npc/tidyLoad.js), and walking round behind a trailer to guide you back
-// (npc/trailerGuide.js). What each needs to know, and what she does when it decides. Tested on stand-in games in tests/ridingLoadParts.test.js.
+// toolbox into a Tor's or Crag's back or taking it out (npc/tidyLoad.ts), and walking round behind a trailer to guide you back
+// (npc/trailerGuide.ts). What each needs to know, and what she does when it decides. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
 import { CAB_LOADS, type Carried } from '../vehicle/bedCargo.ts';
@@ -8,7 +8,7 @@ import { trailerOf, type HitchGame } from '../vehicle/trailerLoads.ts';
 import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.ts';
 import { CAR_KINDS } from './carGo.ts';
 import { needsStartingHandle } from './crankAttempt.ts';
-import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.js';
+import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.ts';
 
 /** The cab kinds, as game.js lists them: the Tor, the Crag and the cars with an owner, yours too, each a cab with seats behind the wheel. */
 const CAB_KINDS = ['tor', 'crag', ...CAR_KINDS, 'vauclair'];
@@ -164,7 +164,7 @@ function looseLoadsNear(game: TidyLoadGame, l: JobEntry, range = game.tidyLoad.p
   return near.sort((a, b) => a.d - b.d).map((x) => x.i);
 }
 
-/** What a girl loading a Tor's or Crag's back needs to know (npc/tidyLoad.js): the ones with a back to load, parked with nobody in them, and the girls. */
+/** What a girl loading a Tor's or Crag's back needs to know (npc/tidyLoad.ts): the ones with a back to load, parked with nobody in them, and the girls. */
 export function tidyLoadContext(game: TidyLoadGame): { vehicles: object[], girls: object[] } {
   const vehicles = [];
   for (const l of game.bigs.cabs()) {
@@ -224,7 +224,7 @@ export interface GuideGame extends HitchGame {
 interface GuidedTrailer { motion: { yaw: number, x: number, z: number, hitchAngle?: number, jammed?: boolean, p: { jackknifeAngle?: number } } }
 const isGuided = (t: object | null): t is GuidedTrailer => !!t && 'motion' in t;
 
-/** What guiding needs to know (npc/trailerGuide.js): the trailer on what you're riding and how it lies against it, and the girls. */
+/** What guiding needs to know (npc/trailerGuide.ts): the trailer on what you're riding and how it lies against it, and the girls. */
 export function trailerGuideContext(game: GuideGame, ridden: { quad: { forwardSpeed: number, steer: number, params: { maxSteerDeg: number } } } | null | undefined): object {
   const q = ridden?.quad;
   const t = q ? trailerOf(game, q) : null;

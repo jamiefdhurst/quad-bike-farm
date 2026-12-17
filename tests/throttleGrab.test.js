@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ThrottleGrab, DEFAULT_GRAB_PARAMS as P } from '../src/npc/throttleGrab.js';
-import { AMY_THROTTLE_LINES, JESS_THROTTLE_LINES } from '../src/npc/throttleLines.js';
+import { ThrottleGrab, DEFAULT_GRAB_PARAMS as P } from '../src/npc/throttleGrab.ts';
+import { AMY_THROTTLE_LINES, JESS_THROTTLE_LINES } from '../src/npc/throttleLines.ts';
 
 const make = (params = {}, random = () => 0) => new ThrottleGrab({ ...P, firstAfter: 0, ...params }, random);
 const ctx = (o = {}) => ({ riding: true, speed: 5, girls: [{ id: 'jess', onBack: true }], ...o });

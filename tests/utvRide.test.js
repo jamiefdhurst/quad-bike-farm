@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { UtvRide, planSeats, DEFAULT_UTV_RIDE_PARAMS as P } from '../src/npc/utvRide.js';
+import { UtvRide, planSeats, DEFAULT_UTV_RIDE_PARAMS as P } from '../src/npc/utvRide.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

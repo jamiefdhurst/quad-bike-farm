@@ -18,7 +18,7 @@ import { romanceFeature } from '../src/npc/romanceFeature.ts';
 import { banterFeature } from '../src/npc/banterFeature.ts';
 import { mindsFeature, MindsHost } from '../src/npc/mindsHost.js';
 import { pairFeature } from '../src/npc/pairFeature.ts';
-import { DEFAULT_PAIR_PARAMS } from '../src/npc/pair.js';
+import { DEFAULT_PAIR_PARAMS } from '../src/npc/pair.ts';
 import { Banter } from '../src/npc/banter.ts';
 import { TUNE } from '../src/core/tuning.ts';
 

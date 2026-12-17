@@ -1,4 +1,4 @@
-import { VOICE_LINES } from './voiceLines.js';
+import { VOICE_LINES } from './voiceLines.ts';
 import { JESS_LINES } from './jessLines.ts';
 
 // The companions on the farm. They share the model, the behaviour and the voice
@@ -39,7 +39,7 @@ export const CHARACTERS = [
     underOpen: [0, 1], // in two polos, buttons undone on her own under the other
     shirtButtons: [0, 1], // a buttoned plaid or a loosened shirt and tie: done right up, or the top one undone
     tieLooseChance: 0.2, // a shirt and tie: mostly done right up
-    ponytailChance: 0.35, // her hair tied back about one day in three (npc/ponytail.js)
+    ponytailChance: 0.35, // her hair tied back about one day in three (npc/ponytail.ts)
     // For the weather (npc/accessories.ts): she feels the cold, so nearly always a hat and gloves on a frosty day.
     accessoryOdds: { hat: 0.9, gloves: 0.85, sunglasses: 0.45, hairBand: 0.35, bobble: 0 },
     bottomOdds: { shorts: 0.85, jeans: 0.5, leggings: 0.25, joggers: 0.25, socks: 0.6, trainers: 0.15, dungarees: 0.08 }, // the cold one: jeans most, socks on more days than not (npc/bottoms.ts); dungarees about one day in twelve she isn't in shorts (#870)

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { onTarmac, settleBoost, boostFactor, TarmacWatch, DEFAULT_TARMAC_PARAMS as P } from '../src/npc/tarmac.js';
-import { AMY_TARMAC_LINES, JESS_TARMAC_LINES } from '../src/npc/tarmacLines.js';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { onTarmac, settleBoost, boostFactor, TarmacWatch, DEFAULT_TARMAC_PARAMS as P } from '../src/npc/tarmac.ts';
+import { AMY_TARMAC_LINES, JESS_TARMAC_LINES } from '../src/npc/tarmacLines.ts';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { createRoads } from '../src/world/roads.js';
 

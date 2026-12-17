@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RideOffer, pickOfferer } from '../src/npc/rideOffer.js';
+import { RideOffer, pickOfferer } from '../src/npc/rideOffer.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 const P = DEFAULT_COMPANION_PARAMS;

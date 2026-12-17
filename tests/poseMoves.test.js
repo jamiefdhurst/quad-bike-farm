@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {
   BONES, MOVES, SEAT_POSES, STANDING_IDLES, SEATED_IDLES, EMPTY_POSE, DEFAULT_IDLE_POSE_PARAMS,
   mirrorPose, addPose, sampleMove, shareOf, idlePose, StandingIdles, seatedIdlesFor,
-} from '../src/npc/poseMoves.js';
+} from '../src/npc/poseMoves.ts';
 import { moveMethods, DEFAULT_MOVE_PARAMS } from '../src/npc/companionMoves.js';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

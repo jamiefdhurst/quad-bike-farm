@@ -1,4 +1,4 @@
-// The work light as a feature (#1890, from game.js): after dark, a girl brings a light to the vehicle being worked on (npc/workLight.js), and
+// The work light as a feature (#1890, from game.js): after dark, a girl brings a light to the vehicle being worked on (npc/workLight.ts), and
 // what it lights is kept for the vehicles' lights (world/weatherHost.js). What she is asked and what she does stay on the game, as her
 // chooser offers the same job (npc/mindsHost.js). Tested on a stand-in game in tests/kitFeatures.test.js.
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { splitBody } from '../src/npc/smoothBody.js';
+import { splitBody } from '../src/npc/smoothBody.ts';
 import { handTriangles } from '../src/npc/fingerGrooves.ts';
 import { grooveHands } from '../src/npc/figure.js';
 

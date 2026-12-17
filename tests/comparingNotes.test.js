@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { ComparingNotes, ranking, combinedRanking, DEFAULT_COMPARE_PARAMS as P } from '../src/npc/comparingNotes.ts';
 import { Logbook, formatEntry } from '../src/workshop/logbook.ts';
-import { AMY_RANK_LINES as AMY_EARLY_RANK, JESS_RANK_LINES as JESS_EARLY_RANK, AMY_LATE_RANK_LINES, JESS_LATE_RANK_LINES } from '../src/npc/rankLines.js';
+import { AMY_RANK_LINES as AMY_EARLY_RANK, JESS_RANK_LINES as JESS_EARLY_RANK, AMY_LATE_RANK_LINES, JESS_LATE_RANK_LINES } from '../src/npc/rankLines.ts';
 
 const AMY_RANK_LINES = { ...AMY_EARLY_RANK, ...AMY_LATE_RANK_LINES }; // the quads recorded first and those added since, as the game merges them
 const JESS_RANK_LINES = { ...JESS_EARLY_RANK, ...JESS_LATE_RANK_LINES };
-import { QUAD_PHRASES } from '../src/npc/quadNames.js';
+import { QUAD_PHRASES } from '../src/npc/quadNames.ts';
 
 const girls = (a, j, o = {}) => [
   { id: 'amy', x: 0, z: 0, free: true, buzz: a, ...o.amy },

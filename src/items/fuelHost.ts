@@ -44,7 +44,7 @@ export function setUpFuel(game: object, random: () => number): void {
   const fuelTank = new FuelTank({ scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, position: L.fuelTank, yaw: L.fuelTank.yaw, paper: undefined, ink: undefined });
   g.fuelTank = fuelTank;
   const [canSpot, premixSpot, dieselSpot]: CanSpot[] = randomJerryCanSpots(L, random, 3); // the three cans start in different places
-  g.canHomes = { petrolCan: canSpot, premixCan: premixSpot, dieselCan: dieselSpot }; // where each lives, for putting it back (npc/tidyUp.js)
+  g.canHomes = { petrolCan: canSpot, premixCan: premixSpot, dieselCan: dieselSpot }; // where each lives, for putting it back (npc/tidyUp.ts)
   g.petrolCan = new JerryCan({ scene: g.scene, world: g.world, position: canSpot, yaw: canSpot.yaw, params: { ...DEFAULT_JERRY_CAN_PARAMS }, colours: undefined }); // the can's own colours
   // The yellow can of pre-mix for the two-strokes, with a bottle of oil to top it up with.
   g.premixCan = new JerryCan({

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { CHARACTERS, linesFor } from '../src/npc/characters.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { Companion } from '../src/npc/companion.js';
-import { JESS_ONLY_QUAD_SITUATIONS } from '../src/npc/quadLines.js';
-import { JESS_ONLY_SMOKE_SITUATIONS } from '../src/npc/smokeLines.js';
+import { JESS_ONLY_QUAD_SITUATIONS } from '../src/npc/quadLines.ts';
+import { JESS_ONLY_SMOKE_SITUATIONS } from '../src/npc/smokeLines.ts';
 import { JESS_ONLY_DIESEL_SITUATIONS } from '../src/npc/dieselLines.ts';
 import { JESS_ONLY_LPLATE_SITUATIONS } from '../src/npc/lPlateLines.ts';
 import { JESS_ONLY_HANDBRAKE_SITUATIONS } from '../src/npc/handbrakeLines.ts';
@@ -13,13 +13,13 @@ import { JESS_ONLY_DROWNOUT_SITUATIONS } from '../src/npc/drownOutLines.ts';
 import { JESS_ONLY_DARE_SITUATIONS } from '../src/npc/dareLines.ts';
 import { JESS_ONLY_CAR_SITUATIONS } from '../src/npc/carLines.ts';
 import { JESS_ONLY_CONKER_SITUATIONS } from '../src/npc/conkerLines.ts';
-import { JESS_ONLY_STICKY_SITUATIONS } from '../src/npc/stickyLines.js';
-import { JESS_ONLY_TANK_SLOSH_SITUATIONS } from '../src/npc/tankDipLines.js';
+import { JESS_ONLY_STICKY_SITUATIONS } from '../src/npc/stickyLines.ts';
+import { JESS_ONLY_TANK_SLOSH_SITUATIONS } from '../src/npc/tankDipLines.ts';
 import { JESS_ONLY_MOT_SITUATIONS } from '../src/npc/motLines.ts';
-import { JESS_ONLY_TIDY_UP_SITUATIONS } from '../src/npc/tidyUpLines.js';
+import { JESS_ONLY_TIDY_UP_SITUATIONS } from '../src/npc/tidyUpLines.ts';
 import { JESS_ONLY_DRIVING_TEST_SITUATIONS } from '../src/npc/drivingTestLines.ts';
 import { JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.ts';
-import { JESS_ONLY_POST_SITUATIONS } from '../src/npc/postieLines.js';
+import { JESS_ONLY_POST_SITUATIONS } from '../src/npc/postieLines.ts';
 
 describe('characters', () => {
   it('are all grown women: Amy 23, Jess 22, and nobody under 18 (#1626)', () => {

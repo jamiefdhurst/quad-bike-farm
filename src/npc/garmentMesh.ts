@@ -20,12 +20,14 @@ export interface GarmentVert {
   normal: V3;
   weights: number[][]; // [bone index, weight] pairs, at most 4
   skin: number[]; // the affine map from bind to rest, 3x4 by rows
-  edge?: string;
+  edge?: string | null; // null: on a line cut in with no name (polo.ts, a rugby shirt's vents)
   apart?: boolean;
   outside?: boolean;
   held?: boolean;
   from?: number[][]; // where on her body it is: [body vertex, share] pairs (#1687)
   rib?: number[]; // a knit's place round her (polo.js ribCoords, #868)
+  hoop?: number[]; // where in a rugby shirt's hoops it is (polo.ts hoopCoords, #869)
+  lipOf?: number; // a turned-in edge's copy: the point it was copied from (polo.ts buildTop)
 }
 
 /** A mesh of them: triangles as three indices into `verts`. */
@@ -208,7 +210,7 @@ export function subdivide(mesh: GarmentMesh, round: number | ((a: GarmentVert, b
  * `keep: 'split'` both sides are kept sharing the points on the line: the line is only drawn in, so a later cut whose field
  * bends there (a V's point) can follow it exactly.
  */
-export function cut(mesh: GarmentMesh, field: (v: GarmentVert) => number, tag: string, { keep = 'in' }: { keep?: string } = {}): GarmentMesh & { sides?: string[] } {
+export function cut(mesh: GarmentMesh, field: (v: GarmentVert) => number, tag: string | null, { keep = 'in' }: { keep?: string } = {}): GarmentMesh & { sides?: string[] } {
   const verts = mesh.verts.slice();
   const f = verts.map((v) => field(v));
   const both = keep === 'both';

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DrownOut, DEFAULT_DROWNOUT_PARAMS as P } from '../src/npc/drownOut.ts';
 import { AMY_DROWNOUT_LINES, JESS_DROWNOUT_LINES } from '../src/npc/drownOutLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 
 const ctx = (over = {}) => ({ jessCanRev: true, amyLeft: 3, distance: 3, ...over });
 const always = () => 0;

@@ -5,9 +5,9 @@
 // stand-in game in tests/girlsActs.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { isFine, type DEFAULT_PLACE_PARAMS } from './places.js';
+import { isFine, type DEFAULT_PLACE_PARAMS } from './places.ts';
 import { dozeStay } from './dozing.ts';
-import { COACHING } from './skills.js';
+import { COACHING } from './skills.ts';
 import { DRILLS } from './lessons.ts';
 import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
@@ -72,7 +72,7 @@ const cap = (k: string): string => k[0].toUpperCase() + k.slice(1);
 
 // Places to be ------------------------------------------------------------
 
-/** What places to be needs to know (npc/places.js): the rain, the spots and where each girl is at. */
+/** What places to be needs to know (npc/places.ts): the rain, the spots and where each girl is at. */
 export function placesContext(game: TalkActGame): object {
   return {
     rain: game.weather.rain,
@@ -90,7 +90,7 @@ export function placesContext(game: TalkActGame): object {
 /** Where places to be sends her (places.js): to shelter, to doze, or off her spot. */
 export interface PlaceAction { girl: string, do: string, spot: Spot, dark?: boolean }
 
-/** Acts on places to be (npc/places.js): running for the barn doorway (a choice she made), coming out once it's dry. */
+/** Acts on places to be (npc/places.ts): running for the barn doorway (a choice she made), coming out once it's dry. */
 export function handlePlaceAction(game: TalkActGame, a: PlaceAction): void {
   const c = girlOf(game.companions, a.girl);
   if (!c) return;
@@ -114,7 +114,7 @@ export function handlePlaceAction(game: TalkActGame, a: PlaceAction): void {
 /** A favour asked, done or let lapse (requests.js). */
 export interface RequestEvent { type: string, request: { girl: string, kind: string } }
 
-/** Acts on favours (npc/requests.js): asking (a choice she made, or the debug panel's), done, lapsed. */
+/** Acts on favours (npc/requests.ts): asking (a choice she made, or the debug panel's), done, lapsed. */
 export function handleRequestEvent(game: TalkActGame, e: RequestEvent): void {
   const r = e.request;
   const girl = girlOf(game.companions, r.girl);

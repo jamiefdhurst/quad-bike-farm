@@ -15,7 +15,7 @@ const toHex = (rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join(
 const girls = CHARACTERS.map((c) => ({ id: c.id, height: c.params.height, outfit: OUTFITS[c.params.outfit] }));
 // Every other woman on the farm: her hair's colour and how she wears it, and her height.
 const others = [
-  ...girls.map((g) => ({ who: g.id, hair: g.outfit.colors?.hair ?? toHex(PALETTE.hair), style: ['loose', 'ponytail'], height: g.height })), // the girls wear theirs down or in a high ponytail (npc/ponytail.js)
+  ...girls.map((g) => ({ who: g.id, hair: g.outfit.colors?.hair ?? toHex(PALETTE.hair), style: ['loose', 'ponytail'], height: g.height })), // the girls wear theirs down or in a high ponytail (npc/ponytail.ts)
   { who: 'Bev', hair: postieOutfit().outfit.colors.hair, style: ['ponytail'], height: POSTIE.height },
   { who: 'the neighbour', hair: neighbourOutfit().colors.hair, style: ['loose'], height: NEIGHBOUR_HEIGHT },
 ];

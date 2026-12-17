@@ -486,7 +486,7 @@ export class GirlMud {
     }
   }
 
-  /** `state` 0..1 each; `p` how the back and the wellies take it; `soaked` the rain on her (npc/soaking.js). */
+  /** `state` 0..1 each; `p` how the back and the wellies take it; `soaked` the rain on her (npc/soaking.ts). */
   update(state: GirlMudState, p?: { backBias: number, wellyBoost: number } | null, soaked?: { soak: number, hair: number } | null): void {
     const body = this.body;
     if (!this.ok || !body) return; // (an ok one has her body)

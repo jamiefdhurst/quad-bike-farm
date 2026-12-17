@@ -11,12 +11,12 @@
 
 import type { Exchange } from './banter.ts';
 import { DIAGNOSIS_BANTER } from './diagnosisLines.ts';
-import { RACE_BANTER } from './raceLines.js';
-import { STRENGTH_BANTER } from './strengthLines.js';
+import { RACE_BANTER } from './raceLines.ts';
+import { STRENGTH_BANTER } from './strengthLines.ts';
 import { CONVOY_BANTER } from './convoyLines.ts';
 import { GOSSIP_BANTER } from './gossipLines.ts';
 import { FALLING_OUT_BANTER } from './fallingOutLines.ts';
-import { PUB_BANTER } from './pubLines.js';
+import { PUB_BANTER } from './pubLines.ts';
 import { EARLIER_BANTER } from './earlierLines.ts';
 
 export const BANTER: Exchange[] = [

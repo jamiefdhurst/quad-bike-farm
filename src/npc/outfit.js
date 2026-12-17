@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, RUGBY, frontMiddle } from './polo.js';
-import { buildTie } from './tie.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, RUGBY, frontMiddle } from './polo.ts';
+import { buildTie } from './tie.ts';
 import { shirtButtonsUndone } from './outfits.ts';
 import { buildCropTop } from './crop.ts';
-import { buildShorts, SHORTS, BOTTOM_CUTS, DUNGAREES } from './shorts.js';
+import { buildShorts, SHORTS, BOTTOM_CUTS, DUNGAREES } from './shorts.ts';
 import { bottomsOf, feetOf, BOTTOM_COLOURS, TRAINER_COLOUR } from './bottoms.ts';
-import { buildDungarees, DUNGAREE_PARTS } from './dungarees.js';
+import { buildDungarees, DUNGAREE_PARTS } from './dungarees.ts';
 import { bottomsMaterial, trackBend } from './bottomsLook.js';
 import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, RUGBY_COLLAR } from './collar.ts';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.ts';
 import { COAT_COLLAR_COLOUR } from './coats.ts';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.js';
-import { buildTail, strand, merge, LOW_TAIL } from './ponytail.js';
+import { buildTail, strand, merge, LOW_TAIL } from './ponytail.ts';
 import { PonytailSwing } from './ponytailView.js';
 import { unskin, smoothNormals, blendWeights, vec } from './garmentMesh.ts';
 import { bodyNormals, shapeFigure } from './figure.js';
 import { accessoriesShown, onHead } from './accessories.ts';
 import { layersOn, buildStraw, STRAW_COLOUR } from './gilet.ts';
-import { buildTiedJumper } from './tiedJumper.js';
+import { buildTiedJumper } from './tiedJumper.ts';
 import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.js';
 
 // Outfits for the companion. The Quaternius model is textured from a tiny palette (one flat colour per band), so her hair and the

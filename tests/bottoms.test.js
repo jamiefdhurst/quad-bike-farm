@@ -8,7 +8,7 @@ import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/w
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.ts';
 import { dealGilet, giletDay } from '../src/npc/gilet.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 // Bottoms for the weather (#183): dealt by the day's warmest, never shorts in the cold or the snow, socks over the wellies and trainers on a

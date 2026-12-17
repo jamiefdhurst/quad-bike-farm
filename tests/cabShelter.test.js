@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CabShelter, DEFAULT_CAB_SHELTER_PARAMS as P } from '../src/npc/cabShelter.ts';
 import { AMY_CAB_LINES, JESS_CAB_LINES } from '../src/npc/cabShelterLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 
 const girl = (id, o = {}) => ({ id, x: 0, z: 0, free: true, cab: null, ...o });
 const cab = (o = {}) => ({ id: 'tor', x: 10, z: 0, open: true, seats: 2, running: false, warm: true, ...o });

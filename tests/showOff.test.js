@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { ShowOffRun, youSaw, pickTrick, DEFAULT_SHOWOFF_PARAMS as P } from '../src/npc/showOff.js';
-import { AMY_SHOWOFF_LINES, JESS_SHOWOFF_LINES, SHOWOFF_LINE_KEYS } from '../src/npc/showOffLines.js';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { ShowOffRun, youSaw, pickTrick, DEFAULT_SHOWOFF_PARAMS as P } from '../src/npc/showOff.ts';
+import { AMY_SHOWOFF_LINES, JESS_SHOWOFF_LINES, SHOWOFF_LINE_KEYS } from '../src/npc/showOffLines.ts';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';

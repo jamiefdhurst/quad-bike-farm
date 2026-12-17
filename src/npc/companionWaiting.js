@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GRIPS } from './grips.ts';
 import { putInHand } from './companionGrip.js';
-import { WAITING_IDLES, DEFAULT_WAITING_PARAMS, waitingChoices, nearestWithin, describeWaiting } from './waiting.js';
+import { WAITING_IDLES, DEFAULT_WAITING_PARAMS, waitingChoices, nearestWithin, describeWaiting } from './waiting.ts';
 
 // Waiting that fits where she is (waiting.js decides which ways suit). As Companion methods, mixed in by companion.js: every so
 // often her ways of standing about are re-weighed by what's around her; while she kicks a tyre or wipes a seat she's turned to it;

@@ -560,7 +560,7 @@ describe('a change of clothes fitted in a worker', () => {
   // depth and casting no shadow until the swap puts it on her, as a fresh fitting has her, and nothing left on the stage.
   it('draws a change ahead a mesh a frame, writing nothing and casting no shadow, until the swap puts it on her', async () => {
     const { DrawAhead } = await import('../src/npc/drawAhead.ts');
-    const { SwapQueue } = await import('../src/npc/swapQueue.js');
+    const { SwapQueue } = await import('../src/npc/swapQueue.ts');
     const outfit = base('polo');
     lib.refitOutfit(amy.rig, outfit, { fresh: true });
     const stage = new THREE.Group();
@@ -609,7 +609,7 @@ describe('a change of clothes fitted in a worker', () => {
     let SwapQueue;
     beforeAll(async () => {
       ({ DrawAhead } = await import('../src/npc/drawAhead.ts'));
-      ({ SwapQueue } = await import('../src/npc/swapQueue.js'));
+      ({ SwapQueue } = await import('../src/npc/swapQueue.ts'));
     });
     // Amy in her polo with a stage and a queue, and a way to run frames until something holds.
     const staged = (link = pageless()) => {
@@ -709,7 +709,7 @@ describe('a change of clothes fitted in a worker', () => {
 
   // Both girls putting jumpers on in the same second (#1642): one queue, its turns run a frame at a time on a clock each turn moves.
   it("shares one frame's budget between two girls' changes, a few meshes a frame and never both swaps in one frame", async () => {
-    const { SwapQueue } = await import('../src/npc/swapQueue.js');
+    const { SwapQueue } = await import('../src/npc/swapQueue.ts');
     const outfit = base('polo');
     let t = 0;
     const queue = new SwapQueue({ params: { budgetMs: 2.5 }, now: () => t });
@@ -815,7 +815,7 @@ describe('a cardigan', () => {
   let dress;
   beforeAll(async () => {
     lib = await import('../src/npc/outfit.js');
-    polo = await import('../src/npc/polo.js');
+    polo = await import('../src/npc/polo.ts');
     garment = await import('../src/npc/garmentMesh.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
@@ -996,7 +996,7 @@ describe('a rugby shirt', () => {
   let dress;
   beforeAll(async () => {
     lib = await import('../src/npc/outfit.js');
-    polo = await import('../src/npc/polo.js');
+    polo = await import('../src/npc/polo.ts');
     collar = await import('../src/npc/collar.ts');
     garment = await import('../src/npc/garmentMesh.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
@@ -1231,7 +1231,7 @@ describe('dungarees', () => {
   let dress;
   beforeAll(async () => {
     lib = await import('../src/npc/outfit.js');
-    polo = await import('../src/npc/polo.js');
+    polo = await import('../src/npc/polo.ts');
     garment = await import('../src/npc/garmentMesh.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
@@ -1268,7 +1268,7 @@ describe('dungarees', () => {
   }, 120000);
 
   it('are the jeans\' legs with a bib to the middle of her chest, two 3.5 cm straps crossing behind her, clasps, buttons and pockets', async () => {
-    const { DUNGAREES, JEANS } = await import('../src/npc/shorts.js');
+    const { DUNGAREES, JEANS } = await import('../src/npc/shorts.ts');
     expect(DUNGAREES.tuckAt).toBe(JEANS.tuckAt); // tucked into her wellies as the jeans are
     for (const girl of girls) {
       dress(girl, {});
@@ -1488,7 +1488,7 @@ describe("the skin in an open polo's V", () => {
   // Only the points it draws are sent to the GPU (#1858): the cuts left two in three to four in five behind, made again at every button.
   it('keeps no point its triangles do not use, and draws the same triangles in the same places', async () => {
     const lib = await import('../src/npc/outfit.js');
-    const { insetPatch } = await import('../src/npc/polo.js');
+    const { insetPatch } = await import('../src/npc/polo.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const { id, rig } of await buildAllGirls({ paint: true })) {

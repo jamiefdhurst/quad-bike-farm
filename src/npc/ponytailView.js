@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { swingStep, STILL, DEFAULT_PONYTAIL_PARAMS, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands } from './ponytail.js';
+import { swingStep, STILL, DEFAULT_PONYTAIL_PARAMS, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands } from './ponytail.ts';
 
 // The ponytail as it moves: its pivot (at the band) stays on her head bone with the band, and the tail is bent each frame so that below
 // its first few centimetres it hangs as it does from her chest rather than from her head, so it stays lying down her back when she

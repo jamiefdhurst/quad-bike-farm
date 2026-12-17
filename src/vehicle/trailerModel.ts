@@ -237,7 +237,7 @@ export function buildTrailerModel(): THREE.Group {
     a.name = name;
     a.position.set(side * S.seatX, seatY, S.seatZ);
     a.rotation.y = Math.PI; // facing back over the clear bed, leaning on the high bales
-    // Her hips 21.5 cm above the bales' top, as her seat hangs that far below them (npc/sitSpots.js HIP_CLEAR), not the hay seat's 6 (#611).
+    // Her hips 21.5 cm above the bales' top, as her seat hangs that far below them (npc/sitSpots.ts HIP_CLEAR), not the hay seat's 6 (#611).
     a.userData.perch = { forward: 0, drop: -SEAT_LIFT };
     body.add(a);
     // Her feet on the stowed ramp lying on the bed in front of her (#611): the sitting clip's hung them through the bed. Facing back, her left is -x.

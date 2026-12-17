@@ -13,8 +13,8 @@ import { Sump } from '../src/vehicle/sump.ts';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
-import { AMY_SHED_LINES, JESS_SHED_LINES } from '../src/npc/shedLines.js';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { AMY_SHED_LINES, JESS_SHED_LINES } from '../src/npc/shedLines.ts';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { readScript } from '../tools/sourceFiles.mjs';
 

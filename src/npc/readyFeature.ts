@@ -3,7 +3,7 @@
 // Asking her to wait stays on the game (askToWait), with the wheel. Tested on a stand-in game in tests/talkFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { mindColdEngine } from './readyWaiting.js';
+import { mindColdEngine } from './readyWaiting.ts';
 import { girlOf, type Point, type TalkGirl, type TalkQuad } from './talkGame.ts';
 
 interface Sitting { sitting(id: string): boolean }

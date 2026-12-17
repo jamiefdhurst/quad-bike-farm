@@ -1175,7 +1175,7 @@ export function farmsteadLayout(raw) {
   const pt = (p) => fromPlan(p);
   const bin = fromPlan(P.animals.bin);
   const bucket = fromPlan(P.animals.bucket);
-  const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.415, surface: 'rail' })); // her hips 21.5 cm above the top rail's top, 1.20 (npc/sitSpots.js)
+  const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.415, surface: 'rail' })); // her hips 21.5 cm above the top rail's top, 1.20 (npc/sitSpots.ts)
   const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
   const moved = Object.fromEntries(['fuelTank', 'dieselBowser'].map((k) => [k, tanks(base[k])]));
   // The hose is the reel on the barn's east wall (the yard's wall gear, #817), not a reel of its own on a stand by the tanks (#1199): its place is the foot
@@ -1795,7 +1795,7 @@ function buildLayout(raw) {
     budgetSpots: { ...farmstead.budgetSpots, ...pit.budgetSpots, junction: junctionSpot(drive.roads.find((r) => r.id === 'lane').points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 470])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane by the small farm's track, the approach in full and the street 118 m off (#1087)
     fieldLandmarks: fieldLandmarksLayout(), moor: { ...moorLayout(MOOR_FEATURES_PLAN, MOOR_PLAN, fromPlan), gate: moorGateLayout() },
     landmarks: LANDMARKS_PLAN.map((l) => ({ ...l, at: fromPlan(l.at) })),
-    // The places a girl names where she is (npc/spotNames.js), where the new farm has them (#690): down the green lane, on the hill by the flask rock, just inside the wood's gate.
+    // The places a girl names where she is (npc/spotNames.ts), where the new farm has them (#690): down the green lane, on the hill by the flask rock, just inside the wood's gate.
     namedSpots: { lane: { x: hill.lane.x, z: hill.stream.z - 85 }, hill: { x: hill.viewpoint.x, z: hill.viewpoint.z }, wood: { x: wood.woods.gate.x, z: wood.woods.gate.z - 12 } },
   };
   return layout;
@@ -1824,7 +1824,7 @@ const SOURCE = {
   puddleRadius: 1.7,
   puddleDepth: 0.2,
   bogDepth: 0.12, // metres the ground dips in a bog (src/vehicle/bog.ts)
-  baleSeat: 1.655, // how high her hips sit above the ground on a straw bale: its top is at 1.44, and her seat hangs 21.5 cm below her hips (npc/sitSpots.js)
+  baleSeat: 1.655, // how high her hips sit above the ground on a straw bale: its top is at 1.44, and her seat hangs 21.5 cm below her hips (npc/sitSpots.ts)
 
   // The petrol tank against the barn's east end (`FARMSTEAD_PLAN.tanksMove` takes it and what stands by it there from the yard's frame). Each of the three
   // jerry cans (petrol, pre-mix, diesel) starts at a different one of the farm's spots, picked at random: these, the Dutch barn's and the stone shed's.

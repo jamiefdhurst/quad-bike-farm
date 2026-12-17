@@ -1,10 +1,10 @@
-// The wardrobe scene's line-up of everyone else (#867): one of each role (npc/roles.js) on the girls' model at her own height, dressed in what
+// The wardrobe scene's line-up of everyone else (#867): one of each role (npc/roles.ts) on the girls' model at her own height, dressed in what
 // she is dealt today, stood in a row behind the girls facing you. Built the first time the scene asks and kept for the session, so running
 // the scene again costs nothing; `scene end` takes them away. Only for looking at: nobody here moves, and the real ones are elsewhere.
 
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit } from '../npc/outfit.js';
-import { ROLES } from '../npc/roles.js';
+import { ROLES } from '../npc/roles.ts';
 import { neighbourOutfit } from '../world/neighbourLook.js';
 
 /** Each figure in the row, left to right as you face them: every role once, and each lane kid by her place in the line. */

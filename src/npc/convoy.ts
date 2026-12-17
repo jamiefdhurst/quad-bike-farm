@@ -3,7 +3,7 @@
 // follows her. They bicker about the pace. Pure logic: the game starts the drives and does the swapping, this runs the
 // convoy: who starts it, who leads, when to swap and when it ends.
 
-import { pickQuads } from './race.js';
+import { pickQuads } from './race.ts';
 
 export const DEFAULT_CONVOY_PARAMS = {
   startAfter: 150, // seconds into the game before they might

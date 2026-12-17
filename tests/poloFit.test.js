@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { buildTop, buildInset, logoThread, LOGO_THREADS, POLO } from '../src/npc/polo.js';
+import { buildTop, buildInset, logoThread, LOGO_THREADS, POLO } from '../src/npc/polo.ts';
 import { applySkinDir, rayHit, vec } from '../src/npc/garmentMesh.ts';
-import { buildTie, TIE } from '../src/npc/tie.js';
+import { buildTie, TIE } from '../src/npc/tie.ts';
 
 // The polo on each girl (#572): its placket ending a little past her bust, and the logo stitched in a colour that stands out.
 
@@ -151,7 +151,7 @@ describe('every top over her bust (#1143)', () => {
     const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
     const { bodyFrame } = await import('../src/npc/figure.js');
     const { buildCropTop } = await import('../src/npc/crop.ts');
-    const { JUMPER, COAT, PLAID, SHIRT } = await import('../src/npc/polo.js');
+    const { JUMPER, COAT, PLAID, SHIRT } = await import('../src/npc/polo.ts');
     const tops = [
       ['polo done up', { ...POLO, open: 0 }],
       ['polo half undone', { ...POLO, open: 3 }],
@@ -201,7 +201,7 @@ describe('a top under a jumper or a wax jacket (#1143)', () => {
   // the cloth under her bust comes back on to her belly.
   it('is hidden where the layer covers it, and shows at its neck', async () => {
     const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
-    const { hiddenUnder, JUMPER, COAT } = await import('../src/npc/polo.js');
+    const { hiddenUnder, JUMPER, COAT } = await import('../src/npc/polo.ts');
     for (const { id, rig } of await buildAllGirls()) {
       const data = { ...bodyData(rig, bodyMesh(rig), { cover: true }), paint: () => 'skin' };
       const polo = buildTop(data, { ...POLO, open: 0 }).shell;
@@ -296,7 +296,7 @@ describe('an open neck, however far undone (#1497)', () => {
   });
 
   it("opens the shirt all the way down, wider with each, its edge outside her and the tie in front of her", async () => {
-    const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
+    const { SHIRT_ROLLED } = await import('../src/npc/polo.ts');
     for (const { id, own, data } of girls) {
       const zAt = surface(own);
       let wide = 0;

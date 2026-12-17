@@ -4,7 +4,7 @@
 // rest), and the game keeps a one-line method for each of these, as the chooser, the panel and the console call them there. Tested on a
 // stand-in game in tests/girlsActs.test.js.
 
-import { isChilly } from './warming.js';
+import { isChilly } from './warming.ts';
 import { needsStartingHandle } from './crankAttempt.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit } from './actsGame.ts';
 
@@ -16,11 +16,11 @@ export interface WarmGame {
   companions: ActGirl[];
   girlUnits: ActUnit[];
   player: { position: ActQuad['position'], isRiding: boolean };
-  weather: object;
+  weather: { warmth: number, rain: number };
   menu: { isOpen: boolean };
   recalling: unknown;
   favour: { mood(id: string): string };
-  warming: { p: object };
+  warming: { p: { coldBelow: number, wetAbove: number } };
   skills: { level(id: string, skill: string): number };
   warmSit: { begin(id: string): void, drop(id: string): void };
   warmSitQuads: Map<string, ActQuad>;
@@ -37,7 +37,7 @@ const unitOf = (game: WarmGame, id: string): ActUnit | undefined => game.girlUni
 
 // Warming their hands --------------------------------------------------
 
-/** What warming hands needs to know (npc/warming.js): the weather, the girls and the idling quads. */
+/** What warming hands needs to know (npc/warming.ts): the weather, the girls and the idling quads. */
 export function warmingContext(game: WarmGame): object {
   const girls = game.companions.map((c) => ({
     id: c.character.id,
@@ -57,7 +57,7 @@ export function warmingContext(game: WarmGame): object {
 /** A step of warming hands (warming.js). */
 export interface WarmingEvent { type: string, girl: string, spec?: string, join?: boolean, off?: boolean }
 
-/** Acts on warming hands (npc/warming.js): going (a choice she made), putting her hands out, leaving. */
+/** Acts on warming hands (npc/warming.ts): going (a choice she made), putting her hands out, leaving. */
 export function handleWarmingEvent(game: WarmGame, e: WarmingEvent): void {
   const c = girlOf(game.companions, e.girl);
   if (!c) return;
@@ -148,7 +148,7 @@ export function practiseUnitFor(game: WarmGame, c: ActGirl): ActUnit | null {
   return game.girlUnits.filter(fit).sort((a, b) => a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position))[0] ?? null;
 }
 
-/** What practising needs to know (npc/practising.js): each girl, whether she is free, the quad she'd use and how well she starts one. */
+/** What practising needs to know (npc/practising.ts): each girl, whether she is free, the quad she'd use and how well she starts one. */
 export function practiseContext(game: WarmGame): object {
   return {
     girls: game.companions.map((c) => {

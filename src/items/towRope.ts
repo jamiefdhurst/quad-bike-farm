@@ -4,7 +4,7 @@ import type { TowedQuad } from './towShapes.ts';
 
 // The tow rope on the utility quads' racks. Take it off one (X, looking at it), walk the hook to a dead quad and hook it on (E), then
 // pull it along. Unlike the tractor's chain it stretches a little and goes slack, so snatching off hard jerks the dead quad and a quad
-// that isn't braked runs up into your back. A girl can sit on the dead quad and steer and brake it (npc/towSteer.js). E on the hooked
+// that isn't braked runs up into your back. A girl can sit on the dead quad and steer and brake it (npc/towSteer.ts). E on the hooked
 // quad unhooks it.
 
 export const DEFAULT_TOW_ROPE_PARAMS = {

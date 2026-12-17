@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { WearLedger, isThrashed } from '../src/engine/wearLedger.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.js';
+import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.ts';
 
 describe('WearLedger', () => {
   it('pins wear on whoever was riding when it built up', () => {

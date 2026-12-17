@@ -5,7 +5,7 @@ import * as asking from '../src/npc/askingHer.ts';
 import * as calling from '../src/npc/callingBack.ts';
 import { createRandom } from '../src/core/random.ts';
 import { DEFAULT_GOING_HOME_PARAMS, homeVia } from '../src/npc/goingHome.ts';
-import { DEFAULT_WAVE_PARAMS } from '../src/npc/playerWave.js';
+import { DEFAULT_WAVE_PARAMS } from '../src/npc/playerWave.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 
 // Talking to the girls, out of game.js (#1890, the last line: menus): the wheels, asking, recalling and sending them, each on a stand-in game

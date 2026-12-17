@@ -6,17 +6,17 @@ A worked example: one small feature followed through every place it touches, so 
 
 ```mermaid
 flowchart LR
-  rules[npc/tea.js<br/>the rules, pure] -->|offers| chooser[npc/chooser.ts<br/>weighed against her needs]
+  rules[npc/tea.ts<br/>the rules, pure] -->|offers| chooser[npc/chooser.ts<br/>weighed against her needs]
   minds[npc/mindsHost.js<br/>every couple of seconds] --> chooser
   chooser -->|she takes it| game[game.js<br/>handleTeaEvent]
   rules -->|events: collect, fall| game
   game --> girl[npc/companion.js<br/>walk, carry, put down]
   game --> mug[items/mug.ts<br/>the mug, steam, stain]
-  game --> voice[npc/teaLines.js<br/>what she says]
+  game --> voice[npc/teaLines.ts<br/>what she says]
   tune[core/tuning.ts<br/>Tea on the rack] -.-> rules
 ```
 
-## The rules: `src/npc/tea.js`
+## The rules: `src/npc/tea.ts`
 
 The feature's logic is one pure module, with no Three.js and no DOM, so it can be tested on its own. It doesn't know where anything is: the game tells it.
 
@@ -42,15 +42,15 @@ The game holds the tea's state and acts on its events:
 - `handleTeaEvent(e)` does what each event means in the world. For `place`, she takes a mug in her hand (`startCarry`), says a `teaGo` line, walks to the back of the quad (`sneakTo`), puts it on the rack (`putDownCarry`, `Mugs.putMug`) and tells the rules it is there (`tea.placed`). For `collect`, she walks back, lifts it, sips and puts it down. For `fall`, the mug drops with the quad's speed and she says `teaFell` or `teaShaken`.
 - Elsewhere it touches other features: the rack can't take a load while a mug is on it (`src/items/rackHost.ts`).
 
-Each frame is three features on the list in `src/features.js` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.ts`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.js`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
+Each frame is three features on the list in `src/features.js` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.ts`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.ts`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
 
-## What she says: `src/npc/teaLines.js`
+## What she says: `src/npc/teaLines.ts`
 
-Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`, `teaShaken`, in `AMY_TEA_LINES` and `JESS_TEA_LINES`, gathered into `src/npc/voiceLines.js`. A line is chosen and spoken by her voice (`CompanionVoice.say` in `src/npc/companionVoice.js`); the recordings are made by `tools/generate_companion_voice.py` into `public/audio/` (`.claude/rules/voice-lines.md`). See [The girls](girls.md).
+Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`, `teaShaken`, in `AMY_TEA_LINES` and `JESS_TEA_LINES`, gathered into `src/npc/voiceLines.ts`. A line is chosen and spoken by her voice (`CompanionVoice.say` in `src/npc/companionVoice.js`); the recordings are made by `tools/generate_companion_voice.py` into `public/audio/` (`.claude/rules/voice-lines.md`). See [The girls](girls.md).
 
 ## Its tuning
 
-`Game.load` registers the params: `registerTuning(TUNE.girlsMoving, 'Tea on the rack', this.tea.p, TEA_PARAM_RANGES)`. That one line puts them in two places: the panel's Tune tab, under "Girls: moving about", and the console's `tune` folder, where `tune.tea-on-the-rack.weight` reads the weight and `tune.tea-on-the-rack.weight 1.2` sets it. The steam's numbers are their own group, from `src/npc/steam.js`.
+`Game.load` registers the params: `registerTuning(TUNE.girlsMoving, 'Tea on the rack', this.tea.p, TEA_PARAM_RANGES)`. That one line puts them in two places: the panel's Tune tab, under "Girls: moving about", and the console's `tune` folder, where `tune.tea-on-the-rack.weight` reads the weight and `tune.tea-on-the-rack.weight 1.2` sets it. The steam's numbers are their own group, from `src/npc/steam.ts`.
 
 ## Its debug panel button and scene
 
@@ -77,7 +77,7 @@ Nothing tests `handleTeaEvent` in `src/game.js` directly; the smoke test runs it
 
 ## Where to start reading
 
-- **To change how often or when she does it:** the params in `src/npc/tea.js`, or her taste for it in `OFFER_KINDS` in `src/npc/chooser.ts`.
+- **To change how often or when she does it:** the params in `src/npc/tea.ts`, or her taste for it in `OFFER_KINDS` in `src/npc/chooser.ts`.
 - **To change what happens in the world:** `handleTeaEvent` in `src/game.js`.
-- **To change what she says:** `src/npc/teaLines.js`, then re-record (`.claude/rules/voice-lines.md`).
+- **To change what she says:** `src/npc/teaLines.ts`, then re-record (`.claude/rules/voice-lines.md`).
 - **To add a feature like it:** copy this shape (pure rules with offers, an `OFFER_KINDS` entry, lines, tuning, a button and a scene, an FAQ answer, tests) as a module on the list in `src/features.js`.

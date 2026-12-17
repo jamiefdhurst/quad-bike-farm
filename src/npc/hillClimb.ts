@@ -3,7 +3,7 @@
 // are gates you have to go through in order, wide enough that the line is yours to choose. The girls do it too, as something Jess (keener) or
 // Amy chooses to do with her free time. Pure logic: the game feeds in where everyone is and drives the girls (HerDrive's race mode).
 
-import { pickQuads } from './race.js';
+import { pickQuads } from './race.ts';
 import { prop } from '../core/saveData.ts';
 
 export const DEFAULT_CLIMB_PARAMS = {

@@ -50,7 +50,7 @@ export interface MenuUnit {
   ride?: { gridShare?: number } | null;
 }
 
-/** A girl's drive (npc/herDriving.js), as the menus reach into it. */
+/** A girl's drive (npc/herDriving.ts), as the menus reach into it. */
 export interface MenuDrive {
   phase?: string;
   done?: boolean;

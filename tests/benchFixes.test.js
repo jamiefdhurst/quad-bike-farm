@@ -3,7 +3,7 @@ import { BenchJob, BENCH_FIX, JOB_KINDS, finishJob, jobAvailable, jobPart, beltL
 import { Faults, DEFAULT_FAULT_PARAMS, FAULT_KINDS, BENCH_ONLY_KINDS, CRASH_KINDS, YARD_CLEAN_KINDS } from '../src/vehicle/faults.ts';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { benchSituation } from '../src/npc/benchLines.ts';
-import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { GIRL_JOBS, pickJob, GirlBench } from '../src/npc/girlBench.ts';
 import { Logbook } from '../src/workshop/logbook.ts';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Tea, DEFAULT_TEA_PARAMS as P } from '../src/npc/tea.js';
-import { AMY_TEA_LINES, JESS_TEA_LINES } from '../src/npc/teaLines.js';
+import { Tea, DEFAULT_TEA_PARAMS as P } from '../src/npc/tea.ts';
+import { AMY_TEA_LINES, JESS_TEA_LINES } from '../src/npc/teaLines.ts';
 
 const girl = (id, o = {}) => ({ id, free: true, x: 0, z: 0, ...o });
 const quad = (id, o = {}) => ({ id, x: 5, z: 0, speed: 0, rider: false, driver: null, tipped: false, hasRack: true, ...o });

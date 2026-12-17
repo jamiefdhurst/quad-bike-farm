@@ -4,7 +4,7 @@ import { leafCover, conkerSpots, leavesInAir, DEFAULT_AUTUMN_PARAMS as P, AUTUMN
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
 import { Conkers } from '../src/npc/conkers.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { girlActions } from '../src/debug/girlActions.js';
 

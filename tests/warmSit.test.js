@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { WarmSit, DEFAULT_WARMSIT_PARAMS as P } from '../src/npc/warmSit.js';
-import { AMY_WARMSIT_LINES, JESS_WARMSIT_LINES } from '../src/npc/warmSitLines.js';
+import { WarmSit, DEFAULT_WARMSIT_PARAMS as P } from '../src/npc/warmSit.ts';
+import { AMY_WARMSIT_LINES, JESS_WARMSIT_LINES } from '../src/npc/warmSitLines.ts';
 
 const girl = (o = {}) => ({ id: 'amy', ready: true, temperature: 0.1, warm: false, youDistance: 30, youOn: false, ...o });
 const step = (w, g, dt = 0.5) => w.update(dt, { girls: [g] });

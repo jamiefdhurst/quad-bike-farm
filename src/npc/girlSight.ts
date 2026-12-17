@@ -1,10 +1,11 @@
-// What the girls can see (#1890, from game.js): whether a girl can see you past the hedges, the buildings and the vehicles (npc/sight.js), and
-// what there is on the farm to take you to see (npc/sights.js). The game keeps `girlSees` and `sightsFor`, as banter's feature and each
+// What the girls can see (#1890, from game.js): whether a girl can see you past the hedges, the buildings and the vehicles (npc/sight.ts), and
+// what there is on the farm to take you to see (npc/sights.ts). The game keeps `girlSees` and `sightsFor`, as banter's feature and each
 // girl's mind ask it. Tested on a stand-in game in tests/worldLoadParts.test.js.
 
 import { hasAll } from '../core/lateGame.ts';
-import { canSee } from './sight.js';
-import { gatesFoundOpen } from './sights.js';
+import { canSee, type HedgeLine } from './sight.ts';
+import type { Building } from './detour.ts';
+import { gatesFoundOpen } from './sights.ts';
 import { leftRunningSituation } from './leftRunning.ts';
 
 interface Point {
@@ -45,7 +46,7 @@ export function vehicleBlocksSight(game: object, a: Point, b: Point): boolean {
 
 interface SeesGame {
   player: { params: { eyeHeight: number } };
-  world: { fields: { hedges: unknown }; sightBuildings: unknown };
+  world: { fields: { hedges: HedgeLine[] }; sightBuildings: Building[] };
 }
 const isSeesGame = (g: object): g is SeesGame => hasAll(g, ['player', 'world']);
 
@@ -79,7 +80,7 @@ interface SightsGame {
 }
 const isSightsGame = (g: object): g is SightsGame => hasAll(g, ['world', 'girlUnits']);
 
-/** What there is to take you to see now (npc/sights.js): a gate left open, the view up the hill, a quad left running that isn't hers. */
+/** What there is to take you to see now (npc/sights.ts): a gate left open, the view up the hill, a quad left running that isn't hers. */
 export function sightsFor(game: object, girl: { quad?: object | null }): object {
   if (!isSightsGame(game)) throw new Error('the sights need the world and the girls\' quads');
   const hill = game.world.fields?.hill;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Discoveries, DISCOVERIES, stallDiscovery, prankDiscovery } from '../src/achievements/discoveries.ts';
 import { paginate } from '../src/achievements/pages.ts';
-import { PRANKSTERS } from '../src/npc/pranks.js';
+import { PRANKSTERS } from '../src/npc/pranks.ts';
 
 describe('things I\'ve learnt', () => {
   it('writes a thing down once, and says so only the first time', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FaultShout, visibleFaults, DEFAULT_SHOUT_PARAMS as P } from '../src/npc/shoutFault.js';
-import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.js';
+import { FaultShout, visibleFaults, DEFAULT_SHOUT_PARAMS as P } from '../src/npc/shoutFault.ts';
+import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.ts';
 
 // You at the origin heading +z (yaw 0), so behind you is negative z.
 const you = (o = {}) => ({ x: 0, z: 0, yaw: 0, speed: 6, ...o });

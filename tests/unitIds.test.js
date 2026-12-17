@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { unitIdFor, modelOf, nextUnitId } from '../src/vehicle/unitIds.ts';
 import { VEHICLE_NAMES, fullName, sayName, thePhrase } from '../src/vehicle/names.ts';
-import { quadKey } from '../src/npc/quadNames.js';
+import { quadKey } from '../src/npc/quadNames.ts';
 import { isOpenVehicle } from '../src/effects/lensMud.ts';
 import { captureFleet, savedFor, restoreVehicle, overnight } from '../src/farm/farmState.ts';
 import { validSave, migrateSave, SAVE_VERSION } from '../src/farm/farmSave.ts';

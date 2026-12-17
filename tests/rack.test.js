@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canRideRack } from '../src/npc/rackSeat.js';
+import { canRideRack } from '../src/npc/rackSeat.ts';
 
 const ok = { hasRack: true, tipped: false, rackTaken: false, friendDriving: true };
 

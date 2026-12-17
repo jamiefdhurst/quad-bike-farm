@@ -7,7 +7,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createOutbuildings } from '../src/world/outbuildings.js';
 import { Track } from '../src/world/track.js';
 import { visitPlaces, planVisit } from '../src/world/traffic.js';
-import { buildingBlocks } from '../src/npc/sight.js';
+import { buildingBlocks } from '../src/npc/sight.ts';
 import { farNeighbourFarm, mergeParkedVehicle } from '../src/world/neighbourFarmProps.js';
 import * as THREE from 'three';
 import { vi } from 'vitest';

@@ -3,7 +3,7 @@ import { quickRays } from './rays.js';
 
 // Her legs where she sits on something that isn't a seat (#611): the points of every piece she wears on her legs (her own skin, her shorts,
 // her wellies, a coat's skirt), posed as the game sits her, and how far each goes into what she sits on. Rest spots are measured against
-// their surface's solid shapes (src/npc/sitSpots.js); a vehicle's seats against the vehicle's own meshes.
+// their surface's solid shapes (src/npc/sitSpots.ts); a vehicle's seats against the vehicle's own meshes.
 
 const LEG = /^(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
 const STRIDE = 2; // every other point of a piece: plenty for a leg, and half the rays

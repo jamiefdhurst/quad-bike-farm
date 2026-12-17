@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SwapQueue, DEFAULT_SWAP_PARAMS, SWAP_PARAM_RANGES } from '../src/npc/swapQueue.js';
+import { SwapQueue, DEFAULT_SWAP_PARAMS, SWAP_PARAM_RANGES } from '../src/npc/swapQueue.ts';
 
 // A clock that moves only when a turn says it took time.
 function clocked(budgetMs = 4) {

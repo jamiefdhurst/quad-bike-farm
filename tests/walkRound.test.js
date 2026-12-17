@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { walkRound, DEFAULT_WALK_PARAMS as P, WALK_FINDINGS } from '../src/npc/walkRound.js';
-import { AMY_WALK_LINES } from '../src/npc/walkLines.js';
-import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
+import { walkRound, DEFAULT_WALK_PARAMS as P, WALK_FINDINGS } from '../src/npc/walkRound.ts';
+import { AMY_WALK_LINES } from '../src/npc/walkLines.ts';
+import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { Faults } from '../src/vehicle/faults.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
 

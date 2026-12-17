@@ -4,7 +4,7 @@ import { STICK, SMEAR, OilCheck, TankCheck, filmLength, filmAgainstMarks, oilAge
 import { DEFAULT_SUMP_PARAMS as S, readStick } from '../src/vehicle/sump.ts';
 import { DEFAULT_DIP_PARAMS as D } from '../src/vehicle/tankDip.ts';
 import { ToolsHost } from '../src/items/toolsHost.ts';
-import { JESS_TANK_SLOSH_LINES } from '../src/npc/tankDipLines.js';
+import { JESS_TANK_SLOSH_LINES } from '../src/npc/tankDipLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 // #224: the oil and the tank checked by eye. The stick shows the oil and the stick's wet line shows the fuel; nothing says it in words.

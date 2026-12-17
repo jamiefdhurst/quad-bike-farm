@@ -4,7 +4,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { TractorWatch, TRACTOR_WATCH_PARAM_RANGES } from './tractorWatch.js';
+import { TractorWatch, TRACTOR_WATCH_PARAM_RANGES } from './tractorWatch.ts';
 import { girlOf, type RideGirl } from './rideGame.ts';
 
 interface WatchedUnit {

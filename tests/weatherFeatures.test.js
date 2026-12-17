@@ -17,7 +17,7 @@ import { weatherFeature } from '../src/npc/weatherFeature.ts';
 import { riverSoundFeature } from '../src/world/riverSoundFeature.ts';
 import { pitSoundFeature } from '../src/world/pitSoundFeature.ts';
 import { woodsSoundFeature } from '../src/world/woodsSoundFeature.ts';
-import { createSoak, DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.js';
+import { createSoak, DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.ts';
 import { createComplexion, DEFAULT_COMPLEXION_PARAMS } from '../src/npc/complexion.ts';
 import { createMuddiness, DEFAULT_MUDDY_PARAMS } from '../src/npc/muddiness.ts';
 import { createLens, DEFAULT_LENS_PARAMS } from '../src/effects/lensMud.ts';

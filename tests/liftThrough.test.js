@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverWatchLines.ts';
 import { AMY_KEY_LINES, JESS_KEY_LINES } from '../src/npc/keyLines.ts';
-import { AMY_POST_LINES, JESS_POST_LINES } from '../src/npc/postieLines.js';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { AMY_POST_LINES, JESS_POST_LINES } from '../src/npc/postieLines.ts';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { DEFAULT_OUTING_PARAMS } from '../src/npc/outings.ts';
@@ -11,9 +11,9 @@ import { OFFER_KINDS, needsMetBy } from '../src/npc/chooser.ts';
 import { DEFAULT_FAR_WALK_PARAMS, liftDrop, describeLift, onTheWay } from '../src/npc/farWalk.ts';
 import { afterDrive } from '../src/npc/driveMood.ts';
 import { AMY_LIFT_LINES, JESS_LIFT_LINES } from '../src/npc/liftLines.ts';
-import { AMY_POND_ICE_LINES, JESS_POND_ICE_LINES } from '../src/npc/pondIceLines.js';
-import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';
-import { VOICE_LINES as COMPANION_LINES } from '../src/npc/voiceLines.js';
+import { AMY_POND_ICE_LINES, JESS_POND_ICE_LINES } from '../src/npc/pondIceLines.ts';
+import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
+import { VOICE_LINES as COMPANION_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 

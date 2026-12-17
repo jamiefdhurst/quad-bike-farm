@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RidingStance } from './ridingStance.js';
+import { RidingStance } from './ridingStance.ts';
 import { solveTwoBone } from './armIK.js';
 
 // Puts ridingStance.js's lean, stand and sit-back on a girl driving a quad (#189). Her hips move (up off the seat, back on it, a little to

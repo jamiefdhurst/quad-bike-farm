@@ -3,7 +3,7 @@
 // in (histLimiter, histMixture). Amy says it plainly; Jess is cheerful about it. Written for the colour and each nickname
 // (see quadLines.js), and merged into the main line sets (voiceLines.js, jessLines.js).
 
-import { expandQuadLines, LATE_QUAD_IDS } from './quadNames.js';
+import { expandQuadLines, LATE_QUAD_IDS } from './quadNames.ts';
 
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });
 

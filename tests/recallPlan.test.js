@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recallPlan, strandedOnVehicle, GROUNDED_PLANS } from '../src/npc/recallPlan.js';
+import { recallPlan, strandedOnVehicle, GROUNDED_PLANS } from '../src/npc/recallPlan.ts';
 import { STATE_WHY } from '../src/npc/availability.ts';
 
 // Every state a girl can be in has a first step that gets her down before she walks anywhere: the bug (issue #245) was that the bell

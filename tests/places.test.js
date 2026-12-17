@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Places, DEFAULT_PLACE_PARAMS, isFine, nearestSpot, restStay } from '../src/npc/places.js';
+import { Places, DEFAULT_PLACE_PARAMS, isFine, nearestSpot, restStay } from '../src/npc/places.ts';
 
 const P = DEFAULT_PLACE_PARAMS;
 const barn = { id: 'barn1', kind: 'shelter', x: 0, z: 0, yaw: 0 };

@@ -17,7 +17,7 @@ import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from 
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.js';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit } from '../npc/outfit.js';
-import { RolesToday, ROLES } from '../npc/roles.js';
+import { RolesToday, ROLES } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { TunerFigure } from './tunerView.js';
@@ -107,7 +107,7 @@ const WANTED_KEYS = WANTED.map((b) => b.key);
 
 export class TrafficView {
   /**
-   * `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.js).
+   * `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.ts).
    * `params`: the traffic's tuning, for `spares`.
    */
   constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0, roles = new RolesToday(0, 0), params = DEFAULT_TRAFFIC_PARAMS) {
@@ -345,7 +345,7 @@ export class TrafficView {
     }
     const rig = new CharacterRig(this.gltf, kind === 'mover' ? ROLES.mover.height : NEIGHBOUR_HEIGHT);
     // The neighbour who calls is the woman from the yard in her Tor, so she is dressed as she is there, from the same day's deal (neighbourLook.js,
-    // npc/roles.js). The mover is dressed from hers, in hi-vis orange. Each once, so she keeps the same clothes all day.
+    // npc/roles.ts). The mover is dressed from hers, in hi-vis orange. Each once, so she keeps the same clothes all day.
     const { outfit, wears } = kind === 'mover' ? this.roles.dress('mover') : this.roles.dress('neighbour', { base: neighbourOutfit() });
     applyOutfit(rig, outfit);
     const sitHips = rig.measureHips('SitIdle', 0);
@@ -400,7 +400,7 @@ export class TrafficView {
 
   /**
    * A kid's rig (the girls' model at about 1.3 m), made and dressed the first time that place in the line is needed (behind the start screen, by
-   * stockUp), from the lane kid's role for that place (npc/roles.js), so each of the three is dressed once and keeps it all day.
+   * stockUp), from the lane kid's role for that place (npc/roles.ts), so each of the three is dressed once and keeps it all day.
    */
   kidRig(i) {
     if (!this.gltf) return null;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TractorGo, DEFAULT_TRACTORGO_PARAMS as P } from '../src/npc/tractorGo.js';
+import { TractorGo, DEFAULT_TRACTORGO_PARAMS as P } from '../src/npc/tractorGo.ts';
 
 const ctx = (over = {}) => ({ free: { amy: true, jess: true }, tractorFree: true, youOnTractor: false, ...over });
 const make = (random = () => 0, over = {}) => new TractorGo({ ...P, ...over }, random);

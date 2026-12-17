@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TrailerRide, DEFAULT_TRAILER_RIDE_PARAMS as P } from '../src/npc/trailerRide.js';
+import { TrailerRide, DEFAULT_TRAILER_RIDE_PARAMS as P } from '../src/npc/trailerRide.ts';
 
 const girls = (over = {}) => [
   { id: 'amy', free: true, aboard: false, dist: 10, ...over.amy },

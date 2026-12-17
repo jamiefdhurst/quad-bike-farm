@@ -1,9 +1,9 @@
 // Steam off the tea on the racks, in the girl's hands and at the flask, thinner as it cools and bent by the wind (#1890, from game.js;
-// npc/steam.js). Tested on a stand-in game in tests/foodFeatures.test.js.
+// npc/steam.ts). Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './steam.js';
+import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './steam.ts';
 import { hasAll } from './foodGame.ts';
 
 interface FlaskSet { userData: { age: number, mugs: object[], hers?: object } }

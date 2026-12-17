@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PushStart, pushAccel, DEFAULT_PUSH_PARAMS as P } from '../src/npc/pushStart.js';
+import { PushStart, pushAccel, DEFAULT_PUSH_PARAMS as P } from '../src/npc/pushStart.ts';
 
 /** A stand-in vehicle that speeds up by whatever she pushes with. */
 function vehicle() {

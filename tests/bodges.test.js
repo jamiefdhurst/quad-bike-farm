@@ -3,7 +3,7 @@ import { Bodges, BODGE_KINDS, DEFAULT_BODGE_PARAMS as P, canBodge, dealBodges, O
 import { setBodge, setOddTyre, oddTyreName } from '../src/debug/vehicleDebug.js';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { createRandom } from '../src/core/random.ts';
-import { AMY_SILENCER_LINES, JESS_SILENCER_LINES } from '../src/npc/silencerLines.js';
+import { AMY_SILENCER_LINES, JESS_SILENCER_LINES } from '../src/npc/silencerLines.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { EngineModel } from '../src/engine/engineModel.ts';
 

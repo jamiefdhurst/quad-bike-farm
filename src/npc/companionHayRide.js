@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { attachKeepingSize } from './attachKeepingSize.ts';
-import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
+import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.ts';
 import { footMarksFor, placeFeet } from './carFeet.js';
 import { DOOR_WAIT } from '../vehicle/doorSwing.ts';
 

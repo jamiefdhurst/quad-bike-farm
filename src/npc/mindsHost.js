@@ -6,15 +6,15 @@
 import * as THREE from 'three';
 import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES } from './chooser.ts';
 import { agendaKey } from './agenda.ts';
-import { GO_KINDS } from './tractorGo.js';
+import { GO_KINDS } from './tractorGo.ts';
 import { showOffBoost } from '../world/kids.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { defineFeature } from '../core/feature.ts';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.ts';
 import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.ts';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.ts';
-import { nearestNamedSpot } from './spotNames.js';
-import { underCover } from './soaking.js';
+import { nearestNamedSpot } from './spotNames.ts';
+import { underCover } from './soaking.ts';
 import { MoverWatchHost } from './moverWatchHost.js';
 import { GirlShedHost } from './girlShedHost.js';
 import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay } from './farWalk.ts';
@@ -61,7 +61,7 @@ export class MindsHost {
       c.wetNow = ctx.wet;
       c.warmedNow = ctx.warmed; // and what warms and chills her, for how soaked she is (updateSoaking)
       c.chillNow = ctx.chill;
-      // What the day is doing, for the ways she waits about (npc/waiting.js): the cold, the sun, a shower coming on.
+      // What the day is doing, for the ways she waits about (npc/waiting.ts): the cold, the sun, a shower coming on.
       const w = g.weather;
       c.waitWeather = { chill: ctx.chill, wet: ctx.wet, sun: Math.min(1, w.def.sky.sunIntensity / 2.6) * (1 - w.rain) * w.sunUp, clouding: Math.max(0, w.target - w.rain), shiver: c.soaked.cold };
       c.intent.update(dt, `${c.fsm.name}:${c.fsm.data?.goal ?? ''}`);
@@ -94,7 +94,7 @@ export class MindsHost {
       let offers = this.farWalkOffers(c, ridden, this.offersFor(c, ridden)).map((o) => ({ ...o, weight: o.weight * c.intent.boost(o.key, c.params) * c.memory.weight(o.key) * c.agenda.boost(o.key, c.params) * showOffBoost(o.key, g.trafficHost.kidsWatching, g.trafficHost.kidsParams) * (o.key === 'doze' || OFFER_KINDS[o.key]?.urgent ? 1 : lazy * c.mood.keen(c.params)) }));
       if (sitting) offers = offers.filter((o) => OFFER_KINDS[o.key]?.fromSeat);
       else if (urgentOnly) offers = offers.filter((o) => OFFER_KINDS[o.key]?.urgent);
-      // Free again with a plan to carry on (npc/plans.js): the second part, if it's still on offer, is taken without weighing.
+      // Free again with a plan to carry on (npc/plans.ts): the second part, if it's still on offer, is taken without weighing.
       const planned = a.free ? c.intent.nextStep(offers) : null;
       const { pick: chosen, scored } = choose(c.needs, offers, c.params);
       const pick = planned ?? chosen;

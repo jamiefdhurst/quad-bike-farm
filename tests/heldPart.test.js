@@ -8,7 +8,7 @@ import { HELD } from '../src/items/heldView.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { AMY_BENCH_LINES, JESS_BENCH_LINES } from '../src/npc/benchLines.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
-import { REACTIONS, reactionTo } from '../src/npc/reactions.js';
+import { REACTIONS, reactionTo } from '../src/npc/reactions.ts';
 import { Bench } from '../src/workshop/bench.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 

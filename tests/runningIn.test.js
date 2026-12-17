@@ -3,7 +3,7 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { runInThrash, runInWearFactor, startRunningIn, stepRunningIn, isThrashedRunningIn } from '../src/engine/runningIn.ts';
 import { fitBore } from '../src/engine/bigBore.ts';
-import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.js';
+import { AMY_THRASH_LINES, JESS_THRASH_LINES } from '../src/npc/thrashLines.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 

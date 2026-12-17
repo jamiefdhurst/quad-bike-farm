@@ -5,7 +5,7 @@
 
 import { createRandom } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
-import { planLap } from './race.js';
+import { planLap } from './race.ts';
 import { dragRoute } from './drag.ts';
 import { rampPoint, type Ramp } from './jumps.ts';
 import { stripFrame } from '../world/layout.js';
@@ -79,7 +79,7 @@ interface RacesGame {
     layout: { dragStrip: { x: number, z: number, yaw: number, length: number, runOff: number }, puddleRadius: number };
     heights: { puddles?: Spot[] };
     track: Track;
-    bogHazards(): object[];
+    bogHazards(): { x: number, z: number, radius: number }[];
   };
   raceStart: number;
   race: {
@@ -178,7 +178,7 @@ export class RacesHost {
     g.askGirls('race');
   }
 
-  /** What a race needs to know (npc/race.js): who is free, which quads each could take, and you at the line. */
+  /** What a race needs to know (npc/race.ts): who is free, which quads each could take, and you at the line. */
   raceContext(ridden: Ridden): object {
     const g = this.game;
     const asked = g.asking?.kind === 'race';
@@ -209,7 +209,7 @@ export class RacesHost {
     }
   }
 
-  /** Acts on a race (npc/race.js): the invite (one of them suggested it, or Jess dared you), the count, the go, the finish. */
+  /** Acts on a race (npc/race.ts): the invite (one of them suggested it, or Jess dared you), the count, the go, the finish. */
   handleRaceEvent(e: RaceEvent): void {
     const g = this.game;
     const { race, hud } = g;

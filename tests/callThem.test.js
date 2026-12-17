@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { callThem, callSummary, DEFAULT_CALL_PARAMS as P, CALL_PARAM_RANGES } from '../src/npc/callThem.ts';
-import { yourAsks } from '../src/npc/yourAsks.js';
+import { yourAsks } from '../src/npc/yourAsks.ts';
 
 const girl = (id, distance, free = true) => ({ id, distance, free });
 

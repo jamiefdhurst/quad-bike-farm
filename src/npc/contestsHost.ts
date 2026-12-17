@@ -9,7 +9,7 @@ import { createRandom } from '../core/random.ts';
 import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './doughnuts.ts';
 import { JumpWatch, type Ramp } from './jumps.ts';
 import { Convoy, CONVOY_PARAM_RANGES } from './convoy.ts';
-import { Race, RACE_PARAM_RANGES } from './race.js';
+import { Race, RACE_PARAM_RANGES } from './race.ts';
 import { Drag, DRAG_PARAM_RANGES } from './drag.ts';
 import { HillClimb, climbGates, CLIMB_PARAM_RANGES, DEFAULT_CLIMB_PARAMS, type ClimbCourse } from './hillClimb.ts';
 import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, type ConeLayout } from './coneCourse.ts';
@@ -77,7 +77,7 @@ interface ContestsGame {
 const isContestsGame = (g: object): g is ContestsGame => ['scene', 'seed', 'farm', 'world'].every((n) => n in g);
 
 /**
- * Racing: follow the leader (npc/convoy.ts), the girls' lap of the track from a start line by the yard (npc/race.js), a drag race down the
+ * Racing: follow the leader (npc/convoy.ts), the girls' lap of the track from a start line by the yard (npc/race.ts), a drag race down the
  * straight against one girl (npc/drag.ts), the bests kept from day to day on the barn's chalkboard (world/records.js), timed runs up the hill
  * pasture (npc/hillClimb.ts) and the gravel pit's climb wall (world/pitClimb.js), Amy's cone course (npc/coneCourse.ts), and the challenges on
  * the chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.

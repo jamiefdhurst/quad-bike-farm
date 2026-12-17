@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   MOVES, sampleMove, shareOf, addPose, mirrorPose, SEAT_POSES, EMPTY_POSE, StandingIdles, DEFAULT_IDLE_POSE_PARAMS, SEATED_IDLES, seatedIdlesFor,
-} from './poseMoves.js';
+} from './poseMoves.ts';
 
 // Getting on and off things along a move from poseMoves.js, and the poses layered on her while she sits and stands about. As
 // Companion methods, mixed in by companion.js; the boarding states in companionHayRide.js use the same runner.

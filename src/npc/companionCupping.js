@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone, orientHand } from './armIK.js';
-import { cupLift, patStroke, steamParams } from './steam.js';
+import { cupLift, patStroke, steamParams } from './steam.ts';
 import { GRIPS } from './grips.ts';
 import { ARMS, gripInWorld, holdWith } from './companionGrip.js';
 

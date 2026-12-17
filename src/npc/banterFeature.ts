@@ -9,7 +9,7 @@ import { defineFeature } from '../core/feature.ts';
 import { Banter } from './banter.ts';
 import { BANTER } from './banterLines.ts';
 import { BanterWatch } from './banterWatch.ts';
-import { disagreements, agreements } from './quadOpinion.js';
+import { disagreements, agreements, type QuadOpinion } from './quadOpinion.ts';
 import type { FeelGirl, Menu, Point } from './feelingsGame.ts';
 
 /** The banter that adds friction between them when it is said (fallingOut.js: digs). */
@@ -23,7 +23,7 @@ interface BanterGirl extends FeelGirl {
   root: FeelGirl['root'] & { getWorldPosition(v: THREE.Vector3): THREE.Vector3 };
   tmpV: THREE.Vector3;
   isSeated?: boolean;
-  opinion: object;
+  opinion: QuadOpinion;
   params: { voice?: unknown };
   voice: FeelGirl['voice'] & {
     head: Point;
@@ -97,7 +97,7 @@ export class BanterHost {
         triggers.push({ when: 'corrected', edge: true, roles: { guesser: 'jess', corrector: 'amy', guess: said.guess, truth: said.truth } });
       }
     }
-    // Waiting in the village pub's car park with you, and pulling away from it (npc/pubVisit.js).
+    // Waiting in the village pub's car park with you, and pulling away from it (npc/pubVisit.ts).
     const at = (c: BanterGirl): THREE.Vector3 => c.root.getWorldPosition(c.tmpV.clone());
     triggers.push(
       ...g.pubVisit.triggers(
@@ -108,7 +108,7 @@ export class BanterHost {
         companions.map((c) => ({ x: at(c).x, z: at(c).z, settled: c.fsm.is('idle', 'resting') || (c.isSeated && !c.fsm.is('driving')) })),
       ),
     );
-    // A race has just finished, or one of them is well ahead on wins (npc/race.js).
+    // A race has just finished, or one of them is well ahead on wins (npc/race.ts).
     if (g.raceResult) {
       triggers.push({ when: 'raced', edge: true, roles: g.raceResult });
       g.raceResult = null;
@@ -120,7 +120,7 @@ export class BanterHost {
     const rivals = g.race.rivalry();
     const [first, second] = companions;
     if (rivals && first.fsm.is('idle') && second.fsm.is('idle') && first.root.position.distanceTo(second.root.position) < 12) triggers.push({ when: 'rivals', roles: rivals });
-    // They have each worked out which quad is best at what, and differ (or for once agree): npc/quadOpinion.js.
+    // They have each worked out which quad is best at what, and differ (or for once agree): npc/quadOpinion.ts.
     if (first.fsm.is('idle') && second.fsm.is('idle') && first.root.position.distanceTo(second.root.position) < 12) {
       const ids = g.strengthIds();
       const clash: { kind: string }[] = disagreements(first.opinion, second.opinion, ids, g.strengthTruth);

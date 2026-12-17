@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { Chatter } from './chatter.ts';
 import { hasChoke } from '../vehicle/controls.ts';
 import { HardBrake } from './hardBrake.ts';
-import { VOICE_LINES } from './voiceLines.js';
-import { band } from './skills.js';
+import { VOICE_LINES } from './voiceLines.ts';
+import { band } from './skills.ts';
 import { Speech } from '../audio/companionAudio.ts';
 import { FAULT_KINDS } from '../vehicle/faults.ts';
 import { girlKnows, historyTopics } from '../vehicle/history.ts';
@@ -15,11 +15,11 @@ import { benchSituation } from './benchLines.ts';
 import { isThrashed } from '../engine/wearLedger.ts';
 import { isThrashedRunningIn } from '../engine/runningIn.ts';
 import { leftRunningSituation } from './leftRunning.ts';
-import { quadKey } from './quadNames.js';
+import { quadKey } from './quadNames.ts';
 import { weatherSituation } from './briefing.ts';
-import { voiceWobble } from './voiceWobble.js';
-import { voiceRoom } from './voiceRoom.js';
-import { SEASON_SITUATIONS } from './seasonLines.js';
+import { voiceWobble } from './voiceWobble.ts';
+import { voiceRoom } from './voiceRoom.ts';
+import { SEASON_SITUATIONS } from './seasonLines.ts';
 import { hotLine } from './heatLines.ts';
 import { syllableLevel } from './mouthTalk.ts';
 import { modelOf, whichOfTwo } from '../vehicle/unitIds.ts';
@@ -74,7 +74,7 @@ export class CompanionVoice {
     this.seatTime = 0; // on the same quad with you, moving
     this.favourite = null; // spec id of the quad she likes best, picked once the quads are known
     this.favouriteSaid = false;
-    this.names = null; // the game's QuadNames: what the girls call each quad (npc/quadNames.js)
+    this.names = null; // the game's QuadNames: what the girls call each quad (npc/quadNames.ts)
     this.slipped = false; // Amy has just used a nickname she was pretending not to know
     this.stoppedTime = 0;
     this.idleTime = 0;

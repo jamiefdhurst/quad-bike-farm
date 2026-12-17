@@ -9,7 +9,7 @@ import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
 import { NoticeWatch } from './noticeWatch.ts';
 import { CAR_KINDS } from './carGo.ts';
 import { DEFAULT_GOING_HOME_PARAMS, homeVia, turnedCar, type HomeLayout } from './goingHome.ts';
-import { GO_KINDS } from './tractorGo.js';
+import { GO_KINDS } from './tractorGo.ts';
 import { createRandom } from '../core/random.ts';
 import { girlOf, streamOf } from './menuGame.ts';
 import type { Hud, MenuGirl, MenuUnit, Vec } from './menuGame.ts';

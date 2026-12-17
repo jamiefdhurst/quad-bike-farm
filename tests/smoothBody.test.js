@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitBody, smoothBodyWanted } from '../src/npc/smoothBody.js';
+import { splitBody, smoothBodyWanted } from '../src/npc/smoothBody.ts';
 
 // A roof: two flat-shaded triangles meeting at a ridge along x, each with its own corners, sloping down to eaves `drop` below
 // either side (0.4 a gentle roof, 1 a right angle at the ridge).

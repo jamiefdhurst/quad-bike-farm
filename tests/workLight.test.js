@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { WorkLight, DEFAULT_WORK_LIGHT_PARAMS as P, lightSpot, pickVehicle } from '../src/npc/workLight.js';
+import { WorkLight, DEFAULT_WORK_LIGHT_PARAMS as P, lightSpot, pickVehicle } from '../src/npc/workLight.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

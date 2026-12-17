@@ -13,7 +13,7 @@ export function roleClothesSuite(id, names) {
       const gltf = await loadCompanionGltf({ paint: true });
       const { CharacterRig } = await import('../../src/npc/characterRig.js');
       const { applyOutfit } = await import('../../src/npc/outfit.js');
-      const { ROLES, dealRole, roleOutfit } = await import('../../src/npc/roles.js');
+      const { ROLES, dealRole, roleOutfit } = await import('../../src/npc/roles.ts');
       const { neighbourOutfit } = await import('../../src/world/neighbourLook.js');
       const { createRandom } = await import('../../src/core/random.ts');
       const role = ROLES[id];

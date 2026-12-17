@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { voiceWobble } from '../src/npc/voiceWobble.js';
+import { voiceWobble } from '../src/npc/voiceWobble.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

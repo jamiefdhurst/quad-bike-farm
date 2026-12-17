@@ -4,7 +4,7 @@
 
 import { TurnRound, turnRoundLines, DEFAULT_TURN_ROUND_PARAMS, TURN_ROUND_PARAM_RANGES } from './turnRound.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { TURN_ROUND_TOAST, TURN_ROUND_MOOR_TOAST } from '../npc/turnRoundLines.js';
+import { TURN_ROUND_TOAST, TURN_ROUND_MOOR_TOAST } from '../npc/turnRoundLines.ts';
 
 const WITH_YOU = 25; // m: a girl on foot this close is with you
 const ABOARD = 6; // m: a girl this close to your vehicle is aboard or beside it

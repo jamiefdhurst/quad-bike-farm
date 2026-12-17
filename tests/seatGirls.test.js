@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { Companion } from '../src/npc/companion.js';
 import { Seat } from '../src/vehicle/bonnet.ts';
-import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.js';
+import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.ts';
 
 // A quad with its seat off (#922): the girls don't get on it, and asked to, she says so.
 

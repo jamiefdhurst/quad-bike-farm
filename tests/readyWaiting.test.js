@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { ReadyWaiting, DEFAULT_READY_PARAMS as P, mindColdEngine } from '../src/npc/readyWaiting.js';
+import { ReadyWaiting, DEFAULT_READY_PARAMS as P, mindColdEngine } from '../src/npc/readyWaiting.ts';
 import { Horns } from '../src/npc/horns.ts';
-import { AMY_READY_LINES, JESS_READY_LINES } from '../src/npc/readyLines.js';
+import { AMY_READY_LINES, JESS_READY_LINES } from '../src/npc/readyLines.ts';
 
 const girl = (id, o = {}) => ({ id, ready: true, youDistance: 30, youOn: false, ...o });
 function run(w, seconds, ctx, step = 0.5) {

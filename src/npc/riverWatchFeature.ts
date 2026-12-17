@@ -4,18 +4,21 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './riverWatch.js';
+import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './riverWatch.ts';
 import { girlOf, type Point, type TalkGirl, type TalkUnit } from './talkGame.ts';
 
 interface River {
   cross: { x: number };
   zoneAt(x: number, z: number): string;
 }
+/** A girl as the river's warnings find her: where she is in the world (her root hangs from a seat when she sits), and her state. */
+type RiverGirl = TalkGirl & { root: { getWorldPosition(into: unknown): Point }, tmpV: unknown, state: string };
+
 interface RiverGame {
   /** the vehicle you are on, as a rider or a passenger, or null */
   boardUnit: TalkUnit | null;
   camera: { position: Point };
-  companions: TalkGirl[];
+  companions: RiverGirl[];
   riddenUnit: TalkUnit | null;
   seed: number;
   world: { river?: River | null, heights: { brook: { zAt(x: number): number } } };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TractorStartAttempt, DEFAULT_TRACTOR_START_PARAMS as P } from '../src/npc/tractorStart.js';
+import { TractorStartAttempt, DEFAULT_TRACTOR_START_PARAMS as P } from '../src/npc/tractorStart.ts';
 
 // A tractor engine that catches when cranked with the lamp lit (or, with `catchesCold`, any time), after `crankFor` seconds.
 function fakeEngine({ lampAfter = 5, catchesCold = false, crankFor = 1 } = {}) {

@@ -31,11 +31,11 @@ import { mirrorsFeature } from '../src/vehicle/mirrorsFeature.ts';
 import { DEFAULT_FUEL_WATER_PARAMS } from '../src/vehicle/fuelWater.ts';
 import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.ts';
 import { DEFAULT_MIRROR_PARAMS } from '../src/vehicle/mirrorView.ts';
-import { runSwaps } from '../src/npc/swapQueue.js';
+import { runSwaps } from '../src/npc/swapQueue.ts';
 import { achievementSnapshot } from '../src/achievements/snapshot.ts';
 
 // The swap queue and the bucket list's snapshot read a whole game; here each is a stand-in, so the features are tested on their own.
-vi.mock('../src/npc/swapQueue.js', () => ({ runSwaps: vi.fn(() => 0) }));
+vi.mock('../src/npc/swapQueue.ts', () => ({ runSwaps: vi.fn(() => 0) }));
 vi.mock('../src/achievements/snapshot.ts', () => ({ achievementSnapshot: vi.fn(() => ({ the: 'snapshot' })) }));
 
 // The tools, the HUD and the frame's own housekeeping as features on the list (#1890), each on a stand-in game that holds it to its needs.

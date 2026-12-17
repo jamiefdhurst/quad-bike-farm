@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BarnFumes, fumesOutput, DEFAULT_FUMES_PARAMS as P } from '../src/world/barnFumes.js';
 import { AMY_FUMES_LINES, JESS_FUMES_LINES } from '../src/npc/fumesLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const engine = (o = {}) => ({ id: 'farm300', running: true, throttle: 0, twoStroke: false, diesel: false, inside: true, attended: false, ...o });

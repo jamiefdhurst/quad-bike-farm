@@ -83,12 +83,12 @@ export class UtvMount {
     this.stand = stand;
     this.motion = { jolt: 0, omega: 0, speed: 0 }; // `speed` is how fast the girls wait for it to be going before they climb in
     this.slots = {};
-    // Stepped into, under the roof (npc/poseMoves.js); the bed is climbed up onto. A car has no middle seat (no seatMid), only the passenger's.
+    // Stepped into, under the roof (npc/poseMoves.ts); the bed is climbed up onto. A car has no middle seat (no seatMid), only the passenger's.
     for (const [name, part] of [['left', 'seatLeft'], ['mid', 'seatMid']] as const) {
       const anchor = this.model.getObjectByName(part);
       if (anchor) this.slots[name] = { name, side: 1, anchor, girl: null, lift: CLIMB_LIFT, move: 'stepIn' };
     }
-    // The back bench, stepped into past the tipped front seat (npc/poseMoves.js stepInBack).
+    // The back bench, stepped into past the tipped front seat (npc/poseMoves.ts stepInBack).
     for (const [name, seat] of Object.entries(rear)) {
       const anchor = this.model.getObjectByName(`seat${name[0].toUpperCase()}${name.slice(1)}`);
       if (anchor) this.slots[name] = { name, side: 1, anchor, girl: null, lift: CLIMB_LIFT, move: 'stepInBack', rear: true, door: seat.door };

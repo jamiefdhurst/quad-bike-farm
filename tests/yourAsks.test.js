@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { yourAsks } from '../src/npc/yourAsks.js';
+import { yourAsks } from '../src/npc/yourAsks.ts';
 
 // Your own wheel names what each start is for, so "A race" is not what you pick for a timed climb.
 const labels = (r) => yourAsks(r).map((a) => a.label);

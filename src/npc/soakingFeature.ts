@@ -3,11 +3,11 @@
 // tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { updateSoak, soakNoticing, soakRemarked } from './soaking.js';
+import { updateSoak, soakNoticing, soakRemarked, type Soak, type SoakParams } from './soaking.ts';
 import type { AirGirl } from '../effects/airGame.ts';
 
 interface SoakingGirl extends AirGirl {
-  soaked: object;
+  soaked: Soak;
   coveredNow?: boolean;
   warmedNow?: boolean;
   chillNow?: number;
@@ -19,7 +19,7 @@ interface SoakingGame {
   weather: { rain: number };
   coats: { worn: Record<string, unknown> };
   jumpers: { worn: Record<string, unknown> };
-  soakParams: object;
+  soakParams: SoakParams;
 }
 // The tuning is made later in the load than the list is set up (it is read only in update), so it isn't asked for.
 const isSoakingGame = (g: object): g is SoakingGame => ['companions', 'weather', 'coats', 'jumpers'].every((n) => n in g);

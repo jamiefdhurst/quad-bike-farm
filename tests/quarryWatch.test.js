@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { QuarryWatch, DEFAULT_QUARRY_WATCH_PARAMS as P, QUARRY_WATCH_PARAM_RANGES } from '../src/npc/quarryWatch.js';
-import { AMY_QUARRY_LINES, JESS_QUARRY_LINES } from '../src/npc/quarryLines.js';
+import { QuarryWatch, DEFAULT_QUARRY_WATCH_PARAMS as P, QUARRY_WATCH_PARAM_RANGES } from '../src/npc/quarryWatch.ts';
+import { AMY_QUARRY_LINES, JESS_QUARRY_LINES } from '../src/npc/quarryLines.ts';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
 import { placesAt } from '../src/achievements/snapshot.ts';
 import { PLACES, ACHIEVEMENTS } from '../src/achievements/achievements.ts';

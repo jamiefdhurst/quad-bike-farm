@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pathAt } from '../src/npc/restPath.js';
+import { pathAt } from '../src/npc/restPath.ts';
 
 // The hut's steps and bunk: she goes from where she stood through the `via` points to her seat.
 describe('the way up to a raised seat', () => {

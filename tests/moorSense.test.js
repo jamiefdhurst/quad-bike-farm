@@ -5,7 +5,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createMoorSense, SHEEP_LOOK } from '../src/world/moorSense.js';
 import { AMY_MOOR_LINES, JESS_MOOR_LINES } from '../src/npc/moorLines.ts';
-import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 

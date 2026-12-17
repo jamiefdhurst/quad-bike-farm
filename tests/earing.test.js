@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Hearing, soundOf, DEFAULT_EAR_PARAMS as P } from '../src/npc/earing.ts';
-import { AMY_QUAD_LINES } from '../src/npc/quadLines.js';
-import { quadKey } from '../src/npc/quadNames.js';
+import { AMY_QUAD_LINES } from '../src/npc/quadLines.ts';
+import { quadKey } from '../src/npc/quadNames.ts';
 
 const quad = (o = {}) => ({ id: 'bruin', x: 60, z: 0, running: true, driver: 'jess', speed: 3, throttle: 0.3, temperature: 0.8, wear: 0.1, ...o });
 const ctx = (q = {}, g = {}) => ({ girls: [{ id: 'amy', x: 0, z: 0, free: true, ...g }], quads: [quad(q)] });

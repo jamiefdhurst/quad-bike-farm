@@ -1,7 +1,7 @@
 // What the girls say when you call them from your wheel (callThem.js), and where the new farm's places are for a girl stuck out there
 // (spotNames.js NEW_FARM_SPOT_NAMES). Merged in last of all (voiceLines.js, jessLines.js), so no recorded bank before them moves.
 
-import { ALL_SPOT_NAMES, NEW_FARM_SPOT_NAMES } from './spotNames.js';
+import { ALL_SPOT_NAMES, NEW_FARM_SPOT_NAMES } from './spotNames.ts';
 
 const shout = (lines: string[], cooldown = 0) => ({ shout: true, cooldown, lines });
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });

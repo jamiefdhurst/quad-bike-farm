@@ -1,4 +1,4 @@
-import { flutterAt } from './ponytail.js';
+import { flutterAt } from './ponytail.ts';
 import { prop } from '../core/saveData.ts';
 
 // Cloth in the wind (#188, was TODO 297). An open plaid's fronts hang free below her bust, so the air past her (ponytail.js's

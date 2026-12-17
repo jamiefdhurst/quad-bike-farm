@@ -269,7 +269,7 @@ export interface QuadInput extends QuadKeys {
 /** A girl at the controls (npc/): what she works this step, throttle and brake 0..1 and steer -1..1 positive left. */
 export interface QuadDriver {
   controls: { throttle: number; brake: number; steer: number; starter?: boolean; reverse?: boolean };
-  /** Stuck in a bog, working the throttle while you shove (npc/stranded.js). */
+  /** Stuck in a bog, working the throttle while you shove (npc/stranded.ts). */
   stranded?: unknown;
 }
 /** An accessory pod on the bars (pods.ts): stood on the mount, and shown the dash's state each frame. */
@@ -735,7 +735,7 @@ export class Quad {
     this.tractor = tractor; // the tractor's own controls and body on top of that
     this.gearbox = gearbox;
     this.shifter = new AutoShifter(); // what the girls do with the clutch and lever when one of them drives
-    this.declutched = false; // set when you double-declutch into a gear with no synchromesh; npc/watching.js reads and clears it
+    this.declutched = false; // set when you double-declutch into a gear with no synchromesh; npc/watching.ts reads and clears it
     this.drivetrain = gearbox ? new ManualDrivetrain(params, gearbox) : new Drivetrain(params); // (manual is just whether it has a gearbox)
     this.handSetting = gearbox?.handStart ?? 0; // the tractor's hand throttle, 0..1: it stays where it was put, even with nobody on it
     this.stickyParams = DEFAULT_STICKY_PARAMS; // the game swaps in this game's tuning
@@ -771,9 +771,9 @@ export class Quad {
     this.helperThrottle = 0; // she's blipping the throttle (a quad's starting knack)
     this.tyreMud = []; // 0..1 per wheel, mud the tyre is carrying (world/roadMud.js)
     this.churn = 0; // 0..1 the ground torn up under the wheels, whatever it is (a girl's doughnuts: npc/doughnuts.ts): it acts as mud
-    this.wheelie = 0; // radians she wants the nose up, a girl showing off (npc/showOff.js); wheelieShown eases towards it
+    this.wheelie = 0; // radians she wants the nose up, a girl showing off (npc/showOff.ts); wheelieShown eases towards it
     this.wheelieShown = 0;
-    this.handThrottle = 0; // a girl on the back reaching round to open it over your hand (npc/throttleGrab.js)
+    this.handThrottle = 0; // a girl on the back reaching round to open it over your hand (npc/throttleGrab.ts)
     this.pullHeld = 0; // seconds the cord's been held, until it's let go (the yank)
     this.blade = null; // the mower's blade (world/mowing.js): the game gives the mower one and runs it
     this.bladeDrive = 1; // what the blade takes off the drive in long grass
@@ -1620,7 +1620,7 @@ export class Quad {
       this.physics.setParked(false);
       this.physics.pushAlong(this.pushDir * this.controlsParams.pushSpeed, dt);
     } else if (this.pushDir && this.driver?.stranded && !this.parkBrake && !this.isTipped && !this.towed) {
-      // A girl stuck in a bog, working the throttle while you shove (npc/stranded.js): it loosens in the mud, and moves off once it is free.
+      // A girl stuck in a bog, working the throttle while you shove (npc/stranded.ts): it loosens in the mud, and moves off once it is free.
       this.pushLeft = 1;
       this.bog.shove(dt);
       if (!this.bog.stuck) this.physics.pushAlong(this.pushDir * this.controlsParams.pushSpeed, dt);

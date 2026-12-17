@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { REACTIONS, NOTICE_REACTIONS, reactionTo, reactionWeight, mayInterrupt } from '../src/npc/reactions.js';
+import { REACTIONS, NOTICE_REACTIONS, reactionTo, reactionWeight, mayInterrupt } from '../src/npc/reactions.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';

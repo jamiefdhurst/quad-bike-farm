@@ -1,4 +1,4 @@
-// The neighbour in the running game: her rig stood in her yard (the girls' model, older and greyer, dressed each day from her role: npc/roles.js), her own recorded voice,
+// The neighbour in the running game: her rig stood in her yard (the girls' model, older and greyer, dressed each day from her role: npc/roles.ts), her own recorded voice,
 // the house's windows glowing after dark, and what the girls make of her farm. The behaviour is world/neighbourFarm.js's `Neighbour`;
 // game.js builds this and calls update() inside the frame guard. The debug panel and the console use the debug* methods.
 
@@ -59,7 +59,7 @@ export class NeighbourHost {
     return rig;
   }
 
-  /** What she has on today: her role's deal (npc/roles.js), from its own stream of the farm seed, the same as when she calls at the farm. */
+  /** What she has on today: her role's deal (npc/roles.ts), from its own stream of the farm seed, the same as when she calls at the farm. */
   outfit() {
     return this.g.roles.dress('neighbour', { base: neighbourOutfit() }).outfit;
   }

@@ -134,7 +134,7 @@ export function isWinter(season) {
   return season === 'winter';
 }
 
-/** What the lines the girls say about the season are keyed on (companion lines for it live in npc/seasonLines.js). */
+/** What the lines the girls say about the season are keyed on (companion lines for it live in npc/seasonLines.ts). */
 export function seasonLabel(season) {
   return groundFor(season).label;
 }

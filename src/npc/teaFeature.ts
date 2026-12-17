@@ -1,9 +1,9 @@
-// Tea on the rack (#1890, from game.js): the rules' own events (npc/tea.js), and the mugs. What tea offers and how its events are acted on stay
+// Tea on the rack (#1890, from game.js): the rules' own events (npc/tea.ts), and the mugs. What tea offers and how its events are acted on stay
 // on the game (game.tea, teaContext, handleTeaEvent), as the girls' chooser asks them too. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { TEA_PARAM_RANGES } from './tea.js';
+import { TEA_PARAM_RANGES } from './tea.ts';
 import { hasAll } from './foodGame.ts';
 
 interface TeaGame {

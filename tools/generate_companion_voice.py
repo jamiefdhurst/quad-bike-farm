@@ -139,7 +139,7 @@ def character_lines(character):
     script = (
         f"const m = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/characters.ts'))});"
         f"const n = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/neighbourLines.ts'))});"  # the neighbour over the lane is not a companion
-        f"const p = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/postieLines.js'))});"  # nor is Bev, the post's driver (#122)
+        f"const p = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/postieLines.ts'))});"  # nor is Bev, the post's driver (#122)
         f"const c = [n.NEIGHBOUR_VOICE, p.POSTIE_VOICE].find((v) => v.id === {json.dumps(character)}) ?? m.CHARACTERS.find((c) => c.id === {json.dumps(character)});"
         "if (!c) { console.error('no such character'); process.exit(1); }"
         f"const b = await import({json.dumps('file://' + os.path.join(ROOT, 'src/npc/banterLines.ts'))});"

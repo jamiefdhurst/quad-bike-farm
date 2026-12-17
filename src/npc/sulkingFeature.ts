@@ -4,7 +4,7 @@
 // one is sulking. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { mindColdEngine } from './readyWaiting.js';
+import { mindColdEngine } from './readyWaiting.ts';
 import { girlOf, type FeelGirl } from './feelingsGame.ts';
 
 interface SulkQuad {

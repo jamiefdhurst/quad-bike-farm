@@ -128,8 +128,8 @@ export class CompanionSounds {
     this.banks = {}; // 'sounds' (sighs, hums...) and 'voice' (spoken lines by text): { buffer, clips }
     this.loading = null;
     this.active = null; // { source, gain, volume, panner }
-    this.wobble = { cents: 0, gain: 1 }; // her seat's shake on her voice (npc/voiceWobble.js), applied to whatever is playing
-    this.room = { cutoff: 20000, send: 0 }; // her helmet's muffle and the barn's ring on her voice (npc/voiceRoom.js), applied likewise
+    this.wobble = { cents: 0, gain: 1 }; // her seat's shake on her voice (npc/voiceWobble.ts), applied to whatever is playing
+    this.room = { cutoff: 20000, send: 0 }; // her helmet's muffle and the barn's ring on her voice (npc/voiceRoom.ts), applied likewise
   }
 
   /** Her voice muffled by her helmet and rung by the barn: a lowpass in Hz and the level sent into the barn's echo, for the line playing now and the next. */

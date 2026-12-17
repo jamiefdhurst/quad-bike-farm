@@ -684,7 +684,7 @@
       "count": 1
     }
   },
-  "src/npc/herDriving.js": {
+  "src/npc/herDriving.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -769,12 +769,12 @@
       "count": 1
     }
   },
-  "src/npc/phoneCalls.js": {
+  "src/npc/phoneCalls.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/pillionCoach.js": {
+  "src/npc/pillionCoach.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -784,22 +784,22 @@
       "count": 4
     }
   },
-  "src/npc/places.js": {
+  "src/npc/places.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/plans.js": {
+  "src/npc/plans.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/playerWave.js": {
+  "src/npc/playerWave.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/polo.js": {
+  "src/npc/polo.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -809,182 +809,177 @@
       "count": 1
     }
   },
-  "src/npc/poseMoves.js": {
+  "src/npc/poseMoves.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/practising.js": {
+  "src/npc/practising.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/pranks.js": {
+  "src/npc/pranks.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/pushStart.js": {
+  "src/npc/pushStart.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/quadNames.js": {
+  "src/npc/quadNames.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/quarryWatch.js": {
+  "src/npc/quarryWatch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/race.js": {
+  "src/npc/race.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/radioTaste.js": {
+  "src/npc/radioTaste.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/reactions.js": {
+  "src/npc/reactions.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/readyWaiting.js": {
+  "src/npc/readyWaiting.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/requests.js": {
+  "src/npc/requests.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/revOff.js": {
+  "src/npc/revOff.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/rideOffer.js": {
+  "src/npc/rideOffer.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/ridingStance.js": {
+  "src/npc/ridingStance.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/riverWatch.js": {
+  "src/npc/riverWatch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/romance.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/npc/showOff.js": {
+  "src/npc/showOff.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/sideSaddle.js": {
+  "src/npc/sideSaddle.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/sights.js": {
+  "src/npc/sights.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/startingAttempt.js": {
+  "src/npc/startingAttempt.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/sulking.js": {
+  "src/npc/sulking.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tea.js": {
+  "src/npc/tea.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/throttleGrab.js": {
+  "src/npc/throttleGrab.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tidyUpHost.js": {
+  "src/npc/tidyUpHost.ts": {
     "no-restricted-globals": {
       "count": 2
     }
   },
-  "src/npc/towSteer.js": {
+  "src/npc/towSteer.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tractorGo.js": {
+  "src/npc/tractorGo.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tractorRunaway.js": {
+  "src/npc/tractorRunaway.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tractorStart.js": {
+  "src/npc/tractorStart.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/tractorWatch.js": {
+  "src/npc/tractorWatch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/trailerRide.js": {
+  "src/npc/trailerRide.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/utvRide.js": {
+  "src/npc/utvRide.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/walkRound.js": {
+  "src/npc/walkRound.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/warmSit.js": {
+  "src/npc/warmSit.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/warming.js": {
+  "src/npc/warming.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/wontRide.js": {
+  "src/npc/wontRide.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/workLight.js": {
+  "src/npc/workLight.ts": {
     "no-restricted-properties": {
       "count": 1
     }

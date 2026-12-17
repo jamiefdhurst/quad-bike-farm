@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { createFields } from '../src/world/fields.js';

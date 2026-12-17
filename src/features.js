@@ -93,7 +93,7 @@ import { kickBackFeature } from './npc/kickBackFeature.ts';
 import { audioFeature } from './audio/audioFeature.ts';
 import { workLightFeature } from './npc/workLightFeature.ts';
 import { trailerGuideFeature } from './npc/trailerGuideFeature.ts';
-import { tidyUpFeature } from './npc/tidyUpHost.js';
+import { tidyUpFeature } from './npc/tidyUpHost.ts';
 import { lostThingsFeature } from './items/lostThingsFeature.ts';
 import { keyBoardFeature } from './workshop/keyBoard.ts';
 import { toolBoardFeature } from './workshop/toolBoard.ts';

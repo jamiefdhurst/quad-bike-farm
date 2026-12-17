@@ -2,7 +2,7 @@ import { headHold } from '../src/npc/faceShape.ts';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { dealPonytail, BAND_COLOURS, tailRadius, tailPath, buildTail, swingStep, STILL, TAIL, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands, strand } from '../src/npc/ponytail.js';
+import { dealPonytail, BAND_COLOURS, tailRadius, tailPath, buildTail, swingStep, STILL, TAIL, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands, strand } from '../src/npc/ponytail.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';

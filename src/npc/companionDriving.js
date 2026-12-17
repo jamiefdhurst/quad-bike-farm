@@ -1,24 +1,24 @@
 import * as THREE from 'three';
 import { attachKeepingSize } from './attachKeepingSize.ts';
 import { driveMood, pickConfidence, afterDrive } from './driveMood.ts';
-import { HerDrive } from './herDriving.js';
-import { DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
+import { HerDrive } from './herDriving.ts';
+import { DEFAULT_STARTING_PARAMS } from './startingAttempt.ts';
 import { DEFAULT_LINEUP_PARAMS, parkRoute } from './lineUp.ts';
 import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.ts';
 import { solveTwoBone, orientHand } from './armIK.js';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
-import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
+import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
-import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.js';
-import { onTarmac } from './tarmac.js';
+import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.ts';
+import { onTarmac } from './tarmac.ts';
 import { towedBy } from '../vehicle/trailerObstacle.ts';
 import { pickOuting, roadSpots } from './outings.ts';
-import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom } from './sights.js';
-import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.js';
+import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom } from './sights.ts';
+import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.ts';
 import { MotoNerve, refusesMoto, speedShare } from './motoGo.ts';
 import { poseRiding } from './ridingPose.js';
 import { reachForGrips } from './gripReach.js';
-import { updateShoulderLook, twistSpine } from './shoulderLook.js';
+import { updateShoulderLook, twistSpine } from './shoulderLook.ts';
 
 // Her driving a quad herself, as Companion states and methods: getting on the
 // front, driving (the logic is HerDrive in herDriving.js), shuffling between
@@ -447,11 +447,11 @@ export const drivingMethods = {
     this.giveRide = giveRide;
     this.offeredRide = false;
     this.followWanted = follow;
-    this.raceWanted = race; // a race to drive in (npc/race.js)
+    this.raceWanted = race; // a race to drive in (npc/race.ts)
     this.followWhoWanted = followWho; // following something other than you: a convoy (npc/convoy.ts)
     this.convoyLeadWanted = convoyLead; // leading one
     this.doughnutWanted = doughnut; // spinning doughnuts (npc/doughnuts.ts)
-    this.showOffWanted = showOff; // riding at you to do a wheelie or a skid (npc/showOff.js)
+    this.showOffWanted = showOff; // riding at you to do a wheelie or a skid (npc/showOff.ts)
     this.jumpWanted = jump; // riding at the ramp in the field (npc/jumps.ts)
     this.parkWanted = park; // moving it into the row in front of the barn (npc/lineUp.ts)
     if (this.fsm.is('driving')) {

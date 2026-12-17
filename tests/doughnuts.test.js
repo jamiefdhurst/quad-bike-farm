@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { doughnutControl, ringPoints, DoughnutWatch, DEFAULT_DOUGHNUT_PARAMS as P } from '../src/npc/doughnuts.ts';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { AMY_DOUGHNUT_LINES, JESS_DOUGHNUT_LINES } from '../src/npc/doughnutLines.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';

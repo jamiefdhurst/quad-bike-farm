@@ -95,9 +95,9 @@ describe('PhotoWall', () => {
   });
 });
 
-import { REACTIONS } from '../src/npc/reactions.js';
+import { REACTIONS } from '../src/npc/reactions.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { AMY_PHOTO_LINES, JESS_PHOTO_LINES } from '../src/npc/photoLines.js';
+import { AMY_PHOTO_LINES, JESS_PHOTO_LINES } from '../src/npc/photoLines.ts';
 
 describe('the girls and the camera', () => {
   it('has the three reactions and their lines', () => {

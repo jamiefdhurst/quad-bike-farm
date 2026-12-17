@@ -24,9 +24,9 @@ import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from '../vehicle
 import { UtvMount } from '../vehicle/utvMount.ts';
 import { DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
 import { DEFAULT_MOVE_PARAMS } from './companionMoves.js';
-import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.js';
-import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './utvRide.js';
-import { DEFAULT_WAITING_PARAMS } from './waiting.js';
+import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.ts';
+import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './utvRide.ts';
+import { DEFAULT_WAITING_PARAMS } from './waiting.ts';
 
 interface Spot { x: number; z: number; yaw: number }
 /** A trailer as it is set out in the yard: its box for the physics, where it stands, its wear and mud, its own numbers. */
@@ -81,7 +81,7 @@ const set = (t: Trailer, game: RidingKitGame, at: Spot) => {
   t.place(at.x, at.z, at.yaw);
 };
 
-/** Each Tor's, Crag's and car's seats as somewhere to ride, and the tub, load space or hatch behind them (vehicle/utvMount.ts, npc/utvRide.js). */
+/** Each Tor's, Crag's and car's seats as somewhere to ride, and the tub, load space or hatch behind them (vehicle/utvMount.ts, npc/utvRide.ts). */
 function buildBenches(game: RidingKitGame): void {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
   const cars: Record<string, { rear: Record<string, { door: string }> }> = CARS;
@@ -124,12 +124,12 @@ export function buildRides(game: RidingKitGame): Rides {
   set(trailer, game, game.world.layout.trailer);
   const haySeat = { ...DEFAULT_HAYSEAT_PARAMS };
   for (const c of game.companions) Object.assign(c, { hay: haySeat });
-  // How they get on and off things, and stand about (npc/companionMoves.js, npc/poseMoves.js): one set for both.
+  // How they get on and off things, and stand about (npc/companionMoves.js, npc/poseMoves.ts): one set for both.
   const moves = { moveParams: { ...DEFAULT_MOVE_PARAMS }, idlePoseParams: { ...DEFAULT_IDLE_POSE_PARAMS }, waitingParams: { ...DEFAULT_WAITING_PARAMS } };
   for (const c of game.companions) Object.assign(c, moves);
   // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.ts); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).
   for (const b of game.bigs.all('tractor')) if (b.unit) b.mount = new TractorMount(b.unit.quad, ground);
-  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.ts, npc/utvRide.js, vehicle/utvMount.ts), tuned as one.
+  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.ts, npc/utvRide.ts, vehicle/utvMount.ts), tuned as one.
   const utvBedParams = { ...DEFAULT_UTV_BED_PARAMS };
   registerTuning(TUNE.driving, 'Yak bed', utvBedParams, UTV_BED_PARAM_RANGES);
   const utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };
@@ -146,7 +146,7 @@ export function buildRides(game: RidingKitGame): Rides {
   buildBenches(game);
   const rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
   registerTuning(TUNE.driving, 'Crag back seats', rearAccess, REAR_ACCESS_PARAM_RANGES);
-  // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.ts, npc/trailerRide.js).
+  // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.ts, npc/trailerRide.ts).
   const tipTrailer: Trailer & { bed: { p: object } } = new TipTrailer({ scene: game.scene, world: game.world });
   // The trailers' wear and the mud on them, settable like a vehicle's.
   registerTuning(TUNE.driving, 'Bale trailer wear', trailer.coat.coat.look, WEAR_LOOK_RANGES);

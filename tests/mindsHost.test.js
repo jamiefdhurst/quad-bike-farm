@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MindsHost } from '../src/npc/mindsHost.js';
-import { GO_KINDS } from '../src/npc/tractorGo.js';
+import { GO_KINDS } from '../src/npc/tractorGo.ts';
 
 // What a girl weighs, through a stand-in game, since game.js is never built in a test: every feature it asks offers nothing unless the test says so.
 // `offersFor` is asked every time a girl thinks, so anything that throws in it stops the girls choosing at all (#263, #764).

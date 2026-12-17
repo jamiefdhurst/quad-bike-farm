@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_CLOTH_WIND_PARAMS, CLOTH_WIND_PARAM_RANGES, stillCloth, clothStep, flapAngles, flapWeights, flapPivots, SIDES } from './clothWind.ts';
-import { airPast } from './ponytail.js';
+import { airPast } from './ponytail.ts';
 
 // Cloth in the wind on the model (clothWind.js): the open shirt's meshes (outfit.js marks them `openFront`) are weighted to two
 // simple bones, one per front, and their materials patched to turn each point about its front's pivot before skinning, so the cloth

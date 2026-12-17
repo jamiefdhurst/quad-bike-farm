@@ -4,7 +4,7 @@
 // pose last, over it. Cheap: a few turns a frame while she is cold, nothing at all once it has eased out.
 import * as THREE from 'three';
 import { ColdShiver, shiverShare, shiverAmounts } from './coldShiver.ts';
-import { DEFAULT_SOAK_PARAMS } from './soaking.js';
+import { DEFAULT_SOAK_PARAMS } from './soaking.ts';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);

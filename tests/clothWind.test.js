@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_CLOTH_WIND_PARAMS as P, CLOTH_WIND_PARAM_RANGES, stillCloth, clothStep, clothTarget, flapAngles, flapWeights, flapPivots, clothWindText } from '../src/npc/clothWind.ts';
-import { airPast, DEFAULT_PONYTAIL_PARAMS } from '../src/npc/ponytail.js';
+import { airPast, DEFAULT_PONYTAIL_PARAMS } from '../src/npc/ponytail.ts';
 
 // The air past her in her body frame, from the day's wind (wind.js strength, blowing at her back) and her speed riding forward.
 const air = (strength, speed) => {

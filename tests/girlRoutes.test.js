@@ -60,9 +60,9 @@ describe('girls routing on the new farm', () => {
   });
 });
 
-import { spotsFor, ALL_SPOT_NAMES, nearestNamedSpot } from '../src/npc/spotNames.js';
+import { spotsFor, ALL_SPOT_NAMES, nearestNamedSpot } from '../src/npc/spotNames.ts';
 import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.ts';
-import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.js';
+import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.ts';
 
 describe('the places a girl can name on the new farm', () => {
   const spots = spotsFor(two);

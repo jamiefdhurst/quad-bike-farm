@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_DUST_PARAMS as DP, dustLevel, inCloud, dustExposure } from '../src/world/dust.js';
 import { AirFilter, DEFAULT_FILTER_PARAMS as FP } from '../src/vehicle/airFilter.ts';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 
 describe('dust off the stubble', () => {

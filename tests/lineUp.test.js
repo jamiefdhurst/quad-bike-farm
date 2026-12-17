@@ -64,7 +64,7 @@ describe('lining them up', () => {
 
 describe('driving into the row', () => {
   it('stops on the slot after the stage point, and not before', async () => {
-    const { HerDrive } = await import('../src/npc/herDriving.js');
+    const { HerDrive } = await import('../src/npc/herDriving.ts');
     const { DEFAULT_COMPANION_PARAMS } = await import('../src/npc/companionParams.ts');
     const slot = { x: 0, z: 0, yaw: 0 };
     const route = [{ x: 0, z: -7 }, { x: 0, z: 0 }];

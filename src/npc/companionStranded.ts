@@ -1,5 +1,5 @@
-import { DEFAULT_STRANDED_PARAMS, Stranded } from './stranded.js';
-import { StrandedWait } from './strandedWait.js';
+import { DEFAULT_STRANDED_PARAMS, Stranded } from './stranded.ts';
+import { StrandedWait, type BoggedQuad } from './strandedWait.ts';
 
 // A girl stuck out in the field waving for you (stranded.js says when she shouts and what the help was worth). Bogged, she stays up on her quad,
 // stood on the footboards; tipped, she has climbed out and stands beside it. As Companion methods, mixed in by companion.js. game.js hears what
@@ -25,7 +25,7 @@ interface StrandedMixin {
 interface StrandedGirl extends StrandedMixin {
   strandedParams?: StrandedParams | null;
   viewer?: { position: Pos } | null;
-  quad: { position: Pos, isTipped?: boolean, setDriver(driver: unknown): void };
+  quad: BoggedQuad & { position: Pos, isTipped?: boolean, setDriver(driver: unknown): void };
   stranded: Stranded | null;
   drive: unknown;
   strandedHost?: ((girl: StrandedGirl, e: unknown) => void) | null;

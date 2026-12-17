@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Favour, DEFAULT_FAVOUR_PARAMS as P } from '../src/npc/favour.ts';
-import { pickOfferer } from '../src/npc/rideOffer.js';
+import { pickOfferer } from '../src/npc/rideOffer.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';

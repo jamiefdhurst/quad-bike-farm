@@ -6,7 +6,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { GO_KINDS, TractorGo, TRACTORGO_PARAM_RANGES } from './tractorGo.js';
+import { GO_KINDS, TractorGo, TRACTORGO_PARAM_RANGES, type GoContext } from './tractorGo.ts';
 import { girlOf, getOff, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 interface GoQuad { position: Point; shifter: { hops?: number, crunches?: number } }
@@ -26,7 +26,7 @@ interface GoGame {
   tractorGo: TractorGo;
   tractorSeen: Record<string, Seen>;
   hayLater: LaterLine[];
-  tractorGoContext(ridden: object | null): object;
+  tractorGoContext(ridden: object | null): GoContext;
   handleGoEvent(ev: object): void;
 }
 const ASKS = ['bigs', 'companions', 'tractorGo', 'tractorSeen', 'hayLater', 'tractorGoContext', 'handleGoEvent']; // one list, as `when` asks it every frame

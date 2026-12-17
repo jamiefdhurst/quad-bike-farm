@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Drag, onDragGrid, DEFAULT_DRAG_PARAMS as P } from '../src/npc/drag.ts';
 import { AMY_DRAG_LINES, JESS_DRAG_LINES, DRAG_LINE_KEYS } from '../src/npc/dragLines.ts';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { LAYOUT, stripFrame, stripPoint } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';

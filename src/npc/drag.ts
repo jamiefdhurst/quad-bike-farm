@@ -3,7 +3,7 @@
 // her and she calls you chicken. Pure logic: the game plans her route and drives the quads (HerDrive's race mode) and tells this where you
 // both are along the strip; this runs the challenge, the grid, the count-down, false starts, the finish and who won.
 
-import { pickQuads } from './race.js';
+import { pickQuads } from './race.ts';
 import { stripPoint } from '../world/layout.js';
 import { prop } from '../core/saveData.ts';
 

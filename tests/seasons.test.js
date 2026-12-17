@@ -122,9 +122,9 @@ describe('what a season does to the day', () => {
 
 describe('what the girls say about the time of year', () => {
   it('has a line for each season for both girls, in British English with no em dashes', async () => {
-    const { VOICE_LINES } = await import('../src/npc/voiceLines.js');
+    const { VOICE_LINES } = await import('../src/npc/voiceLines.ts');
     const { JESS_LINES } = await import('../src/npc/jessLines.ts');
-    const { SEASON_SITUATIONS } = await import('../src/npc/seasonLines.js');
+    const { SEASON_SITUATIONS } = await import('../src/npc/seasonLines.ts');
     for (const season of SEASONS) {
       const key = SEASON_SITUATIONS[season];
       const amy = VOICE_LINES[key].lines;

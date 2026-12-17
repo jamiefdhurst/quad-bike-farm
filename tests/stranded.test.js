@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_STRANDED_PARAMS as P, STRANDED_RANGES, Stranded, rescueFavour } from '../src/npc/stranded.js';
-import { StrandedWait } from '../src/npc/strandedWait.js';
-import { SPOTS, nearestNamedSpot } from '../src/npc/spotNames.js';
+import { DEFAULT_STRANDED_PARAMS as P, STRANDED_RANGES, Stranded, rescueFavour } from '../src/npc/stranded.ts';
+import { StrandedWait } from '../src/npc/strandedWait.ts';
+import { SPOTS, nearestNamedSpot } from '../src/npc/spotNames.ts';
 import { Bog } from '../src/vehicle/bog.ts';
-import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.js';
+import { AMY_STRANDED_LINES, JESS_STRANDED_LINES } from '../src/npc/strandedLines.ts';
 import { AMY_CALL_THEM_LINES, JESS_CALL_THEM_LINES } from '../src/npc/callThemLines.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
