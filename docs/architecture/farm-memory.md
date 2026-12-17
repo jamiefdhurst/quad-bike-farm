@@ -7,7 +7,7 @@ The game is one farm over many days. Each load is the next day on the same farm:
 One save in the browser's `localStorage`, under `SAVE_KEY`, written as JSON. The module is pure: the storage is passed in (`browserStorage()` in the game, a stand-in in tests).
 
 - **Opening it.** `openFarm` is called twice in `Game.load`: once at the very start, to peek at the farm's seed and day (the season and the layout depend on them), and again for the farm itself. It says what this load is: **seeded** (`?seed=N` in the address: the save is left alone and never written, so a seeded game repeats exactly), **continuing** (there is a save: this is the day after it) or **a new farm** (Day 1, whose farm seed is the game's own seed).
-- **Old saves.** `validSave` refuses what isn't a save, and `migrateSave` converts an older one as it is read (`SAVE_VERSION` says which shape it has). When the farm's layout has changed since the save was written (`LAYOUT_VERSION` in `src/world/layout.js`), `forLayout` drops what was kept by place (the bales, the lane's ruts, things left lying about) and keeps the rest, and the game says so once in a toast.
+- **Old saves.** `validSave` refuses what isn't a save, and `migrateSave` converts an older one as it is read (`SAVE_VERSION` says which shape it has). When the farm's layout has changed since the save was written (`LAYOUT_VERSION` in `src/world/layout.ts`), `forLayout` drops what was kept by place (the bales, the lane's ruts, things left lying about) and keeps the rest, and the game says so once in a toast.
 - **Writing it.** `FarmKeeper` (`src/farm/farmKeeper.ts`, the game's `farmKeeper`) saves every `saveEvery` seconds of play (`update`), and the game saves when the tab is hidden or closed (`saveFarm`, a call to its `save`). Nothing is saved until you have started playing.
 
 ## What is captured and where
@@ -38,12 +38,12 @@ flowchart LR
   seed -.new farm.-> farmSeed
   farmSeed --> what[what the farm is:<br/>date, pit, field names,<br/>vehicles, plates, quirks, purse]
   seed --> today[what varies today:<br/>weather, parking, the girls' whims]
-  names[a builder's name] --> stream[streamFor<br/>world/propStreams.js] --> props[where each prop stands]
+  names[a builder's name] --> stream[streamFor<br/>world/propStreams.ts] --> props[where each prop stands]
 ```
 
 - **Today's seed** (`this.seed`, `startSeed`): from `?seed=N` in the address, or new each load. It deals what varies from day to day: the weather, where vehicles are parked, the girls' agendas and whims. Each use has its own stream, `createRandom(this.seed ^ 0x...)`, a different number mixed in for each, so one feature drawing more numbers doesn't change what another is dealt. The browser's console prints it as the game loads, with the `?seed=` to repeat it.
-- **The farm's seed** (`this.farmSeed`): the first day's seed, kept in the save. It deals what the farm is and keeps it the same day after day: the farm's date and season (`src/world/seasons.js`), its gravel pit (`dealtLayout` in `src/world/quarry.js`), the field names (`src/world/fieldNames.ts`), which vehicles it has and their plates, quirks and luck, and the purse a new farm starts with. A new thing about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`.
-- **The props' streams** (`streamFor` in `src/world/propStreams.js`): each world builder draws from a stream seeded by its own name, so the farm's props stand in the same places on every farm, and adding a builder moves nothing another placed.
+- **The farm's seed** (`this.farmSeed`): the first day's seed, kept in the save. It deals what the farm is and keeps it the same day after day: the farm's date and season (`src/world/seasons.js`), its gravel pit (`dealtLayout` in `src/world/quarry.ts`), the field names (`src/world/fieldNames.ts`), which vehicles it has and their plates, quirks and luck, and the purse a new farm starts with. A new thing about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`.
+- **The props' streams** (`streamFor` in `src/world/propStreams.ts`): each world builder draws from a stream seeded by its own name, so the farm's props stand in the same places on every farm, and adding a builder moves nothing another placed.
 
 ## Where to start reading
 
