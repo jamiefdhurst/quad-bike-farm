@@ -36,7 +36,7 @@ What a girl does on her own follows from what she wants (`src/npc/needs.ts`: war
 - **A new boredom choice** is an entry in `boredOdds` and an offer in `boredOffers` on the companion.
 - **How she goes about it** (`src/npc/intent.ts`): give the offer kind a `pace` ('hurry', 'brisk' or 'dawdle') if it calls for one; have her say she's off to do it if it has no line yet; anything new that takes her from what she was doing for you (a new way of asking or calling her) calls `companion.interrupt()` first, as the wheel and the bell do.
 - Personality is weights and rates in `characters.ts` (Jess's restlessness, Amy's cold), not rules.
-- **The two together** (`src/npc/pair.js`): going over to her friend and tagging along are offers; a new walk her friend may tag along on goes in `TAG_KINDS`. Stood together they face each other through `pairFacing` in the idle state, so anything new that turns a stood girl goes before it there or in `freeToTurn()`.
+- **The two together** (`src/npc/pair.ts`): going over to her friend and tagging along are offers; a new walk her friend may tag along on goes in `TAG_KINDS`. Stood together they face each other through `pairFacing` in the idle state, so anything new that turns a stood girl goes before it there or in `freeToTurn()`.
 - The Girls tab's "Why" folder shows her needs (settable), what she chose and for what, and what she nearly chose: use it, and `Think now`, to see a new offer working rather than waiting for chance. Everything a girl decides to do with her free time is an offer now; the things left on their own clocks are reactions (to your rev, to being left on a quad, to falling out) and are listed in docs/decisions/girls.md ("Needs and a chooser (TODO 133): the rest moved"). A new reaction stays a reaction; a new choice is an offer.
 
 ## Is she free? (availability)
@@ -60,12 +60,12 @@ Decided in one place, `src/npc/attention.ts` (pure, tested). Never turn her head
 - **A sub-activity inside a state** (warming her hands while idle) calls `companion.attend(point, { weight, seconds })` while it's doing it.
 - **Walking somewhere** needs nothing: from standing she looks at the target first (`lookLead`). A walk that mustn't pause puts `hurry: true` in the walking state's data.
 - **Something new that pins her where she stands** (hands on something, a pose) adds itself to `freeToTurn()`, so she doesn't turn round to look mid-way through it.
-- **A new way of waiting about that fits what's around her** goes in `WAITING_IDLES` (`src/npc/waiting.js`, with what it needs) and `STANDING_IDLES` (its pose); `pins` makes her face the thing and not turn round, `hands` keeps hands-up reactions off. Each girl's taste for it is her `waitTastes` in characters.ts.
+- **A new way of waiting about that fits what's around her** goes in `WAITING_IDLES` (`src/npc/waiting.ts`, with what it needs) and `STANDING_IDLES` (its pose); `pins` makes her face the thing and not turn round, `hands` keeps hands-up reactions off. Each girl's taste for it is her `waitTastes` in characters.ts.
 - **Someone or something she should keep an eye on all the time** (not a one-off event) goes in `attentionWorld` in `watchNotices` (`src/npc/callingBack.ts`).
 
 ## How her body reacts (reactions)
 
-A flinch, a step back, hands over her ears or her mouth, a cheer, turning away from smoke: `src/npc/reactions.js` (pure, tested) says which and when, `src/npc/companionReacting.js` poses it (the last rig poser, so it shows over anything else). Never pose a startle, a recoil or a gesture of surprise inside a feature.
+A flinch, a step back, hands over her ears or her mouth, a cheer, turning away from smoke: `src/npc/reactions.ts` (pure, tested) says which and when, `src/npc/companionReacting.js` poses it (the last rig poser, so it shows over anything else). Never pose a startle, a recoil or a gesture of surprise inside a feature.
 
 - **A notice that should make her move**: add a rule to `NOTICE_REACTIONS` (which reaction, within how many metres, a chance or the name of her param holding it, `notOwn` for things she shouldn't react to on her own vehicle). Nothing else is needed: every notice is checked.
 - **A feature that makes her react directly** (a line that goes with a jump back, smoke she breathed): call `companion.react(type, { from, strength })`, and fall back to something smaller if it returns false (she wasn't free to).

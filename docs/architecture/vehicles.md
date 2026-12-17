@@ -83,4 +83,4 @@ A tuner who visits with a rolling road on a trailer, to measure a vehicle's powe
 - **To change how every engine behaves:** `src/engine/engineModel.ts` and its params in `src/engine/engineParams.ts`, with `tests/engine.test.js`.
 - **To change grip, suspension or handling:** `src/vehicle/quadPhysics.ts` and `src/vehicle/traction.ts`.
 - **To change the engine's sound:** `src/audio/engineWorklet.ts`, and render it with `tools/render_engine_sound.mjs` to hear it.
-- **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.ts`, and a phrase and nicknames in `src/npc/quadNames.js` for the girls' lines.
+- **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.ts`, and a phrase and nicknames in `src/npc/quadNames.ts` for the girls' lines.
