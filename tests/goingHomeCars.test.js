@@ -5,7 +5,7 @@ import { createFields } from '../src/world/fields.js';
 import { detourBoxes } from '../src/world/barn.js';
 import { detourVia, DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.ts';
 import { CARS, CAR_STAND } from '../src/vehicle/carModel.ts';
-import { GoingHome, turnedCar, leaveRoute, goneBeyond, routeAhead } from '../src/npc/goingHome.js';
+import { GoingHome, turnedCar, leaveRoute, goneBeyond, routeAhead } from '../src/npc/goingHome.ts';
 import { updateGoingHome } from '../src/npc/goingHomeFeature.ts';
 import { CarsHost } from '../src/npc/carsHost.ts';
 

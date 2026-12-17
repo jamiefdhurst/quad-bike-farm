@@ -3,13 +3,13 @@ import { dealBottoms, bottomsDay, bottomsOf, feetOf, mudRemark, describeBottoms,
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { mudKindOfPart } from '../src/effects/girlMud.ts';
-import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
+import { completeStyle, describeOutfit } from '../src/npc/outfits.ts';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.ts';
-import { dealGilet, giletDay } from '../src/npc/gilet.js';
+import { dealGilet, giletDay } from '../src/npc/gilet.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 // Bottoms for the weather (#183): dealt by the day's warmest, never shorts in the cold or the snow, socks over the wellies and trainers on a
 // dry warm day; and they take mud.

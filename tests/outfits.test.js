@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dealOutfit, describeOutfit, outfitsFor, OVER_POLO_COLOURS, PLAID_PALETTE } from '../src/npc/outfits.js';
+import { dealOutfit, describeOutfit, outfitsFor, OVER_POLO_COLOURS, PLAID_PALETTE } from '../src/npc/outfits.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 
@@ -80,7 +80,7 @@ describe('buttons and who may wear what', () => {
 
 describe('a shirt and tie', () => {
   it('is dealt about one day in ten for each girl, white or pale blue', async () => {
-    const { SHIRT_COLOURS } = await import('../src/npc/outfits.js');
+    const { SHIRT_COLOURS } = await import('../src/npc/outfits.ts');
     for (const g of CHARACTERS.filter((c) => c.outfitOdds)) expect(tally(g.outfitOdds, { warm: false }).shirtTie).toBeCloseTo(0.1, 1);
     const random = createRandom(9);
     const colours = new Set();
@@ -151,7 +151,7 @@ describe('a shirt and tie', () => {
   });
 
   it('shares one "shirt buttons undone" with the plaid: none with the tie done up, at least the top one loosened', async () => {
-    const { shirtButtonsUndone, withShirtButtons } = await import('../src/npc/outfits.js');
+    const { shirtButtonsUndone, withShirtButtons } = await import('../src/npc/outfits.ts');
     expect(shirtButtonsUndone({ kind: 'plaid', shirtButtons: 2 })).toBe(2);
     expect(shirtButtonsUndone({ kind: 'shirtTie', shirtButtons: 2, tieLoose: false })).toBe(0);
     expect(shirtButtonsUndone({ kind: 'shirtTie', shirtButtons: 0, tieLoose: true })).toBe(1);
@@ -180,8 +180,8 @@ describe('a shirt and tie', () => {
   });
 
   it('has her say why the first time you talk to her that day, and only then', async () => {
-    const { outfitRemark } = await import('../src/npc/outfits.js');
-    const { AMY_OUTFIT_LINES, JESS_OUTFIT_LINES } = await import('../src/npc/outfitLines.js');
+    const { outfitRemark } = await import('../src/npc/outfits.ts');
+    const { AMY_OUTFIT_LINES, JESS_OUTFIT_LINES } = await import('../src/npc/outfitLines.ts');
     expect(outfitRemark({ kind: 'shirtTie' }, 3, undefined)).toBe('shirtTie');
     expect(outfitRemark({ kind: 'shirtTie' }, 3, 3)).toBe(null);
     expect(outfitRemark({ kind: 'shirtTie' }, 4, 3)).toBe('shirtTie');
@@ -206,7 +206,7 @@ describe('a cardigan', () => {
   });
 
   it('calls a day cool for one when its warmest is under cardiganBelow, a tuning with a range', async () => {
-    const { cardiganDay, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } = await import('../src/npc/outfits.js');
+    const { cardiganDay, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } = await import('../src/npc/outfits.ts');
     const below = DEFAULT_OUTFIT_PARAMS.cardiganBelow;
     expect(typeof below).toBe('number');
     expect(OUTFIT_PARAM_RANGES.cardiganBelow).toHaveLength(3);
@@ -234,7 +234,7 @@ describe('a cardigan', () => {
   });
 
   it('is buttoned on Amy with one or two undone, mostly open on Jess with her sleeves pushed up, in its four colours over a polo, a shirt or a plaid', async () => {
-    const { CARDIGAN_COLOURS } = await import('../src/npc/outfits.js');
+    const { CARDIGAN_COLOURS } = await import('../src/npc/outfits.ts');
     expect(CARDIGAN_COLOURS.map((c) => c.name)).toEqual(['oatmeal', 'bottle green', 'navy', 'mustard']);
     const deals = (id) => {
       const g = girl(id);
@@ -330,7 +330,7 @@ describe('a rugby shirt', () => {
   });
 
   it('has both its buttons undone on Jess and done up on Amy, in its four colour pairs, its collar never popped', async () => {
-    const { RUGBY_COLOURS } = await import('../src/npc/outfits.js');
+    const { RUGBY_COLOURS } = await import('../src/npc/outfits.ts');
     expect(RUGBY_COLOURS.map((c) => c.name)).toEqual(['navy and gold', 'bottle green and white', 'red and navy', 'burgundy and sky blue']);
     for (const c of RUGBY_COLOURS) expect(c.colours).toHaveLength(2);
     const deals = (id) => {

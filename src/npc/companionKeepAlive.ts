@@ -1,4 +1,4 @@
-import { sickness, sickEvidence, KeepAlive, DEFAULT_KEEPALIVE_PARAMS } from './keepAlive.js';
+import { sickness, sickEvidence, KeepAlive, DEFAULT_KEEPALIVE_PARAMS } from './keepAlive.ts';
 
 // Her sat on the back of a sick quad with a hand on the throttle (keepAlive.js decides when and how). As Companion methods, mixed in
 // by companion.js; she is in the seated state, so everything that works on a girl on the back still does.

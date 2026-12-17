@@ -12,7 +12,7 @@ import { JumpLeads } from '../items/jumpLeads.ts';
 import { ToolsHost, type ToolsGame } from '../items/toolsHost.ts';
 import { PowerHost, type PowerGame } from '../items/powerHost.ts';
 import type { ItemWorld } from '../items/itemShapes.ts';
-import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.js';
+import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.ts';
 import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
 import { MapView } from '../hud/mapView.ts';
 import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.ts';
@@ -103,7 +103,7 @@ export function setUpToolbox(game: BenchKitGame): void {
   }
 }
 
-/** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.js, npc/phoneCalls.js). */
+/** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.ts, npc/phoneCalls.js). */
 export function setUpBench(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;
@@ -116,7 +116,7 @@ export function setUpBench(game: BenchKitGame): void {
   const girlBench = new GirlBench(undefined, bench.params, createRandom(g.seed ^ 0x2b3c)); // a girl working on a quad at the bench
   g.girlBench = girlBench;
   registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);
-  girlBench.spares = g.spares;
+  girlBench.spares = shelf.spares; // the shelf's own, as on the game
   const phones: { p: object } = new PhoneCalls(undefined, createRandom(g.seed ^ 0x7e1f)); // a girl's phone ringing
   g.phoneCalls = phones;
   registerTuning(TUNE.items, 'Phone calls', phones.p, PHONE_PARAM_RANGES);
@@ -192,7 +192,7 @@ export function addBenchPrompts(game: BenchKitGame): void {
       bench.open();
     },
   });
-  // Her asking for a hand at the bench (npc/girlBench.js): the spanner, or the torch.
+  // Her asking for a hand at the bench (npc/girlBench.ts): the spanner, or the torch.
   g.interaction.add({
     target: bench.proxy,
     priority: 2,

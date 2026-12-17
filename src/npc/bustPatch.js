@@ -6,7 +6,7 @@
 
 import { ShapeUtils, Vector2 } from 'three';
 import { BUST_SHAPE, bustOutline, bustPoint, bustUV, chestWall } from './bustShape.ts';
-import { unfold } from './garmentMesh.js';
+import { unfold } from './garmentMesh.ts';
 
 export const BUST_PATCH = {
   margin: 1.1, // the hole is cut this many of the outline's half-widths round it: her triangles are long at her sides, and an edge

@@ -1,4 +1,4 @@
-// What you see of your own kit riding an open vehicle (npc/headgear.js): the peak of your helmet along the top of the view and the rubber
+// What you see of your own kit riding an open vehicle (npc/headgear.ts): the peak of your helmet along the top of the view and the rubber
 // frame of your goggles round the edges, with a faint tint over the lens. A plain element under the mud on the lens (effects/lensMudView.ts), so
 // mud lands on the goggles, not behind them.
 

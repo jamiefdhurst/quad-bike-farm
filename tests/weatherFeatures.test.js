@@ -19,7 +19,7 @@ import { pitSoundFeature } from '../src/world/pitSoundFeature.ts';
 import { woodsSoundFeature } from '../src/world/woodsSoundFeature.ts';
 import { createSoak, DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.js';
 import { createComplexion, DEFAULT_COMPLEXION_PARAMS } from '../src/npc/complexion.ts';
-import { createMuddiness, DEFAULT_MUDDY_PARAMS } from '../src/npc/muddiness.js';
+import { createMuddiness, DEFAULT_MUDDY_PARAMS } from '../src/npc/muddiness.ts';
 import { createLens, DEFAULT_LENS_PARAMS } from '../src/effects/lensMud.ts';
 import { createCabMist, CabMistTalk, DEFAULT_CAB_MIST_PARAMS } from '../src/effects/cabMist.ts';
 import { createRandom } from '../src/core/random.ts';

@@ -12,7 +12,7 @@
 // the same Doppler shift.
 
 import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS } from '../vehicle/tyreSqueal.ts';
-import { hornVoice } from '../npc/horns.js';
+import { hornVoice } from '../npc/horns.ts';
 import { RideEvents, createSurfaceSampler, type RideEvent, type SurfaceWorld } from './rideEvents.ts';
 import { gridRumble } from '../world/cattleGrid.js';
 import { doorSamples, DOOR_PROFILES } from './doorSamples.ts';
@@ -284,7 +284,7 @@ export interface RideWorld extends SurfaceWorld {
   squealParams?: typeof DEFAULT_SQUEAL_PARAMS;
 }
 
-/** A quad's horn: two buzzy tones, how loud, how much buzz and how bright (npc/horns.js). */
+/** A quad's horn: two buzzy tones, how loud, how much buzz and how bright (npc/horns.ts). */
 interface HornVoice { freqs: number[]; level: number; buzz: number; bright: number }
 
 /** One quad's tyre, suspension and splash sounds, fed into its engine's sound path. */

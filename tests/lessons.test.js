@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Lessons, makeJudge, DEFAULT_LESSON_PARAMS, DRILLS, BAD_WHYS, drillsFor } from '../src/npc/lessons.js';
+import { Lessons, makeJudge, DEFAULT_LESSON_PARAMS, DRILLS, BAD_WHYS, drillsFor } from '../src/npc/lessons.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const P = { ...DEFAULT_LESSON_PARAMS };

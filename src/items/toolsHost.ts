@@ -8,10 +8,10 @@ import { BOOSTER_ID } from './boosterPack.ts';
 import { pourStep, type PouredEngine } from './coolantBottle.ts';
 import { doseStep, type DosedFuel } from './antiGelBottle.ts';
 import { levelText } from '../engine/coolant.ts';
-import { bowlNeedsDraining } from '../npc/girlControls.js';
+import { bowlNeedsDraining } from '../npc/girlControls.ts';
 import { walkRound, type DEFAULT_WALK_PARAMS } from '../npc/walkRound.js';
-import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.js';
-import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.js';
+import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.ts';
+import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.ts';
 import { WONT_LINE } from '../npc/wontRide.js';
 import { readTank, gaugeLies, type DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.ts';
 import type { DEFAULT_SUMP_PARAMS } from '../vehicle/sump.ts';
@@ -61,7 +61,7 @@ export interface ToolQuad {
   position: THREE.Vector3;
   sump?: Sump | null;
   engine?: { params?: { tickler?: boolean, runsOnDiesel?: boolean } };
-  fuel: DosedFuel & { params: { tankCapacity: number, noTap?: boolean, reserveLitres: number }, drainSediment(): void };
+  fuel: DosedFuel & { params: { tankCapacity: number, noTap?: boolean, reserveLitres: number }, sediment: number, drainSediment(): void };
   pod?: unknown;
   shownFuel: number;
   quirks: Set<string>;
@@ -193,7 +193,7 @@ export class ToolsHost {
     registerTuning(TUNE.driving, 'Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.ts, #922)
     this.g = game;
     this.view = new DipView(game.camera); // the dipstick and the tank's neck in front of you, built with the game (#1806)
-    // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.js, #197), and Amy's walk-round before she gets on.
+    // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.ts, #197), and Amy's walk-round before she gets on.
     this.lowLookParams = { ...DEFAULT_LOW_LOOK_PARAMS };
     registerTuning(TUNE.girlsMoving, 'Getting down to look', this.lowLookParams, LOW_LOOK_PARAM_RANGES);
     for (const c of game.companions ?? []) Object.assign(c, { lowLookParams: this.lowLookParams, walkRoundLook: () => this.walkRoundAhead(c) });
@@ -473,7 +473,7 @@ export class ToolsHost {
 
   /**
    * Amy has walked up to a quad to drive it: whether she walks round it, and what she finds, settled now so she can be seen down at it
-   * (npc/lookingLow.js, #197) before she gets on; updateOilChecks says what she found once she's on. Returns { name, at } for her pose,
+   * (npc/lookingLow.ts, #197) before she gets on; updateOilChecks says what she found once she's on. Returns { name, at } for her pose,
    * or null if she doesn't walk round it (Jess never does).
    */
   walkRoundAhead(c: ToolGirl): { name: string, at: unknown } | null {

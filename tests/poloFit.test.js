@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildTop, buildInset, logoThread, LOGO_THREADS, POLO } from '../src/npc/polo.js';
-import { applySkinDir, rayHit, vec } from '../src/npc/garmentMesh.js';
+import { applySkinDir, rayHit, vec } from '../src/npc/garmentMesh.ts';
 import { buildTie, TIE } from '../src/npc/tie.js';
 
 // The polo on each girl (#572): its placket ending a little past her bust, and the logo stitched in a colour that stands out.

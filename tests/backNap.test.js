@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BackNap, DEFAULT_NAP_PARAMS as P } from '../src/npc/backNap.ts';
-import { AMY_NAP_LINES, JESS_NAP_LINES } from '../src/npc/napLines.js';
+import { AMY_NAP_LINES, JESS_NAP_LINES } from '../src/npc/napLines.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 const smooth = (o = {}) => ({ onBack: true, riding: true, speed: 7, accel: 0, jolt: 0.5, shake: 0.3, sleepy: 0, prone: 1, ...o });

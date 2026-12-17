@@ -9,9 +9,9 @@ import { GO_KINDS, TractorGo } from './tractorGo.js';
 import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.js';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
 import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
-import { LPlates, meanSkill } from './lPlates.js';
+import { LPlates, meanSkill } from './lPlates.ts';
 import { DrivingTest } from './drivingTest.ts';
-import { DEFAULT_GOING_HOME_PARAMS, GoingHome, hasGone, leaveRoute } from './goingHome.js';
+import { DEFAULT_GOING_HOME_PARAMS, GoingHome, hasGone, leaveRoute, type HomeLayout } from './goingHome.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC } from '../vehicle/quadSpecs.ts';
 
 /** The Tor, the Crag and the cars, yours too (#229): a cab with seats behind the wheel (`bigs.cabs()`). A bought car has no owner and is anyone's. */
@@ -72,12 +72,12 @@ interface CarsGame {
   bigs: Fleet;
   riddenUnit: unknown;
   world: {
-    layout: { cars: Record<string, Spot> };
+    layout: HomeLayout & { cars: Record<string, Spot> };
     fields?: { areaOf(x: number, z: number): string, clampToArea(area: string, x: number, z: number, margin: number): Spot } | null;
     heightAt(x: number, z: number): number;
   };
   farm: { day: number };
-  skills: { levels: Record<string, object> };
+  skills: { levels: Record<string, Record<string, number>> };
   carGo: { p: { every: number, firstAfter: number }, clock: number, lastGo: Record<string, number | undefined>, started(id: string): void };
   tractorGo: { started(id: string): void };
   borrowing: Record<string, { out?: { withHer?: boolean, seen?: boolean } | null }>;
@@ -168,7 +168,7 @@ export class CarsHost {
     c.requestDrive(unit.quad);
   }
 
-  /** What the L plates need to know (npc/lPlates.js), or null without both girls. */
+  /** What the L plates need to know (npc/lPlates.ts), or null without both girls. */
   lPlatesContext(): object | null {
     const g = this.need('girlUnits', 'skills', 'tractorFree');
     const amy = this.girl('amy');
@@ -179,7 +179,7 @@ export class CarsHost {
     return { amyFree: amy.availability().free, jessFree: jess.availability().free, amyByQuad: near, hasQuad: !!mine, confidence: meanSkill(g.skills.levels.amy), tractorFree: g.tractorFree() };
   }
 
-  /** Acts on the L plates (npc/lPlates.js): Jess taping them on and Amy moving them to the tractor (their choices), Amy peeling them off. */
+  /** Acts on the L plates (npc/lPlates.ts): Jess taping them on and Amy moving them to the tractor (their choices), Amy peeling them off. */
   handleLPlateEvent(ev: { type: string }): void {
     const g = this.need('hayLater');
     const amy = this.girl('amy');
@@ -382,8 +382,8 @@ const isCarsDayGame = (g: object): g is CarsDayGame => ['seed', 'farmSeed', 'far
 /**
  * Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js); the girls' own numbers for driving it, the UTV and
  * the Tor or Crag are shared objects. The girls' own cars: each takes hers down the road now and then, and minds if you take it
- * (npc/carGo.ts); calling it a day sends them home in them (npc/goingHome.js). Jess tapes L plates to Amy's quad; Amy peels them off, and once
- * she's confident they go on the tractor (npc/lPlates.js). Amy's driving test (npc/drivingTest.ts): practices in the Finch with you beside
+ * (npc/carGo.ts); calling it a day sends them home in them (npc/goingHome.ts). Jess tapes L plates to Amy's quad; Amy peels them off, and once
+ * she's confident they go on the tractor (npc/lPlates.ts). Amy's driving test (npc/drivingTest.ts): practices in the Finch with you beside
  * her, the booking, the nerves, the morning away, the result. Each from a stream of its own, so the L plates and the test are set up here, a
  * few lines before they were.
  */
@@ -400,7 +400,7 @@ export function setUpCarsDay(game: object): void {
   game.borrowing = Object.fromEntries(CAR_KINDS.map((k) => [k, new Borrowing(carGo.p)]));
   game.goingHome = new GoingHome();
   game.homeKinds = {}; // girl id -> the car she is driving home in
-  game.homeVia = {}; // girl id -> 'lane' or 'backLane': which way she drives out (npc/goingHome.js)
+  game.homeVia = {}; // girl id -> 'lane' or 'backLane': which way she drives out (npc/goingHome.ts)
   game.lPlates = new LPlates(undefined, createRandom(game.seed ^ 0x1b1a));
   game.drivingTest = new DrivingTest(undefined, createRandom((game.farmSeed ^ 0x7e57) + game.farm.day * 7919));
   game.carsHost = new CarsHost(game);

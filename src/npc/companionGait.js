@@ -3,7 +3,7 @@
 // A slip she catches is the 'slip' reaction (reactions.js, posed in companionReacting.js); one she doesn't puts her down on her side
 // for a moment, as coming off the mini moto does (companionThrown.js), and up again to walk on.
 import * as THREE from 'three';
-import { groundFeel, windOn, puddleDodge, slipPhase, GroundGait, DEFAULT_GAIT_PARAMS } from './groundGait.js';
+import { groundFeel, windOn, puddleDodge, slipPhase, GroundGait, DEFAULT_GAIT_PARAMS } from './groundGait.ts';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);

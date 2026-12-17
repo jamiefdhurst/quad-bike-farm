@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_SOAK_PARAMS as P, SOAK_PARAM_RANGES, createSoak, updateSoak, soakNoticing, soakRemarked, dryOff, underCover } from '../src/npc/soaking.js';
-import { Needs } from '../src/npc/needs.js';
+import { Needs } from '../src/npc/needs.ts';
 import { DEFAULT_COMPANION_PARAMS as CP } from '../src/npc/companionParams.ts';
 import { waitingChoices } from '../src/npc/waiting.js';
 

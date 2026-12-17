@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Numbness, DEFAULT_NUMB_PARAMS } from './numbness.js';
+import { Numbness, DEFAULT_NUMB_PARAMS } from './numbness.ts';
 
 // A long sit on a shaking seat: her legs go tingly, her bum goes numb, and she gets off, walks it off, stretches and gets back on (numbness.js
 // has the build-up). As Companion methods, mixed in by companion.js. Only for a sit of her own choosing on a parked running quad's back, not

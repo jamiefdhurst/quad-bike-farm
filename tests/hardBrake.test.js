@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HardBrake } from '../src/npc/hardBrake.js';
+import { HardBrake } from '../src/npc/hardBrake.ts';
 
 const P = { voiceHardBrakeDecel: 6, voiceHardBrakeTime: 0.4, voiceHardBrakeShed: 2.5, voiceHardBrakeMinSpeed: 4 };
 const dt = 1 / 60;

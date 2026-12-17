@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone } from './armIK.js';
-import { donPose, donLength, DON_LABELS } from './helmetDon.js';
+import { donPose, donLength, DON_LABELS } from './helmetDon.ts';
 import { HELMET_LOOKS } from './helmetModel.js';
 
 // Her putting her helmet on (#196): both hands on it as she lifts it over her head, then at her chin for the strap, then at her goggles

@@ -3,7 +3,7 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { idealJet, jetError, leanStarve, jetTrue, jetText, adviceText } from '../src/engine/jetting.ts';
 import { DEFAULT_TUNE_PARAMS, captureStock, stockSettings, limits, nudge, applyTune } from '../src/vehicle/tuneUp.ts';
-import { AMY_JET_LINES, JESS_JET_LINES } from '../src/npc/jetLines.js';
+import { AMY_JET_LINES, JESS_JET_LINES } from '../src/npc/jetLines.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 const seeded = (seed) => () => {

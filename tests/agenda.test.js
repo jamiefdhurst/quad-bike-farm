@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Agenda, AGENDAS, AGENDA_IDS, agendaKey, dealAgenda } from '../src/npc/agenda.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.js';
+import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 
 describe('her own day', () => {

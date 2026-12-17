@@ -2,27 +2,27 @@
 // them together.
 
 import type { Companion } from '../../npc/companion.js';
-import { describeGait } from '../../npc/groundGait.js';
-import { NEEDS, NEED_LABELS } from '../../npc/needs.js';
+import { describeGait } from '../../npc/groundGait.ts';
+import { NEEDS, NEED_LABELS } from '../../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../../npc/chooser.ts';
 import { describeLift } from '../../npc/farWalk.ts';
-import { REMEMBERED_KINDS } from '../../npc/memory.js';
+import { REMEMBERED_KINDS } from '../../npc/memory.ts';
 import { describeStance } from '../../npc/ridingStance.js';
 import { ridingNow } from '../../npc/ridingPose.js';
 import { describeShoulderLook } from '../../npc/shoulderLook.js';
-import { describeArmSignal } from '../../npc/girlControls.js';
+import { describeArmSignal } from '../../npc/girlControls.ts';
 import { AGENDA_IDS } from '../../npc/agenda.ts';
 import { FACE_PICKS, pickFace } from '../../npc/faceExpression.ts';
 import { GAZE_HOLDS, describeGaze } from '../../npc/eyeGaze.ts';
 import { group, type Tree, type GroupNode } from '../shell.ts';
 import { getTuningGroups } from '../../core/tuning.ts';
 import type { TreeContext } from './context.ts';
-import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../../npc/outfits.js';
+import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../../npc/outfits.ts';
 import { describeFitting } from '../../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../../npc/accessories.ts';
 import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../../npc/bottoms.ts';
-import { GILET_COLOURS, QUILTS } from '../../npc/gilet.js';
-import { suitColour } from '../../npc/overalls.js';
+import { GILET_COLOURS, QUILTS } from '../../npc/gilet.ts';
+import { suitColour } from '../../npc/overalls.ts';
 import { clothWindText } from '../../npc/clothWind.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 
@@ -113,11 +113,11 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       reacting: text(() => c().reactingText),
       controls: text(() => c().controlsText(), 'what her hands and feet are on at a quad\'s controls: the key, the starter, the choke, the cord, her toe on the gear lever, a glance at the dash (npc/controlHands.ts)'),
       gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.js)'),
-      low: text(() => c().lowLookText(), 'whether she is down to look: kneeling by a wheel, ducked under the engine, crouched down, or stood (npc/lookingLow.js)'),
-      ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.js)'),
+      low: text(() => c().lowLookText(), 'whether she is down to look: kneeling by a wheel, ducked under the engine, crouched down, or stood (npc/lookingLow.ts)'),
+      ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.ts)'),
       riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.js)'),
       reversing: text(() => describeShoulderLook(c().shoulderLook, c().fsm.is('driving')), 'whether she is looking over her shoulder backing up, and which (npc/shoulderLook.js)'),
-      armSignal: text(() => (c().fsm.is('driving') ? describeArmSignal(c().drive?.armSignal) : 'not driving'), 'whether she has an arm out for a turn off the lane, on a quad with no indicators, and which (npc/girlControls.js)'),
+      armSignal: text(() => (c().fsm.is('driving') ? describeArmSignal(c().drive?.armSignal) : 'not driving'), 'whether she has an arm out for a turn off the lane, on a quad with no indicators, and which (npc/girlControls.ts)'),
       shake: text(() => `${c().rig.bodyShake.bustCm.toFixed(1)} cm`, 'how far her bust is moved from where it would be, by a bump, the seat\'s buzz or running (npc/bodyShake.ts)'),
       flap: text(() => clothWindText(c().rig.clothWind), 'how far the wind blows her open shirt\'s fronts out, left and right (npc/clothWind.ts)'),
       eyes: text(() => { const l = c().blink.lid; return l > 1 ? 'squeezed shut' : l > 0.98 ? 'shut' : l > 0.02 ? `${Math.round(l * 100)}% shut` : 'open'; }, 'how far her eyelids are down'),
@@ -126,11 +126,11 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       gaze: text(() => describeGaze(c().gaze), 'where her eyes look from where her head faces: they go to what catches her eye before her head does (npc/eyeGaze.ts)'),
       gazeHeld: choice(Object.keys(GAZE_HOLDS), () => c().gaze.held, (v) => (c().gaze.held = v), 'hold her eyes looking one way, to look at them; auto lets them follow what catches her eye'),
       face: text(() => c().expression.describe(), 'the expression she is wearing: her mood, a reaction or a laugh'),
-      talkOpen: text(() => c().talk.open.toFixed(2), 'how far her mouth is open with her voice this moment, 0 shut (npc/mouthTalk.js); never under a helmet'),
+      talkOpen: text(() => c().talk.open.toFixed(2), 'how far her mouth is open with her voice this moment, 0 shut (npc/mouthTalk.ts); never under a helmet'),
       talkHeld: num(() => c().talk.held ?? 0, (v) => (c().talk.held = v > 0 ? v : null), 0, 1, '', 'hold her mouth open this far as if talking, to look at it (up to talkMost); 0 lets her voice open it'),
       faceHeld: choice(FACE_PICKS, () => c().expression.held ?? 'auto', (v) => pickFace(c().expression, v), 'hold her face in one expression; auto lets it follow what is going on'),
       helmet: text(() => g.headgear.describe(id), 'where her helmet is: on the hooks, on her head, on a seat or on the ground'),
-      donning: text(() => c().donText(), 'what she is doing as she puts her helmet on: lifting it over her head, the strap, her goggles (npc/helmetDon.js)'),
+      donning: text(() => c().donText(), 'what she is doing as she puts her helmet on: lifting it over her head, the strap, her goggles (npc/helmetDon.ts)'),
       coat: text(() => g.coats.describe(id), 'whether she has a wax jacket on, and her hood up or down, or left it over a quad\'s rack or a gate'),
       jumper: text(() => g.layers.describeJumper(id), 'whether she has a jumper from the barn on, or tied round her waist (#186)'),
       sleeves: flag(() => !!c().outfit.sleevesUp, (v) => g.layers.setSleeves(id, v), 'her sleeves pushed or rolled up, as when she is working or hot: on a jumper or a shirt and tie done up (#186)'),

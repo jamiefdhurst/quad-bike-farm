@@ -41,7 +41,7 @@ export interface HelmetGame {
   girlRide(c: HelmetGirl): { id: string } | null;
 }
 
-/** What helmets need to know (npc/headgear.js): the girls, what they're on and the vehicles' speeds. */
+/** What helmets need to know (npc/headgear.ts): the girls, what they're on and the vehicles' speeds. */
 export function headgearContext(game: HelmetGame): object {
   const girls = game.companions.map((c) => {
     const ride = game.girlRide(c);
@@ -56,7 +56,7 @@ export function headgearContext(game: HelmetGame): object {
   return { girls, vehicles, hooks: game.world.layout.helmetHooks };
 }
 
-/** Acts on helmets (npc/headgear.js): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
+/** Acts on helmets (npc/headgear.ts): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
 export function handleHeadgearEvent(game: HelmetGame, e: { type: string, girl: string, place?: string, from?: string } | null): void {
   if (!e) return;
   const c = girlOf(game.companions, e.girl);
@@ -85,7 +85,7 @@ export function syncHelmets(game: HelmetGame): void {
     const id = c.character.id;
     const g = game.headgear.girl(id);
     if (game.helmetCarried?.owner === id) continue; // in a girl's hand, on its way to the hooks (tidyUp)
-    const p = game.headgear.p, on = c.helmetOnHead(g.place === 'head', p); // her ponytail under it, and seen putting it on (npc/helmetDon.js, #196)
+    const p = game.headgear.p, on = c.helmetOnHead(g.place === 'head', p); // her ponytail under it, and seen putting it on (npc/helmetDon.ts, #196)
     game.helmetView.setWorn(id, g.place === 'head', id === 'jess' && !g.riding, p.helmetFit * c.params.helmetSize, p.helmetLift + c.params.helmetRaise, on);
     let where: Loose = null;
     let key = '';

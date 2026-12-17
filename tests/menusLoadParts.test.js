@@ -4,7 +4,7 @@ import * as wheel from '../src/interaction/girlWheel.ts';
 import * as asking from '../src/npc/askingHer.ts';
 import * as calling from '../src/npc/callingBack.ts';
 import { createRandom } from '../src/core/random.ts';
-import { DEFAULT_GOING_HOME_PARAMS, homeVia } from '../src/npc/goingHome.js';
+import { DEFAULT_GOING_HOME_PARAMS, homeVia } from '../src/npc/goingHome.ts';
 import { DEFAULT_WAVE_PARAMS } from '../src/npc/playerWave.js';
 import { getTuningGroups } from '../src/core/tuning.ts';
 

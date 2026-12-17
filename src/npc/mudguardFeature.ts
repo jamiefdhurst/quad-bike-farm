@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { MudguardRide, MUDGUARD_PARAM_RANGES } from './mudguardRide.js';
+import { MudguardRide, MUDGUARD_PARAM_RANGES } from './mudguardRide.ts';
 import { girlOf, getOff, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 interface ArchGirl extends RideGirl { drive?: { phase?: string } }

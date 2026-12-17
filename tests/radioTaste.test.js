@@ -3,7 +3,7 @@ import { Radio } from '../src/vehicle/radio.ts';
 import { RadioTaste, radioMove, applyRadioMove, DEFAULT_RADIO_TASTE_PARAMS as P } from '../src/npc/radioTaste.js';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const powered = (on, volume = 0.5) => {
   const r = new Radio('finch');

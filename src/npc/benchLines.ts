@@ -61,7 +61,7 @@ export const AMY_BENCH_LINES = {
   benchNag: line(60, ['You are going to finish that for me, are you?', 'Still waiting on you with the quad in the bay.']),
   benchGaveUp: line(60, ['Fine, I will leave it, then.', 'Never mind. It can wait.']),
   benchFinished: line(40, ['Thank you. Much better than I managed.', 'That looks right. I knew you could do it.']),
-  // At the compressor or the parts washer on her own (npc/girlShed.js, #328).
+  // At the compressor or the parts washer on her own (npc/girlShed.ts, #328).
   shedCompressorGo: line(60, ['Those tyres have gone soft overnight. I will put some air in them.', 'I am just going to set the tyre pressures on that one.']),
   shedWasherGo: line(60, ['That wants a proper clean in the parts washer. Leave it with me.', 'I will give that a soak in the washer.']),
   shedGirlDone: line(40, ['There. Done properly, and I will write it in the book.', 'That is a lot better. It is in the logbook.']),

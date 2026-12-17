@@ -5,7 +5,7 @@
 // laid over it afterwards (collar.js), so its points cover the knot's sides. Loosened, the knot is pulled down below the open
 // buttons and its two ends run up from it into the collar either side of the open neck. Pure, on plain data (garmentMesh.js).
 
-import { rayHit, inTriangle, unskin } from './garmentMesh.js';
+import { rayHit, inTriangle, unskin } from './garmentMesh.ts';
 
 const smooth01 = (t) => {
   const k = Math.max(0, Math.min(1, t));

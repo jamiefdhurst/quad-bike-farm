@@ -1,14 +1,14 @@
 // Things you can make a girl do on demand, shared by the debug panel's Girls tab (a button each) and the console (`girl amy drive farm300`),
 // so both do exactly what the game does. Each action calls the real game methods and says what happened with a toast.
 import { pickTrick } from '../npc/showOff.js';
-import { cleanUp } from '../npc/muddiness.js';
+import { cleanUp } from '../npc/muddiness.ts';
 import { dryOff } from '../npc/soaking.js';
 import { standBy } from '../npc/pair.js';
 import { WAITING_IDLES } from '../npc/waiting.js';
 import { exhaustSideOf } from '../npc/exhaustBurn.ts';
-import { meanSkill } from '../npc/lPlates.js';
+import { meanSkill } from '../npc/lPlates.ts';
 import { ridingNow } from '../npc/ridingPose.js';
-import { overGate } from '../npc/gateClimb.js';
+import { overGate } from '../npc/gateClimb.ts';
 import { offFacing } from '../npc/talkGestures.js';
 import { debugCat, debugDog } from '../world/animalsHost.ts';
 
@@ -282,7 +282,7 @@ export function girlActions(g) {
         if (!c.react(type, { from, force: true })) toast(`${nameOf(id)} can't do that now (it needs her ${['stepBack', 'turnAway', 'leanIn', 'slip'].includes(type) ? 'on her feet' : 'hands free'})`);
       },
     })),
-    // Over the nearest field gate on foot (npc/gateClimb.js, #191): it is shut first, and she walks to the far side of it, so climbs or vaults it.
+    // Over the nearest field gate on foot (npc/gateClimb.ts, #191): it is shut first, and she walks to the far side of it, so climbs or vaults it.
     ...[
       ['climb', 'climb-gate', '% climbs over the nearest field gate (shut first)'],
       ['vault', 'vault-gate', '% vaults the nearest field gate (shut first)'],
@@ -301,7 +301,7 @@ export function girlActions(g) {
         toast(`${nameOf(id)} goes over the nearest field gate, ${Math.round(over.d)} m off`);
       },
     })),
-    // A slip on her next step walking (npc/groundGait.js): caught, or down on her side and up again.
+    // A slip on her next step walking (npc/groundGait.ts): caught, or down on her side and up again.
     ...[
       [true, 'slip-next', '% slips and catches it (her next step)'],
       [false, 'fall-next', '% slips over (her next step)'],
@@ -378,7 +378,7 @@ export function girlActions(g) {
       label: '% takes a call that goes badly (stands lower with you for a few minutes)',
       run: (id) => g.startPhoneCall(id, true),
     },
-    // What she says about the farm's money (npc/moneyLines.js, farm/marketTalk.ts): each as the game says it, forced so it does not wait for the moment.
+    // What she says about the farm's money (npc/moneyLines.ts, farm/marketTalk.ts): each as the game says it, forced so it does not wait for the moment.
     ...[
       ['money-bought', 'moneyBought', 'on you buying a vehicle'],
       ['money-sold', 'moneySold', 'on you selling one'],
@@ -679,7 +679,7 @@ export function girlActions(g) {
         c.talkHandsForced = false;
       },
     },
-    // Getting down to look (npc/lookingLow.js, #197): at the nearest of the girls' quads, from where she stands beside it.
+    // Getting down to look (npc/lookingLow.ts, #197): at the nearest of the girls' quads, from where she stands beside it.
     ...[
       ['kneel-wheel', 'kneelWheel', '% kneels by a wheel (the nearest quad\'s, squeezing the tyre)'],
       ['duck-under', 'duckUnder', '% ducks under the engine (the nearest quad\'s, to look)'],

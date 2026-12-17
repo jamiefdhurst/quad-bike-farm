@@ -4,9 +4,9 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createMoorSense, SHEEP_LOOK } from '../src/world/moorSense.js';
-import { AMY_MOOR_LINES, JESS_MOOR_LINES } from '../src/npc/moorLines.js';
+import { AMY_MOOR_LINES, JESS_MOOR_LINES } from '../src/npc/moorLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 
 // What a girl on the back notices on the Moor (#821): the open common, a wet flush coming up, sheep ahead.

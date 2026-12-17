@@ -3,13 +3,13 @@
 // the toolbox reads it too. Tested on a stand-in game in tests/weatherFeatures.test.js and tests/greaseHands.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { updateMuddiness, noticing, markRemarked } from './muddiness.js';
+import { updateMuddiness, noticing, markRemarked, type Muddiness, type DEFAULT_MUDDY_PARAMS } from './muddiness.ts';
 import { mudRemark } from './accessories.ts';
 import type { BottomStyle } from './bottoms.ts';
 import type { AirGirl, AirUnit } from '../effects/airGame.ts';
 
 interface MuddyGirl extends AirGirl {
-  mucky: object;
+  mucky: Muddiness;
   soaked: object;
   seatKind?: string;
   hosedNow?: boolean;
@@ -21,7 +21,7 @@ interface MuddyGirl extends AirGirl {
 interface MuddyGame {
   companions: MuddyGirl[];
   units: (AirUnit & { mud?: { state?: { wheels: number, body: number } } })[];
-  muddyParams: object;
+  muddyParams: typeof DEFAULT_MUDDY_PARAMS;
 }
 // The tuning is made later in the load than the list is set up (it is read only in update), so it isn't asked for.
 const isMuddyGame = (g: object): g is MuddyGame => 'companions' in g && 'units' in g;

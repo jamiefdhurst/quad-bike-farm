@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GRIPS } from './grips.js';
+import { GRIPS } from './grips.ts';
 import { putInHand } from './companionGrip.js';
 import { WAITING_IDLES, DEFAULT_WAITING_PARAMS, waitingChoices, nearestWithin, describeWaiting } from './waiting.js';
 

@@ -1,5 +1,5 @@
 // The shepherd's hut in the running game: the stove you light and keep going, the kettle you pour a mug of tea from, and the girls' stays in it.
-// The behaviour is hut.js's `Stove` and npc/hutStay.js's `HutStay`; the look is hutBuild.js and hutView.js. game.js builds this and calls
+// The behaviour is hut.js's `Stove` and npc/hutStay.ts's `HutStay`; the look is hutBuild.js and hutView.js. game.js builds this and calls
 // update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.j
 import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';
 import { HutAudio } from '../audio/hutAudio.ts';
-import { HutStay, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.js';
+import { HutStay, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.ts';
 import { seatFor } from '../npc/sitSpots.js';
 
 const POUR_SOUND_EVERY = 0.4; // seconds between slices of the pouring sound

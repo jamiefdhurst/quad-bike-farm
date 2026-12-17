@@ -101,7 +101,7 @@ export function createFieldMap(plan, farm, { trackAt = null } = {}) {
     return len * (1 - TRACK_DISCOUNT * share);
   };
 
-  // `climb` (metres, on foot only): a shut gate is a way through too, over it, at that much more than its length (npc/gateClimb.js, #191).
+  // `climb` (metres, on foot only): a shut gate is a way through too, over it, at that much more than its length (npc/gateClimb.ts, #191).
   function route(from, to, { climb } = {}) {
     const start = areaOf(from.x, from.z);
     const goal = areaOf(to.x, to.z);

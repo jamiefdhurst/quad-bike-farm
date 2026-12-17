@@ -25,27 +25,27 @@
       "why": "the chest wall of a girl's figure, not a wall"
     },
     {
-      "file": "src/npc/coneCourse.js",
+      "file": "src/npc/coneCourse.ts",
       "name": "coneGates",
       "why": "a cone course's gates are pairs of cones the girls ride through"
     },
     {
-      "file": "src/npc/gateClimb.js",
+      "file": "src/npc/gateClimb.ts",
       "name": "gateAhead",
       "why": "the girls deciding to climb a gate; builds nothing"
     },
     {
-      "file": "src/npc/gateClimb.js",
+      "file": "src/npc/gateClimb.ts",
       "name": "overGate",
       "why": "the girls climbing a gate; builds nothing"
     },
     {
-      "file": "src/npc/hillClimb.js",
+      "file": "src/npc/hillClimb.ts",
       "name": "climbGates",
       "why": "the hill climb's timing gates, places on the course"
     },
     {
-      "file": "src/npc/hillClimb.js",
+      "file": "src/npc/hillClimb.ts",
       "name": "crossesGate",
       "why": "whether a girl has crossed a timing gate"
     },

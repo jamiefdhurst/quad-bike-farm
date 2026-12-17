@@ -4,7 +4,7 @@
 // in her root's frame) from `surface(y, dir)`, the distance out from her middle to her body, then carried back to her bind pose and
 // skinned by `nearest(p)` (the weights and skin of her body nearest each point), so it moves with her hips and thighs as she sits.
 
-import { unskin } from './garmentMesh.js';
+import { unskin } from './garmentMesh.ts';
 
 export const TIED = {
   bandDrop: -0.012, // m below her waist (the shorts' top) that the middle of the band of sleeves sits: a little above it, at her own waist,

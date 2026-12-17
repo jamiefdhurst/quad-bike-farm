@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { HutStay, DEFAULT_HUT_STAY_PARAMS as P, HUT_STAY_PARAM_RANGES, coldness, wantsFire } from '../src/npc/hutStay.js';
+import { HutStay, DEFAULT_HUT_STAY_PARAMS as P, HUT_STAY_PARAM_RANGES, coldness, wantsFire } from '../src/npc/hutStay.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { AMY_HUT_LINES, JESS_HUT_LINES } from '../src/npc/hutLines.js';
+import { AMY_HUT_LINES, JESS_HUT_LINES } from '../src/npc/hutLines.ts';
 
 const girls = [{ id: 'amy', free: true, distance: 60 }, { id: 'jess', free: true, distance: 60 }];
 const ctx = (o = {}) => ({ seats: 2, rain: 0, cold: 0, darkness: 0, stoveWarm: true, girls, ...o });

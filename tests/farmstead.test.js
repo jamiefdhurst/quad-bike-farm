@@ -4,7 +4,7 @@ import { FARMSTEAD_PLAN as P, PLAN_ORIGIN, fromPlan, boundariesOf, clippedFields
 import { barnFrame, barnShape, insideBarn, wallBoxes, outsideDoor } from '../src/world/barn.js';
 import { pointInPolygon, polygonEdges } from '../src/world/polygons.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
-import { leaveRoute } from '../src/npc/goingHome.js';
+import { leaveRoute } from '../src/npc/goingHome.ts';
 import { farmsteadPlaces, benchSpot } from '../src/console/gameHost.ts';
 
 // The farmstead on the new farm (#682): where everything stands, in the plan's own metres (docs/farm-plan.md).

@@ -15,7 +15,7 @@ import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { AMY_SHED_LINES, JESS_SHED_LINES } from '../src/npc/shedLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { readScript } from '../tools/sourceFiles.mjs';
 
 const seeded = (seed) => () => {

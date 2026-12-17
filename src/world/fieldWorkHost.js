@@ -17,7 +17,7 @@ import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, trailerSlots } from '.
 import { HayView } from './hayView.js';
 import { liveMiddleFirst } from './jobFields.js';
 import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from './grassTracks.js';
-import { HayLoading, HAY_LOADING_PARAM_RANGES } from '../npc/hayLoading.js';
+import { HayLoading, HAY_LOADING_PARAM_RANGES } from '../npc/hayLoading.ts';
 
 export class FieldWorkHost {
   constructor(game) {
@@ -180,7 +180,7 @@ export class FieldWorkHost {
     return `${HARROW_PHASE_TEXT[h.phase]}\nTines down, ${Math.round(h.progress * 100)}% of the harrowing done\nT to lift them`;
   }
 
-  /** One of the girls near the harrows says something about the harrowing (npc/harrowLines.js). */
+  /** One of the girls near the harrows says something about the harrowing (npc/harrowLines.ts). */
   saySomethingAboutHarrowing(key) {
     const g = this.g;
     const at = g.harrows.model.position;
@@ -247,7 +247,7 @@ export class FieldWorkHost {
 
   // Making hay -----------------------------------------------------------------------
 
-  /** The hay patch in the north field, its bales and the girls who carry them (world/haymaking.js, npc/hayLoading.js). */
+  /** The hay patch in the north field, its bales and the girls who carry them (world/haymaking.js, npc/hayLoading.ts). */
   setUpHay() {
     const g = this.g;
     const rect = g.world.layout.hayMeadow;
@@ -332,7 +332,7 @@ export class FieldWorkHost {
     }
   }
 
-  /** One of the girls near the trailer says something about the hay (npc/hayLines.js). */
+  /** One of the girls near the trailer says something about the hay (npc/hayLines.ts). */
   saySomethingAboutHay(key) {
     const g = this.g;
     const at = g.trailer.model.position;
@@ -342,7 +342,7 @@ export class FieldWorkHost {
     c?.voice.say(key);
   }
 
-  /** What the girls need to know to go and carry a bale (npc/hayLoading.js). */
+  /** What the girls need to know to go and carry a bale (npc/hayLoading.ts). */
   hayLoadContext() {
     const g = this.g;
     const hay = g.hay;

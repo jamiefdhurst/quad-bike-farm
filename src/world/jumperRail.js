@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { JUMPERS } from '../npc/jumpers.js';
-import { COAT_COLLAR_COLOUR } from '../npc/coats.js';
+import { JUMPERS } from '../npc/jumpers.ts';
+import { COAT_COLLAR_COLOUR } from '../npc/coats.ts';
 
 // The clothes rack in the barn where the jumpers hang: a freestanding rail on two legs, its bar running along the wall, with a
 // baggy jumper on a hanger for each (grey and beige) unless a girl has it on. They hang edge-on to the wall, as clothes do on a

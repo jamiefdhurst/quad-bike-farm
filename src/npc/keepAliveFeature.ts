@@ -6,7 +6,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { KEEPALIVE_PARAM_RANGES } from './keepAlive.js';
+import { KEEPALIVE_PARAM_RANGES } from './keepAlive.ts';
 import type { HabitGirl, Point } from './habitGame.ts';
 
 interface KeepUnit {

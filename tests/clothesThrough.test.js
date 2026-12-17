@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { OUTFITS_TRIED, GROUPS, measureOutfit, oneGirl, dress, pose, POSES } from './helpers/clothesThrough.js';
-import { OUTFIT_KINDS } from '../src/npc/outfits.js';
+import { OUTFIT_KINDS } from '../src/npc/outfits.ts';
 
 // The test for clothes poking through (#199) itself: it tries every outfit, and it fails a garment pushed into her. The checks of each
 // girl's outfits are in clothesThroughAmy1 to Jess4.

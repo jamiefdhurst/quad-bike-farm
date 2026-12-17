@@ -5,14 +5,13 @@
 
 import { createRandom } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
-import { climbRoute } from './hillClimb.js';
-import { knockRoute } from './coneCourse.js';
+import { climbRoute, type Gate } from './hillClimb.ts';
+import { knockRoute } from './coneCourse.ts';
 import { RECORD_KINDS, formatValue } from '../world/records.js';
 import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.js';
 import { PIT_ASK_MESSAGE } from '../world/pitClimb.js';
 
 interface Spot { x: number; z: number }
-interface Gate extends Spot { tx: number; tz: number }
 
 /** A quad, as the timed runs see it. */
 interface RunQuad { position: Spot; yaw: number; speed: number; rider?: unknown; driver?: unknown }
@@ -28,11 +27,11 @@ interface RunGirl {
   availability(o?: object): { canRemark?: boolean };
 }
 
-/** A timed run a girl can be set off on (npc/hillClimb.js, npc/coneCourse.js). */
+/** A timed run a girl can be set off on (npc/hillClimb.ts, npc/coneCourse.ts). */
 interface Run {
   active: boolean;
   forced?: boolean;
-  p: { nearStart: number, cruise: number, cruiseJess: number, cruiseAmy: number };
+  p: { nearStart: number, gridBack: number, cruise: number, cruiseJess: number, cruiseAmy: number };
   arm(): void;
   stand(): void;
   go(): boolean;
@@ -110,7 +109,7 @@ export class TimedRunsHost {
     return r;
   }
 
-  /** Something has gone well or badly for a girl (npc/memory.js): she feels differently about that kind of thing for a while. `id` may be 'you'. */
+  /** Something has gone well or badly for a girl (npc/memory.ts): she feels differently about that kind of thing for a while. `id` may be 'you'. */
   noteOutcome(id: string, outcome: string): void {
     const c = this.game.companions.find((o) => o.character.id === id);
     c?.memory.note(outcome, c.params);
@@ -192,7 +191,7 @@ export class TimedRunsHost {
     g.hud.toast('Hill climb: ride through the start cones when you are ready, then up through the gates to the top', 5);
   }
 
-  /** What the hill climb needs to know to offer it to a girl (npc/hillClimb.js). */
+  /** What the hill climb needs to know to offer it to a girl (npc/hillClimb.ts). */
   climbContext(ridden: unknown, kind = 'climb'): object {
     const g = this.game;
     const asked = g.asking?.kind === kind;

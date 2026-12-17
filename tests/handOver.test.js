@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { handOverAction } from '../src/npc/handOver.js';
+import { handOverAction } from '../src/npc/handOver.ts';
 import { Later } from '../src/core/later.ts';
 
 const quad = { id: 'q1' };

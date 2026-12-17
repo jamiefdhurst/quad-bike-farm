@@ -3,7 +3,7 @@ import { boardFont } from './boardFont.js';
 import { plank as plankGeometry } from './kits/timber.js';
 
 // The snack tin on the barn's back wall: a round cream-and-blue tin with a lid that comes up, a few biscuits inside, on a plank shelf of its
-// own. The girls help themselves (npc/lunch.js). Procedural, no assets. Metres; the origin is the middle of the tin's base.
+// own. The girls help themselves (npc/lunch.ts). Procedural, no assets. Metres; the origin is the middle of the tin's base.
 
 export const BISCUIT_TIN = { radius: 0.095, high: 0.13, lidHigh: 0.022, wall: 0.003 };
 

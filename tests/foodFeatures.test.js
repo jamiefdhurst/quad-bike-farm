@@ -16,7 +16,7 @@ import { sleevesFeature } from '../src/npc/sleevesFeature.ts';
 import { headgearFeature } from '../src/npc/headgearFeature.ts';
 import { dieselMistakeFeature } from '../src/npc/dieselMistakeFeature.ts';
 import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.ts';
-import { workSpot } from '../src/npc/girlBench.js';
+import { workSpot } from '../src/npc/girlBench.ts';
 
 // Food, drink, the fire and what the girls wear as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic
 // each drives (when tea goes on a rack, how a flask is offered, what a phone call does) has its own tests; these check what the feature does

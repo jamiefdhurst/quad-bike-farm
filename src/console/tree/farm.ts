@@ -154,7 +154,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     briefing: flag(() => g.briefing.active, (v) => (v ? g.startBriefing() : g.briefing.skip()), "Amy's briefing of the day (npc/briefing.ts): setting it on starts it at once, off cuts it short"),
     earlier: text(() => g.earlier.describe(g.dayEvents.list), 'what the girls would bring up from earlier in the day, and when (npc/earlier.ts)'),
     story: text(() => g.dayEnd.storyNow().join(' '), "the day's story as it would read on the end-of-day card now (farm/dayStory.ts)"),
-    goinghome: text(() => g.describeGoingHome(), 'the girls going home when you call it a day (npc/goingHome.js): who is walking to her car, driving off or gone (save home sends them now)'),
+    goinghome: text(() => g.describeGoingHome(), 'the girls going home when you call it a day (npc/goingHome.ts): who is walking to her car, driving off or gone (save home sends them now)'),
     calendar: text(() => g.dayEnd.now().text, 'what the barn calendar says about calling it a day (save day does it at once)'),
     ask: group(() => ({
       race: text(() => g.askNow('race').join('; ') || 'nothing in the way', 'what would stop asking for the lap race working now'),

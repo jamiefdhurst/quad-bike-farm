@@ -3,7 +3,7 @@
 // top bar through the rig's 'seat' frame, the sitting clip mixed in astride it), and it starts one when a shut gate is just ahead.
 import * as THREE from 'three';
 import { sampleMove } from './poseMoves.js';
-import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from './gateClimb.js';
+import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from './gateClimb.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);

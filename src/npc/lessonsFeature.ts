@@ -1,10 +1,10 @@
 // Driving lessons (#1890, from game.js's updateLessons): a girl on the back of the manual quad you are driving teaching you, each drill judged on
-// what the drivetrain is doing now (lessons.js). Who can teach you and what each event means stay on the game (lessonGirls, handleLessonEvent),
+// what the drivetrain is doing now (lessons.ts). Who can teach you and what each event means stay on the game (lessonGirls, handleLessonEvent),
 // as her wheel offers a lesson and the panel starts one. Tested on a stand-in game in tests/carFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { Lessons, LESSON_PARAM_RANGES } from './lessons.js';
+import { Lessons, LESSON_PARAM_RANGES, type DriveSample } from './lessons.ts';
 
 interface ManualQuad {
   manual?: boolean;
@@ -24,7 +24,7 @@ interface LessonsGame {
 const isLessonsGame = (g: object): g is LessonsGame => ['lessons', 'lessonGirls', 'handleLessonEvent'].every((n) => n in g);
 
 /** What the drivetrain of the manual you ride is doing now, for a lesson to judge, or null on anything else. */
-export function lessonSample(ridden: object | null): object | null {
+export function lessonSample(ridden: object | null): DriveSample | null {
   const q = isRidden(ridden) ? ridden.quad : null;
   if (!q?.manual) return null;
   const d = q.drivetrain;

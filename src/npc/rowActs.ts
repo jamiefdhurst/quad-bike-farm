@@ -62,7 +62,7 @@ export function handleFallingOut(game: RowGame, event: RowEvent | null): void {
   }
 }
 
-/** What making up needs to know (npc/makeUp.js): how long the row has lasted, who is at fault, who is free, and whose own quad is there to give. */
+/** What making up needs to know (npc/makeUp.ts): how long the row has lasted, who is at fault, who is free, and whose own quad is there to give. */
 export function makeUpContext(game: RowGame): object {
   const fo = game.fallingOut;
   return {
@@ -84,7 +84,7 @@ export function makeUpContext(game: RowGame): object {
 export interface MakeUpEvent { girl: string, friend: string, how: string, quad?: string }
 
 /**
- * She makes the first move (npc/makeUp.js): walks over to her friend with a mug of tea, or to offer her own quad, says so, and her
+ * She makes the first move (npc/makeUp.ts): walks over to her friend with a mug of tea, or to offer her own quad, says so, and her
  * friend takes it (the row ends, with no apology on top) or turns her down (it carries on and she waits before trying again).
  */
 export function handleMakeUp(game: RowGame, e: MakeUpEvent): void {

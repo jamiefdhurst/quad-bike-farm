@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildHood, lowerHood, faceGap, tartan, HOOD } from '../src/npc/hood.js';
+import { buildHood, lowerHood, faceGap, tartan, HOOD } from '../src/npc/hood.ts';
 
 const head = { top: 1.6, x: 0, z: 0.01, width: 0.16, depth: 0.19 };
 const collar = { y: 1.38, radius: 0.09, x: 0, z: 0 };
@@ -52,7 +52,7 @@ describe('the hood', () => {
 
 describe('hair under the hood', () => {
   it('pulls hair standing out or hanging below inside it, and leaves hair already inside alone', async () => {
-    const { hoodShape, intoHood } = await import('../src/npc/hood.js');
+    const { hoodShape, intoHood } = await import('../src/npc/hood.ts');
     const shape = hoodShape(head, collar);
     const inside = [0, head.top - 0.08, 0];
     expect(intoHood(inside, shape)).toEqual(inside);

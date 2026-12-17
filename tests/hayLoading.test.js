@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HayLoading, DEFAULT_HAY_LOADING_PARAMS, HAY_LOADING_PARAM_RANGES } from '../src/npc/hayLoading.js';
+import { HayLoading, DEFAULT_HAY_LOADING_PARAMS, HAY_LOADING_PARAM_RANGES } from '../src/npc/hayLoading.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { CARRY_ITEMS, carryWeight, carryPace, DEFAULT_CARRY_PARAMS } from '../src/npc/carrying.ts';

@@ -17,7 +17,7 @@ import { QuadCare } from '../src/npc/quadCare.js';
 import { FallingOut } from '../src/npc/fallingOut.ts';
 import { Skills } from '../src/npc/skills.js';
 import { Romance } from '../src/npc/romance.js';
-import { Lessons } from '../src/npc/lessons.js';
+import { Lessons } from '../src/npc/lessons.ts';
 import { Achievements } from '../src/achievements/achievements.ts';
 import { Discoveries } from '../src/achievements/discoveries.ts';
 import { Records } from '../src/world/records.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Coats, DEFAULT_COAT_PARAMS, COATS, COAT_PALETTE, dealCoatColours, hoodUp, isCoatWeather } from '../src/npc/coats.js';
-import { Jumpers, DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.js';
+import { Coats, DEFAULT_COAT_PARAMS, COATS, COAT_PALETTE, dealCoatColours, hoodUp, isCoatWeather } from '../src/npc/coats.ts';
+import { Jumpers, DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const P = { ...DEFAULT_COAT_PARAMS, startAfter: 0, wetFor: 5, dryFor: 10 };

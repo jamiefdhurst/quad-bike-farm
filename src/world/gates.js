@@ -73,7 +73,7 @@ export class Gate {
     this.solid = solid;
     this.swungSolid = swungSolid;
     this.gap = gap;
-    if (gap) gap.climb = true; // a gate: shut, a girl on foot climbs it (npc/gateClimb.js), where a river's hurdles are no way through
+    if (gap) gap.climb = true; // a gate: shut, a girl on foot climbs it (npc/gateClimb.ts), where a river's hurdles are no way through
     this.apply();
   }
 

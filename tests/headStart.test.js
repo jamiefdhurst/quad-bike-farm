@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HeadStart, DEFAULT_HEADSTART_PARAMS as P } from '../src/npc/headStart.js';
-import { AMY_HEADSTART_LINES, JESS_HEADSTART_LINES } from '../src/npc/headStartLines.js';
+import { HeadStart, DEFAULT_HEADSTART_PARAMS as P } from '../src/npc/headStart.ts';
+import { AMY_HEADSTART_LINES, JESS_HEADSTART_LINES } from '../src/npc/headStartLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 
 const girl = (id, o = {}) => ({ id, x: 2, z: 0, free: true, mood: 'even', own: null, ...o });

@@ -459,7 +459,7 @@
       "count": 1
     }
   },
-  "src/npc/coats.js": {
+  "src/npc/coats.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -533,7 +533,7 @@
       "count": 1
     }
   },
-  "src/npc/coneCourse.js": {
+  "src/npc/coneCourse.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -628,12 +628,12 @@
       "count": 1
     }
   },
-  "src/npc/gateClimb.js": {
+  "src/npc/gateClimb.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/girlBench.js": {
+  "src/npc/girlBench.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -641,12 +641,12 @@
       "count": 1
     }
   },
-  "src/npc/girlControls.js": {
+  "src/npc/girlControls.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/girlShed.js": {
+  "src/npc/girlShed.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -659,27 +659,27 @@
       "count": 2
     }
   },
-  "src/npc/gossip.js": {
+  "src/npc/gossip.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/groundGait.js": {
+  "src/npc/groundGait.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/hayRide.js": {
+  "src/npc/hayRide.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/headStart.js": {
+  "src/npc/headStart.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/headgear.js": {
+  "src/npc/headgear.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -689,87 +689,82 @@
       "count": 1
     }
   },
-  "src/npc/hillClimb.js": {
+  "src/npc/hillClimb.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/homeParking.js": {
+  "src/npc/homeParking.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/horns.js": {
+  "src/npc/horns.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/jumpers.js": {
+  "src/npc/jumpers.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/jumps.js": {
+  "src/npc/jumps.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/npc/keepAlive.js": {
+  "src/npc/keepAlive.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/lPlates.js": {
+  "src/npc/lPlates.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/lineUp.js": {
+  "src/npc/lineUp.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/makeUp.js": {
+  "src/npc/makeUp.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/motoGo.js": {
+  "src/npc/motoGo.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/moverWatch.js": {
+  "src/npc/moverWatch.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/muddiness.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/npc/mudguardRide.js": {
+  "src/npc/mudguardRide.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/nicking.js": {
+  "src/npc/nicking.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/outings.js": {
+  "src/npc/outings.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/overalls.js": {
+  "src/npc/overalls.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/npc/ownership.js": {
+  "src/npc/ownership.ts": {
     "no-restricted-properties": {
       "count": 1
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Needs, NEEDS } from '../src/npc/needs.js';
+import { Needs, NEEDS } from '../src/npc/needs.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

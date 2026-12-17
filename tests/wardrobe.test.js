@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.js';
-import { OUTFIT_KINDS } from '../src/npc/outfits.js';
+import { OUTFIT_KINDS } from '../src/npc/outfits.ts';
 import { wardrobe, cardigans, rugbyShirts } from '../src/debug/sceneSetups.js';
-import { suitColour } from '../src/npc/overalls.js';
+import { suitColour } from '../src/npc/overalls.ts';
 
 describe('the wardrobe looks', () => {
   it('has every layer for every outfit, in order, and wraps', () => {
@@ -145,7 +145,7 @@ describe('the wardrobe scene', () => {
   });
 
   it('starts at the first rugby shirt look with scene rugby, each girl in her own colours, and goes on through its layers (#869)', async () => {
-    const { RUGBY_COLOURS } = await import('../src/npc/outfits.js');
+    const { RUGBY_COLOURS } = await import('../src/npc/outfits.ts');
     const { g, say } = standIn();
     const first = rugbyShirts(g, say);
     expect(first[0]).toMatch(/a rugby shirt done up, nothing over it/);

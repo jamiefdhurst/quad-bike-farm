@@ -9,7 +9,7 @@
 import { buildShorts, DUNGAREES } from './shorts.js';
 import { bustOf } from './crop.ts';
 import { layOnCloth, buttonShape } from './polo.js';
-import { rayHit, inTriangle, unskin, applySkin, applySkinDir, smoothNormals, blendWeights, vec } from './garmentMesh.js';
+import { rayHit, inTriangle, unskin, applySkin, applySkinDir, smoothNormals, blendWeights, vec } from './garmentMesh.ts';
 
 const { add, sub, scale, dot, cross, norm, lerp } = vec;
 const smooth01 = (t) => {

@@ -1,11 +1,11 @@
 // Jess's string crop-top, for a very warm day: a narrow band round her bust, thinner still round her back like a bra's, held up by
-// two string straps over her shoulders. Both are laid on her by rays (garmentMesh.js) rather than cut from her body like the polo,
+// two string straps over her shoulders. Both are laid on her by rays (garmentMesh.ts) rather than cut from her body like the polo,
 // since they're far narrower than her triangles. Pure, on plain data. Everything else on
 // her top half is bare (outfit.js paints the body's shirt band her skin colour under it).
 
 import { cleavageShade } from './cleavage.ts';
-import { smoothNormals, unskin, applySkinDir, rayHit, inTriangle, vec } from './garmentMesh.js';
-import type { V3, GarmentVert, GarmentMesh, BodyData } from './garmentTypes.ts';
+import { smoothNormals, unskin, applySkinDir, rayHit, inTriangle, vec } from './garmentMesh.ts';
+import type { V3, GarmentVert, GarmentMesh, BodyData } from './garmentMesh.ts';
 
 const { add, scale, norm } = vec;
 

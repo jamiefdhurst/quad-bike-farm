@@ -51,7 +51,7 @@ export const DEFAULT_SOUND_PARAMS = {
   rattleChance: 0.5, // chance a full-size bump rattles them
   rideWindVolume: 0.3, // wind past the rider's ears at rideWindFullSpeed (only on the quad you ride)
   rideWindFullSpeed: 15, // m/s
-  hornVolume: 1, // every horn, on top of its own level (npc/horns.js says how loud each is)
+  hornVolume: 1, // every horn, on top of its own level (npc/horns.ts says how loud each is)
   generatorVolume: 0.45, // the barn generator at its own set: starting, running and stopping
   splitterWhineVolume: 0.35, // the log splitter's pump whining while its ram moves (audio/splitAudio.ts)
   splitterStrainVolume: 0.5, // its ram straining while it pushes into a round

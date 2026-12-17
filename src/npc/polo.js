@@ -26,7 +26,7 @@ import {
   unfold,
   blendWeights,
   vec,
-} from './garmentMesh.js';
+} from './garmentMesh.ts';
 
 const { sub, add, scale, dot, norm, cross, lerp } = vec;
 const smooth01 = (t) => {

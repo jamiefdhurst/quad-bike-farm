@@ -7,7 +7,7 @@ import { createRandom } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { planLap } from './race.js';
 import { dragRoute } from './drag.ts';
-import { rampPoint } from './jumps.js';
+import { rampPoint, type Ramp } from './jumps.ts';
 import { stripFrame } from '../world/layout.js';
 
 /** Metres behind the start line the girls stage before they come up to the grid. */
@@ -372,7 +372,7 @@ export class RacesHost {
   }
 
   /** Whether the line from the run-up to well past the landing is free of parked quads, you and the other girl (not the quad she's going to take). */
-  jumpLineClear(girl: RaceGirl, ramp: { length: number }, jp: { runUp: number }): boolean {
+  jumpLineClear(girl: RaceGirl, ramp: Ramp, jp: { runUp: number }): boolean {
     const g = this.game;
     const others = [...g.girlUnits.map((u) => u.quad.position), g.player.position, ...g.companions.filter((o) => o !== girl).map((o) => o.root.position)];
     for (let along = -jp.runUp; along <= ramp.length + 24; along += 3) {

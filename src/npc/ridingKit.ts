@@ -119,7 +119,7 @@ function buildBenches(game: RidingKitGame): void {
  */
 export function buildRides(game: RidingKitGame): Rides {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
-  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.js, npc/companionHayRide.js).
+  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.ts, npc/companionHayRide.js).
   const trailer: Trailer = new HayTrailer({ scene: game.scene, world: game.world });
   set(trailer, game, game.world.layout.trailer);
   const haySeat = { ...DEFAULT_HAYSEAT_PARAMS };

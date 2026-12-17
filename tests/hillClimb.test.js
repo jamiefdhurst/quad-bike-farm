@@ -3,8 +3,8 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createHill } from '../src/world/hill.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { HillClimb, ClimbRun, climbGates, climbRoute, crossesGate, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from '../src/npc/hillClimb.js';
-import { AMY_CLIMB_LINES, JESS_CLIMB_LINES, CLIMB_LINE_KEYS } from '../src/npc/hillClimbLines.js';
+import { HillClimb, ClimbRun, climbGates, climbRoute, crossesGate, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from '../src/npc/hillClimb.ts';
+import { AMY_CLIMB_LINES, JESS_CLIMB_LINES, CLIMB_LINE_KEYS } from '../src/npc/hillClimbLines.ts';
 
 const P = { ...DEFAULT_CLIMB_PARAMS };
 const gates = climbGates({ points: [[0, 0], [0, 20], [0, 40], [0, 60]], gateHalf: 5 });

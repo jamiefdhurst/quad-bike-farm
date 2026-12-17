@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MUDDY_PARAMS as P, createMuddiness, updateMuddiness, noticing, markRemarked, cleanUp } from '../src/npc/muddiness.js';
+import { DEFAULT_MUDDY_PARAMS as P, createMuddiness, updateMuddiness, noticing, markRemarked, cleanUp } from '../src/npc/muddiness.ts';
 
 const muddyQuad = (over = {}) => ({ pillion: true, wheels: 1, body: 1, speed: 9, puddle: 0, dust: 0, ...over });
 const run = (s, secs, ctx) => {

@@ -19,7 +19,7 @@ import { formatChallenge } from '../src/world/challenges.js';
 // game. What a seed deals is pinned to what main's own code dealt before the move (seed 99 gives both girls a lift, 4242 neither).
 
 beforeAll(() => {
-  globalThis.location ??= { search: '' }; // the load reads ?nogirls= (npc/leftOut.js)
+  globalThis.location ??= { search: '' }; // the load reads ?nogirls= (npc/leftOut.ts)
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null }); // the line-up bays' sleepers are drawn on a canvas
 });
 

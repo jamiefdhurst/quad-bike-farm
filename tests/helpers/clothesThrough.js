@@ -213,7 +213,7 @@ export const GROUPS = [
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
 export async function dress(rig, base, name) {
   const { restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, setHood } = await import('../../src/npc/outfit.js');
-  const { completeStyle } = await import('../../src/npc/outfits.js');
+  const { completeStyle } = await import('../../src/npc/outfits.ts');
   const [layers, style, hood = false] = OUTFITS_TRIED[name];
   const worn = withOveralls(withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), layers.overalls ?? null);
   restyle(rig, withSleevesUp(withTiedJumper(worn, layers.jumperTied ?? null), !!layers.sleevesUp), completeStyle(style));

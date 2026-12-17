@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MouthTalk, talkOpening, syllableLevel, withTalk, DEFAULT_MOUTH_TALK_PARAMS as P, MOUTH_TALK_PARAM_RANGES } from '../src/npc/mouthTalk.js';
+import { MouthTalk, talkOpening, syllableLevel, withTalk, DEFAULT_MOUTH_TALK_PARAMS as P, MOUTH_TALK_PARAM_RANGES } from '../src/npc/mouthTalk.ts';
 import { FACE_POSES, Face } from '../src/npc/faceExpression.ts';
 import { mouthAt, FACE } from '../src/npc/faceShape.ts';
 import { CompanionSounds } from '../src/audio/companionAudio.ts';
@@ -71,7 +71,7 @@ describe("her mouth's opening from her voice's loudness", () => {
   });
 
   it('shares one live tuning between both girls, as the panel sets it', async () => {
-    const { TALK_PARAMS } = await import('../src/npc/mouthTalk.js');
+    const { TALK_PARAMS } = await import('../src/npc/mouthTalk.ts');
     expect(new MouthTalk().p).toBe(TALK_PARAMS);
     expect(new MouthTalk().p).toBe(new MouthTalk().p);
     expect(TALK_PARAMS).toEqual(P);

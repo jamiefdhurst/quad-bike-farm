@@ -13,7 +13,7 @@ import type { BottomOdds } from './bottoms.ts';
 // Her bottoms are dealt for the weather beside these (#183): game.js takes all she wears for the weather from here (weatherWear).
 export { mudRemark } from './bottoms.ts';
 import { DEFAULT_BOTTOM_PARAMS, BOTTOM_PARAM_RANGES } from './bottoms.ts';
-import { dealGilet, giletDay, DEFAULT_GILET_PARAMS, GILET_PARAM_RANGES } from './gilet.js';
+import { dealGilet, giletDay, DEFAULT_GILET_PARAMS, GILET_PARAM_RANGES } from './gilet.ts';
 
 /** The woolly hats: plain dull colours. */
 export const HAT_COLOURS = [

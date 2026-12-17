@@ -241,7 +241,7 @@ export class CompanionSounds {
     muffle.Q.value = 0.7;
     const send = ctx.createGain(); // into the barn's echo, as the engines do (propagation.ts)
     send.gain.value = this.room.send;
-    // How loud she is this moment, read after her volume so a raised voice or a shout reads louder (her mouth, npc/mouthTalk.js).
+    // How loud she is this moment, read after her volume so a raised voice or a shout reads louder (her mouth, npc/mouthTalk.ts).
     // In the chain rather than hung off it, so it is always pulled.
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024; // about 21 ms at 48 kHz: a syllable's loudness, not a waveform's

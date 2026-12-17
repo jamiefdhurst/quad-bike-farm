@@ -4,8 +4,8 @@ import { Faults, DEFAULT_FAULT_PARAMS, FAULT_KINDS, BENCH_ONLY_KINDS, CRASH_KIND
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { benchSituation } from '../src/npc/benchLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
-import { GIRL_JOBS, pickJob, GirlBench } from '../src/npc/girlBench.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
+import { GIRL_JOBS, pickJob, GirlBench } from '../src/npc/girlBench.ts';
 import { Logbook } from '../src/workshop/logbook.ts';
 
 /** Does every step right (the middle of any window), or `flawAt` a step: let go too soon. */

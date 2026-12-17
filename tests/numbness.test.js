@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Numbness, DEFAULT_NUMB_PARAMS as P } from '../src/npc/numbness.js';
-import { AMY_NUMB_LINES, JESS_NUMB_LINES } from '../src/npc/numbLines.js';
+import { Numbness, DEFAULT_NUMB_PARAMS as P } from '../src/npc/numbness.ts';
+import { AMY_NUMB_LINES, JESS_NUMB_LINES } from '../src/npc/numbLines.ts';
 
 const sit = (n, seconds, level, dt = 1) => {
   const ev = [];

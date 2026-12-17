@@ -1,12 +1,12 @@
-// The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.js), each with every layer the barn's rack adds
+// The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.ts), each with every layer the barn's rack adds
 // (a jumper, a wax jacket with its hood down or up, both, and a gilet: #184; and the boiler suit for the bench: #185), and in turn what they wear for the weather (npc/accessories.ts). One look at
 // a time, in a fixed order, so running the scene again shows the next. Each look also brings the next of their bottoms and what is on their
 // feet (npc/bottoms.ts). Pure: the scene (sceneSetups.js) does the dressing.
 
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.ts';
 import { SOCK_COLOURS, DUNGAREE_COLOURS } from '../npc/bottoms.ts';
-import { GILET_COLOURS, NO_GILET } from '../npc/gilet.js';
-import { RUGBY_COLOURS } from '../npc/outfits.js';
+import { GILET_COLOURS, NO_GILET } from '../npc/gilet.ts';
+import { RUGBY_COLOURS } from '../npc/outfits.ts';
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
 export const OUTFIT_LOOKS = [

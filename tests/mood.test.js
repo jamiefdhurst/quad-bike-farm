@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Mood, unease, moodState } from '../src/npc/mood.js';
-import { Needs } from '../src/npc/needs.js';
-import { walkPace } from '../src/npc/intent.js';
+import { Mood, unease, moodState } from '../src/npc/mood.ts';
+import { Needs } from '../src/npc/needs.ts';
+import { walkPace } from '../src/npc/intent.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 
 const calm = { thrill: 0, together: false, warmed: false, chill: 0 };

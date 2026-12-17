@@ -139,7 +139,7 @@ describe('the places girls got stuck on the old farm, on the new one', () => {
   });
 });
 
-import { outingSpots } from '../src/npc/outings.js';
+import { outingSpots } from '../src/npc/outings.ts';
 
 describe('places a girl drives to on the new farm', () => {
   const spots = outingSpots(two, fields.hill.waitSpot, () => ({ x: 0, z: 0 }));
@@ -155,7 +155,7 @@ describe('places a girl drives to on the new farm', () => {
   });
 });
 
-import { leaveRoute, hasGone, DEFAULT_GOING_HOME_PARAMS as HOME } from '../src/npc/goingHome.js';
+import { leaveRoute, hasGone, DEFAULT_GOING_HOME_PARAMS as HOME } from '../src/npc/goingHome.ts';
 
 describe('their cars on the new farm', () => {
   it('leave by the drive, over the cattle grid and out onto the lane, where they are counted gone (and some days by Back Lane, tests/goingHome.test.js)', () => {

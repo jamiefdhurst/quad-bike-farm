@@ -1,13 +1,13 @@
 // The polo's collar, built on the polo's neck edge (see docs/decisions/girls.md, "The polo as a garment"). Pure, on plain data
-// (garmentMesh.js).
+// (garmentMesh.ts).
 //
 // A polo collar is a band standing up round the neck (the stand) that folds over at the top and lies back down over itself and
 // on to the shirt (the fall), coming down into a point either side at the front. Earlier collars were fitted to her body, which
 // has no neckline to sit on; this one stands on the shirt's own cut edge, a smooth ring of points that move with her, and its
 // fall is laid on whatever is outermost there (the shirt, or the jumper over it) by rays, so it never sinks in.
 
-import { rayHit, inTriangle, between, blendWeights, applySkin, unskin, vec } from './garmentMesh.js';
-import type { V3, GarmentVert, GarmentMesh } from './garmentTypes.ts';
+import { rayHit, inTriangle, between, blendWeights, applySkin, unskin, vec } from './garmentMesh.ts';
+import type { V3, GarmentVert, GarmentMesh } from './garmentMesh.ts';
 
 const { sub, add, scale, cross, norm, lerp, dot } = vec;
 const TAU = Math.PI * 2;

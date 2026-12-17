@@ -14,7 +14,7 @@ import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { Chatter } from '../src/npc/chatter.ts';
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 // The girls choose between two of one model (#1342): a stand-in game (game.js is never built in a test) with two tractors and two Tors as
 // `bigs` entries, run through the game's own code (Game.prototype), and the girls' opinions and lines about two the same.

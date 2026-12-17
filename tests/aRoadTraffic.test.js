@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { roadNetwork } from '../src/world/roads.js';
 import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, A_ROAD_KINDS, visitPlaces } from '../src/world/traffic.js';
-import { leaveRoute, hasGone, goneBeyond, homeVia, DEFAULT_GOING_HOME_PARAMS as G } from '../src/npc/goingHome.js';
+import { leaveRoute, hasGone, goneBeyond, homeVia, DEFAULT_GOING_HOME_PARAMS as G } from '../src/npc/goingHome.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);

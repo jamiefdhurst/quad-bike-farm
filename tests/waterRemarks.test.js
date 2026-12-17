@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { waterRemark } from '../src/npc/waterRemarks.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { AMY_STREAM_LINES, JESS_STREAM_LINES } from '../src/npc/streamLines.js';
 
 // What the girls say about the water (#248): a frozen pond near you, and the stream's lines held while you're at one.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LeftRunning, leftRunningSituation, DEFAULT_LEFT_PARAMS as P } from '../src/npc/leftRunning.js';
-import { AMY_LEFT_LINES, JESS_LEFT_LINES } from '../src/npc/leftRunningLines.js';
+import { LeftRunning, leftRunningSituation, DEFAULT_LEFT_PARAMS as P } from '../src/npc/leftRunning.ts';
+import { AMY_LEFT_LINES, JESS_LEFT_LINES } from '../src/npc/leftRunningLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 
 const on = (who) => ({ running: true, attended: true, who });

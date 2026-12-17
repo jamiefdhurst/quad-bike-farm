@@ -36,7 +36,7 @@ export const NOTICE_KINDS: Record<string, NoticeKind | undefined> = {
   fox: { seconds: 3, range: 120, heard: true }, // a vixen screaming from a hedge in the night (#1248)
   zap: { seconds: 2.5, range: 50, heard: true }, // someone catching the electric fence
   photo: { seconds: 3, range: 20, heard: false }, // you raising the camera: she looks at you
-  creep: { seconds: 2.5, range: 20, heard: true }, // you caught creeping up on them (npc/gossip.js): she turns round to look at you
+  creep: { seconds: 2.5, range: 20, heard: true }, // you caught creeping up on them (npc/gossip.ts): she turns round to look at you
   thunder: { seconds: 3, range: 400, heard: true }, // a clap of thunder (placed where you are, since it comes from the whole sky; strength is how near the strike was)
   spray: { seconds: 3, range: 25, heard: false }, // the sprayer's mist drifting (she turns her face away if close)
   bang: { seconds: 2.5, range: 80, heard: true }, // anything else loud and sudden (and the debug panel's test noise)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Ownership, DEFAULT_OWNERSHIP_PARAMS as P } from '../src/npc/ownership.js';
+import { Ownership, DEFAULT_OWNERSHIP_PARAMS as P } from '../src/npc/ownership.ts';
 
 const make = (params = {}, random = () => 0) => {
   const o = new Ownership({ ...P, ...params }, random);

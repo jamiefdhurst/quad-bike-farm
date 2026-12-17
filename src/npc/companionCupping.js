@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { solveTwoBone, orientHand } from './armIK.js';
 import { cupLift, patStroke, steamParams } from './steam.js';
-import { GRIPS } from './grips.js';
+import { GRIPS } from './grips.ts';
 import { ARMS, gripInWorld, holdWith } from './companionGrip.js';
 
 // Her hands on something at a sit-down moment (steam.js says when). As Companion methods, mixed in by companion.js:

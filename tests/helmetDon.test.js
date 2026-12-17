@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { donPose, donLength, DON_STEPS, DON_LABELS } from '../src/npc/helmetDon.js';
-import { DEFAULT_HEADGEAR_PARAMS } from '../src/npc/headgear.js';
+import { donPose, donLength, DON_STEPS, DON_LABELS } from '../src/npc/helmetDon.ts';
+import { DEFAULT_HEADGEAR_PARAMS } from '../src/npc/headgear.ts';
 
 const p = DEFAULT_HEADGEAR_PARAMS;
 
