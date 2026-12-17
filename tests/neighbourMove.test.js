@@ -8,7 +8,7 @@ import { createOutbuildings } from '../src/world/outbuildings.ts';
 import { Track } from '../src/world/track.ts';
 import { visitPlaces, planVisit } from '../src/world/traffic.ts';
 import { buildingBlocks } from '../src/npc/sight.ts';
-import { farNeighbourFarm, mergeParkedVehicle } from '../src/world/neighbourFarmProps.js';
+import { farNeighbourFarm, mergeParkedVehicle } from '../src/world/neighbourFarmProps.ts';
 import * as THREE from 'three';
 import { vi } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -287,7 +287,7 @@ describe('her parked vehicles drawn as a few meshes', () => {
 describe('her yard built on the new farm', () => {
   it('has no faces fighting on one plane in its walls, gateposts and gate (the house and the barn are lifted by #910 and #963, which do the same for theirs)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
+    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.ts');
     const c = headlessContext();
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const built = buildNeighbourFarm({ ...c, layout: two, heights, gateParams: { swingSeconds: 1, blockBelow: 0.5, clearRadius: 3 } });
@@ -305,7 +305,7 @@ describe('her yard built on the new farm', () => {
 describe('her barn\'s big door is framed (#569)', () => {
   it('has a steel jamb each side, a header, a ramp over the threshold and the top rail for the sliding leaves, so the opening is not a bare gap', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
+    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.ts');
     const c = headlessContext();
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const built = buildNeighbourFarm({ ...c, layout: two, heights, gateParams: { swingSeconds: 1, blockBelow: 0.5, clearRadius: 3 } });
@@ -333,7 +333,7 @@ describe('her gate (#969)', () => {
 
   it('swings its leaves in to the yard when it is open: east, as her gateway is in the west wall', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
+    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.ts');
     {
       const [layout, into] = [two, 1];
       const built = buildNeighbourFarm(ctx(layout, () => 0.5));
@@ -355,7 +355,7 @@ describe('her gate (#969)', () => {
 
 describe('her gate shut (#1200)', () => {
   it('meets its two leaves in the middle, a centimetre apart', async () => {
-    const { pairLeafLength } = await import('../src/world/neighbourFarmProps.js');
+    const { pairLeafLength } = await import('../src/world/neighbourFarmProps.ts');
     const width = S.gateway.maxZ - S.gateway.minZ;
     const gap = width - 0.2; // between the gateposts' inner faces
     const hang = 0.06; // each leaf hung this far off its post

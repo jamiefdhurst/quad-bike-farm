@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { paintConcrete, paintSlabWear } from '../src/world/kits/concretePaint.ts';
-import { slabTileAt } from '../src/world/neighbourFarmProps.js';
+import { slabTileAt } from '../src/world/neighbourFarmProps.ts';
 import { createRandom } from '../src/core/random.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 

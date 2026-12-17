@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { canvasTexture, worldBox } from '../world/outbuildingProps.js';
+import { canvasTexture, worldBox } from '../world/outbuildingProps.ts';
 import { rubberTexture } from '../world/yardKit.js';
 import { concreteTexture } from '../world/kits/concrete.ts';
-import { galvanisedTexture } from '../world/kits/metal.js';
+import { galvanisedTexture } from '../world/kits/metal.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import type { ItemWorld, ItemPhysics, ItemRapier } from './itemShapes.ts';
 

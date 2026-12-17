@@ -11,7 +11,7 @@ import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from '../vehi
 import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET } from '../vehicle/miniMotoModel.ts';
 import { TZ_WHEELS } from '../vehicle/tz65Body.ts';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/carModel.ts';
-import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.js';
+import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.ts';
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.ts';
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.ts';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.ts';
@@ -19,11 +19,11 @@ import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit } from '../npc/outfit.ts';
 import { RolesToday, ROLES } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
-import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
+import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.js';
 import { SliceClone } from './sliceClone.ts';
-import { addPostLivery } from './postLivery.js';
-import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
+import { addPostLivery } from './postLivery.ts';
+import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.ts';
 
 export const MODELS = {
   crag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
@@ -65,6 +65,12 @@ function silhouette() {
 /**
  * One of the farm's own vehicle models (`model`: crag, tor, tractor, loaderTractor, utv, quad or tipTrailer) in a paint, with its tyres set on the ground and the body
  * sunk by its springs, as quad.js does. Also used for the vehicles parked in the neighbour's yard (neighbourFarmProps.js).
+ */
+/**
+ * @param {string} model
+ * @param {number | string} colour
+ * @param {string | null} [reg]
+ * @param {Record<string, number> | null} [look]
  */
 export function buildVehicleBody(model, colour, reg = null, look = null) {
   const spec = MODELS[model];

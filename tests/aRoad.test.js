@@ -7,7 +7,7 @@ import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, ben
 import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { aRoadOut, junctionSOf } from '../src/world/laneRoutes.ts';
 import { aRoadGaps } from '../src/world/aRoadProps.ts';
-import { cottagePlans, cottageBoxes } from '../src/world/laneFittingsProps.js';
+import { cottagePlans, cottageBoxes } from '../src/world/laneFittingsProps.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);

@@ -2,7 +2,7 @@
 // quarryTextures.js `rustTexture` and the barks are neighbourTextures.js `barkTexture`. Each is drawn once at build time from the props' seeded
 // random; one tile is a metre across, so `limb` and `worldBox` lay it over any shape.
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 const rgb = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 

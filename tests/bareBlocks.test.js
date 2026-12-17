@@ -44,7 +44,7 @@ const KNOWN_PLAIN = {
  * (tests/helpers/worldModels.js) instead; this is only for what has none, and a name here must still exist and must not be built there.
  */
 const NOT_MODELS = {
-  'world/neighbourYardProps.js: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
+  'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
   'world/villageHouses.js: buildHouse': 'the village\'s houses in their other designs (a thatched cottage, a larger house, a bungalow, a terrace, the farmhouse), made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.js: buildBarn': 'the small farm\'s barn, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.js: buildFarmYard': 'the small farm\'s walled yard, made inside buildVillage on the new farm ("villageNew")',
@@ -55,7 +55,7 @@ const NOT_MODELS = {
   'world/autumnView.ts: buildConkers': 'the conkers under the woods\' trees, made inside buildWoods (the "logs" and "trailMarkers" pieces)',
   'world/hillProps.ts: buildPond': 'the hill\'s pond, made inside buildHill ("hill")',
   'world/trailProps.js: buildTrail': 'the trail markers, made inside buildWoods ("trailMarkers")',
-  'world/quarryDebris.js: buildSign': 'the quarry\'s danger sign, made inside buildQuarry ("quarrySite")',
+  'world/quarryDebris.ts: buildSign': 'the quarry\'s danger sign, made inside buildQuarry ("quarrySite")',
   'world/villageBuildings.js: buildCottage': 'a cottage, made inside buildVillage ("village")',
   'world/villageBuildings.js: buildPub': 'the pub, made inside buildVillage ("village")',
   'world/villageBuildings.js: buildCarPark': 'the pub\'s car park, made inside buildVillage ("village")',
@@ -64,8 +64,8 @@ const NOT_MODELS = {
   'world/trafficView.js: buildVehicleBody': 'a car or van body, made inside buildVillage and buildNeighbourFarm and by the traffic; vehicles have their own detail kit and tests (.claude/rules/vehicle-detail.md)',
   'world/hedgeFar.ts: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',
   'world/farVersion.ts: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
-  'world/landmarkProps.js: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
-  'world/props.js: buildProps': 'calls every world builder above in turn; each of them is built on its own',
+  'world/landmarkProps.ts: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
+  'world/props.ts: buildProps': 'calls every world builder above in turn; each of them is built on its own',
   'items/dipView.ts: DipView': 'shows the dipstick, the rag, the tank\'s neck and the stick from dipModels.ts, which are built on their own',
   'workshop/partModels.ts: PartShelf': 'a store of the held parts at every reading, made with the bench (#1806); each is one of the part models built here already',
   'workshop/heldPart.ts: HeldPart': 'logic only: the part you hold up at the bench, between its look step and your choice (its models are partModels.js)',

@@ -2,7 +2,7 @@
 // plastic bins and a barrel, bark and sawn log ends, and the postbox's face. Nothing is loaded: each is drawn once at build time from the
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;

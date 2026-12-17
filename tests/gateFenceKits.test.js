@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { Parts } from '../src/world/parts.js';
-import { GATE_POST_KINDS, GATE_LEAF_KINDS, gatePostPieces, gateLeafPieces, addPieces, gatePost, buildBridleGate } from '../src/world/kits/gates.js';
-import { FENCE_POST_KINDS, fencePostPieces, fenceRailGeometry, addPost, WIRE_FENCE } from '../src/world/kits/fencing.js';
+import { Parts } from '../src/world/parts.ts';
+import { GATE_POST_KINDS, GATE_LEAF_KINDS, gatePostPieces, gateLeafPieces, addPieces, gatePost, buildBridleGate } from '../src/world/kits/gates.ts';
+import { FENCE_POST_KINDS, fencePostPieces, fenceRailGeometry, addPost, WIRE_FENCE } from '../src/world/kits/fencing.ts';
 
 // The gates and fencing kits by thing (#1415): every kind of post, leaf and rail the farm has, from one place.
 

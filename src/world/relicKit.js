@@ -4,8 +4,8 @@
 // textures are quarryTextures.js's (`rustStreakTexture`, `crackedGlassTexture`, `weatheredPlasticTexture`) and the wood is kits/timber.js's.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 import { rustStreakTexture, rustTexture, weatheredPlasticTexture } from './quarryTextures.ts';
 
 /** How far a decal stands off the face it is on: clear of the coplanar test's 3 mm, near enough not to show a gap. */

@@ -827,7 +827,7 @@ export const MOOR_PLAN = { minX: -330, maxX: 30, minZ: 40, maxZ: 920 };
 /**
  * One thing in each field that is its own and can be seen from its gate (#815), plan metres: its `field` (a key of `FIELDS_PLAN`, or 'moor'), its `kind`
  * and `at`. The place is written here once and a move reads it from here: #624 the field barn, #684 the hut and the flask rock, #713 the trig
- * pillar, #711 the line (its poles are `RESERVED_PLAN.powerLine`'s). The others are built from it (world/landmarkProps.js). `builtBy` names who builds
+ * pillar, #711 the line (its poles are `RESERVED_PLAN.powerLine`'s). The others are built from it (world/landmarkProps.ts). `builtBy` names who builds
  * a piece this issue only places. The farm plan says each field has one (docs/farm-plan.md, "Every field has a landmark").
  */
 /** A field's landmark as the plan gives it: see `FIELD_LANDMARKS_PLAN`. */

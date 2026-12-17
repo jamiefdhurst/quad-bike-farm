@@ -2,8 +2,8 @@
 // with wheelie bins, and a bus stop flag with its timetable case. Each `build...` makes one thing standing at the origin facing +z, ready to be placed and turned.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
 const rubber = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.9 });

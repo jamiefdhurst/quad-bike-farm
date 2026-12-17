@@ -55,6 +55,13 @@ export interface BarnData {
 /** What the barn's questions read of the layout. A layout without a barn is a TypeError, as reading it always was. */
 export interface BarnLayout { barn?: BarnData | null }
 
+/** Whether `v` is the layout's barn (the farm's comes from its plan's anchors, barnPlan.ts, untyped by key, so it is checked where it is read). */
+export const isBarnData = (v: unknown): v is BarnData =>
+  typeof v === 'object' && v !== null && 'x' in v && 'z' in v && 'halfX' in v && 'halfZ' in v && 'door' in v && typeof v.x === 'number' && typeof v.z === 'number' && typeof v.door === 'object';
+
+/** Whether `layout` has a barn the barn's questions can read, or none at all. */
+export const isBarnLayout = (layout: object): layout is BarnLayout => !('barn' in layout) || layout.barn === null || layout.barn === undefined || isBarnData(layout.barn);
+
 /** The layout's barn, or a TypeError naming it where there is none. */
 function barnOf<B>(layout: { barn?: B | null }): B {
   const b = layout.barn;

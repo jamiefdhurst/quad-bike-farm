@@ -6,10 +6,10 @@
 // the weeds at its footings are placed round `parts.footings` by quarryProps.js.
 
 import * as THREE from 'three';
-import { Parts } from './parts.js';
+import { Parts } from './parts.ts';
 import { PLANT, secondLegs, plantFootings } from './plantSite.ts';
 import { hardcoreTexture, rustTexture, beltTexture } from './quarryTextures.ts';
-import { paintedSteelTexture } from './kits/metal.js';
+import { paintedSteelTexture } from './kits/metal.ts';
 
 /** The plant's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
 export function plantMaterials(random, wear = random) {

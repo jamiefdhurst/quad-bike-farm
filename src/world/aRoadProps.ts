@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { roadNetwork, type Road } from './roads.ts';
 import { laneHedgeRuns, laneTrees, sidePoint, hedgeOffset } from './laneHedges.ts';
 import { layHedges } from './backLaneProps.ts';
-import { buildVerge } from './laneVerge.js';
+import { buildVerge } from './laneVerge.ts';
 import { HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
 import { tiledInstances } from './tiledInstances.js';

@@ -1,6 +1,6 @@
 // Farm jobs: the day's list on the chalkboard on the barn, and the muck job (fork muck from the heap into the tipping trailer, then spread
 // it on the stubble from the raised tub as you drive slowly). Pure logic, no Three.js: the game feeds it where the trailer is and what the
-// tub is doing, and draws what it says (world/muckView.js, world/jobBoard.js). Tested in tests/farmJobs.test.js.
+// tub is doing, and draws what it says (world/muckView.ts, world/jobBoard.ts). Tested in tests/farmJobs.test.js.
 
 import { SPRAY_JOB } from './spraying.ts';
 import { HARROW_JOB } from './harrowing.ts';

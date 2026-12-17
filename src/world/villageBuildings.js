@@ -3,7 +3,7 @@
 // things the game needs back (the pump and counter proxies, and what glows at night).
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from './trafficView.js';
 import { PARKED_SIZES } from './neighbourFarm.ts';

@@ -3,7 +3,7 @@
 // drawn once at build time from the props' seeded random, one tile being the size its comment gives so worldBox can lay it over any shape. Lettering
 // is made up and sits on flat faces.
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 type Texture = ReturnType<typeof canvasTexture>;
 

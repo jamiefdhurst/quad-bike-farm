@@ -2,7 +2,7 @@
 // bank where the channel meets the lane's embankment. The tarmac itself is the terrain's, level over the top, so nothing here is on the road.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { enableShadows } from './assets.ts';
 import { mergeInto } from './villageProps.js';

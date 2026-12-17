@@ -27,11 +27,11 @@ export interface HillPond { x: number; z: number; rx: number; rz: number; depth:
 export interface HillTerraces { banks: number[]; width: number; ease: number }
 
 /** The meadow west of the lane: on the new farm its own `rect`, on the first farm out to `minX`. */
-type PaddockWest = ({ rect: HillField } | { rect?: null, minX: number }) & { gate: { z: number, width: number }, pond?: HillPond | null, track?: PlanPoint[] | null };
+type PaddockWest = ({ rect: HillField } | { rect?: null, minX: number }) & { gate?: { z: number, width: number } | null, pond?: HillPond | null, track?: PlanPoint[] | null };
 
 /** The sheep field east of the lane: on the new farm its own `rect`, on the first farm out to `maxX`. */
 type PaddockEast = ({ rect: HillField } | { rect?: null, maxX: number }) & {
-  gate: { z: number, width: number }, terraces?: HillTerraces | null, wall?: { z: number } | null, thorns: PlanPoint[],
+  gate?: { z: number, width: number } | null, terraces?: HillTerraces | null, wall?: { z: number } | null, thorns: PlanPoint[],
 };
 
 /** The hill as the layout has it (layout.js `hill`): see `createHill`. */
@@ -142,6 +142,11 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
 
   // The two fields either side of the lane, through gateways in its hedges: the wet meadow to the west, the sheep field to the east.
   const pad = hill.paddocks ?? null;
+  /** A gateway in the lane's hedge into the field beside it, where the hill says none of its own (`gates`). */
+  const laneGate = (side: number, x: number, g: { z: number, width: number } | null | undefined): { side: number, x: number, z: number, half: number } => {
+    if (!g) throw new TypeError('a field beside the hill\'s lane with no gateway'); // reading its place threw
+    return { side, x, z: g.z, half: g.width / 2 };
+  };
   // On the new farm the meadow is not beside the lane: it says its own `rect`.
   const west = pad ? pad.west.rect ?? { minX: pad.west.minX, maxX: laneRect.minX, minZ: top, maxZ: lane.toZ } : null;
   const east = pad ? pad.east.rect ?? { minX: laneRect.maxX, maxX: pad.east.maxX, minZ: top, maxZ: lane.toZ } : null;
@@ -150,8 +155,8 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
     ? hill.gates.map((g) => ({ side: g.side, x: g.side < 0 ? laneRect.minX : laneRect.maxX, z: g.z, half: g.width / 2 }))
     : pad
     ? [
-        { side: -1, x: laneRect.minX, z: pad.west.gate.z, half: pad.west.gate.width / 2 },
-        { side: 1, x: laneRect.maxX, z: pad.east.gate.z, half: pad.east.gate.width / 2 },
+        laneGate(-1, laneRect.minX, pad.west.gate),
+        laneGate(1, laneRect.maxX, pad.east.gate),
       ]
     : [];
   // The riverside meadow beyond the pasture's east hedge, where the river runs (world/brook.js); it is entered by a gateway in that hedge.

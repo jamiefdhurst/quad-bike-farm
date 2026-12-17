@@ -15,7 +15,7 @@ let built;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildFarmhouse } = await import('../src/world/neighbourFarmProps.js');
+  const { buildFarmhouse } = await import('../src/world/neighbourFarmProps.ts');
   built = buildFarmhouse(S, 0, { fixedBox: () => {}, random: lcg(7) });
   built.group.updateMatrixWorld(true);
 });

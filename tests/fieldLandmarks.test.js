@@ -39,7 +39,7 @@ function recordingPhysics() {
 
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  land = await import('../src/world/landmarkProps.js');
+  land = await import('../src/world/landmarkProps.ts');
   const rec = recordingPhysics();
   colliders = rec.made;
   const heights = createTerrainHeight(two, new Track(two.trackPoints));

@@ -6,15 +6,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 import { matrixAt } from './hillProps.ts';
 import { createRiver } from './river.ts';
-import { gateLeaf, gatePost } from './kits/gates.js';
+import { gateLeaf, gatePost } from './kits/gates.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces } from './riverPlaces.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.js';
-import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';
-import { Parts } from './parts.js';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
+import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 
 const paint = (geo, hex) => {

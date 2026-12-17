@@ -1075,6 +1075,13 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
  * Dresses her: recolours the body's palette and fits the garments. `garments: false` leaves the fitting for later (refitOutfit),
  * for a girl whose shirt colour and buttons are dealt straight after she's made, so they're only fitted once.
  */
+/**
+ * Whether a role's outfit (npc/roles.ts builds it loosely, as `RoleOutfit`) can be worn: its colours, if any, are every one a colour, as the recolouring
+ * reads them. Checked where a role's outfit is put on a rig (the neighbour, the postie), rather than asserted.
+ */
+export const isOutfit = (o: object): o is Outfit =>
+  !('colors' in o) || o.colors === undefined || (typeof o.colors === 'object' && o.colors !== null && Object.values(o.colors).every((c) => typeof c === 'string'));
+
 export function applyOutfit(rig: OutfitRig, outfit: Outfit, options: { garments?: boolean } = {}): void {
   whileDressing(() => dressFor(rig, outfit, options));
 }

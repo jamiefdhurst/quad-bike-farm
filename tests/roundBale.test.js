@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roundBaleGeometry } from '../src/world/props.js';
+import { roundBaleGeometry } from '../src/world/props.ts';
 
 describe('roundBaleGeometry', () => {
   const R = 0.75;

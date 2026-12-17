@@ -11,6 +11,10 @@ type Job = 'muck' | 'silage' | 'hay' | 'spray' | 'harrow' | 'logs' | 'feed';
 export interface JobField { name: string; points: PtIn[]; label?: string | null }
 /** A job's place: the rectangle the jobs read, with the field's polygon on it where it has one. */
 export type JobPlace = Bounds & { poly?: Pt[] | null; area?: number; field?: string };
+
+/** Whether `v` is a job's place: a rectangle in metres (the layout's places are spread into it untyped, so they are checked where they are read). */
+export const isJobPlace = (v: unknown): v is JobPlace =>
+  typeof v === 'object' && v !== null && 'minX' in v && 'maxX' in v && 'minZ' in v && 'maxZ' in v && [v.minX, v.maxX, v.minZ, v.maxZ].every((n) => typeof n === 'number');
 /** The brook as a job's place is cut clear of it (world/brook.js). */
 export interface JobBrook { line(step: number): Array<{ x: number; z: number; half: number }> }
 

@@ -2,7 +2,7 @@
 // the fascias and hanging signs, the road signs, the pumps' faces and price board, the shop's shelves and awning, the garage's roller door. All drawn
 // in code; nothing is a real maker's or shop's name.
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
 import type { CanvasTexture } from 'three';
 

@@ -32,6 +32,9 @@ export interface StubbleField {
   rows?: string;
   tramlines?: number;
   ground?: string;
+  density?: number; // how thick its stubble stands beside the others' (props.ts `buildStubble`)
+  stalkHeight?: number[]; // m: the shortest and tallest stalk
+  stalk?: number[][]; // the stalk's colour at its tip and at its foot, 0..1 each
   [k: string]: unknown;
 }
 

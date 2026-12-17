@@ -12,7 +12,7 @@ export interface OutbuildingsLayout {
   dutchBarn?: XZ & { halfX: number; halfZ: number; bays: number; openBays: number; overhang: number; eaves: number; rise: number; layers: number } | null;
   fieldShed?: XZ & { halfX: number; halfZ: number; wall: number; wallHeight: number; ridge: number; door: { halfWidth: number; height: number } } | null;
   muckHeap?: XZ & { halfX: number; halfZ: number; height: number } | null;
-  restSpots?: Array<XZ & { seat?: unknown }> | null;
+  restSpots?: Array<XZ & { seat?: unknown; yaw?: number }> | null;
   neighbourFarm?: NeighbourFarmData | null;
 }
 /** A bale in the Dutch barn's stack. */
@@ -26,7 +26,7 @@ export interface DutchBarnShape {
   eaves: number;
   rise: number;
   bales: StackedBale[];
-  seats: Array<XZ & { seat?: unknown }>;
+  seats: Array<XZ & { seat?: unknown; yaw?: number }>;
   stack: Rect;
   open: Rect;
 }

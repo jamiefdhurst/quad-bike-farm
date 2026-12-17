@@ -5,14 +5,14 @@
 // everything is lit, with an edge to every part, and built to real sizes. The tape is drawn bright and its material glossy, so a headlamp catches it.
 
 import * as THREE from 'three';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { galvanisedTexture } from './kits/metal.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
+import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { chamferedPostGeometry } from './kits/gates.js';
+import { chamferedPostGeometry } from './kits/gates.ts';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
-import { vergeLeafTexture } from './laneVerge.js';
+import { vergeLeafTexture } from './laneVerge.ts';
 import { boltGeometry } from '../vehicle/detail/fixings.ts';
-import type { Parts } from './parts.js';
+import type { Parts } from './parts.ts';
 import type { GateFrame } from './pitEntrance.ts';
 
 type Vec3 = number[];

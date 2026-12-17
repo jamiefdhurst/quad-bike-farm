@@ -58,7 +58,7 @@
       "why": "the day's jobs on the chalkboard, not the first farm"
     },
     {
-      "file": "src/world/jobBoard.js",
+      "file": "src/world/jobBoard.ts",
       "word": "today's farm",
       "text": "today's farm jobs",
       "why": "the day's jobs on the chalkboard, not the first farm"

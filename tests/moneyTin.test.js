@@ -6,7 +6,7 @@ import { tinLevel, TIN_STEPS, ledgerText, Market } from '../src/farm/classifieds
 vi.stubGlobal('document', {
   createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({ fillRect() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, strokeRect() {}, fillText() {}, moveTo() {}, lineTo() {} }, { set: () => true, get: (t, k) => t[k] ?? (() => {}) }) }),
 });
-const { buildTin, TIN } = await import('../src/world/moneyTin.js');
+const { buildTin, TIN } = await import('../src/world/moneyTin.ts');
 
 const boxOf = (o) => new THREE.Box3().setFromObject(o);
 

@@ -156,7 +156,7 @@ describe('the ford', () => {
 
 describe('the verge', () => {
   it('has cow parsley, nettles and dock along both sides, between the tarmac and the hedge and clear of the gaps', async () => {
-    const { vergePlants } = await import('../src/world/laneVerge.js');
+    const { vergePlants } = await import('../src/world/laneVerge.ts');
     const { hedgeOffset } = await import('../src/world/laneHedges.ts');
     let seed = 5;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -172,7 +172,7 @@ describe('the verge', () => {
   });
 
   it('grows nothing through a passing place\'s tarmac (found testing #1236)', async () => {
-    const { vergePlants } = await import('../src/world/laneVerge.js');
+    const { vergePlants } = await import('../src/world/laneVerge.ts');
     let seed = 5;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const plants = vergePlants(road, random);

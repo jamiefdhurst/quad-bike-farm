@@ -5,7 +5,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { GroundGrid, sampleColumns } from '../src/world/groundTiles.ts';
 import { columnBands, workerCount, sampleGroundInWorkers, MAX_GROUND_WORKERS } from '../src/world/groundSampler.ts';
 import { distanceToEdges, nearestOnEdge, outsidePolygon, pointInPolygon, polygonEdges, polygonBounds, outsideBounds } from '../src/world/polygons.ts';
-import { streamFor } from '../src/world/props.js';
+import { streamFor } from '../src/world/props.ts';
 import { timed, laps, loadSteps, slowestStepsText } from '../src/core/loadSteps.ts';
 import { World } from '../src/world/world.js';
 
@@ -152,7 +152,7 @@ describe('the Moor\'s plants wait for the later list', () => {
     const { DrawDistance } = await import('../src/world/tiledInstances.js');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildMoorProps } = await import('../src/world/moorProps.js');
+    const { buildMoorProps } = await import('../src/world/moorProps.ts');
     const draw = new DrawDistance({ ...DEFAULT_GRAPHICS_PARAMS });
     const later = [];
     const c = { ...headlessContext(), drawDistance: draw, streamFor, later, physics: { createCollider: () => ({}) }, RAPIER: { ColliderDesc: new Proxy({}, { get: () => () => ({ setTranslation: () => ({}), setRotation: () => ({}) }) }) } };

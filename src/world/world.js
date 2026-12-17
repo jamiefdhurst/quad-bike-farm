@@ -4,7 +4,7 @@ import { yardHeard, tapAt, tapHeard } from './yardBed.ts';
 import { moorHeard, moorBirds } from './moorBed.ts';
 import { createMoorSense } from './moorSense.ts';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
-import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorProps.js';
+import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorProps.ts';
 import { roadNetwork, EDGE } from './roads.ts';
 import { LAYOUT } from './layout.ts';
 import { Track } from './track.ts';
@@ -14,7 +14,7 @@ import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, groundBounds } from './grou
 import { DrawDistance } from './tiledInstances.js';
 import { FarDetail, pixelsPerRadian } from './farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
-import { buildProps } from './props.js';
+import { buildProps } from './props.ts';
 import { SLAB_TOP } from './barnBuild.ts';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.ts';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.ts';
@@ -39,7 +39,7 @@ import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './ri
 import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES } from './woodsBed.ts';
 import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.ts';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.ts';
-import { PuddleIceView } from './puddleIceView.js';
+import { PuddleIceView } from './puddleIceView.ts';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.js';
 import * as THREE from 'three';

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork, dashes } from '../src/world/roads.ts';
 import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.js';
-import { LANE_TARMAC_LIFT } from '../src/world/props.js';
+import { LANE_TARMAC_LIFT } from '../src/world/props.ts';
 
 const net = roadNetwork(LAYOUT);
 const heights = { heightAt: (x, z) => 0.01 * x + 0.02 * z };

@@ -2,7 +2,7 @@
 // only while the mower moves forward on grass, loads the engine and slows the drive in long grass, and thrown on gravel or tarmac it throws grit
 // and dulls. The lawns are two plots (the yard's and the paddock's) as grids of cells; a pass stamps the deck's footprint, remembering the day
 // and which way the mower was going, and the stripes grow back over a few days. Pure logic, no Three.js: the game feeds it where the mower is
-// and what it is on, and draws what it says (world/mowView.js). Tested in tests/mowing.test.js.
+// and what it is on, and draws what it says (world/mowView.ts). Tested in tests/mowing.test.js.
 
 import { isInteger, prop } from '../core/saveData.ts';
 

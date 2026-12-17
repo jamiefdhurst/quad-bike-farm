@@ -218,7 +218,7 @@ describe('the new buildings, built', () => {
     villageBoxes = boxes;
     // The lane's fittings too (#1082): their gateways' shut leaves are colliders, and one stood across the small farm's track.
     laneBoxes = [];
-    const { buildLaneFittings } = await import('../src/world/laneFittingsProps.js');
+    const { buildLaneFittings } = await import('../src/world/laneFittingsProps.ts');
     let s = 99;
     const random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     buildLaneFittings({ ...headlessContext(), scene: new THREE.Scene(), random, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)),

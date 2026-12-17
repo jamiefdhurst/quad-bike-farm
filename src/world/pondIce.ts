@@ -7,7 +7,7 @@
 // A river or a stream freezes only at its edges, and only in a hard frost: a shelf along each bank, wider the harder the frost, and never
 // in the middle, where the water runs.
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from './puddleIce.ts';
-import { landmarksOf, pondShape, POND, type PondSpot } from './fieldLandmarks.ts';
+import { pondsOf, pondShape, POND, type LandmarkPlace } from './fieldLandmarks.ts';
 
 type At = (x: number, z: number) => number;
 type Dish = { x: number; z: number; rx: number; rz: number; depth: number; water: number };
@@ -109,7 +109,7 @@ export function pondWater(cut: number, depth: number, water: number): number {
  * The farm's still water, for PondIce: the Wet Meadow's pond (the hill's), the wood's, the Old Pit's and Far Field's. Each pond's own water only,
  * so a stream beside one is not part of it.
  */
-export function farmPonds(layout: { fieldLandmarks: Array<PondSpot & { kind: string }> }, heights: WaterHeights): Pond[] {
+export function farmPonds(layout: { fieldLandmarks: LandmarkPlace[] }, heights: WaterHeights): Pond[] {
   const level = (x: number, z: number, water: number): number => (heights.heightAt ? heights.heightAt(x, z) + water : water); // the water's surface, as the pond builders lay it
   const own = (name: string, pond: Dish, cut: At): Pond => ({
     name, x: pond.x, z: pond.z, rx: pond.rx, rz: pond.rz, level: level(pond.x, pond.z, pond.water), waterAt: (x: number, z: number) => pondWater(cut(x, z), pond.depth, pond.water),
@@ -119,7 +119,7 @@ export function farmPonds(layout: { fieldLandmarks: Array<PondSpot & { kind: str
   if (hill?.pond) out.push(own('the Wet Meadow pond', hill.pond, hill.pondCut));
   if (woods?.pond) out.push(own("the wood's pond", woods.pond, woods.pondCut));
   if (quarry?.pond) out.push(own("the pit's pond", quarry.pond, quarry.pondCut));
-  for (const l of landmarksOf(layout, 'farPond')) {
+  for (const l of pondsOf(layout)) {
     const shape = pondShape(l);
     out.push({ name: "Far Field's pond", x: l.at[0], z: l.at[1], rx: l.rx * POND.reach, rz: l.rz * POND.reach, level: level(l.at[0], l.at[1], POND.water), waterAt: shape.waterAt });
   }

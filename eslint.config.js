@@ -34,11 +34,11 @@ export const LAYERS = [
 export const KNOWN_CYCLES = [
   ['src/vehicle/cabModel.ts', 'src/vehicle/cragModel.ts', 'src/vehicle/torModel.ts'],
   [
-    'src/world/entranceKit.ts', 'src/world/hillProps.ts', 'src/world/hutBuild.ts', 'src/world/kits/fencing.js', 'src/world/kits/gates.js',
-    'src/world/kits/timber.js', 'src/world/laneVerge.js', 'src/world/riverProps.js',
+    'src/world/entranceKit.ts', 'src/world/hillProps.ts', 'src/world/hutBuild.ts', 'src/world/kits/fencing.ts', 'src/world/kits/gates.ts',
+    'src/world/kits/timber.ts', 'src/world/laneVerge.ts', 'src/world/riverProps.js',
   ],
   ['src/world/farmPlacement.ts', 'src/world/treeSpots.ts'],
-  ['src/world/kits/stone.ts', 'src/world/kits/walls.js', 'src/world/outbuildingProps.js'],
+  ['src/world/kits/stone.ts', 'src/world/kits/walls.ts', 'src/world/outbuildingProps.ts'],
 ];
 
 /** no-restricted-paths zones: each layer's folders may not import from any folder of a layer above, nor from game.js or main.js. */

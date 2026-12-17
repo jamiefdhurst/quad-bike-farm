@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { timberTexture } from '../world/kits/timber.js';
+import { timberTexture } from '../world/kits/timber.ts';
 
 // The farm desk and the stool at it, in the barn (layout.desk, #818): where the farm's paperwork is done, an old painted desk with two drawers, a pen pot, a mug, a
 // ledger and a clip lamp, and a round-seated stool with rungs. Props only, built from a few dozen primitives. Local axes: +x is the front of the desk (where you

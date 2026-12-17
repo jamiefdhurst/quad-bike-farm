@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GALVANISED_FALLBACK } from '../world/kits/metal.js';
+import { GALVANISED_FALLBACK } from '../world/kits/metal.ts';
 import { treadTyre } from './detail/tread.ts';
 import { boltsMesh, boltCircle } from './detail/fixings.ts';
 import { cableGeometry } from './detail/cables.ts';

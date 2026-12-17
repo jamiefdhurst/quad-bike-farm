@@ -10,7 +10,7 @@ const two = LAYOUT;
 
 const build = async (layout) => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { MoneyTinView } = await import('../src/world/moneyTinView.js');
+  const { MoneyTinView } = await import('../src/world/moneyTinView.ts');
   vi.spyOn(MoneyTinView.prototype, 'buildCard').mockImplementation(() => {});
   vi.spyOn(MoneyTinView.prototype, 'refresh').mockImplementation(() => {});
   const scene = new THREE.Scene();

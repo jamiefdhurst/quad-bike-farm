@@ -5,15 +5,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
-import { galvanisedTexture } from './kits/metal.js';
-import { timberTexture } from './kits/timber.js';
+import { galvanisedTexture } from './kits/metal.ts';
+import { timberTexture } from './kits/timber.ts';
 import { tiledInstances } from './tiledInstances.js';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { mergedGroup } from './farmsteadProps.ts';
-import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
-import { gratePieces } from './kits/ground.js';
+import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
+import { gratePieces } from './kits/ground.ts';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
 

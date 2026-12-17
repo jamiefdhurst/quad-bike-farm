@@ -12,7 +12,7 @@ import { Visit, VISITOR_KINDS, type TrafficCtx, type TrafficParams, type VisitEv
 import { planDelivery, RIG, type Circle } from './deliveryRoute.ts';
 import { LORRY_PLAN, fromPlan } from './layout.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
-import { MoverRig } from './moverRig.js';
+import { MoverRig } from './moverRig.ts';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
 import { colourName, boughtLabel, type Bought, type Market } from '../farm/classifieds.ts';
 import { buildDelivery, joinDelivered, type DeliveryGame } from '../farm/deliveryJoin.ts';
@@ -342,7 +342,7 @@ export class DeliveryHost {
 
   onUnload(e: string): void {
     if (e === 'unstrapped') {
-      if (this.straps) this.straps.visible = false; // the trailer's own, off until the next load (world/moverRig.js)
+      if (this.straps) this.straps.visible = false; // the trailer's own, off until the next load (world/moverRig.ts)
       this.straps = null;
     } else if (e === 'down') this.handOver();
   }
@@ -366,7 +366,7 @@ export class DeliveryHost {
 
   /** She has gone: the trailer goes too, and anything still on it is left for the morning's load (it never is, unless the day ended first). */
   tearDown(): void {
-    this.model?.removeFromParent(); // the one trailer, kept for the next visit (world/moverRig.js)
+    this.model?.removeFromParent(); // the one trailer, kept for the next visit (world/moverRig.ts)
     this.model = null;
     this.straps = null;
     this.visit = null;

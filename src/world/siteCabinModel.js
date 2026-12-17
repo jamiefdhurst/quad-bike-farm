@@ -4,12 +4,12 @@
 // length along x, the door side towards +z, standing on y = 0.
 
 import * as THREE from 'three';
-import { Parts, placement } from './parts.js';
+import { Parts, placement } from './parts.ts';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
-import { galvanisedTexture, paintedSteelTexture } from './kits/metal.js';
-import { timberTexture } from './kits/timber.js';
+import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
+import { timberTexture } from './kits/timber.ts';
 import { relicMaterials, addFoldingTable, addPlasticChair } from './relicKit.js';
-import { boardedWindow, addBoards } from './kits/timber.js';
+import { boardedWindow, addBoards } from './kits/timber.ts';
 import { addPadlock } from './entranceKit.ts';
 import { seeded } from './propStreams.ts';
 

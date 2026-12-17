@@ -6,7 +6,7 @@ import { buildWinchUnit } from './detail/winches.ts';
 import { boltsMesh, boltRow } from './detail/fixings.ts';
 import { decalMesh } from './detail/decals.ts';
 import { chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.ts';
-import { galvanised } from '../world/kits/metal.js';
+import { galvanised } from '../world/kits/metal.ts';
 import { plate } from './cabModel.ts';
 
 // After a 14 ft by 6 ft 6 in twin-axle tilt-bed plant trailer (no real make: the TB3 is Fenwick's, the farm's trailer maker).

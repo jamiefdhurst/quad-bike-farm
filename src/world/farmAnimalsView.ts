@@ -3,10 +3,10 @@
 // animals are not: they are kinematic and keep to their own rectangles.
 
 import * as THREE from 'three';
-import { buildHenHouse, buildPigArk } from './orchardKit.js';
+import { buildHenHouse, buildPigArk } from './orchardKit.ts';
 import { createRandom } from '../core/random.ts';
-import { timberTexture } from './kits/timber.js';
-import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
+import { timberTexture } from './kits/timber.ts';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
 import type { FarmAnimals } from './farmAnimals.ts';
 import type * as R from '@dimforge/rapier3d';
 

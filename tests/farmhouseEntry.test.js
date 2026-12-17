@@ -20,7 +20,7 @@ let world;
 beforeAll(async () => {
   await RAPIER.init();
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildFarmhouse } = await import('../src/world/neighbourFarmProps.js');
+  const { buildFarmhouse } = await import('../src/world/neighbourFarmProps.ts');
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.createCollider(RAPIER.ColliderDesc.cuboid(300, 0.5, 300).setTranslation(H.x, GROUND - 0.5, H.z));
   const fixedBox = (x, y, z, hx, hy, hz, rotY = 0) =>

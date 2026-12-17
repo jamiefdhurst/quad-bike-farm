@@ -110,7 +110,7 @@ describe('the cabin walls', () => {
 
 describe('the drums, tyres and signs', () => {
   it('deal places with none overlapping another, or any already there', async () => {
-    const { scatterClear } = await import('../src/world/quarryDebris.js');
+    const { scatterClear } = await import('../src/world/quarryDebris.ts');
     let n = 0;
     const rng = () => ((n = (n * 9301 + 49297) % 233280), n / 233280);
     const existing = [{ x: 0, z: 0, r: 0.75 }];
@@ -124,7 +124,7 @@ describe('the drums, tyres and signs', () => {
 
   it('are real sizes: a drum 88 cm tall and 59 cm across, a car tyre 62 cm across and 20 cm wide', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { drumGeometry, tyreGeometry } = await import('../src/world/quarryDebris.js');
+    const { drumGeometry, tyreGeometry } = await import('../src/world/quarryDebris.ts');
     const size = (g) => new THREE.Box3().setFromBufferAttribute(g.attributes.position).getSize(new THREE.Vector3());
     const d = size(drumGeometry());
     expect(d.y).toBeCloseTo(0.88, 1);
@@ -136,7 +136,7 @@ describe('the drums, tyres and signs', () => {
 
   it('put the lettering on the front of a sign and a plain galvanised grey on its back, in one mesh', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildSign } = await import('../src/world/quarryDebris.js');
+    const { buildSign } = await import('../src/world/quarryDebris.ts');
     const { signTexture, SIGN_SIZE } = await import('../src/world/quarryTextures.ts');
     const front = signTexture('DANGER', ['KEEP OUT']);
     const sign = buildSign(front, new THREE.MeshStandardMaterial());

@@ -42,8 +42,8 @@ interface LayersUnit { id: string, quad?: { model?: THREE.Object3D, isTipped?: b
 /** A gate with a hook on its top bar, or none. */
 interface LayersGate { id: string, hang?: THREE.Object3D | null }
 
-/** The barn's rail: where it is, where she stands at it, and the way in and out through the big doors. */
-interface JumperRailSpot extends Spot { stand: Spot, door: { in: Spot[], out: Spot } }
+/** The barn's rail: where it is, its bar's height and length and its turn, where she stands at it, and the way in and out through the big doors. */
+interface JumperRailSpot extends Spot { y: number, length: number, yaw?: number, stand: Spot, door: { in: Spot[], out: Spot } }
 
 /** What the girls' layers read of the game. */
 export interface LayersGame {

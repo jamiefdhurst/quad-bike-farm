@@ -187,7 +187,7 @@ describe('the loader tractor (#926)', () => {
   });
 
   it('stays under the triangle and draw-call budgets (80,000 and 150) once the yard has merged it', async () => {
-    const { mergeParkedVehicle } = await import('../src/world/neighbourFarmProps.js');
+    const { mergeParkedVehicle } = await import('../src/world/neighbourFarmProps.ts');
     const copy = mod.buildLoaderTractorModel({ bodyColor: 0x23548f });
     let tris = 0;
     copy.traverse((o) => {

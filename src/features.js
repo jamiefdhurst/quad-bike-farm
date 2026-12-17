@@ -78,7 +78,7 @@ import { sleevesFeature } from './npc/sleevesFeature.ts';
 import { headgearFeature } from './npc/headgearFeature.ts';
 import { dieselMistakeFeature } from './npc/dieselMistakeFeature.ts';
 import { trafficFeature } from './world/trafficHost.js';
-import { neighbourFeature } from './world/neighbourHost.js';
+import { neighbourFeature } from './world/neighbourHost.ts';
 import { villageFeature } from './world/villageHost.js';
 import { rumbleFeature } from './input/rumbleFeature.ts';
 import { canWaterFeature } from './items/canWaterFeature.ts';

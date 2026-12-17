@@ -17,7 +17,7 @@ import { TrafficAudio } from '../audio/trafficAudio.ts';
 import { RollingRoadHost } from './rollingRoadHost.js';
 import { DeliveryHost } from './deliveryHost.ts';
 import { CollectionHost } from './collectionHost.ts';
-import { LANE_TARMAC_LIFT } from './props.js';
+import { LANE_TARMAC_LIFT } from './props.ts';
 import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from './postRound.ts';
 import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';

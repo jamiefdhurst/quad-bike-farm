@@ -7,9 +7,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances } from './tiledInstances.js';
 import { matrixAt } from './hillProps.ts';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.js';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';
-import { timberTexture } from './kits/timber.js';
+import { timberTexture } from './kits/timber.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 export const POST_BAND = 0.114; // m: the blue band round a way-marker post

@@ -154,7 +154,7 @@ describe('the long grass and the rest of the field\'s ground cover', () => {
   });
 
   it('keeps the field\'s ordinary grass tufts out of the meadow and its margin', async () => {
-    const { inHayMeadow } = await import('../src/world/props.js');
+    const { inHayMeadow } = await import('../src/world/props.ts');
     const { LAYOUT } = await import('../src/world/layout.ts');
     const m = LAYOUT.hayMeadow;
     const cx = (m.minX + m.maxX) / 2;

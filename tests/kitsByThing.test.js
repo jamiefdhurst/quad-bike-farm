@@ -4,10 +4,10 @@ import path from 'node:path';
 import { createRandom } from '../src/core/random.ts';
 import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.ts';
 import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.ts';
-import { galvanisedTexture, GALVANISED_KINDS } from '../src/world/kits/metal.js';
-import { timberTexture, TIMBER_KINDS } from '../src/world/kits/timber.js';
-import { drystoneWall, DRYSTONE } from '../src/world/kits/walls.js';
-import { oilStainTexture, STAIN_KINDS, gratePieces, GRATE_KINDS } from '../src/world/kits/ground.js';
+import { galvanisedTexture, GALVANISED_KINDS } from '../src/world/kits/metal.ts';
+import { timberTexture, TIMBER_KINDS } from '../src/world/kits/timber.ts';
+import { drystoneWall, DRYSTONE } from '../src/world/kits/walls.ts';
+import { oilStainTexture, STAIN_KINDS, gratePieces, GRATE_KINDS } from '../src/world/kits/ground.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
 
 // The second of anything goes into a kit by thing in src/world/kits/ (the rule of two, #1413), and this holds it (#1414): an exported function whose

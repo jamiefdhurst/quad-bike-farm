@@ -3,7 +3,7 @@
 // the stick's end, the bucket and the rams' eyes), and `links` and `joints` say where, for a test to hold it to.
 
 import * as THREE from 'three';
-import { Parts } from './parts.js';
+import { Parts } from './parts.ts';
 import { diggerTexture, rustTexture, crackedGlassTexture } from './quarryTextures.ts';
 import { addRustStreaks, brokenPaneGeometry, shardsGeometry, streakMaterial } from './relicKit.js';
 import { seeded } from './propStreams.ts';

@@ -77,6 +77,8 @@ export interface RoadDef {
   bellmouth?: { width: number; length: number } | null;
   hairpins?: number[][];
   ford?: { at: number[]; reach: number } | null;
+  texture?: { patches?: number; bands?: number; crumble?: number } | null; // how its own tarmac is drawn (roadMesh.js `roadTexture`)
+  strip?: { half: number; rects: number[][] } | null; // the grass down its middle (roadMesh.js)
   footpath?: { at: number[]; to: number[] } | null;
   moor?: { grids: Array<{ id: string; near: number[] }> } | null;
 }

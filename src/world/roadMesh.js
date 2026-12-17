@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { dashes } from './roads.ts';
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 /**
  * The tarmac as pixels, `size` square RGBA: speckle, a darker band down each wheel track, a pale gritty edge, and `patches` repairs (darker or paler

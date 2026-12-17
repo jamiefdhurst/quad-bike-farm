@@ -7,7 +7,7 @@ import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit, refitOutfit } from '../npc/outfit.ts';
 import { EMPTY_POSE } from '../npc/poseMoves.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
-import { climbPose } from './postieView.js';
+import { climbPose } from './postieView.ts';
 import { TUNER } from './tunerLook.ts';
 import { RolesToday } from '../npc/roles.ts';
 

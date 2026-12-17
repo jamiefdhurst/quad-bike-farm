@@ -4,7 +4,7 @@
 // and yellow, orange and brown out along its canes and fronds, not one russet. Both are instanced by the caller; the triangles in a plant are capped.
 
 import * as THREE from 'three';
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 /** Triangles in one fern and in one bramble clump, at most (a test holds them to it: there are thousands along the trail and the edge). */
 export const FERN_TRIANGLES = 130;

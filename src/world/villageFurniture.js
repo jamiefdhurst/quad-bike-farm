@@ -3,7 +3,7 @@
 // to its post, a bench's seat and back are bolted to its ends. All procedural, with colliders; `ctx` is the village's (villageProps.js).
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.ts';
 import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } from './villageTextures.ts';
 import { nationalLimitTexture } from './roadSigns.js';
 import { signMaterial } from './villageBuildings.js';

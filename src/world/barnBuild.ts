@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { barnShape, barnFrame } from './barn.ts';
+import { barnShape, barnFrame, isBarnData } from './barn.ts';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
 import { buildDesk, DESK } from '../workshop/deskModel.ts';
 import { buildBayKit } from './bayKit.ts';
 import { buildWideShell, barnFrameZs } from './barnWide.ts';
-import { timberTexture } from './kits/timber.js';
+import { timberTexture } from './kits/timber.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { BarnAdd } from './barnWide.ts';
@@ -27,6 +27,10 @@ interface BarnOwn {
 
 /** What the barn's builder reads of the layout: the barn and its own things. */
 export type BarnBuildLayout = BarnLayout & BarnOwn & { barnLocal?: BarnOwn | null };
+
+/** Whether `layout` has the barn and its own things for the builder (they come from the barn's plan untyped by key, so they are checked here). */
+export const isBarnBuildLayout = (layout: object): layout is BarnBuildLayout =>
+  'barn' in layout && isBarnData(layout.barn) && 'bench' in layout && 'jack' in layout && 'axleStands' in layout && Array.isArray(layout.axleStands);
 
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.ts), a concrete floor with the
 // inspection pit cut through it, the workbench, the bays, the desk and the bulbs. All procedural, so there are no model files for it.

@@ -1,17 +1,21 @@
 // The village's materials, made once (world/villageProps.js): walls, roofs, paint, metal, glass that glows after dark, and the painted doors.
 
 import * as THREE from 'three';
-import { corrugatedTexture } from './outbuildingProps.js';
+import { corrugatedTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { doorTexture, sashTexture } from './neighbourTextures.ts';
-import { timberTexture } from './kits/timber.js';
-import { slateTexture } from './neighbourFarmProps.js';
+import { timberTexture } from './kits/timber.ts';
+import { slateTexture } from './neighbourFarmProps.ts';
 import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.ts';
 
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 
-/** Every material the village uses. `doorColours` are the paints of the front doors; `renders` the paints of the rendered walls. */
+/**
+ * Every material the village uses. `doorColours` are the paints of the front doors; `renders` the paints of the rendered walls.
+ * @param {() => number} random
+ * @param {{ doorColours?: string[], renders?: Array<string | undefined> }} [colours]
+ */
 export function makeVillageMaterials(random, { doorColours = [], renders = [] } = {}) {
   const glassMap = sashTexture(false);
   const litMap = sashTexture(true);

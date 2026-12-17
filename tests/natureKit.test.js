@@ -3,12 +3,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { isSource } from '../tools/sourceFiles.mjs';
 
-// Rocks, stones and plants come from the nature kit (src/world/kits/nature.js, #1688), as built things come from the other kits by thing
+// Rocks, stones and plants come from the nature kit (src/world/kits/nature.ts, #1688), as built things come from the other kits by thing
 // (.claude/rules/looks.md, the rule of two). This holds it: every IcosahedronGeometry under src/world outside the kit is listed here, file by file, as
 // something that is not a stone (with why) or a stone still to move (with the open issue that moves it), and no file outside the kit has a plant
 // atlas of its own. A new lump outside the kit fails until it is listed or taken from the kit; a move takes its count off. It counts by file, so
 // a file with both (hillProps.ts: the gorse, the wall and the flask rock) could swap a plant's lump for a stone's unseen: the list says which is which.
-const KIT = 'src/world/kits/nature.js';
+const KIT = 'src/world/kits/nature.ts';
 
 const NOT_STONES = [
   { file: 'src/world/villageKit.js', count: 2, why: "a window box's flower heads and leaves" },
@@ -16,11 +16,11 @@ const NOT_STONES = [
   { file: 'src/world/villageFurniture.js', count: 2, why: "a planter's leaves and blooms" },
   { file: 'src/world/villageHouses.js', count: 1, why: "a house's window-box blooms" },
   { file: 'src/world/villageProps.js', count: 1, why: "a village tree's crown" },
-  { file: 'src/world/props.js', count: 1, why: "the far trees' crowns" },
-  { file: 'src/world/landmarkProps.js', count: 1, why: "a tree's clumps of leaves (`foliage`)" },
+  { file: 'src/world/props.ts', count: 1, why: "the far trees' crowns" },
+  { file: 'src/world/landmarkProps.ts', count: 1, why: "a tree's clumps of leaves (`foliage`)" },
   { file: 'src/world/riverProps.js', count: 2, why: "the willow's crown and the pollard's knobbled head" },
   { file: 'src/world/woodPlants.js', count: 1, why: "the gorse bush's heart, a plant (#899 moves the gorse into the kit)" },
-  { file: 'src/world/moorProps.js', count: 2, why: 'a heather clump and cotton grass heads, plants (#1430 moves them into the kit)' },
+  { file: 'src/world/moorProps.ts', count: 2, why: 'a heather clump and cotton grass heads, plants (#1430 moves them into the kit)' },
   { file: 'src/world/hillProps.ts', count: 1, why: "the hill's gorse lumps, a plant (#899)" },
   { file: 'src/world/flockView.ts', count: 1, why: "a sheep's body" },
   { file: 'src/world/wildlifeView.js', count: 2, why: "a rabbit's and a pheasant's bodies" },

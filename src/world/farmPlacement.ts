@@ -138,7 +138,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   farmAnimals?: { pen: PlaceRect, sty: PlaceRect } | null,
   farmstead?: { orchard?: PlaceRect | null, keptClear?: Array<PlaceRect & { name: string, by: string }> | null } | null,
   silage?: Pt | Spot | null,
-  fieldLandmarks: Array<{ kind: string, field: string, at: Pt, rx: number, rz: number, trees?: Pt[] | null }>,
+  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null }>,
   reserved: PlacementReserved,
   trackPoints: Pt[],
 };
@@ -373,9 +373,13 @@ export function farmPlacements(
   for (const l of layout.fieldLandmarks) {
     const built = BUILT_KINDS.includes(l.kind);
     const owner = l.field === 'moor' ? null : l.field;
-    if (l.kind === 'farPond') add(thing('landmark', 'the far pond', l.at[0], l.at[1], circleCorners(l.at[0], l.at[1], Math.min(l.rx, l.rz)), false, { owner, water: true }));
+    const place = (): Pt => {
+      if (!l.at) throw new TypeError(`the ${l.kind} has no place`); // reading its middle threw
+      return l.at;
+    };
+    if (l.kind === 'farPond') add(thing('landmark', 'the far pond', place()[0], place()[1], circleCorners(place()[0], place()[1], Math.min(l.rx ?? NaN, l.rz ?? NaN)), false, { owner, water: true }));
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
-    else add(disc('landmark', `the ${l.kind}`, l.at[0], l.at[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
+    else add(disc('landmark', `the ${l.kind}`, place()[0], place()[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
   }
   // The troughs and the line's poles held for later items (layout.js `RESERVED_PLAN`).
   const R = layout.reserved;
