@@ -6,7 +6,7 @@ import { girlActions } from '../debug/girlActions.js';
 import { jobActions } from '../debug/jobActions.js';
 import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
 import { SCENES, runScene } from '../debug/scenes.js';
-import { WEATHER_KINDS } from '../world/weather.js';
+import { WEATHER_KINDS } from '../world/weather.ts';
 import { describeFieldNames } from '../world/fieldNames.ts';
 import { plantSite, plantPoint } from '../world/plantSite.ts';
 import { pitRide } from '../world/pitScrub.ts';

@@ -4,10 +4,10 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } from './villageTextures.js';
+import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } from './villageTextures.ts';
 import { nationalLimitTexture } from './roadSigns.js';
 import { signMaterial } from './villageBuildings.js';
-import { approachSignSpecs } from './village.js';
+import { approachSignSpecs } from './village.ts';
 
 /** A mesh at (px, py, pz) in group `g`. */
 const put = (g, geo, mat, px, py, pz) => {

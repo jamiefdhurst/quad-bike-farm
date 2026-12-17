@@ -4,8 +4,8 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 // The village's bridge (#688): the lane over the brook on the new farm, a stone parapet each side of the road with its piers, and an arched headwall at each end of the span.
 const two = LAYOUT;

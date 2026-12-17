@@ -4,7 +4,7 @@
 // hood and goes back on after; gloves stay on. Each girl's odds are in characters.js (accessoryOdds). Pure.
 // docs/decisions/girls.md, "Accessories by the weather (#182, was TODO 291)".
 
-import { WEATHER_KINDS } from '../world/weather.js';
+import { WEATHER_KINDS } from '../world/weather.ts';
 
 import { createRandom } from '../core/random.ts';
 import { dealBottoms, bottomsDay } from './bottoms.ts';
@@ -59,7 +59,7 @@ export const BRIGHT_KINDS = ['sunny', 'fair'];
 
 export const DEFAULT_ACCESSORY_PARAMS = {
   hatBelow: 3, // degrees C: a day this cold at its warmest is a day for a woolly hat and gloves
-  windyFrom: 1, // a day whose wind (weather.js, 1 an ordinary overcast day's) is this or more is a day for a hair band
+  windyFrom: 1, // a day whose wind (weather.ts, 1 an ordinary overcast day's) is this or more is a day for a hair band
 };
 
 export const ACCESSORY_PARAM_RANGES = {

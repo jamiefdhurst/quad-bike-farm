@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { boundary, gap } from '../src/world/fieldPlan.ts';
 import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, placeMarkers, mapAngle, boxCorners, labelSpot, nameBox, countedName, keyStripHeight, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES, MAP_KEY_STRIP } from '../src/hud/farmMap.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
-import { createWoods, woodsPlants } from '../src/world/woods.js';
+import { createWoods, woodsPlants } from '../src/world/woods.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const fields = createFields(LAYOUT);

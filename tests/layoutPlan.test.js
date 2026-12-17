@@ -5,7 +5,7 @@ import { createFields } from '../src/world/fields.ts';
 import { pointInPolygon, polygonArea, polygonBounds, polygonEdges, distanceToEdges } from '../src/world/polygons.ts';
 import { openFarm, describeFarm } from '../src/farm/farmSave.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 
 // The new farm (#681, the farm everyone plays since #692): its ground, outline and seventeen fields with the farmstead and the drive, their boundaries and
 // gateways, as the issue gives them in the plan's metres.

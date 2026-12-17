@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { climbRoute, crossesGate } from '../src/npc/hillClimb.ts';
 import { ConeCourse, ConeField, CourseRun, coneGates, coneSpots, knockRoute, DEFAULT_CONE_PARAMS as P, CONE_PARAM_RANGES } from '../src/npc/coneCourse.ts';
 import { AMY_CONE_LINES, JESS_CONE_LINES, CONE_LINE_KEYS } from '../src/npc/coneCourseLines.ts';

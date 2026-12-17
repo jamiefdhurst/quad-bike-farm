@@ -1,6 +1,6 @@
-// Autumn: on the farm's autumn days (world/seasons.js: September to November). The leaves on the oaks, bushes and hedges turn, the wood's floor is thick with them, more
+// Autumn: on the farm's autumn days (world/seasons.ts: September to November). The leaves on the oaks, bushes and hedges turn, the wood's floor is thick with them, more
 // come down round you under the trees, conkers lie under the oaks, and wet leaves on the Hollow Run are slippery. It is a look for the
-// wood and the farm's trees, with the weather following the season in seasons.js. Pure; the pieces that draw
+// wood and the farm's trees, with the weather following the season in seasons.ts. Pure; the pieces that draw
 // it are in autumnView.js.
 
 export const CONKERS_PER_TREE = 7; // conkers lying round the foot of each oak

@@ -8,7 +8,7 @@ import { namedLayout } from '../src/world/fieldNames.ts';
 import { JOB_FIELDS, FIELD_WORK, FIELD_EDGE, BROOK_CLEAR, jobPlace, clearOfBrook, placeOutline, inPlace, outsideBy, liveCells, countLive, liveMiddleFirst, jobFieldLabel } from '../src/world/jobFields.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { JobBoard, jobsFor } from '../src/world/farmJobs.ts';
-import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAYED, UNSPRAYED } from '../src/world/spraying.js';
+import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAYED, UNSPRAYED } from '../src/world/spraying.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, UNTOUCHED, dealMolehills } from '../src/world/harrowing.ts';
 import { Haymaking, DEFAULT_HAY_PARAMS, STANDING, CUT } from '../src/world/haymaking.ts';
 import { FieldWorkHost } from '../src/world/fieldWorkHost.js';

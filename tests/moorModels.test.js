@@ -6,10 +6,10 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { turnRoundLines } from '../src/world/turnRound.js';
+import { turnRoundLines } from '../src/world/turnRound.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 

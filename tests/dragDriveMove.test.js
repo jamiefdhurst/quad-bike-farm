@@ -9,12 +9,12 @@ import { TrafficHost } from '../src/world/trafficHost.js';
 import { buildDragStrip, conePlaces } from '../src/world/dragStrip.js';
 import { outingSpots } from '../src/npc/outings.ts';
 import { spotsFor } from '../src/npc/spotNames.ts';
-import { spawnKeepOut } from '../src/world/spawns.js';
+import { spawnKeepOut } from '../src/world/spawns.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createRandom } from '../src/core/random.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 // The drag races on the new farm run along the drive (#616): no gravel strip, the same run laid on the tarmac.
 const two = LAYOUT;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Wind, DEFAULT_WIND_PARAMS as P, WIND_PARAM_RANGES } from '../src/world/wind.js';
+import { Wind, DEFAULT_WIND_PARAMS as P, WIND_PARAM_RANGES } from '../src/world/wind.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const run = (w, seconds, scale = 1) => {

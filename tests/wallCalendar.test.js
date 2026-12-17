@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calendarPage } from '../src/world/wallCalendar.js';
-import { farmDate, MONTH_DAYS } from '../src/world/seasons.js';
+import { farmDate, MONTH_DAYS } from '../src/world/seasons.ts';
 
 describe('calendarPage', () => {
   it('crosses off the days gone, circles today and leaves the rest', () => {
@@ -29,7 +29,7 @@ describe('calendarPage', () => {
 
 describe('the show on the calendar', () => {
   it('marks only the last Sunday of the month', async () => {
-    const { farmDate } = await import('../src/world/seasons.js');
+    const { farmDate } = await import('../src/world/seasons.ts');
     for (let n = 1; n <= 365; n++) {
       const page = calendarPage(farmDate({ start: 0, day: n }));
       const shows = page.cells.filter((c) => c.show);

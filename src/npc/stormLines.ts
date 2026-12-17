@@ -1,4 +1,4 @@
-// The girls in a thunderstorm (weather kind 'storm', world/thunder.js). weatherStorm: the remark early in a stormy game. thunderClose and
+// The girls in a thunderstorm (weather kind 'storm', world/thunder.ts). weatherStorm: the remark early in a stormy game. thunderClose and
 // thunderFar: said after a clap, Amy jumpy, Jess delighted. stormWont: Amy won't get on or drive anything until it passes (the wheel's
 // answer too); stormGetOff: she says so as she climbs off a quad stood still. Jess would go out in it, so she has no refusals. Merged into
 // the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.

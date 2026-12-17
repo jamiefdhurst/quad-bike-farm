@@ -1,5 +1,5 @@
 // The three field jobs and what goes with them, as the running game meets them: spraying the south stubble, harrowing the field inside the
-// Home Loop and making hay in the north field (world/spraying.js, world/harrowing.js, world/haymaking.js). Setting each up, the sprayer's
+// Home Loop and making hay in the north field (world/spraying.ts, world/harrowing.js, world/haymaking.js). Setting each up, the sprayer's
 // and harrows' drag and levers, the bales and the girls who carry them, the status lines and the debug panel's and console's buttons.
 // game.js builds this as `this.fieldWork`; the jobs themselves (`spray`, `harrow`, `hay`, `hayLoading`, `grassTracks` and their views) stay
 // on the game for the rest of the code to read.
@@ -9,7 +9,7 @@ import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { towEffect, towLoad } from '../vehicle/towing.ts';
-import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.js';
+import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.ts';
 import { SprayView } from './sprayView.js';
 import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, HARROW_PHASE_TEXT, dealMolehills } from './harrowing.ts';
 import { HarrowView } from './harrowView.js';
@@ -28,7 +28,7 @@ export class FieldWorkHost {
 
   // Spraying the field --------------------------------------------------------------
 
-  /** The field in the south wheat stubble, the sprayer's rules and how it looks (world/spraying.js, world/sprayView.js). */
+  /** The field in the south wheat stubble, the sprayer's rules and how it looks (world/spraying.ts, world/sprayView.js). */
   setUpSpraying() {
     const g = this.g;
     const rect = g.world.layout.sprayField;

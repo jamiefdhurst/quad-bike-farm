@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from '../src/world/thunder.js';
-import { Weather, WEATHER_KINDS, pickWeatherKind } from '../src/world/weather.js';
+import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from '../src/world/thunder.ts';
+import { Weather, WEATHER_KINDS, pickWeatherKind } from '../src/world/weather.ts';
 import { dealShift, SHIFTS, DEFAULT_FORECAST_PARAMS } from '../src/world/forecast.ts';
 
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;

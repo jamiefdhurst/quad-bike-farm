@@ -30,7 +30,7 @@ import { standingWater } from './yardKit.js';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { vergeMakers } from './laneVerge.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
-import { worksSignTexture, privatePlateTexture } from './villageTextures.js';
+import { worksSignTexture, privatePlateTexture } from './villageTextures.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,

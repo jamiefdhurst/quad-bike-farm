@@ -3,8 +3,8 @@ import { createRandom } from '../src/core/random.ts';
 import {
   SEASONS, MONTH_DAYS, YEAR_DAYS, farmDate, startDayOfYear, dateToday, daylightFor, daylightParams, summerness,
   weatherWeights, temperatureBandWeights, groundFor,
-} from '../src/world/seasons.js';
-import { pickWeatherKind, pickTemperature, WEATHER_KINDS, TEMPERATURE_BANDS } from '../src/world/weather.js';
+} from '../src/world/seasons.ts';
+import { pickWeatherKind, pickTemperature, WEATHER_KINDS, TEMPERATURE_BANDS } from '../src/world/weather.ts';
 import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.ts';
 import { dustLevel, DEFAULT_DUST_PARAMS } from '../src/world/dust.ts';
 

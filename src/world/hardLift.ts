@@ -8,7 +8,7 @@
 // 1 m heightfield can only ramp, so under one the ground comes up to the street's level and the pavement is solid blocks of its own on that.
 
 import { roadNetwork } from './roads.ts';
-import { villageShape, pavementBlocks } from './village.js';
+import { villageShape, pavementBlocks } from './village.ts';
 
 export const HARD_REACH = 1; // m past a drawn surface's edge that the physics ground is still raised to it: a grid square across
 
@@ -82,7 +82,7 @@ export const BLOCK_DEPTH = 0.3; // m a pavement block reaches down from its top,
 const BLOCK_OVERLAP = 0.03; // m each block runs on past its metre, so a bend leaves no gap between two
 
 /**
- * A pavement block (village.js `pavementBlocks`: its top's four corners, inner and outer at its start, then at its end) as a box: { centre, half,
+ * A pavement block (village.ts `pavementBlocks`: its top's four corners, inner and outer at its start, then at its end) as a box: { centre, half,
  * rotation } (rotation a quaternion { x, y, z, w }), its top through the corners' middle and tipped with them along and across.
  */
 export function blockBox({ corners: [i0, o0, i1, o1] }: { corners: number[][] }): { centre: Vec3, half: Vec3, rotation: Quat } {

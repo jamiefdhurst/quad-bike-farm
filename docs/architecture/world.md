@@ -5,7 +5,7 @@ Everything on the farm that isn't a vehicle, a girl or you: the ground, the fiel
 ```mermaid
 flowchart TD
   plan[docs/farm-plan.md<br/>the plan] -.-> layout[world/layout.ts<br/>where everything is]
-  layout --> heights[terrainHeight.js<br/>the ground's height]
+  layout --> heights[terrainHeight.ts<br/>the ground's height]
   layout --> fields[fieldPlan.ts, fields.ts<br/>fields, hedges, tarmac]
   layout --> roads[roads.js<br/>every road]
   heights --> ground[groundTiles.ts, terrain.js<br/>the drawn ground]
@@ -27,10 +27,10 @@ What belongs to a building (the barn's bench, the yard's tank) is written as an 
 
 `new World({ layout, ... })` in `Game.load` builds the farm in this order, each part timed (`timed` in `src/core/loadSteps.ts`):
 
-1. **Heights** (`createTerrainHeight`, `src/world/terrainHeight.js`): the ground's height anywhere, from the layout's hills, banks, cuttings and the road levels.
+1. **Heights** (`createTerrainHeight`, `src/world/terrainHeight.ts`): the ground's height anywhere, from the layout's hills, banks, cuttings and the road levels.
 2. **Fields** (`createFields`, `src/world/fields.ts`): each field is a clockwise polygon with a kind, each hedge a line with gaps given as metres along it, and a gateway the two points either side of a gap. `src/world/fieldPlan.ts` builds the plan from the layout, `src/world/fieldMap.ts` answers where a point is and how far the hedge is, and `src/world/fields.ts` adds the tarmac, stubble and the rest.
 3. **The river and the roads** (`src/world/river.ts`, `roadNetwork` in `src/world/roads.ts`): every road is one entry in `layout.roads`, a centreline, a width, a surface, markings, verges and junctions. `src/world/roads.ts` is the pure part and answers where the tarmac is, the nearest road, how to level the ground across one, and the points along one for traffic and the map. `src/world/roadMesh.js` draws the lane and the village street; the farm road is painted into the ground instead, so mud and weather lie on it.
-4. **The buildings' shapes**, the sky (`src/world/sky.js`), the ground's wear (`src/world/wearTiles.js`) and the mud carried onto the roads (`src/world/roadMud.ts`).
+4. **The buildings' shapes**, the sky (`src/world/sky.js`), the ground's wear (`src/world/wearTiles.ts`) and the mud carried onto the roads (`src/world/roadMud.ts`).
 5. **The ground** (`createTerrain`, below) and **the props** (`buildProps`, below).
 6. **Ice** on the puddles, ponds and river (`src/world/puddleIce.ts`, `src/world/pondIce.ts`).
 
@@ -44,7 +44,7 @@ After that, `World` is what the rest of the game asks about the farm: `heightAt`
 
 `src/world/groundTiles.ts` is the pure part; `src/world/terrain.js` draws it.
 
-- **The grid.** `layout.ground` is a rectangle of whole metres, sampled once at 1 m into a `GroundGrid` that is both the one Rapier heightfield and what every drawn tile reads. The grid is worked out in Web Workers while the models load (`src/world/groundSampler.ts` shares the columns out, `src/world/groundWorker.js` is each worker, running the same `src/world/terrainHeight.js` on a copy of the layout), and on the page if workers can't run.
+- **The grid.** `layout.ground` is a rectangle of whole metres, sampled once at 1 m into a `GroundGrid` that is both the one Rapier heightfield and what every drawn tile reads. The grid is worked out in Web Workers while the models load (`src/world/groundSampler.ts` shares the columns out, `src/world/groundWorker.js` is each worker, running the same `src/world/terrainHeight.ts` on a copy of the layout), and on the page if workers can't run.
 - **The tiles.** The drawn ground is tiles of about 64 m at 1, 2, 4 or 8 m by distance, built nearest first as you move (`World.update` runs `terrain.update` in the frame guard), each tile's edge laid on its coarser neighbour's line so they meet. The coarse tiles of each 256 m region are merged into one mesh, as a draw call costs more than their triangles. The ring of coarse ground beyond is `layout.outerMargin`.
 - **The paint.** The ground is painted a tile at a time as you come near: `src/world/groundPaint.ts` says which tiles, nearest first, a few milliseconds a frame, and `src/world/groundTexture.ts` paints a window of the ground onto a canvas, every random number belonging to its cell or item so windows agree. Under it is one coarse painting of the whole farm. The tarmac map for the shine is made only near roads (`src/world/roadWet.ts`).
 - **Nothing made in play.** A tile's mesh comes from a pool of geometries refilled in place, and a painting from a pool of slots (a canvas, its texture and a material), both made at load as many as can be wanted at once (`tilePoolSizes`, `paintPoolSizes`), and shown in the panel's "Ground pools" line.
@@ -72,7 +72,7 @@ The farm is too big to draw all of it every frame, so five things decide what is
 
 ## The weather and the day
 
-`src/world/weatherHost.js` holds the weather switches, the time of day, the wind and the snow coat; `src/world/weather.js` is the weather itself and `src/world/daylight.ts` the sun and the light by the hour. `World.setWeather` hands it to the ground, the sky and the stream. `Game.load` sets the day up through `src/world/dayHost.ts`, each call where its block was so a seed deals the same day: `setUpDate` before the world is built, `setUpTimeOfDay` once the vehicles' history is dealt, `dealWeather` (the weather, temperature, forecast and wind, from the layout's stream after every vehicle), `setUpSky` (rain, thunder, snow and the snow coat) and `setUpWeatherHost` (the host and the falling leaves). Each frame the day moves on in `src/world/daylightFeature.ts`, and the rain, the snow, the barn's bulb and the dimming of what is drawn in its own light in `src/npc/weatherFeature.ts` (in `npc`, as the girls remark on the stream).
+`src/world/weatherHost.ts` holds the weather switches, the time of day, the wind and the snow coat; `src/world/weather.ts` is the weather itself and `src/world/daylight.ts` the sun and the light by the hour. `World.setWeather` hands it to the ground, the sky and the stream. `Game.load` sets the day up through `src/world/dayHost.ts`, each call where its block was so a seed deals the same day: `setUpDate` before the world is built, `setUpTimeOfDay` once the vehicles' history is dealt, `dealWeather` (the weather, temperature, forecast and wind, from the layout's stream after every vehicle), `setUpSky` (rain, thunder, snow and the snow coat) and `setUpWeatherHost` (the host and the falling leaves). Each frame the day moves on in `src/world/daylightFeature.ts`, and the rain, the snow, the barn's bulb and the dimming of what is drawn in its own light in `src/npc/weatherFeature.ts` (in `npc`, as the girls remark on the stream).
 
 - **Mist and rainbows** (`src/world/mist.ts`, `src/effects/rainbowView.ts`, run by `src/world/mistFeature.ts`, which is `game.mistHost`). About six games in ten have a mist morning: on a cool, still morning a low mist lies in the barley field's hollow, thickest in the first hour after sunrise and burnt off over the next couple, sooner on a warm day; wind or rain clears it, and it doesn't form in snow. After a proper shower, once the sun is out, a rainbow can stand opposite the sun, taller the lower the sun. "Mist" and "Rainbows" in the Tune tab set them; the console has `weather.mist` and `weather.rainbow`.
 - **Fumes in the barn** (`src/world/barnFumes.ts`). Running an engine indoors fills the barn with haze; it takes about a minute of idling to get thick and a few minutes to clear.
@@ -82,5 +82,5 @@ The farm is too big to draw all of it every frame, so five things decide what is
 - **To put something new on the farm:** its place on `docs/farm-plan.md`, then its entry in `src/world/layout.ts`, then a builder in `src/world/props.js` made from the kits in `src/world/kits/`, and `.claude/rules/looks.md` and `.claude/rules/world.md`.
 - **To move something:** its anchor or `*_PLAN` in `src/world/layout.ts`; `tests/layoutSame.test.js` will say what moved, and `tests/farmPlacement.test.js` whether it now stands somewhere it shouldn't.
 - **To change how the ground looks:** `src/world/groundTexture.ts`; how it is built, `src/world/groundTiles.ts`.
-- **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.js`.
+- **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.ts`.
 - **To find why something far off is missing:** `src/world/farDetail.js` and the distances in `src/core/graphics.ts`.

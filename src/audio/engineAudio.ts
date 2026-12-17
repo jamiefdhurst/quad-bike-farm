@@ -13,7 +13,7 @@ import workletUrl from './engineWorklet.ts?worker&url';
 import { DEFAULT_AUDIO_PARAMS, DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 import { SoundPath, distanceLevel, airCutoff, type Room } from './propagation.ts';
 import { rainHeard } from '../world/barn.ts';
-import { yardBed } from '../world/yardBed.js';
+import { yardBed } from '../world/yardBed.ts';
 import { moorBed } from '../world/moorBed.ts';
 import { MoorAudio } from './moorAudio.ts';
 import { RiverAudio } from './riverAudio.ts';
@@ -471,7 +471,7 @@ export class AudioHub {
     this.pitAudio.update(heard, this.params.pitVolume);
   }
 
-  /** Nether Thornby (#1027): `heard` is `villageHeard`'s (world/villageBed.js), `compressorOn` the share of the garage's hours its compressor runs. */
+  /** Nether Thornby (#1027): `heard` is `villageHeard`'s (world/villageBed.ts), `compressorOn` the share of the garage's hours its compressor runs. */
   setVillage(heard: Parameters<VillageAudio['update']>[0], compressorOn: number): void {
     if (!this.ready) return;
     this.villageAudio ??= new VillageAudio(this);
@@ -479,7 +479,7 @@ export class AudioHub {
   }
 
   /**
-   * The yard's bed: `level` (world/yardBed.js `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind. `tap` (`world.tapHeard`) is the tap
+   * The yard's bed: `level` (world/yardBed.ts `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind. `tap` (`world.tapHeard`) is the tap
    * at the barn wall: it drips into the bucket every so often, played from the tap so you hear where it is, and only near it.
    */
   setYard(level: number, wind: number, rain: number, tap: TapHeard | null = null): void {

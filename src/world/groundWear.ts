@@ -306,7 +306,7 @@ export class GroundWear {
     this.packed = true;
   }
 
-  /** Whether nothing is worn or thawed here any more, so a sparse store (wearTiles.js) can let this grid go. */
+  /** Whether nothing is worn or thawed here any more, so a sparse store (wearTiles.ts) can let this grid go. */
   isClear(): boolean {
     return !this.anyWear && !this.anyThaw && !this.dirty;
   }

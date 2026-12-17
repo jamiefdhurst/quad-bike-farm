@@ -6,7 +6,7 @@ import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { stripPoint } from './layout.ts';
-import { TurnRoundHost } from './turnRoundHost.js';
+import { TurnRoundHost } from './turnRoundHost.ts';
 import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from './traffic.js';
 import { Kids, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS } from './kids.ts';
 import { TrafficView } from './trafficView.js';
@@ -22,7 +22,7 @@ import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } f
 import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
-import { axlesCrossed } from './vanEngine.js';
+import { axlesCrossed } from './vanEngine.ts';
 import { createSurfaceSampler } from '../audio/rideEvents.ts';
 
 const STOCK_PLAY_MS = 4; // ms a frame of play the stock may spend copying bodies ahead (#1783): never a whole one, which takes 20 to 50

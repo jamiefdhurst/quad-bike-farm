@@ -305,7 +305,7 @@ export function createBrook(layout: BrookLayout): Brook | null {
   /** The steady river's water at x, as it stood before the pools: what its surface, and so the pools', are worked out from. */
   const steadyDepthAt = (x: number): number => steadyDepth0(x) - fordLift(x, steadyDepth0(x));
   // Where the land rises downstream the water would run uphill (the surface is the ground at its middle less the cut plus the water standing). With
-  // the ground along the line (`useGround`, from terrainHeight.js) on a river that runs east (`river.eastward`, the new farm's) the channel is cut that much deeper there, so its surface only ever falls (#565).
+  // the ground along the line (`useGround`, from terrainHeight.ts) on a river that runs east (`river.eastward`, the new farm's) the channel is cut that much deeper there, so its surface only ever falls (#565).
   let ground: ((x: number) => number) | null = null;
   let lower: number[] | null = null;
   const surfaceAt = (x: number): number => need(ground, 'ground')(x) - baseDepthAt(x) + steadyDepthAt(x); // asked only once there is ground
@@ -559,7 +559,7 @@ export function createBrook(layout: BrookLayout): Brook | null {
 
   /**
    * 0..1 how much the ground at (x, z) is levelled across the river to the ground at its middle, so a wide river has level banks and the
-   * water sits in them (terrainHeight.js blends the ground at its middle across the valley).
+   * water sits in them (terrainHeight.ts blends the ground at its middle across the valley).
    */
   function levelK(x: number, z: number): number {
     const k = riverK(x);

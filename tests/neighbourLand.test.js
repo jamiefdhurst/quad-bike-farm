@@ -9,8 +9,8 @@ import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { neighbourLandShape, stretchesOf, hedgeStretches, landFieldAt, layLandStretch } from '../src/world/neighbourLand.ts';
 import { landColor, patchColor } from '../src/world/patchwork.ts';
 import { COW_VARIANTS, buildCow, cowGeometry } from '../src/world/cattleModel.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 const two = LAYOUT;

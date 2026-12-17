@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { riverHeard, nearestRiver, dayBirds, DEFAULT_RIVER_SOUND_PARAMS as P, RIVER_SOUND_RANGES } from '../src/world/riverBed.ts';
 import { RiverAudio } from '../src/audio/riverAudio.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';

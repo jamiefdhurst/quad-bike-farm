@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ShadowFit } from './shadowFit.js';
+import { ShadowFit } from './shadowFit.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 
 export const SKY_PARAMS = {
@@ -238,7 +238,7 @@ export class Sky {
     if (p.sunDir) this.sunOffset.set(p.sunDir.x, p.sunDir.y, p.sunDir.z).multiplyScalar(85);
     this.scene.environmentIntensity = 0.6 * (p.envLevel ?? 1);
 
-    // Keep the shadow window on what you can see: ahead of you along the view, snapped to texels to stop shimmering (shadowFit.js).
+    // Keep the shadow window on what you can see: ahead of you along the view, snapped to texels to stop shimmering (shadowFit.ts).
     const g = this.graphics ?? DEFAULT_GRAPHICS_PARAMS;
     const half = g.shadowSize / 2;
     const cam = this.sun.shadow.camera;

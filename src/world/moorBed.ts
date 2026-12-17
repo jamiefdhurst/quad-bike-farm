@@ -1,5 +1,5 @@
 // The Moor's sound (#821): the wind is always stronger up on the open common, and curlews and skylarks call over it in spring. Pure: where you are and the date in,
-// how much of each out; the audio is `EngineAudio.setMoor` (`audio/moorAudio.ts`), which follows the way `yardHeard` (yardBed.js) feeds the yard's tin.
+// how much of each out; the audio is `EngineAudio.setMoor` (`audio/moorAudio.ts`), which follows the way `yardHeard` (yardBed.ts) feeds the yard's tin.
 
 /** Metres east of the lane over which the Moor's sound fades out, on the farm's side of it. */
 export const MOOR_FADE = 40;

@@ -9,7 +9,7 @@ import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOU
 import { createRandom } from '../core/random.ts';
 import { KIDS_TOPS } from '../world/kids.ts';
 import { postieOutfit, POSTIE } from '../world/postRound.ts';
-import { tunerOutfit, TUNER } from '../world/tunerLook.js';
+import { tunerOutfit, TUNER } from '../world/tunerLook.ts';
 import { NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 
 /** Rain falling (0..1) at which a role's wax jacket goes on whatever the warmth, as the post's red jacket does (postRound.js). */
@@ -92,7 +92,7 @@ export const ROLES: Record<string, Role> = {
     label: 'the tuner',
     stream: 0x8e18,
     height: TUNER.height,
-    // The Hargreave's slate polo, its softshell when cold or wet (tunerLook.js): a uniform. Its short work placket done up, or the top one undone.
+    // The Hargreave's slate polo, its softshell when cold or wet (tunerLook.ts): a uniform. Its short work placket done up, or the top one undone.
     odds: { polo: 1 },
     polos: ['#26333d'],
     jumpers: [],

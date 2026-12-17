@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, DEFAULT_RIVER_ICE_PARAMS, RIVER_MIDDLE } from '../src/world/pondIce.ts';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from '../src/world/puddleIce.ts';
 import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';

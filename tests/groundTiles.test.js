@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { PaintSet, paintWindow, overviewScale } from '../src/world/groundPaint.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TileSet, cutRegions, cutTiles, groundBounds, mergeTileData, regionCapacity, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.ts';
 

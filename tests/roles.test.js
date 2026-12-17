@@ -9,7 +9,7 @@ import { dealPonytail } from '../src/npc/ponytail.ts';
 import { weatherWear } from '../src/npc/accessories.ts';
 import { KIDS_TOPS } from '../src/world/kids.ts';
 import { postieOutfit } from '../src/world/postRound.ts';
-import { tunerOutfit } from '../src/world/tunerLook.js';
+import { tunerOutfit } from '../src/world/tunerLook.ts';
 import { neighbourOutfit } from '../src/world/neighbourLook.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
 

@@ -3,7 +3,7 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { airCharge, airPowerFactor, airMixture, airText } from '../src/engine/airDensity.ts';
 import { idealJet } from '../src/engine/jetting.ts';
-import { Weather } from '../src/world/weather.js';
+import { Weather } from '../src/world/weather.ts';
 
 const P = DEFAULT_ENGINE_PARAMS;
 const seeded = (seed) => () => {

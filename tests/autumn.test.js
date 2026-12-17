@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createRandom } from '../src/core/random.ts';
 import { leafCover, conkerSpots, leavesInAir, DEFAULT_AUTUMN_PARAMS as P, AUTUMN_TINTS } from '../src/world/autumn.ts';
-import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
+import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.ts';
 import { Conkers } from '../src/npc/conkers.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';

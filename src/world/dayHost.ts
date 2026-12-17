@@ -12,14 +12,14 @@ import { VehicleLights } from '../effects/vehicleLights.ts';
 import { Rain } from '../effects/rain.ts';
 import { Snow } from '../effects/snow.ts';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS, DAYLIGHT_PARAM_RANGES } from './daylight.ts';
-import { dateToday, daylightParams, weatherWeights, temperatureBandWeights, groundFor, isAutumn } from './seasons.js';
-import { Weather, pickWeatherKind, pickTemperature } from './weather.js';
+import { dateToday, daylightParams, weatherWeights, temperatureBandWeights, groundFor, isAutumn } from './seasons.ts';
+import { Weather, pickWeatherKind, pickTemperature } from './weather.ts';
 import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './forecast.ts';
-import { Wind, pickHeading, DEFAULT_WIND_PARAMS, WIND_PARAM_RANGES } from './wind.js';
-import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './thunder.js';
-import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './snowCoat.js';
+import { Wind, pickHeading, DEFAULT_WIND_PARAMS, WIND_PARAM_RANGES } from './wind.ts';
+import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './thunder.ts';
+import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './snowCoat.ts';
 import { WorldSnow } from './snowCoatView.js';
-import { WeatherHost } from './weatherHost.js';
+import { WeatherHost, type WeatherHostGame } from './weatherHost.ts';
 import { DEFAULT_AUTUMN_PARAMS, AUTUMN_PARAM_RANGES } from './autumn.ts';
 import { LeafFall } from './autumnView.js';
 
@@ -40,7 +40,7 @@ interface DateGame {
 }
 const isDateGame = (g: object): g is DateGame => hasAll(g, ['seed']);
 
-/** The farm's date and season (world/seasons.js), from its own calendar, started on a date dealt from its seed; `?season=` forces one. */
+/** The farm's date and season (world/seasons.ts), from its own calendar, started on a date dealt from its seed; `?season=` forces one. */
 export function setUpDate(game: object, farmPeek: FarmPeek, search: string): void {
   if (!isDateGame(game)) throw new Error('the date needs the game\'s seed');
   const date = dateToday({ farmSeed: farmPeek.farmSeed ?? game.seed, day: farmPeek.day, forced: new URLSearchParams(search).get('season'), createRandom });
@@ -88,7 +88,7 @@ const isWeatherGame = (g: object): g is WeatherGame => hasAll(g, ['seed', 'seaso
 /**
  * This game's weather, picked after everything else so a seed keeps its layout (`?weather=rain` forces one, `?temp=-3` the temperature as
  * the game starts): `random` is the layout's stream, which the weather draws from after the vehicles. Then whether the day turns to
- * something else and what the barn's forecast board says (world/forecast.js), and the day's wind (world/wind.js), each on its own stream.
+ * something else and what the barn's forecast board says (world/forecast.js), and the day's wind (world/wind.ts), each on its own stream.
  */
 export function dealWeather(game: object, random: () => number, search: string): void {
   if (!isWeatherGame(game)) throw new Error('the weather needs the seed, the season, the date, the time of day and the world');
@@ -133,8 +133,8 @@ interface SkyGame {
 const isSkyGame = (g: object): g is SkyGame => hasAll(g, ['seed', 'scene', 'weather', 'world']);
 
 /**
- * What falls and flashes: the rain, lightning and thunder in a storm (world/thunder.js), the snow, and the snow coat on roofs, hedges,
- * trees, props and parked vehicles (world/snowCoat.js), which costs nothing until it first snows.
+ * What falls and flashes: the rain, lightning and thunder in a storm (world/thunder.ts), the snow, and the snow coat on roofs, hedges,
+ * trees, props and parked vehicles (world/snowCoat.ts), which costs nothing until it first snows.
  */
 export function setUpSky(game: object): void {
   if (!isSkyGame(game)) throw new Error('the sky needs the seed, the scene, the weather and the world');
@@ -149,9 +149,9 @@ export function setUpSky(game: object): void {
   game.worldSnow = new WorldSnow(game.snowCoatParams);
 }
 
-interface HostGame {
+/** The game as the weather's host reads it (weatherHost.ts), with what this puts on it. */
+interface HostGame extends WeatherHostGame {
   scene: Scene;
-  weather: { cover: number; snow: number };
   weatherHost?: WeatherHost;
   autumnParams?: typeof DEFAULT_AUTUMN_PARAMS;
   leafFall?: LeafFall;
@@ -159,7 +159,7 @@ interface HostGame {
 const isHostGame = (g: object): g is HostGame => hasAll(g, ['scene', 'weather']);
 
 /**
- * The weather's host (world/weatherHost.js): its switches, the time of day, the wind, the snow coat and the snow the blade clears. A snowy
+ * The weather's host (world/weatherHost.ts): its switches, the time of day, the wind, the snow coat and the snow the blade clears. A snowy
  * game is coated as it loads. Then the leaves coming down under the trees on an autumn day (world/autumn.js).
  */
 export function setUpWeatherHost(game: object): void {

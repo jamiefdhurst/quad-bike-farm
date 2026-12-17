@@ -12,7 +12,7 @@ import { FarmJobsHost, type FarmJobsGame } from '../world/farmJobsHost.ts';
 import { FieldWorkHost } from '../world/fieldWorkHost.js';
 import { MuckView } from '../world/muckView.js';
 import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.ts';
-import { sprayWanted } from '../world/spraying.js';
+import { sprayWanted } from '../world/spraying.ts';
 import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost, type MowGame } from '../world/mowHost.ts';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';

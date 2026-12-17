@@ -10,7 +10,7 @@ import { getTuningGroups } from '../src/core/tuning.ts';
 import { CAR_KINDS } from '../src/npc/carGo.ts';
 import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { formatValue } from '../src/world/records.ts';
 import { formatChallenge } from '../src/world/challenges.ts';

@@ -4,7 +4,7 @@ import { cone, CONE_KINDS, buildStartLine, buildClimbCones, buildConeCourse } fr
 import { startPrompt, yourAsks } from '../src/npc/yourAsks.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 
 const bodyColour = (c) => c.children[0].material.color.getHex();
 const flat = () => 0;

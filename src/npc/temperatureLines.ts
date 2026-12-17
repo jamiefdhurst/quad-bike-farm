@@ -1,4 +1,4 @@
-// What the girls say about the day's temperature (world/weather.js): weatherFrost, weatherCold and weatherWarm, a remark early on,
+// What the girls say about the day's temperature (world/weather.ts): weatherFrost, weatherCold and weatherWarm, a remark early on,
 // seatFrosty when you sit on a seat white with frost, and screenMisty and screenWipe when a cab's glass has misted up. Amy is practical about the engines; Jess complains, or enjoys it. Merged
 // into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 

@@ -363,7 +363,7 @@ describe('the entrance signs say what they are', () => {
     expect(low).toBeGreaterThanOrEqual(0.2 + 2.1 - 0.005); // the reflective tape wraps 4 mm round the beam's underside; hung below, the plate was 0.5 m under
   });
   it('fits every line of the gate plate inside its border', async () => {
-    const { privatePlateTexture } = await import('../src/world/villageTextures.js');
+    const { privatePlateTexture } = await import('../src/world/villageTextures.ts');
     const drawn = [];
     let font = '';
     const ctx = new Proxy({}, {

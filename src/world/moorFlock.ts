@@ -15,7 +15,7 @@ export interface FlockMoor {
   clear(x: number, z: number): boolean;
 }
 
-/** Whether the flock is up on the Moor on the farm's date (`seasons.js`'s date, of which only `month` is read). */
+/** Whether the flock is up on the Moor on the farm's date (`seasons.ts`'s date, of which only `month` is read). */
 export const moorFlockOn = (date: { month: number }): boolean => date.month >= MOOR_FLOCK_MONTHS[0] && date.month <= MOOR_FLOCK_MONTHS[1];
 
 /** How far past the lane's middle a sheep may stand where the lane is open to the common: onto the tarmac of its west half, no further. */

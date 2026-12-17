@@ -15,7 +15,7 @@ import { DASH_LAMPS } from '../vehicle/dashState.ts';
 import { pickupPlace } from '../vehicle/transporterModel.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from '../world/moverRig.js';
-import { SliceClone } from '../world/sliceClone.js';
+import { SliceClone } from '../world/sliceClone.ts';
 import { VISITOR_KINDS } from '../world/traffic.js';
 import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.js';
 import { LORRY_PLAN, fromPlan } from '../world/layout.ts';

@@ -1,4 +1,4 @@
-// The wildlife's bodies (world/wildlife.js), all procedural and instanced: rabbits (brown, with a white scut and long ears, sitting up
+// The wildlife's bodies (world/wildlife.ts), all procedural and instanced: rabbits (brown, with a white scut and long ears, sitting up
 // or hopping, and a pair of eyes that shine when one is caught in a headlight) and pheasants (a copper body, a dark green head, a long
 // tail, and wings that beat when one is flushed). Each sits on the drawn ground.
 

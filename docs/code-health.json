@@ -223,7 +223,7 @@
       ],
       [
         "src/world/farmPlacement.js",
-        "src/world/treeSpots.js"
+        "src/world/treeSpots.ts"
       ],
       [
         "src/world/kits/stone.js",

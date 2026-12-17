@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import * as THREE from 'three';
-import { villageShape, smoothRoad, frontOf, roadMarks, OAK_CROWN } from '../src/world/village.js';
+import { villageShape, smoothRoad, frontOf, roadMarks, OAK_CROWN } from '../src/world/village.ts';
 import { Frame, bayWindow } from '../src/world/villageKit.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 const S = villageShape(LAYOUT);
 const lane = LAYOUT.publicLane;

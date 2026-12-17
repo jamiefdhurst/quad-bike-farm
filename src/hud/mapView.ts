@@ -2,7 +2,7 @@
 // then you, the girls, the vehicles and the items on top of it each frame it's open. The game carries on underneath.
 
 import { MAP_COLOURS as C, mapTransform, placeMarkers, mapAngle, countedName } from './farmMap.ts';
-import { sprayRuns, SPRAY_CELL, DOUBLED } from '../world/spraying.js';
+import { sprayRuns, SPRAY_CELL, DOUBLED } from '../world/spraying.ts';
 import { harrowRuns, HARROW_CELL, COMBED_ALONG_X } from '../world/harrowing.ts';
 import { placeOutline, type JobPlace } from '../world/jobFields.ts';
 import type { DEFAULT_MAP_PARAMS, MapFeatures, MapLabel, MapTransform, Rect, XZ } from './farmMap.ts';
@@ -21,7 +21,7 @@ export interface MapMarker {
 }
 /** A marker where it is drawn, in pixels, and whether it is pinned to the edge. */
 type Placed = MapMarker & { u: number, v: number, off: boolean };
-/** A field job's lines (world/spraying.js, world/harrowing.js), drawn while it is on. */
+/** A field job's lines (world/spraying.ts, world/harrowing.js), drawn while it is on. */
 interface FieldJob { rect: JobPlace }
 
 const ORDER = { trailer: 0, item: 1, vehicle: 2, girl: 3, you: 4 };
@@ -35,7 +35,7 @@ export class MapView {
   declare groundKey: string;
   declare isOpen: boolean;
   declare counts: Record<string, () => number | undefined>;
-  declare spray?: FieldJob | null; // the field being sprayed, from fieldWorkHost.js
+  declare spray?: (FieldJob & Parameters<typeof sprayRuns>[0]) | null; // the field being sprayed, from fieldWorkHost.js
   declare sprayWanted?: () => boolean;
   declare harrow?: (FieldJob & Parameters<typeof harrowRuns>[0]) | null;
   declare harrowWanted?: () => boolean;
@@ -109,7 +109,7 @@ export class MapView {
     ctx.restore();
   }
 
-  /** The lines you have sprayed (world/spraying.js): a strip a pass, darker where two passes overlap, and the field's outline while the job is on. */
+  /** The lines you have sprayed (world/spraying.ts): a strip a pass, darker where two passes overlap, and the field's outline while the job is on. */
   drawSprayed(ctx: CanvasRenderingContext2D, t: MapTransform): void {
     const sp = this.spray;
     if (!sp) return;

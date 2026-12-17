@@ -12,7 +12,7 @@ export const DEFAULT_PONYTAIL_PARAMS = {
   response: 0.12, // radians of swing a metre per second squared of her head's jolt throws it
   maxSwing: 0.6, // radians: the furthest it swings out from her back or to the side
   intoBack: 0.06, // radians: how far it may swing in towards her back before it lies on it
-  windAir: 2.5, // m/s of air an ordinary day's wind (wind.js strength 1) puts past her hair
+  windAir: 2.5, // m/s of air an ordinary day's wind (wind.ts strength 1) puts past her hair
   blow: 0.0045, // radians the tail is blown out a (metre per second) squared of air past it: 0.45 riding at 10 m/s
   flutter: 0.12, // radians the tail flutters either way at `flutterFull` of air, and in proportion below it
   flutterFull: 10, // m/s of air at which it flutters its fullest
@@ -327,7 +327,7 @@ export function strand(root: P3, down: P3, curl: P3, length: number,
 
 /**
  * The air past her hair, in m/s ([x, y, z] in the world): the day's wind, blowing towards `heading` (radians from +z towards +x, as
- * wind.js) at `strength` (wind.js), less her own velocity `vel`, so riding into it or riding fast streams it back.
+ * wind.ts) at `strength` (wind.ts), less her own velocity `vel`, so riding into it or riding fast streams it back.
  */
 export function airPast(heading: number, strength: number, vel: P3, p: Pick<PonytailParams, 'windAir'> = DEFAULT_PONYTAIL_PARAMS): P3 {
   const w = strength * p.windAir;

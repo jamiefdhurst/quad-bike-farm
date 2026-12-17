@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS as P, WILDLIFE_PARAM_RANGES } from '../src/world/wildlife.js';
+import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS as P, WILDLIFE_PARAM_RANGES } from '../src/world/wildlife.ts';
 import { createRandom } from '../src/core/random.ts';
 import { boundary, gap } from '../src/world/fieldPlan.ts';
 

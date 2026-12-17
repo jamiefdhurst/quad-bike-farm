@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS as P, BONFIRE_PARAM_RANGES, logSeats } from '../src/world/bonfire.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { spawnKeepOut } from '../src/world/spawns.js';
+import { spawnKeepOut } from '../src/world/spawns.ts';
 
 const dry = { rain: 0, wind: 2 };
 const lit = () => {

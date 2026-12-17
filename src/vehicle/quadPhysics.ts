@@ -68,7 +68,7 @@ export interface Controls {
   iceAt?: ((x: number, z: number) => number) | null;
   iceGrip?: number;
   bogAt?: ((x: number, z: number) => number) | null;
-  /** the ground's grip under a wheel as a factor on grass (tarmac, stubble, snow and a snow chain on that wheel: world/surfaces.js) */
+  /** the ground's grip under a wheel as a factor on grass (tarmac, stubble, snow and a snow chain on that wheel: world/surfaces.ts) */
   feelAt?: ((x: number, z: number, wheel: number) => { grip: number }) | null;
   /** 0..1 tarmac, kept per wheel for the tyre squeal */
   tarmacAt?: ((x: number, z: number) => number) | null;

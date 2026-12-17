@@ -1,4 +1,4 @@
-// The Fern Trail's things (world/woods.js, `woods.trail`): roots across the path, the log to hop, blue-banded way-marker posts, the marker at
+// The Fern Trail's things (world/woods.ts, `woods.trail`): roots across the path, the log to hop, blue-banded way-marker posts, the marker at
 // the start, and ferns and brambles along its edges. Roots and the log have colliders (low rounded bumps, so a wheel rolls over them);
 // the plants don't, you ride through them.
 
@@ -217,7 +217,7 @@ export function faceYaw(x, z, leadIn) {
   return Math.atan2(best.x + (best.dx ?? 0) * k - x, best.z + (best.dz ?? 0) * k - z);
 }
 
-/** The marker at the start: a squared oak post with the name routed in, a blue band and arrow disc, a small plate, set off the track in the leaf litter with ferns at its foot. `woods` is world/woods.js. */
+/** The marker at the start: a squared oak post with the name routed in, a blue band and arrow disc, a small plate, set off the track in the leaf litter with ferns at its foot. `woods` is world/woods.ts. */
 export function buildTrailSign(c, woods, group) {
   const { heights, random, fixedBox, scene, drawDistance, autumn } = c;
   const { x, z } = woods.trail.entrance;

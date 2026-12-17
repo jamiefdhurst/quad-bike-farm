@@ -4,8 +4,8 @@ import {
   bayPlaces, judgeLineUp, headingGap, formatChallenge,
 } from '../src/world/challenges.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
+import { Track } from '../src/world/track.ts';
+import { spawnKeepOut, spawnBlocked } from '../src/world/spawns.ts';
 import { AMY_CHALLENGE_LINES, JESS_CHALLENGE_LINES, CHALLENGE_LINE_KEYS } from '../src/npc/challengeLines.ts';
 
 const bays = bayPlaces(LAYOUT.lineUp);

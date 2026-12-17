@@ -21,7 +21,7 @@ import { RolesToday, ROLES } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { TunerFigure } from './tunerView.js';
-import { SliceClone } from './sliceClone.js';
+import { SliceClone } from './sliceClone.ts';
 import { addPostLivery } from './postLivery.js';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
 

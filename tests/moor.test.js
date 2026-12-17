@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, MOOR_PLAN, BACK_LANE_PLAN, RESERVED_PLAN, LANDMARKS_PLAN } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { MOOR_FEATURES_PLAN, wallPieces, distToLine, gridPlace } from '../src/world/moor.ts';
 import { laneGaps, moorStretch, MOOR_SIDE } from '../src/world/backLaneProps.js';
 import { laneHedgeRuns } from '../src/world/laneHedges.ts';
-import { turnRoundLines, TurnRound, crossed } from '../src/world/turnRound.js';
+import { turnRoundLines, TurnRound, crossed } from '../src/world/turnRound.ts';
 import { moorColours } from '../src/world/moorCover.ts';
 import { laneEdgeAt } from '../src/world/moorPaint.ts';
 
@@ -263,7 +263,7 @@ describe('reaching the stile along the wall (#1035)', () => {
 
 describe('Upper Thornby is beyond the ridge wall (#1037)', () => {
   it('stands, every building and wall, west of the wall\'s furthest point and the built ground\'s edge', async () => {
-    const { upperThornbyShapes } = await import('../src/world/upperThornby.js');
+    const { upperThornbyShapes } = await import('../src/world/upperThornby.ts');
     const { buildings, walls } = upperThornbyShapes(two.upperThornby.at, (x, z) => heights.heightAt(x, z));
     const wallWest = Math.min(...M.wall.points.map((p) => p[0]));
     expect(buildings.length).toBeGreaterThan(10);

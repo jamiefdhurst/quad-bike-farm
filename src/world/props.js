@@ -4,7 +4,7 @@ import { swayMaterials } from '../effects/windSway.ts';
 import { inPlace } from './jobFields.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
-import { scatterStubble, stubbleShares } from './stubbleScatter.js';
+import { scatterStubble, stubbleShares } from './stubbleScatter.ts';
 import { buildBarnShed } from './barnBuild.js';
 import { underRoof } from './barn.ts';
 import { buildGardenWall, buildHomeRails } from './farmsteadProps.js';
@@ -21,13 +21,13 @@ import { buildNeighbourFarm } from './neighbourFarmProps.js';
 import { buildNeighbourLand } from './neighbourLandProps.js';
 import { buildBackLaneProps } from './backLaneProps.js';
 import { buildMoorProps } from './moorProps.js';
-import { buildUpperThornby } from './upperThornby.js';
+import { buildUpperThornby } from './upperThornby.ts';
 import { buildVillage } from './villageProps.js';
 import { buildBrookCulvert } from './brookProps.js';
 import { buildFarmBridge } from './farmBridge.js';
 import { Scatter } from './scatter.js';
 import { layHedge } from './hedgeLay.ts';
-import { farmWaterAt } from './waterAt.js';
+import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
@@ -40,7 +40,7 @@ import { buildLaneFittings } from './laneFittingsProps.js';
 import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.js';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.js';
 import { streamFor } from './propStreams.ts';
-import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
+import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { placementContext } from './farmPlacement.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -354,7 +354,7 @@ export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the g
 function buildPublicLane({ scene, layout, heights, fixedBox }) {
   const lane = layout.publicLane;
   if (!lane) return;
-  // No invisible walls (#568, #687): the roads end at the A-road's junctions and the lane's southern line, where you are turned round (world/turnRound.js).
+  // No invisible walls (#568, #687): the roads end at the A-road's junctions and the lane's southern line, where you are turned round (world/turnRound.ts).
   const net = roadNetwork(layout);
   const road = net.road('lane');
   const tarmac = new THREE.CanvasTexture(laneTexture());
@@ -571,14 +571,14 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }) 
 function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, anchors, scatter }) {
   const mats = [[], []];
   const ctx = placementContext(layout, { fields, heights }); // the placement rules each oak is asked against (#1217)
-  for (const { x, z, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.js)
+  for (const { x, z, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.ts)
     mats[v].push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, yaw, s));
     physics.createCollider(
       RAPIER.ColliderDesc.cylinder(2.5 * s, OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z),
     );
     anchors.push({ x, y: heights.heightAt(x, z), z, r: OAK_TRUNK * s });
   }
-  // Trees and hedges lean and rock in the wind (effects/windSway.ts; the metres are at the top in an ordinary wind, wind.js).
+  // Trees and hedges lean and rock in the wind (effects/windSway.ts; the metres are at the top in an ordinary wind, wind.ts).
   swayMaterials(models.treeA.scene, 'tree', 8);
   swayMaterials(models.treeB.scene, 'tree', 8);
   scatter.oaks(models, mats);
@@ -588,7 +588,7 @@ function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, 
 function buildDistantTrees({ scene, layout, heights, fields, random }) {
   const trunks = [];
   const crowns = [];
-  for (const { x, z, s, crown } of distantTreeSpots(layout, fields, roadNetwork(layout), random)) { // where they stand (treeSpots.js)
+  for (const { x, z, s, crown } of distantTreeSpots(layout, fields, roadNetwork(layout), random)) { // where they stand (treeSpots.ts)
     const y = heights.heightAt(x, z);
     trunks.push(matrixAt(x, y, z, 0, s));
     crowns.push(matrixAt(x, y + 5 * s, z, ...crown));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SNOW_COAT_PARAMS as P, SNOW_COAT_PARAM_RANGES, SnowLook, topsCover, vehicleSnowAfter, coatable, coatMaterial, snowUniforms } from '../src/world/snowCoat.js';
+import { DEFAULT_SNOW_COAT_PARAMS as P, SNOW_COAT_PARAM_RANGES, SnowLook, topsCover, vehicleSnowAfter, coatable, coatMaterial, snowUniforms } from '../src/world/snowCoat.ts';
 
 describe('topsCover', () => {
   it('whitens roofs sooner than the ground and caps at 1', () => {

@@ -3,8 +3,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);
@@ -512,7 +512,7 @@ describe('its furniture far away (#1018)', () => {
 
   it('hides each group more than setPieceDistance from you and draws the ones within it, wherever you are on the lane', async () => {
     const { FarDetail } = await import('../src/world/farDetail.js');
-    const { distanceToTile } = await import('../src/world/tiles.js');
+    const { distanceToTile } = await import('../src/world/tiles.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const params = { ...DEFAULT_GRAPHICS_PARAMS };
     const far = new FarDetail(scene, params);

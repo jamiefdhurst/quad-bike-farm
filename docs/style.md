@@ -10,7 +10,7 @@ The style every model, texture, light and screen is built to, so the farm, the v
 ## Shape and surface
 
 - **Realistic, not stylised.** Real proportions and sizes (`looks.md`, and the vehicles' `REAL_SIZES`), no cartoon shapes, no exaggerated scale for readability.
-- **Procedural textures with variation.** Every large surface has grain, weathering or pattern from a canvas texture (the kits in `villageTextures.js`, `neighbourTextures.js`, `outbuildingProps.js`); wear comes from the geometry's edges and nooks, not painted on.
+- **Procedural textures with variation.** Every large surface has grain, weathering or pattern from a canvas texture (the kits in `villageTextures.ts`, `neighbourTextures.js`, `outbuildingProps.js`); wear comes from the geometry's edges and nooks, not painted on.
 - **Lettering** is made up but believable: made-up makers on the machines, hand-painted farm signs, proper British road signs and shop fascias.
 
 ## Colour and light

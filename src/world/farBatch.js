@@ -8,7 +8,7 @@
 // docs/decisions/performance.md, "The far hedges, oaks and bushes in big tiles (#1076)".
 
 import * as THREE from 'three';
-import { tileKey } from './tiles.js';
+import { tileKey } from './tiles.ts';
 
 export const BATCH_TILE = 240; // m a side of a big tile of far oaks and bushes: four 60 m tiles (MODEL_TILE) across
 export const STRIP_BATCH_TILE = 300; // and of far strips, five across: at 240 m the moor's far views had 34 big tiles of hedge in view, over the 30 calls #1076 asked for, and strips are few triangles

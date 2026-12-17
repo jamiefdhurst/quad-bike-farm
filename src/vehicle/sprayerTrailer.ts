@@ -45,7 +45,7 @@ function need(parent: THREE.Object3D, name: string): THREE.Object3D {
 
 /**
  * The sprayer trailer: its model (a tank and a folding boom), its motion (vehicle/trailer.ts) and a hitch like the tipping trailer's. Not a
- * physics body: it follows the hitch. The spraying rules are in world/spraying.js; this only moves, poses and hitches. The chain harrows
+ * physics body: it follows the hitch. The spraying rules are in world/spraying.ts; this only moves, poses and hitches. The chain harrows
  * (vehicle/harrowTrailer.ts) are the same carrier with another `kit`.
  */
 export class SprayerTrailer {

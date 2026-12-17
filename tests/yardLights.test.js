@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 
 import { barnFrame, barnShape } from '../src/world/barn.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { yardLightLevel, poleSpot, gableSpot, buildYardLights, FLOOD_CANDELA } from '../src/world/yardLights.js';
 import { vaneHeading, turnBetween, buildWeatherVane } from '../src/world/weatherVane.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';

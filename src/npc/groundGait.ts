@@ -112,7 +112,7 @@ export function groundFeel(
 
 /**
  * The wind on her as she walks along `heading` (radians from +z towards +x). `wind` is { x, z, strength }: its velocity on the ground
- * and its strength times an ordinary day's (world/wind.js). Returns `strong` 0 to 1 (how far past an ordinary wind it is), `into` -1 to 1
+ * and its strength times an ordinary day's (world/wind.ts). Returns `strong` 0 to 1 (how far past an ordinary wind it is), `into` -1 to 1
  * (1 straight in her face, -1 at her back) and `from` -1 to 1 (1 from her left, -1 from her right).
  */
 export function windOn(heading: number, wind: { x: number, z: number, strength: number } | null | undefined, p: GaitParams = DEFAULT_GAIT_PARAMS): WindOn {

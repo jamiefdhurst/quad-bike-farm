@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tileInstances, distanceToTile, inDrawDistance } from '../src/world/tiles.js';
+import { tileInstances, distanceToTile, inDrawDistance } from '../src/world/tiles.ts';
 
 describe('tiles', () => {
   it('puts each instance in the tile it stands in, keeping their order', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createQuarry, dealPit, dealtLayout, quarryPlants, quarryOf } from '../src/world/quarry.ts';
 import { createRandom } from '../src/core/random.ts';

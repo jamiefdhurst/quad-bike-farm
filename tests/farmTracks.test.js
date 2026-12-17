@@ -9,7 +9,7 @@ import { trackPlaces } from '../src/console/gameHost.ts';
 import { createRandom } from '../src/core/random.ts';
 import { createFieldMap } from '../src/world/fieldMap.ts';
 import { boundary, gap, field, gatewayAcross } from '../src/world/fieldPlan.ts';
-import { surfaceFeel, DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.js';
+import { surfaceFeel, DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.ts';
 import { polygonArea, pointInPolygon, distanceToEdges, polygonEdges } from '../src/world/polygons.ts';
 
 // The stone tracks, the grass boundary track and the headlands (#689), on the new farm behind ?layout=2.
@@ -284,7 +284,7 @@ describe('the places to go to', () => {
 
 describe('the wood the boundary track goes through', () => {
   it('has no trunk or bush within a verge of the track, which runs along its edge', async () => {
-    const { woodsPlants } = await import('../src/world/woods.js');
+    const { woodsPlants } = await import('../src/world/woods.ts');
     let seed = 11;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     const { trees, bushes } = woodsPlants(fields.woods, two, random);

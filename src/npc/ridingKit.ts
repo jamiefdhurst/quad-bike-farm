@@ -204,7 +204,7 @@ export function buildFieldTrailers(game: FieldTrailersGame): { sprayer: Trailer,
     t.addObstacle(game.physics, game.RAPIER);
     t.place(at.x, at.z, at.yaw);
   };
-  // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.ts; the job is world/spraying.js).
+  // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.ts; the job is world/spraying.ts).
   const sprayer: Trailer = new SprayerTrailer({ scene: game.scene, world: game.world });
   registerTuning(TUNE.driving, 'Sprayer trailer wear', sprayer.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Sprayer trailer mud', sprayer.coat.state, MUD_STATE_RANGES);

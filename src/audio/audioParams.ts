@@ -9,13 +9,13 @@ export const DEFAULT_SOUND_PARAMS = {
   pourVolume: 0.12,
   hoseVolume: 0.1,
   rainVolume: 0.09,
-  yardVolume: 0.07, // the yard's own bed: loose tin and a dripping tap (world/yardBed.js)
+  yardVolume: 0.07, // the yard's own bed: loose tin and a dripping tap (world/yardBed.ts)
   moorVolume: 0.05, // the Moor's curlews and skylarks in spring (world/moorBed.ts)
   moorWind: 1.2, // extra wind on the open Moor: the ambient wind is this many times louder again at its loudest (0 for none)
   riverVolume: 0.06, // the river's water: the babble over the crossing and the murmur of the deep (world/riverBed.ts, audio/riverAudio.ts)
   riverBirdVolume: 0.05, // the rooks, the wagtail and the moorhen by the river by day
-  woodsVolume: 0.06, // Hollow Wood's own sound: its birds, the canopy, the autumn leaves, the pond and the owl (world/woodsBed.js, audio/woodsAudio.ts)
-  villageVolume: 0.06, // Nether Thornby's own sound: the brook, the pub, the shop bell, the garage, the A-road, a dog, rooks and the slates (world/villageBed.js, audio/villageAudio.ts)
+  woodsVolume: 0.06, // Hollow Wood's own sound: its birds, the canopy, the autumn leaves, the pond and the owl (world/woodsBed.ts, audio/woodsAudio.ts)
+  villageVolume: 0.06, // Nether Thornby's own sound: the brook, the pub, the shop bell, the garage, the A-road, a dog, rooks and the slates (world/villageBed.ts, audio/villageAudio.ts)
   pitVolume: 0.06, // the gravel pit's own sound: the wind over the lip, its birds, the plant's tin, the cabin door, the pond and the lane (world/pitBed.ts, audio/pitAudio.ts)
 
   // How each quad's sound reaches you (propagation.js)

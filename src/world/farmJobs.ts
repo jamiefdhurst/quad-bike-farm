@@ -2,7 +2,7 @@
 // it on the stubble from the raised tub as you drive slowly). Pure logic, no Three.js: the game feeds it where the trailer is and what the
 // tub is doing, and draws what it says (world/muckView.js, world/jobBoard.js). Tested in tests/farmJobs.test.js.
 
-import { SPRAY_JOB } from './spraying.js';
+import { SPRAY_JOB } from './spraying.ts';
 import { HARROW_JOB } from './harrowing.ts';
 import { jobFieldLabel } from './jobFields.ts';
 
@@ -246,7 +246,7 @@ export function snowJobWanted(cover: number, p: Pick<JobBoardParams, 'snowJobFro
 }
 
 /**
- * The cells of the snow job (#1346): the yard's circle and the drive's tarmac, once each. `grid` is a SnowClear (snowClear.js), `yard`
+ * The cells of the snow job (#1346): the yard's circle and the drive's tarmac, once each. `grid` is a SnowClear (snowClear.ts), `yard`
  * { x, z, radius } and `road` the layout's drive { fromX, toX, z, halfWidth }.
  */
 export function snowJobCells(

@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { villageShape, motBayRect, forecourtMarkings, villageMudBounds } from '../src/world/village.js';
+import { villageShape, motBayRect, forecourtMarkings, villageMudBounds } from '../src/world/village.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 // What the recheck of #688 found (#1031): the garage's canopy panels, the forecourt's markings, the new farm's mud grid and the bridge's cost.
 const two = LAYOUT;

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createHill } from '../src/world/hill.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { hutShape, Stove, DEFAULT_HUT_PARAMS as P, HUT_PARAM_RANGES, HUT_INSIDE } from '../src/world/hut.ts';
 import { popRate } from '../src/audio/hutAudio.ts';
 

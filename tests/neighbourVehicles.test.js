@@ -6,8 +6,8 @@ import { neighbourFarmShape, dealNeighbourVehicles, PARKED_SIZES } from '../src/
 import { VEHICLE_NAMES } from '../src/world/farDetail.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { headlessContext } from './helpers/worldModels.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 let buildVehicleBody;
 let buildTipTrailerModel;

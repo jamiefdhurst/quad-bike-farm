@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SnowClear } from '../src/world/snowClear.js';
+import { SnowClear } from '../src/world/snowClear.ts';
 import { SnowJob, snowJobWanted, snowJobCells, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, distanceToHeap, JobBoard, availableJobs, pickJobs, FARM_JOBS } from '../src/world/farmJobs.ts';
 
 const heap = { x: 0, z: 0, halfX: 3, halfZ: 2 };

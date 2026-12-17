@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Race, YouRun, youOnGrid, pickQuads, planLap, racesIn, DEFAULT_RACE_PARAMS as P } from '../src/npc/race.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { AMY_RACE_LINES, JESS_RACE_LINES, RACE_BANTER } from '../src/npc/raceLines.ts';
 import { BANTER_TIMING } from '../src/npc/banter.ts';
 import { HerDrive } from '../src/npc/herDriving.ts';

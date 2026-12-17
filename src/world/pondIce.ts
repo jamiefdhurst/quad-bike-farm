@@ -99,7 +99,7 @@ export const RIVER_MIDDLE = 0.5;
 
 /**
  * How deep the water stands in a pond dish, 0..1, from how far the dish is cut into the ground there: 0 where the cut is no deeper than the
- * water's surface, 1 at half the water's depth and below (the same rule as hill.js's and woods.js's ponds).
+ * water's surface, 1 at half the water's depth and below (the same rule as hill.js's and woods.ts's ponds).
  */
 export function pondWater(cut: number, depth: number, water: number): number {
   return clamp((cut - (depth - water)) / (water * 0.5), 0, 1);

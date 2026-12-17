@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
-import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
+import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';
 import { createFarLand } from './farLandView.js';
-import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
-import { RIDGE_MAX } from './snowClear.js';
+import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.ts';
+import { RIDGE_MAX } from './snowClear.ts';
 import { lowerUnderPit } from '../workshop/pitShape.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.ts';
 
@@ -53,7 +53,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   const detailTex = new THREE.CanvasTexture(createDetailCanvas());
   detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
 
-  // Worn ground, from the wear tiles (wearTiles.js): an atlas of the tiles that exist, a texel a grid point, soft in red, bog in green and
+  // Worn ground, from the wear tiles (wearTiles.ts): an atlas of the tiles that exist, a texel a grid point, soft in red, bog in green and
   // thawed frost in blue, and a table of which slot holds each tile.
   const wearTex = new THREE.DataTexture(wear.atlas, wear.atlasSize, wear.atlasSize, THREE.RGBAFormat);
   wearTex.magFilter = wearTex.minFilter = THREE.LinearFilter;
@@ -77,7 +77,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
     map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) },
     trackMap: { value: blank }, trackOrigin: { value: new THREE.Vector2(1e6, 1e6) }, trackSize: { value: new THREE.Vector2(1, 1) },
   };
-  // Snow the blade has cleared (snowClear.js, snowClearView.js): the view points these at the grid's texture the first time anything is cleared.
+  // Snow the blade has cleared (snowClear.ts, snowClearView.js): the view points these at the grid's texture the first time anything is cleared.
   const snowClear = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) }, cell: { value: 1 } };
   const qr = fields.quarry?.rect;
   const quarryRect = new THREE.Vector4(...(qr ? [qr.minX, qr.minZ, qr.maxX, qr.maxZ] : [1e6, 1e6, 1e6 + 1, 1e6 + 1])); // the pit's field, for its gravel grain
@@ -519,7 +519,7 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
         // (the wear map), so tracks stay, and it lies a little thinner where mud has been on the road, and the tarmac takes more cover to whiten (it is grey-white first and goes first).
         float snowPatch = texture2D(detailMap, vWorldXZ * 0.11).r * 0.6 + texture2D(detailMap, vWorldXZ * 0.9).r * 0.4;
         float tarmacHere = texture2D(tarmacMap, (vWorldXZ - tarmacOrigin) / tarmacSize).r;
-        // Where the snow blade has been it lies thinner (a dusting on the strip) and deeper on the ridge beside it (snowCoat.js, #1344).${clearedGroundBody(RIDGE_MAX)}
+        // Where the snow blade has been it lies thinner (a dusting on the strip) and deeper on the ridge beside it (snowCoat.ts, #1344).${clearedGroundBody(RIDGE_MAX)}
         float snowLay = smoothstep(0.0, 0.25, snowHere * 1.5 - (snowPatch - 0.25) * 0.9 - 0.4 * tarmacHere);
         float snowAmt = snowLay * (1.0 - 0.7 * smoothstep(0.1, 0.5, thawed)) * (1.0 - 0.85 * wornSoft) * (1.0 - 0.3 * onRoad);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98) * mix(0.93, 1.04, grain), snowAmt * 0.93);

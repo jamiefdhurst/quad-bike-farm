@@ -4,8 +4,8 @@ import { JESS_JUMP_LINES, AMY_JUMP_LINES, JUMP_LINE_KEYS } from '../src/npc/jump
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 
 const ramp = { x: 0, z: 0, yaw: Math.PI / 2, length: 7, width: 3.2, height: 1.4 }; // pointing along +x
 

@@ -1,6 +1,6 @@
 // Snow chains for the Tor and the Crag (#142, was TODO 251): a set for each wheel, carried in a canvas bag in the back and fitted or taken
 // off at the wheel by holding E, slower the colder your hands are. In snow a chained wheel grips nearly as well as on bare ground (the
-// `chains` share in world/surfaces.js surfaceFeel); off the snow it grips a little less, clanks, and the chain and the tyre under it wear.
+// `chains` share in world/surfaces.ts surfaceFeel); off the snow it grips a little less, clanks, and the chain and the tyre under it wear.
 // Pure logic, no Three.js: the model is snowChainsModel.js, the prompts and the sound snowChainsHost.js.
 
 import { isFiniteNumber, prop } from '../core/saveData.ts';

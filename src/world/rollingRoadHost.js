@@ -20,7 +20,7 @@ import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, da
 const RAMP_SECONDS = 2.5; // the ramp takes this long to come down or go up
 const FIRST_DELAY = 20; // seconds into a game before she turns up on a road day that is already under way
 
-/** Her Crag's exhaust (#1507): a diesel's, thicker the more throttle she gives it, which is most pulling the trailer away (vanEngine.js `towThrottle`). */
+/** Her Crag's exhaust (#1507): a diesel's, thicker the more throttle she gives it, which is most pulling the trailer away (vanEngine.ts `towThrottle`). */
 export const TUNER_SMOKE = { ...DEFAULT_SMOKE_PARAMS, warmDensity: 0.2, throttleDensity: 0.7, throttleBlack: 0.35, throttleBurst: 1.1, tint: '#e8eaec' };
 
 export class RollingRoadHost {
@@ -200,7 +200,7 @@ export class RollingRoadHost {
     this.visit = new Visit({ kind: 'tuner', places: this.t.places, from, to, leaveOpen: false, params: this.t.params, colour: spec.colour, reg: spec.regs[0], postParams: this.t.postParams });
     this.state = 'coming';
     const w = this.g.weather;
-    this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.js)
+    this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.ts)
     this.van.arrive();
     this.ensureModel();
     this.t.lastEvent = 'the tuner is coming with the rolling road';

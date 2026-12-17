@@ -33,7 +33,7 @@ export interface HedgeCollider { s0: number; s1: number; across?: number; x: num
 
 /**
  * `o` is { T, H, heightAt, random, blockReach (leafReach of the hedge model), bushReach (leaf radius per metre of bush height), bushes: whether bushes grow here,
- *   waterAt(x, z): the water's depth there (waterAt.js), so the hedge stops on the bank where its line runs into a stream or a pond (#1216) }.
+ *   waterAt(x, z): the water's depth there (waterAt.ts), so the hedge stops on the bank where its line runs into a stream or a pond (#1216) }.
  * Returns its blocks, bushes and solid boxes, and the point `across` m off its line `s` m along it.
  */
 export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushReach, bushes: withBushes = true, waterAt = null }: {

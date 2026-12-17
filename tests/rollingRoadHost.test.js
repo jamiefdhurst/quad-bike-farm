@@ -9,7 +9,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { CRAG_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { VanDriver } from '../src/world/vanEngine.js';
+import { VanDriver } from '../src/world/vanEngine.ts';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';

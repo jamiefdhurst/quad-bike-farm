@@ -1,5 +1,5 @@
 // Hedges and trees leaning and rocking in the wind, done in the vertex shader so the thousands of instances cost nothing on the CPU.
-// `swayMaterials(root, metres)` patches a model's materials; the game moves the shared `windUniforms` each frame (world/wind.js).
+// `swayMaterials(root, metres)` patches a model's materials; the game moves the shared `windUniforms` each frame (world/wind.ts).
 // The lean is along the wind in world space whatever way each instance is turned, bigger higher up, with a slow rock out of step
 // from place to place so a hedge ripples rather than nodding as one.
 

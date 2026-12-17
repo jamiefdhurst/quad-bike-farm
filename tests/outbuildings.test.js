@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createOutbuildings, muckHeapHeight, BALE } from '../src/world/outbuildings.ts';
 import { createFields } from '../src/world/fields.ts';
-import { randomiseQuadSpawns } from '../src/world/spawns.js';
+import { randomiseQuadSpawns } from '../src/world/spawns.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const ob = createOutbuildings(LAYOUT);

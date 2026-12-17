@@ -3,14 +3,14 @@
 // the cans and the bottles' host go on the game, where the pours, the racks, the save and the girls' tidying read them. Tested on a stand-in
 // game in tests/jobsLoadParts.test.js.
 
-import { randomJerryCanSpots } from '../world/spawns.js';
+import { randomJerryCanSpots, type JerryCanLayout } from '../world/spawns.ts';
 import { fuelText } from '../engine/diesel.ts';
 import { FuelTank } from './fuelTank.ts';
 import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './jerryCan.ts';
 import { BottlesHost, type BottlesGame } from './bottlesHost.ts';
 import type { ItemPhysics, ItemRapier } from './itemShapes.ts';
 
-/** A spot a can starts at (world/spawns.js). */
+/** A spot a can starts at (world/spawns.ts). */
 interface CanSpot { x: number; y?: number; z: number; yaw: number }
 
 /**
@@ -20,7 +20,7 @@ interface CanSpot { x: number; y?: number; z: number; yaw: number }
 interface FuelGame extends BottlesGame {
   physics: ItemPhysics;
   RAPIER: ItemRapier;
-  world: BottlesGame['world'] & { layout: { fuelTank: CanSpot, dieselBowser: CanSpot } };
+  world: BottlesGame['world'] & { layout: JerryCanLayout & { fuelTank: CanSpot, dieselBowser: CanSpot } };
   fuelTank?: FuelTank;
   dieselBowser?: FuelTank;
   canHomes?: Record<string, CanSpot>;

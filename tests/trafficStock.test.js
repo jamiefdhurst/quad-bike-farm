@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { SliceClone } from '../src/world/sliceClone.js';
+import { SliceClone } from '../src/world/sliceClone.ts';
 import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES } from '../src/world/traffic.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';

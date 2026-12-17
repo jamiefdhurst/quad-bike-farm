@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { farTriangles, buildFarVersion, drawFull } from '../src/world/farVersion.js';
 import { farVillage } from '../src/world/villageProps.js';
 import { farNeighbourFarm } from '../src/world/neighbourFarmProps.js';
-import { villageShape } from '../src/world/village.js';
+import { villageShape } from '../src/world/village.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 

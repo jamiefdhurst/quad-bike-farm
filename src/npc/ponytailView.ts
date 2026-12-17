@@ -77,7 +77,7 @@ export class PonytailSwing {
    * `pivot`: the group at the band, already on her head bone, built in the rest pose. `hair`: the tail's mesh in it, bent each
    * frame. `low`: the pivot's position on the head bone under a helmet. `chest`: the bone the tail hangs from. `params`: the shared
    * tuning. `strands`: the loose strands' mesh, with `weight` and `out` (each point's, as bendStrands). `air`: () => { wind, soaked, sheltered }
-   * (wind.js's Wind, soaking.js's state, under cover), any missing when there's none.
+   * (wind.ts's Wind, soaking.js's state, under cover), any missing when there's none.
    */
   constructor(pivot: THREE.Object3D, { hair = null, low, chest, params = DEFAULT_PONYTAIL_PARAMS, strands = null, air = null }: SwingParts) {
     this.pivot = pivot;

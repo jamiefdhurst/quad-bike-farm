@@ -1132,7 +1132,7 @@ export class CompanionVoice {
       const situation = weatherSituation(weather);
       this.say(situation, { chance: 0.75 });
     }
-    // The time of year (world/seasons.js): one remark a game, a while after the weather has been mentioned.
+    // The time of year (world/seasons.ts): one remark a game, a while after the weather has been mentioned.
     const at = this.weatherAt ?? NaN; // (set before she first spoke of it)
     if (this.weatherSaid && !this.seasonSaid && weather.season && this.weatherTime > at + 45) {
       this.seasonSaid = true;

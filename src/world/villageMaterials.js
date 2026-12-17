@@ -7,7 +7,7 @@ import { concreteTexture } from './kits/concrete.ts';
 import { doorTexture, sashTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 import { slateTexture } from './neighbourFarmProps.js';
-import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.js';
+import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.ts';
 
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 

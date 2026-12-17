@@ -67,9 +67,9 @@ export const FLOORS = {
     'src/world/neighbourHost.js': 82,
     'src/world/rollingRoadHost.js': 57,
     'src/world/trafficHost.js': 83,
-    'src/world/turnRoundHost.js': 65,
+    'src/world/turnRoundHost.ts': 65,
     'src/world/villageHost.js': 78,
-    'src/world/weatherHost.js': 83,
+    'src/world/weatherHost.ts': 83,
   },
 };
 

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createRoads, roadNetwork, MAX_CUT, KEEP_LEFT } from '../src/world/roads.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { visitPlaces, laneX } from '../src/world/traffic.js';
 
 const net = roadNetwork(LAYOUT);

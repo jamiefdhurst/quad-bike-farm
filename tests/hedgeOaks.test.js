@@ -4,7 +4,7 @@ import { fromPlan } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { streamFor } from '../src/world/propStreams.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
-import { hedgeOakSpots, HEDGE_OAKS } from '../src/world/treeSpots.js';
+import { hedgeOakSpots, HEDGE_OAKS } from '../src/world/treeSpots.ts';
 
 // The farm's hedgerow oaks (#1217), stood along the new farm's hedges in place of the old farm's tree line, which stood across the farmstead.
 const fields = createFields(LAYOUT);

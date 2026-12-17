@@ -6,8 +6,8 @@ import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { dealtLayout } from '../src/world/quarry.ts';
 import { plantSite, plantPoint, PLANT } from '../src/world/plantSite.ts';
 
