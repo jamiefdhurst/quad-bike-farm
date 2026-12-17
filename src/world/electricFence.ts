@@ -1,7 +1,7 @@
 // The electric fence across the hill pasture (layout.hill.fence): a line of poles with two strands of tape and a gap you can ride through,
 // an energiser on the hedge at its end that ticks. Touch a strand with a quad's nose or tail, or on foot, and it gives a jolt, with a cooldown so
 // one brush is one zap. Pure logic, no Three.js: where the wire is, who is touching it, and the tick; the posts and tape are built in
-// world/electricFenceBuild.js, the jolt and the yelps are in world/fenceFeature.ts, the sound in audio/fenceAudio.ts.
+// world/electricFenceBuild.ts, the jolt and the yelps are in world/fenceFeature.ts, the sound in audio/fenceAudio.ts.
 
 export const DEFAULT_FENCE_PARAMS = {
   live: 1, // 1 the fence is switched on, 0 off (the wire is just a wire)

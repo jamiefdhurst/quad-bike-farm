@@ -6,13 +6,13 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, type FlockHill } from './flock.ts';
-import { FlockView, setUpMoorFlock } from './flockView.js';
+import { FlockView, setUpMoorFlock, type MoorFlockGame } from './flockView.ts';
 import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS, type HedgeLine } from './wildlife.ts';
 import { WildlifeView } from './wildlifeView.js';
 import { Cat, DEFAULT_CAT_PARAMS } from './cat.ts';
-import { CatView } from './catView.js';
+import { CatView } from './catView.ts';
 import { Dog, DEFAULT_DOG_PARAMS } from './dog.ts';
-import { DogView } from './dogView.js';
+import { DogView } from './dogView.ts';
 import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS, type FencePlan } from './electricFence.ts';
 import { barnFrame, inBarnWalls, inDoorway, outsideDoor, type BarnData } from './barn.ts';
 import { SheepAudio } from '../audio/sheepAudio.ts';
@@ -38,7 +38,8 @@ interface AnimalWorld {
     yard: { x: number, z: number, radius: number };
     barn: BarnData;
     hill: { foot: number, paddocks: { east: { wall?: { z: number } } }, fence?: FencePlan | null };
-  };
+  } & MoorFlockGame['world']['layout'];
+  heights: MoorFlockGame['world']['heights'];
   fields: {
     hill?: Hill;
     hedges: readonly HedgeLine[];
@@ -70,13 +71,14 @@ export interface AnimalsSetUpGame {
   audioHub: SoundHub;
   seed: number;
   farmSeed: number;
+  date: MoorFlockGame['date'];
   farm?: { day: number };
   interaction: { add(o: Interactable): void };
   player: AnimalPlayer;
   companions: AnimalGirl[];
   riddenUnit: unknown;
   flock?: Flock | null;
-  flocks?: { flock: Flock, view: FlockView }[];
+  flocks?: { flock: Flock, view: FlockView, moor?: boolean }[];
   flockParams?: typeof DEFAULT_FLOCK_PARAMS;
   hillFlockAllowed?: Allowed;
   flockView?: FlockView;
@@ -137,7 +139,7 @@ export function setUpFlock(game: AnimalsSetUpGame): void {
   flocks.push({ flock, view });
   game.sheepAudio = new SheepAudio(game.audioHub);
   setUpFieldFlock(game, hill, params, flocks, random);
-  setUpMoorFlock(game, random); // and the Moor's summer flock (#821)
+  setUpMoorFlock(game, random, params, flocks); // and the Moor's summer flock (#821): `params` and `flocks` are the game's `flockParams` and `flocks`
 }
 
 /** A smaller flock in the sheep field beside the lane, south of its drystone wall (hill.sheepFieldOk). */

@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.js';
-import { addBolts } from '../entranceKit.js';
+import { addBolts } from '../entranceKit.ts';
 
 export const TIMBER_KINDS = ['bare', 'painted', 'boards'];
 

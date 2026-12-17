@@ -5,7 +5,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 
 import { villageShape, motBayRect, forecourtMarkings, villageMudBounds } from '../src/world/village.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { SET_PIECE_NAMES } from '../src/world/farDetail.js';
+import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 
@@ -58,7 +58,7 @@ describe('the new farm\'s village costs', () => {
   it('has the bridge named as a set piece, in a mesh a material', async () => {
     expect(SET_PIECE_NAMES).toContain('laneBridge');
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildBrookCulvert } = await import('../src/world/brookProps.js');
+    const { buildBrookCulvert } = await import('../src/world/brookProps.ts');
     const scene = new THREE.Scene();
     buildBrookCulvert({ layout: two, scene, heights: createTerrainHeight(two, new Track(two.trackPoints)), fixedBox: () => {}, random: () => 0.5 });
     const meshes = [];

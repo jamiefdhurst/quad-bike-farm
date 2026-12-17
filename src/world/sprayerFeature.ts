@@ -1,4 +1,4 @@
-// Spraying the field (#1890, from game.js's updateSprayer): world/fieldWorkHost.js does it, while the farm has a sprayer. The host is made after
+// Spraying the field (#1890, from game.js's updateSprayer): world/fieldWorkHost.ts does it, while the farm has a sprayer. The host is made after
 // the feature list is set up (with the farm's jobs), so the feature finds it on the game each frame. Tested on a stand-in game in
 // tests/animalFeatures.test.js.
 

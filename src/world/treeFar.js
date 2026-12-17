@@ -1,7 +1,7 @@
 // The wood's oaks from far away (#683): the farm's oak model is 4,300 triangles of bark and 1,300 to 1,900 of leaf cards, and at the wood's density (about
 // 250 oaks) they were most of what the wood gate spot drew (1.0M to 1.5M of its 3.1M triangles). Beyond `treeFullDistance` each tile of oaks is swapped for
 // the same oaks with a lighter trunk (the bark's vertices clustered on a grid, keeping its outline) and a quarter of the leaf cards grown to cover the
-// gaps, 500 to 750 triangles in all, by the same tile swap the hedges use (hedgeFar.js `HedgeSwap`). See docs/decisions/performance.md, "Oaks far away (#683)".
+// gaps, 500 to 750 triangles in all, by the same tile swap the hedges use (hedgeFar.ts `HedgeSwap`). See docs/decisions/performance.md, "Oaks far away (#683)".
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

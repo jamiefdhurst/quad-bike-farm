@@ -5,7 +5,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { headlessContext } from './helpers/worldModels.js';
 import { pitHoleRect, NO_HOLE } from '../src/workshop/pitHole.ts';
-import { MERGED_NAMES } from '../src/world/farDetail.js';
+import { MERGED_NAMES } from '../src/world/farDetail.ts';
 
 const down = new THREE.Vector3(0, -1, 0);
 const hitsAt = (root, x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z), down).intersectObject(root, true).map((h) => h.point.y);
@@ -68,7 +68,7 @@ describe('the inspection pit (#817)', () => {
 
   it("is cut through the barn's slab, with a plug of the same concrete that fills it while the pit isn't bought", async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildBarnShed } = await import('../src/world/barnBuild.js');
+    const { buildBarnShed } = await import('../src/world/barnBuild.ts');
     const ctx = headlessContext();
     const { group, floorY, pitPlug } = buildBarnShed(ctx);
     const { x, z } = LAYOUT.shed.pit; // where it is in the world: the barn stands turned, and its group with it

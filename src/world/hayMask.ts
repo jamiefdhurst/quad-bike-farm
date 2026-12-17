@@ -1,7 +1,7 @@
 import { STANDING, BALED } from './haymaking.ts';
 import { outsideBy } from './jobFields.ts';
 
-// The hay patch as a picture for the ground shader (terrain.js) and the blades (hayView.js): one texel every half metre over the patch and a margin
+// The hay patch as a picture for the ground shader (terrain.js) and the blades (hayView.ts): one texel every half metre over the patch and a margin
 // round it, red where the grass is cut, green where it is baled, alpha how far in the patch the point is (a soft ramp over the edge, which the
 // shader breaks up with noise so the meadow fades into the field). Pure; tested in tests/hayMask.test.js.
 

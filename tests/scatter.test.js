@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Scatter } from '../src/world/scatter.js';
-import { FarInstances } from '../src/world/farBatch.js';
+import { FarInstances } from '../src/world/farBatch.ts';
 import { farBush, thinClumps, FAR_CLUMP_KEEP } from '../src/world/treeFar.js';
 
 // Every builder's oaks and bushes scattered once, with their far versions beyond treeFullDistance (#837), on the farm's real models.

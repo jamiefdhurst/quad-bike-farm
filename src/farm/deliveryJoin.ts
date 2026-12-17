@@ -1,5 +1,5 @@
 // A vehicle the vehicle mover brings in the day (#1347): built from its bought record when she sets off, carried on her trailer, and handed to the farm when it
-// is down on the yard, with everything the load gives one of its kind. world/deliveryHost.js calls these; they use the load's own builders (`addTractor`,
+// is down on the yard, with everything the load gives one of its kind. world/deliveryHost.ts calls these; they use the load's own builders (`addTractor`,
 // `addUtv` of farm/vehicleDeal.ts, the game's `addCab`) as its `secondBigs` does, so a delivered vehicle is the same machine as one bought the day before. Smoke delivers a quad and a tractor
 // through them (tools/smokeActions.mjs deliverEach).
 

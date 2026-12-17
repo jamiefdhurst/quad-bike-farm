@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
-import { bayPlaces, buildBayKit, KERB, STOP } from '../src/world/bayKit.js';
+import { bayPlaces, buildBayKit, KERB, STOP } from '../src/world/bayKit.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.ts';
-import { BonfireView } from '../world/bonfireView.js';
+import { BonfireView } from '../world/bonfireView.ts';
 import { BrushwoodHeap } from '../items/brushwood.ts';
 import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.ts';
 import { seatFor } from './sitSpots.ts';
@@ -114,7 +114,7 @@ export class FireHost {
     registerTuning(TUNE.world, 'Bonfire', params, BONFIRE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Sitting by the bonfire', sit.p, FIRE_SIT_PARAM_RANGES);
     const site = L.bonfire;
-    const seats: Spot[] = logSeats(site);
+    const seats: Array<Spot & { yaw: number }> = logSeats(site);
     g.bonfireView = new BonfireView({ scene: g.scene, site, seats, heightAt: (x: number, z: number) => g.world.heightAt(x, z), groundAt: (x: number, z: number) => g.world.groundHeightAt(x, z), params });
     // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
     g.fireSpots = this.spots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));

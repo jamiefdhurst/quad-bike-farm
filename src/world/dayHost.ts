@@ -21,7 +21,7 @@ import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './snowCoat.ts'
 import { WorldSnow } from './snowCoatView.js';
 import { WeatherHost, type WeatherHostGame } from './weatherHost.ts';
 import { DEFAULT_AUTUMN_PARAMS, AUTUMN_PARAM_RANGES } from './autumn.ts';
-import { LeafFall } from './autumnView.js';
+import { LeafFall } from './autumnView.ts';
 
 type FarmDate = ReturnType<typeof dateToday>;
 type DayWeather = Weather & { season: string };

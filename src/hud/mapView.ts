@@ -35,7 +35,7 @@ export class MapView {
   declare groundKey: string;
   declare isOpen: boolean;
   declare counts: Record<string, () => number | undefined>;
-  declare spray?: (FieldJob & Parameters<typeof sprayRuns>[0]) | null; // the field being sprayed, from fieldWorkHost.js
+  declare spray?: (FieldJob & Parameters<typeof sprayRuns>[0]) | null; // the field being sprayed, from fieldWorkHost.ts
   declare sprayWanted?: () => boolean;
   declare harrow?: (FieldJob & Parameters<typeof harrowRuns>[0]) | null;
   declare harrowWanted?: () => boolean;

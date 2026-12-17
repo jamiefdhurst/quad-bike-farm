@@ -15,9 +15,9 @@ import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, ap
 import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
 import { worldBox } from './outbuildingProps.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 import { cone } from './startLine.js';
-import { buildFarVersion } from './farVersion.js';
+import { buildFarVersion } from './farVersion.ts';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -410,7 +410,7 @@ function roadEnd(ctx) {
 }
 
 /** Builds the village and its colliders. `c` is the props context (props.js). Returns null on a farm without one. */
-/** The village from afar (world/farVersion.js): each building a box with a gabled roof in the colour of its walls and its roof. `list` is the street's
+/** The village from afar (world/farVersion.ts): each building a box with a gabled roof in the colour of its walls and its roof. `list` is the street's
  * buildings for the village and the lane's for its approach (#1087), each its own far version under `name`. */
 const WALLS = { stone: '#8c877a', brick: '#9a5c48' };
 export function farVillage(S, heights, list, name) {

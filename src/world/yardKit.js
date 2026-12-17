@@ -11,7 +11,7 @@ import { galvanisedTexture } from './kits/metal.js';
 import { timberTexture } from './kits/timber.js';
 import { tiledInstances } from './tiledInstances.js';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
-import { mergedGroup } from './farmsteadProps.js';
+import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { gratePieces } from './kits/ground.js';
 

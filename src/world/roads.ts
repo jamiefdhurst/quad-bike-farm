@@ -12,7 +12,7 @@
 //   points             [[x, z], ...] the centreline, smoothed through a Catmull-Rom curve
 //   halfWidth          m from the middle to the edge of the carriageway
 //   pavement           m of hard standing beyond that each side (the village's pavements): hard, but not carriageway
-//   markings           { centre: 'dashed' | 'solid' | 'none', edge: bool, giveWay: bool } ('none' for single track), see MARKINGS
+//   markings           { centre: 'dashed' | 'solid' | 'none', edge: bool, giveWay: bool | 'start' | 'end', giveWayAt: m } ('none' for single track), see MARKINGS
 //   verge, hedged      m of grass between the edge and the hedges, and whether hedges line it
 //   junction           { end: 'start' | 'end', onto: <road id> }: that end meets the side of the other road; a loop that leaves a road and rejoins it
 //                      gives a list of two (Back Lane, #686)
@@ -58,7 +58,7 @@ export interface RoadDef {
   points: number[][];
   halfWidth: number;
   pavement?: number;
-  markings?: { centre?: string; edge?: boolean; giveWay?: boolean };
+  markings?: { centre?: string; edge?: boolean; giveWay?: boolean | string; giveWayAt?: number };
   verge?: number;
   hedged?: boolean;
   junction?: RoadJunction | RoadJunction[] | null;
@@ -72,6 +72,7 @@ export interface RoadDef {
   draw?: string;
   map?: boolean;
   camber?: number;
+  eyes?: number; // m between the cat's eyes down the middle (the A-road)
   lift?: number;
   bellmouth?: { width: number; length: number } | null;
   hairpins?: number[][];
@@ -87,7 +88,7 @@ export interface Road extends Omit<RoadDef, 'pavement' | 'pads' | 'fillets' | 'm
   hard: number;
   pads: RoadPad[];
   fillets: Fillet[];
-  markings: { centre: string; edge: boolean; giveWay: boolean };
+  markings: { centre: string; edge: boolean; giveWay: boolean | string; giveWayAt?: number };
   camber: number;
   junctions: RoadJunction[];
   samples: RoadSample[];

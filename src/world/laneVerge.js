@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 import { canvasTexture } from './outbuildingProps.js';
 import { tiledInstances } from './tiledInstances.js';
-import { matrixAt } from './hillProps.js';
+import { matrixAt } from './hillProps.ts';
 
 export const VERGE_KINDS = { parsley: 0.45, nettle: 0.3, dock: 0.25 }; // the share of the verge each takes
 export const VERGE_STEP = 1.5; // m along the road between plants on a side, on average

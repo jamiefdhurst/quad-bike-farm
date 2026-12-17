@@ -462,7 +462,7 @@ export class Companion {
     this.rig = Object.assign(rig, { bodyShake, clothWind });
     this.root = this.rig.root;
     this.root.name = `companion ${name}`;
-    // Not a vehicle's part while she rides one: the far detail and the merge leave her alone (world/farDetail.js eachOwnPart, #1682).
+    // Not a vehicle's part while she rides one: the far detail and the merge leave her alone (world/farDetail.ts eachOwnPart, #1682).
     this.root.userData.rider = true;
     scene.add(this.root);
 

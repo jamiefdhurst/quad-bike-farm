@@ -15,7 +15,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
-import { FarDetail } from '../src/world/farDetail.js';
+import { FarDetail } from '../src/world/farDetail.ts';
 
 // The toolbox's kit jobs by hand (#1615): the silencer taken off and put back, and an analogue or digital pod fitted or taken off.
 

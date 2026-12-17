@@ -7,7 +7,7 @@ import { isSource } from '../tools/sourceFiles.mjs';
 // (.claude/rules/looks.md, the rule of two). This holds it: every IcosahedronGeometry under src/world outside the kit is listed here, file by file, as
 // something that is not a stone (with why) or a stone still to move (with the open issue that moves it), and no file outside the kit has a plant
 // atlas of its own. A new lump outside the kit fails until it is listed or taken from the kit; a move takes its count off. It counts by file, so
-// a file with both (hillProps.js: the gorse, the wall and the flask rock) could swap a plant's lump for a stone's unseen: the list says which is which.
+// a file with both (hillProps.ts: the gorse, the wall and the flask rock) could swap a plant's lump for a stone's unseen: the list says which is which.
 const KIT = 'src/world/kits/nature.js';
 
 const NOT_STONES = [
@@ -21,16 +21,16 @@ const NOT_STONES = [
   { file: 'src/world/riverProps.js', count: 2, why: "the willow's crown and the pollard's knobbled head" },
   { file: 'src/world/woodPlants.js', count: 1, why: "the gorse bush's heart, a plant (#899 moves the gorse into the kit)" },
   { file: 'src/world/moorProps.js', count: 2, why: 'a heather clump and cotton grass heads, plants (#1430 moves them into the kit)' },
-  { file: 'src/world/hillProps.js', count: 1, why: "the hill's gorse lumps, a plant (#899)" },
-  { file: 'src/world/flockView.js', count: 1, why: "a sheep's body" },
+  { file: 'src/world/hillProps.ts', count: 1, why: "the hill's gorse lumps, a plant (#899)" },
+  { file: 'src/world/flockView.ts', count: 1, why: "a sheep's body" },
   { file: 'src/world/wildlifeView.js', count: 2, why: "a rabbit's and a pheasant's bodies" },
-  { file: 'src/world/entranceKit.js', count: 1, why: 'a bag' },
+  { file: 'src/world/entranceKit.ts', count: 1, why: 'a bag' },
   { file: 'src/world/roadFurniture.js', count: 1, why: "the council's grit heap: three lumps of a heap of chips, not stones" },
 ];
 
 const TO_GO = [
-  { file: 'src/world/hillProps.js', count: 1, issue: 990, what: "the Sheep Field's drystone wall stones" },
-  { file: 'src/world/hillProps.js', count: 1, issue: 899, what: 'the flask rock at the viewpoint' },
+  { file: 'src/world/hillProps.ts', count: 1, issue: 990, what: "the Sheep Field's drystone wall stones" },
+  { file: 'src/world/hillProps.ts', count: 1, issue: 899, what: 'the flask rock at the viewpoint' },
 ];
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {

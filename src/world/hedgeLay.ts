@@ -169,7 +169,7 @@ const LANE_CHUNK = 6; // m a lane hedge's collider is at longest
 
 /**
  * One run of a road's hedge laid out as numbers (Back Lane's and the A-road's, `laneHedgeRuns` in laneHedges.js): its leafy blocks and its solid boxes,
- * the draws from `random` in the order backLaneProps.js has always taken them, so the farm's list of placed things (farmPlacement.js, #1187) sees what is drawn.
+ * the draws from `random` in the order backLaneProps.ts has always taken them, so the farm's list of placed things (farmPlacement.js, #1187) sees what is drawn.
  * Returns its blocks, its solid boxes (`s0` to `s1` m along) and `at(s, across)`, the point on the run's line.
  */
 export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: { from: number, to: number, side: number }, { T, H, heightAt, random, blockReach }: {

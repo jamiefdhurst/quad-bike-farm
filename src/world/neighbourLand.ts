@@ -1,5 +1,5 @@
 // The neighbour's land across the lane (layout.neighbourLand, #569): her fields, their hedges and her cows, drawn at far-ground detail. Pure: no Three.js.
-// Her hedges are leafy blocks near and plain strips far (the farm's own, hedgeFar.js), with a collider along each stretch (so you can't ride through
+// Her hedges are leafy blocks near and plain strips far (the farm's own, hedgeFar.ts), with a collider along each stretch (so you can't ride through
 // them) and gaps where a way through will be; the ground's tones and the dark line along each hedge are patchwork.ts `landColor`.
 
 import { HEDGE_SOLID_HALF, HEDGE_WOBBLE } from './hedgeSolid.ts';

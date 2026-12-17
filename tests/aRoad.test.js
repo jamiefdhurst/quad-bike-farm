@@ -6,7 +6,7 @@ import { neighbourLandShape, hedgeStretches } from '../src/world/neighbourLand.t
 import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, bendBins } from '../src/world/aRoadFittings.ts';
 import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { aRoadOut, junctionSOf } from '../src/world/laneRoutes.ts';
-import { aRoadGaps } from '../src/world/aRoadProps.js';
+import { aRoadGaps } from '../src/world/aRoadProps.ts';
 import { cottagePlans, cottageBoxes } from '../src/world/laneFittingsProps.js';
 
 const two = LAYOUT;

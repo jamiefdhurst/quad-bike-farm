@@ -1,7 +1,7 @@
 // The vehicle mover's tilt-bed trailer, built once behind the start card and used for every delivery and collection (#1801). Each visit used to
 // build a new one with its straps and winch rope, hundreds of geometries in the frame she set off (1,463 things for two deliveries in a smoke run).
 // Now the straps are laid over each load's tyres in place (`writeRibbon`), their buckles and hooks moved, and the winch's rope stretched to the
-// load's front, so a visit makes nothing. Only one of the deliveries and collections is out at a time (collectionHost.js `otherOut`), and the
+// load's front, so a visit makes nothing. Only one of the deliveries and collections is out at a time (collectionHost.ts `otherOut`), and the
 // transporter scene borrows it when neither is.
 
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ export class MoverRig {
   constructor() {
     this.trailer = buildPlantTrailerModel();
     this.group = new THREE.Group();
-    this.group.name = 'transporter'; // far detail's (world/farDetail.js VEHICLE_NAMES), measured where it is at each look
+    this.group.name = 'transporter'; // far detail's (world/farDetail.ts VEHICLE_NAMES), measured where it is at each look
     this.group.userData.moves = true;
     this.group.add(this.trailer);
     this.bed = this.trailer.getObjectByName('bed');

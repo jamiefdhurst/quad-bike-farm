@@ -133,7 +133,7 @@ Outside `src`: `tests/` holds the unit tests (Vitest, about 900 files) and their
 
 ## Where to start reading
 
-- **To add something that runs each frame:** `src/core/feature.ts`, then a feature already on the list, such as `src/world/hutHost.js`, and `src/features.js`.
+- **To add something that runs each frame:** `src/core/feature.ts`, then a feature already on the list, such as `src/world/hutHost.ts`, and `src/features.js`.
 - **To find where something happens in play:** search `src/game.js` for its name, then follow the module it calls; the stage it runs in is in `Game.frame`.
 - **To change something the girls do:** [The girls](girls.md) and [the worked example](worked-example-tea.md).
 - **To change the farm itself:** [The world](world.md), and `docs/farm-plan.md` for where things go.

@@ -1138,22 +1138,14 @@
       "count": 1
     }
   },
-  "src/world/autumnView.js": {
+  "src/world/autumnView.ts": {
     "no-restricted-properties": {
       "count": 4
     }
   },
-  "src/world/backLaneProps.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/world/barnBuild.js": {
+  "src/world/barnBuild.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/world/bell.ts": {
@@ -1161,18 +1153,13 @@
       "count": 1
     }
   },
-  "src/world/bonfireView.js": {
+  "src/world/bonfireView.ts": {
     "no-restricted-properties": {
       "count": 7
     }
   },
-  "src/world/bottleShelfModel.js": {
+  "src/world/bottleShelfModel.ts": {
     "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/brookProps.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -1181,22 +1168,17 @@
       "count": 1
     }
   },
-  "src/world/catView.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/world/classifiedsView.js": {
+  "src/world/classifiedsView.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/world/collectionHost.js": {
+  "src/world/collectionHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 4
     }
   },
-  "src/world/containerModel.js": {
+  "src/world/containerModel.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1206,12 +1188,9 @@
       "count": 1
     }
   },
-  "src/world/deliveryHost.js": {
+  "src/world/deliveryHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 6
-    },
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "src/world/dog.ts": {
@@ -1224,13 +1203,8 @@
       "count": 1
     }
   },
-  "src/world/entranceKit.js": {
+  "src/world/entranceKit.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/world/excavatorModel.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -1252,7 +1226,7 @@
       "count": 1
     }
   },
-  "src/world/fieldWorkHost.js": {
+  "src/world/fieldWorkHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
     },
@@ -1270,17 +1244,17 @@
       "count": 2
     }
   },
-  "src/world/helmetHooks.js": {
+  "src/world/helmetHooks.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/hutHost.js": {
+  "src/world/hutHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/world/hutView.js": {
+  "src/world/hutView.ts": {
     "no-restricted-properties": {
       "count": 1
     }

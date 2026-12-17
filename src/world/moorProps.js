@@ -3,15 +3,15 @@ import { timed } from '../core/loadSteps.ts';
 // their bridle gates and signs, the gritstone outcrops and boulders, the peat banks' cut stones, the spring's stone ring, and the plants: heather in older and younger
 // stands, bracken on the lower slopes and cotton grass, rushes and tussocks in the wet flushes. The ground under it is painted by moorPaint.js and shaped by moor.js.
 // The set pieces are in the group named `moor` (a `SET_PIECE_NAMES` entry: its detail is only drawn near); the wall, the plants and the boulders are in the scene on
-// their own, in tiles, the plants with the draw distance, the wall with a plain far strip swapped in by distance (hedgeFar.js).
+// their own, in tiles, the plants with the draw distance, the wall with a plain far strip swapped in by distance (hedgeFar.ts).
 
 import * as THREE from 'three';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
-import { buildFarHedges, HedgeSwap } from './hedgeFar.js';
-import { frondGeometry, matrixAt } from './hillProps.js';
+import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
+import { frondGeometry, matrixAt } from './hillProps.ts';
 import { roadNetwork } from './roads.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
-import { moorStretch, MOOR_SIDE, BRIDLE_GATE_OFFSET } from './backLaneProps.js';
+import { moorStretch, MOOR_SIDE, BRIDLE_GATE_OFFSET } from './backLaneProps.ts';
 import { gridPlace, wallPieces } from './moor.ts';
 import { moorColours } from './moorCover.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -20,7 +20,7 @@ import { galvanisedTexture } from './kits/metal.js';
 import { worldBox } from './outbuildingProps.js';
 import { buildBridleGate } from './kits/gates.js';
 import * as kit from './roadSigns.js';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 
 const WALL_HEIGHT_FALLBACK = 1.35;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

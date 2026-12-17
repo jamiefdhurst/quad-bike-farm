@@ -1,7 +1,7 @@
 // The barn as a place: where its walls and doorway are, whether you (or a quad, or a drop of rain) are under its roof,
-// and how it sounds and keeps an engine from there. Pure logic, no Three.js; barnBuild.js draws it.
+// and how it sounds and keeps an engine from there. Pure logic, no Three.js; barnBuild.ts draws it.
 //
-// It is one box under one roof, its big doors (always open) in the +x wall of its own frame (barnWide.js draws it, its ridge along that wall).
+// It is one box under one roof, its big doors (always open) in the +x wall of its own frame (barnWide.ts draws it, its ridge along that wall).
 //
 // The barn can stand turned a quarter (`layout.barn.yaw`, #682): `barnShape` and everything that draws or hangs on the barn is in the barn's own
 // frame, the one it has at yaw 0 about its anchor, and `barnFrame` turns a point of it into the world's and back. What answers for the world (is

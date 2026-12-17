@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { simplifyGeometry, thinCards, farTree, FAR_BARK_TRIANGLES, FAR_LEAF_KEEP } from '../src/world/treeFar.js';
-import { instanceModel } from '../src/world/assets.js';
-import { HedgeSwap } from '../src/world/hedgeFar.js';
+import { instanceModel } from '../src/world/assets.ts';
+import { HedgeSwap } from '../src/world/hedgeFar.ts';
 
 // The wood's oaks far away (#683): the farm's real oak models, simplified.
 const tris = (geo) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;

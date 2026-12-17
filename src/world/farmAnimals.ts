@@ -1,6 +1,6 @@
 // The yard's animals: four hens loose in a run and a pig in her sty (the feeding job is one of the chalkboard's, world/farmJobs.js). Pure
 // logic, no Three.js: the game says where the vehicles and you are, this moves the animals and says what they did (a cluck, a scatter, a
-// squeal), and world/farmAnimalsView.js draws them. Tested in tests/farmAnimals.test.js.
+// squeal), and world/farmAnimalsView.ts draws them. Tested in tests/farmAnimals.test.js.
 //
 // Each lot (the hens, the pig) has a hunger that rises over the game and goes to nothing when fed. A hungry pig squeals when you are near and
 // the hens crowd the fence nearest you; nothing is lost if you never feed them. A vehicle with its engine running close to the hens

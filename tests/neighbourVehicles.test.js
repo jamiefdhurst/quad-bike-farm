@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { neighbourFarmShape, dealNeighbourVehicles, PARKED_SIZES } from '../src/world/neighbourFarm.ts';
-import { VEHICLE_NAMES } from '../src/world/farDetail.js';
+import { VEHICLE_NAMES } from '../src/world/farDetail.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';

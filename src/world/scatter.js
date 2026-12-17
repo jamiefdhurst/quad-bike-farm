@@ -5,8 +5,8 @@
 // oak, the far bush: treeFar.js) beyond `treeFullDistance`, by the hedges' tile swap. docs/decisions/performance.md, "Oaks and bushes far away (#837)".
 
 import * as THREE from 'three';
-import { instanceModel } from './assets.js';
-import { HedgeSwap } from './hedgeFar.js';
+import { instanceModel } from './assets.ts';
+import { HedgeSwap } from './hedgeFar.ts';
 import { farBush, farTree } from './treeFar.js';
 
 export class Scatter {

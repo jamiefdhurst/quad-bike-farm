@@ -10,7 +10,7 @@ import { CAPSULE_RADIUS } from '../src/player/player.ts';
 
 const build = async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildHut } = await import('../src/world/hutBuild.js');
+  const { buildHut } = await import('../src/world/hutBuild.ts');
   const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
   return buildHut({ layout: LAYOUT, scene: new THREE.Scene(), heights, fixedBox: () => {}, random: () => 0.5 });
 };

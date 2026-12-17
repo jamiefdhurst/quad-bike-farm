@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { HayView, tuftSpots } from '../src/world/hayView.js';
+import { HayView, tuftSpots } from '../src/world/hayView.ts';
 import { Haymaking, CUT, BALED } from '../src/world/haymaking.ts';
 import { maskLayout, fillMask } from '../src/world/hayMask.ts';
 import { createRandom } from '../src/core/random.ts';

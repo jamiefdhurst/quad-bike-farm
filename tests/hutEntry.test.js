@@ -26,7 +26,7 @@ async function build(layout) {
   shape = hutShape(layout);
   await RAPIER.init();
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildHut } = await import('../src/world/hutBuild.js');
+  const { buildHut } = await import('../src/world/hutBuild.ts');
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const heights = createTerrainHeight(layout, new Track(layout.trackPoints));
   ground = heights.heightAt(shape.x, shape.z);

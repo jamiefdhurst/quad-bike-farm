@@ -48,7 +48,7 @@ import { JumperRail } from '../world/jumperRail.js';
 import { LayersHost, type LayersGame } from './layersHost.ts';
 import type { GirlQuad } from './girlState.ts';
 import { Headgear } from './headgear.ts';
-import { HelmetHooks } from '../world/helmetHooks.js';
+import { HelmetHooks, type HooksLayout } from '../world/helmetHooks.ts';
 import { HelmetView } from './helmetView.ts';
 import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.ts';
 import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.ts';
@@ -78,7 +78,7 @@ export interface GirlsLoadGame {
   RAPIER: unknown;
   world: {
     layout: OutingLayout & RestLayout & {
-      strawBaleSpots: [number, number][], trackHalfWidth: number, jumperRail: LayersGame['world']['layout']['jumperRail'], [k: string]: unknown,
+      strawBaleSpots: [number, number][], trackHalfWidth: number, jumperRail: LayersGame['world']['layout']['jumperRail'], helmetHooks: HooksLayout, [k: string]: unknown,
     };
     track: { distanceTo(x: number, z: number, step: number): number };
     fields: { hill?: { waitSpot?: { x: number, z: number } | null } };

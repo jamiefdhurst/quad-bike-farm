@@ -1,9 +1,9 @@
 // Upper Thornby (#686), the hamlet the footpath off Back Lane climbs to: seen from the lane as a far cluster of grey stone roofs on the hill to the west with a
 // church tower, and never reached (the Moor's ladder stile turns you round, #713). Only a far version is built: boxes with gabled roofs in flat colours, one
-// mesh, the way farVersion.js draws the village far away. `upperThornbyShapes` is the pure layout; `buildUpperThornby` the group.
+// mesh, the way farVersion.ts draws the village far away. `upperThornbyShapes` is the pure layout; `buildUpperThornby` the group.
 
 import type { Object3D } from 'three';
-import { buildFarVersion } from './farVersion.js';
+import { buildFarVersion } from './farVersion.ts';
 
 type GroundAt = (x: number, z: number) => number;
 

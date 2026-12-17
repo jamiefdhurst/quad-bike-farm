@@ -1,4 +1,4 @@
-// What the girls say about making hay (world/haymaking.js, npc/hayLoading.ts, world/fieldWorkHost.js's updateHay):
+// What the girls say about making hay (world/haymaking.js, npc/hayLoading.ts, world/fieldWorkHost.ts's updateHay):
 //   hayCut     the patch is mown and wants baling
 //   hayBaled   the bales are lying in the field and want loading
 //   hayGo      she is off to carry a bale to the trailer

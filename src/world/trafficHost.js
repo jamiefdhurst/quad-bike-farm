@@ -15,8 +15,8 @@ import { GATE_PARAM_RANGES } from './gates.ts';
 import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMinding.ts';
 import { TrafficAudio } from '../audio/trafficAudio.ts';
 import { RollingRoadHost } from './rollingRoadHost.js';
-import { DeliveryHost } from './deliveryHost.js';
-import { CollectionHost } from './collectionHost.js';
+import { DeliveryHost } from './deliveryHost.ts';
+import { CollectionHost } from './collectionHost.ts';
 import { LANE_TARMAC_LIFT } from './props.js';
 import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from './postRound.ts';
 import { POSTIE_VOICE } from '../npc/postieLines.ts';
@@ -73,8 +73,8 @@ export class TrafficHost {
     this.addGatePrompts();
     this.turnRound = new TurnRoundHost(game); // the fade and the put-back at the A-road's junctions and the lane's southern line (#687)
     this.road = new RollingRoadHost(game, this); // the tuner's rolling road, which comes on certain days (rollingRoadHost.js)
-    this.mover = new DeliveryHost(game, this); // the vehicle mover, bringing what you bought (deliveryHost.js, #1347)
-    this.collector = new CollectionHost(game, this, { params: this.mover.params }); // ...and taking away what you sold (collectionHost.js, #1348)
+    this.mover = new DeliveryHost(game, this); // the vehicle mover, bringing what you bought (deliveryHost.ts, #1347)
+    this.collector = new CollectionHost(game, this, { params: this.mover.params }); // ...and taking away what you sold (collectionHost.ts, #1348)
   }
 
   /**

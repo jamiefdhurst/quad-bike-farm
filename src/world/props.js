@@ -2,43 +2,43 @@ import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.ts';
 import { inPlace } from './jobFields.ts';
-import { enableShadows, instanceModel, modelBounds } from './assets.js';
+import { enableShadows, instanceModel, modelBounds } from './assets.ts';
 import { tiledInstances } from './tiledInstances.js';
 import { scatterStubble, stubbleShares } from './stubbleScatter.ts';
-import { buildBarnShed } from './barnBuild.js';
+import { buildBarnShed } from './barnBuild.ts';
 import { underRoof } from './barn.ts';
-import { buildGardenWall, buildHomeRails } from './farmsteadProps.js';
+import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
 import { buildYardGates, buildYardFurniture, buildStackyardKit } from './yardKit.js';
 import { buildYardLights } from './yardLights.js';
 import { buildWeatherVane } from './weatherVane.js';
 import { buildJumpRamp } from './jumpRamp.js';
-import { buildHill } from './hillProps.js';
+import { buildHill } from './hillProps.ts';
 import { buildWoods } from './woodsProps.js';
 import { buildQuarry, buildPitEntrance } from './quarryProps.js';
 import { buildFieldLandmarks } from './landmarkProps.js';
 import { buildOutbuildings } from './outbuildingProps.js';
 import { buildNeighbourFarm } from './neighbourFarmProps.js';
 import { buildNeighbourLand } from './neighbourLandProps.js';
-import { buildBackLaneProps } from './backLaneProps.js';
+import { buildBackLaneProps } from './backLaneProps.ts';
 import { buildMoorProps } from './moorProps.js';
 import { buildUpperThornby } from './upperThornby.ts';
 import { buildVillage } from './villageProps.js';
-import { buildBrookCulvert } from './brookProps.js';
-import { buildFarmBridge } from './farmBridge.js';
+import { buildBrookCulvert } from './brookProps.ts';
+import { buildFarmBridge } from './farmBridge.ts';
 import { Scatter } from './scatter.js';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
-import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
+import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.ts';
 import { gatePost, gateLeaf } from './kits/gates.js';
 import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
-import { buildARoadProps } from './aRoadProps.js';
+import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.js';
 import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.js';
-import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.js';
+import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { placementContext } from './farmPlacement.ts';
@@ -135,7 +135,7 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random,
   const bushReach = leafReach(models.bush.scene, { x: bushSize.y, z: bushSize.y });
   const hedgeMatrices = [];
   const bushMatrices = [];
-  const farPieces = []; // the far version's strips (hedgeFar.js), one for each block, from the same numbers
+  const farPieces = []; // the far version's strips (hedgeFar.ts), one for each block, from the same numbers
   const waterAt = farmWaterAt(layout, heights); // a hedge stops on the bank where its line runs into a stream or a pond (#1216)
 
   // Overlapping, randomly turned blocks of varying height read as an irregular hedgerow rather than a row of cubes. Each hedge line

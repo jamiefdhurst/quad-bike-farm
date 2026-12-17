@@ -2,10 +2,11 @@
 // sty, holding E to feed them, ticking the job off the board, and the panel's and console's buttons. What the animals do every frame is
 // world/farmAnimalsFeature.ts, which reads what is made here off the game. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
+import type * as R from '@dimforge/rapier3d';
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.ts';
-import { FarmAnimalsView } from '../world/farmAnimalsView.js';
+import { FarmAnimalsView } from '../world/farmAnimalsView.ts';
 import { FeedBucket, FeedBin } from './feedBucket.ts';
 import type { ItemWorld } from './itemShapes.ts';
 import { AnimalAudio } from '../audio/animalAudio.ts';
@@ -30,8 +31,8 @@ interface Interactable {
 export interface FeedingGame {
   world: ItemWorld & { layout: { farmAnimals: { pen: Rect, sty: Rect, bin: Spot, bucket: Spot } }, groundHeightAt(x: number, z: number): number };
   scene: THREE.Scene;
-  physics: unknown;
-  RAPIER: unknown;
+  physics: R.World;
+  RAPIER: typeof R;
   audioHub: SoundHub;
   farmSeed: number;
   camera: THREE.Camera;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 
 /**
  * The jump in the field (layout.jumpRamp): a plank wedge rising to a square lip, with a convex-hull collider of the same shape so the

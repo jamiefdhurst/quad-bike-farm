@@ -78,7 +78,7 @@ export function showSilencer(model: SilencerModel | null | undefined, shown: boo
   farDetail?.wake?.(mergeRoot(model));
   for (const o of parts) {
     o.visible = shown;
-    o.userData.takenOff = !shown; // far detail hides small parts far away and shows them again near: not one taken off (world/farDetail.js)
+    o.userData.takenOff = !shown; // far detail hides small parts far away and shows them again near: not one taken off (world/farDetail.ts)
   }
 }
 

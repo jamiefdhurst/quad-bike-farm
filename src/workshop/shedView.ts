@@ -86,7 +86,7 @@ export class ShedView {
     for (const [id, build] of builds) {
       const at = needs(L.shed[id], `the ${id}'s place in the barn`);
       const built = build();
-      const y = heightAt(at.x, at.z) + FLOOR_TOP; // the barn's slab stands this far above the ground (barnBuild.js), which the pit's flat parts must clear
+      const y = heightAt(at.x, at.z) + FLOOR_TOP; // the barn's slab stands this far above the ground (barnBuild.ts), which the pit's flat parts must clear
       built.group.position.set(at.x, y, at.z);
       built.group.rotation.y = at.yaw ?? 0;
       built.group.visible = shed.has(id, day);

@@ -8,7 +8,7 @@ import { inPlace } from '../src/world/jobFields.ts';
 import { createRandom } from '../src/core/random.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, UNTOUCHED, COMBED_ALONG_Z, COMBED_ALONG_X, harrowRuns, harrowWanted, dealMolehills } from '../src/world/harrowing.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';
-import { HarrowView } from '../src/world/harrowView.js';
+import { HarrowView } from '../src/world/harrowView.ts';
 
 const RECT = { minX: 0, maxX: 24, minZ: 0, maxZ: 20 };
 const mk = (over = {}) => new Harrowing({ rect: RECT, params: { ...DEFAULT_HARROW_PARAMS, ...over } });

@@ -140,7 +140,7 @@ describe('repainting only the hay that changed (#1071)', () => {
 
 describe('the long grass and the rest of the field\'s ground cover', () => {
   it('puts tufts only in the meadow and its margin, thinning towards the edge, with none far out', async () => {
-    const { tuftSpots } = await import('../src/world/hayView.js');
+    const { tuftSpots } = await import('../src/world/hayView.ts');
     let n = 0;
     const random = () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296);
     const spots = tuftSpots(rect, () => 0, random);

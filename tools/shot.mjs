@@ -1,7 +1,7 @@
 // Shoots something new in the running game, the one look `.claude/rules/looks.md` asks for: four sides and one close-up of its main face (the largest side), in daylight,
 // with the "Click to play" overlay cleared (and checked to be gone) and the HUD hidden, into .scratch/shots/<name>/, plus a contact sheet.
 //
-//   node tools/shot.mjs --name village            a named group in the scene (its `.name`, as in world/farDetail.js)
+//   node tools/shot.mjs --name village            a named group in the scene (its `.name`, as in world/farDetail.ts)
 //   node tools/shot.mjs --at yard                 a console place (`tp me <place>`, src/console/gameHost.ts), or "x z" in metres
 //   node tools/shot.mjs --name sparesRack --fov 18 --out spares
 //

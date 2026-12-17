@@ -339,7 +339,7 @@ const tiled = (map: THREE.Texture, u: number, v: number) => {
  * concrete steps down at the +x end with a grab rail, two caged lamps on the -z wall and a lead lamp hung on a hook in a recess in it, a drip tray,
  * a rag, a spanner and an old oil filter left on the floor, a steel kerb round the opening with yellow and black edging, and a low wheel guide
  * along each side to line a vehicle up on. The group stands at the floor's top (y 0 is the floor), and `halfX` by `halfZ` is the opening. The
- * barn's slab has the same hole in it (barnBuild.js) and the ground under it is cut away (terrain.js); the colliders that make it a hole are
+ * barn's slab has the same hole in it (barnBuild.ts) and the ground under it is cut away (terrain.js); the colliders that make it a hole are
  * pitBody.js's. The chequer-plate roll-up cover is `buildPitCover`, its own object, as it winds over and back.
  */
 export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?: number } = {}): ShedPieceModel & { lamp: THREE.MeshStandardMaterial } {

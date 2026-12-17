@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 import { corrugatedTexture, worldBox } from './outbuildingProps.js';
 import { barkTexture, logEndTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';

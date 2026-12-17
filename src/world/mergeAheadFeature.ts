@@ -1,5 +1,5 @@
 // What stands still, merged behind the start card, as a feature (#1890, from game.js): once the wear is baked, as a bake gives a vehicle's
-// parts new geometry that a merge of them would have to begin again (world/farDetail.js, #1819). Whether it is done is `game.mergedAhead`,
+// parts new geometry that a merge of them would have to begin again (world/farDetail.ts, #1819). Whether it is done is `game.mergedAhead`,
 // which the start card waits for. Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

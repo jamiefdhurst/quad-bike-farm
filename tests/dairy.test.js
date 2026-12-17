@@ -100,7 +100,7 @@ describe('the dairy built', () => {
   let y0;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const dairy = await import('../src/world/dairyKit.js');
+    const dairy = await import('../src/world/dairyKit.ts');
     const random = createRandom(4);
     dm = dairy.dairyMaterials(random, new THREE.MeshStandardMaterial({ color: 0x9d9b94 }));
     y0 = 3;

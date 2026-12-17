@@ -1,4 +1,4 @@
-// The orchard's two houses (#682): the hens' house and the pig's ark, each standing in its fenced run (farmAnimalsView.js places them). Both are built
+// The orchard's two houses (#682): the hens' house and the pig's ark, each standing in its fenced run (farmAnimalsView.ts places them). Both are built
 // facing +x (the pop-hole and the ark's doorway), standing on the ground at the group's origin, from a handful of timber and tin parts with trim: not boxes.
 // All ordinary lit materials, so the day's light and the night dim them.
 

@@ -6,7 +6,7 @@ import type { Camera } from 'three';
 import { hasAll } from '../core/lateGame.ts';
 import { groundFor } from './seasons.ts';
 import { leavesInAir, DEFAULT_AUTUMN_PARAMS } from './autumn.ts';
-import type { LeafFall } from './autumnView.js';
+import type { LeafFall } from './autumnView.ts';
 import { formatValue } from './records.ts';
 import type { Records } from './records.ts';
 import type { createQuarry } from './quarry.ts';

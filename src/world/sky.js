@@ -221,7 +221,7 @@ export class Sky {
     if (p.moonDir) this.uniforms.moonDir.value.set(p.moonDir.x, p.moonDir.y, p.moonDir.z).normalize();
     this.scene.fog.color.set(p.horizonColor);
     this.scene.background.set(p.horizonColor);
-    // The leaves' soft cut-out edges (assets.js) let a little of what's behind the canvas through, so behind it is the sky's colour too:
+    // The leaves' soft cut-out edges (assets.ts) let a little of what's behind the canvas through, so behind it is the sky's colour too:
     // against the page's grey, the trees sparkled at night.
     if (this.backdrop !== p.horizonColor && this.renderer.domElement?.style) {
       this.backdrop = p.horizonColor;

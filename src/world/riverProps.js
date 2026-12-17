@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { canvasTexture } from './outbuildingProps.js';
-import { matrixAt } from './hillProps.js';
+import { matrixAt } from './hillProps.ts';
 import { createRiver } from './river.ts';
 import { gateLeaf, gatePost } from './kits/gates.js';
 import { swayMaterials } from '../effects/windSway.ts';

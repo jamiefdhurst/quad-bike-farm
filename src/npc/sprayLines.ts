@@ -1,4 +1,4 @@
-// What the girls say about spraying the field (world/spraying.ts, world/fieldWorkHost.js's updateSprayer):
+// What the girls say about spraying the field (world/spraying.ts, world/fieldWorkHost.ts's updateSprayer):
 //   sprayStart   the boom is out and the first of the field has been sprayed
 //   sprayEmpty   the tank has run dry part-way
 //   sprayDone    enough of the field is sprayed and the job is ticked off the board

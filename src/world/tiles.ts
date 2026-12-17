@@ -27,7 +27,7 @@ export function tileInstances(positions: ReadonlyArray<{ x: number, z: number }>
   return [...tiles.values()];
 }
 
-/** The key of the tile of `size` metres a side that (x, z) is in: the same for a tile of instances and a bigger tile over it (farBatch.js). */
+/** The key of the tile of `size` metres a side that (x, z) is in: the same for a tile of instances and a bigger tile over it (farBatch.ts). */
 export function tileKey(x: number, z: number, size: number): string {
   return `${Math.floor(x / size)},${Math.floor(z / size)}`;
 }

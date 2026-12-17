@@ -8,7 +8,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { BUILT_KINDS, POND, landmarksOf, pondShape } from '../src/world/fieldLandmarks.ts';
-import { SET_PIECE_NAMES, FarDetail } from '../src/world/farDetail.js';
+import { SET_PIECE_NAMES, FarDetail } from '../src/world/farDetail.ts';
 
 // The eight landmarks #815 builds (the line, the barn, the hut and rock and the pillar only have their place): each is built on the new farm's ground
 // with its own place, and checked for what a look at one angle can't find, faces fighting on one plane, and for what stops you and what stays in sight.
@@ -59,7 +59,7 @@ describe('the nine landmarks', () => {
   it('are the ones the layout places and farDetail names', () => {
     expect(Object.keys(built).sort()).toEqual([...BUILT_KINDS].sort());
     for (const kind of BUILT_KINDS) {
-      expect(SET_PIECE_NAMES, `${kind} named in farDetail.js`).toContain(kind);
+      expect(SET_PIECE_NAMES, `${kind} named in farDetail.ts`).toContain(kind);
       expect(built[kind].group.name).toBe(kind);
     }
   });

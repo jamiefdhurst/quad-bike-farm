@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
 import { riversidePlaces, RIVERSIDE_COUNTS } from '../src/world/riverPlaces.ts';
 import { ATLAS, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/kits/nature.js';
-import { frondGeometry } from '../src/world/hillProps.js';
+import { frondGeometry } from '../src/world/hillProps.ts';
 import { seeded } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
@@ -27,7 +27,7 @@ const inColumn = (geo, col) => {
 
 describe('the reed (#999)', () => {
   const reed = reedModel(seeded(5), { height: 1.9, blades: 16, seeds: 0.6, dead: 3 });
-  const pond = frondGeometry(seeded(5), 6, 1.3, 0.035, 0.12); // the pond's reeds (hillProps.js `buildPond`)
+  const pond = frondGeometry(seeded(5), 6, 1.3, 0.035, 0.12); // the pond's reeds (hillProps.ts `buildPond`)
 
   it('is textured from its own atlas: its blades on the blade column, its plumes on the plume column', () => {
     expect(reed.attributes.uv).toBeDefined();

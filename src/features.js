@@ -61,7 +61,7 @@ import { quadTalkFeature } from './npc/quadTalkFeature.ts';
 import { warmingFeature } from './npc/warmingFeature.ts';
 import { readyFeature } from './npc/readyFeature.ts';
 import { warmSitFeature } from './npc/warmSitFeature.ts';
-import { hutFeature } from './world/hutHost.js';
+import { hutFeature } from './world/hutHost.ts';
 import { flockFeature } from './world/flockFeature.ts';
 import { wildlifeFeature } from './world/wildlifeFeature.ts';
 import { farmBirdsFeature } from './world/farmBirdsHost.ts';

@@ -24,7 +24,7 @@ function bedOf(trailer: THREE.Object3D): { deck: THREE.Object3D; winch: THREE.Ob
 
 // The vehicle mover's rig (#1345): the pickup (pickupModel.ts) with the tilt-bed trailer (plantTrailerModel.ts) on its tow ball, the breakaway cable and the
 // lights' lead between them, and `strapOn`, which stands a vehicle model on the deck with a ratchet strap over each of its tyres and the winch's rope on its front.
-// The `transporter` scene parks it on the yard's turning circle; world/deliveryHost.js drives the trailer in behind the traffic's pickup with what you bought on it (#1347). +Z is the way it faces,
+// The `transporter` scene parks it on the yard's turning circle; world/deliveryHost.ts drives the trailer in behind the traffic's pickup with what you bought on it (#1347). +Z is the way it faces,
 // y = 0 the ground, the origin halfway between the trailer's axles.
 
 export const STRAP = { width: 0.045, wrap: 0.95, clear: 0.012 }; // a 45 mm strap; it wraps the tyre `wrap` radians either side of its top, `clear` off the tread

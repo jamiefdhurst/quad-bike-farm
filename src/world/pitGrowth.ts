@@ -29,7 +29,7 @@ export type PitGrowth = { tufts: Growth[]; seedlings: Growth[]; buddleia: Growth
 export interface Weed { x: number; z: number; s: number; yaw: number; kind: string; through?: boolean }
 
 const TAU = Math.PI * 2;
-/** The container's length and width (containerModel.js `CONTAINER`, which this pure module doesn't import for Three.js's sake; a test holds them equal). */
+/** The container's length and width (containerModel.ts `CONTAINER`, which this pure module doesn't import for Three.js's sake; a test holds them equal). */
 export const CONTAINER_SIZE: { length: number; width: number } = { length: 6.06, width: 2.44 };
 const CONTAINER = CONTAINER_SIZE;
 

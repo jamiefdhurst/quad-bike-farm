@@ -1,5 +1,5 @@
 // Second-hand buying: the classified ads pinned up in the barn, the purse you pay from, and the vehicles you have bought (the vehicle mover brings
-// one later the same day, or the next morning if it is bought too late: farm/delivery.ts, #1347). Pure logic, no Three.js; the board is drawn in world/classifiedsView.js. Tested in tests/classifieds.test.js.
+// one later the same day, or the next morning if it is bought too late: farm/delivery.ts, #1347). Pure logic, no Three.js; the board is drawn in world/classifiedsView.ts. Tested in tests/classifieds.test.js.
 //
 // Any model for sale is advertised, one the farm already has too (#1343): a bought one arrives as its own unit, `bruin-2` beside the `bruin`
 // (vehicle/unitIds.ts), and a bought car belongs to nobody. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that

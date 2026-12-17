@@ -5,7 +5,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { MOOR_FEATURES_PLAN, wallPieces, distToLine, gridPlace } from '../src/world/moor.ts';
-import { laneGaps, moorStretch, MOOR_SIDE } from '../src/world/backLaneProps.js';
+import { laneGaps, moorStretch, MOOR_SIDE } from '../src/world/backLaneProps.ts';
 import { laneHedgeRuns } from '../src/world/laneHedges.ts';
 import { turnRoundLines, TurnRound, crossed } from '../src/world/turnRound.ts';
 import { moorColours } from '../src/world/moorCover.ts';

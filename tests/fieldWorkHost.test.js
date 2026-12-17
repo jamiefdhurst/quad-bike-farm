@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FieldWorkHost } from '../src/world/fieldWorkHost.js';
+import { FieldWorkHost } from '../src/world/fieldWorkHost.ts';
 
 // A stand-in game: a board that ticks off what is on it, one girl to remark, and the field jobs' state the status lines read.
 function standIn({ onBoard = ['spray', 'harrow', 'hay'] } = {}) {

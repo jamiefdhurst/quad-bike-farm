@@ -2,7 +2,7 @@
 // call and no place builds its own copy (the rule of two, .claude/rules/looks.md). Each is what its first place built, unchanged.
 //
 //   drystoneWall({ sides, heights, fixedBox, random })   rubble stone with a coping, in pieces that follow the ground, through-stones standing out of
-//                                                        each face and a gap for a gate (the garden's wall, farmsteadProps.js)
+//                                                        each face and a gap for a gate (the garden's wall, farmsteadProps.ts)
 //   blockTexture(random)                                 440 by 215 mm blocks in stretcher bond, weathered (the Dutch barn, the neighbour's barn, the dairy)
 //   blockWallGeometry(len, h, thick)                     a run of block wall, the blocks to scale on every face (the Dutch barn)
 

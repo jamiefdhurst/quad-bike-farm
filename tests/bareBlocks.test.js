@@ -5,7 +5,7 @@ import {
   buildWorldModels, exportedMakers, unbuilt, modelStats, solidBoxes, bigBlocks, isFewBoxes, isThin, isPlain, minTriangles,
   TRIANGLES_PER_M2,
 } from './helpers/worldModels.js';
-import { SET_PIECE_NAMES, BARN_PROP_NAMES } from '../src/world/farDetail.js';
+import { SET_PIECE_NAMES, BARN_PROP_NAMES } from '../src/world/farDetail.ts';
 
 // Anything new you'll see has to look like more than a block. This builds every named set piece, barn prop, world builder, carried item and
 // fixture, and fails one that is a block (a single solid box with every side 1.5 m or more, wherever it hides in a big group or a merged mesh),
@@ -49,11 +49,11 @@ const NOT_MODELS = {
   'world/villageFarm.js: buildBarn': 'the small farm\'s barn, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.js: buildFarmYard': 'the small farm\'s walled yard, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.js: buildFarm': 'the small farm\'s barn and yard, made inside buildVillage on the new farm ("villageNew")',
-  'world/barnWide.js: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
-  'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.js boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
+  'world/barnWide.ts: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
+  'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.ts boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
   'world/roadMesh.js: buildRoadMesh': 'a road laid over the ground as a strip, the lane and the village street; no model of its own (its look is tests/roadMesh.test.js)',
-  'world/autumnView.js: buildConkers': 'the conkers under the woods\' trees, made inside buildWoods (the "logs" and "trailMarkers" pieces)',
-  'world/hillProps.js: buildPond': 'the hill\'s pond, made inside buildHill ("hill")',
+  'world/autumnView.ts: buildConkers': 'the conkers under the woods\' trees, made inside buildWoods (the "logs" and "trailMarkers" pieces)',
+  'world/hillProps.ts: buildPond': 'the hill\'s pond, made inside buildHill ("hill")',
   'world/trailProps.js: buildTrail': 'the trail markers, made inside buildWoods ("trailMarkers")',
   'world/quarryDebris.js: buildSign': 'the quarry\'s danger sign, made inside buildQuarry ("quarrySite")',
   'world/villageBuildings.js: buildCottage': 'a cottage, made inside buildVillage ("village")',
@@ -62,8 +62,8 @@ const NOT_MODELS = {
   'world/villageBuildings.js: buildShop': 'the shop, made inside buildVillage ("village")',
   'world/villageBuildings.js: buildGarage': 'the garage, made inside buildVillage ("village")',
   'world/trafficView.js: buildVehicleBody': 'a car or van body, made inside buildVillage and buildNeighbourFarm and by the traffic; vehicles have their own detail kit and tests (.claude/rules/vehicle-detail.md)',
-  'world/hedgeFar.js: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',
-  'world/farVersion.js: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
+  'world/hedgeFar.ts: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',
+  'world/farVersion.ts: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
   'world/landmarkProps.js: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
   'world/props.js: buildProps': 'calls every world builder above in turn; each of them is built on its own',
   'items/dipView.ts: DipView': 'shows the dipstick, the rag, the tank\'s neck and the stick from dipModels.ts, which are built on their own',
@@ -121,7 +121,7 @@ const failing = (check) => models.filter(({ group }) => check(group)).map((m) =>
 const staleIn = (known, nowFailing) => Object.keys(known).filter((n) => !nowFailing.includes(n));
 
 describe('the bare-block check on the real models', () => {
-  it('has a model for every set piece and barn prop named in farDetail.js, and none that is not named there', () => {
+  it('has a model for every set piece and barn prop named in farDetail.ts, and none that is not named there', () => {
     const built = (kind) => models.filter((m) => m.kind === kind).map((m) => m.name).sort();
     expect(built('setPiece'), 'SET_PIECE_NAMES: add the new one to buildWorldModels in tests/helpers/worldModels.js').toEqual([...SET_PIECE_NAMES].sort());
     expect(built('barnProp'), 'BARN_PROP_NAMES: add the new one to buildWorldModels in tests/helpers/worldModels.js').toEqual([...BARN_PROP_NAMES].sort());

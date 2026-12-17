@@ -6,6 +6,7 @@
 
 import { createRandom } from '../core/random.ts';
 import { QUAD_SPECS } from '../vehicle/quadSpecs.ts';
+import type { PictureSpec } from '../vehicle/vehiclePictures.ts';
 import { FOR_SALE, dealAds, sellOffer, colourName, unitIdOf, boughtLabel, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { SHED_PIECES } from './shed.ts';
 import { sellCondition, type BoughtUnit } from './boughtCondition.ts';
@@ -20,18 +21,19 @@ interface Bought { specId: string, colour: number }
 type ShedId = keyof typeof SHED_PIECES;
 
 /** A vehicle, as selling reads it. */
-interface MarketUnit extends BoughtUnit {
+export interface MarketUnit extends BoughtUnit {
   id: string;
   model: string;
   label: string;
-  spec: BoughtUnit['spec'] & { car?: unknown, owner?: unknown };
+  name: string; // (the board's Wanted page lists it by name)
+  spec: BoughtUnit['spec'] & PictureSpec & { car?: unknown, owner?: unknown, bodyColor?: number };
   barnFind?: unknown;
   delivering?: unknown;
   collecting?: unknown;
 }
 
 /** A vehicle a buyer would take, with its offer and why not if it can't go. */
-interface SaleItem { unit: MarketUnit, specId: string, offer: { price: number, notes: string[] } | null, why: string | null }
+export interface SaleItem { unit: MarketUnit, specId: string, offer: { price: number, notes: string[] } | null, why: string | null }
 
 /** A van that comes for a deal (world/trafficHost.js): when it is due, and what it promises. */
 interface Van { dealDue(): unknown, promise(due: unknown): string }
@@ -90,7 +92,7 @@ export class FarmMarket {
     this.random = random;
   }
 
-  /** Buys one of the board's ads (classifiedsView.js): the money goes now, and the mover brings the vehicle later today or it is in the yard tomorrow (#1347). Saved at once, so it is not lost if the tab closes. */
+  /** Buys one of the board's ads (classifiedsView.ts): the money goes now, and the mover brings the vehicle later today or it is in the yard tomorrow (#1347). Saved at once, so it is not lost if the tab closes. */
   buyAd(ad: Ad): void {
     const g = this.game;
     if (g.farm.seeded) return g.hud.toast('A seeded game is not kept, so nothing would turn up tomorrow', 3);
@@ -151,7 +153,7 @@ export class FarmMarket {
       });
   }
 
-  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected later today or in the morning (#1348). Saved at once. */
+  /** Sells a vehicle from the board (classifiedsView.ts): the money now, the vehicle collected later today or in the morning (#1348). Saved at once. */
   sellUnit(item: SaleItem): void {
     const g = this.game;
     if (g.farm.seeded) return g.hud.toast('A seeded game is not kept, so nobody would collect it', 3);

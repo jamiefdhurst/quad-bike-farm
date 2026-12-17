@@ -9,7 +9,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.ts';
 import { JobBoardView } from '../world/jobBoard.js';
 import { FarmJobsHost, type FarmJobsGame } from '../world/farmJobsHost.ts';
-import { FieldWorkHost } from '../world/fieldWorkHost.js';
+import { FieldWorkHost, type FieldWorkGame } from '../world/fieldWorkHost.ts';
 import { MuckView } from '../world/muckView.js';
 import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.ts';
 import { sprayWanted } from '../world/spraying.ts';
@@ -17,7 +17,7 @@ import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost, type MowGame } from '../world/mowHost.ts';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';
 import { MowView } from '../world/mowView.js';
-import { ClassifiedsView } from '../world/classifiedsView.js';
+import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../world/classifiedsView.ts';
 import { MoneyTinView } from '../world/moneyTinView.js';
 import { TrophyShelf } from '../world/trophyShelf.js';
 import { WallCalendar } from '../world/wallCalendar.js';
@@ -46,7 +46,7 @@ interface Jobs {
 }
 
 /** The game, as the jobs and the boards read it. The fields they make are optional, as they are not there until they have made them. */
-interface JobsGame extends PhotoGame { // the photos are set up here too (photos/photoHost.ts)
+interface JobsGame extends PhotoGame, ClassifiedsGame { // the photos are set up here too (photos/photoHost.ts)
   seed: number;
   farmSeed: number;
   farm: { day: number, save?: { hay?: { stacked?: number }, spray?: unknown, harrow?: unknown, mowing?: unknown } | null };
@@ -58,7 +58,7 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
   logStack?: { roomForJob(): boolean, startJob(): void } | null;
   records: unknown;
   challenges: unknown;
-  market: { ads?: unknown, bought: object[], purse: number, earn(n: number): void };
+  market: ClassifiedsMarket & { earn(n: number): void };
   marketParams: typeof DEFAULT_MARKET_PARAMS;
   specsById: Record<string, MarketSpec>;
   shed: Shed;
@@ -108,11 +108,12 @@ function assertJobsGame(game: object): asserts game is JobsGame {
   if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
 }
 /**
- * The game as everything set up here reads it: the jobs' own reads above, and the tractor's work's and the catalogue's interfaces
- * (items/tractorWorkHost.ts, workshop/shedView.ts). game.js hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs
- * those hosts, so it has only what the jobs themselves read, which is all `assertJobsGame` checks.
+ * The game as everything set up here reads it: the jobs' own reads above, and the tractor's work's, the field work's and the catalogue's
+ * interfaces (items/tractorWorkHost.ts, world/fieldWorkHost.ts, workshop/shedView.ts). game.js hands over the whole game; the stand-in in
+ * tests/jobsLoadParts.test.js stubs the tractor's work and the catalogue and lays out no field to work, so it has only what the jobs themselves
+ * read, which is all `assertJobsGame` checks.
  */
-export type JobsKitGame = JobsGame & TractorWorkGame & ShedGame & FarmJobsGame;
+export type JobsKitGame = JobsGame & TractorWorkGame & ShedGame & FarmJobsGame & FieldWorkGame;
 /** What the boards read that the jobs made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);

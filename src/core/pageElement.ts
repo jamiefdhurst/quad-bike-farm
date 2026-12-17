@@ -14,3 +14,10 @@ export function elementIn(parent: ParentNode, selector: string): HTMLElement {
   if (!el) throw new TypeError(`No ${selector} in the card`);
   return el;
 }
+
+/** A canvas's 2D context, which every browser the game runs in gives; none throws, naming `what` the canvas is for, as drawing on null did. */
+export function context2d(canvas: HTMLCanvasElement, what: string): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new TypeError(`${what} has no 2D canvas`);
+  return ctx;
+}
