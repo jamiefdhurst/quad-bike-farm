@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { dutchBarnShape, dutchBarnScreens } from '../src/world/outbuildings.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { dutchBarnShape, dutchBarnScreens } from '../src/world/outbuildings.ts';
 import { boundary, gap } from '../src/world/fieldPlan.ts';
 import { canSee, hedgeBlocks, buildingBlocks } from '../src/npc/sight.ts';
 

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { PLAN_ORIGIN } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { createFields } from '../src/world/fields.ts';
-import { pointInPolygon } from '../src/world/polygons.js';
+import { pointInPolygon } from '../src/world/polygons.ts';
 import { trackPitch, stretchesOver, steepest } from '../tools/trackPitch.mjs';
 
 // The boundary track is never steeper than 20 degrees along it or across it (#1061): the live farm's terrain, sampled every metre of the track.

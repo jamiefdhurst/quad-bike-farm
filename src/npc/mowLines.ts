@@ -1,4 +1,4 @@
-// What the girls say about the ride-on mower's job (world/mowing.js, world/mowHost.js's update). Amy likes a straight stripe; Jess wants a go.
+// What the girls say about the ride-on mower's job (world/mowing.ts, world/mowHost.ts's update). Amy likes a straight stripe; Jess wants a go.
 //   mowDone   both lawns are cut and the job is ticked off the board
 //   mowGrit   the blade is going on gravel or the road and throwing stones
 // Merged last in the line sets (voiceLines.js, jessLines.js) so the banks before them stay as they are.

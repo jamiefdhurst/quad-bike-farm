@@ -8,7 +8,7 @@ import { VEHICLE_NAMES } from '../src/vehicle/names.ts';
 import { girlActions } from '../src/debug/girlActions.js';
 import { jobActions } from '../src/debug/jobActions.js';
 import { SCENES } from '../src/debug/scenes.js';
-import { FIELDS_PLAN } from '../src/world/layout.js';
+import { FIELDS_PLAN } from '../src/world/layout.ts';
 import { BUILT_KINDS } from '../src/world/fieldLandmarks.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 

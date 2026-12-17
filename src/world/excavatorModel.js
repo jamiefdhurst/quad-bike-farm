@@ -4,9 +4,9 @@
 
 import * as THREE from 'three';
 import { Parts } from './parts.js';
-import { diggerTexture, rustTexture, crackedGlassTexture } from './quarryTextures.js';
+import { diggerTexture, rustTexture, crackedGlassTexture } from './quarryTextures.ts';
 import { addRustStreaks, brokenPaneGeometry, shardsGeometry, streakMaterial } from './relicKit.js';
-import { seeded } from './propStreams.js';
+import { seeded } from './propStreams.ts';
 
 /**
  * The excavator's materials, made once. `wear` is the stream the years of standing are drawn from (#1003): the yellow and the orange faded and

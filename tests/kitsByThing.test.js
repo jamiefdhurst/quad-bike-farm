@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { createRandom } from '../src/core/random.ts';
-import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.js';
-import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.js';
+import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.ts';
+import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.ts';
 import { galvanisedTexture, GALVANISED_KINDS } from '../src/world/kits/metal.js';
 import { timberTexture, TIMBER_KINDS } from '../src/world/kits/timber.js';
 import { drystoneWall, DRYSTONE } from '../src/world/kits/walls.js';
@@ -32,7 +32,7 @@ export function kitThings(files, read = (f) => readFileSync(f, 'utf8')) {
   const found = [];
   for (const file of files) {
     if (file.startsWith(KITS)) continue;
-    for (const m of read(file).matchAll(/^export (?:async )?function\*? ?(\w+)|^export const (\w+) = (?:async )?(?:\([^)]*\)|\w+) =>/gm)) {
+    for (const m of read(file).matchAll(/^export (?:async )?function\*? ?(\w+)|^export const (\w+) = (?:async )?(?:\([^)]*\)(?:: [^=\n]+)?|\w+) =>/gm)) { // an arrow's result may be typed
       const name = m[1] ?? m[2];
       const word = kitWordIn(name);
       if (word) found.push({ file, name, word });
@@ -83,7 +83,7 @@ describe('the kits by thing (#1414)', () => {
   it('fails a planted stone texture outside the kits, and leaves one inside them alone', () => {
     const planted = {
       'src/world/somewhere.js': 'export function stoneTexture(random) {}\nexport const wallPaint = (x) => x;\nfunction concreteTexture() {}',
-      'src/world/kits/stone.js': 'export function stoneTexture(random, kind) {}',
+      'src/world/kits/stone.ts': 'export function stoneTexture(random, kind) {}',
     };
     const found = kitThings(Object.keys(planted), (f) => planted[f]);
     expect(found.map((f) => f.name)).toEqual(['stoneTexture', 'wallPaint']);

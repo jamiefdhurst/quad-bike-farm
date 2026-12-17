@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Haymaking, DEFAULT_HAY_PARAMS, CUT, BALED } from '../src/world/haymaking.ts';
 import { maskLayout, presence, fillMask, fillState, paintCells, MASK_TEXEL, MASK_MARGIN, EDGE_RAMP } from '../src/world/hayMask.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 const rect = { minX: 40, maxX: 72, minZ: 50, maxZ: 68 };
 const rect0 = () => ({ ...rect });
@@ -155,7 +155,7 @@ describe('the long grass and the rest of the field\'s ground cover', () => {
 
   it('keeps the field\'s ordinary grass tufts out of the meadow and its margin', async () => {
     const { inHayMeadow } = await import('../src/world/props.js');
-    const { LAYOUT } = await import('../src/world/layout.js');
+    const { LAYOUT } = await import('../src/world/layout.ts');
     const m = LAYOUT.hayMeadow;
     const cx = (m.minX + m.maxX) / 2;
     const cz = (m.minZ + m.maxZ) / 2;

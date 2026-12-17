@@ -5,13 +5,13 @@
 import { paintYardConcrete, paintYardWear, paintHardcore } from './yardGround.js';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
-import { createOutbuildings } from './outbuildings.js';
-import { roadNetwork, pointAt, filletOutline } from './roads.js';
-import { paintMoor } from './moorPaint.js';
-import { pointInPolygon } from './polygons.js';
-import { heapPatches } from './pitGrowth.js';
-import { pitRide } from './pitScrub.js';
-import { pitWallColour } from './quarryTextures.js';
+import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
+import { roadNetwork, pointAt, filletOutline, type RoadDef, type RoadSample } from './roads.ts';
+import { paintMoor } from './moorPaint.ts';
+import { pointInPolygon } from './polygons.ts';
+import { heapPatches } from './pitGrowth.ts';
+import { pitRide } from './pitScrub.ts';
+import { pitWallColour } from './quarryTextures.ts';
 
 import type { Fields } from './fields.ts';
 import type { Hill } from './hill.ts';
@@ -35,7 +35,7 @@ export interface GroundRoad {
   length: number;
   halfWidth: number;
   points: Pt[];
-  samples: RoadPoint[];
+  samples: RoadSample[];
   segs: Array<{ a: XZ, tx: number, tz: number, len: number }>;
   pads: Array<XZ & { radius: number }>;
   fillets?: Array<XZ & { r: number, ux: number, uz: number, vx: number, vz: number }> | null;
@@ -80,14 +80,14 @@ function wrongPlan(road: GroundRoad): never {
 }
 
 /** The farm's layout as the ground's painting reads it (the rest goes on to the painters it hands it to). */
-export interface GroundLayout {
+export interface GroundLayout extends OutbuildingsLayout {
+  roads?: RoadDef[] | null;
   neighbourLand?: NeighbourLand | null;
   farmstead?: { slab?: unknown } | null;
   yard: XZ & { radius: number };
   gate: XZ;
   trackHalfWidth: number;
   puddleRadius: number;
-  muckHeap?: (XZ & { halfX: number, halfZ: number }) | null;
 }
 
 /** The farm's track loop as the ground's painting reads it (track.js). */
@@ -937,7 +937,7 @@ export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autu
 }
 
 /**
- * The gravel pit (world/quarry.js): a rough, scrubby field round it; the walls in bands of buff, orange, grey and pale sand (a band is a depth,
+ * The gravel pit (world/quarry.ts): a rough, scrubby field round it; the walls in bands of buff, orange, grey and pale sand (a band is a depth,
  * so they run level round the bowl with a wobble, as strata do), loose scree at the toe; a floor of packed grey-brown
  * with the haul road worn bare and pale with two ruts; the heaps, grey gravel or buff sand; the pond's silt and the damp round its shore.
  */
@@ -996,7 +996,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
       ctx.restore();
     };
     if (pathNear(c, ride.loop, ride.half + 2, true) || pathNear(c, ride.spur, ride.half + 2)) {
-      for (const [pts, closed] of [[ride.loop, true], [ride.spur, false]]) {
+      for (const [pts, closed] of [[ride.loop, true], [ride.spur, false]] satisfies Array<[number[][], boolean]>) {
         // The rough's longer, browner edge either side, then the mown strip, then the two wheel lines worn into it.
         for (const off of [-(ride.half + 0.4), ride.half + 0.4]) along(pts, closed, off, 1.1, '#8a7a4c', 0.45, fine ? 4 : 0);
         along(pts, closed, 0, ride.half * 2, '#7a9a44', 0.72, fine ? 4 : 1);
@@ -1713,7 +1713,7 @@ function planWear(road: GroundRoad, random: Random): RoadWear {
 
 /**
  * The roads painted into the ground (the farm road and its hardstanding): dark grey tarmac, speckled, a little lighter where the wheels run, with
- * crumbling edges. They are drawn from the road network (world/roads.js) like every road; they are painted rather than laid so the mud, the rain,
+ * crumbling edges. They are drawn from the road network (world/roads.ts) like every road; they are painted rather than laid so the mud, the rain,
  * the frost and the snow that lie on the ground lie on them. One road with `draw: 'ground'`, over the window of `c`; `plan` is planRoad's.
  */
 export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): void {

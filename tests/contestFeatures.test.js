@@ -14,7 +14,7 @@ import { jumpRecordsFeature } from '../src/world/jumpRecordsFeature.ts';
 import { challengesFeature } from '../src/world/challengesFeature.ts';
 import { DEFAULT_RACE_PARAMS } from '../src/npc/race.ts';
 import { DEFAULT_DRAG_PARAMS } from '../src/npc/drag.ts';
-import { DEFAULT_RECORD_PARAMS } from '../src/world/records.js';
+import { DEFAULT_RECORD_PARAMS } from '../src/world/records.ts';
 import { layCone } from '../src/world/startLine.js';
 
 // The cones are laid on their models, which these stand-ins haven't got: the laying is startLine's own.

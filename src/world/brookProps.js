@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
+import { stoneTexture } from './kits/stone.ts';
 import { enableShadows } from './assets.js';
 import { mergeInto } from './villageProps.js';
 

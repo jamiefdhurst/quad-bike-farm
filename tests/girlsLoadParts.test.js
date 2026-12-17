@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 vi.mock('../src/npc/companion.ts', () => ({
   Companion: class {

@@ -1,5 +1,5 @@
 // Painted canvases for a dairy yard (dairyKit.js, #569): brushed stainless, the slurry store's crust, a roller shutter, a warning board and a
-// lettered label (its galvanised steel, scraped concrete and the slurry store's panels are kinds in kits/metal.js and kits/concrete.js). Nothing is loaded: each is
+// lettered label (its galvanised steel, scraped concrete and the slurry store's panels are kinds in kits/metal.js and kits/concrete.ts). Nothing is loaded: each is
 // drawn once at build time from the props' seeded random, one tile being the size its comment gives so worldBox can lay it over any shape. Lettering
 // is made up and sits on flat faces.
 

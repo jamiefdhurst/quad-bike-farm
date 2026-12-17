@@ -4,7 +4,7 @@
 // untouched or combed along the way the mat went (the two ways show as different stripes). A harrowed field stays harrowed for a few days
 // and is not on the board until then. Tested in tests/harrowing.test.js.
 
-import { liveCells, countLive, inPlace, liveMiddleFirst } from './jobFields.js';
+import { liveCells, countLive, inPlace, liveMiddleFirst, type JobPlace } from './jobFields.ts';
 import { packCells, unpackCells } from './cellRuns.ts';
 import { isInteger, prop } from '../core/saveData.ts';
 
@@ -57,7 +57,7 @@ export const HARROW_PHASE_TEXT = {
 export type HarrowParams = typeof DEFAULT_HARROW_PARAMS;
 
 /** The field to harrow: its rectangle, and its outline where it isn't one (jobFields.js `inPlace`). */
-export interface HarrowRect { minX: number; maxX: number; minZ: number; maxZ: number; poly?: unknown }
+export type HarrowRect = JobPlace;
 
 /** What a step of harrowing did: the cells it combed, or the job done. */
 export type HarrowEvent = { type: 'combed', cells: number[] } | { type: 'done' };

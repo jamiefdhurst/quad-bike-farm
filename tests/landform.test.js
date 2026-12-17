@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/world/layout.js';
-import { createLandform } from '../src/world/landform.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/world/layout.ts';
+import { createLandform } from '../src/world/landform.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createHill } from '../src/world/hill.ts';

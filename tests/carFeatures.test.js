@@ -15,7 +15,7 @@ import { pillionCoachFeature } from '../src/npc/pillionCoachFeature.ts';
 import { lessonsFeature } from '../src/npc/lessonsFeature.ts';
 import { DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.ts';
 import { DEFAULT_GOING_HOME_PARAMS, goneBeyond } from '../src/npc/goingHome.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // The plate is drawn on a canvas, which these tests haven't got: where it is shown is what is checked.
 vi.mock('../src/vehicle/lPlateModel.ts', () => ({ LPlateSet: class { showOn = vi.fn(); } }));

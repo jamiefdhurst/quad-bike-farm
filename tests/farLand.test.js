@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { groundBounds } from '../src/world/groundTiles.ts';
 import { World } from '../src/world/world.js';
-import { roadNetwork, describeRoad } from '../src/world/roads.js';
+import { roadNetwork, describeRoad } from '../src/world/roads.ts';
 import { WEATHER_KINDS } from '../src/world/weather.js';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.ts';
 import { farFog, FOG_VIEW, FAR_PARAMS, FAR_ROADS, FAR_RIVER, farRects, outsideBy, axisLines, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, ribbon, bankTrees } from '../src/world/farLand.ts';

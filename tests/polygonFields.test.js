@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createFieldMap } from '../src/world/fieldMap.ts';
 import { boundary, gap, field, gatewayAcross, FIELD_KINDS, BOUNDARY_KINDS } from '../src/world/fieldPlan.ts';
-import { polygonArea, polygonBounds, pointInPolygon, outsidePolygon, clampIntoPolygon, rayHitsEdge, polygonEdges, segmentInside, notchCorners, nearestOnEdge } from '../src/world/polygons.js';
+import { polygonArea, polygonBounds, pointInPolygon, outsidePolygon, clampIntoPolygon, rayHitsEdge, polygonEdges, segmentInside, notchCorners, nearestOnEdge } from '../src/world/polygons.ts';
 
 // An L-shaped field, 40 m square with its south-east quarter missing (the notch), and the field that fills the notch.
 const L = [[0, 0], [40, 0], [40, 20], [20, 20], [20, 40], [0, 40]];

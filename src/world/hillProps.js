@@ -11,7 +11,7 @@ import { buildElectricFence } from './electricFenceBuild.js';
 import { buildRiverside } from './riverProps.js';
 import { buildHut } from './hutBuild.js';
 import { woodTries } from './hill.ts';
-import { waterEdge, waterShade, riffleFoam } from './riverPlaces.js';
+import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WALL_WIDTH = 0.55; // m across the drystone wall's stones, for its far strip

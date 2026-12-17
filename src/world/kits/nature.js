@@ -10,8 +10,8 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../outbuildingProps.js';
-import { streamFor } from '../propStreams.js';
-import { stoneTexture } from './stone.js';
+import { streamFor } from '../propStreams.ts';
+import { stoneTexture } from './stone.ts';
 
 const TAU = Math.PI * 2;
 
@@ -454,7 +454,7 @@ export function rockGeometry(random, detail = 3) {
   return geo;
 }
 
-/** The rocks' material (#1004): the stone texture of `kind` (kits/stone.js) under each rock's own tint, lit like the world. One for every stone in a place. */
+/** The rocks' material (#1004): the stone texture of `kind` (kits/stone.ts) under each rock's own tint, lit like the world. One for every stone in a place. */
 export function rockMaterial(random = streamFor('pitStoneTexture'), kind = 'pit') {
   return new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 });
 }

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { inPlace } from '../src/world/jobFields.js';
+import { inPlace } from '../src/world/jobFields.ts';
 import { createRandom } from '../src/core/random.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, UNTOUCHED, COMBED_ALONG_Z, COMBED_ALONG_X, harrowRuns, harrowWanted, dealMolehills } from '../src/world/harrowing.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';

@@ -1,4 +1,4 @@
-// The things in and round the gravel pit (world/quarry.js): a tumbledown post-and-wire fence round the lip with its danger signs, the site's
+// The things in and round the gravel pit (world/quarry.ts): a tumbledown post-and-wire fence round the lip with its danger signs, the site's
 // steel container, an old excavator left on the floor and a screening plant (a hopper and crusher on a pad, conveyors and a screen, delivering onto a heap), its cabin and generator, drums and
 // tyres by the pond, hawthorn and gorse along the lip, boulders and flints fallen from the walls, dead trees, and the pond with its reeds.
 // All procedural, with canvas textures; the big pieces have colliders. The ground itself (the walls, the heaps, the road) is the terrain's.
@@ -12,18 +12,18 @@
 import * as THREE from 'three';
 import { instanceModel, modelBounds, enableShadows } from './assets.js';
 import { matrixAt, buildPond } from './hillProps.js';
-import { barkTexture } from './neighbourTextures.js';
+import { barkTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
-import { quarryPlants } from './quarry.js';
+import { quarryPlants } from './quarry.ts';
 import { Parts } from './parts.js';
-import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.js';
-import { concreteTexture } from './kits/concrete.js';
-import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.js';
+import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
+import { concreteTexture } from './kits/concrete.ts';
+import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.js';
 import { farKitTree, farTree, farSprayTree } from './treeFar.js';
 import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, sprayTexture, plantMaterial as leafCardMaterial } from './woodPlants.js';
-import { roadNetwork } from './roads.js';
+import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.js';
 import { leafReach } from './hedgeSolid.ts';
 import { standingWater } from './yardKit.js';
@@ -31,7 +31,7 @@ import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { vergeMakers } from './laneVerge.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.js';
-import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.js';
+import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
   litterMaterials, addLitter, drapeGeometry, tarmacChunkGeometry,
@@ -40,11 +40,11 @@ import { buildExcavator, excavatorMaterials } from './excavatorModel.js';
 import { buildContainer, containerMaterials } from './containerModel.js';
 import { buildCabin, cabinMaterials } from './siteCabinModel.js';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.js';
-import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.js';
+import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.ts';
 import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, addPallet, DRUM, TYRE } from './quarryDebris.js';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.js';
-import { streamFor } from './propStreams.js';
-import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.js';
+import { streamFor } from './propStreams.ts';
+import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry } from './kits/nature.js';
 
 const TAU = Math.PI * 2;

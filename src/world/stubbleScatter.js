@@ -1,7 +1,7 @@
 // Where the stubble's clumps stand in a field: in the drill rows, half a metre apart, and only inside the field's polygon, so a field that isn't a
 // rectangle is filled to its corners and no further (#813). Pure: no Three.js, so a test can check every clump is inside.
 
-import { pointInPolygon, polygonArea, polygonBounds, polygonEdges } from './polygons.js';
+import { pointInPolygon, polygonArea, polygonBounds, polygonEdges } from './polygons.ts';
 
 /** How many of `total` clumps each field gets, by its polygon's area (not its box's) times its density. `fields` is [{ polygon, density }]. */
 export function stubbleShares(fields, total) {

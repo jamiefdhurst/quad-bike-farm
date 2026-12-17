@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.ts';
-import { createRiver } from '../src/world/river.js';
-import { riversidePlaces } from '../src/world/riverPlaces.js';
+import { createRiver } from '../src/world/river.ts';
+import { riversidePlaces } from '../src/world/riverPlaces.ts';
 import { Track } from '../src/world/track.js';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { createHost } from '../src/console/gameHost.ts';

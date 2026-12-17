@@ -7,7 +7,7 @@
 // of the road is on the road's height and the slope down to the grass is beyond it. The drawn ground keeps its own heights. A pavement is a step a
 // 1 m heightfield can only ramp, so under one the ground comes up to the street's level and the pavement is solid blocks of its own on that.
 
-import { roadNetwork } from './roads.js';
+import { roadNetwork } from './roads.ts';
 import { villageShape, pavementBlocks } from './village.js';
 
 export const HARD_REACH = 1; // m past a drawn surface's edge that the physics ground is still raised to it: a grid square across

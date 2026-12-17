@@ -1,4 +1,4 @@
-// What the neighbour over the lane says (world/neighbourFarm.js), in her own voice (public/audio/companion-voice-neighbour.*, recorded by
+// What the neighbour over the lane says (world/neighbourFarm.ts), in her own voice (public/audio/companion-voice-neighbour.*, recorded by
 // tools/generate_companion_voice.py --character neighbour), and what the girls say about her farm. She is a woman on the girls' model, older
 // and calmer than either of them, and talks to the player as "you". Not a companion: she has no brain, only these lines.
 

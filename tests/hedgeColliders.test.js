@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { layHedge, layLaneHedge } from '../src/world/hedgeLay.ts';
-import { roadNetwork } from '../src/world/roads.js';
-import { laneHedgeRuns, laneGaps } from '../src/world/laneHedges.js';
+import { roadNetwork } from '../src/world/roads.ts';
+import { laneHedgeRuns, laneGaps } from '../src/world/laneHedges.ts';
 import { aRoadGaps } from '../src/world/aRoadFittings.ts';
 import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, leafReach, blockWidth, bushHeight, widestBlock } from '../src/world/hedgeSolid.ts';
 import { glbModel, outline } from './helpers/hedgeModels.js';

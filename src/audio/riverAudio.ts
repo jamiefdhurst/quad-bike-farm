@@ -1,10 +1,10 @@
 // The river's sound, made on the spot (nothing recorded, #999): two beds of filtered noise from the nearest point of the river, a bright babble that is
 // loudest over the crossing's stones and a low murmur along the deep reaches, and the willows' leaves rustling in the wind; and by day the calls of rooks,
-// a pied wagtail and a moorhen. `RiverAudio` plays what `riverHeard` (world/riverBed.js) says, through a panner at the river's nearest point.
+// a pied wagtail and a moorhen. `RiverAudio` plays what `riverHeard` (world/riverBed.ts) says, through a panner at the river's nearest point.
 
 import { liveContext, type SoundHub } from './soundHub.ts';
 
-/** What `riverHeard` says of the river from where you are (world/riverBed.js). */
+/** What `riverHeard` says of the river from where you are (world/riverBed.ts). */
 export interface RiverHeard {
   level: number;
   babble?: number;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { FIELDS_PLAN, FIXED_NAMES } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { FIELDS_PLAN, FIXED_NAMES } from '../src/world/layout.ts';
 import {
   FIELD_NAMES, FIELD_TRAITS, DEALT_KINDS, dealFieldNames, usableFieldNames, namedLayout, fieldLabel, fieldPhrase, describeFieldNames,
 } from '../src/world/fieldNames.ts';

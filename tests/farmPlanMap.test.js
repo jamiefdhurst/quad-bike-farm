@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CORNERS_PLAN, FIELDS_PLAN, OUTLINE_PLAN } from '../src/world/layout.js';
+import { CORNERS_PLAN, FIELDS_PLAN, OUTLINE_PLAN } from '../src/world/layout.ts';
 
 // The plan's map page (docs/farm-plan-map.html) draws the farm from its own copy of the corners and fields. The code is the truth: this
 // holds the page to it, so the plan and the game say the same thing (#995).

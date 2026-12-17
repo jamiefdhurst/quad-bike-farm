@@ -4,7 +4,7 @@
 
 import { SPRAY_JOB } from './spraying.js';
 import { HARROW_JOB } from './harrowing.ts';
-import { jobFieldLabel } from './jobFields.js';
+import { jobFieldLabel } from './jobFields.ts';
 
 export const DEFAULT_MUCK_PARAMS = {
   forkSeconds: 12, // holding E at the heap fills an empty tub in this long
@@ -211,7 +211,7 @@ export const FARM_JOBS: JobDefs = {
  * dealt name ("Spray Lane Field"); the girls never say it, a recorded line can't carry a name dealt per farm (fieldNames.js `fieldPhrase`). Today's
  * farm has no such fields and keeps the words above.
  */
-export function jobsFor(layout: object, jobs: JobDefs = FARM_JOBS): JobDefs {
+export function jobsFor(layout: Parameters<typeof jobFieldLabel>[0], jobs: JobDefs = FARM_JOBS): JobDefs {
   const on = (id: string): string | null | undefined => jobFieldLabel(layout, id);
   if (!on('muck')) return jobs;
   const word = (id: string, chalk: string, hint?: string): JobDef => ({ ...jobs[id], chalk, ...(hint && { hint }) });

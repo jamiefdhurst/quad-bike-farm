@@ -4,9 +4,9 @@
 // signs, drains and the ford are a set piece to each stretch of road, so each is left out by distance with its stretch (#1018).
 
 import * as THREE from 'three';
-import { roadNetwork } from './roads.js';
-import { laneHedgeRuns, laneTrees, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.js';
-import { laneSigns, laneGrates, sAlong, footpathSide } from './laneSigns.js';
+import { roadNetwork } from './roads.ts';
+import { laneHedgeRuns, laneTrees, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.ts';
+import { laneSigns, laneGrates, sAlong, footpathSide } from './laneSigns.ts';
 import * as kit from './roadSigns.js';
 import { leafReach } from './hedgeSolid.ts';
 import { layLaneHedge } from './hedgeLay.ts';
@@ -17,12 +17,12 @@ import { timberTexture } from './kits/timber.js';
 import { instanceModel, modelBounds } from './assets.js';
 import { roadStrip, washTexture } from './roadMesh.js';
 import { buildVerge } from './laneVerge.js';
-import { concreteTexture } from './kits/concrete.js';
-import { stoneTexture } from './kits/stone.js';
+import { concreteTexture } from './kits/concrete.ts';
+import { stoneTexture } from './kits/stone.ts';
 import { buildDrainGrate } from './kits/ground.js';
 
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
-export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.js'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
+export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.ts'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
 
 function buildGate(road, g, c, group, points) {
   const { heights, fixedBox, random } = c;

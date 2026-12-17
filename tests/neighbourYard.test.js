@@ -2,10 +2,10 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.js';
-import { neighbourFarmShape, createNeighbourFarm } from '../src/world/neighbourFarm.js';
-import { YARD_KINDS, yardPiece, yardFootprints, yardMarks } from '../src/world/neighbourYard.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.ts';
+import { neighbourFarmShape, createNeighbourFarm } from '../src/world/neighbourFarm.ts';
+import { YARD_KINDS, yardPiece, yardFootprints, yardMarks } from '../src/world/neighbourYard.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const S = neighbourFarmShape(LAYOUT);

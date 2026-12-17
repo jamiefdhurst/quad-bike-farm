@@ -10,7 +10,7 @@ const NOT_QUADS = ['hartley', 'yak', 'tor', 'crag', 'rusty'];
 interface Point { x: number, z: number }
 interface Box { minX: number, maxX: number, minZ: number, maxZ: number }
 interface Footprint { x: number, z: number, halfX: number, halfZ: number }
-/** The parts of the farm's layout the places are boxes in (world/layout.js). */
+/** The parts of the farm's layout the places are boxes in (world/layout.ts). */
 export interface PlacesLayout {
   hill: { pasture: Box, wood: Box } & FordLayout['hill'];
   dutchBarn: Footprint;

@@ -1,5 +1,5 @@
 import { paintWoods } from '../../src/world/groundTexture.ts';
-import { pointInPolygon } from '../../src/world/polygons.js';
+import { pointInPolygon } from '../../src/world/polygons.ts';
 
 /**
  * Runs `paintWoods` for the wood `w` (createWoods) on a canvas that only records, at a metre a pixel over a window round the whole wood, and

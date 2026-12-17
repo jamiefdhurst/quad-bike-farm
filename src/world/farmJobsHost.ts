@@ -4,7 +4,7 @@
 // service job themselves stay on the game for the rest of the code to read.
 
 import { createRandom } from '../core/random.ts';
-import { jobFieldLabel } from './jobFields.js';
+import { jobFieldLabel } from './jobFields.ts';
 import { shortName } from '../workshop/logbook.ts';
 import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf, type ServiceUnit } from '../workshop/service.ts';
 import { SnowJob, snowJobCells, snowJobWanted, type Heap, type JobBoard, type JobBoardParams, type JobDefs, type MuckLoad, type MuckParams } from './farmJobs.ts';

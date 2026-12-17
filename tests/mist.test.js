@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Mist, Rainbow, mistTarget, antisolar, rainbowRows, DEFAULT_MIST_PARAMS as M, DEFAULT_RAINBOW_PARAMS as R } from '../src/world/mist.js';
+import { Mist, Rainbow, mistTarget, antisolar, rainbowRows, DEFAULT_MIST_PARAMS as M, DEFAULT_RAINBOW_PARAMS as R } from '../src/world/mist.ts';
 
 const morning = (o = {}) => ({ hour: 8, sunrise: 7.25, temperature: 6, wet: 0.5, wind: 0.6, rain: 0, snow: 0, ...o });
 const run = (thing, ctx, seconds) => {

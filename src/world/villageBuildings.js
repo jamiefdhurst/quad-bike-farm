@@ -4,9 +4,9 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { barrelTexture } from './neighbourTextures.js';
+import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from './trafficView.js';
-import { PARKED_SIZES } from './neighbourFarm.js';
+import { PARKED_SIZES } from './neighbourFarm.ts';
 import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.js';
 import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer } from './villageKit.js';

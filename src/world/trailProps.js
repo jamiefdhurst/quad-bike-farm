@@ -8,7 +8,7 @@ import { tiledInstances } from './tiledInstances.js';
 import { matrixAt } from './hillProps.js';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.js';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.js';
+import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

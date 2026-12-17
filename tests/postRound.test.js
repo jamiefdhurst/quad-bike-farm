@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
 import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.js';
 import {
   POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, validJoke, tellJoke, JOKE_STEPS, LOOP_TO,
-} from '../src/world/postRound.js';
+} from '../src/world/postRound.ts';
 import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.ts';
 import { OUTFITS } from '../src/npc/outfit.ts';
 import { writeSave, readSave } from '../src/farm/farmSave.ts';
@@ -299,7 +299,7 @@ describe('the post on its visit (traffic.js)', () => {
 
 describe('Bev\'s satchel strap (#1503)', () => {
   it('bridges a hollow between two rises and never goes inside what it lies on', async () => {
-    const { bridge } = await import('../src/world/postieStrap.js');
+    const { bridge } = await import('../src/world/postieStrap.ts');
     const surface = [0.05, 0.1, 0.16, 0.18, 0.12, 0.08, 0.13, 0.19, 0.15, 0.09]; // two breasts with the gap between
     const laid = bridge(surface);
     for (let i = 0; i < surface.length; i++) expect(laid[i]).toBeGreaterThanOrEqual(surface[i] - 1e-12);
@@ -309,7 +309,7 @@ describe('Bev\'s satchel strap (#1503)', () => {
   });
 
   it('starts both halves at one point on her shoulder and ends both on the bag, the front out in front of her and the back behind', async () => {
-    const { strapHalves, STRAP_OFF } = await import('../src/world/postieStrap.js');
+    const { strapHalves, STRAP_OFF } = await import('../src/world/postieStrap.ts');
     const top = [0.15, 1.42, 0];
     const bag = [-0.19, 0.95, 0.03];
     const front = [[0.1, 1.35, 0.1], [0, 1.2, 0.08], [-0.1, 1.05, 0.11]];

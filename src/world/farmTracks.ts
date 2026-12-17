@@ -3,7 +3,7 @@
 // arable field. Pure: no Three.js. layout.js turns these into roads of the network (roads.js), the gateways they need and `layout.headlands`;
 // the ground painter, the wear and the girls' routes read those.
 
-import { insetPolygon, edgeBetween } from './polygons.js';
+import { insetPolygon, edgeBetween } from './polygons.ts';
 
 /** The stone tracks' centrelines, plan metres: from the yard, through the gateways the plan has for them, to where each ends. */
 export const STONE_TRACKS_PLAN = {

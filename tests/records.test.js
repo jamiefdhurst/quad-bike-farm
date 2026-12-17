@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Records, JumpMeasure, formatTime, formatValue, RECORD_KINDS, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../src/world/records.js';
+import { Records, JumpMeasure, formatTime, formatValue, RECORD_KINDS, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../src/world/records.ts';
 
 describe('records', () => {
   it('every tunable has a range', () => {

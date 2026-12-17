@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { insideBarn } from '../src/world/barn.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { BrushwoodHeap } from '../src/items/brushwood.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { distanceToTile } from '../src/world/tiles.js';
-import { fromPlan, LANE_PLAN } from '../src/world/layout.js';
+import { fromPlan, LANE_PLAN } from '../src/world/layout.ts';
 import { approachSignSpecs } from '../src/world/village.js';
 
 const params = { ...DEFAULT_GRAPHICS_PARAMS };

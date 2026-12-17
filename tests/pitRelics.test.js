@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { createQuarry } from '../src/world/quarry.js';
-import { seeded } from '../src/world/propStreams.js';
-import { pitGrowth, heapPatches, excavatorGrowth, containerDressing, HARDSTANDING, CONTAINER_SIZE } from '../src/world/pitGrowth.js';
-import { plantFootings, secondLegs, PLANT } from '../src/world/plantSite.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createQuarry } from '../src/world/quarry.ts';
+import { seeded } from '../src/world/propStreams.ts';
+import { pitGrowth, heapPatches, excavatorGrowth, containerDressing, HARDSTANDING, CONTAINER_SIZE } from '../src/world/pitGrowth.ts';
+import { plantFootings, secondLegs, PLANT } from '../src/world/plantSite.ts';
 import { farmPlacements, placementBreaks } from '../src/world/farmPlacement.ts';
 
 // The Old Pit's relics read as disused (#1003): each keeps its shape, place and colliders, and gains its state (a door shut and padlocked, boards,
@@ -174,7 +174,7 @@ describe('the relics read as disused (#1003)', () => {
   });
 
   it('the drums: rusted with their colour in the rust, and no label', async () => {
-    const { rustedDrumTexture, drumTexture } = await import('../src/world/quarryTextures.js');
+    const { rustedDrumTexture, drumTexture } = await import('../src/world/quarryTextures.ts');
     const labelled = recording();
     vi.stubGlobal('document', { createElement: () => labelled.canvas });
     drumTexture(random);

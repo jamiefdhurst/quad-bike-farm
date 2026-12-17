@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.ts';
-import { createRiver } from '../src/world/river.js';
+import { createRiver } from '../src/world/river.ts';
 import { Track } from '../src/world/track.js';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 

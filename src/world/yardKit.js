@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
+import { stoneTexture } from './kits/stone.ts';
 import { galvanisedTexture } from './kits/metal.js';
 import { timberTexture } from './kits/timber.js';
 import { tiledInstances } from './tiledInstances.js';

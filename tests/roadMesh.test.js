@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.js';
-import { roadNetwork, dashes } from '../src/world/roads.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { roadNetwork, dashes } from '../src/world/roads.ts';
 import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.js';
 import { LANE_TARMAC_LIFT } from '../src/world/props.js';
 

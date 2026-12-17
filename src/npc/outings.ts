@@ -76,7 +76,7 @@ export function pathLength(from: Flat, path: Flat[]): number {
 
 /** The farm's layout as the outings read it. */
 export interface OutingLayout {
-  dragStrip: { width: number };
+  dragStrip: { x: number; z: number; yaw: number; width: number };
   muckHeap?: Flat | null;
   jumpRamp?: Flat | null;
   moor: { gate: Flat };
@@ -88,7 +88,7 @@ export interface OutingLayout {
 export function outingSpots(
   layout: OutingLayout,
   hillWait: Flat | null | undefined,
-  stripPoint: (strip: { width: number }, along: number, across: number) => Flat,
+  stripPoint: (strip: { x: number; z: number; yaw: number; width: number }, along: number, across: number) => Flat,
 ): OutingSpot[] {
   const spots: OutingSpot[] = [];
   const add = (name: string, x: number, z: number) => spots.push({ name, x, z });

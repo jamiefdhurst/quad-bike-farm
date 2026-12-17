@@ -199,7 +199,7 @@ describe('the tool board in a stand-in game', async () => {
   const THREE = await import('three');
   const { fakeCanvas } = await import('./helpers/vehicleModels.js');
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { LAYOUT } = await import('../src/world/layout.js');
+  const { LAYOUT } = await import('../src/world/layout.ts');
   const { Toolbox } = await import('../src/items/toolbox.ts');
   const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.ts');
 

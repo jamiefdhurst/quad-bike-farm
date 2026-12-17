@@ -10,7 +10,7 @@ import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG } from './deliveryRoute.ts';
-import { LORRY_PLAN, fromPlan } from './layout.js';
+import { LORRY_PLAN, fromPlan } from './layout.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from './moverRig.js';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';

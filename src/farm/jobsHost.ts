@@ -14,8 +14,8 @@ import { MuckView } from '../world/muckView.js';
 import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.ts';
 import { sprayWanted } from '../world/spraying.js';
 import { harrowWanted } from '../world/harrowing.ts';
-import { MowHost } from '../world/mowHost.js';
-import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.js';
+import { MowHost, type MowGame } from '../world/mowHost.ts';
+import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';
 import { MowView } from '../world/mowView.js';
 import { ClassifiedsView } from '../world/classifiedsView.js';
 import { MoneyTinView } from '../world/moneyTinView.js';
@@ -41,6 +41,7 @@ interface Jobs {
   jobs: Record<string, { chalk?: string } | undefined>;
   onComplete?: (id: string) => void;
   has(id: string): boolean;
+  complete(id: string): boolean; // (the mower ticks its job off, world/mowHost.ts)
   add(id: string, job: unknown): void;
 }
 
@@ -66,9 +67,10 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
   feedBucket: { params: object };
   interaction: { add(o: object): void };
   handsFull: boolean;
+  units: MowGame['units']; // (the mower among them)
   player: PhotoGame['player'] & { isRiding: boolean };
-  world: PhotoGame['world'] & SurfaceWorld; // (the mowing's ground underfoot, audio/rideEvents.ts)
-  audioHub: PhotoGame['audioHub'] & SoundHub; // (the coin tin's chink)
+  world: PhotoGame['world'] & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0] }; // (the mowing's ground underfoot, audio/rideEvents.ts, and its lawns)
+  audioHub: PhotoGame['audioHub'] & SoundHub & MowGame['audioHub']; // (the coin tin's chink, the mower's latch)
   refreshMarketViews(): void;
   saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
   muckParams?: object;
@@ -77,7 +79,7 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
   tractorWork?: { setUpBaleSpike(): void, setUpLogSplitter(): void };
   fireHost?: FireHost;
   fieldWork?: { setUpHay(): void, setUpSpraying(): void, setUpHarrowing(): void };
-  farmJobs?: { setUpServiceJob(): void, setUpSnowJob(): void };
+  farmJobs?: { setUpServiceJob(): void, setUpSnowJob(): void } & MowGame['farmJobs'];
   jobBoardParams?: { feedChance: number };
   jobBoard?: Jobs;
   jobDefs?: object;
@@ -99,7 +101,7 @@ interface JobsGame extends PhotoGame { // the photos are set up here too (photos
 }
 const ASKS = [
   'scene', 'world', 'seed', 'farmSeed', 'farm', 'tipTrailer', 'bigs', 'records', 'challenges', 'market', 'marketParams',
-  'specsById', 'shed', 'date', 'audioHub', 'hud', 'feedBucket', 'interaction', 'handsFull', 'player', 'refreshMarketViews', 'saySomethingAboutMoney',
+  'specsById', 'shed', 'date', 'audioHub', 'hud', 'feedBucket', 'interaction', 'handsFull', 'units', 'player', 'refreshMarketViews', 'saySomethingAboutMoney',
 ];
 const isJobsGame = (g: object): g is JobsGame => ASKS.every((n) => n in g);
 function assertJobsGame(game: object): asserts game is JobsGame {
@@ -162,7 +164,7 @@ export function setUpFarmJobs(game: JobsKitGame): void {
   fieldWork.setUpHarrowing();
 }
 
-/** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.js, world/mowView.js), if this farm has lawns. */
+/** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.ts, world/mowView.js), if this farm has lawns. */
 function setUpMowing(g: JobsGame): void {
   const plots = lawnPlots(g.world.layout);
   if (!plots.length) return;

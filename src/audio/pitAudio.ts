@@ -1,7 +1,7 @@
 // The gravel pit's sound, made on the spot (nothing recorded, #1005): a bed of filtered noise for the wind moaning over the lip, and calls and knocks
 // between it: jackdaws and rooks off the walls by day, sand martins twittering in summer, the screening plant's loose tin and the site cabin's door
 // in the wind, a drip and frogs from the pond (Hollow Wood's, woodsAudio.ts), and now and then a car on the lane, faint. `PitAudio` plays what
-// `pitHeard` (world/pitBed.js) says, all through the hub's master, so the master volume and `muted` hold for it.
+// `pitHeard` (world/pitBed.ts) says, all through the hub's master, so the master volume and `muted` hold for it.
 
 import { pondDrip, frogCroak } from './woodsAudio.ts';
 import { liveContext, type SoundHub } from './soundHub.ts';
@@ -193,7 +193,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   return buf;
 }
 
-/** What `pitHeard` says of the pit from where you are (world/pitBed.js); the calls' shares come with their clocks. */
+/** What `pitHeard` says of the pit from where you are (world/pitBed.ts); the calls' shares come with their clocks. */
 export interface PitHeard {
   level: number;
   wind: number;

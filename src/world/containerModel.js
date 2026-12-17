@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.js';
-import { rustTexture, plateTexture, stencilTexture } from './quarryTextures.js';
+import { rustTexture, plateTexture, stencilTexture } from './quarryTextures.ts';
 import { paintedSteelTexture } from './kits/metal.js';
 import { timberTexture } from './kits/timber.js';
 import { addChainAndLock, lockMaterials } from './entranceKit.js';

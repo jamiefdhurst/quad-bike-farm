@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { createQuarry, quarryOf, quarryPlants, PIT_PLANTS } from '../src/world/quarry.js';
-import { pitRide, rideDistance, scrubOk, pitCover, pitLip, pitTreeLine, relicScrub, byArea, fieldArea, bowlArea, lipNearness, PIT_SCRUB } from '../src/world/pitScrub.js';
-import { pitWallColour, PIT_BEDS, PIT_WALL } from '../src/world/quarryTextures.js';
-import { HARDSTANDING, framePoint } from '../src/world/pitGrowth.js';
-import { polygonBounds } from '../src/world/polygons.js';
+import { createQuarry, quarryOf, quarryPlants, PIT_PLANTS } from '../src/world/quarry.ts';
+import { pitRide, rideDistance, scrubOk, pitCover, pitLip, pitTreeLine, relicScrub, byArea, fieldArea, bowlArea, lipNearness, PIT_SCRUB } from '../src/world/pitScrub.ts';
+import { pitWallColour, PIT_BEDS, PIT_WALL } from '../src/world/quarryTextures.ts';
+import { HARDSTANDING, framePoint } from '../src/world/pitGrowth.ts';
+import { polygonBounds } from '../src/world/polygons.ts';
 
 // The Old Pit's walls, field and rim worn and overgrown (#1004): what is dealt and where, the walls' colours, and the rebuilt small things.
 
@@ -280,7 +280,7 @@ describe('the rebuilt small things (#1004)', () => {
 
   it('a dead tree: forked limbs with snapped stubs, a flared foot and a fallen limb, bark-textured', async () => {
     const { deadTreeGeometry } = await import('../src/world/landmarkProps.js');
-    const { seeded } = await import('../src/world/propStreams.js');
+    const { seeded } = await import('../src/world/propStreams.ts');
     const geo = deadTreeGeometry(seeded(5), { height: 5.5, lean: 0.1 });
     expect(geo.attributes.uv).toBeDefined();
     const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
@@ -291,7 +291,7 @@ describe('the rebuilt small things (#1004)', () => {
 
   it('a gorse bush: textured spiny shoots round a dark heart, in flower here and there, a metre or so high', async () => {
     const { gorseBushGeometry, GORSE_TRIANGLES } = await import('../src/world/woodPlants.js');
-    const { seeded } = await import('../src/world/propStreams.js');
+    const { seeded } = await import('../src/world/propStreams.ts');
     const geo = gorseBushGeometry(seeded(3));
     expect(tris(geo)).toBeLessThanOrEqual(GORSE_TRIANGLES);
     const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
@@ -305,7 +305,7 @@ describe('the rebuilt small things (#1004)', () => {
 
   it('a hawthorn and an ash standard at real sizes', async () => {
     const { hawthornModel, ashStandardModel } = await import('../src/world/landmarkProps.js');
-    const { seeded } = await import('../src/world/propStreams.js');
+    const { seeded } = await import('../src/world/propStreams.ts');
     const { farSprayTree } = await import('../src/world/treeFar.js');
     const cards = new THREE.MeshLambertMaterial({ alphaTest: 0.5 });
     const model = hawthornModel(seeded(2), cards, { height: 5 });
@@ -324,7 +324,7 @@ describe('the rebuilt small things (#1004)', () => {
 
   it('the stones: textured and lit, in a tint over the texture, not pale', async () => {
     const { rockGeometry, rockMaterial } = await import('../src/world/kits/nature.js');
-    const { seeded } = await import('../src/world/propStreams.js');
+    const { seeded } = await import('../src/world/propStreams.ts');
     const m = rockMaterial(seeded(1));
     expect(m.isMeshStandardMaterial).toBe(true);
     expect(m.map).toBeTruthy();
@@ -344,7 +344,7 @@ describe('the pit in the scene (#1004)', () => {
   it('stands every relic, the fence and the boundary where they stood', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildQuarry } = await import('../src/world/quarryProps.js');
-    const { streamFor } = await import('../src/world/propStreams.js');
+    const { streamFor } = await import('../src/world/propStreams.ts');
     for (const [random, want] of [[null, RELIC_BOXES], [streamFor('buildQuarry'), RELIC_BOXES_GAME]]) {
       const c = { ...headlessContext(), drawDistance: { add: (o) => o } };
       if (random) c.random = random;

@@ -3,13 +3,13 @@
 
 import { createBrook } from '../world/brook.ts';
 import type { BrookLayout } from '../world/brook.ts';
-import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdges } from '../world/polygons.js';
-import { dutchBarnShape, fieldShedShape } from '../world/outbuildings.js';
-import { neighbourFarmShape } from '../world/neighbourFarm.js';
-import { stripPoint } from '../world/layout.js';
+import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdges } from '../world/polygons.ts';
+import { dutchBarnShape, fieldShedShape, type OutbuildingsLayout } from '../world/outbuildings.ts';
+import { neighbourFarmShape, type NeighbourFarmData } from '../world/neighbourFarm.ts';
+import { stripPoint } from '../world/layout.ts';
 import { barnFrame } from '../world/barn.ts';
 import { nearestTrackFraction } from '../world/startLine.js';
-import { roadNetwork } from '../world/roads.js';
+import { roadNetwork, type RoadDef } from '../world/roads.ts';
 import { villageShape } from '../world/village.js';
 /** A point in metres, as [x, z]. */
 export type XZ = [number, number];
@@ -24,17 +24,18 @@ interface Footprint { x: number, z: number, halfX: number, halfZ: number }
 /** A line round a circuit or along a trail (world/track.js): its points and length. */
 interface Along { points: XZ[], totalLength: number }
 
-/** What the map reads of the farm's layout (world/layout.js), with what the brook reads for the stream's line. */
+/** What the map reads of the farm's layout (world/layout.ts), with what the brook reads for the stream's line. */
 export interface MapLayout extends BrookLayout {
+  roads?: RoadDef[] | null;
   village?: {
     area?: Rect, approach?: { farm: { yard: Rect } }, name: string, green?: Disc, pub?: Footprint, shop?: Footprint, garage?: Footprint,
     cottages?: (Footprint & { id: string | number })[],
   } | null;
-  neighbourFarm?: { yard?: Rect } | null;
+  neighbourFarm?: NeighbourFarmData | null;
   stubbleFields?: Record<string, { crop?: string } | undefined> | null;
   hedgeThickness?: number;
   bogs?: { track?: number, x: number, z: number, radius: number }[];
-  dragStrip?: { length: number } | null;
+  dragStrip?: { x: number; z: number; yaw: number; length: number } | null;
   jumpRamp?: { x: number, z: number, yaw: number, length: number, width: number } | null;
   yard?: { x: number, z: number, radius: number } | null;
   hill?: ({ climb?: { points: XZ[] }, hut?: { x: number, z: number, width: number, length: number }, wood?: Rect | null } & NonNullable<BrookLayout['hill']>) | null;
@@ -47,8 +48,8 @@ export interface MapLayout extends BrookLayout {
   paddock?: { x: number, z: number, half: number } | null;
   logYard?: { stack?: { x: number, z: number, yaw?: number }, piles?: XZ[] } | null;
   road: { fromX: number, toX: number, hedgeTo?: number, z: number };
-  dutchBarn: { x: number, z: number, halfZ: number };
-  fieldShed: Point;
+  dutchBarn: NonNullable<OutbuildingsLayout['dutchBarn']>;
+  fieldShed: NonNullable<OutbuildingsLayout['fieldShed']>;
   trackName?: string;
   fields: { name: string, label?: string }[];
   trackHalfWidth: number;
@@ -62,7 +63,7 @@ interface MapWoods {
   rect: Rect, track: Along, leadIn: XZ[], halfWidth: number, trail?: { name: string } | null, trailTrack: Along, trailHalf: number, circuitName: string,
   oaks?: { x: number, z: number, s: number }[], bogs: { x: number, z: number, radius: number }[], pond?: MapPond | null, at(d: number): Point, trailAt(d: number): Point,
 }
-/** The gravel pit (world/quarry.js). */
+/** The gravel pit (world/quarry.ts). */
 export interface MapQuarry {
   name: string, rect: Rect, climb: { points: XZ[] }, pond: MapPond, roadPoints: Point[], rampPoints: Point[], roadHalf: number, pit: { heaps: Disc[] },
   frameAt(a: number, r: number): Point, rimAt(a: number): number, floorEdge(a: number): number,
@@ -82,7 +83,7 @@ export interface MapFields {
 /** The lap's track (world/track.js): its points and a point a share of the way round. */
 export interface MapTrack { points: XZ[], sample(f: number): Point }
 
-/** What the map reads of the road network (world/roads.js roadNetwork). */
+/** What the map reads of the road network (world/roads.ts roadNetwork). */
 interface RoadNet {
   roads: { id: string, name?: string, map?: boolean, halfWidth: number, pads: { x: number, z: number, radius: number }[] }[];
   pointsAlong(id: string, o: { step: number }): Point[];
@@ -130,7 +131,7 @@ export interface MapFeatures {
   orchard: Rect | null;
 }
 /** A hedge or wall along its line (world/fieldMap.js), with its gaps: gates or open. */
-export interface HedgeLine { length: number, gaps: { at: number, half: number, gate?: boolean, shut?: boolean }[], kind?: string }
+export interface HedgeLine { x1: number, z1: number, dx: number, dz: number, length: number, gaps: { at: number, half: number, gate?: boolean, shut?: boolean }[], kind?: string }
 /** A rectangle in metres. */
 export interface Rect { minX: number, maxX: number, minZ: number, maxZ: number }
 /** A name to write on the map: a field's in a larger hand, a place's smaller; `reserve` is the most it can say, `dynamic` that the view adds a count. */
@@ -369,8 +370,12 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   const hut = layout.hill?.hut;
   if (hut) buildings.push({ name: 'hut', rect: centred(hut.x, hut.z, hut.width / 2, hut.length / 2), fill: C.building });
   const nf = neighbourFarmShape(layout);
-  if (nf) buildings.push({ name: 'neighbourHouse', rect: nf.house.outer, fill: C.building }, ...[nf.house.wing, nf.house.leanTo].filter(Boolean).map((d, i) => ({ name: i ? 'neighbourLeanTo' : 'neighbourWing', rect: d.outer, fill: C.building })), { name: 'neighbourBarn', rect: nf.barn.outer, fill: C.building });
-  if (nf?.parlour) buildings.push({ name: 'neighbourParlour', rect: nf.parlour.outer, fill: C.building }, { name: 'neighbourTankRoom', rect: nf.tankRoom.outer, fill: C.building }, { name: 'neighbourSlurry', rect: nf.slurry.outer, fill: C.building });
+  if (nf) buildings.push({ name: 'neighbourHouse', rect: nf.house.outer, fill: C.building }, ...[nf.house.wing, nf.house.leanTo].filter((d) => !!d).map((d, i) => ({ name: i ? 'neighbourLeanTo' : 'neighbourWing', rect: d.outer, fill: C.building })), { name: 'neighbourBarn', rect: nf.barn.outer, fill: C.building });
+  if (nf?.parlour) {
+    const { tankRoom, slurry } = nf;
+    if (!tankRoom || !slurry) throw new TypeError('farmMap: a parlour without its tank room and slurry store');
+    buildings.push({ name: 'neighbourParlour', rect: nf.parlour.outer, fill: C.building }, { name: 'neighbourTankRoom', rect: tankRoom.outer, fill: C.building }, { name: 'neighbourSlurry', rect: slurry.outer, fill: C.building });
+  }
   const v = layout.village;
   if (v) {
     for (const k of ['pub', 'shop', 'garage'] as const) {

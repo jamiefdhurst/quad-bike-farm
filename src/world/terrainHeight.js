@@ -21,14 +21,14 @@ import { createFieldShape } from './fields.ts';
 import { createHill } from './hill.ts';
 import { hutShape } from './hut.ts';
 import { createWoods } from './woods.js';
-import { createQuarry } from './quarry.js';
-import { createOutbuildings } from './outbuildings.js';
+import { createQuarry } from './quarry.ts';
+import { createOutbuildings } from './outbuildings.ts';
 import { createBrook } from './brook.ts';
 import { villageShape } from './village.js';
-import { roadNetwork } from './roads.js';
-import { createLandform } from './landform.js';
+import { roadNetwork } from './roads.ts';
+import { createLandform } from './landform.ts';
 import { landmarksOf, pondShape } from './fieldLandmarks.ts';
-import { createMoor, laneEdgeAt } from './moor.js';
+import { createMoor, laneEdgeAt } from './moor.ts';
 
 /**
  * How far beyond its hedges the hill's ground fades into the land's lie, metres (#945). The first farm rose 22 m there, which held the hill's
@@ -120,7 +120,7 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
       if (w > 0) h += (village.planeAt(x, natural) - h) * w;
     }
 
-    // Every levelled road is laid level across, following the lie of the land along its middle, with a shoulder each side (world/roads.js): the
+    // Every levelled road is laid level across, following the lie of the land along its middle, with a shoulder each side (world/roads.ts): the
     // farm road, whose hardstanding at its end is flat.
     const laid = roads.levelAt(x, z, lie, natural);
     if (laid) h += (laid.level - h) * laid.k;

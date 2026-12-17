@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { randomJerryCanSpot, randomJerryCanSpots } from '../src/world/spawns.js';
 import { createRandom } from '../src/core/random.ts';
 

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { GroundGrid, sampleColumns } from '../src/world/groundTiles.ts';
 import { columnBands, workerCount, sampleGroundInWorkers, MAX_GROUND_WORKERS } from '../src/world/groundSampler.ts';
-import { distanceToEdges, nearestOnEdge, outsidePolygon, pointInPolygon, polygonEdges, polygonBounds, outsideBounds } from '../src/world/polygons.js';
+import { distanceToEdges, nearestOnEdge, outsidePolygon, pointInPolygon, polygonEdges, polygonBounds, outsideBounds } from '../src/world/polygons.ts';
 import { streamFor } from '../src/world/props.js';
 import { timed, laps, loadSteps, slowestStepsText } from '../src/core/loadSteps.ts';
 import { World } from '../src/world/world.js';

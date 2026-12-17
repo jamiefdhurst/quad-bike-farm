@@ -5,7 +5,7 @@ import { buildDesk, DESK } from '../workshop/deskModel.ts';
 import { buildBayKit } from './bayKit.js';
 import { buildWideShell, barnFrameZs } from './barnWide.js';
 import { timberTexture } from './kits/timber.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.js), a concrete floor with the
 // inspection pit cut through it, the workbench, the bays, the desk and the bulbs. All procedural, so there are no model files for it.

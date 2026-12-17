@@ -1,11 +1,11 @@
 // Amy's cone course (#1890, from game.js's updateCones, finishCones and sayConeTidy): you and the girl on it timed through the gaps, she is out if
 // she stops doing anything about it, the cones go over under whoever moves through them and Amy stands them up again, and a score goes to the
-// board with whoever is near the end saying something (coneCourse.js, world/records.js). Its offers stay on the game (climbContext,
+// board with whoever is near the end saying something (coneCourse.js, world/records.ts). Its offers stay on the game (climbContext,
 // startConeCourse, which sets game.coneKnocking), as the girls' chooser and your asking start one too. Tested on a stand-in game in
 // tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { formatValue } from '../world/records.js';
+import { formatValue } from '../world/records.ts';
 import { layCone } from '../world/startLine.js';
 import { aboutIt, byIdOf, nearestRemarking, youAt, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later, type Point } from './contestGame.ts';
 

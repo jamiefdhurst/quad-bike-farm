@@ -1,7 +1,7 @@
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.ts';
-import { inPlace } from './jobFields.js';
+import { inPlace } from './jobFields.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
 import { scatterStubble, stubbleShares } from './stubbleScatter.js';
@@ -33,13 +33,13 @@ import { leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.ts';
 import { gatePost, gateLeaf } from './kits/gates.js';
-import { roadNetwork } from './roads.js';
+import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.js';
 import { buildLaneFittings } from './laneFittingsProps.js';
 import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.js';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.js';
-import { streamFor } from './propStreams.js';
+import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
 import { placementContext } from './farmPlacement.ts';
 
@@ -348,7 +348,7 @@ export { buildQuarryGate as pitFarmGate, buildPitLaneGate as pitLaneGate };
 export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the ground, so things standing on it are lifted by this
 
 /**
- * The public lane (layout.publicLane) outside the farm's east hedge: its road (world/roads.js) laid over the ground by the one road mesh builder
+ * The public lane (layout.publicLane) outside the farm's east hedge: its road (world/roads.ts) laid over the ground by the one road mesh builder
  * (world/roadMesh.js), a worn dashed line down its middle. The only solid things are the invisible walls that shut it in: the ground under it is the terrain's.
  */
 function buildPublicLane({ scene, layout, heights, fixedBox }) {

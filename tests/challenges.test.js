@@ -3,7 +3,7 @@ import {
   Challenges, ColdStartRun, CleanWatch, CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS as P, CHALLENGE_PARAM_RANGES,
   bayPlaces, judgeLineUp, headingGap, formatChallenge,
 } from '../src/world/challenges.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
 import { AMY_CHALLENGE_LINES, JESS_CHALLENGE_LINES, CHALLENGE_LINE_KEYS } from '../src/npc/challengeLines.ts';

@@ -4,7 +4,7 @@ import { AMY_QUARRY_LINES, JESS_QUARRY_LINES } from '../src/npc/quarryLines.ts';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
 import { placesAt } from '../src/achievements/snapshot.ts';
 import { PLACES, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 const girls = [{ id: 'amy', free: true, x: 0, z: 0 }, { id: 'jess', free: true, x: 5, z: 0 }];
 const step = (w, over = {}) => w.update(1, { you: { x: 0, z: 0 }, fromLip: 100, inPit: false, running: true, girls, ...over });

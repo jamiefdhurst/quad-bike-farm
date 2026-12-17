@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.js';
-import { stoneTexture } from './stone.js';
+import { stoneTexture } from './stone.ts';
 
 /** A drystone wall's sizes, m: its height above the ground, thickness, the length of a piece, how far it sinks and its coping's depth. */
 export const DRYSTONE = { height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, coping: 0.08 };

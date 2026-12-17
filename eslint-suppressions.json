@@ -1290,7 +1290,7 @@
       "count": 2
     }
   },
-  "src/world/kids.js": {
+  "src/world/kids.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1298,11 +1298,6 @@
   "src/world/landmarkProps.js": {
     "import-x/no-restricted-paths": {
       "count": 1
-    }
-  },
-  "src/world/layout.js": {
-    "no-unused-vars": {
-      "count": 2
     }
   },
   "src/world/moneyTinView.js": {
@@ -1328,7 +1323,7 @@
       "count": 1
     }
   },
-  "src/world/neighbourFarm.js": {
+  "src/world/neighbourFarm.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1366,7 +1361,7 @@
       "count": 2
     }
   },
-  "src/world/pitClimb.js": {
+  "src/world/pitClimb.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1399,7 +1394,7 @@
       "count": 4
     }
   },
-  "src/world/quarryTextures.js": {
+  "src/world/quarryTextures.ts": {
     "no-restricted-properties": {
       "count": 11
     }

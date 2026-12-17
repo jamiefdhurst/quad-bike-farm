@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { buildNeighbourFarm } from '../src/world/neighbourFarmProps.js';
 import { NeighbourHost } from '../src/world/neighbourHost.js';
-import { createNeighbourFarm } from '../src/world/neighbourFarm.js';
-import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.js';
+import { createNeighbourFarm } from '../src/world/neighbourFarm.ts';
+import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.ts';
 
 // The neighbour in the running game while she is out calling at the farm (#908): a stand-in game, since game.js is never built in tests.
 

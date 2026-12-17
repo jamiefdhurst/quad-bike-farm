@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { moorHeard, moorBirds, moorBed, MOOR_FADE } from '../src/world/moorBed.js';
+import { moorHeard, moorBirds, moorBed, MOOR_FADE } from '../src/world/moorBed.ts';
 import { MoorAudio } from '../src/audio/moorAudio.ts';
 import { AudioHub } from '../src/audio/engineAudio.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';

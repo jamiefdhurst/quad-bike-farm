@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { createHill } from '../src/world/hill.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
+import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { createFields } from '../src/world/fields.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 

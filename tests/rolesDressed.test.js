@@ -13,7 +13,7 @@ beforeAll(async () => {
   gltf = await loadCompanionGltf();
   ({ TrafficView } = await import('../src/world/trafficView.js'));
   ({ RolesToday } = await import('../src/npc/roles.ts'));
-  ({ neighbourOutfit } = await import('../src/world/neighbourLook.js'));
+  ({ neighbourOutfit } = await import('../src/world/neighbourLook.ts'));
 }, 60000);
 
 const partNames = (rig) => rig.outfitParts.map((p) => p.name).sort();
@@ -47,8 +47,8 @@ describe('the visitors', () => {
 
   it('dress the neighbour in her yard from her role, as she is when she calls', async () => {
     const { NeighbourHost } = await import('../src/world/neighbourHost.js');
-    const { createNeighbourFarm } = await import('../src/world/neighbourFarm.js');
-    const { LAYOUT } = await import('../src/world/layout.js');
+    const { createNeighbourFarm } = await import('../src/world/neighbourFarm.ts');
+    const { LAYOUT } = await import('../src/world/layout.ts');
     const roles = new RolesToday(8, 5, () => ({ peak: 6, rain: 0 }));
     const game = {
       seed: 7,

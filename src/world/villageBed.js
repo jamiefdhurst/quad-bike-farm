@@ -5,7 +5,7 @@
 // Pure: the village's layout, the brook, the road network, where you are, the hour and the weather in, how much of each out; the sound is made on the
 // spot by `audio/villageAudio.ts`.
 
-import { roadNetwork } from './roads.js';
+import { roadNetwork } from './roads.ts';
 
 export const DEFAULT_VILLAGE_SOUND_PARAMS = {
   fade: 40, // m outside the village's area over which its sound comes in

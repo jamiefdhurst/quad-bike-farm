@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createRandom } from '../src/core/random.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces, fixedPlaces } from '../src/world/spawns.js';
 import { barnFrame } from '../src/world/barn.ts';

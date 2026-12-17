@@ -3,8 +3,8 @@
 // workshop's back wall is x -8.8 and the doors' wall x 9, the bench is against the wall at z -12.8 and the helmets against the one at z 12.8. The barn
 // stands turned a quarter (`FARMSTEAD_PLAN.barn`), so +x is plan south. Pure: no Three.js.
 
-import { at } from './layoutAnchors.js';
-import type { Anchored } from './layoutAnchors.js';
+import { at } from './layoutAnchors.ts';
+import type { Anchored } from './layoutAnchors.ts';
 import { placeOnShelf } from './bottleShelf.ts';
 
 /** The building's own numbers: the plan's 498 to 524 by 319 to 337 is `halfZ` 13 across the doors' wall and `halfX` 9 deep. */

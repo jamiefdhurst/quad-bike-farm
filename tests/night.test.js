@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { moonAt, moonIllumination, moonPhaseName, starLevel, moonDisc, moonlightFactor } from '../src/world/night.js';
+import { moonAt, moonIllumination, moonPhaseName, starLevel, moonDisc, moonlightFactor } from '../src/world/night.ts';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS as P, sunAt, skyAt } from '../src/world/daylight.ts';
 
 const BASE = { horizonColor: '#cfd3d4', zenithColor: '#9aa3ab', cloudColor: '#e4e6e6', cloudShadowColor: '#8c949b', cloudCover: 0.2, sunIntensity: 2.6, hemiIntensity: 1.35, exposure: 1.05 };

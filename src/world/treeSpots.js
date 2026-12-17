@@ -2,10 +2,10 @@
 // (farmPlacement.js) sees the trees the game draws. Each takes the builder's own random stream and draws from it in the order the builder always has.
 
 import { patchAt } from './patchwork.ts';
-import { nearNeighbourYard } from './neighbourFarm.js';
+import { nearNeighbourYard } from './neighbourFarm.ts';
 import { inVillage, nearApproach } from './village.js';
 import { inLaneFittings } from './aRoadFittings.ts';
-import { pointInPolygon } from './polygons.js';
+import { pointInPolygon } from './polygons.ts';
 import { Track } from './track.js';
 import { placementBreaks, placementContext, circleCorners } from './farmPlacement.ts';
 

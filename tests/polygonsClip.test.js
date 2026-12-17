@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { intersectPolygons, triangulate, isConvex, joinPieces, polygonArea, pointInPolygon } from '../src/world/polygons.js';
+import { intersectPolygons, triangulate, isConvex, joinPieces, polygonArea, pointInPolygon } from '../src/world/polygons.ts';
 
 // The clip the new farm's fields are cut to the outline with (#681): any two simple polygons, notches and all.
 const area = (polys) => polys.reduce((s, p) => s + polygonArea(p), 0);

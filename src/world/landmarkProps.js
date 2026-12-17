@@ -15,11 +15,11 @@ import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
 import { frondGeometry, matrixAt } from './hillProps.js';
 import { willowGeometry } from './riverProps.js';
-import { wornEarthTexture } from './landmarkTextures.js';
-import { stoneTexture } from './kits/stone.js';
+import { wornEarthTexture } from './landmarkTextures.ts';
+import { stoneTexture } from './kits/stone.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.js';
-import { barkTexture } from './neighbourTextures.js';
-import { rustTexture } from './quarryTextures.js';
+import { barkTexture } from './neighbourTextures.ts';
+import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
 import { POND } from './fieldLandmarks.ts';
 

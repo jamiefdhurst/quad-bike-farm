@@ -1,4 +1,4 @@
-// What the ice on the ponds and along the river's edges looks like (#248). The state is world/pondIce.js's; this only draws it.
+// What the ice on the ponds and along the river's edges looks like (#248). The state is world/pondIce.ts's; this only draws it.
 //
 // A frozen pond: a grey-white skin, whiter and frosted towards its rim, with clearer dark patches where it froze clear, cracks, trapped air
 // bubbles and the odd leaf caught in it, stopping short of the bank where a margin of open water and slush stays. A cell broken through is a

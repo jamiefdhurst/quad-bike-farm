@@ -1,19 +1,19 @@
 // The shape of the farm as questions the game asks of it: which field is this, how far to a hedge, what's ahead, the way round through the
 // gateways. The fields are polygons with hedges along their edges (fieldPlan.js builds them from the layout); this is what each is, the hedges between them with
 // their gateways, what the ground is (grass, stubble or tarmac) and a way round from one field to another through the gateways.
-// The hill side (world/hill.js), Hollow Wood (world/woods.js) and the Old Pit (world/quarry.js) are fields too, reached by their gateways.
+// The hill side (world/hill.js), Hollow Wood (world/woods.js) and the Old Pit (world/quarry.ts) are fields too, reached by their gateways.
 // Pure: built from the layout (layout.js), used by the terrain, the props, the tyres and the girls.
 
 import { createHill } from './hill.ts';
 import { createWoods } from './woods.js';
-import { createQuarry } from './quarry.js';
-import { createOutbuildings } from './outbuildings.js';
+import { createQuarry, type QuarryLayout } from './quarry.ts';
+import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { villageShape } from './village.js';
-import { roadNetwork } from './roads.js';
+import { roadNetwork, type RoadDef } from './roads.ts';
 import { createBrook } from './brook.ts';
 import { fieldPlan } from './fieldPlan.ts';
 import { createFieldMap } from './fieldMap.ts';
-import { clockwise, polygonBounds, polygonEdges, distanceToEdges } from './polygons.js';
+import { clockwise, polygonBounds, polygonEdges, distanceToEdges } from './polygons.ts';
 import type { Boundary, Edge, Gap, Gateway, PlanLayout, PlanPoint } from './fieldPlan.ts';
 import type { FieldMap, Rect } from './fieldMap.ts';
 import type { Hill, HillData } from './hill.ts';
@@ -36,7 +36,8 @@ export interface StubbleField {
 }
 
 /** What the fields read of the layout, and what they hand on to the hill, the brook and the rest. */
-export type FieldsLayout = PlanLayout & BrookLayout & {
+export type FieldsLayout = PlanLayout & BrookLayout & QuarryLayout & OutbuildingsLayout & {
+  roads?: RoadDef[] | null,
   hill?: HillData | null,
   outline: PlanPoint[],
   road?: object | null,
@@ -111,7 +112,7 @@ export function createFields(layout: FieldsLayout): Fields {
   const grass = areas.grass ?? farm;
 
   /**
-   * 0..1 how much of (x, z) is tarmac or concrete: every road (world/roads.js: the farm road and the hardstanding at its end, the public lane,
+   * 0..1 how much of (x, z) is tarmac or concrete: every road (world/roads.ts: the farm road and the hardstanding at its end, the public lane,
    * and the village's street with its pavements), and the village's car park and forecourt, with a soft edge a hand's width across.
    */
   const village = villageShape(layout);

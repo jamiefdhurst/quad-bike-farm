@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, LAYOUT_VERSION } from '../src/world/layout.js';
-import { fromPlan, clippedFields, boundariesOf, placeGateways, areasOf, OUTLINE_PLAN, CORNERS_PLAN, FIELDS_PLAN, GATEWAYS_PLAN, FARMSTEAD_PLAN, STEWARDSHIP_PLAN, stewardshipPlan, RESERVED_PLAN, flattenPath, LANDMARKS_PLAN, LANDFORM_PLAN, canSee, landformHeightAt, traitsOf, FIELD_LANDMARKS_PLAN, MOOR_PLAN, fieldLandmarksLayout, NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.js';
+import { LAYOUT, LAYOUT_VERSION } from '../src/world/layout.ts';
+import { fromPlan, clippedFields, boundariesOf, placeGateways, areasOf, OUTLINE_PLAN, CORNERS_PLAN, FIELDS_PLAN, GATEWAYS_PLAN, FARMSTEAD_PLAN, STEWARDSHIP_PLAN, stewardshipPlan, RESERVED_PLAN, flattenPath, LANDMARKS_PLAN, LANDFORM_PLAN, canSee, landformHeightAt, traitsOf, FIELD_LANDMARKS_PLAN, MOOR_PLAN, fieldLandmarksLayout, NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { pointInPolygon, polygonArea, polygonBounds, polygonEdges, distanceToEdges } from '../src/world/polygons.js';
+import { pointInPolygon, polygonArea, polygonBounds, polygonEdges, distanceToEdges } from '../src/world/polygons.ts';
 import { openFarm, describeFarm } from '../src/farm/farmSave.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { Track } from '../src/world/track.js';

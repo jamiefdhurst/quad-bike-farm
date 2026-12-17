@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Shed, SHED_PIECES, SHED_PIECE_IDS, DEFAULT_SHED_PARAMS, inHoseReach } from '../src/farm/shed.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { barnShape, insideBarn } from '../src/world/barn.ts';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';

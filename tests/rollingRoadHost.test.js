@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { Market } from '../src/farm/classifieds.ts';
@@ -13,7 +13,7 @@ import { VanDriver } from '../src/world/vanEngine.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
-import { RIG } from '../src/world/rollingRoadSite.js';
+import { RIG } from '../src/world/rollingRoadSite.ts';
 import { findStepOff } from '../src/vehicle/dismount.ts';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run

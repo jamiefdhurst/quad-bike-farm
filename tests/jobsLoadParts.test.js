@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { createRandom } from '../src/core/random.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 import { DEFAULT_SHOW_PARAMS } from '../src/farm/showDay.ts';
 import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
@@ -88,7 +88,7 @@ vi.mock('../src/world/fieldWorkHost.js', withStubs(['FieldWorkHost']));
 vi.mock('../src/world/farmJobsHost.ts', withStubs(['FarmJobsHost']));
 vi.mock('../src/world/jobBoard.js', withStubs(['JobBoardView']));
 vi.mock('../src/world/mowView.js', withStubs(['MowView']));
-vi.mock('../src/world/mowHost.js', withStubs(['MowHost']));
+vi.mock('../src/world/mowHost.ts', withStubs(['MowHost']));
 vi.mock('../src/world/classifiedsView.js', withStubs(['ClassifiedsView']));
 vi.mock('../src/world/moneyTinView.js', withStubs(['MoneyTinView']));
 vi.mock('../src/audio/coinAudio.ts', withStubs(['CoinAudio']));

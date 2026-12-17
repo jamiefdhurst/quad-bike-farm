@@ -4,35 +4,35 @@
 // wrong place, or null: a builder can ask before it places (`placementBreaks`), and tests/farmPlacement.test.js runs all of them over the whole farm.
 // Positions are game metres; `toPlan` turns one into the plan's metres (docs/farm-plan.md) for a message.
 
-import { PLAN_ORIGIN } from './layout.js';
+import { PLAN_ORIGIN } from './layout.ts';
 import { createFields, type Fields, type FieldsLayout } from './fields.ts';
-import { roadNetwork } from './roads.js';
+import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight } from './terrainHeight.js';
 import { Track } from './track.js';
 import { layHedge, layLaneHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.js';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
-import { streamFor } from './propStreams.js';
-import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.js';
+import { streamFor } from './propStreams.ts';
+import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
 import { aRoadGaps, junctionSites, junctionFittings, bendBins } from './aRoadFittings.ts';
-import { neighbourLandShape } from './neighbourLand.js';
-import { neighbourFarmShape } from './neighbourFarm.js';
-import { yardFootprints } from './neighbourYard.js';
-import { createOutbuildings } from './outbuildings.js';
+import { neighbourLandShape, type NeighbourLand } from './neighbourLand.ts';
+import { neighbourFarmShape } from './neighbourFarm.ts';
+import { yardFootprints } from './neighbourYard.ts';
+import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { wallBoxes, type BarnLayout } from './barn.ts';
 import { hutShape } from './hut.ts';
 import { villageShape, gardenHedges, houseToWorld, hedgeCorners } from './village.js';
-import { wallPieces } from './moor.js';
+import { wallPieces } from './moor.ts';
 import { createWoods } from './woods.js';
 import { BUILT_KINDS } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
-import { polygonBounds, pointInPolygon } from './polygons.js';
-import { createRiver } from './river.js';
-import { riversidePlaces, fenceStretches } from './riverPlaces.js';
-import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from './pitEntrance.js';
-import { pitGrowth } from './pitGrowth.js';
-import { quarryPlants } from './quarry.js';
-import { pitCover, pitLip, pitTreeLine } from './pitScrub.js';
+import { polygonBounds, pointInPolygon } from './polygons.ts';
+import { createRiver, type RiverLayout } from './river.ts';
+import { riversidePlaces, fenceStretches, type RiversideLayout } from './riverPlaces.ts';
+import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from './pitEntrance.ts';
+import { pitGrowth } from './pitGrowth.ts';
+import { quarryPlants } from './quarry.ts';
+import { pitCover, pitLip, pitTreeLine } from './pitScrub.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -93,7 +93,13 @@ const rect = (kind: string, name: string, r: PlaceRect, solid: boolean, extra?: 
   thing(kind, name, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, rectCorners(r), solid, extra);
 
 /** The farm's layout (layout.js `LAYOUT`) as the placements read it. */
-export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways'> & BarnLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
+/** The layout's reserved spots as the list reads them (`RESERVED_PLAN`). */
+type PlacementReserved = {
+  troughs: Array<{ field: string, at: Pt }>, powerLine: { poles: Pt[] }, footpath?: Pt[][] | null, bridleway?: Pt[][] | null,
+  crossings?: Array<{ route: string, at: Pt }> | null, moorGate?: { at: Pt } | null,
+};
+
+export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
   hedgeThickness: number,
   hedgeHeight: number,
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
@@ -102,7 +108,9 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways'> & Ba
   hill?: { paddocks?: { east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null } | null } | null,
     hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
-  quarry?: { gates?: Array<Spot & { open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
+  quarry?: { gates?: Array<Spot & { id: string, open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
+  roads?: RoadDef[] | null,
+  neighbourLand?: NeighbourLand | null,
   road?: { bypass?: (Spot & { width: number }) | null } | null,
   laneFittings?: { gateways: Array<Spot & { width: number }>, gritBins: Spot[], postbox: Spot, binStand: Spot, southFingerpost?: Spot | null } | null,
   junctions: Parameters<typeof junctionSites>[1],
@@ -125,17 +133,14 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways'> & Ba
   farmstead?: { orchard?: PlaceRect | null, keptClear?: Array<PlaceRect & { name: string, by: string }> | null } | null,
   silage?: Pt | Spot | null,
   fieldLandmarks: Array<{ kind: string, field: string, at: Pt, rx: number, rz: number, trees?: Pt[] | null }>,
-  reserved: {
-    troughs: Array<{ field: string, at: Pt }>, powerLine: { poles: Pt[] }, footpath?: Pt[][] | null, bridleway?: Pt[][] | null,
-    crossings?: Array<{ route: string, at: Pt }> | null, moorGate?: { at: Pt } | null,
-  },
+  reserved: PlacementReserved,
   trackPoints: Pt[],
 };
 
 type Roads = ReturnType<typeof roadNetwork>;
 type Road = NonNullable<ReturnType<Roads['road']>>;
-/** What has grown in the pit (pitGrowth.js), as its sizes are read. */
-type Grown = Spot & { s: number, h: number, size: number };
+/** What has grown in the pit (pitGrowth.js), as its sizes are read: each kind has one of them (a missing one reads as NaN, as it did). */
+type Grown = Spot & { s?: number, h?: number, size?: number };
 
 /** A list the JavaScript read without asking whether it was there, so its absence throws as it did. */
 function need<T>(v: T | undefined, what: string): T {
@@ -188,7 +193,8 @@ export function buildingThings(layout: PlacementLayout): Placed[] {
   if (hut) out.push(rect('building', "the shepherd's hut", hut.box(), true, { owner: 'hill' }));
   const nf = neighbourFarmShape(layout);
   if (nf) {
-    for (const [name, d] of [['house', nf.house], ['wing', nf.house?.wing], ['lean-to', nf.house?.leanTo], ['barn', nf.barn], ['parlour', nf.parlour], ['tank room', nf.tankRoom]]) {
+    const parts: Array<[string, { outer?: Parameters<typeof rect>[2] } | null | undefined]> = [['house', nf.house], ['wing', nf.house?.wing], ['lean-to', nf.house?.leanTo], ['barn', nf.barn], ['parlour', nf.parlour], ['tank room', nf.tankRoom]];
+    for (const [name, d] of parts) {
       if (d?.outer) out.push(rect('building', `the neighbour's ${name}`, d.outer, true, { owner: nf.yard }));
     }
     if (nf.slurry) out.push(disc('building', "the neighbour's slurry store", nf.slurry.x, nf.slurry.z, nf.slurry.r, true, { owner: nf.yard }));
@@ -403,11 +409,11 @@ export function farmPlacements(
     const G: Record<string, Grown[] | undefined> = pitGrowth(pitQuarry);
     const owner = fields.polygons?.pit ? { owner: 'pit' } : {};
     const grown: Array<[string, string, (p: Grown) => number]> = [
-      ['tufts', 'grass on a heap in the pit', (p) => 0.2 * p.s], ['seedlings', 'a birch seedling on a heap in the pit', (p) => 0.25 * p.h],
-      ['buddleia', 'a buddleia on a heap in the pit', (p) => 0.4 * p.h], ['reeds', "a reed at the pit's pond", (p) => 0.2 * p.s],
-      ['rushes', "a rush at the pit's pond", (p) => 0.12 * p.s], ['sedge', "a sedge at the pit's pond", (p) => 0.15 * p.s],
-      ['footings', "a weed at a footing of the pit's plant", (p) => 0.2 * p.s], ['padWeeds', "a weed on the pit plant's pad", (p) => 0.15 * p.s],
-      ['padLumps', "a lump off the pit plant's pad", (p) => p.size / 2],
+      ['tufts', 'grass on a heap in the pit', (p) => 0.2 * Number(p.s)], ['seedlings', 'a birch seedling on a heap in the pit', (p) => 0.25 * Number(p.h)],
+      ['buddleia', 'a buddleia on a heap in the pit', (p) => 0.4 * Number(p.h)], ['reeds', "a reed at the pit's pond", (p) => 0.2 * Number(p.s)],
+      ['rushes', "a rush at the pit's pond", (p) => 0.12 * Number(p.s)], ['sedge', "a sedge at the pit's pond", (p) => 0.15 * Number(p.s)],
+      ['footings', "a weed at a footing of the pit's plant", (p) => 0.2 * Number(p.s)], ['padWeeds', "a weed on the pit plant's pad", (p) => 0.15 * Number(p.s)],
+      ['padLumps', "a lump off the pit plant's pad", (p) => Number(p.size) / 2],
     ];
     for (const [key, name, r] of grown) for (const p of need(G[key], key)) add(disc(key === 'padLumps' ? 'prop' : 'plant', name, p.x, p.z, r(p), false, owner));
     // The field gone to scrub (#1004, quarry.js `quarryPlants`, pitScrub.js): the bushes (none solid), the oaks in the rough and the big boulders on
@@ -416,7 +422,7 @@ export function farmPlacements(
     const P = quarryPlants(pitQuarry);
     const reach: Record<string, number> = { hawthorn: 1.5, gorse: 0.75, bramble: 0.7, birch: 0.4 };
     // Named for the Old Pit, so they are told apart from #1003's growth on its floor.
-    for (const [x, z, s, kind] of P.bushes) add(disc('plant', `a ${kind} in the Old Pit's field`, x, z, reach[kind] * s, false, owner));
+    for (const [x, z, s, kind] of P.bushes) add(disc('plant', `a ${kind} in the Old Pit's field`, x, z, reach[String(kind)] * s, false, owner)); // (a missing kind reads as no reach, NaN, as it did)
     for (const [x, z, s] of P.trees) add(disc('tree', "an oak in the Old Pit's field", x, z, 0.32 * s, true, owner));
     for (const [x, z, size] of P.big) add(disc('prop', "a big boulder on the Old Pit's floor", x, z, size * 0.96, true, owner)); // its collider's corners, however it is turned
     for (const [x, z, size] of [...P.boulders, ...P.stones]) add(disc('prop', "a stone in the Old Pit's walls or field", x, z, size * 0.6, false, owner));
@@ -520,8 +526,9 @@ export function placementContext(
     const e = g.via.edge;
     openings.push({ name: `the gateway ${g.a}|${g.b}${g.gap.id ? ` (${g.gap.id})` : ''}`, x: e.x1 + e.dx * g.via.at, z: e.z1 + e.dz * g.via.at, ux: e.dx, uz: e.dz, half: g.gap.half, across: HEDGE_SOLID_HALF });
   }
-  if (roads.road('backLane')) {
-    const road = roads.road('backLane');
+  const backLane = roads.road('backLane');
+  if (backLane) {
+    const road = backLane;
     for (const g of laneGaps(road)) {
       if (g.kind === 'common') continue; // the common's whole side is open: not a gateway
       for (const side of g.side === undefined ? [1, -1] : [g.side]) {
@@ -531,7 +538,7 @@ export function placementContext(
     }
   }
   const waterAt: (x: number, z: number) => number = farmWaterAt(layout, h);
-  const R = layout.reserved;
+  const R: PlacementReserved = layout.reserved; // (its own view: the river's narrower ones are in the layout's type too)
   const routes: PlacementContext['routes'] = [...(R.footpath ?? []).map((pts) => ({ name: 'the footpath', pts })), ...(R.bridleway ?? []).map((pts) => ({ name: 'the bridleway', pts }))];
   const spots: PlacementContext['spots'] = [
     ...(R.crossings ?? []).map((c) => ({ name: `the ${c.route}'s crossing`, at: c.at, for: 'crossing' })),

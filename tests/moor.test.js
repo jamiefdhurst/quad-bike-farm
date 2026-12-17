@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, MOOR_PLAN, BACK_LANE_PLAN, RESERVED_PLAN, LANDMARKS_PLAN } from '../src/world/layout.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan, MOOR_PLAN, BACK_LANE_PLAN, RESERVED_PLAN, LANDMARKS_PLAN } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { MOOR_FEATURES_PLAN, wallPieces, distToLine, gridPlace } from '../src/world/moor.js';
+import { MOOR_FEATURES_PLAN, wallPieces, distToLine, gridPlace } from '../src/world/moor.ts';
 import { laneGaps, moorStretch, MOOR_SIDE } from '../src/world/backLaneProps.js';
-import { laneHedgeRuns } from '../src/world/laneHedges.js';
+import { laneHedgeRuns } from '../src/world/laneHedges.ts';
 import { turnRoundLines, TurnRound, crossed } from '../src/world/turnRound.js';
-import { moorColours } from '../src/world/moorCover.js';
-import { laneEdgeAt } from '../src/world/moorPaint.js';
+import { moorColours } from '../src/world/moorCover.ts';
+import { laneEdgeAt } from '../src/world/moorPaint.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);

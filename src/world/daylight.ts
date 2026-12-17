@@ -6,7 +6,7 @@
 // Directions: north is -z, east +x (the barn's workbench is on its north wall), so the sun rises in the east (+x), is in the south (+z)
 // at noon and sets in the west (-x).
 
-import { moonAt, starLevel, moonDisc, moonlightFactor } from './night.js';
+import { moonAt, starLevel, moonDisc, moonlightFactor } from './night.ts';
 
 export const DEFAULT_DAYLIGHT_PARAMS = {
   clockRate: 12, // game seconds per real second: a morning start reaches dusk in about 40 minutes, an afternoon one in ten or so

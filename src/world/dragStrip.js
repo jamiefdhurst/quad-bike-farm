@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { stripPoint } from './layout.js';
+import { stripPoint } from './layout.ts';
 import { cone, LAP_SCALE } from './startLine.js';
 
 // The drag strip (layout.dragStrip): a rough patch of gravel laid over the levelled ground, with ragged edges and ends that thin out into the grass,

@@ -3,7 +3,7 @@
 // a canvas texture, tinted by vertex colour; `buildVerge` puts them in the scene in tiles that the ground cover's draw distance hides.
 
 import * as THREE from 'three';
-import { sidePoint, hedgeOffset } from './laneHedges.js';
+import { sidePoint, hedgeOffset } from './laneHedges.ts';
 import { canvasTexture } from './outbuildingProps.js';
 import { tiledInstances } from './tiledInstances.js';
 import { matrixAt } from './hillProps.js';

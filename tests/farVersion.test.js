@@ -4,8 +4,8 @@ import { farTriangles, buildFarVersion, drawFull } from '../src/world/farVersion
 import { farVillage } from '../src/world/villageProps.js';
 import { farNeighbourFarm } from '../src/world/neighbourFarmProps.js';
 import { villageShape } from '../src/world/village.js';
-import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
+import { LAYOUT } from '../src/world/layout.ts';
 
 const house = { x: 10, z: 20, y: 2, halfX: 4, halfZ: 3, wallHeight: 4, ridge: 6.5, wall: '#8c877a', roof: '#42474c' };
 const bounds = (positions) => {

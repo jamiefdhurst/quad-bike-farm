@@ -1,8 +1,8 @@
 // Where things stand along the A-road and at the lane's junctions (#687). Pure: no Three.js. The A-road runs south on the map, so its side 1 is east and
 // side -1 west (laneHedges.js `sidePoint`); a minor road meets it end to side at `mouth`, and everything here is placed from that, in game metres.
 
-import { pointAt } from './roads.js';
-import { sAlong, outsideOf } from './laneSigns.js';
+import { pointAt, type RoadSample } from './roads.ts';
+import { sAlong, outsideOf } from './laneSigns.ts';
 
 /** The way (dx, dz) is facing, as the yaw a sign built to face +z is turned by. */
 export const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
@@ -19,8 +19,8 @@ export interface FittingRoad {
   length: number;
   halfWidth: number;
   bellmouth?: Bell | null;
-  samples: Array<XZ & { s: number }>;
-  junctions?: Junction[] | null;
+  samples: RoadSample[];
+  junctions?: Array<{ end: string; onto: string }> | null; // its own ends that meet another road (roads.js `RoadJunction`)
 }
 
 /** The road network (roads.js), as the junctions read it. */
@@ -73,7 +73,7 @@ export function junctionSites(net: Pick<FittingNet, 'road'>, junctions: Junction
 }
 
 /** The A-road's `edgeBreaks` for its junctions: [{ s, half }]. */
-export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id'>): RoadGap[] {
+export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples'>): RoadGap[] {
   const out: RoadGap[] = [];
   for (const r of net.roads) {
     for (const j of r.junctions ?? []) {
@@ -109,7 +109,7 @@ export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
 }
 
 /** The cat's eyes down the A-road's middle: [{ x, z, yaw }] every `every` m, none within `half` of a junction's mouth (`breaks`). */
-export function catsEyes(a: Pick<FittingRoad, 'length'>, every: number, breaks: RoadGap[] = []): Array<XZ & { yaw: number }> {
+export function catsEyes(a: Pick<FittingRoad, 'length' | 'samples'>, every: number, breaks: RoadGap[] = []): Array<XZ & { yaw: number }> {
   const out: Array<XZ & { yaw: number }> = [];
   for (let s = every; s < a.length - 1; s += every) {
     if (breaks.some((b) => Math.abs(s - b.s) < b.half)) continue;
@@ -123,7 +123,7 @@ export function catsEyes(a: Pick<FittingRoad, 'length'>, every: number, breaks: 
 export interface LayBy { s: number; length: number; width: number; side: number; flag: XZ & { yaw: number } }
 
 export function layByOf(
-  a: Pick<FittingRoad, 'samples' | 'halfWidth'> | null | undefined, layBy: { z: number, length: number, width: number, side: number } | null | undefined,
+  a: Pick<FittingRoad, 'samples' | 'halfWidth' | 'length'> | null | undefined, layBy: { z: number, length: number, width: number, side: number } | null | undefined,
 ): LayBy | null {
   if (!layBy) return null;
   if (!a) throw new TypeError('a bus bay needs the A-road'); // as reading its samples always did
@@ -141,7 +141,7 @@ export function layByOf(
 }
 
 /** The grit bins at a bend: [{ x, z, yaw }] on the outside of the lane's bend at each planned point, facing the road. */
-export function bendBins(road: Pick<FittingRoad, 'halfWidth'>, points: number[][]): Array<XZ & { yaw: number }> {
+export function bendBins(road: Pick<FittingRoad, 'halfWidth' | 'samples' | 'length'>, points: number[][]): Array<XZ & { yaw: number }> {
   return points.map(([x, z]): XZ & { yaw: number } => {
     const s = sAlong(road, x, z);
     const side = outsideOf(road, s);
@@ -167,7 +167,7 @@ export function inLaneFittings(
 
 /** The A-road's hedge gaps: both sides open at each junction's mouth, the west side open along her land (she has her own hedge there), the bus bay's east side. */
 export function aRoadGaps(
-  net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'halfWidth'>,
+  net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'halfWidth' | 'length'>,
   layout: { neighbourLand?: { fields: Array<{ minZ: number, maxZ: number }> } | null, aRoadFittings: { layBy: Parameters<typeof layByOf>[1] } },
 ): RoadGap[] {
   const gaps: RoadGap[] = junctionBreaks(net, a).map((b) => ({ s: b.s, half: b.half + 3 }));

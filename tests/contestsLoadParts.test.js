@@ -9,10 +9,10 @@ import { PadHost } from '../src/input/padHost.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { CAR_KINDS } from '../src/npc/carGo.ts';
 import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { formatValue } from '../src/world/records.js';
+import { formatValue } from '../src/world/records.ts';
 import { formatChallenge } from '../src/world/challenges.ts';
 
 // The contests', the cars' and the pad's parts of game.js's load and the methods that served them (#1890, the last line): each on a stand-in

@@ -25,7 +25,7 @@ import { describeGait } from '../npc/groundGait.ts';
 import { ridingNow } from '../npc/ridingPose.ts';
 import { describeShoulderLook } from '../npc/shoulderLook.ts';
 import { describeArmSignal } from '../npc/girlControls.ts';
-import { describeRoadUnder } from '../world/roads.js';
+import { describeRoadUnder } from '../world/roads.ts';
 import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.ts';
 import { describeFitting } from '../npc/outfit.ts';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.ts';

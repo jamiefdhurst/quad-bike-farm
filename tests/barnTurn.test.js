@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
+import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.ts';
 import { barnRaw } from '../src/world/barnPlan.ts';
-import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.js';
+import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.ts';
 import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.ts';
 import { detourVia } from '../src/npc/detour.ts';
 import { workSpot } from '../src/npc/girlBench.ts';

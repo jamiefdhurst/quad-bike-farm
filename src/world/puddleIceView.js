@@ -1,5 +1,5 @@
 // What the ice on the puddles looks like: each puddle's water disc goes from dark water to pale, glossy ice as it freezes, and shows white
-// cracks once it has been loaded. The state is world/puddleIce.js's.
+// cracks once it has been loaded. The state is world/puddleIce.ts's.
 import * as THREE from 'three';
 
 const WATER = new THREE.Color(0x4a4236);

@@ -15,8 +15,8 @@ import { HillClimb, climbGates, CLIMB_PARAM_RANGES, DEFAULT_CLIMB_PARAMS, type C
 import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, type ConeLayout } from './coneCourse.ts';
 import { RacesHost, type RaceGirl } from './racesHost.ts';
 import { TimedRunsHost } from './timedRunsHost.ts';
-import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.js';
-import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.js';
+import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.ts';
+import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.ts';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.ts';
 import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.js';
 import { buildDragStrip } from '../world/dragStrip.js';
@@ -78,8 +78,8 @@ const isContestsGame = (g: object): g is ContestsGame => ['scene', 'seed', 'farm
 
 /**
  * Racing: follow the leader (npc/convoy.ts), the girls' lap of the track from a start line by the yard (npc/race.ts), a drag race down the
- * straight against one girl (npc/drag.ts), the bests kept from day to day on the barn's chalkboard (world/records.js), timed runs up the hill
- * pasture (npc/hillClimb.ts) and the gravel pit's climb wall (world/pitClimb.js), Amy's cone course (npc/coneCourse.ts), and the challenges on
+ * straight against one girl (npc/drag.ts), the bests kept from day to day on the barn's chalkboard (world/records.ts), timed runs up the hill
+ * pasture (npc/hillClimb.ts) and the gravel pit's climb wall (world/pitClimb.ts), Amy's cone course (npc/coneCourse.ts), and the challenges on
  * the chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.
  */
 export function setUpContests(game: object): void {
@@ -161,7 +161,7 @@ interface RecordsBoardGame {
 }
 const isRecordsBoardGame = (g: object): g is RecordsBoardGame => ['interaction', 'jobBoardView', 'player'].every((n) => n in g);
 
-/** The records on the barn's chalkboard (world/records.js): look at them and press E to read them up close. */
+/** The records on the barn's chalkboard (world/records.ts): look at them and press E to read them up close. */
 export function addRecordsReading(game: object): void {
   if (!isRecordsBoardGame(game)) throw new Error('the records board needs the chalkboard and the interaction list');
   game.interaction.add({

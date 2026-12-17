@@ -1089,7 +1089,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
 
   /**
    * Following, the way to the point behind the lead: through the gateways (world/fields.js), passing a gateway point within 3 m (she's
-   * moving), and, once the lead is up the hill past its foot (world/hill.js) in among the wood's trees (world/woods.js) or down the gravel pit's road (world/quarry.js), only as far as the foot or the gate, where she waits.
+   * moving), and, once the lead is up the hill past its foot (world/hill.js) in among the wood's trees (world/woods.js) or down the gravel pit's road (world/quarry.ts), only as far as the foot or the gate, where she waits.
    */
   followWay(pos, point, lead) {
     const fields = needs(this.world.fields, 'fields');

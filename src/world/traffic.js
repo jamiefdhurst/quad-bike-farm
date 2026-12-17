@@ -4,13 +4,13 @@
 // owns the gate, and gets back events to sound and tell the girls about. The rolling road's tuner (farm/rollingRoad.ts) comes the same way but
 // stays all day (a `stay` step), as a visit of her own that the traffic does not deal.
 
-import { rigSite } from './rollingRoadSite.js';
-import { roadNetwork, KEEP_LEFT } from './roads.js';
+import { rigSite } from './rollingRoadSite.ts';
+import { roadNetwork, KEEP_LEFT } from './roads.ts';
 import { barnFrame } from './barn.ts';
 import { LaneDrive } from './backLaneTraffic.ts';
-import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.js';
-import { sAlong } from './laneSigns.js';
-import { DEFAULT_POST_PARAMS, postSteps, cabOut, cabIn, actSpot, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.js';
+import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.ts';
+import { sAlong } from './laneSigns.ts';
+import { DEFAULT_POST_PARAMS, postSteps, cabOut, cabIn, actSpot, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.ts';
 
 export const DEFAULT_TRAFFIC_PARAMS = {
   passEvery: 160, // s: on average between vehicles going by on the lane by day (0 turns the lane's traffic off)
@@ -201,7 +201,7 @@ export function visitPlaces(layout) {
   const at = (dx, dz) => frame.toWorld(barn.x + dx, barn.z + dz);
   return {
     lane,
-    lanes: roadNetwork(layout), // the lane's route in and out is asked of the road network (world/roads.js)
+    lanes: roadNetwork(layout), // the lane's route in and out is asked of the road network (world/roads.ts)
     route: laneRoutes(roadNetwork(layout), gate.z),
     gate,
     road,

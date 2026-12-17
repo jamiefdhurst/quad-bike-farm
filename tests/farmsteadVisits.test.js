@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { PLAN_ORIGIN } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { insideBarn } from '../src/world/barn.ts';
 import { visitPlaces, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

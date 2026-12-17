@@ -37,6 +37,8 @@ export const CLIMB_PARAM_RANGES = {
 };
 
 export type ClimbParams = typeof DEFAULT_CLIMB_PARAMS;
+/** What a run reads of its params: the pit climb's own (world/pitClimb.ts) have these and not the girls' choosing. */
+export type RunParams = Pick<ClimbParams, 'outAfter' | 'timeout'>;
 
 /** A gate of cones: where its middle is, the way through it (tx, tz, a unit vector) and half its width. */
 export interface Gate { x: number, z: number, tx: number, tz: number, half: number }
@@ -92,7 +94,7 @@ export function climbRoute(gates: Gate[], p: Pick<ClimbParams, 'gridBack'>, runO
 /** One run against the clock. `update` returns 'start', 'gate' (one between), 'finish' or 'out' on the step it happens, else null. */
 export class ClimbRun {
   declare gates: Gate[];
-  declare p: ClimbParams;
+  declare p: RunParams;
   declare state: string;
   declare time: number;
   declare next: number;
@@ -102,7 +104,7 @@ export class ClimbRun {
   declare cones?: number;
   declare misses?: number;
 
-  constructor(gates: Gate[], p: ClimbParams = DEFAULT_CLIMB_PARAMS) {
+  constructor(gates: Gate[], p: RunParams = DEFAULT_CLIMB_PARAMS) {
     this.gates = gates;
     this.p = p;
     this.state = 'waiting'; // 'waiting' for the start, 'running', 'finished' or 'out'

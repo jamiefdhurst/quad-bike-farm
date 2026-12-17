@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { climbRoute, crossesGate } from '../src/npc/hillClimb.ts';
 import { ConeCourse, ConeField, CourseRun, coneGates, coneSpots, knockRoute, DEFAULT_CONE_PARAMS as P, CONE_PARAM_RANGES } from '../src/npc/coneCourse.ts';
 import { AMY_CONE_LINES, JESS_CONE_LINES, CONE_LINE_KEYS } from '../src/npc/coneCourseLines.ts';
-import { RECORD_KINDS } from '../src/world/records.js';
+import { RECORD_KINDS } from '../src/world/records.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const course = { x: 0, z: 0, yaw: 0, lead: 5, gates: 4, spacing: 4, swing: 2, gateHalf: 1.5, tail: 5 };

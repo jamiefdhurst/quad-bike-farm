@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
-import { neighbourFarmShape, Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, PARKED_SIZES } from '../src/world/neighbourFarm.js';
+import { neighbourFarmShape, Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, PARKED_SIZES } from '../src/world/neighbourFarm.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { createOutbuildings } from '../src/world/outbuildings.js';
+import { createOutbuildings } from '../src/world/outbuildings.ts';
 import { NEIGHBOUR_VOICE, AMY_NEIGHBOUR_LINES, JESS_NEIGHBOUR_LINES } from '../src/npc/neighbourLines.ts';
 import { VISITOR_KINDS } from '../src/world/traffic.js';
 import { logPile } from '../src/world/neighbourFarmProps.js';

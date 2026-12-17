@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
 import { visitPlaces } from '../src/world/traffic.js';
-import { Kids, KidsGroup, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS, showOffBoost } from '../src/world/kids.js';
+import { Kids, KidsGroup, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS, showOffBoost } from '../src/world/kids.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';

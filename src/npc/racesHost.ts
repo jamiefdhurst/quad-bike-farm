@@ -8,7 +8,7 @@ import { LateGame, hasAll } from '../core/lateGame.ts';
 import { planLap } from './race.ts';
 import { dragRoute } from './drag.ts';
 import { rampPoint, type Ramp } from './jumps.ts';
-import { stripFrame } from '../world/layout.js';
+import { stripFrame } from '../world/layout.ts';
 
 /** Metres behind the start line the girls stage before they come up to the grid. */
 export const RACE_STAGE_BACK = 14;

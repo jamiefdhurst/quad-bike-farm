@@ -4,8 +4,8 @@
 // Where each stands is aRoadFittings.js; the road itself is drawn by props.js with the one road mesh builder.
 
 import * as THREE from 'three';
-import { roadNetwork } from './roads.js';
-import { laneHedgeRuns, laneTrees, sidePoint, hedgeOffset } from './laneHedges.js';
+import { roadNetwork } from './roads.ts';
+import { laneHedgeRuns, laneTrees, sidePoint, hedgeOffset } from './laneHedges.ts';
 import { layHedges } from './backLaneProps.js';
 import { buildVerge } from './laneVerge.js';
 import { HedgeSwap } from './hedgeFar.js';

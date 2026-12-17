@@ -44,7 +44,7 @@ export const SURFACE_PARAM_RANGES = {
 /**
  * Grip and rolling drag for ground that is `tarmac` and `stubble` (0..1 each, the rest grass), `wet` 0..1 and under `snow` 0..1 of
  * cover, as factors on grass. `leaf` is 0..1 how deep in autumn leaves the ground is (autumn.js): they slip more the wetter they are. `gravel` is 0..1 how loose the ground is
- * (the gravel pit's, world/quarry.js): it slips and drags the same wet or dry. `chains` is 0..1 how much of a snow chain's gain the wheel
+ * (the gravel pit's, world/quarry.ts): it slips and drags the same wet or dry. `chains` is 0..1 how much of a snow chain's gain the wheel
  * has (vehicle/snowChains.ts share): under snow it grips nearly as on bare ground, and on what isn't under snow a little less.
  * @returns {{grip:number, roll:number}}
  */

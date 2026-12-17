@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
-import { roadNetwork } from '../src/world/roads.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { turnRoundLines } from '../src/world/turnRound.js';
 import { TurnRoundHost } from '../src/world/turnRoundHost.js';
 import { TURN_ROUND_TOAST, AMY_TURN_ROUND_LINES, JESS_TURN_ROUND_LINES } from '../src/npc/turnRoundLines.ts';

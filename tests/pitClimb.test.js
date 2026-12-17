@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { PitClimb, DEFAULT_PIT_PARAMS, PIT_PARAM_RANGES, pitMessage } from '../src/world/pitClimb.js';
+import { PitClimb, DEFAULT_PIT_PARAMS, PIT_PARAM_RANGES, pitMessage } from '../src/world/pitClimb.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
-import { createQuarry } from '../src/world/quarry.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { RECORD_KINDS, Records } from '../src/world/records.js';
+import { createQuarry } from '../src/world/quarry.ts';
+import { LAYOUT } from '../src/world/layout.ts';
+import { RECORD_KINDS, Records } from '../src/world/records.ts';
 
 const quarry = createQuarry(LAYOUT);
 const gates = climbGates(quarry.climb);

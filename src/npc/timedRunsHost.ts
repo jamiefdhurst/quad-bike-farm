@@ -7,9 +7,9 @@ import { createRandom } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
 import { knockRoute } from './coneCourse.ts';
-import { RECORD_KINDS, formatValue } from '../world/records.js';
+import { RECORD_KINDS, formatValue } from '../world/records.ts';
 import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.ts';
-import { PIT_ASK_MESSAGE } from '../world/pitClimb.js';
+import { PIT_ASK_MESSAGE } from '../world/pitClimb.ts';
 
 interface Spot { x: number; z: number }
 
@@ -40,7 +40,7 @@ interface Run {
 }
 interface RunEvent { girl?: string; pick?: string }
 interface Result { record?: boolean, best?: boolean }
-/** A kind's words on the board, by its name (world/records.js, world/challenges.js). */
+/** A kind's words on the board, by its name (world/records.ts, world/challenges.js). */
 const labelOf = (kinds: Record<string, { label: string } | undefined>, kind: string): string => kinds[kind]?.label ?? kind;
 
 interface TimedRunsGame {

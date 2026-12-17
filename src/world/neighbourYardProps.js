@@ -9,8 +9,8 @@ import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { piece } from './dairyKit.js';
 import { lettered } from './dairyTextures.ts';
-import { yardMarks } from './neighbourYard.js';
-import { paintSlabWear } from './kits/concretePaint.js';
+import { yardMarks } from './neighbourYard.ts';
+import { paintSlabWear } from './kits/concretePaint.ts';
 import { createRandom } from '../core/random.ts';
 
 const TAU = Math.PI * 2;

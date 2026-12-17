@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, A_ROAD_PLAN, LANE_PLAN, BACK_LANE_PLAN, STREET_STUB_PLAN } from '../src/world/layout.js';
-import { roadNetwork } from '../src/world/roads.js';
-import { neighbourLandShape, hedgeStretches } from '../src/world/neighbourLand.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan, A_ROAD_PLAN, LANE_PLAN, BACK_LANE_PLAN, STREET_STUB_PLAN } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { neighbourLandShape, hedgeStretches } from '../src/world/neighbourLand.ts';
 import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, bendBins } from '../src/world/aRoadFittings.ts';
-import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.js';
-import { aRoadOut, junctionSOf } from '../src/world/laneRoutes.js';
+import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
+import { aRoadOut, junctionSOf } from '../src/world/laneRoutes.ts';
 import { aRoadGaps } from '../src/world/aRoadProps.js';
 import { cottagePlans, cottageBoxes } from '../src/world/laneFittingsProps.js';
 

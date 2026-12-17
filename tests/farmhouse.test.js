@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { createNeighbourFarm, neighbourFarmShape } from '../src/world/neighbourFarm.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createNeighbourFarm, neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { modelStats } from './helpers/worldModels.js';
 

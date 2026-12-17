@@ -1,16 +1,16 @@
 // The neighbour in the running game: her rig stood in her yard (the girls' model, older and greyer, dressed each day from her role: npc/roles.ts), her own recorded voice,
-// the house's windows glowing after dark, and what the girls make of her farm. The behaviour is world/neighbourFarm.js's `Neighbour`;
+// the house's windows glowing after dark, and what the girls make of her farm. The behaviour is world/neighbourFarm.ts's `Neighbour`;
 // game.js builds this and calls update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.js';
+import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.ts';
 import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.ts';
 import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit } from '../npc/outfit.ts';
-import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
+import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { DairyAudio } from '../audio/dairyAudio.ts';
 import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.ts';

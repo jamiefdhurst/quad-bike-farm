@@ -769,13 +769,13 @@ export class Quad {
     this.parkBrake = false; // the parking brake: wheels locked, so the throttle only revs the engine (toggled with Space)
     this.startTrouble = 0; // how many goes the last start by a girl took (npc/keepAlive.ts reads it)
     this.helperThrottle = 0; // she's blipping the throttle (a quad's starting knack)
-    this.tyreMud = []; // 0..1 per wheel, mud the tyre is carrying (world/roadMud.js)
+    this.tyreMud = []; // 0..1 per wheel, mud the tyre is carrying (world/roadMud.ts)
     this.churn = 0; // 0..1 the ground torn up under the wheels, whatever it is (a girl's doughnuts: npc/doughnuts.ts): it acts as mud
     this.wheelie = 0; // radians she wants the nose up, a girl showing off (npc/showOff.ts); wheelieShown eases towards it
     this.wheelieShown = 0;
     this.handThrottle = 0; // a girl on the back reaching round to open it over your hand (npc/throttleGrab.ts)
     this.pullHeld = 0; // seconds the cord's been held, until it's let go (the yank)
-    this.blade = null; // the mower's blade (world/mowing.js): the game gives the mower one and runs it
+    this.blade = null; // the mower's blade (world/mowing.ts): the game gives the mower one and runs it
     this.bladeDrive = 1; // what the blade takes off the drive in long grass
     this.passenger = null; // you, riding on the back while she drives
     this.backRider = false; // a girl on the back (the game sets it each step), for the toppling weight
@@ -1559,7 +1559,7 @@ export class Quad {
       steer: wheelSteer,
       mudAt: (x, z) => Math.max(this.world.mudAt(x, z), this.churn),
       puddleAt: (x, z) => this.world.puddleAt?.(x, z) ?? 0,
-      iceAt: ice ? (x, z) => ice.coverAt(x, z) : undefined, // the puddles', the ponds' and the rivers' edges' (world/pondIce.js)
+      iceAt: ice ? (x, z) => ice.coverAt(x, z) : undefined, // the puddles', the ponds' and the rivers' edges' (world/pondIce.ts)
       iceGrip: this.world.ice?.params.gripSlip,
       bogAt: (x, z) => this.world.bogAt?.(x, z) ?? 0,
       feelAt: surfaceFeel ? (x, z, i) => surfaceFeel.call(this.world, x, z, this.snowChains.share(i)) : undefined, // a chained wheel grips in snow
@@ -1567,7 +1567,7 @@ export class Quad {
       wet,
       dt,
     });
-    // Wheels on ice load it until it cracks and breaks (world/puddleIce.js, pondIce.js); the ride sounds take what happened.
+    // Wheels on ice load it until it cracks and breaks (world/puddleIce.ts, pondIce.js); the ride sounds take what happened.
     if (this.world.ice) {
       for (const w of this.physics.wheelInfo) {
         if (w.ice <= 0.2) continue;
@@ -1575,7 +1575,7 @@ export class Quad {
         if (hit && this.iceHits.length < 8) this.iceHits.push(hit);
       }
     }
-    // Mud on the tyres: picked up on the track and in bogs, wiped off on grass, left on the road (world/roadMud.js).
+    // Mud on the tyres: picked up on the track and in bogs, wiped off on grass, left on the road (world/roadMud.ts).
     if (this.world.roadMud) {
       const wheels = this.physics.wheelInfo;
       for (let i = 0; i < wheels.length; i++) {

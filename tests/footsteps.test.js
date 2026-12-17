@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createSurfaceSampler } from '../src/audio/rideEvents.ts';
 import { Footsteps, surfaceName, stepGain } from '../src/audio/footsteps.ts';
 import { FootstepWalkers } from '../src/audio/footstepWalkers.ts';

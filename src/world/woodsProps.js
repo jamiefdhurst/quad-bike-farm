@@ -10,10 +10,10 @@ import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.js';
 import { buildLogYardScenery } from './logYardProps.js';
 import { buildVeteranOak } from './landmarkProps.js';
-import { barkTexture, logEndTexture } from './neighbourTextures.js';
+import { barkTexture, logEndTexture } from './neighbourTextures.ts';
 import { plantMaterial, brambleLeafTexture, brambleGeometry } from './woodPlants.js';
 import { tiledInstances } from './tiledInstances.js';
-import { polygonEdges } from './polygons.js';
+import { polygonEdges } from './polygons.ts';
 
 /** Builds the wood's props and their colliders. `c` is the props context (props.js). */
 export function buildWoods(c) {

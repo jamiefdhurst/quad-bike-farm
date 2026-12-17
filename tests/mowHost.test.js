@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { MowHost } from '../src/world/mowHost.js';
-import { MowGrid, DEFAULT_MOW_PARAMS as P } from '../src/world/mowing.js';
+import { MowHost } from '../src/world/mowHost.ts';
+import { MowGrid, DEFAULT_MOW_PARAMS as P } from '../src/world/mowing.ts';
 import { JobBoard, FARM_JOBS } from '../src/world/farmJobs.ts';
 
 // The mower as the player meets it: T on the seat, the refusal with the engine off, the lever's click, what the blade does to the engine and

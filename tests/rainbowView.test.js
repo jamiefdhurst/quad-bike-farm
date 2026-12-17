@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { RainbowView } from '../src/effects/rainbowView.ts';
-import { DEFAULT_RAINBOW_PARAMS as R } from '../src/world/mist.js';
+import { DEFAULT_RAINBOW_PARAMS as R } from '../src/world/mist.ts';
 
 const camera = { position: new THREE.Vector3() };
 const sunAt = (deg) => ({ x: Math.cos((deg * Math.PI) / 180), y: Math.sin((deg * Math.PI) / 180), z: 0 });

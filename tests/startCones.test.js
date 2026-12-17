@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { cone, CONE_KINDS, buildStartLine, buildClimbCones, buildConeCourse } from '../src/world/startLine.js';
 import { startPrompt, yourAsks } from '../src/npc/yourAsks.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 
 const bodyColour = (c) => c.children[0].material.color.getHex();

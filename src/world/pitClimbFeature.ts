@@ -3,7 +3,7 @@
 // tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { pitMessage } from './pitClimb.js';
+import { pitMessage } from './pitClimb.ts';
 
 interface Point { x: number; z: number }
 interface PitQuad { position: Point; engine: { isRunning: boolean } }

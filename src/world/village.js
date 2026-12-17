@@ -1,7 +1,7 @@
 // The village (layout.village): the shape of it, from the layout. Pure: the side road's curve, the buildings' footprints, the ground levelled
 // under them, the walls that shut the village in and the spot the girls ask to be taken to at the pub. world/villageProps.js draws it.
 
-import { roadNetwork, smoothRoad, dashes } from './roads.js';
+import { roadNetwork, smoothRoad, dashes } from './roads.ts';
 
 const rect = (x, z, hx, hz) => ({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
 const inRect = (r, x, z, margin = 0) => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
@@ -379,7 +379,7 @@ function buildShape(layout) {
   }
 
   /**
-   * 0..1 how much of (x, z) is the village's own hard standing besides the street (which is a road, world/roads.js): the car park and the
+   * 0..1 how much of (x, z) is the village's own hard standing besides the street (which is a road, world/roads.ts): the car park and the
    * garage's forecourt, with the same soft edge a hand's width across as the roads'.
    */
   const EDGE = 0.15;

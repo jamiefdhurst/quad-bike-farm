@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { createRiver } from '../src/world/river.js';
-import { waterEdge } from '../src/world/riverPlaces.js';
+import { createRiver } from '../src/world/river.ts';
+import { waterEdge } from '../src/world/riverPlaces.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { deepWaterGulp, stepWater, waterGulp } from '../src/engine/water.ts';
 import { DEFAULT_STREAM_PARAMS } from '../src/world/streamLevel.js';
@@ -183,7 +183,7 @@ describe('the crossing is the first riffle (#1000)', () => {
 
 describe('where you are at the river, in words (#1000)', () => {
   it('says a riffle and a deep pool for the console\'s `river.now` and the panel', async () => {
-    const { describeRiverZone } = await import('../src/world/river.js');
+    const { describeRiverZone } = await import('../src/world/river.ts');
     const r = riffles[3];
     expect(describeRiverZone(river.zoneAt(r.x, brook.zAt(r.x)), 0.5)).toBe('you are on a riffle; the river is 50% up');
     const p = pools[1];
@@ -203,7 +203,7 @@ describe('where you are at the river, in words (#1000)', () => {
 
 describe('the river\'s sound at its riffles (#1000)', () => {
   it('babbles over each riffle more than over the long still pool, and loudest at the crossing', async () => {
-    const { riverHeard } = await import('../src/world/riverBed.js');
+    const { riverHeard } = await import('../src/world/riverBed.ts');
     const near = (x) => riverHeard(brook, x, brook.zAt(x) - brook.halfAt(x) - 3).babble;
     const long = pools.reduce((a, p) => (p.b - p.a > a.b - a.a ? p : a));
     const still = near((long.a + long.b) / 2);
@@ -217,7 +217,7 @@ describe('the river\'s sound at its riffles (#1000)', () => {
 
 describe('how the water is drawn over pools and riffles (#1000)', () => {
   it('shades a pool darker and a riffle paler than the river\'s plain water, and lays broken water on every riffle, on its surface and inside its edges', async () => {
-    const { waterShade, riffleFoam } = await import('../src/world/riverPlaces.js');
+    const { waterShade, riffleFoam } = await import('../src/world/riverPlaces.ts');
     for (const p of pools) expect(waterShade(brook, (p.a + p.b) / 2)).toBeLessThan(0.85);
     for (const r of riffles) expect(waterShade(brook, r.x)).toBeGreaterThan(1.2);
     const foam = riffleFoam(brook, heights.heightAt);

@@ -2,7 +2,7 @@
 // the open. Birdsong by day, the wind in the canopy, leaves under your wheels in autumn, the pond's drip and its frogs, and a tawny owl from dusk.
 // Pure: where you are, the wood (woods.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/woodsAudio.ts`.
 
-import { dayBirds } from './riverBed.js';
+import { dayBirds } from './riverBed.ts';
 import { chorusSeason } from './farmBirds.ts';
 
 export const DEFAULT_WOODS_SOUND_PARAMS = {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// What the mown lawns look like (world/mowing.js): over each lawn a thin skin that follows the ground, with a texture whose pixels are the cells
+// What the mown lawns look like (world/mowing.ts): over each lawn a thin skin that follows the ground, with a texture whose pixels are the cells
 // of the grid. A cell cut going one way is paler, going back the other way darker, the way a roller lays a lawn's stripes, and each stripe fades
 // as the grass grows back over the days. Plain lit material, so the daylight dims it with everything else.
 
