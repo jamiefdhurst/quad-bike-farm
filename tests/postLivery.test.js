@@ -22,7 +22,7 @@ const logos = (o) => {
 
 describe('the post\'s logo (#1505)', () => {
   it('is on both front doors of the post\'s Crag, facing out of each side, and on its doors so it swings with them', async () => {
-    const { VISITOR_KINDS } = await import('../src/world/traffic.js');
+    const { VISITOR_KINDS } = await import('../src/world/traffic.ts');
     expect(VISITOR_KINDS.post.model).toBe('postCrag');
     const { object } = view.buildVehicleBody('postCrag', 0xc8102e, 'G342 TVR');
     object.updateMatrixWorld(true);

@@ -3,10 +3,10 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { DrawDistance } from '../src/world/tiledInstances.js';
-import { distanceToTile } from '../src/world/tiles.js';
+import { distanceToTile } from '../src/world/tiles.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 
 // The Moor's heather, bracken, tussocks and rocks are tiled instances drawn out to `roughDistance` only (#821): the biggest open area on the map.

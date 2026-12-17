@@ -1,5 +1,5 @@
 // The lie of the whole land, as one height along the farm's east-west run: the valley floor in the east, rising west through the farm and the
-// hill to the moor's ridge (docs/farm-plan.md, #813). Pure: no Three.js. terrainHeight.js adds it to the farm's own rolling.
+// hill to the moor's ridge (docs/farm-plan.md, #813). Pure: no Three.js. terrainHeight.ts adds it to the farm's own rolling.
 
 /**
  * A smooth height by x through `points` ([x, height], x rising), which never overshoots between two of them: a monotone cubic (Fritsch and

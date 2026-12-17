@@ -1,5 +1,5 @@
-// The village in the running game: what you can buy there, the glow after dark and its sound (#1027). The shapes are world/village.js's, the drawing
-// villageProps.js's and the buying world/villageShop.js's; game.js builds this and calls update() inside the frame guard. The debug panel and the
+// The village in the running game: what you can buy there, the glow after dark and its sound (#1027). The shapes are world/village.ts's, the drawing
+// villageProps.js's and the buying world/villageShop.ts's; game.js builds this and calls update() inside the frame guard. The debug panel and the
 // console use the debug* methods.
 
 import * as THREE from 'three';
@@ -8,8 +8,8 @@ import { CoinAudio } from '../audio/coinAudio.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { PARTS } from '../workshop/spares.ts';
 import { MotHost } from './motHost.js';
-import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.js';
-import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds } from './villageShop.js';
+import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.ts';
+import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds } from './villageShop.ts';
 
 export class VillageHost {
   constructor(game) {
@@ -25,7 +25,7 @@ export class VillageHost {
     this.coins = new CoinAudio(game.audioHub, new THREE.Vector3(), 0.7); // chinks at the counter or the rack you are at, not at the farm's tin
     this.addTargets();
     this.mot = this.props.motProxy ? new MotHost(game, this.props) : null; // the MOT bay and clipboard (world/motHost.js)
-    this.soundParams = { ...DEFAULT_VILLAGE_SOUND_PARAMS }; // how Nether Thornby sounds (villageBed.js, #1027)
+    this.soundParams = { ...DEFAULT_VILLAGE_SOUND_PARAMS }; // how Nether Thornby sounds (villageBed.ts, #1027)
     this.spots = villageSpots(game.world.layout, game.world.heights?.brook ?? null); // where each of its sounds comes from: null on a farm without the new village
   }
 

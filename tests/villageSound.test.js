@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createBrook } from '../src/world/brook.ts';
-import { villageSpots, villageHeard, pubLevel, garageLevel, loudestPart, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS as P, VILLAGE_SOUND_RANGES } from '../src/world/villageBed.js';
+import { villageSpots, villageHeard, pubLevel, garageLevel, loudestPart, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS as P, VILLAGE_SOUND_RANGES } from '../src/world/villageBed.ts';
 import { VillageAudio } from '../src/audio/villageAudio.ts';
 import { villageSoundPlaces } from '../src/console/gameHost.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
@@ -10,7 +10,7 @@ import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
 
-// Nether Thornby's own sound (#1027): villageHeard (world/villageBed.js) says how much of each part to play where you stand, VillageAudio plays it.
+// Nether Thornby's own sound (#1027): villageHeard (world/villageBed.ts) says how much of each part to play where you stand, VillageAudio plays it.
 const brook = createBrook(LAYOUT);
 const spots = villageSpots(LAYOUT, brook);
 const places = villageSoundPlaces(spots);

@@ -1,6 +1,6 @@
 // A day that changes, and the board that says how. Most games the weather stays what it was picked as, but some days it turns: a fine
 // morning clouds over to rain by the afternoon, or a wet one clears. The game deals that turn at the start from its seed (so ?seed=N
-// repeats it) and weather.js eases into it. The forecast board in the barn shows what the day is said to hold in three slots, and is
+// repeats it) and weather.ts eases into it. The forecast board in the barn shows what the day is said to hold in three slots, and is
 // right most of the time: now and then it promises a turn that never comes, or misses one. Pure.
 
 export const DEFAULT_FORECAST_PARAMS = {

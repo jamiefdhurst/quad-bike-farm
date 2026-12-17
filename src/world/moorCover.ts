@@ -1,5 +1,5 @@
 // What the Moor's plants look like on a given day of the farm's year (#713). Pure: no Three.js. The colours are linear-ish 0xRRGGBB numbers the view
-// multiplies the plants' own light and dark by; `date` is the farm's date (`seasons.js` `farmDate`), of which only `month` (0..11) and `dom` are read.
+// multiplies the plants' own light and dark by; `date` is the farm's date (`seasons.ts` `farmDate`), of which only `month` (0..11) and `dom` are read.
 
 /** The farm's date, as much of it as the Moor's colours read. */
 export interface MonthDay { month: number; dom: number }

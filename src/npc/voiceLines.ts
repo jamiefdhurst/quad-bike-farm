@@ -836,7 +836,7 @@ export const VOICE_LINES = {
     cooldown: 90,
     lines: ["That doesn't sound well at all.", 'It sounds like it is dying.', 'You need to get that serviced.', 'Is it meant to bang like that?', "It keeps nearly cutting out.", 'Poor thing. It needs some love.'],
   },
-  // The weather (weather.js): a word about the day, and the rain coming and going.
+  // The weather (weather.ts): a word about the day, and the rain coming and going.
   weatherSunny: {
     cooldown: 600,
     lines: ['What a lovely day for it.', "Ooh, it's actually sunny.", 'Look at that sky!', 'Perfect day for this.'],

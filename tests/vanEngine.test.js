@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VanDriver, gearRpm, axlesCrossed, VAN_GEARS } from '../src/world/vanEngine.js';
+import { VanDriver, gearRpm, axlesCrossed, VAN_GEARS } from '../src/world/vanEngine.ts';
 import { handbrakeSamples, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../src/audio/vanAudio.ts';
 
 // The post's Crag on the real engine model (#122): Bev works it through the gears from the speed the traffic gives it, and the van's own sounds.

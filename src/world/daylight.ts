@@ -97,7 +97,7 @@ const DAY_HEMI = '#dfe4e8';
 const NIGHT_HEMI = '#6f86b8';
 
 /**
- * The sky for this time of day: the weather's sky params (`base`, weather.js) turned golden as the sun gets low and dark blue at
+ * The sky for this time of day: the weather's sky params (`base`, weather.ts) turned golden as the sun gets low and dark blue at
  * night, with the sun's light and colour, the sky's fill and the sun's direction. Returns a new params object (as SKY_PARAMS, with
  * sunColor and hemiColor) and `sunDir`.
  */

@@ -1,6 +1,6 @@
 // Hollow Wood's sound, made on the spot (nothing recorded, #980): beds of filtered noise for the wind in the canopy and the autumn leaves under you, and
 // calls between them: a wren's loud trill, a chiffchaff's two notes, a wood pigeon's coo and a woodpecker's drum by day, a drip and frogs from the pond,
-// and a tawny owl from dusk. `WoodsAudio` plays what `woodsHeard` (world/woodsBed.js) says, all through the hub's master, so the master volume and
+// and a tawny owl from dusk. `WoodsAudio` plays what `woodsHeard` (world/woodsBed.ts) says, all through the hub's master, so the master volume and
 // `muted` hold for it.
 
 import { built, liveContext, type SoundHub } from './soundHub.ts';
@@ -208,7 +208,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   return buf;
 }
 
-/** What `woodsHeard` says of the wood from where you are (world/woodsBed.js); the calls' shares come with their clocks. */
+/** What `woodsHeard` says of the wood from where you are (world/woodsBed.ts); the calls' shares come with their clocks. */
 export interface WoodsHeard {
   level: number;
   canopy: number;

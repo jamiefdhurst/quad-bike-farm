@@ -8,7 +8,7 @@ import { createRandom } from '../src/core/random.ts';
 import { FIELD_KINDS } from '../src/world/fieldPlan.ts';
 import { createFields } from '../src/world/fields.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { openFarm, writeSave, readSave, SAVE_KEY } from '../src/farm/farmSave.ts';
 
 // What the new farm's fields are called (#814): a list by kind, dealt to each farm from its seed, kept in its save.

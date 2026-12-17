@@ -4,9 +4,9 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { insideBarn } from '../src/world/barn.ts';
-import { visitPlaces, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { visitPlaces, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 // A visitor's whole drive, on either farm, stays out of the barn's walls and off the yard's trailers and tanks (#978).
 const two = LAYOUT;

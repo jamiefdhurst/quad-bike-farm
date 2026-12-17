@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { UNSPRAYED, SPRAY_CELL } from './spraying.js';
+import { UNSPRAYED, SPRAY_CELL } from './spraying.ts';
 import { fieldChunks, cellsByChunk, runsOf, chunkWorked } from './fieldChunks.ts';
 import { nozzlePositions } from '../vehicle/sprayerModel.ts';
 
 // What the spraying job looks like: the field as a skin of cells over the stubble, in chunks (clear until sprayed, a damp darker tint once sprayed, darker
 // still where two passes overlap), and a fine mist falling from the boom's nozzles while it sprays. The ground is an ordinary lit material, so
-// the daylight dims it with everything else; the mist has its own colour, so `setLight` dims it with the day. Rules are in spraying.js.
+// the daylight dims it with everything else; the mist has its own colour, so `setLight` dims it with the day. Rules are in spraying.ts.
 
 const LIFT = 0.05; // metres the skin sits above the ground
 const DROPS = 220;

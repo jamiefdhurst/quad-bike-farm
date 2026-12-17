@@ -1,5 +1,5 @@
 // The post's Crag's sound (#122), and the rolling road tuner's (#1507): the real engine model (engine/engineModel.ts) on the farm's own Crag's engine and recordings, worked by her through the gears
-// (world/vanEngine.js), played where the van is through the engine's own sound path, with the van's doors (the cars' door noises, doorSamples.ts), its
+// (world/vanEngine.ts), played where the van is through the engine's own sound path, with the van's doors (the cars' door noises, doorSamples.ts), its
 // handbrake's ratchet, its tyres on the gravel and the concrete, and the cattle grid's bars under each axle. In place of the lane's drone (trafficAudio.ts).
 
 import { EngineModel } from '../engine/engineModel.ts';
@@ -9,7 +9,7 @@ import { DEFAULT_AUDIO_PARAMS } from './audioParams.ts';
 import { doorSamples, DOOR_PROFILES } from './doorSamples.ts';
 import { rideBuffers, type RideBuffers } from './rideAudio.ts';
 import { CRAG_SPEC } from '../vehicle/quadSpecs.ts';
-import { VanDriver } from '../world/vanEngine.js';
+import { VanDriver } from '../world/vanEngine.ts';
 import { built, liveContext, type Where } from './soundHub.ts';
 
 export const DEFAULT_VAN_SOUND = {

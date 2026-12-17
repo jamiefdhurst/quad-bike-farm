@@ -1,4 +1,4 @@
-// What the girls say about the time of year (world/seasons.js): one remark a game, a while after the weather has been mentioned
+// What the girls say about the time of year (world/seasons.ts): one remark a game, a while after the weather has been mentioned
 // (companionVoice.watchWeather). Merged into the main line sets (voiceLines.js, jessLines.js), so they are recorded with the rest.
 // The girls call the player only "you".
 

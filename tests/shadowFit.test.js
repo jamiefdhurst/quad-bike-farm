@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ShadowFit } from '../src/world/shadowFit.js';
+import { ShadowFit } from '../src/world/shadowFit.ts';
 
 describe('ShadowFit', () => {
   it('puts the window ahead of you along the view', () => {

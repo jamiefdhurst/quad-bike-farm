@@ -52,8 +52,8 @@ async function main([id = 'boundaryTrack', limitArg = '20']) {
   const limit = Number(limitArg);
   const { LAYOUT } = await import('../src/world/layout.ts');
   const { PLAN_ORIGIN } = await import('../src/world/layout.ts');
-  const { createTerrainHeight } = await import('../src/world/terrainHeight.js');
-  const { Track } = await import('../src/world/track.js');
+  const { createTerrainHeight } = await import('../src/world/terrainHeight.ts');
+  const { Track } = await import('../src/world/track.ts');
   const { roadNetwork } = await import('../src/world/roads.ts');
   const { createFields } = await import('../src/world/fields.ts');
   const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));

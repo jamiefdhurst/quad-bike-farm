@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { createRiver } from '../src/world/river.ts';
 import { waterEdge } from '../src/world/riverPlaces.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { deepWaterGulp, stepWater, waterGulp } from '../src/engine/water.ts';
-import { DEFAULT_STREAM_PARAMS } from '../src/world/streamLevel.js';
+import { DEFAULT_STREAM_PARAMS } from '../src/world/streamLevel.ts';
 
 // The river's pools and riffles (#1000). Everything here is measured on the surface a player sees, the ground at the river's middle (the land less the
 // cut) plus the water standing on it, never on the numbers brook.js builds it from: the first pools were a deeper cut with deeper water, which cancel,

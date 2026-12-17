@@ -4,7 +4,7 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { hotSteam, pinkLevel, pinkHeat, pinkWork, coolTickRate, hotStartRich, airflow, condensation } from '../src/engine/heat.ts';
 import { soakLevel } from '../src/engine/thermal.ts';
 import { heatLevel, metalTarget, fuelHeat, finCooling } from '../src/engine/thermal.ts';
-import { Weather, WEATHER_KINDS } from '../src/world/weather.js';
+import { Weather, WEATHER_KINDS } from '../src/world/weather.ts';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { tempGaugeFraction, HOT_FROM } from '../src/vehicle/tempGauge.ts';
 import { steamSource, SEAT_STEAM_RISE } from '../src/vehicle/steamSource.ts';

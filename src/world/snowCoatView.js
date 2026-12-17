@@ -1,6 +1,6 @@
-// Puts the snow coat (snowCoat.js) on the world's meshes once they are built, and keeps the world's uniforms fed from the weather.
+// Puts the snow coat (snowCoat.ts) on the world's meshes once they are built, and keeps the world's uniforms fed from the weather.
 import * as THREE from 'three';
-import { coatable, coatMaterial, materialKind, snowUniforms, SnowLook, DEFAULT_SNOW_COAT_PARAMS } from './snowCoat.js';
+import { coatable, coatMaterial, materialKind, snowUniforms, SnowLook, DEFAULT_SNOW_COAT_PARAMS } from './snowCoat.ts';
 
 const box = new THREE.Box3();
 
@@ -12,6 +12,9 @@ const gives = (m) => !!m.emissive && m.emissiveIntensity > 0 && m.emissive.r + m
  * its own uniforms); a mesh under a roof and low is indoors, which `covered(x, z)` tells us (null: none is, and nothing is measured). Returns how
  * many materials were coated. With `standIns` (an array), each mesh is given coated copies of its materials in their place and the swap is
  * pushed there for `putBack`, leaving the game's own materials as they were (#1805).
+ * @param {object} root
+ * @param {object} uniforms
+ * @param {{ covered?: ((x: number, z: number) => boolean) | null, p?: object, standIns?: unknown[] | null }} [options]
  */
 export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SNOW_COAT_PARAMS, standIns = null } = {}) {
   let coated = 0;

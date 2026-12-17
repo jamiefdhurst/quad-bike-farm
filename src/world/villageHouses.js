@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { frameFor, sideFrame } from './villageBuildings.js';
-import { gardenHedges, frontDoorX, FRONT_GARDEN } from './village.js';
+import { gardenHedges, frontDoorX, FRONT_GARDEN } from './village.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerBox } from './villageKit.js';
 
 const mixed = (M, over) => ({ ...M, ...over });
@@ -28,7 +28,7 @@ function standing(ctx, f, w, h, d, mat, x, z, { sink = 0.3, solid = false, tile 
 
 /**
  * The front garden of a house on the lane: a hedge across at `depth` m out from the front wall with a timber gate and gateposts opposite the door, and a flagged path
- * from the door to the gate. The hedge's runs are `gardenHedges`' front ones (village.js), each stopping short of the gate by its posts and at the house's plot.
+ * from the door to the gate. The hedge's runs are `gardenHedges`' front ones (village.ts), each stopping short of the gate by its posts and at the house's plot.
  */
 function frontGarden(ctx, f, b, hedges) {
   const { M } = ctx;
@@ -134,7 +134,7 @@ export function buildHouse(ctx, b, index) {
   } else if (b.design === 'gabled') {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
     const gx = -b.halfX * 0.38;
-    doorX = frontDoorX(b); // where village.js puts the front garden's gate
+    doorX = frontDoorX(b); // where village.ts puts the front garden's gate
     crossGable(f, m, { x: gx, w: 3.8, projection: 1.1, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof, mainRidge: b.ridge, roofInfo: info });
     bayWindow(f, m, { x: gx, w: 2.6, depth: 0.55, h: 1.5, base: 0.7, wallZ: front + 1.1 });
     // The upstairs windows stand clear of the porch's roof, which came over the one above the door (found testing #1204).
@@ -148,7 +148,7 @@ export function buildHouse(ctx, b, index) {
     plainSides(f, m, b, { lintel });
   } else if (b.design === 'bungalow') {
     // One storey under a low hipped-looking roof: a wide picture window, a smaller one and the door under a flat canopy, one stack.
-    doorX = frontDoorX(b) + 0.5; // the canopy's middle: the door itself is half a metre left of it, where village.js puts the gate
+    doorX = frontDoorX(b) + 0.5; // the canopy's middle: the door itself is half a metre left of it, where village.ts puts the gate
     windowAt(f, m, { x: -b.halfX * 0.38, y: 1.4, w: 2.2, h: 1.25, face: 1, wallZ: front, lintel, shutters: null, flowers: index % 2 === 0 });
     windowAt(f, m, { x: -b.halfX * 0.85 + 0.3, y: 1.4, w: 0.9, h: 1.2, face: 1, wallZ: front, lintel });
     windowAt(f, m, { x: b.halfX * 0.78, y: 1.4, w: 0.9, h: 1.2, face: 1, wallZ: front, lintel });

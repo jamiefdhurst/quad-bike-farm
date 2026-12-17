@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { FuelTank, bowserStand, STAND } from '../src/items/fuelTank.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The fuel tank and the diesel bowser stand on a slab that follows the ground, and the nozzle hangs in its holster on the pump's post (#614, #817).

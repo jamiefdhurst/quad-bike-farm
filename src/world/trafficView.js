@@ -1,4 +1,4 @@
-// Draws the lane's traffic and the visitors (world/traffic.js): the farm's own vehicle models, built once per paint and reused, set on the
+// Draws the lane's traffic and the visitors (world/traffic.ts): the farm's own vehicle models, built once per paint and reused, set on the
 // ground at the speed and heading the simulation says, with their wheels turning and their lights on after dark. A passing driver is a
 // dark shape behind the glass; a visitor's driver is a real girl-model (the same rig as Amy and Jess) in the seat, then out and walking.
 // Nothing here is solid: the vehicles are scenery that brake for you.
@@ -13,7 +13,7 @@ import { TZ_WHEELS } from '../vehicle/tz65Body.ts';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/carModel.ts';
 import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.js';
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.ts';
-import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.js';
+import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.ts';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.ts';
 import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit } from '../npc/outfit.ts';
@@ -21,7 +21,7 @@ import { RolesToday, ROLES } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { TunerFigure } from './tunerView.js';
-import { SliceClone } from './sliceClone.js';
+import { SliceClone } from './sliceClone.ts';
 import { addPostLivery } from './postLivery.js';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
 

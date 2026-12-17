@@ -1,8 +1,8 @@
-// The vehicle mover's way in and out (#1347): up the lane and the drive as every visitor comes (traffic.js planVisit), on into the yard, round the turning circle
+// The vehicle mover's way in and out (#1347): up the lane and the drive as every visitor comes (traffic.ts planVisit), on into the yard, round the turning circle
 // so the pickup faces back down the drive with the trailer behind it, stopped there while the vehicle comes off, then out the way it came. Pure; the steps are a
-// `Visit`'s (traffic.js) and world/deliveryHost.js drives them. The circle is the one kept clear for the lorries (layout.js LORRY_PLAN, docs/farm-plan.md "Room to turn").
+// `Visit`'s (traffic.ts) and world/deliveryHost.js drives them. The circle is the one kept clear for the lorries (layout.js LORRY_PLAN, docs/farm-plan.md "Room to turn").
 
-import { planVisit } from './traffic.js';
+import { planVisit, type VisitPlaces } from './traffic.ts';
 
 /** The rig's lengths behind the pickup's middle, in metres (pickupModel.js, plantTrailerModel.js): to its tow ball, from the ball to the trailer's axles, and the deck's tail behind them. */
 export const RIG = { ball: 2.97, drawbar: 3.4, tail: 2.27 };
@@ -10,7 +10,7 @@ export const RIG = { ball: 2.97, drawbar: 3.4, tail: 2.27 };
 /** The turning circle: its middle and the radius it is driven round. */
 export interface Circle { x: number; z: number; r: number }
 
-/** A step of a visit (traffic.js `Visit`): its `type` and what that type reads. */
+/** A step of a visit (traffic.ts `Visit`): its `type` and what that type reads. */
 export interface VisitStep { type: string; [k: string]: unknown }
 
 /**
@@ -30,7 +30,7 @@ export function deliveryStop(circle: Circle, ahead = 5): { stop: { x: number, z:
  * (`unload`, or `stay` as given: a collection's) until the vehicle is off (or on); back in, up onto the drive and away along the lane to the end she came in at.
  */
 export function planDelivery({ places, circle, from, farmSpeed, stay = 'unload', after = 'unloaded' }: {
-  places: { road: { fromX: number, z: number } }, circle: Circle, from: number, farmSpeed: number, stay?: string, after?: string,
+  places: VisitPlaces, circle: Circle, from: number, farmSpeed: number, stay?: string, after?: string,
 }): VisitStep[] {
   const visit = planVisit({ places, from, to: from, does: 'parcel', farmSpeed });
   const [driveIn] = visit;

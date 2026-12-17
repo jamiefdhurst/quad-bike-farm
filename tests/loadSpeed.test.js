@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { GroundGrid, sampleColumns } from '../src/world/groundTiles.ts';
 import { columnBands, workerCount, sampleGroundInWorkers, MAX_GROUND_WORKERS } from '../src/world/groundSampler.ts';
 import { distanceToEdges, nearestOnEdge, outsidePolygon, pointInPolygon, polygonEdges, polygonBounds, outsideBounds } from '../src/world/polygons.ts';

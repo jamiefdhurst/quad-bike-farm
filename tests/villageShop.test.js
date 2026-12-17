@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Spares, ALL_PART_IDS, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { Market } from '../src/farm/classifieds.ts';
-import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill } from '../src/world/villageShop.js';
+import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill } from '../src/world/villageShop.ts';
 
 const P = DEFAULT_VILLAGE_PARAMS;
 const tin = (purse) => {

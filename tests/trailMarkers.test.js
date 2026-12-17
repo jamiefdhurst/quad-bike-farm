@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { POST_BAND, DISC_RADIUS, MARKER, buildTrailSign } from '../src/world/trailProps.js';
 import { fernMarkerSpot } from '../src/console/gameHost.ts';
-import { createWoods } from '../src/world/woods.js';
+import { createWoods } from '../src/world/woods.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { buildWorldModels, headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';

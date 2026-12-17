@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Visit, VISITOR_KINDS } from './traffic.js';
+import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { planDelivery, RIG } from './deliveryRoute.ts';
 import { LORRY_PLAN, fromPlan } from './layout.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';

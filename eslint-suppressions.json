@@ -1422,11 +1422,6 @@
       "count": 1
     }
   },
-  "src/world/snowCoat.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/world/sprayView.js": {
     "import-x/no-restricted-paths": {
       "count": 1
@@ -1440,12 +1435,12 @@
       "count": 1
     }
   },
-  "src/world/thunder.js": {
+  "src/world/thunder.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/world/traffic.js": {
+  "src/world/traffic.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1471,7 +1466,7 @@
       "count": 5
     }
   },
-  "src/world/turnRoundHost.js": {
+  "src/world/turnRoundHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1494,7 +1489,7 @@
       "count": 1
     }
   },
-  "src/world/villageTextures.js": {
+  "src/world/villageTextures.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1502,22 +1497,22 @@
       "count": 5
     }
   },
-  "src/world/weather.js": {
+  "src/world/weather.ts": {
     "no-restricted-properties": {
       "count": 3
     }
   },
-  "src/world/weatherHost.js": {
+  "src/world/weatherHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/wildlife.js": {
+  "src/world/wildlife.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/world/wind.js": {
+  "src/world/wind.ts": {
     "no-restricted-properties": {
       "count": 2
     }

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, type FlockHill } from './flock.ts';
 import { FlockView, setUpMoorFlock } from './flockView.js';
-import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS } from './wildlife.js';
+import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS, type HedgeLine } from './wildlife.ts';
 import { WildlifeView } from './wildlifeView.js';
 import { Cat, DEFAULT_CAT_PARAMS } from './cat.ts';
 import { CatView } from './catView.js';
@@ -41,8 +41,8 @@ interface AnimalWorld {
   };
   fields: {
     hill?: Hill;
-    hedges: unknown;
-    inGap: unknown;
+    hedges: readonly HedgeLine[];
+    inGap(h: HedgeLine, s: number): boolean;
     tarmacAt(x: number, z: number): number;
     hedgeDistance(x: number, z: number): number;
     hedgedAt(x: number, z: number, margin: number): boolean;
@@ -153,7 +153,7 @@ function setUpFieldFlock(game: AnimalsSetUpGame, hill: Hill, params: typeof DEFA
 }
 
 /**
- * Rabbits on Home Ground and pheasants lying in the hedge feet (world/wildlife.js). Both go from what comes near: the rabbits
+ * Rabbits on Home Ground and pheasants lying in the hedge feet (world/wildlife.ts). Both go from what comes near: the rabbits
  * bolt for the hedge and freeze in a headlight after dark, the pheasants burst out and the girls hear it (the 'pheasant' notice).
  */
 export function setUpWildlife(game: AnimalsSetUpGame): void {

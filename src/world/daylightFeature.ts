@@ -1,5 +1,5 @@
 // The time of day moving on (#1890, from game.js): the sun, the light, the temperature and the forecast turning the day, which the weather's
-// host does (weatherHost.js). The host stays where the load makes it, as the load, the console and the panel use it before and besides this.
+// host does (weatherHost.ts). The host stays where the load makes it, as the load, the console and the panel use it before and besides this.
 // Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

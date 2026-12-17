@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createRandom } from '../src/core/random.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces, fixedPlaces } from '../src/world/spawns.js';
+import { Track } from '../src/world/track.ts';
+import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces, fixedPlaces } from '../src/world/spawns.ts';
 import { barnFrame } from '../src/world/barn.ts';
 
 // A vehicle dealt on top of a bale you moved yesterday (#257): the saved bales are kept out of the morning's spawns.

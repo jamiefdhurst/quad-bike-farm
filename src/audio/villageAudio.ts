@@ -1,7 +1,7 @@
 // Nether Thornby's sound, made on the spot (nothing recorded, #1027): loops for the brook under the lane's bridge, the pub's murmur, the garage's
 // compressor, the A-road's hum and the wind over the slates, each panned from where it is, and between them calls and knocks: glasses at the pub and
 // its door letting the room out, the shop door's bell, a pump's nozzle clicking off, a car going through, a dog in a cottage garden and rooks in the
-// oaks (the pit's, pitAudio.ts). `VillageAudio` plays what `villageHeard` (world/villageBed.js) says, all through the hub's master, so the master volume
+// oaks (the pit's, pitAudio.ts). `VillageAudio` plays what `villageHeard` (world/villageBed.ts) says, all through the hub's master, so the master volume
 // and `muted` hold for it.
 
 import { rookCaw, carPassing } from './pitAudio.ts';
@@ -137,7 +137,7 @@ export const COMPRESSOR_RUN = [20, 60]; // seconds the garage's compressor runs 
 /** A place on the ground. */
 type At = { x: number, z: number };
 
-/** What `villageHeard` says of the village from where you are (world/villageBed.js); each call's share comes with its clock and its place. */
+/** What `villageHeard` says of the village from where you are (world/villageBed.ts); each call's share comes with its clock and its place. */
 export interface VillageHeard {
   level: number;
   brook?: number;

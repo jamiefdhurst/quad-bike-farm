@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Weather, WEATHER_KINDS, TEMPERATURE_BANDS, pickTemperature, chillOf, bandOf, MILD_C, COLDEST_C } from '../src/world/weather.js';
+import { Weather, WEATHER_KINDS, TEMPERATURE_BANDS, pickTemperature, chillOf, bandOf, MILD_C, COLDEST_C } from '../src/world/weather.ts';
 import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { frostAfter, frostedColour } from '../src/vehicle/seatFrost.ts';

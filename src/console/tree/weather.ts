@@ -1,10 +1,10 @@
 // The console tree's branches for the day: the weather, the time, the season, ice, wind and mist. A file for each area (#1886);
 // gameTree.ts puts them together.
 
-import { SEASONS } from '../../world/seasons.js';
+import { SEASONS } from '../../world/seasons.ts';
 import { reloadAsSeason, seasonText } from '../../world/dayReads.ts';
 import { group, type GroupNode } from '../shell.ts';
-import { WEATHER_KINDS } from '../../world/weather.js';
+import { WEATHER_KINDS } from '../../world/weather.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 import type { TreeContext } from './context.ts';
 

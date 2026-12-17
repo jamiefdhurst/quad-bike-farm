@@ -4,7 +4,7 @@
 // are in the graphics params (src/core/graphics.ts).
 
 import * as THREE from 'three';
-import { distanceToTile } from './tiles.js';
+import { distanceToTile } from './tiles.ts';
 import { drawFull } from './farVersion.js';
 import { StaticMerge } from './staticMerge.js';
 import { FarStrips, FarInstances } from './farBatch.js';

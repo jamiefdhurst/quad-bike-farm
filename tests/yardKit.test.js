@@ -6,9 +6,9 @@ import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.ts';
 import { wallBoxes } from '../src/world/barn.ts';
 import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
-import { puddleSpots } from '../src/world/yardGround.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
+import { puddleSpots } from '../src/world/yardGround.ts';
 
 // The yard's dressing (#817): the steel gates, the barn wall's gear, the heaps, the stackyard, and the places they are given in the new farm's layout.
 const two = LAYOUT;

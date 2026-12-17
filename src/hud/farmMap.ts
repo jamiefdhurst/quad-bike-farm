@@ -10,7 +10,7 @@ import { stripPoint } from '../world/layout.ts';
 import { barnFrame } from '../world/barn.ts';
 import { nearestTrackFraction } from '../world/startLine.js';
 import { roadNetwork, type RoadDef } from '../world/roads.ts';
-import { villageShape } from '../world/village.js';
+import { villageShape, type VillageData } from '../world/village.ts';
 /** A point in metres, as [x, z]. */
 export type XZ = [number, number];
 /** A point in metres. */
@@ -21,16 +21,14 @@ export interface Disc { x: number, z: number, r: number }
 export interface MapPond { x: number, z: number, rx: number, rz: number }
 /** A building's footprint, by its middle and half sizes. */
 interface Footprint { x: number, z: number, halfX: number, halfZ: number }
-/** A line round a circuit or along a trail (world/track.js): its points and length. */
+/** A line round a circuit or along a trail (world/track.ts): its points and length. */
 interface Along { points: XZ[], totalLength: number }
 
 /** What the map reads of the farm's layout (world/layout.ts), with what the brook reads for the stream's line. */
 export interface MapLayout extends BrookLayout {
   roads?: RoadDef[] | null;
-  village?: {
-    area?: Rect, approach?: { farm: { yard: Rect } }, name: string, green?: Disc, pub?: Footprint, shop?: Footprint, garage?: Footprint,
-    cottages?: (Footprint & { id: string | number })[],
-  } | null;
+  village?: VillageData | null;
+  publicLane?: { x: number, halfWidth: number } | null;
   neighbourFarm?: NeighbourFarmData | null;
   stubbleFields?: Record<string, { crop?: string } | undefined> | null;
   hedgeThickness?: number;
@@ -58,7 +56,7 @@ export interface MapLayout extends BrookLayout {
 
 /** The hill's pasture and its stream and ford (world/hill.js). */
 interface MapHill { pasture: Rect, lane: { x: number, toZ: number }, top: number, pond?: MapPond | null, streamZ(x: number): number, halfAt(x: number): number }
-/** The wood, its circuit and its trail (world/woods.js). */
+/** The wood, its circuit and its trail (world/woods.ts). */
 interface MapWoods {
   rect: Rect, track: Along, leadIn: XZ[], halfWidth: number, trail?: { name: string } | null, trailTrack: Along, trailHalf: number, circuitName: string,
   oaks?: { x: number, z: number, s: number }[], bogs: { x: number, z: number, radius: number }[], pond?: MapPond | null, at(d: number): Point, trailAt(d: number): Point,
@@ -80,7 +78,7 @@ export interface MapFields {
   woods?: MapWoods | null;
   quarry?: MapQuarry | null;
 }
-/** The lap's track (world/track.js): its points and a point a share of the way round. */
+/** The lap's track (world/track.ts): its points and a point a share of the way round. */
 export interface MapTrack { points: XZ[], sample(f: number): Point }
 
 /** What the map reads of the road network (world/roads.ts roadNetwork). */

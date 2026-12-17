@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isShowDay, isShowEve, judgeQuad, noteText, previewText, showSpeech, rosetteSvg, rivalEntries, placeOf, rosetteFor, slowRace, runShow, ShowKeeper, showCard, DEFAULT_SHOW_PARAMS as P, SHOW_PARAM_RANGES } from '../src/farm/showDay.ts';
-import { farmDate } from '../src/world/seasons.js';
+import { farmDate } from '../src/world/seasons.ts';
 
 const dateOf = (n) => farmDate({ start: 0, day: n });
 

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.ts';
-import { villageShape, roadMarks, OAK_CROWN } from '../src/world/village.js';
+import { villageShape, roadMarks, OAK_CROWN } from '../src/world/village.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createBrook } from '../src/world/brook.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 
 // Nether Thornby on the new farm (#688): across the lane, its street east to the A-road, the garage on the lane, the brook under the lane's bridge.

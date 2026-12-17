@@ -25,7 +25,7 @@ export const BARO_WORDS = ['Stormy', 'Rain', 'Change', 'Fair', 'Very dry'];
 const SETTLED = { sunny: 0.85, fair: 0.7, overcast: 0.5, drizzle: 0.35, rain: 0.22, fog: 0.55, snow: 0.4, storm: 0.08 };
 
 /**
- * The barometer's reading, 0 (stormy) to 1 (very dry), for the weather: `kind` (weather.js), `rain` falling now and `target` (where
+ * The barometer's reading, 0 (stormy) to 1 (very dry), for the weather: `kind` (weather.ts), `rain` falling now and `target` (where
  * the rain is heading), and `from` and `mix` while it turns to `kind`. It falls ahead of rain coming on and lower still while it pours.
  */
 export function baroReading(kind, rain, target, from = null, mix = 1) {

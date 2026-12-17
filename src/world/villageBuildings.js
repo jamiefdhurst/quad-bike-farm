@@ -8,9 +8,9 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from './trafficView.js';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { poseBaleSpike } from '../vehicle/tractorModel.ts';
-import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.js';
+import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.ts';
 import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer } from './villageKit.js';
-import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, carParkBays, noticeTexture, bladeSignTexture } from './villageTextures.js';
+import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, carParkBays, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 
 void poseBaleSpike;
 
@@ -811,7 +811,7 @@ function forecourt(ctx, w, S, b, random) {
   for (const px of xs) w.box(0.5, 0.05, 0.5, M.signGlow, px, cy - 0.345, pz, 0.6);
   for (const dz of [-1.6, 1.6]) w.box(cw - 1.6, 0.04, 0.4, M.signGlow, cx, cy - 0.34, pz + dz, 0.6);
   w.box(cw + 0.08, 0.09, cd + 0.08, yellow, cx, cy - 0.12, pz, 0.6);
-  // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.js `forecourtMarkings`).
+  // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.ts `forecourtMarkings`).
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xe9e7dc, roughness: 0.85 });
   const onGround = (px, pzz, lift) => ctx.heights.heightAt(px, pzz) - w.y0 + lift;
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);

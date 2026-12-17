@@ -1,10 +1,10 @@
-// The things in the wood through the north gate (world/woods.js): oaks and hazel between the trunks you steer round, fallen logs across the
+// The things in the wood through the north gate (world/woods.ts): oaks and hazel between the trunks you steer round, fallen logs across the
 // Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the trees; the logs are procedural.
 
 import * as THREE from 'three';
 import { modelBounds } from './assets.js';
 import { matrixAt, buildPond } from './hillProps.js';
-import { woodsPlants } from './woods.js';
+import { woodsPlants } from './woods.ts';
 import { buildConkers } from './autumnView.js';
 import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.js';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { barnShape, placeInBarn } from './barn.ts';
-import { MONTH_DAYS } from './seasons.js';
+import { MONTH_DAYS } from './seasons.ts';
 import { boardFont } from './boardFont.ts';
 
 const CAL_W = 0.9; // metres
@@ -12,7 +12,7 @@ export const PAGE_COLUMNS = 7;
 export const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /**
- * The page of the calendar for a farm date (`farmDate` in seasons.js): the month's real days under the weekdays, each with whether it is
+ * The page of the calendar for a farm date (`farmDate` in seasons.ts): the month's real days under the weekdays, each with whether it is
  * gone (crossed off), today (circled) or still to come, and the month's name and the farm's year. Pure, tested.
  */
 export function calendarPage(date) {

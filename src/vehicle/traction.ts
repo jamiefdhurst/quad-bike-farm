@@ -19,7 +19,7 @@ export interface TractionWheel { driven: boolean; load: number; grip: number; co
 
 /**
  * Grip coefficient (Rapier friction slip) for a mix of grass, mud and puddle, each 0..1. `firm` scales the grip of the ground under the mud:
- * more on tarmac, less on wet stubble (world/surfaces.js).
+ * more on tarmac, less on wet stubble (world/surfaces.ts).
  */
 export function surfaceGrip(p: GripParams, mud: number, puddle: number, firm = 1): number {
   const firmGrip = p.grassFrictionSlip * firm;

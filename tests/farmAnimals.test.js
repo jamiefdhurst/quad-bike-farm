@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, distanceToRect, nearestEdge } from '../src/world/farmAnimals.ts';
 import { FARM_JOBS, JobBoard, availableJobs, feedWanted, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES } from '../src/world/farmJobs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { spawnKeepOut } from '../src/world/spawns.js';
+import { spawnKeepOut } from '../src/world/spawns.ts';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_FARM_JOB_LINES, JESS_FARM_JOB_LINES } from '../src/npc/farmJobLines.ts';
 

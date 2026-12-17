@@ -1,18 +1,18 @@
-// The village drawn (world/village.js has its shapes): the side road off the lane with its pavements and kerbs, the pub with its car park and beer
+// The village drawn (world/village.ts has its shapes): the side road off the lane with its pavements and kerbs, the pub with its car park and beer
 // garden, the shop you can walk into, the garage and its pumps, five cottages, the green with its oak, the phone box, the bus shelter, lamps,
 // the village sign and the speed limit signs, drystone walls shutting the village in and a gate across the road's end. All procedural, with
 // colliders. Everything is merged into a few meshes per building, and the whole lot hides when you are a long way off (villageHost.js).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH } from './village.js';
+import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.js';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.js';
 import { buildHouse, HOUSE_DESIGNS } from './villageHouses.js';
 import { buildFarm } from './villageFarm.js';
 import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.js';
-import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.js';
+import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
 import { worldBox } from './outbuildingProps.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
 import { enableShadows } from './assets.js';
@@ -484,7 +484,7 @@ export function buildVillage(c) {
   const curb = S.curb;
   // The street's two sides are the sign of an offset across it: positive is the right of the way it is drawn, the north heading west and the south
   // heading east. The pavement and the road's edge line stop where the car park opens onto the road (a dropped kerb), and for the garage's forecourt
-  // where it opens onto the street (the south side) rather than the lane (village.js `pavementSkip`).
+  // where it opens onto the street (the south side) rather than the lane (village.ts `pavementSkip`).
   const skipFor = (side) => pavementSkip(S, side);
   // The road ends at the lane's west edge, not its middle: the lane's tarmac is under the rest, so no texture is drawn over another. It is built
   // from its first sample (on the lane's middle) so the cross-sections the clamp squashes onto the edge cover the whole bellmouth: starting at the

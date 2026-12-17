@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { timberTexture } from './kits/timber.js';
-import { cattleGridSignTexture } from './villageTextures.js';
+import { cattleGridSignTexture } from './villageTextures.ts';
 
 function text(ctx, lines, x, y, size, colour, gap = 1.15) {
   ctx.fillStyle = colour;

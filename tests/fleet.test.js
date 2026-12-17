@@ -5,11 +5,11 @@ import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../sr
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { createRandom } from '../src/core/random.ts';
-import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
+import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.ts';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { createFields } from '../src/world/fields.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 
 describe('the fleet', () => {
   const big = [HARTLEY_SPEC, YAK_SPEC, TOR_SPEC];

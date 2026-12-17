@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { randomJerryCanSpot, randomJerryCanSpots } from '../src/world/spawns.js';
+import { randomJerryCanSpot, randomJerryCanSpots } from '../src/world/spawns.ts';
 import { createRandom } from '../src/core/random.ts';
 
 describe('where the jerry cans start', () => {

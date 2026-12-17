@@ -108,7 +108,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     hutDoorOpen: flag(() => g.hutHost.door.isOpen, (v) => g.hutHost.debugDoor(v), "the hut's door is open (setting it swings it, as a girl would)"),
     bonfireLit: flag(() => g.bonfire.burning, (v) => (v ? g.fireHost.debugLight() : g.bonfire.putOut()), 'the bonfire is lit (setting it builds the pile and lights it)'),
     hay: text(() => (g.hay ? `${g.hay.describe()}; ${g.hayLoading.describe()}` : 'no hay patch on this farm'), 'the hay job (world/haymaking.js): its stage, bales and who is loading'),
-    spray: text(() => (g.spray ? g.spray.describe() : 'no spray field on this farm'), 'the spraying job (world/spraying.js): its stage, coverage, tank and boom'),
+    spray: text(() => (g.spray ? g.spray.describe() : 'no spray field on this farm'), 'the spraying job (world/spraying.ts): its stage, coverage, tank and boom'),
     sprayTank: num(() => g.spray?.tank ?? 0, (v) => g.spray && (g.spray.tank = Math.max(0, Math.min(1, v))), 0, 1, '', 'the sprayer tank, 0 empty to 1 full'),
     sprayBoom: flag(() => !!g.spray?.boomWant, (v) => g.fieldWork.debugSpray(v ? 'out' : 'in'), 'the sprayer boom is folded out'),
     sprayDone: flag(() => g.spray?.done ?? false, (v) => g.fieldWork.debugSpray(v ? 'done' : 'clear'), 'the field is sprayed (setting it ticks the board; clearing makes it need spraying again)'),

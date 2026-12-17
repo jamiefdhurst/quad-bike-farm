@@ -1,7 +1,7 @@
 // A snow blade: fitted at the barn bench (the `snowBlade` job in workshop/benchJobs.ts) to the RB300 only, on a push frame under the quad
 // with its lift strap up to the front winch. From the seat T winds it up or lets it down (snowBladeHost.js); on foot the angle pin sets it
 // straight, or angled to throw the snow left or right. A badly fitted one has a sloppy pin, so the blade rattles on it at speed.
-// Pure logic, no Three.js; the model is snowBladeModel.js. The snow it clears is world/snowClear.js (#1344).
+// Pure logic, no Three.js; the model is snowBladeModel.js. The snow it clears is world/snowClear.ts (#1344).
 
 import { prop } from '../core/saveData.ts';
 
@@ -53,7 +53,7 @@ export class SnowBlade {
     this.lift = 1; // where it is: 0 on the ground, 1 right up
     this.angle = 0; // 1 thrown to the left, 0 straight, -1 to the right
     this.sloppy = false; // the pin's nut not done up right at the bench
-    this.pack = 0; // snow packed on its face while it pushes, 0 clean to 1 full (snowClear.js packAfter; not kept)
+    this.pack = 0; // snow packed on its face while it pushes, 0 clean to 1 full (snowClear.ts packAfter; not kept)
   }
 
   fit(sloppy: unknown = false): boolean {

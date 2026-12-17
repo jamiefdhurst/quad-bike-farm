@@ -1526,7 +1526,7 @@ export class Quad {
     if (this.driver) this.parkBrake = false; // she takes it off before she sets off
     if (idle) brake = Math.max(brake, p.parkingBrake);
     if (this.parkBrake && (this.input || this.ghost)) brake = p.maxBrake; // a stuck throttle with nobody on it doesn't undo it
-    // Stubble and tarmac roll easier than grass (world/surfaces.js), judged where the quad is.
+    // Stubble and tarmac roll easier than grass (world/surfaces.ts), judged where the quad is.
     const feel = this.world.surfaceFeelAt?.(this.position.x, this.position.z) ?? { roll: 1 };
     this.physics.setGroundDrag(feel.roll);
     const rolling = p.rollingResistance * this.tyres.rollingFactor * feel.roll; // harder tyres roll easier

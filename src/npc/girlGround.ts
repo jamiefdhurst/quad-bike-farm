@@ -3,7 +3,7 @@
 // yard's standing water once it's wet; the wind; and the tuning both girls share. Everything is read when asked, as the weather and
 // the wind are made after it.
 import { createSurfaceSampler, type SurfaceWorld, type SurfaceShares } from '../audio/rideEvents.ts';
-import { puddleSpots } from '../world/yardGround.js';
+import { puddleSpots } from '../world/yardGround.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './groundGait.ts';
 import { makeClimbParams } from './companionClimbing.ts';

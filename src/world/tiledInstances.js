@@ -1,8 +1,8 @@
-// Instanced meshes split into tiles of ground (tiles.js), and the draw distance that hides far tiles of small ground cover. Anything new
+// Instanced meshes split into tiles of ground (tiles.ts), and the draw distance that hides far tiles of small ground cover. Anything new
 // scattered over the farm in numbers goes through `tiledInstances` (or `instanceModel` for a model), never one InstancedMesh for the lot.
 
 import * as THREE from 'three';
-import { tileInstances, inDrawDistance } from './tiles.js';
+import { tileInstances, inDrawDistance } from './tiles.ts';
 
 export const COVER_TILE = 30; // metres a side for ground cover: small enough that the draw distance cuts cleanly
 export const MODEL_TILE = 60; // for hedges, trees and bushes, which have only frustum culling to gain

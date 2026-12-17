@@ -1,6 +1,6 @@
 // The ground in tiles (#665). Pure: no Three.js, no Rapier. `terrain.js` draws what this works out.
 //
-// The ground is a rectangle (`layout.ground`), sampled once at 1 m from terrainHeight.js into a GroundGrid. The same grid is the physics
+// The ground is a rectangle (`layout.ground`), sampled once at 1 m from terrainHeight.ts into a GroundGrid. The same grid is the physics
 // heightfield, so a wheel is always on the ground the world says is there, and the drawn tiles read it instead of asking the world again.
 // The drawn ground is cut into tiles of about 64 m, each drawn as coarsely as its distance allows: every metre close to you, every 2, 4 or 8
 // further off. A tile whose neighbour is coarser snaps its edge to the neighbour's line, so tiles meet with no crack and no skirt.

@@ -7,10 +7,10 @@
 import { PLAN_ORIGIN } from './layout.ts';
 import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
-import { createTerrainHeight } from './terrainHeight.js';
-import { Track } from './track.js';
+import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
+import { Track } from './track.ts';
 import { layHedge, layLaneHedge } from './hedgeLay.ts';
-import { farmWaterAt } from './waterAt.js';
+import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
 import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
@@ -21,11 +21,11 @@ import { yardFootprints } from './neighbourYard.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { wallBoxes, type BarnLayout } from './barn.ts';
 import { hutShape } from './hut.ts';
-import { villageShape, gardenHedges, houseToWorld, hedgeCorners } from './village.js';
+import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
-import { createWoods } from './woods.js';
+import { createWoods } from './woods.ts';
 import { BUILT_KINDS } from './fieldLandmarks.ts';
-import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
+import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
 import { riversidePlaces, fenceStretches, type RiversideLayout } from './riverPlaces.ts';
@@ -99,9 +99,11 @@ type PlacementReserved = {
   crossings?: Array<{ route: string, at: Pt }> | null, moorGate?: { at: Pt } | null,
 };
 
-export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
+export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
   hedgeThickness: number,
   hedgeHeight: number,
+  outerSize: number,
+  ground: { minX: number, maxX: number, minZ: number, maxZ: number },
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
   moor: { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
@@ -112,9 +114,13 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   roads?: RoadDef[] | null,
   neighbourLand?: NeighbourLand | null,
   road?: { bypass?: (Spot & { width: number }) | null } | null,
-  laneFittings?: { gateways: Array<Spot & { width: number }>, gritBins: Spot[], postbox: Spot, binStand: Spot, southFingerpost?: Spot | null } | null,
+  laneFittings?: {
+    gateways: Array<Spot & { width: number }>, gritBins: Spot[], postbox: Spot, binStand: Spot, southFingerpost?: Spot | null,
+    cottages: { minX: number, maxX: number, minZ: number, maxZ: number },
+  } | null,
   junctions: Parameters<typeof junctionSites>[1],
-  village?: unknown,
+  village?: VillageData | null,
+  publicLane?: { x: number, halfWidth: number } | null,
   farmBridge?: (Turned & { width: number, length: number }) | null,
   harrows?: Turned | null,
   trailer?: Turned | null,
@@ -199,8 +205,9 @@ export function buildingThings(layout: PlacementLayout): Placed[] {
     }
     if (nf.slurry) out.push(disc('building', "the neighbour's slurry store", nf.slurry.x, nf.slurry.z, nf.slurry.r, true, { owner: nf.yard }));
   }
-  if (layout.village) {
-    villageShape(layout).footprints.forEach((f: PlaceRect, i: number) => out.push(rect('building', `a village building at plan ${toPlan((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2)}`, f, true, { index: i })));
+  const village = villageShape(layout);
+  if (village) {
+    village.footprints.forEach((f: PlaceRect, i: number) => out.push(rect('building', `a village building at plan ${toPlan((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2)}`, f, true, { index: i })));
   }
   return out;
 }
@@ -320,8 +327,8 @@ export function farmPlacements(
     for (const w of nf.walls) add(box('wall', "the neighbour's yard wall", w.x, w.z, w.hx, w.hz, 0, true));
     for (const p of yardFootprints(nf.furniture)) add(rect('prop', `the neighbour's ${p.kind}`, p.outer, true, { owner: yard }));
   }
-  if (layout.village) {
-    const v = villageShape(layout);
+  const v = villageShape(layout);
+  if (v) {
     for (const w of v.walls ?? []) add(box('wall', 'a village wall', w.x, w.z, w.hx, w.hz, 0, true));
     // The houses' garden hedges (`gardenHedges`, which villageHouses.js and villageBuildings.js draw and make solid), on the street and the lane (#1084).
     for (const b of [...v.buildings.filter((h: { kind: string }) => h.kind === 'cottage'), ...v.laneBuildings.filter((h: { kind: string }) => h.kind !== 'barn')]) {
@@ -358,7 +365,7 @@ export function farmPlacements(
     for (const [k, r] of [['hen pen', A.pen], ['sty', A.sty]] as const) add(rect('prop', `the ${k}`, r, true, { owner: layout.farmstead.orchard }));
   }
   if (layout.silage) add(disc('prop', 'the silage stack', at(layout.silage).x + 2, at(layout.silage).z + 2, 2.5, true, { owner: 'ley' }));
-  // The wood's fallen logs and branches (woods.js `createWoods`, which woodsProps.js `buildLogs` makes solid).
+  // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.js `buildLogs` makes solid).
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
 

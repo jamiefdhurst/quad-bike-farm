@@ -1,14 +1,14 @@
 import { timed } from '../core/loadSteps.ts';
 import { createRiver, describeRiverZone } from './river.ts';
-import { yardHeard, tapAt, tapHeard } from './yardBed.js';
+import { yardHeard, tapAt, tapHeard } from './yardBed.ts';
 import { moorHeard, moorBirds } from './moorBed.ts';
 import { createMoorSense } from './moorSense.ts';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
 import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorProps.js';
 import { roadNetwork, EDGE } from './roads.ts';
 import { LAYOUT } from './layout.ts';
-import { Track } from './track.js';
-import { createTerrainHeight } from './terrainHeight.js';
+import { Track } from './track.ts';
+import { createTerrainHeight } from './terrainHeight.ts';
 import { createTerrain } from './terrain.js';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, groundBounds } from './groundTiles.ts';
 import { DrawDistance } from './tiledInstances.js';
@@ -18,7 +18,7 @@ import { buildProps } from './props.js';
 import { SLAB_TOP } from './barnBuild.js';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.ts';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.ts';
-import { WearTiles } from './wearTiles.js';
+import { WearTiles } from './wearTiles.ts';
 import { farFog } from './farLand.ts';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.js';
 import { createFields } from './fields.ts';
@@ -30,20 +30,20 @@ import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS, ROAD_MUD_PARAM_RANGES } f
 import { DEFAULT_DUST_PARAMS, DUST_PARAM_RANGES } from './dust.ts';
 import { leafCover, WINTER_TINTS } from './autumn.ts';
 import { applyAutumnTint } from './autumnView.js';
-import { surfaceFeel, DEFAULT_SURFACE_PARAMS, SURFACE_PARAM_RANGES } from './surfaces.js';
+import { surfaceFeel, DEFAULT_SURFACE_PARAMS, SURFACE_PARAM_RANGES } from './surfaces.ts';
 import { DEFAULT_SQUEAL_PARAMS, SQUEAL_PARAM_RANGES } from '../vehicle/tyreSqueal.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { skyAt } from './daylight.ts';
-import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.js';
+import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.ts';
 import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './riverBed.ts';
-import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES } from './woodsBed.js';
+import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES } from './woodsBed.ts';
 import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.ts';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.ts';
 import { PuddleIceView } from './puddleIceView.js';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.js';
 import * as THREE from 'three';
-import { villageMudBounds } from './village.js';
+import { villageMudBounds } from './village.ts';
 
 /** The farm: terrain, track, sky and static props. */
 const GRID_MARGIN = 1 - EDGE; // a road's bounds already include its soft edge: a grid reaches a metre past the tarmac
@@ -66,11 +66,11 @@ export class World {
     this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed and the muck heap round the farmstead
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
 
-    this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.js)
+    this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.ts)
     registerTuning(TUNE.world, 'Stream', this.streamLevel.params, STREAM_PARAM_RANGES);
     this.riverSoundParams = { ...DEFAULT_RIVER_SOUND_PARAMS }; // how the river sounds (riverBed.js, #999)
     registerTuning(TUNE.world, 'River sound', this.riverSoundParams, RIVER_SOUND_RANGES);
-    this.woodsSoundParams = { ...DEFAULT_WOODS_SOUND_PARAMS }; // how Hollow Wood sounds (woodsBed.js, #980)
+    this.woodsSoundParams = { ...DEFAULT_WOODS_SOUND_PARAMS }; // how Hollow Wood sounds (woodsBed.ts, #980)
     registerTuning(TUNE.world, 'Woods sound', this.woodsSoundParams, WOODS_SOUND_RANGES);
     this.pitSoundParams = { ...DEFAULT_PIT_SOUND_PARAMS }; // how the gravel pit sounds (pitBed.js, #1005)
     registerTuning(TUNE.world, 'Pit sound', this.pitSoundParams, PIT_SOUND_RANGES);
@@ -148,7 +148,7 @@ export class World {
     this.roadWetStarted = false;
 
     if (autumn) applyAutumnTint(models);
-    else if (winter) applyAutumnTint(models, WINTER_TINTS); // the leaves dull and dark in winter (seasons.js) // before anything is built from the models
+    else if (winter) applyAutumnTint(models, WINTER_TINTS); // the leaves dull and dark in winter (seasons.ts) // before anything is built from the models
     // The ground is drawn in tiles (groundTiles.js): those round where you start are built now, behind the start screen, and the rest as you move.
     this.groundParams = { ...DEFAULT_GROUND_PARAMS };
     registerTuning(TUNE.world, 'Ground tiles', this.groundParams, GROUND_PARAM_RANGES);
@@ -217,7 +217,7 @@ export class World {
     return this.fields.stubbleAt(x, z);
   }
 
-  /** Grip and rolling drag here as factors on grass, in today's wetness and the snow lying here (surfaces.js; `snowCoverAt` is set by weatherHost.js). */
+  /** Grip and rolling drag here as factors on grass, in today's wetness and the snow lying here (surfaces.ts; `snowCoverAt` is set by weatherHost.ts). */
   surfaceFeelAt(x, z, chains = 0) {
     return surfaceFeel(this.surfaceParams, this.fields.tarmacAt(x, z), this.fields.stubbleAt(x, z), this.wet, this.snowCoverAt ? this.snowCoverAt(x, z) : (this.weather?.cover ?? 0), this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.fields.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
   }
@@ -309,7 +309,7 @@ export class World {
     return this.layout.spawn;
   }
 
-  /** Sets this game's weather (weather.js) and bakes the reflections for its sky. */
+  /** Sets this game's weather (weather.ts) and bakes the reflections for its sky. */
   setWeather(weather) {
     this.weather = weather;
     Object.assign(this.sky.params, this.skyNow());
@@ -339,7 +339,7 @@ export class World {
     return this.weather?.chill ?? 0;
   }
 
-  /** 0..1 how damp the air is: the rain and the wet ground (weather.js). */
+  /** 0..1 how damp the air is: the rain and the wet ground (weather.ts). */
   get damp() {
     return this.weather?.damp ?? 0.4;
   }
@@ -417,7 +417,7 @@ export class World {
   }
 
   /**
-   * Hollow Wood's sound (`woodsHeard`, woodsBed.js) for a listener at `at` ({ x, z }, the camera) `dt` seconds after the last call, so the autumn leaves
+   * Hollow Wood's sound (`woodsHeard`, woodsBed.ts) for a listener at `at` ({ x, z }, the camera) `dt` seconds after the last call, so the autumn leaves
    * hear how fast you move through them: null on a farm with no wood. `date` is the farm's, `darkness` the day's, `windiness` the weather's wind (0 to about 1.5).
    */
   woodsHeardFrom(at, dt, date, darkness = 0, windiness = 0) {

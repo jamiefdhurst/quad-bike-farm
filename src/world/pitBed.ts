@@ -4,7 +4,7 @@
 // Pure: where you are, the pit (quarry.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/pitAudio.ts`.
 
 import { dayBirds } from './riverBed.ts';
-import { pondEdge, FROG_MONTHS } from './woodsBed.js';
+import { pondEdge, FROG_MONTHS, type PondEllipse } from './woodsBed.ts';
 
 export const DEFAULT_PIT_SOUND_PARAMS = {
   windCalm: 0.15, // how much the wind moans over the lip in a calm, as a share of a full wind's
@@ -40,8 +40,8 @@ type XZ = { x: number; z: number };
 /** What the pit's sound reads of the quarry (quarry.ts `createQuarry`). */
 export interface HeardPit {
   weight(x: number, z: number): number;
-  pit?: { plant?: XZ | null; pond?: XZ | null } | null;
-  pond?: XZ | null;
+  pit?: { plant?: XZ | null; pond?: PondEllipse | null } | null;
+  pond?: PondEllipse | null;
   gate?: XZ | null;
 }
 

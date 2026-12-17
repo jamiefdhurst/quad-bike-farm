@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, RIVER_PLAN, GATEWAYS_PLAN } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createHill } from '../src/world/hill.ts';
 import { createRiver } from '../src/world/river.ts';
-import { Track } from '../src/world/track.js';
+import { Track } from '../src/world/track.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { deepWaterGulp, stepWater } from '../src/engine/water.ts';
 import { createGroundPlan, paintGround, paintContext } from '../src/world/groundTexture.ts';

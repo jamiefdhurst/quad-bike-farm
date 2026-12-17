@@ -5,7 +5,7 @@ import { Market } from '../src/farm/classifieds.ts';
 import { MotHost } from '../src/world/motHost.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
-import { villageShape } from '../src/world/village.js';
+import { villageShape } from '../src/world/village.ts';
 
 // The village's counters as the player meets them: what the prompt says (an E action carries the key, a refusal is plain text), what the toast
 // says after a purchase, and that a purchase makes its noise and a refusal does not. A stand-in game, since game.js is never built in tests.

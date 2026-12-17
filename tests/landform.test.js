@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/world/layout.ts';
 import { createLandform } from '../src/world/landform.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { createHill } from '../src/world/hill.ts';
-import { createWoods } from '../src/world/woods.js';
+import { createWoods } from '../src/world/woods.ts';
 
 // The land's lie on the new farm (#813): falling east to the valley floor, rising west to the moor's ridge 100 m up.
 const two = LAYOUT;

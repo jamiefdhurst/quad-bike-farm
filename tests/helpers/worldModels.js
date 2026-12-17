@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import { vi } from 'vitest';
 import { fakeCanvas } from './vehicleModels.js';
 import { LAYOUT } from '../../src/world/layout.ts';
-import { createTerrainHeight } from '../../src/world/terrainHeight.js';
+import { createTerrainHeight } from '../../src/world/terrainHeight.ts';
 import { createFields } from '../../src/world/fields.ts';
-import { Track } from '../../src/world/track.js';
+import { Track } from '../../src/world/track.ts';
 import { isSource } from '../../tools/sourceFiles.mjs';
 
 // Every named set piece (SET_PIECE_NAMES, BARN_PROP_NAMES in world/farDetail.js) and every carried item's and fixture's model, built in node
@@ -112,7 +112,7 @@ export async function buildWorldModels() {
   add('setPiece', 'logs', buildWoods, (b) => (b(c), found('logs')));
   add('setPiece', 'trailMarkers', buildWoods, () => found('trailMarkers')); // made by the same call
   const { buildTrailSign } = await import('../../src/world/trailProps.js');
-  const { createWoods } = await import('../../src/world/woods.js');
+  const { createWoods } = await import('../../src/world/woods.ts');
   add('world', 'trailSign', buildTrailSign, (b) => {
     const group = new THREE.Group();
     b({ ...c, scene: new THREE.Scene() }, createWoods(LAYOUT), group);

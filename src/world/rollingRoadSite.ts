@@ -1,5 +1,5 @@
 // Where the tuner's rig stands when it is set up, worked out from where the Tor or Crag stops: the trailer behind it, the rollers' cradle, the
-// ramp at the back, the screen on its post and the place the tuner stands. Pure, so the visit (traffic.js), the model, the colliders and the
+// ramp at the back, the screen on its post and the place the tuner stands. Pure, so the visit (traffic.ts), the model, the colliders and the
 // tests all use the same numbers. Heading 0 is +z, as the rest of the game; the trailer's own frame is x to the right of the way it is towed
 // and z along it, y up from the ground.
 

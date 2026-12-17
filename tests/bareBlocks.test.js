@@ -50,7 +50,7 @@ const NOT_MODELS = {
   'world/villageFarm.js: buildFarmYard': 'the small farm\'s walled yard, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.js: buildFarm': 'the small farm\'s barn and yard, made inside buildVillage on the new farm ("villageNew")',
   'world/barnWide.js: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
-  'world/upperThornby.js: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.js boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
+  'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.js boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
   'world/roadMesh.js: buildRoadMesh': 'a road laid over the ground as a strip, the lane and the village street; no model of its own (its look is tests/roadMesh.test.js)',
   'world/autumnView.js: buildConkers': 'the conkers under the woods\' trees, made inside buildWoods (the "logs" and "trailMarkers" pieces)',
   'world/hillProps.js: buildPond': 'the hill\'s pond, made inside buildHill ("hill")',

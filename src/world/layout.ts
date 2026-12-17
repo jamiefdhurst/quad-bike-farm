@@ -188,7 +188,7 @@ export const STREET_STUB_PLAN = { to: [1292, 718], from: [1232, 717], halfWidth:
 
 /**
  * The ladder stile in the ridge wall turns you round too (#713): a line across the way up to it, 1.2 m short of the wall at the stile and 3 m either side of it (so walking along the wall's face to the ladder crosses it too), so climbing it is
- * crossing the line. It is free of any road: you are put back along your way (world/turnRound.js).
+ * crossing the line. It is free of any road: you are put back along your way (world/turnRound.ts).
  */
 const MOOR_STILE_LINE = { id: 'moor-stile', free: true, reach: 3, short: 1.2 };
 
@@ -220,7 +220,7 @@ export const SOUTH_FINGERPOST_PLAN = { at: [911, 880], lines: ['Haddon 6', 'Back
 /**
  * Where you are turned round (#687): `s` metres from the `end` of a road, across it. The give-way line of each junction, and the lane's southern line at plan
  * z 955 (just before the built ground gives way to far landscape, and `wide`, across the whole ground, so there is no way round it). How far back you are
- * put is the tunable `back` (world/turnRound.js).
+ * put is the tunable `back` (world/turnRound.ts).
  */
 export const TURN_ROUND_PLAN = {
   lines: [
@@ -264,7 +264,7 @@ export const NEIGHBOUR_PLAN = {
     garden: { minX: 7.4, maxX: 14.6, minZ: 16.4, maxZ: 21.3, gate: { x: 11, z: 16.4, halfWidth: 0.6 } },
   },
   barn: { x: -26.5, z: -26, halfX: 13, halfZ: 8.5, wallHeight: 4.8, ridge: 7.6, door: { x: -13.5, z: -26, halfWidth: 2.6, height: 3.6 } }, // plan (971, 266.5)
-  // Her Tor, the one she drives to the farm (traffic.js `VISITOR_KINDS.neighbour`), her UTV and her old tractor: none in the way in or the tanker's way.
+  // Her Tor, the one she drives to the farm (traffic.ts `VISITOR_KINDS.neighbour`), her UTV and her old tractor: none in the way in or the tanker's way.
   parked: [
     { kind: 'tor', x: 30.5, z: 13.5, yaw: 1.2, colour: 0x5d6d4a, reg: 'K412 PBW' }, // plan (1028, 306)
     { kind: 'utv', x: 40.5, z: 29.5, yaw: 0.35, colour: 0x7a2a22 }, // plan (1038, 322)
@@ -1390,7 +1390,7 @@ function pointOnRun(points: Pt[], s: number): Pt {
 }
 
 /**
- * Hollow Wood in game metres (#683): `woods` with its field's outline (`outline`, which `woods.js` reads trees, mud and the ground's weight from), the south
+ * Hollow Wood in game metres (#683): `woods` with its field's outline (`outline`, which `woods.ts` reads trees, mud and the ground's weight from), the south
  * side's line (`south`), the gate at its gateway, the lead-in bent from it to the Run, the Run, the Trail and what lies along them from `WOOD_PLAN`, and the
  * woodpile's anchor beside the gate.
  */

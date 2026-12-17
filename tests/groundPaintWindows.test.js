@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Track } from '../src/world/track.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { Track } from '../src/world/track.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createGroundPlan, paintGround, paintContext, hash01, itemRandom } from '../src/world/groundTexture.ts';
 

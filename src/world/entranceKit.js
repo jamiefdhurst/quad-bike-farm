@@ -9,7 +9,7 @@ import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.js';
-import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.js';
+import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
 import { vergeLeafTexture } from './laneVerge.js';
 import { boltGeometry } from '../vehicle/detail/fixings.ts';
 

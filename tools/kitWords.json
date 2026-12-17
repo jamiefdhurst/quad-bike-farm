@@ -280,17 +280,17 @@
       "why": "a speed limit sign's post, built with its sign"
     },
     {
-      "file": "src/world/villageTextures.js",
+      "file": "src/world/villageTextures.ts",
       "name": "priceBoardTexture",
       "why": "the garage's price board, lettering"
     },
     {
-      "file": "src/world/villageTextures.js",
+      "file": "src/world/villageTextures.ts",
       "name": "chalkBoardTexture",
       "why": "the pub's chalkboard, lettering"
     },
     {
-      "file": "src/world/villageTextures.js",
+      "file": "src/world/villageTextures.ts",
       "name": "reflectorPostTexture",
       "why": "the drive's reflector posts' face"
     },
@@ -300,7 +300,7 @@
       "why": "hangs the barn's chalkboards, fixtures with lettering"
     },
     {
-      "file": "src/world/yardGround.js",
+      "file": "src/world/yardGround.ts",
       "name": "paintYardConcrete",
       "why": "the yard's slab painted into the terrain's own canvas at the yard's marks, not a tiled texture"
     },

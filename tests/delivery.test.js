@@ -7,7 +7,7 @@ import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.ts';
 import { DeliveryHost } from '../src/world/deliveryHost.js';
 import { joinDelivered } from '../src/farm/deliveryJoin.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
-import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.ts';
 import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';

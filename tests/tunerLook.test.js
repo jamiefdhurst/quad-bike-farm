@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { TUNER, HARGREAVE, SOFTSHELL_BELOW, tunerOutfit } from '../src/world/tunerLook.js';
+import { TUNER, HARGREAVE, SOFTSHELL_BELOW, tunerOutfit } from '../src/world/tunerLook.ts';
 import { OUTFITS, PALETTE } from '../src/npc/outfit.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { POSTIE, postieOutfit } from '../src/world/postRound.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.ts';
-import { VISITOR_KINDS, Visit, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { VISITOR_KINDS, Visit, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { readSource } from '../tools/sourceFiles.mjs';
 

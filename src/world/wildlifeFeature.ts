@@ -1,11 +1,11 @@
-// Rabbits on Home Ground and pheasants lying in the hedge feet (#1890, from game.js's updateWildlife; world/wildlife.js has their rules). Both go
+// Rabbits on Home Ground and pheasants lying in the hedge feet (#1890, from game.js's updateWildlife; world/wildlife.ts has their rules). Both go
 // from what comes near: the rabbits bolt for the hedge and freeze in a headlight after dark, the pheasants burst out and the girls hear it (the
 // 'pheasant' notice). They are made in Game.load (animalsHost.ts), as the farm's birds and the debug side read them. Tested on a stand-in game in
 // tests/animalFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { WILDLIFE_PARAM_RANGES } from './wildlife.js';
+import { WILDLIFE_PARAM_RANGES } from './wildlife.ts';
 import { groundPoint, type AnimalGirl, type AnimalPlayer, type AnimalQuad, type AnimalUnit } from './animalGame.ts';
 
 interface Threat { x: number; z: number; speed: number; yaw: number; beam: number }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 
 import { createFields } from '../src/world/fields.ts';
-import { scatterStubble, stubbleShares } from '../src/world/stubbleScatter.js';
+import { scatterStubble, stubbleShares } from '../src/world/stubbleScatter.ts';
 import { pointInPolygon, polygonArea, polygonBounds } from '../src/world/polygons.ts';
 
 // Stubble stands in each field's own outline, not the box round it (#813).

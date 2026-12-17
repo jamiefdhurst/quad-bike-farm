@@ -146,7 +146,7 @@ import { updateStorm } from './npc/storm.ts';
 import { girlSees, sightsFor } from './npc/girlSight.ts';
 import { grassCoverAt } from './items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from './core/view.ts';
-import { isWinter } from './world/seasons.js';
+import { isWinter } from './world/seasons.ts';
 import { FootstepWalkers } from './audio/footstepWalkers.ts';
 import { girlMinds } from './farm/mot.ts';
 import { Conkers } from './npc/conkers.ts';

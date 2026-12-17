@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// What the snow blade's strip looks like (#1344): the grid (snowClear.js) handed to the ground's shader as one texture over the whole farm, a
-// texel a cell, which the terrain reads through the uniforms in its `snowClear` (terrain.js; the GLSL is in snowCoat.js). The texture is made
+// What the snow blade's strip looks like (#1344): the grid (snowClear.ts) handed to the ground's shader as one texture over the whole farm, a
+// texel a cell, which the terrain reads through the uniforms in its `snowClear` (terrain.js; the GLSL is in snowCoat.ts). The texture is made
 // with the view, at load (#1806), and given the grid's bytes and sent the first time anything is cleared; after that only the rows that changed
 // are sent to the GPU, a run of texels each.
 

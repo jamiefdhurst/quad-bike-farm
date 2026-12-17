@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN } from '../src/world/layout.ts';
-import { villageShape, gardenHedges, hedgeCorners } from '../src/world/village.js';
+import { villageShape, gardenHedges, hedgeCorners } from '../src/world/village.ts';
 import { neighbourLandShape } from '../src/world/neighbourLand.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
 

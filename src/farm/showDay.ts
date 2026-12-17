@@ -3,7 +3,7 @@
 // what the quad is like), tested in tests/showDay.test.js. docs/decisions/world.md, "A show day (#34, was TODO 139)".
 
 import { createRandom } from '../core/random.ts';
-import { MONTH_DAYS } from '../world/seasons.js';
+import { MONTH_DAYS } from '../world/seasons.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 export const DEFAULT_SHOW_PARAMS = {
@@ -48,7 +48,7 @@ export const SHOW_PARAM_RANGES = {
   rosettesShown: [1, 12, 1],
 };
 
-/** A farm date, as the show reads it (world/seasons.js `farmDate`). */
+/** A farm date, as the show reads it (world/seasons.ts `farmDate`). */
 export interface FarmDate { weekday: number, dom: number, month: number, year: number, monthName?: string }
 /** A rosette: the place it is for, what it says and its colour. */
 export interface Rosette { place: number, label: string, rosette: number }
@@ -101,7 +101,7 @@ const mark = (v: number): number => Math.round(clamp(v, 0, 10) * 10) / 10;
 /** What `.filter(Boolean)` kept of a list of reasons: the ones that are there. */
 const isReason = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/** The last Sunday of its month? `date` is a farm date (seasons.js `farmDate`: weekday 0 is Monday, so Sunday is 6). */
+/** The last Sunday of its month? `date` is a farm date (seasons.ts `farmDate`: weekday 0 is Monday, so Sunday is 6). */
 export function isShowDay(date: FarmDate): boolean {
   return date.weekday === 6 && date.dom + 7 > MONTH_DAYS[date.month];
 }

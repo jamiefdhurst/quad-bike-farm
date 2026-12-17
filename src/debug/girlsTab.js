@@ -5,7 +5,7 @@
 import { buttonText } from './buttonText.js';
 import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
-import { SEASONS } from '../world/seasons.js';
+import { SEASONS } from '../world/seasons.ts';
 import { describeQuarry, reloadAsSeason, seasonText } from '../world/dayReads.ts';
 import { describeFieldNames } from '../world/fieldNames.ts';
 import { girlActions } from './girlActions.js';

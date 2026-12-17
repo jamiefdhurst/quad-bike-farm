@@ -7,11 +7,11 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { BrushwoodHeap } from '../src/items/brushwood.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
-import { distanceToTile } from '../src/world/tiles.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
+import { distanceToTile } from '../src/world/tiles.ts';
 import { fromPlan, LANE_PLAN } from '../src/world/layout.ts';
-import { approachSignSpecs } from '../src/world/village.js';
+import { approachSignSpecs } from '../src/world/village.ts';
 
 const params = { ...DEFAULT_GRAPHICS_PARAMS };
 const box = (w, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, w, w), mat ?? new THREE.MeshStandardMaterial());

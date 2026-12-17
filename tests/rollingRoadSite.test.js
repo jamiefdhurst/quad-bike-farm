@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces, Traffic, VISITOR_KINDS } from '../src/world/traffic.js';
+import { Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces, Traffic, VISITOR_KINDS } from '../src/world/traffic.ts';
 import { RIG, rigSite, toWorld, trailerPose, onDeck } from '../src/world/rollingRoadSite.ts';
 import { onRollers } from '../src/farm/rollingRoad.ts';
 

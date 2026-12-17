@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createHill } from '../src/world/hill.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 import { HillClimb, ClimbRun, climbGates, climbRoute, crossesGate, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from '../src/npc/hillClimb.ts';
 import { AMY_CLIMB_LINES, JESS_CLIMB_LINES, CLIMB_LINE_KEYS } from '../src/npc/hillClimbLines.ts';
 

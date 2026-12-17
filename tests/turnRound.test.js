@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { GIVE_WAY_AT } from '../src/world/layout.ts';
-import { turnRoundLines, crossed, putBack, TurnRound, DEFAULT_TURN_ROUND_PARAMS as P, headingOf } from '../src/world/turnRound.js';
+import { turnRoundLines, crossed, putBack, TurnRound, DEFAULT_TURN_ROUND_PARAMS as P, headingOf } from '../src/world/turnRound.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);

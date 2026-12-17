@@ -1,14 +1,14 @@
 // The shape of the farm as questions the game asks of it: which field is this, how far to a hedge, what's ahead, the way round through the
 // gateways. The fields are polygons with hedges along their edges (fieldPlan.js builds them from the layout); this is what each is, the hedges between them with
 // their gateways, what the ground is (grass, stubble or tarmac) and a way round from one field to another through the gateways.
-// The hill side (world/hill.js), Hollow Wood (world/woods.js) and the Old Pit (world/quarry.ts) are fields too, reached by their gateways.
+// The hill side (world/hill.js), Hollow Wood (world/woods.ts) and the Old Pit (world/quarry.ts) are fields too, reached by their gateways.
 // Pure: built from the layout (layout.js), used by the terrain, the props, the tyres and the girls.
 
 import { createHill } from './hill.ts';
-import { createWoods } from './woods.js';
+import { createWoods } from './woods.ts';
 import { createQuarry, type QuarryLayout } from './quarry.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
-import { villageShape } from './village.js';
+import { villageShape } from './village.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createBrook } from './brook.ts';
 import { fieldPlan } from './fieldPlan.ts';
@@ -142,7 +142,7 @@ export function createFields(layout: FieldsLayout): Fields {
     return (1 - tarmacAt(x, z)) * (1 - headlandAt(a, x, z)) * (1 - roads.trackAt(x, z));
   }
 
-  /** 0..1 how loose the ground is here, as the gravel pit's is: the pit's own and the stone tracks', which are compacted, so less (`stoneLoose`, surfaces.js). */
+  /** 0..1 how loose the ground is here, as the gravel pit's is: the pit's own and the stone tracks', which are compacted, so less (`stoneLoose`, surfaces.ts). */
   const stoneAt = (x: number, z: number): number => roads.stoneAt(x, z);
 
   const shape = createFieldShape(layout);

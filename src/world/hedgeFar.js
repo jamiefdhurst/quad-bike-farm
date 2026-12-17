@@ -4,7 +4,7 @@
 // away (#667)". The village and the neighbour's farm do the same with a far version of their own (farVersion.js).
 
 import * as THREE from 'three';
-import { tileInstances, distanceToTile } from './tiles.js';
+import { tileInstances, distanceToTile } from './tiles.ts';
 import { MODEL_TILE } from './tiledInstances.js';
 
 const SINK = 0.3; // m the strip goes into the ground, as the blocks do, so no gap shows on a slope
@@ -178,7 +178,7 @@ export function buildFarHedges(pieces, { tint = [1, 1, 1], name = 'hedgesFar' } 
 /**
  * Draws each tile of hedge or wall as its near blocks within `distance` metres of it, and as its far strip beyond, with `MARGIN` held either way
  * so a tile on the line doesn't flicker. A distance of 0 draws the blocks everywhere. `near` and `far` are groups of meshes with their tile
- * in `userData.tile`; a tile is the same one in both when its `key` is (tiles.js).
+ * in `userData.tile`; a tile is the same one in both when its `key` is (tiles.ts).
  */
 export class HedgeSwap {
   constructor(near, far) {

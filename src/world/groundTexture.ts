@@ -2,7 +2,7 @@
 // variation, the neighbouring farmland beyond the hedges, the stubble fields and the tarmac road, the muddy track with ruts and puddles, and worn
 // patches in the yard and gateways.
 
-import { paintYardConcrete, paintYardWear, paintHardcore } from './yardGround.js';
+import { paintYardConcrete, paintYardWear, paintHardcore, type YardGroundLayout } from './yardGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
@@ -80,17 +80,16 @@ function wrongPlan(road: GroundRoad): never {
 }
 
 /** The farm's layout as the ground's painting reads it (the rest goes on to the painters it hands it to). */
-export interface GroundLayout extends OutbuildingsLayout {
+export interface GroundLayout extends OutbuildingsLayout, YardGroundLayout {
   roads?: RoadDef[] | null;
   neighbourLand?: NeighbourLand | null;
-  farmstead?: { slab?: unknown } | null;
   yard: XZ & { radius: number };
   gate: XZ;
   trackHalfWidth: number;
   puddleRadius: number;
 }
 
-/** The farm's track loop as the ground's painting reads it (track.js). */
+/** The farm's track loop as the ground's painting reads it (track.ts). */
 interface GroundTrack { points: Pt[]; sample(u: number): RoadPoint }
 
 /** Everything the painters need that is the same for every window: see `createGroundPlan`. */
@@ -715,7 +714,7 @@ function paddockCells(c: PaintContext, hill: Hill, r: Rect & { points?: unknown 
 }
 
 /**
- * The wood through the north gate (world/woods.js): a floor of leaf litter, darker and browner than the open grass, patched with moss and
+ * The wood through the north gate (world/woods.ts): a floor of leaf litter, darker and browner than the open grass, patched with moss and
  * bare earth; the Hollow Run and its lead-in worn into a narrow dark track with two ruts and a grass strip between; the pond's silt and rushes.
  */
 export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autumn = false): Generator<undefined, void, unknown> {
@@ -736,11 +735,12 @@ export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autu
     const [kz0, kz1] = span(r.minZ, r.maxZ, ws, win.minZ, win.maxZ, 1);
     // The new wood is its field's shape, not its bounding box (#985): its floor and drifts are clipped to the outline, so the litter stops at the
     // hedge line. Each tile paints onto a canvas of its own (terrain.js), so the clip can stay set across the pauses; it comes off after the drifts.
-    const clipped = !!woods.outline;
-    if (clipped) {
+    const outline = woods.outline ?? null;
+    const clipped = !!outline;
+    if (outline) {
       ctx.save();
       ctx.beginPath();
-      woods.outline.forEach(([x, z]: Pt, i: number) => {
+      outline.forEach(([x, z]: Pt, i: number) => {
         const [px, pz] = c.toPx(x, z);
         if (i === 0) ctx.moveTo(px, pz);
         else ctx.lineTo(px, pz);

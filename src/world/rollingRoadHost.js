@@ -1,4 +1,4 @@
-// The rolling road in the running game (farm/rollingRoad.ts has the rules): the tuner turns up on her day as a visit of her own (traffic.js, a
+// The rolling road in the running game (farm/rollingRoad.ts has the rules): the tuner turns up on her day as a visit of her own (traffic.ts, a
 // `stay` step), her Crag towing the trailer (rollingRoadModel.js), and sets up in front of the barn. You ride a quad onto the rollers, get off, look
 // at the screen on its post and press E: it takes the money from the tin, straps the quad down, holds its engine at a sweeping throttle against the rollers
 // (`quad.pto`, as the tractor's log splitter does) and writes down what the real engine model makes. The slip is handed over, the girls have their say, and
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Visit, VISITOR_KINDS } from './traffic.js';
+import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.ts';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
@@ -20,7 +20,7 @@ import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, da
 const RAMP_SECONDS = 2.5; // the ramp takes this long to come down or go up
 const FIRST_DELAY = 20; // seconds into a game before she turns up on a road day that is already under way
 
-/** Her Crag's exhaust (#1507): a diesel's, thicker the more throttle she gives it, which is most pulling the trailer away (vanEngine.js `towThrottle`). */
+/** Her Crag's exhaust (#1507): a diesel's, thicker the more throttle she gives it, which is most pulling the trailer away (vanEngine.ts `towThrottle`). */
 export const TUNER_SMOKE = { ...DEFAULT_SMOKE_PARAMS, warmDensity: 0.2, throttleDensity: 0.7, throttleBlack: 0.35, throttleBurst: 1.1, tint: '#e8eaec' };
 
 export class RollingRoadHost {
@@ -200,7 +200,7 @@ export class RollingRoadHost {
     this.visit = new Visit({ kind: 'tuner', places: this.t.places, from, to, leaveOpen: false, params: this.t.params, colour: spec.colour, reg: spec.regs[0], postParams: this.t.postParams });
     this.state = 'coming';
     const w = this.g.weather;
-    this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.js)
+    this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.ts)
     this.van.arrive();
     this.ensureModel();
     this.t.lastEvent = 'the tuner is coming with the rolling road';

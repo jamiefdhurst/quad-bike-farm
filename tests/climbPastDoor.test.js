@@ -53,7 +53,7 @@ function worstOverlap(Figure, model, way) {
   const p = new THREE.Vector3();
   let worst = { depth: 0, k: 0, limb: null, act: null };
   for (const step of steps) for (let k = 0; k <= 1.0001; k += 0.02) {
-    // As traffic.js `act` places her: by the cab facing it to climb, else walking between the act's spots facing the way she goes.
+    // As traffic.ts `act` places her: by the cab facing it to climb, else walking between the act's spots facing the way she goes.
     const spot = actSpot(step, k);
     const climbing = step.act === 'climbOut' || step.act === 'climbIn';
     const walked = spot.walking || (step.from && k >= step.move[1]); // she keeps the heading she walked with once there, as `act` leaves it

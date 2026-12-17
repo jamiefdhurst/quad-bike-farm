@@ -1,4 +1,4 @@
-// The traffic in the running game: owns the lane's simulation (traffic.js), its view and sound, the gates' prompts (E opens or shuts
+// The traffic in the running game: owns the lane's simulation (traffic.ts), its view and sound, the gates' prompts (E opens or shuts
 // them), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
@@ -6,8 +6,8 @@ import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { stripPoint } from './layout.ts';
-import { TurnRoundHost } from './turnRoundHost.js';
-import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from './traffic.js';
+import { TurnRoundHost } from './turnRoundHost.ts';
+import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from './traffic.ts';
 import { Kids, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS } from './kids.ts';
 import { TrafficView } from './trafficView.js';
 import { showHidden } from '../core/shaderPrep.ts';
@@ -22,7 +22,7 @@ import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } f
 import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
-import { axlesCrossed } from './vanEngine.js';
+import { axlesCrossed } from './vanEngine.ts';
 import { createSurfaceSampler } from '../audio/rideEvents.ts';
 
 const STOCK_PLAY_MS = 4; // ms a frame of play the stock may spend copying bodies ahead (#1783): never a whole one, which takes 20 to 50

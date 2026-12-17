@@ -133,7 +133,7 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
   const hill: HillData = found;
   const { lane, pasture, stream, banks } = hill;
   const ford = stream.ford;
-  /** Metres the water stands above its usual after rain (world/streamLevel.js sets it); the channel's cut and the bed don't change. */
+  /** Metres the water stands above its usual after rain (world/streamLevel.ts sets it); the channel's cut and the bed don't change. */
   let rise = 0;
   const top = lane.top; // where the lane starts, at its gate
   // The new farm's fields are outlines, not rectangles: each keeps its bounding rectangle for the ground's weight and gets its edges once.
@@ -267,7 +267,7 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
   }
 
   /**
-   * The hill's ground at (x, z), relative to the farm's gentle rolling (terrainHeight.js adds it to baseHeight): down the valley from the
+   * The hill's ground at (x, z), relative to the farm's gentle rolling (terrainHeight.ts adds it to baseHeight): down the valley from the
    * gate to the stream, the lane sunk into it, the stream's channel, then the banks up the pasture with tussocky rough on them.
    */
   function profile(x: number, z: number): number {
@@ -287,7 +287,7 @@ export function createHill(layout: { hill?: HillData | null }): Hill | null {
    * 0..1 how much of the ground at (x, z) is the hill's own (profile) rather than the neighbouring farmland: all of it in the lane and the
    * pasture, fading out over 40 m beyond their hedges (and over 30 m round the lane) so the hill rolls away into the country round it.
    * `fade` is how far beyond the pasture's south and east hedges it runs: the new farm has no rise beyond them to hold the hill's edge up, so
-   * terrainHeight.js asks for a longer one there (#945). Everywhere else, the west most of all where the banks run along z, it stays 40 m (#1172),
+   * terrainHeight.ts asks for a longer one there (#945). Everywhere else, the west most of all where the banks run along z, it stays 40 m (#1172),
    * and the two are blended over 30 m past those hedges, and over 30 m west of the pasture's west hedge, so there is no step (Back Lane's hairpin at its south-west corner is cut into the 40 m ground).
    */
   function weight(x: number, z: number, fade = 40): number {

@@ -11,7 +11,8 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { PAD_RANGES } from '../input/gamepad.ts';
 import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
 import type { EngineParams } from '../engine/engineParams.ts';
-import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked } from '../world/spawns.js';
+import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked, type SpawnPlan, type SpawnLayout } from '../world/spawns.ts';
+import type { Track } from '../world/track.ts';
 import { QuadUnit, type UnitOpts, type UnitLook } from '../vehicle/quadUnit.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.ts';
@@ -86,7 +87,7 @@ interface Spec {
   projectNonRunner?: unknown;
 }
 
-/** Where a vehicle starts (world/spawns.js). */
+/** Where a vehicle starts (world/spawns.ts). */
 interface Spawn { x: number; z: number; yaw: number; where?: string }
 
 /** A manual's gearbox, which every manual has: the deal stops on one without, as the JavaScript did reading it. */
@@ -208,9 +209,9 @@ export interface DealGame {
   units: DealUnit[];
   girlUnits?: DealUnit[];
   world: UnitOpts['world'] & {
-    spawn: unknown;
-    layout: { trackHalfWidth: number, rusty: Spawn };
-    track: unknown;
+    spawn: SpawnPlan;
+    layout: SpawnLayout & { trackHalfWidth: number, rusty: Spawn };
+    track: Pick<Track, 'distanceTo'>;
     covered?: (x: number, z: number) => boolean;
     wear: { fromJSON(saved: unknown, kept: number): void };
   };

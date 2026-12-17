@@ -37,7 +37,7 @@ export const KNOWN_CYCLES = [
     'src/world/entranceKit.js', 'src/world/hillProps.js', 'src/world/hutBuild.js', 'src/world/kits/fencing.js', 'src/world/kits/gates.js',
     'src/world/kits/timber.js', 'src/world/laneVerge.js', 'src/world/riverProps.js',
   ],
-  ['src/world/farmPlacement.ts', 'src/world/treeSpots.js'],
+  ['src/world/farmPlacement.ts', 'src/world/treeSpots.ts'],
   ['src/world/kits/stone.ts', 'src/world/kits/walls.js', 'src/world/outbuildingProps.js'],
 ];
 

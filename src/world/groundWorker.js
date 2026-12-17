@@ -1,8 +1,8 @@
 // A worker that works out a band of the ground's 1 m grid (#1107): given the farm's layout and a range of columns, the heights there, from
-// the same terrainHeight.js the game uses, so they are the very numbers the game would have worked out itself. groundSampler.js runs several.
+// the same terrainHeight.ts the game uses, so they are the very numbers the game would have worked out itself. groundSampler.js runs several.
 
-import { Track } from './track.js';
-import { createTerrainHeight } from './terrainHeight.js';
+import { Track } from './track.ts';
+import { createTerrainHeight } from './terrainHeight.ts';
 import { sampleColumns } from './groundTiles.ts';
 
 self.onmessage = ({ data: { layout, bounds, ix0, ix1 } }) => {

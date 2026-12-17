@@ -3,10 +3,10 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan } from '../src/world/layout.ts';
 import { neighbourFarmShape, createNeighbourFarm, neighbourGate, nearNeighbourYard } from '../src/world/neighbourFarm.ts';
 import { createRoads } from '../src/world/roads.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createOutbuildings } from '../src/world/outbuildings.ts';
-import { Track } from '../src/world/track.js';
-import { visitPlaces, planVisit } from '../src/world/traffic.js';
+import { Track } from '../src/world/track.ts';
+import { visitPlaces, planVisit } from '../src/world/traffic.ts';
 import { buildingBlocks } from '../src/npc/sight.ts';
 import { farNeighbourFarm, mergeParkedVehicle } from '../src/world/neighbourFarmProps.js';
 import * as THREE from 'three';
@@ -77,7 +77,7 @@ describe('the neighbour\'s yard across the lane (#569)', () => {
     const way = { minX: S.gateway.x, maxX: S.yard.maxX, minZ: S.gateway.minZ, maxZ: S.gateway.maxZ };
     for (const p of S.parked) expect(overlap(p.outer, way), p.kind).toBe(false);
     expect(S.parked.map((p) => p.kind)).toEqual(['tor', 'utv', 'tractor', 'quad', 'tipTrailer', 'loaderTractor']);
-    expect(S.parked[0]).toMatchObject({ colour: 0x5d6d4a, reg: 'K412 PBW' }); // the Tor she drives away, as traffic.js has it
+    expect(S.parked[0]).toMatchObject({ colour: 0x5d6d4a, reg: 'K412 PBW' }); // the Tor she drives away, as traffic.ts has it
   });
 
   it('is a track away from the lane, a short one: plan (905, 292) to her gate, tarmac, joined to the lane\'s side', () => {

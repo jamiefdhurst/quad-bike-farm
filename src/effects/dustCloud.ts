@@ -66,7 +66,7 @@ export class DustCloud {
     this.heightAt = heightAt;
     this.pos = new Float32Array(MAX * 3);
     this.vel = new Float32Array(MAX * 3);
-    this.wind = { x: 0, z: 0 }; // the day's wind (world/wind.js): the cloud drifts downwind
+    this.wind = { x: 0, z: 0 }; // the day's wind (world/wind.ts): the cloud drifts downwind
     this.age = new Float32Array(MAX);
     this.life = new Float32Array(MAX).fill(-1); // < 0 means free
     this.size = new Float32Array(MAX);

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { SliceClone } from '../src/world/sliceClone.js';
-import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES } from '../src/world/traffic.js';
+import { SliceClone } from '../src/world/sliceClone.ts';
+import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES } from '../src/world/traffic.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
 import { Kids, DEFAULT_KIDS_PARAMS } from '../src/world/kids.ts';

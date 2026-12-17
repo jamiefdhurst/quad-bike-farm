@@ -3,8 +3,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { Track } from '../src/world/track.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);
@@ -354,7 +354,7 @@ describe('traffic along it', () => {
 
 describe('the lane\'s traffic on the new farm', () => {
   it('sets vehicles off round Back Lane now and then, from either end, and they go the whole way', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     let seed = 3;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const traffic = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 0, aRoadEvery: 0 }, random });
@@ -371,7 +371,7 @@ describe('the lane\'s traffic on the new farm', () => {
   });
 
   it('spawns on its own when backEvery is set, and not at all on today\'s farm', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     const random = () => 0.5;
     const on = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 20 }, random });
     for (let t = 0; t < 600; t += 1) on.update(1, { blockers: [], darkness: 0 });
@@ -379,7 +379,7 @@ describe('the lane\'s traffic on the new farm', () => {
   });
 
   it('holds one dealt at an end until the last one dealt there going its way is far enough on, so they are never dealt on top of each other (#1015)', async () => {
-    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.js');
+    const { Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } = await import('../src/world/traffic.ts');
     let seed = 11;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const traffic = new Traffic({ places: visitPlaces(two), params: { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 0, visitEvery: 0, backEvery: 0, aRoadEvery: 0 }, random });
@@ -512,7 +512,7 @@ describe('its furniture far away (#1018)', () => {
 
   it('hides each group more than setPieceDistance from you and draws the ones within it, wherever you are on the lane', async () => {
     const { FarDetail } = await import('../src/world/farDetail.js');
-    const { distanceToTile } = await import('../src/world/tiles.js');
+    const { distanceToTile } = await import('../src/world/tiles.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const params = { ...DEFAULT_GRAPHICS_PARAMS };
     const far = new FarDetail(scene, params);
