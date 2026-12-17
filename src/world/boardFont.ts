@@ -9,7 +9,9 @@ export const FONT_STACKS = {
 };
 
 /** The canvas `font` string for a role at `px` pixels, with an optional `style` ('bold', 'italic', 'bold italic'). */
-export const boardFont = (role: keyof typeof FONT_STACKS, px: number, style = ''): string => `${style ? `${style} ` : ''}${px}px ${FONT_STACKS[role]}`;
+export function boardFont(role: keyof typeof FONT_STACKS, px: number, style = ''): string {
+  return `${style ? `${style} ` : ''}${px}px ${FONT_STACKS[role]}`;
+}
 
 /** Sets `--font-board` and `--font-label` on the page, for the boards' stylesheets. Runs once when this module is loaded in a page. */
 export function applyFontVariables(root: { style: { setProperty(name: string, value: string): void } } | null = typeof document !== 'undefined' ? document.documentElement : null): void {

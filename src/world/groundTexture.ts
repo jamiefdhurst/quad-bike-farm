@@ -205,10 +205,6 @@ const S = {
 const INFINITE = { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity };
 const WORK = 2500; // canvas calls (or about that much else) between one pause and the next, a millisecond or so
 
-/**
- * What the painters draw with: a canvas `ctx` that holds the ground's rectangle `win` ({ minX, maxX, minZ, maxZ }, metres) at `s` pixels a metre.
- * `fine` is whether detail finer than a pixel or two is worth drawing (not on the coarse overview), and `due(n)` says when to pause.
- */
 /** What the painters draw with: see `paintContext`. */
 export interface PaintContext {
   ctx: Ctx;
@@ -221,6 +217,10 @@ export interface PaintContext {
   due(n?: number): boolean;
 }
 
+/**
+ * What the painters draw with: a canvas `ctx` that holds the ground's rectangle `win` ({ minX, maxX, minZ, maxZ }, metres) at `s` pixels a metre.
+ * `fine` is whether detail finer than a pixel or two is worth drawing (not on the coarse overview), and `due(n)` says when to pause.
+ */
 export function paintContext(ctx: Ctx, win: Rect, s: number, { fine = s >= 4, toPx }: { fine?: boolean, toPx?: PaintContext['toPx'] | null } = {}): PaintContext {
   let work = 0;
   return {
