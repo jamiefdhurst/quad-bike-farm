@@ -9,13 +9,13 @@ import { createNeighbourFarm } from './neighbourFarm.ts';
 import { canvasTexture, corrugatedTexture, worldBox } from './outbuildingProps.js';
 import { blockTexture } from './kits/walls.js';
 import { buildVehicleBody } from './trafficView.js';
-import { enableShadows } from './assets.js';
-import { buildFarVersion } from './farVersion.js';
+import { enableShadows } from './assets.ts';
+import { buildFarVersion } from './farVersion.ts';
 import { createRandom } from '../core/random.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
-import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
+import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.ts';
 import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.ts';
@@ -150,7 +150,7 @@ export function logPile(outer, random) {
 }
 
 /** Builds the neighbour's farm and its colliders. `c` is the props context (props.js). Returns null on a farm without one. */
-/** The yard from afar (world/farVersion.js): the house, the barn and the low drystone wall round the yard, no vehicles. */
+/** The yard from afar (world/farVersion.ts): the house, the barn and the low drystone wall round the yard, no vehicles. */
 export function farNeighbourFarm(s, y0) {
   const house = { x: s.house.x, z: s.house.z, y: y0, halfX: s.house.halfX, halfZ: s.house.halfZ, wallHeight: s.house.wallHeight, ridge: s.house.ridge, wall: '#6f695c', roof: '#42474c' };
   const barn = { x: s.barn.x, z: s.barn.z, y: y0, halfX: s.barn.halfX, halfZ: s.barn.halfZ, wallHeight: s.barn.wallHeight, ridge: s.barn.ridge, wall: '#5d6e58', roof: '#7b5a42' };
@@ -740,7 +740,7 @@ export function buildNeighbourFarm(c) {
   }
   fixedBox(b.outer.minX + 2.9, y0 + 0.3, logZ, 1.9, 0.3, pile.reach);
 
-  // The dairy, on the new farm's neighbour: the parlour, the collecting yard, the bulk tank's room and the slurry store (dairyKit.js), merged with the rest by material.
+  // The dairy, on the new farm's neighbour: the parlour, the collecting yard, the bulk tank's room and the slurry store (dairyKit.ts), merged with the rest by material.
   // The yard's furniture deals from a stream of its own, so the numbers the rest of the farm takes from `random` are what they were (#969).
   const yardRandom = createRandom(911);
   const dm = dairyMaterials(s.parlour ? random : yardRandom, yardConcrete);

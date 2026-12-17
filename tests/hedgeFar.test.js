@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { farHedgeTriangles, buildFarHedges, wallFarPieces, HedgeSwap, leafTint } from '../src/world/hedgeFar.js';
+import { farHedgeTriangles, buildFarHedges, wallFarPieces, HedgeSwap, leafTint } from '../src/world/hedgeFar.ts';
 import { tiledInstances, MODEL_TILE } from '../src/world/tiledInstances.js';
-import { FarStrips, STRIP_BATCH_TILE } from '../src/world/farBatch.js';
+import { FarStrips, STRIP_BATCH_TILE } from '../src/world/farBatch.ts';
 
 const piece = (x, over = {}) => ({ x, z: 0, along: [1, 0], length: 1.2, width: 1.6, top: 3, groundA: 0, groundB: 0, kind: 'hedge', gap: false, ...over });
 const run = (xs, over = {}) => xs.map((x, i) => piece(x, { gap: i === 0, ...over }));
@@ -162,7 +162,7 @@ describe('the swap between blocks and strips', () => {
 
 describe('the far strips drawn a big tile at a time (#1076)', () => {
   // Two builders' hedges (each with its own far group and its own material, alike) along z = 0, in the 60 m tiles at x 0, 60 and 120 (one big tile)
-  // and 300 (the next), each with its near blocks in the same tiles, as props.js and backLaneProps.js make them.
+  // and 300 (the next), each with its near blocks in the same tiles, as props.js and backLaneProps.ts make them.
   const build = () => {
     const scene = new THREE.Scene();
     const swaps = [];

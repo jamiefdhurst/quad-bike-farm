@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tiledInstances } from './tiledInstances.js';
-import { matrixAt } from './hillProps.js';
+import { matrixAt } from './hillProps.ts';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.js';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';

@@ -9,7 +9,7 @@ const fights = (group) => coplanarOverlaps(group, { gap: 0.003, minArea: 2e-5, t
 describe('the excavator', () => {
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.js');
+    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.ts');
     const { group } = buildExcavator(excavatorMaterials(random));
     expect(fights(group)).toEqual([]);
   });
@@ -18,7 +18,7 @@ describe('the excavator', () => {
 describe('the container', () => {
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildContainer, containerMaterials } = await import('../src/world/containerModel.js');
+    const { buildContainer, containerMaterials } = await import('../src/world/containerModel.ts');
     const { group } = buildContainer(containerMaterials(random), random);
     expect(fights(group)).toEqual([]);
   });
@@ -42,7 +42,7 @@ const distToSegment = (p, a, b) => {
 describe('the excavator joins up', () => {
   it('has every boom, stick and bucket pin on both of the parts it joins, and the bucket resting on the ground', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.js');
+    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.ts');
     const { joints, links, bucketTip } = buildExcavator(excavatorMaterials(random));
     const at = Object.fromEntries(joints.map((j) => [j.name, j.at]));
     const reach = (name, link) => distToSegment(at[name], links.find((l) => l.name === link).a, links.find((l) => l.name === link).b) - links.find((l) => l.name === link).halfH;
@@ -58,7 +58,7 @@ describe('the excavator joins up', () => {
 
   it('is a handful of draw calls, with its colliders round it', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.js');
+    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.ts');
     const { group, boxes } = buildExcavator(excavatorMaterials(random));
     expect(group.children.length).toBeLessThanOrEqual(12);
     const bounds = new THREE.Box3().setFromObject(group);
@@ -75,7 +75,7 @@ describe('the excavator joins up', () => {
 describe('the container', () => {
   it('has corrugated sides that a dent pushes in, and doors on the +x end, both leaves shut and chained (#1003: one stood open before)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { corrugatedGeometry, dentGeometry, buildContainer, containerMaterials, CONTAINER } = await import('../src/world/containerModel.js');
+    const { corrugatedGeometry, dentGeometry, buildContainer, containerMaterials, CONTAINER } = await import('../src/world/containerModel.ts');
     const flat = corrugatedGeometry(2, 1, { crest: 1, steps: 8 });
     const dented = dentGeometry(corrugatedGeometry(2, 1, { crest: 1, steps: 8 }), 1, 0.5, 0.6, 0.05, -1);
     const frontest = (g) => Math.max(...Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getZ(i)));

@@ -5,12 +5,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createOutbuildings, muckHeapHeight, BALE } from './outbuildings.ts';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { blockTexture, blockWallGeometry } from './kits/walls.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/**
+ * A tiling texture `w` by `h` texels, painted by `draw`.
+ * @param {number} w
+ * @param {number} h
+ * @param {(ctx: CanvasRenderingContext2D, w: number, h: number) => void} draw
+ * @returns {THREE.CanvasTexture}
+ */
 export function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;

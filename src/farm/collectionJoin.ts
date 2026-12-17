@@ -1,5 +1,5 @@
 // A sold vehicle leaving the farm in the day (#1348), the reverse of farm/deliveryJoin.ts: what holds the mover up, the vehicle taken off everything that
-// lets you or the girls use it when she takes it, and taken off the physics and the scene when she has driven it away. world/collectionHost.js calls these;
+// lets you or the girls use it when she takes it, and taken off the physics and the scene when she has driven it away. world/collectionHost.ts calls these;
 // tests/collectionJoin.test.js runs them over a stand-in game that holds the vehicle in every list the real one does.
 
 import * as THREE from 'three';

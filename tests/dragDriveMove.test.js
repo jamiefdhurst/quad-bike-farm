@@ -6,7 +6,7 @@ import { Drag, DEFAULT_DRAG_PARAMS as P, dragRoute } from '../src/npc/drag.ts';
 import { Records } from '../src/world/records.ts';
 import { Drive, Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.ts';
 import { TrafficHost } from '../src/world/trafficHost.js';
-import { buildDragStrip, conePlaces } from '../src/world/dragStrip.js';
+import { buildDragStrip, conePlaces } from '../src/world/dragStrip.ts';
 import { outingSpots } from '../src/npc/outings.ts';
 import { spotsFor } from '../src/npc/spotNames.ts';
 import { spawnKeepOut } from '../src/world/spawns.ts';

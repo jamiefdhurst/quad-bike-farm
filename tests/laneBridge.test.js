@@ -13,7 +13,7 @@ const lane = two.publicLane;
 
 async function build() {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildBrookCulvert } = await import('../src/world/brookProps.js');
+  const { buildBrookCulvert } = await import('../src/world/brookProps.ts');
   const heights = createTerrainHeight(two, new Track(two.trackPoints));
   const scene = new THREE.Scene();
   const boxes = [];

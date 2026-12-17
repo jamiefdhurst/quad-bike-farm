@@ -277,7 +277,7 @@ export class LayersHost {
       if (!left || !anchor || this.slungModels[coat.id]) continue;
       const model = buildSlungCoat(coat.color, this.drape(anchor, left.spot));
       model.name = left.spot.kind === 'quad' ? 'slungCoatRack' : 'slungCoatGate';
-      model.userData.rider = true; // not the quad's or the gate's part: it comes off again (world.md, farDetail.js eachOwnPart)
+      model.userData.rider = true; // not the quad's or the gate's part: it comes off again (world.md, farDetail.ts eachOwnPart)
       anchor.add(model);
       this.slungModels[coat.id] = { key, model };
     }

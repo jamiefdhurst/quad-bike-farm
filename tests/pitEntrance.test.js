@@ -9,7 +9,7 @@ import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { farmPlacements, placementBreaks, placementContext } from '../src/world/farmPlacement.ts';
 import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf } from '../src/world/pitEntrance.ts';
-import { SET_PIECE_NAMES } from '../src/world/farDetail.js';
+import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
@@ -214,7 +214,7 @@ describe('the lane entrance as a model', () => {
     expect(drape.material.map).toBeTruthy();
   });
   it('gives the barrier\'s and the sign\'s reflective tape more back than white paint, and nothing that glows on its own', async () => {
-    const { entranceMaterials, TAPE_GAIN } = await import('../src/world/entranceKit.js');
+    const { entranceMaterials, TAPE_GAIN } = await import('../src/world/entranceKit.ts');
     const m = entranceMaterials(() => 0.5);
     for (const tape of [m.tape, m.tapeWhite]) {
       expect(tape.color.r).toBe(TAPE_GAIN);
@@ -244,7 +244,7 @@ describe('the lane entrance as a model', () => {
   });
   it('has none in the kit\'s pieces built square, the sign and the blocks too (the entrance turns them off the axes)', async () => {
     const { Parts } = await import('../src/world/parts.js');
-    const kit = await import('../src/world/entranceKit.js');
+    const kit = await import('../src/world/entranceKit.ts');
     const gates = await import('../src/world/kits/gates.js');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();
@@ -342,7 +342,7 @@ describe('the lane gate still shut and solid, whichever way round you try', () =
 describe('the entrance signs say what they are', () => {
   it('builds nothing of the height barrier over the way lower than the clearance its plate gives', async () => {
     const { Parts } = await import('../src/world/parts.js');
-    const kit = await import('../src/world/entranceKit.js');
+    const kit = await import('../src/world/entranceKit.ts');
     const gates = await import('../src/world/kits/gates.js');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();

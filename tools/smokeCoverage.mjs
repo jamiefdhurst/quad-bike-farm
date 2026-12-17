@@ -56,12 +56,12 @@ export const FLOORS = {
     'src/vehicle/seatMoveHost.ts': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
     'src/vehicle/snowChainsHost.ts': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
     'src/vehicle/snowBladeHost.ts': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
-    'src/world/collectionHost.js': 83, // one local smoke run read 95.4 (the smoke collects the Hornet the deliveries brought, #1348); set from one run, so 12 under rather than 2
-    'src/world/deliveryHost.js': 87, // one local smoke run read 99.2 (the smoke delivers a Hornet and a tractor, #1347); set from one run, so 12 under rather than 2
+    'src/world/collectionHost.ts': 83, // one local smoke run read 95.4 (the smoke collects the Hornet the deliveries brought, #1348); set from one run, so 12 under rather than 2
+    'src/world/deliveryHost.ts': 87, // one local smoke run read 99.2 (the smoke delivers a Hornet and a tractor, #1347); set from one run, so 12 under rather than 2
     'src/world/farmBirdsHost.ts': 90,
     'src/world/farmJobsHost.ts': 56,
-    'src/world/fieldWorkHost.js': 53,
-    'src/world/hutHost.js': 83,
+    'src/world/fieldWorkHost.ts': 53,
+    'src/world/hutHost.ts': 83,
     'src/world/motHost.js': 66,
     'src/world/mowHost.ts': 72, // #1891: as TypeScript its comments are stripped before Chrome counts it, so the same reach reads lower (74.7 locally); 2 under that
     'src/world/neighbourHost.js': 82,

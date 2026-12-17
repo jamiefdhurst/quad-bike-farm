@@ -48,7 +48,7 @@ describe('the ground grid in bands', () => {
   });
 
   it('works the real farm\'s ground out in workers to the same numbers as on the page', async () => {
-    // A stand-in worker that runs groundWorker.js's sums on what it is posted, as a structured clone, as a real one is.
+    // A stand-in worker that runs groundWorker.ts's sums on what it is posted, as a structured clone, as a real one is.
     const small = { minX: -40, maxX: 30, minZ: -25, maxZ: 35 };
     const makeWorker = () => {
       const w = {

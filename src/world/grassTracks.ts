@@ -1,6 +1,6 @@
 // Tracks through long grass. A wheel rolling over the standing hay presses the blades down in a line the width of the tyre, and they lift again
 // over several minutes, the oldest end of the line first. A fine grid over the hay patch holds how flat each bit is, 0 standing to 1 pressed.
-// Pure logic: the quad tells it where its wheels are, world/hayView.js draws it over the standing grass only. Tested in tests/grassTracks.test.js.
+// Pure logic: the quad tells it where its wheels are, world/hayView.ts draws it over the standing grass only. Tested in tests/grassTracks.test.js.
 
 export const DEFAULT_TRACKS_PARAMS = {
   width: 0.28, // metres either side of a wheel's middle that the grass is pressed (a tyre and a little more where it squashes the edge)

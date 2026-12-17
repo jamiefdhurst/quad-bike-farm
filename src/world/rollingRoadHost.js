@@ -248,7 +248,7 @@ export class RollingRoadHost {
     this.smoke.points.visible = true;
     if (this.model.parent) return;
     this.model.position.set(0, -100, 0);
-    this.g.scene.add(this.model); // whether it is drawn is far detail's call by distance (world/farDetail.js SET_PIECE_NAMES), so `visible` is never touched here
+    this.g.scene.add(this.model); // whether it is drawn is far detail's call by distance (world/farDetail.ts SET_PIECE_NAMES), so `visible` is never touched here
   }
 
   onEvent(e) {

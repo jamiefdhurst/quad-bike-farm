@@ -321,6 +321,8 @@ export function buildFingerpost(random, lines = ['Public footpath', 'Upper Thorn
  * A fingerpost with several arms (#687), black and white as the real ones are: a white-painted post with a black-banded foot and a ball finial, and for each
  * `arms` entry `{ lines, yaw }` an arm 0.85 m long with its tip pointed, a black rim and the place and miles on both faces, pointing along `yaw` (the way
  * +x is turned by, about y) and each a hand's breadth below the one above. The post stands at the origin.
+ * @param {() => number} random
+ * @param {Array<{ lines?: string[], yaw: number }>} [arms]
  */
 export function buildFingerpostArms(random, arms = [{ lines: ['Kelby 4'], yaw: 0 }]) {
   const g = new THREE.Group();

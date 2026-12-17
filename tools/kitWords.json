@@ -135,7 +135,7 @@
       "why": "the electric fence's state and sound, made in the load; builds nothing"
     },
     {
-      "file": "src/world/driveProps.js",
+      "file": "src/world/driveProps.ts",
       "name": "buildReflectorPosts",
       "why": "the drive's reflector posts, roadside markers and the only ones"
     },
@@ -145,22 +145,22 @@
       "why": "the electric fence's shock and state; builds nothing"
     },
     {
-      "file": "src/world/electricFenceBuild.js",
+      "file": "src/world/electricFenceBuild.ts",
       "name": "buildElectricFence",
       "why": "the one electric fence, its tape on plastic stakes"
     },
     {
-      "file": "src/world/entranceKit.js",
+      "file": "src/world/entranceKit.ts",
       "name": "addConcreteBlock",
       "why": "an interlocking block, a thing in itself and not a surface; the concrete kit is surfaces"
     },
     {
-      "file": "src/world/entranceKit.js",
+      "file": "src/world/entranceKit.ts",
       "name": "addSignBoard",
       "why": "a works sign on its posts, built with its sign"
     },
     {
-      "file": "src/world/hedgeFar.js",
+      "file": "src/world/hedgeFar.ts",
       "name": "wallFarPieces",
       "why": "where the far version of a wall is drawn; builds no wall"
     },
@@ -325,7 +325,7 @@
       "why": "where the brook's stock fence runs, as numbers; builds nothing (riverProps draws it with the fencing kit's wire run)"
     },
     {
-      "file": "src/world/farmsteadProps.js",
+      "file": "src/world/farmsteadProps.ts",
       "name": "buildGardenWall",
       "why": "the garden's wall, a place: its wall is the walls kit's drystoneWall along the garden's sides"
     },

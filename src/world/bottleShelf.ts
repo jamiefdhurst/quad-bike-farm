@@ -1,6 +1,6 @@
 // The bottle shelf in the barn (#246): a sturdy timber shelf against the bench's wall with a marked place for each of the four bottles and each
 // of the three jerry cans. Pure: where each place is, in the shelf's own frame (x along the wall, z out from it, y up from the floor), which
-// barnPlan.js turns into the bottles' homes and bottleShelfModel.js paints the outlines and names at. No Three.js.
+// barnPlan.js turns into the bottles' homes and bottleShelfModel.ts paints the outlines and names at. No Three.js.
 
 /** The shelf's size: `length` along the wall, `depth` out from it, and the tops of its three boards above the floor. */
 export const BOTTLE_SHELF = {

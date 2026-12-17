@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 
-/** The layer a merged-away original is on. Layer 1 is the specks' (`farDetail.js`); neither is drawn. */
+/** The layer a merged-away original is on. Layer 1 is the specks' (`farDetail.ts`); neither is drawn. */
 export const MERGED_LAYER = 2;
 const DRAWN = 1; // the layer mask of a mesh that is drawn
 const EPS = 4e-3; // how far a mesh may drift from where it was merged before it is taken out: a parked vehicle's body jitters by up to 3 parts in 1000 (the suspension at rest), which is a few millimetres at the far end of it and not seen
@@ -344,7 +344,7 @@ export class StaticMerge {
    * merge. In play a hidden root is not looked at.
    */
   update(root, now, fresh = false, deadline = Infinity) {
-    // A hidden root (a barn fixture or a set piece beyond its distance, farDetail.js) is left as it is: nothing of it is drawn, and taken apart it would be
+    // A hidden root (a barn fixture or a set piece beyond its distance, farDetail.ts) is left as it is: nothing of it is drawn, and taken apart it would be
     // drawn unmerged for a while each time it came back into view. Judged from scratch (behind the start card) it is merged as if it were in view, so its
     // first merge is not made in play when you come near it (#1804).
     if (!root.visible && !fresh) return false;

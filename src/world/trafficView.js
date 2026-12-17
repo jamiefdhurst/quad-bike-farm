@@ -40,7 +40,7 @@ export const MODELS = {
   finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.finch.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
   griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
   lorry: { build: (c) => buildLorryModel({ bodyColor: c }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
-  // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by world/deliveryHost.js. Its glass is dark, so she is barely seen in the seat.
+  // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by world/deliveryHost.ts. Its glass is dark, so she is barely seen in the seat.
   pickup: { build: (c, reg) => buildPickupModel({ bodyColor: c, reg }), layout: PICKUP_LAYOUT, offset: 0, seat: { x: -0.4, y: 0.98, z: 0.1 } },
   // The neighbour's farm quad and tipping trailer (#925): parked scenery, worn by what the farm's seed dealt (`look`, neighbourVehicles.js). Nobody sits in either.
   quad: { build: (c, reg, look) => buildFarmQuad(c, look ?? undefined), layout: FARM_QUAD_LAYOUT, offset: FARM_QUAD_GROUND_OFFSET, seat: { x: 0, y: 0.9, z: -0.1 } },
@@ -363,7 +363,7 @@ export class TrafficView {
     if (r.figure) return r.figure.place(visit, body, this.groundAt);
     const d = visit.driver;
     const { rig } = r;
-    rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (world/collectionHost.js, #1348)
+    rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (world/collectionHost.ts, #1348)
     if (d.mode === 'hidden') return;
     if (d.mode === 'seat') {
       if (r.mode !== 'seat') {

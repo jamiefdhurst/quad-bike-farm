@@ -11,7 +11,7 @@ type XZ = { x: number, z: number };
 type Bell = { width: number, length: number };
 
 /** A junction of the plan: the minor road, which of its ends meets which road, and the fingerpost's names. */
-export interface Junction { id: string; road: string; onto: string; end: string; lines?: unknown }
+export interface Junction { id: string; road: string; onto: string; end: string; lines?: string[] }
 
 /** A road of the network (roads.js), as what stands along it reads it. */
 export interface FittingRoad {
@@ -40,7 +40,7 @@ export interface JunctionSite {
   aS: number;
   aDir: XZ;
   aHalf: number;
-  lines: unknown;
+  lines: string[] | undefined;
   minorHalf: number;
   bell: Bell;
 }
@@ -90,7 +90,7 @@ export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRo
  * the right corner, its arm pointing along the A-road; a grit bin (the first junction) or a grit heap (the others) on the left beyond the sign; and the national
  * speed limit disc across the A-road, facing the minor road.
  */
-export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: unknown }
+export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: string[] }
 
 export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
   const out: JunctionFitting[] = [];

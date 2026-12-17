@@ -169,7 +169,7 @@ describe('the bottle shelf', () => {
 
   it('has no faces fighting on one plane', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildBottleShelfModel } = await import('../src/world/bottleShelfModel.js');
+    const { buildBottleShelfModel } = await import('../src/world/bottleShelfModel.ts');
     const fights = coplanarOverlaps(buildBottleShelfModel(() => 0.5), { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(2))}`)).toEqual([]);
     vi.unstubAllGlobals();

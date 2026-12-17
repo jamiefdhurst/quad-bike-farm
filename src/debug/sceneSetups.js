@@ -428,7 +428,7 @@ export function earlier(g) {
 }
 
 /**
- * The hedges' far strips (world/hedgeFar.js) and the far oaks and bushes (world/scatter.js, #837) brought in to 25 m, so most of what you see from the
+ * The hedges' far strips (world/hedgeFar.ts) and the far oaks and bushes (world/scatter.js, #837) brought in to 25 m, so most of what you see from the
  * yard is the far version and you can compare.
  */
 export function farHedges(g) {

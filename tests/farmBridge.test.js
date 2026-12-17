@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
-import { FARM_BRIDGE_SIZE } from '../src/world/farmBridge.js';
+import { FARM_BRIDGE_SIZE } from '../src/world/farmBridge.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
@@ -30,7 +30,7 @@ const heights = () => {
 beforeAll(async () => {
   await RAPIER.init();
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildFarmBridge } = await import('../src/world/farmBridge.js');
+  const { buildFarmBridge } = await import('../src/world/farmBridge.ts');
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.createCollider(RAPIER.ColliderDesc.cuboid(300, 0.5, 300).setTranslation(spec.x, GROUND - 0.5, spec.z));
   const fixedBox = (x, y, z, hx, hy, hz) => world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z));

@@ -187,7 +187,7 @@ describe('the verge', () => {
 describe('the hedgerow trees', () => {
   it('stand 35 to 75 m apart on each side, in the hedge, clear of the gates, the ford and the ends', async () => {
     const { laneTrees, JUNCTION_OPEN } = await import('../src/world/laneHedges.ts');
-    const { laneGaps } = await import('../src/world/backLaneProps.js');
+    const { laneGaps } = await import('../src/world/backLaneProps.ts');
     let seed = 9;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const gaps = laneGaps(road);
@@ -435,7 +435,7 @@ describe('the places you can go to', () => {
 
 describe('walking and riding into the gateways', () => {
   it('leaves each gate\'s opening 3.5 m or more between its posts and the hedge ends beyond them, so a quad goes through', async () => {
-    const { laneGaps, laneGates, GATE_HALF } = await import('../src/world/backLaneProps.js');
+    const { laneGaps, laneGates, GATE_HALF } = await import('../src/world/backLaneProps.ts');
     const { laneHedgeRuns } = await import('../src/world/laneHedges.ts');
     const gates = laneGates(road);
     expect(gates.length).toBe(5); // the north, the wood, the far, the hill and the moor gate (#713)
@@ -489,7 +489,7 @@ describe('its furniture far away (#1018)', () => {
   beforeAll(async () => {
     const { headlessContext } = await import('./helpers/worldModels.js');
     const { fakeCanvas } = await import('./helpers/vehicleModels.js');
-    const { buildBackLaneProps } = await import('../src/world/backLaneProps.js');
+    const { buildBackLaneProps } = await import('../src/world/backLaneProps.ts');
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const c = headlessContext();
     buildBackLaneProps(c);
@@ -499,7 +499,7 @@ describe('its furniture far away (#1018)', () => {
   });
 
   it('is in groups of a stretch of road each, none with a bounding box longer than 300 m', async () => {
-    const { FarDetail } = await import('../src/world/farDetail.js');
+    const { FarDetail } = await import('../src/world/farDetail.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
     for (const g of groups) {
@@ -511,7 +511,7 @@ describe('its furniture far away (#1018)', () => {
   });
 
   it('hides each group more than setPieceDistance from you and draws the ones within it, wherever you are on the lane', async () => {
-    const { FarDetail } = await import('../src/world/farDetail.js');
+    const { FarDetail } = await import('../src/world/farDetail.ts');
     const { distanceToTile } = await import('../src/world/tiles.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const params = { ...DEFAULT_GRAPHICS_PARAMS };

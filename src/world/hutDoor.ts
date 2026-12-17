@@ -1,10 +1,10 @@
-// The shepherd's hut door: a half-stable pair of leaves that swing together on their hinges. Pure: no Three.js. hutHost.js turns E and the girls
+// The shepherd's hut door: a half-stable pair of leaves that swing together on their hinges. Pure: no Three.js. hutHost.ts turns E and the girls
 // into open() and shut(), and sets the leaves' angle and the doorway's collider from this each frame.
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
-/** How far the leaves swing from shut to open, in radians (hutBuild.js's pose for the leaves against the wall). */
+/** How far the leaves swing from shut to open, in radians (hutBuild.ts's pose for the leaves against the wall). */
 export const DOOR_OPEN_ANGLE = 1.75;
 
 /** Whether the girls would shut the hut up when they have left it: it is raining, or too dark to leave the door open on. */

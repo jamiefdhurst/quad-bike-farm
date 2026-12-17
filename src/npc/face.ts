@@ -92,7 +92,7 @@ function stripMesh(
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colours.flatMap((c) => [c.r, c.g, c.b]), 3));
   geo.setIndex(shape.index);
   geo.computeVertexNormals();
-  // Fixed to the whole of where it can move, so far detail (world/farDetail.js) never takes a closed mouth for a speck.
+  // Fixed to the whole of where it can move, so far detail (world/farDetail.ts) never takes a closed mouth for a speck.
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...centre), radius);
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = name;

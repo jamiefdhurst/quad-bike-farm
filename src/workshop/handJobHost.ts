@@ -557,7 +557,7 @@ export class HandJobHost {
     const hub = wheel.getWorldPosition(new THREE.Vector3());
     const turn = mount.getWorldQuaternion(new THREE.Quaternion());
     const side = new THREE.Vector3(wheelSide, 0, 0).applyQuaternion(turn);
-    // Beside the vehicle, level with its middle rather than its corner: the bays' kerbs stand at their corners (world/bayKit.js).
+    // Beside the vehicle, level with its middle rather than its corner: the bays' kerbs stand at their corners (world/bayKit.ts).
     const middle = mount.localToWorld(new THREE.Vector3(wheel.position.x, wheel.position.y, 0));
     copy.position.copy(middle).addScaledVector(side, w + r + 0.25);
     const floor = hub.y - r; // the floor the vehicle stands on, or the ground where the wheel lies if that is near it (a slope)
@@ -987,7 +987,7 @@ export class HandJobHost {
       this.findIn = 0.5;
       this.findParts(); // the battery and the air box, built when the seat first comes off mid-job
     }
-    this.keepOff(); // the far-detail pass shows a vehicle's small parts again as you come near (world/farDetail.js): a cover off stays off
+    this.keepOff(); // the far-detail pass shows a vehicle's small parts again as you come near (world/farDetail.ts): a cover off stays off
     if (this.hand.turning) this.angle += dt * 2.2;
     else if (this.hand.slipTool) this.angle = Math.sin(this.pulse * 30) * 0.25; // slipping: it jumps about on the hex
     this.spin.rotation.y = this.angle;

@@ -14,7 +14,7 @@ import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
 // dealing is held to what main's game.js dealt for the same seeds before it moved: the numbers below came from running that code.
 
 // The feed bin and bucket and the pens' look need the physics and a real floor; the feeding reads only what these stand-ins have.
-vi.mock('../src/world/farmAnimalsView.js', () => ({ FarmAnimalsView: class { constructor(o) { this.o = o; } } }));
+vi.mock('../src/world/farmAnimalsView.ts', () => ({ FarmAnimalsView: class { constructor(o) { this.o = o; } } }));
 vi.mock('../src/items/feedBucket.ts', () => {
   class Item {
     constructor({ position }) {

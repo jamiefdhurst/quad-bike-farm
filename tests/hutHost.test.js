@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { HutHost } from '../src/world/hutHost.js';
+import { HutHost } from '../src/world/hutHost.ts';
 import { hutShape } from '../src/world/hut.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.ts';

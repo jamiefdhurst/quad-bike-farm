@@ -11,7 +11,7 @@ import { JobBoard, jobsFor } from '../src/world/farmJobs.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAYED, UNSPRAYED } from '../src/world/spraying.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, UNTOUCHED, dealMolehills } from '../src/world/harrowing.ts';
 import { Haymaking, DEFAULT_HAY_PARAMS, STANDING, CUT } from '../src/world/haymaking.ts';
-import { FieldWorkHost } from '../src/world/fieldWorkHost.js';
+import { FieldWorkHost } from '../src/world/fieldWorkHost.ts';
 import { presence } from '../src/world/hayMask.ts';
 import { inHayMeadow } from '../src/world/props.js';
 import { polygonArea, insetPolygon } from '../src/world/polygons.ts';

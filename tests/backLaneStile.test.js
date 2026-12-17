@@ -39,7 +39,7 @@ function levelWorld() {
 async function build() {
   await RAPIER.init();
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildBackLaneProps } = await import('../src/world/backLaneProps.js');
+  const { buildBackLaneProps } = await import('../src/world/backLaneProps.ts');
   world = levelWorld();
   const heights = Object.create(real);
   heights.heightAt = () => ground;

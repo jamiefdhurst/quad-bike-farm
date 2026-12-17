@@ -243,7 +243,7 @@ export function farmPlacements(
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }
   }
-  // Back Lane's and the A-road's hedges (backLaneProps.js `layHedges`), each from its builder's stream, whose first draws they are.
+  // Back Lane's and the A-road's hedges (backLaneProps.ts `layHedges`), each from its builder's stream, whose first draws they are.
   const laneHedges: Array<[string, string, (r: Road) => Parameters<typeof laneHedgeRuns>[1]]> = [['backLane', 'buildBackLaneProps', (r) => laneGaps(r)], ['aRoad', 'buildARoadProps', (r) => aRoadGaps(roads, r, layout)]];
   for (const [id, stream, gapsOf] of laneHedges) {
     const road = roads.road(id);
@@ -262,9 +262,9 @@ export function farmPlacements(
     for (const s of land.stretches) add(box('hedge', "the neighbour's hedge", s.x, s.z, s.hx, s.hz, 0, true));
     if (land.gate) add(box('gate', "the neighbour's field gate", land.gate.x, land.gate.z, 0.1, land.gate.width / 2, 0, true, { gate: true }));
   }
-  // The rails along Home Ground and the pit's post and wire (farmsteadProps.js `buildHomeRails`, quarryProps.js `buildPitBoundary`).
+  // The rails along Home Ground and the pit's post and wire (farmsteadProps.ts `buildHomeRails`, quarryProps.js `buildPitBoundary`).
   add(...boundaryLines(layout, 'rail', 0.07), ...boundaryLines(layout, 'fence', 0.07));
-  // The Moor's ridge wall (moor.js `wallPieces`, which moorProps.js makes solid) and the sheep field's paddock wall (hillProps.js `buildWall`).
+  // The Moor's ridge wall (moor.js `wallPieces`, which moorProps.js makes solid) and the sheep field's paddock wall (hillProps.ts `buildWall`).
   for (const p of wallPieces(layout.moor.wall)) add(box('wall', 'the ridge wall', p.x, p.z, p.len / 2 + 0.05, layout.moor.wall.thickness / 2, p.yaw, true));
   const pw = layout.hill?.paddocks?.east?.wall;
   if (pw) {
@@ -305,7 +305,7 @@ export function farmPlacements(
     const stile = laneStile(backLane);
     if (stile) add(box('gate', "Back Lane's stile", stile.x, stile.z, stile.box.hx, stile.box.hz, stile.yaw, true, { gate: true }));
   }
-  // The lane's fittings (aRoadProps.js, laneFittingsProps.js): the gateways' posts and shut leaves, the grit bins, the postbox, the bin stand, the fingerposts and signs.
+  // The lane's fittings (aRoadProps.ts, laneFittingsProps.js): the gateways' posts and shut leaves, the grit bins, the postbox, the bin stand, the fingerposts and signs.
   const F = layout.laneFittings;
   if (F) {
     for (const g of F.gateways) add(box('gate', `the lane's gateway at plan z ${toPlan(g.x, g.z)[1]}`, g.x, g.z, 0.12, g.width / 2 + 0.12, 0, true, { gate: true })); // its shut leaf and its two posts
@@ -385,7 +385,7 @@ export function farmPlacements(
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
-  // Brook Meadow and the brook past it (hillProps.js `buildRiverside`, #999), on the ground as the game shapes it: the crossing's posts and the river
+  // Brook Meadow and the brook past it (hillProps.ts `buildRiverside`, #999), on the ground as the game shapes it: the crossing's posts and the river
   // gates stand in the water on purpose, and so do the reeds and rushes of the shallows and the crossing's stones; the willows, the meadow's grazing and
   // the brook's stock fence don't. The meadow's things belong to Brook Meadow.
   const brook = layout.hill?.riverside?.gates ? placementContext(layout, { fields, roads }).heights.brook : null;

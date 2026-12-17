@@ -19,7 +19,7 @@ import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/re
 import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.ts';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.ts';
 import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.js';
-import { buildDragStrip } from '../world/dragStrip.js';
+import { buildDragStrip, type DragStrip } from '../world/dragStrip.ts';
 import { buildLineUpBays } from '../world/lineUpBays.js';
 
 interface Spot { x: number; z: number }
@@ -64,7 +64,7 @@ interface ContestsGame {
     layout: {
       yard: Spot;
       trackHalfWidth: number;
-      dragStrip: object;
+      dragStrip: DragStrip;
       hill: { climb: ClimbCourse };
       coneCourse: ConeLayout;
       lineUp: object;

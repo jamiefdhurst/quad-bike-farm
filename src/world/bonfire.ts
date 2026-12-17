@@ -1,6 +1,6 @@
 // The bonfire: hedge cuttings carried to a pile, three bundles of them, lit with a lighter, burning for a good while and dying to embers
 // and ash. Rain puts it out, damp air makes it smoky and a gale blows it out. Pure logic, no Three.js: the game feeds it the weather and
-// draws what it says (world/bonfireView.js). Tested in tests/bonfire.test.js.
+// draws what it says (world/bonfireView.ts). Tested in tests/bonfire.test.js.
 
 export const DEFAULT_BONFIRE_PARAMS = {
   heapsNeeded: 3, // bundles of brushwood on the pile before it can be lit

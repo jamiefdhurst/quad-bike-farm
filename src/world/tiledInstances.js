@@ -12,6 +12,10 @@ const at = (m) => ({ x: m.elements[12], z: m.elements[14] });
 /**
  * One InstancedMesh per tile, sharing `geometry` and `material`, in a group. `colors` (optional) are per instance. Each tile mesh has its
  * bounds in `userData.tile` and its own bounding sphere, so the renderer leaves it out when it is out of view (and out of the sun's).
+ * @param {THREE.BufferGeometry} geometry
+ * @param {THREE.Material | THREE.Material[]} material
+ * @param {THREE.Matrix4[]} matrices
+ * @param {{ colors?: THREE.Color[] | null, tileSize?: number, castShadow?: boolean, receiveShadow?: boolean, name?: string }} [opts]
  */
 export function tiledInstances(geometry, material, matrices, { colors, tileSize = COVER_TILE, castShadow = false, receiveShadow = true, name } = {}) {
   const group = new THREE.Group();

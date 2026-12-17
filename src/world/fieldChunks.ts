@@ -1,7 +1,7 @@
 // A job's field in chunks (#1072). The spraying and the harrowing each draw their field as a skin over the ground, and on the new farm's fields
 // (Lane Field's middle is 255 by 128 m, Low Ley 245 by 140 m) one skin for the lot was 65,000 to 274,000 triangles drawn whenever the field was in
 // view, with megabytes sent to the graphics card each time a cell changed. So the grid is cut into square chunks: a view builds a chunk only once
-// something in it is worked, and a repaint marks only the chunks its cells are in. Pure, no Three.js: the views (sprayView.js, harrowView.js) draw
+// something in it is worked, and a repaint marks only the chunks its cells are in. Pure, no Three.js: the views (sprayView.js, harrowView.ts) draw
 // what this says. Tested in tests/fieldChunks.test.js.
 
 export const FIELD_CHUNK = 16; // cells a side of one chunk (fixed: the views are built from it)

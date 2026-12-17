@@ -6,7 +6,7 @@ import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';
-import { createFarLand } from './farLandView.js';
+import { createFarLand } from './farLandView.ts';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.ts';
 import { RIDGE_MAX } from './snowClear.ts';
 import { lowerUnderPit } from '../workshop/pitShape.ts';
@@ -70,7 +70,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   const frost = { value: 0 }; // 0..1 how hard the frost is (the weather's); the World feeds it
   const roadWet = { value: 0 }; // 0..1 how wet the tarmac is (roadWet.js); the World feeds it
   const skyTint = { value: new THREE.Color() }; // what the wet tarmac mirrors: the horizon's colour now, the World feeds it
-  // The hay meadow (hayMask.js, hayView.js): the view fills these when the hay job is set up. Until then they point at a blank texel far away.
+  // The hay meadow (hayMask.js, hayView.ts): the view fills these when the hay job is set up. Until then they point at a blank texel far away.
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
   blank.needsUpdate = true;
   const hayPatch = {
@@ -242,7 +242,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       for (const name of ['position', 'normal', 'color']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(vertices * 3), 3));
       geo.setIndex(new THREE.BufferAttribute(vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices), 1));
       geo.setDrawRange(0, 0);
-      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(region.cx, 0, region.cz), REGION_TILES * TILE_SIZE); // never small enough to be taken for a speck (farDetail.js) before its first merge
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(region.cx, 0, region.cz), REGION_TILES * TILE_SIZE); // never small enough to be taken for a speck (farDetail.ts) before its first merge
       const m = new THREE.Mesh(geo, overviewMat);
       m.receiveShadow = true;
       m.name = 'terrain';

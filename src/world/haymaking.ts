@@ -1,7 +1,7 @@
 // Haymaking: a farm job in four stages on the hay meadow south of the yard. Mow it (drive the tractor over the standing grass at a working pace),
 // bale it (drive over what was cut and the baler leaves square bales behind you), load the bales on the trailer (the girls carry them up, or
 // you do) and stack them in the Dutch barn. Pure logic, no Three.js: the game feeds it where the tractor is and what the trailer is doing,
-// and draws what it says (world/hayView.js). The patch is a grid of cells, each standing, cut or baled; the cut ones grow back over game
+// and draws what it says (world/hayView.ts). The patch is a grid of cells, each standing, cut or baled; the cut ones grow back over game
 // days. Tested in tests/haymaking.test.js.
 
 import { liveCells } from './jobFields.ts';

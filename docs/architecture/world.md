@@ -11,7 +11,7 @@ flowchart TD
   heights --> ground[groundTiles.ts, terrain.js<br/>the drawn ground]
   fields --> paint[groundPaint.ts, groundTexture.ts<br/>the ground's paint]
   layout --> props[props.js buildProps<br/>every builder]
-  props --> far[farDetail.js, tiledInstances.js<br/>what is left out far off]
+  props --> far[farDetail.ts, tiledInstances.js<br/>what is left out far off]
   world[world/world.js World] --> heights & fields & roads & ground & props
 ```
 
@@ -44,7 +44,7 @@ After that, `World` is what the rest of the game asks about the farm: `heightAt`
 
 `src/world/groundTiles.ts` is the pure part; `src/world/terrain.js` draws it.
 
-- **The grid.** `layout.ground` is a rectangle of whole metres, sampled once at 1 m into a `GroundGrid` that is both the one Rapier heightfield and what every drawn tile reads. The grid is worked out in Web Workers while the models load (`src/world/groundSampler.ts` shares the columns out, `src/world/groundWorker.js` is each worker, running the same `src/world/terrainHeight.ts` on a copy of the layout), and on the page if workers can't run.
+- **The grid.** `layout.ground` is a rectangle of whole metres, sampled once at 1 m into a `GroundGrid` that is both the one Rapier heightfield and what every drawn tile reads. The grid is worked out in Web Workers while the models load (`src/world/groundSampler.ts` shares the columns out, `src/world/groundWorker.ts` is each worker, running the same `src/world/terrainHeight.ts` on a copy of the layout), and on the page if workers can't run.
 - **The tiles.** The drawn ground is tiles of about 64 m at 1, 2, 4 or 8 m by distance, built nearest first as you move (`World.update` runs `terrain.update` in the frame guard), each tile's edge laid on its coarser neighbour's line so they meet. The coarse tiles of each 256 m region are merged into one mesh, as a draw call costs more than their triangles. The ring of coarse ground beyond is `layout.outerMargin`.
 - **The paint.** The ground is painted a tile at a time as you come near: `src/world/groundPaint.ts` says which tiles, nearest first, a few milliseconds a frame, and `src/world/groundTexture.ts` paints a window of the ground onto a canvas, every random number belonging to its cell or item so windows agree. Under it is one coarse painting of the whole farm. The tarmac map for the shine is made only near roads (`src/world/roadWet.ts`).
 - **Nothing made in play.** A tile's mesh comes from a pool of geometries refilled in place, and a painting from a pool of slots (a canvas, its texture and a material), both made at load as many as can be wanted at once (`tilePoolSizes`, `paintPoolSizes`), and shown in the panel's "Ground pools" line.
@@ -65,9 +65,9 @@ What is only drawn near you and not needed for the first view (the grass, the st
 The farm is too big to draw all of it every frame, so five things decide what is drawn, each run in `World.update`:
 
 - **Ground cover by tile** (`src/world/tiledInstances.js`, `DrawDistance`): anything scattered in numbers is an instanced mesh per tile of 30 m (hedges and trees 60 m), so the renderer leaves out a tile out of view, and the draw distance hides far tiles of grass, stubble, tussocks and bracken. `.claude/rules/world.md` says anything new scattered over the farm goes through it.
-- **Far detail** (`src/world/farDetail.js`, `FarDetail`): whole set pieces beyond a distance from their nearest edge (`SET_PIECE_NAMES`), the barn's loose props beyond a short one (`BARN_PROP_NAMES`), and for each vehicle its small parts and then its shadow. The village and the neighbour's farm have a cheap far version (`src/world/farVersion.js`) swapped for the full one close up. The distances are in the graphics params (`src/core/graphics.ts`).
+- **Far detail** (`src/world/farDetail.ts`, `FarDetail`): whole set pieces beyond a distance from their nearest edge (`SET_PIECE_NAMES`), the barn's loose props beyond a short one (`BARN_PROP_NAMES`), and for each vehicle its small parts and then its shadow. The village and the neighbour's farm have a cheap far version (`src/world/farVersion.ts`) swapped for the full one close up. The distances are in the graphics params (`src/core/graphics.ts`).
 - **Merging what stands still** (`src/world/staticMerge.js`): a parked vehicle, the barn or the animals' pens is hundreds of small meshes, so the ones that have held still for a couple of seconds are merged by material into one mesh each, and one that moves (a wheel, a door) drops out of the merge. The first merges are made behind the start card (`mergeAhead`).
-- **Far hedges and trees in big tiles** (`src/world/farBatch.js`): the far hedge strips, oaks and bushes of many 60 m tiles are drawn as one mesh a big tile, rebuilt only where a tile has swapped between near and far.
+- **Far hedges and trees in big tiles** (`src/world/farBatch.ts`): the far hedge strips, oaks and bushes of many 60 m tiles are drawn as one mesh a big tile, rebuilt only where a tile has swapped between near and far.
 - **The ground's tiles**, coarser with distance, above.
 
 ## The weather and the day
@@ -83,4 +83,4 @@ The farm is too big to draw all of it every frame, so five things decide what is
 - **To move something:** its anchor or `*_PLAN` in `src/world/layout.ts`; `tests/layoutSame.test.js` will say what moved, and `tests/farmPlacement.test.js` whether it now stands somewhere it shouldn't.
 - **To change how the ground looks:** `src/world/groundTexture.ts`; how it is built, `src/world/groundTiles.ts`.
 - **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.ts`.
-- **To find why something far off is missing:** `src/world/farDetail.js` and the distances in `src/core/graphics.ts`.
+- **To find why something far off is missing:** `src/world/farDetail.ts` and the distances in `src/core/graphics.ts`.

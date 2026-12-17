@@ -11,7 +11,7 @@ import { createCattleGrid } from '../src/world/cattleGrid.ts';
 import { Track } from '../src/world/track.ts';
 import { visitPlaces, planVisit, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { leaveRoute, hasGone, goneBeyond } from '../src/npc/goingHome.ts';
-import { vergeGrassHeight } from '../src/world/driveProps.js';
+import { vergeGrassHeight } from '../src/world/driveProps.ts';
 import { createRandom } from '../src/core/random.ts';
 import { planRoad, paintRoadOnGround } from '../src/world/groundTexture.ts';
 
@@ -100,7 +100,7 @@ describe('the cattle grid on the drive', () => {
 
   it('builds wings that leave the whole carriageway clear, and a sign by the verge facing the lane', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildCattleGrid } = await import('../src/world/driveProps.js');
+    const { buildCattleGrid } = await import('../src/world/driveProps.ts');
     const boxes = [];
     const scene = new THREE.Scene();
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
@@ -117,7 +117,7 @@ describe('the cattle grid on the drive', () => {
 
   it('meets the wings with the grid\'s lane end, and stands its sign on the left as you turn in off the lane (#1200)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildCattleGrid } = await import('../src/world/driveProps.js');
+    const { buildCattleGrid } = await import('../src/world/driveProps.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const group = buildCattleGrid({ scene: new THREE.Scene(), layout: two, heights, fixedBox: () => {}, grid, random: createRandom(3) });
     expect(Math.abs(grid.maxX - road.grid.wingX)).toBeLessThan(0.35); // no gap between the grid and the fence line
@@ -128,7 +128,7 @@ describe('the cattle grid on the drive', () => {
 
   it('closes the gateway round the grid: the wings stand in the lane boundary, kerb to mouth edge, so the only way past is the grid or the field gate (#961)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildCattleGrid } = await import('../src/world/driveProps.js');
+    const { buildCattleGrid } = await import('../src/world/driveProps.ts');
     const boxes = [];
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     buildCattleGrid({ scene: new THREE.Scene(), layout: two, heights, fixedBox: (...a) => boxes.push(a), grid, random: createRandom(3) });
@@ -149,7 +149,7 @@ describe('the cattle grid on the drive', () => {
 
   it('builds reflector posts at the lane end, two a side, standing clear of the carriageway', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildReflectorPosts } = await import('../src/world/driveProps.js');
+    const { buildReflectorPosts } = await import('../src/world/driveProps.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const group = buildReflectorPosts({ scene: new THREE.Scene(), layout: two, heights, random: createRandom(3) });
     expect(group.children).toHaveLength(4);

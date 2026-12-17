@@ -10,7 +10,7 @@ import { galvanisedTexture, paintedSteelTexture } from './kits/metal.js';
 import { timberTexture } from './kits/timber.js';
 import { relicMaterials, addFoldingTable, addPlasticChair } from './relicKit.js';
 import { boardedWindow, addBoards } from './kits/timber.js';
-import { addPadlock } from './entranceKit.js';
+import { addPadlock } from './entranceKit.ts';
 import { seeded } from './propStreams.ts';
 
 export const CABIN = { length: 3.6, width: 2.4, floor: 0.47, top: 2.65 };

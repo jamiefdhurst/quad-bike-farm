@@ -11,7 +11,7 @@ import type { CarriedBottle } from './bottle.ts';
 import type { JerryCan } from './jerryCan.ts';
 import type { ItemWorld, ItemInteraction } from './itemShapes.ts';
 import { fuelText } from '../engine/diesel.ts';
-import { buildBottleShelfModel } from '../world/bottleShelfModel.js';
+import { buildBottleShelfModel } from '../world/bottleShelfModel.ts';
 import { BOTTLE_SHELF } from '../world/bottleShelf.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { createRandom } from '../core/random.ts';
@@ -79,7 +79,7 @@ export class BottlesHost {
     placeInBarn(L, this.shelf, own.x, floor, own.z);
     g.scene.add(this.shelf);
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(BOTTLE_SHELF.length, BOTTLE_SHELF.height, BOTTLE_SHELF.depth + 0.2), new THREE.MeshBasicMaterial({ visible: false }));
-    placeInBarn(L, proxy, own.x, floor + BOTTLE_SHELF.height / 2, own.z + BOTTLE_SHELF.depth / 2); // in the scene, not the shelf, which is merged while it stands still (farDetail.js)
+    placeInBarn(L, proxy, own.x, floor + BOTTLE_SHELF.height / 2, own.z + BOTTLE_SHELF.depth / 2); // in the scene, not the shelf, which is merged while it stands still (farDetail.ts)
     g.scene.add(proxy);
     g.interaction.add({
       target: proxy,

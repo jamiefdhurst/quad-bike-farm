@@ -36,8 +36,8 @@ const BEFORE = {
 describe('the relics keep their shapes (#1003)', () => {
   it('have the same colliders as before', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.js');
-    const { buildContainer, containerMaterials, CONTAINER } = await import('../src/world/containerModel.js');
+    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.ts');
+    const { buildContainer, containerMaterials, CONTAINER } = await import('../src/world/containerModel.ts');
     const { buildCabin, cabinMaterials } = await import('../src/world/siteCabinModel.js');
     const { buildScreeningPlant, plantMaterials } = await import('../src/world/screeningPlantModel.js');
     expect(r4(buildExcavator(excavatorMaterials(random)).boxes)).toEqual(BEFORE.excavator);
@@ -49,8 +49,8 @@ describe('the relics keep their shapes (#1003)', () => {
 
   it('take none of the pit\'s own draws for their weathering, which comes from a stream of its own, so the pit deals as it did', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { excavatorMaterials } = await import('../src/world/excavatorModel.js');
-    const { containerMaterials } = await import('../src/world/containerModel.js');
+    const { excavatorMaterials } = await import('../src/world/excavatorModel.ts');
+    const { containerMaterials } = await import('../src/world/containerModel.ts');
     const { cabinMaterials } = await import('../src/world/siteCabinModel.js');
     const { plantMaterials } = await import('../src/world/screeningPlantModel.js');
     const { debrisMaterials } = await import('../src/world/quarryDebris.js');
@@ -82,8 +82,8 @@ describe('the relics read as disused (#1003)', () => {
   let plant;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.js');
-    const { buildContainer, containerMaterials } = await import('../src/world/containerModel.js');
+    const { buildExcavator, excavatorMaterials } = await import('../src/world/excavatorModel.ts');
+    const { buildContainer, containerMaterials } = await import('../src/world/containerModel.ts');
     const { buildCabin, cabinMaterials } = await import('../src/world/siteCabinModel.js');
     const { buildScreeningPlant, plantMaterials } = await import('../src/world/screeningPlantModel.js');
     ex = buildExcavator(excavatorMaterials(random));

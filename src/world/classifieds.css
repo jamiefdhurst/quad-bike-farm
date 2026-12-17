@@ -1,4 +1,4 @@
-/* The classified ads' close view (classifiedsView.js): a card low on the screen like the chalkboard's, on a scrap of paper. */
+/* The classified ads' close view (classifiedsView.ts): a card low on the screen like the chalkboard's, on a scrap of paper. */
 .classifieds {
   position: fixed;
   left: 0;

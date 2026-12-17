@@ -1,6 +1,6 @@
 // The far landscape (#708): a ring of low-poly ground from the map's edge out to 3.5 km, so no edge of the world is ever seen. It carries the land's lie
 // on (the valley floor east, the moor's plateau and a far hillside west, rising fields north, hills on the horizon), is painted from the patchwork
-// (patchwork.ts) as fields with hedge lines, woods, farms and the road and river running on. Pure: no Three.js. farLandView.js builds the meshes.
+// (patchwork.ts) as fields with hedge lines, woods, farms and the road and river running on. Pure: no Three.js. farLandView.ts builds the meshes.
 
 import { createLandform } from './landform.ts';
 import { PATCH_COLORS, patchAt, hash2 } from './patchwork.ts';

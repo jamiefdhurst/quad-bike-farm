@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
-import { piece } from './dairyKit.js';
+import { piece } from './dairyKit.ts';
 import { lettered } from './dairyTextures.ts';
 import { yardMarks } from './neighbourYard.ts';
 import { paintSlabWear } from './kits/concretePaint.ts';

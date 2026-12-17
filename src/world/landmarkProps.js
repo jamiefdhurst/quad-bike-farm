@@ -10,10 +10,10 @@
 import * as THREE from 'three';
 import { frostReeds } from './waterIceView.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { enableShadows } from './assets.js';
+import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
-import { frondGeometry, matrixAt } from './hillProps.js';
+import { frondGeometry, matrixAt } from './hillProps.ts';
 import { willowGeometry } from './riverProps.js';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -306,7 +306,7 @@ export function groundDisc(heights, origin, rx, rz, map, { rings = 4, segs = 24,
   return mesh;
 }
 
-/** A trunk collider like the oaks' (hillProps.js `buildMeadowTrees`): a cylinder you cannot ride through, and a post the winch can hook. */
+/** A trunk collider like the oaks' (hillProps.ts `buildMeadowTrees`): a cylinder you cannot ride through, and a post the winch can hook. */
 function trunk(c, x, y, z, r, h) {
   c.physics.createCollider(c.RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z));
   c.anchors?.push({ x, y, z, r });

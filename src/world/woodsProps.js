@@ -2,10 +2,10 @@
 // Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the trees; the logs are procedural.
 
 import * as THREE from 'three';
-import { modelBounds } from './assets.js';
-import { matrixAt, buildPond } from './hillProps.js';
+import { modelBounds } from './assets.ts';
+import { matrixAt, buildPond } from './hillProps.ts';
 import { woodsPlants } from './woods.ts';
-import { buildConkers } from './autumnView.js';
+import { buildConkers } from './autumnView.ts';
 import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.js';
 import { buildLogYardScenery } from './logYardProps.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { cutOutLeaves } from '../src/world/assets.js';
+import { cutOutLeaves } from '../src/world/assets.ts';
 
 describe('leaf materials', () => {
   it('turns a blended, textured leaf material into a depth-writing cut-out', () => {

@@ -10,8 +10,8 @@
 // walls' foot, textured stones, dead trees with real limbs, tyres with their liners and a pallet built as one is. Each new thing from a stream of its own.
 
 import * as THREE from 'three';
-import { instanceModel, modelBounds, enableShadows } from './assets.js';
-import { matrixAt, buildPond } from './hillProps.js';
+import { instanceModel, modelBounds, enableShadows } from './assets.ts';
+import { matrixAt, buildPond } from './hillProps.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
@@ -29,15 +29,15 @@ import { leafReach } from './hedgeSolid.ts';
 import { standingWater } from './yardKit.js';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { vergeMakers } from './laneVerge.js';
-import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
+import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
   litterMaterials, addLitter, drapeGeometry, tarmacChunkGeometry,
-} from './entranceKit.js';
-import { buildExcavator, excavatorMaterials } from './excavatorModel.js';
-import { buildContainer, containerMaterials } from './containerModel.js';
+} from './entranceKit.ts';
+import { buildExcavator, excavatorMaterials } from './excavatorModel.ts';
+import { buildContainer, containerMaterials } from './containerModel.ts';
 import { buildCabin, cabinMaterials } from './siteCabinModel.js';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.js';
 import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.ts';
@@ -54,7 +54,7 @@ export function buildQuarry(c) {
   const quarry = c.fields.quarry;
   takeOldPlantDraws(quarry, c.random); // so the relics, dealt from the pit's stream after them, stand where they did (#1004)
   const plants = quarryPlants(quarry); // from the plants' own stream
-  // One set piece (farDetail.js SET_PIECE_NAMES): everything in the pit's field is left out beyond the far-detail distance, so a view from the
+  // One set piece (farDetail.ts SET_PIECE_NAMES): everything in the pit's field is left out beyond the far-detail distance, so a view from the
   // yard or the village pays nothing for it.
   const site = new THREE.Group();
   site.name = 'quarrySite';
@@ -185,7 +185,7 @@ function takeOldPlantDraws(quarry, random) {
 /**
  * The pit's field's own fence (#685): post and wire along every boundary of kind 'fence' (all four sides of the Old Pit), open at each gateway's gap, with
  * a collider along every span so it is as solid as the hedges it replaces (`hedgeDistance` and `hedgeAhead` count the line from the plan, this is what
- * stops the quad). A set piece for `farDetail.js` (`pitFence`). Null where the pit has no fenced side.
+ * stops the quad). A set piece for `farDetail.ts` (`pitFence`). Null where the pit has no fenced side.
  */
 export function buildPitBoundary({ scene, layout, heights, fixedBox, random }) {
   const lines = layout.boundaries.map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'fence');
@@ -800,7 +800,7 @@ function buildFence(site, quarry, { mats, wood, groundY, random, fixedBox }) {
  * dull on precast concrete posts, chained and padlocked, with #685's collider as it was), the splayed bellmouth of broken tarmac into hardcore with its
  * ruts and puddles and the chippings washed onto the lane, two concrete blocks, a rusty height barrier with reflective bands, the faded operator's board
  * and a newer plate on the gate, weeds and buddleia along the fence, a remnant hedge either side with litter caught in it. Where each stands is
- * pitEntrance.js `entrancePlan`. One set piece, `pitEntrance` (farDetail.js), and the hedge on its own. Null on a farm with no lane gate.
+ * pitEntrance.js `entrancePlan`. One set piece, `pitEntrance` (farDetail.ts), and the hedge on its own. Null on a farm with no lane gate.
  * Returns the group; `userData.setWet(wet)` fills the ruts' puddles with the ground's wetness, as the yard's.
  */
 export function buildPitEntrance(c) {

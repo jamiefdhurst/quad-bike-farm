@@ -564,7 +564,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
     t.kit.putInBox();
     step(t, 'pointsCover', 'flatScrewdriver');
     expect(cover.visible).toBe(false);
-    cover.visible = true; // the far-detail pass shows a vehicle's small parts again as you come near (world/farDetail.js)
+    cover.visible = true; // the far-detail pass shows a vehicle's small parts again as you come near (world/farDetail.ts)
     t.bench.update(1 / 60);
     expect(cover.visible).toBe(false); // and the cover that is off stays off
     expect(t.itemFor('pointsCover').isAvailable()).toBe(false); // nothing to point at where it was, until it goes back

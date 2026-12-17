@@ -1,5 +1,5 @@
 // The ground's 1 m grid worked out in workers (#1107). It is 1.8 million asks of terrainHeight.ts on the new farm, about 2 s on one thread,
-// and each ask stands alone, so it is shared out in bands of columns among a few workers (groundWorker.js) started before the models load,
+// and each ask stands alone, so it is shared out in bands of columns among a few workers (groundWorker.ts) started before the models load,
 // and the load waits for it only when the World is built. The heights are the same numbers to the bit: each worker deals the ground from the
 // same layout with the same code. Where workers can't run (an old browser, a test) the answer is null and GroundGrid works it out itself.
 
@@ -64,5 +64,5 @@ export function sampleGroundInWorkers(layout: Parameters<typeof groundBounds>[0]
 
 function defaultWorker(): Worker | null {
   if (typeof Worker === 'undefined') return null;
-  return new Worker(new URL('./groundWorker.js', import.meta.url), { type: 'module' });
+  return new Worker(new URL('./groundWorker.ts', import.meta.url), { type: 'module' });
 }

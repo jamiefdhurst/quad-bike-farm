@@ -118,6 +118,10 @@ export function galvanisedTexture(random, kind) {
 /**
  * Painted steel gone to rust from the bottom: one tile (v up; the container's walls stretch it to their own height). `base` is the paint; the rust creeps up from the foot and the edges,
  * with a few streaks running down from higher up.
+ * @param {() => number} random
+ * @param {string} base
+ * @param {number} [rustAmount]
+ * @param {{ wear?: (() => number) | null, chalk?: number, rust?: number, grime?: number }} [opts]
  */
 export function paintedSteelTexture(random, base, rustAmount = 0.5, { wear = null, chalk = 0, rust = 0, grime = 0 } = {}) {
   return canvasTexture(256, 256, (ctx, w, h) => {

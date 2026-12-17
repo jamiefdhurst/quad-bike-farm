@@ -8,7 +8,7 @@ import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.ts';
-import { barnFrameZs } from '../src/world/barnWide.js';
+import { barnFrameZs } from '../src/world/barnWide.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
@@ -29,7 +29,7 @@ const boxes = [];
 beforeAll(async () => {
   await RAPIER.init();
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildBarnShed } = await import('../src/world/barnBuild.js');
+  const { buildBarnShed } = await import('../src/world/barnBuild.ts');
   const heights = createTerrainHeight(two, new Track(two.trackPoints));
   ground = heights.heightAt(two.barn.x, two.barn.z);
   world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });

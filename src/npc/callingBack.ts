@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { outsideDoor } from '../world/barn.ts';
-import { Bell } from '../world/bellBuild.js';
+import { Bell, type BellOptions } from '../world/bellBuild.ts';
 import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
 import { NoticeWatch } from './noticeWatch.ts';
 import { CAR_KINDS } from './carGo.ts';
@@ -37,12 +37,7 @@ export interface RecallGame {
   seed: number;
 }
 
-interface BellGame {
-  scene: unknown;
-  physics: unknown;
-  RAPIER: unknown;
-  world: unknown;
-  audioHub: unknown;
+interface BellGame extends Pick<BellOptions, 'scene' | 'physics' | 'RAPIER' | 'world' | 'audioHub'> {
   recalling: unknown;
   interaction: { add(thing: object): void };
   ringBell(): void;

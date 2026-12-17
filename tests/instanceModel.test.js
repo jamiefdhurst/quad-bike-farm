@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { instanceModel } from '../src/world/assets.js';
+import { instanceModel } from '../src/world/assets.ts';
 
 const model = () => {
   const root = new THREE.Group();

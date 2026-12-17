@@ -114,7 +114,7 @@ export function addEyelids(rig: FaceRig): Eyelids | null {
     // Lit as the face is round her eye: every vertex faces as the face does there, so the lid shades as the skin beside it, not as its own little dome.
     const n = new THREE.Vector3(-eye.plane.b, -eye.plane.c, 1).normalize();
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(first.positions.flatMap(() => n.toArray()), 3));
-    // The lid when open is a sliver, so the sphere worked out from it would be a point: far detail (world/farDetail.js) would take it for a
+    // The lid when open is a sliver, so the sphere worked out from it would be a point: far detail (world/farDetail.ts) would take it for a
     // speck too small to draw and never bring it back. Fixed to the whole of the eye instead.
     const z = eye.plane.a + eye.plane.b * eye.x + eye.plane.c * eye.y;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(eye.x, eye.y, z), Math.hypot(eye.hw, eye.hh) * 1.6);

@@ -16,10 +16,10 @@ import type { CompanionParams } from './companionParams.ts';
 /** Metres below her hips (the model's Hips bone) that her seat and the backs of her thighs reach, sat; her shorts' crotch a little more. */
 export const HIP_CLEAR = 0.215;
 
-/** The log seats round the bonfire (world/bonfireView.js): 1.2 m logs, 0.21 to 0.23 m round, on the ground. */
+/** The log seats round the bonfire (world/bonfireView.ts): 1.2 m logs, 0.21 to 0.23 m round, on the ground. */
 const LOG = { r: 0.23, y: 0.21, half: 0.6 };
 
-/** Home Ground's post-and-rail (world/farmsteadProps.js RAIL): three rails 5 cm thick and 12 cm deep, their middles at these heights. */
+/** Home Ground's post-and-rail (world/farmsteadProps.ts RAIL): three rails 5 cm thick and 12 cm deep, their middles at these heights. */
 export const FENCE_RAILS = [0.42, 0.78, 1.14];
 const RAIL_HALF = [0.025, 0.06];
 
@@ -65,7 +65,7 @@ export const SIT_SURFACES: Record<string, SitSurface> = {
     ],
     feet: ON_GROUND,
   }),
-  // The flat rock at the top of the hill (world/hillProps.js buildViewpoint): a squashed boulder 1.5 by 1 m, its top `ROCK.ry` up, half sunk.
+  // The flat rock at the top of the hill (world/hillProps.ts buildViewpoint): a squashed boulder 1.5 by 1 m, its top `ROCK.ry` up, half sunk.
   rock: surface({ shapes: [{ ell: [ROCK.rx, ROCK.ry, ROCK.rz] }], forward: 0.25, feet: ON_GROUND }), // forward on its front, as on a bale
   // The hut's bunk (world/hut.js HUT_INSIDE.bunk): its front edge 0.2 m ahead of her hips, its top 0.42 m above the floor.
   bunk: surface({ shapes: [{ box: [-1, 1, 0, 0.42, -0.8, 0.2] }], feet: ON_GROUND, floorRaised: true, give: 0.02 }), // a mattress: it gives under her
