@@ -1,6 +1,6 @@
 // Back Lane drawn beyond its tarmac (#686): the tall hedge down each side with a collider along it, in leafy blocks near and plain strips far
 // (hedgeFar.ts, as the farm's and the neighbour's), and a field gate in the inner hedge across from each of the farm's gateways. The road itself is drawn by
-// props.js with the one road mesh builder; where the hedges stand and where they break is laneHedges.js. Passing places push the hedge back. The gates,
+// props.ts with the one road mesh builder; where the hedges stand and where they break is laneHedges.js. Passing places push the hedge back. The gates,
 // signs, drains and the ford are a set piece to each stretch of road, so each is left out by distance with its stretch (#1018).
 
 import * as THREE from 'three';
@@ -231,7 +231,7 @@ export function furnitureGroups(road: Pick<Road, 'length'>): { at: GroupAt, used
   };
 }
 
-/** Builds the lane's hedges, their colliders and its gates. `c` is the props context (props.js). Null on a farm with no Back Lane. */
+/** Builds the lane's hedges, their colliders and its gates. `c` is the props context (props.ts). Null on a farm with no Back Lane. */
 export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], hedgeSwap: HedgeSwap, road: Road } | null {
   const { scene, layout, heights, models, random } = c;
   const net = roadNetwork(layout);

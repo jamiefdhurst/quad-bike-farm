@@ -103,7 +103,7 @@ export function debrisMaterials(random: Random, wear: Random | null = null): { d
 export const PALLET = { length: 1.2, width: 1.0, bearer: { w: 0.1, h: 0.08 }, board: { w: 0.12, t: 0.022 }, top: 7, bottom: 3 };
 
 /**
- * An old pallet into `parts` (parts.js), standing on y = 0 with its length along x (#1004): three bearers, the deck boards across them and resting on
+ * An old pallet into `parts` (parts.ts), standing on y = 0 with its length along x (#1004): three bearers, the deck boards across them and resting on
  * them (each board's underside 2 mm into its bearers' tops, so nothing floats or flickers), three bottom boards under the bearers, a board split, one
  * gone and one sprung loose at an end, and a nail head over every bearer. `random` says which.
  */

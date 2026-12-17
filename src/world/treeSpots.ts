@@ -1,4 +1,4 @@
-// Where props.js stands the farm's own oaks and the distant tree clumps, as numbers (#1187): pure, so the farm's list of placed things
+// Where props.ts stands the farm's own oaks and the distant tree clumps, as numbers (#1187): pure, so the farm's list of placed things
 // (farmPlacement.js) sees the trees the game draws. Each takes the builder's own random stream and draws from it in the order the builder always has.
 
 import { patchAt } from './patchwork.ts';
@@ -34,7 +34,7 @@ export type OakLayout = PlacementLayout & { trackPoints?: number[][] | null, hil
 export type ClumpLayout = Parameters<typeof nearNeighbourYard>[0] & Parameters<typeof inVillage>[0] & Parameters<typeof inLaneFittings>[0] & { outerSize: number, ground: { maxZ: number } };
 
 /**
- * The oaks `buildTrees` stands (props.js) along the new farm's hedges (`fields.hedges`), each with a trunk collider, as `laneTrees` stands Back Lane's:
+ * The oaks `buildTrees` stands (props.ts) along the new farm's hedges (`fields.hedges`), each with a trunk collider, as `laneTrees` stands Back Lane's:
  * [{ x, z, v (which of the two models), s (scale), yaw }]. A spot is drawn for and then left out if it is by a gateway or an end of its line, by the
  * farmstead, on the Home Loop, by one of the hill's oaks, or breaks a placement rule (farmPlacement.js: a track, water, a reserved place, a building),
  * so every draw is taken whatever is kept and one rule changing moves no other oak. `ctx` is `placementContext`'s.
@@ -69,7 +69,7 @@ export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => n
 }
 
 /**
- * The low-poly clumps `buildDistantTrees` stands along the far hedgerows (props.js), no colliders: [{ x, z, s (trunk scale), crown: [yaw, sx, sy, sz] }].
+ * The low-poly clumps `buildDistantTrees` stands along the far hedgerows (props.ts), no colliders: [{ x, z, s (trunk scale), crown: [yaw, sx, sy, sz] }].
  * `fields` and `roads` are the farm's (createFields, roadNetwork). The crowns' colours are drawn after, by the builder.
  */
 export function distantTreeSpots(layout: ClumpLayout, fields: Pick<Fields, 'outside' | 'farm'>, roads: Pick<RoadNetwork, 'nearest'>, random: () => number): Array<{ x: number, z: number, s: number, crown: number[] }> {

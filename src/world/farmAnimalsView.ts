@@ -209,7 +209,7 @@ function buildFence(rect: Rect, { boards, groundAt, physics, RAPIER }: { boards:
   return shadowed(g);
 }
 
-/** A house from orchardKit.js stood on the ground at (x, z). */
+/** A house from orchardKit.ts stood on the ground at (x, z). */
 function placed<T extends THREE.Object3D>(house: T, x: number, z: number, groundAt: GroundAt): T {
   house.position.set(x, groundAt(x, z), z);
   return house;

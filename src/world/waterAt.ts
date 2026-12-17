@@ -1,5 +1,5 @@
 // The farm's standing and running water as one answer (#1216): the stream, the river and the brook, the wood's and the pit's ponds and the far pond.
-// The placement rules (farmPlacement.js) and the hedges (props.js `buildHedges`, which stop at the water's edge) ask the same thing.
+// The placement rules (farmPlacement.js) and the hedges (props.ts `buildHedges`, which stop at the water's edge) ask the same thing.
 import { pondsOf, pondShape, type LandmarkPlace } from './fieldLandmarks.ts';
 
 type WaterAt = (x: number, z: number) => number;

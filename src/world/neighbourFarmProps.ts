@@ -184,7 +184,7 @@ export function logPile(outer: Rect, random: () => number): { logs: PileLog[], z
   return { logs, z: outer.maxZ + reach + 0.02, reach: reach + 0.02 };
 }
 
-/** Builds the neighbour's farm and its colliders. `c` is the props context (props.js). Returns null on a farm without one. */
+/** Builds the neighbour's farm and its colliders. `c` is the props context (props.ts). Returns null on a farm without one. */
 /** The yard from afar (world/farVersion.ts): the house, the barn and the low drystone wall round the yard, no vehicles. */
 export function farNeighbourFarm(s: HerYard, y0: number): THREE.Group {
   const house = { x: s.house.x, z: s.house.z, y: y0, halfX: s.house.halfX, halfZ: s.house.halfZ, wallHeight: s.house.wallHeight, ridge: s.house.ridge, wall: '#6f695c', roof: '#42474c' };
@@ -793,7 +793,7 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
     }
   }
 
-  // What a working yard has about it (#911: neighbourYardProps.js) and the marks of work on the concrete, one decal: merged with the rest by material.
+  // What a working yard has about it (#911: neighbourYardProps.ts) and the marks of work on the concrete, one decal: merged with the rest by material.
   const furniture = buildYardFurniture(s, y0, dm, { random: yardRandom, fixedBox, wallTop: s.yard.wallHeight + 0.1 });
   for (const o of [...furniture.group.children]) group.add(o);
   const marks = buildYardMarks(s, yardRandom, top);

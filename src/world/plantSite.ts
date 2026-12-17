@@ -1,7 +1,7 @@
 // Where the pit's screening plant goes (pure: no Three.js, so a test can deal a pit and try it). A plant is a line on a flat pad: the feed hopper at
 // one end and a conveyor that climbs to end over a heap on the floor. The floor is crowded, so the plant is dealt with the pit (`dealPlant`, called
 // by dealPit before the other heaps, which then keep clear of it) and the heap it ends over is the first of them. In the plant's own frame +x runs
-// from the hopper to the heap, +z is to its right and y = 0 is the pad's top; screeningPlantModel.js builds it there and quarryProps.js stands it
+// from the hopper to the heap, +z is to its right and y = 0 is the pad's top; screeningPlantModel.js builds it there and quarryProps.ts stands it
 // on the ground, at the height `plantSite` finds.
 
 type XZ = { x: number; z: number };

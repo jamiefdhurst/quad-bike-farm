@@ -1,7 +1,7 @@
 // The things a working dairy yard has about it (#911), drawn: the feed passage, the bale feeder and wrapped bales, the water trough and tap, the tools, the
 // stores, the muck heap, the hens' coop, a cat on the wall, the kennel, the churn and name board at the gate, the lights and the marks on the concrete. Where each
 // stands is the layout's (`furniture`, neighbourYard.js); this builds each in its own frame (origin on the ground at its place, along x and z, turned by its yaw)
-// and returns meshes for the yard to merge by material with the house and the barn (neighbourFarmProps.js). The hens, the cat and the dog are set dressing, not the
+// and returns meshes for the yard to merge by material with the house and the barn (neighbourFarmProps.ts). The hens, the cat and the dog are set dressing, not the
 // farm's animals: Cat, Dog and FarmAnimals (cat.js, dog.js, farmAnimals.js) are written for our own yard's places and tuning, so a second set would need machines of
 // their own. Everything is lit stock material; the lamps glow by emissive only (`glow`, scaled by `setNight`), no light is added.
 

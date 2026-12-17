@@ -1,5 +1,5 @@
 // The neighbour's land across the lane drawn (world/neighbourLand.ts has its shape): her hedges, in the scene like the farm's own, as leafy blocks within
-// `hedgeFullDistance` and plain far strips beyond (hedgeFar.ts, swapped by distance like props.js's) with a collider a stretch, her north field gate in
+// `hedgeFullDistance` and plain far strips beyond (hedgeFar.ts, swapped by distance like props.ts's) with a collider a stretch, her north field gate in
 // the lane's hedge, and her dairy cows in the two north fields (cattleModel.ts). Far-ground detail: the grass and the dark hedge lines are in the
 // ground (patchwork.ts). The gate and the herd are the set piece named in farDetail.ts, drawn out to `setPieceDistance` from its nearest edge.
 
@@ -80,7 +80,7 @@ function buildNorthFieldGate(
   });
 }
 
-/** Builds her land: the far hedge strips and their colliders, the north field gate and the herd. `c` is the props context (props.js). Null on a farm without her land. */
+/** Builds her land: the far hedge strips and their colliders, the north field gate and the herd. `c` is the props context (props.ts). Null on a farm without her land. */
 export function buildNeighbourLand(
   c: BuildContext & { gateParams?: GateParams },
 ): { group: THREE.Group, gate: Gate, land: HerLand, hedgeSwap: HedgeSwap } | null {
@@ -91,7 +91,7 @@ export function buildNeighbourLand(
   const group = new THREE.Group();
   group.name = 'neighbourLand';
 
-  // Leafy blocks along each stretch, overlapping and turned as props.js lays the farm's hedges, and a far strip for each from the same numbers.
+  // Leafy blocks along each stretch, overlapping and turned as props.ts lays the farm's hedges, and a far strip for each from the same numbers.
   const hedge = models.hedge?.scene;
   if (!hedge) throw new TypeError('Her hedges need the hedge model');
   const hedgeSize = modelBounds(hedge).getSize(new THREE.Vector3());

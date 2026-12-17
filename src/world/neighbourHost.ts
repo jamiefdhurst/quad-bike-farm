@@ -16,13 +16,13 @@ import { DairyAudio } from '../audio/dairyAudio.ts';
 import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.ts';
 import type { DairyPlan, DairyShape, DairySoundParams, DairySpot } from './dairySound.ts';
 import type { NeighbourEvent, NeighbourFarmData, NeighbourTarget } from './neighbourFarm.ts';
+import type { VoiceHub } from '../audio/companionAudio.ts';
 
 /** Her outfit as the roles dress her (npc/roles.ts): its colours and style, and what else the role keeps on it. */
 type RoleOutfit = Record<string, unknown> & { colors?: Record<string, string | null>, style?: object };
 
 /** What the roles hand back: her outfit and what she has on, in words. */
 interface Dressed { outfit: RoleOutfit, wears: string[] }
-import type { VoiceHub } from '../audio/companionAudio.ts';
 
 type XZ = { x: number, z: number };
 
@@ -103,7 +103,7 @@ export class NeighbourHost {
   declare dairyPlan: DairyPlan | null;
 
   constructor(game: object) {
-    if (!isNeighbourGame(game)) throw new Error('the neighbour needs the world, the sound and the seed');
+    if (!isNeighbourGame(game)) throw new TypeError('the neighbour needs the world, the sound and the seed');
     this.g = game;
     const props = game.world.props.neighbourFarm;
     if (props) this.props = props;

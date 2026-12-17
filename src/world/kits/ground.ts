@@ -10,7 +10,7 @@
 //   buildDrainGrate()   the road grate as a group, in its own materials
 //
 // A grate is a list of pieces, `{ role, geo }` lying flat in its own frame with the ground at y = 0, each `role` naming a material, as the gates
-// kit's are, and `addPieces` (kits/gates.js) puts them into a `Parts` or a bag.
+// kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';

@@ -7,7 +7,7 @@ import { poseBaleSpike, SPIKE_PLATE_Z, TRACTOR_GROUND_OFFSET } from '../vehicle/
 
 const MOVED = 0.01; // metres a bale must have moved for its collider to be made again
 
-/** A standing bale from props.js: its mesh, its collider and where it stands. */
+/** A standing bale from props.ts: its mesh, its collider and where it stands. */
 export interface Silage {
   id: string;
   mesh: THREE.Object3D;
@@ -69,7 +69,7 @@ export class BaleSpikeRig<Q extends SpikeTractor = SpikeTractor> {
   declare shown: boolean;
 
   /**
-   * `silage` is the standing bales from props.js: { id, mesh, collider, x, y, z, yaw }.
+   * `silage` is the standing bales from props.ts: { id, mesh, collider, x, y, z, yaw }.
    * `tractor` is the tractor's Quad, or null (the bales can still be put where they were left).
    */
   constructor({ physics, RAPIER, silage, groundAt, tractor = null, params }: {

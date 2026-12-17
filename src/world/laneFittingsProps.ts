@@ -44,7 +44,7 @@ export function cottageBoxes(b: Pick<CottagePlan, 'x' | 'z' | 'halfX' | 'halfZ' 
   return out;
 }
 
-/** Builds the lane's fittings. `c` is the props context (props.js). Null on a farm without them. */
+/** Builds the lane's fittings. `c` is the props context (props.ts). Null on a farm without them. */
 export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | null {
   const { scene, layout, heights, fixedBox, random } = c;
   const F = layout.laneFittings;

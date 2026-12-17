@@ -375,7 +375,7 @@ export const LANDFORM_PLAN = [[-330, 100], [-150, 84], [30, 56], [300, 40], [520
  */
 const BARLEY = { crop: 'barley', rows: 'z', tramlines: 20, ground: '#a7a07c', stalk: [[0.72, 0.68, 0.52], [0.45, 0.42, 0.3]], stalkHeight: [0.05, 0.1], density: 1.6 };
 const WHEAT = { crop: 'wheat', rows: 'x', tramlines: 24, ground: '#b3a06a', stalk: [[0.8, 0.66, 0.38], [0.5, 0.4, 0.22]], stalkHeight: [0.08, 0.16], density: 1 };
-/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.js `buildStubble`). */
+/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.ts `buildStubble`). */
 const STUBBLE_CLUMPS = 150000;
 const NORTH_HOLLOW_PLAN = { at: [300, 120], rx: 26, rz: 16, depth: 1.3 };
 

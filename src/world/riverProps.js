@@ -1,7 +1,7 @@
 // What stands in the riverside meadow (world/river.ts): the white posts that mark the crossing, the sheep hurdle that shuts the river in at the
 // meadow's east end, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
-// thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.js).
+// thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.ts).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -184,7 +184,7 @@ function rutMesh(ruts, heights) {
 
 /**
  * The new farm's wet edges, meadow and brook (#999), from `riverPlaces.js`: rushes and sedge, loose stones at the crossing, the meadow's tussocks,
- * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (kits/fencing.js), a set piece of its own.
+ * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (kits/fencing.ts), a set piece of its own.
  */
 function buildRiversideCover({ scene, heights, drawDistance, fixedBox }, places, material) {
   const random = streamFor('riversideModels');
@@ -217,7 +217,7 @@ function buildRiversideCover({ scene, heights, drawDistance, fixedBox }, places,
   }
 }
 
-/** Builds the riverside meadow's props and their colliders. `c` is the props context (props.js). */
+/** Builds the riverside meadow's props and their colliders. `c` is the props context (props.ts). */
 export function buildRiverside(c) {
   const { scene, models, layout, heights, physics, RAPIER, random, anchors, fixedBox, drawDistance, fields } = c;
   const river = createRiver(layout, heights.brook);
@@ -350,7 +350,7 @@ export function buildRiverside(c) {
   scene.add(group);
 
   // Reeds and rushes, built once for every wet edge: three heights of clump, tall in the shallows and shorter up the bank. The new farm's (#999) are
-  // the textured reed (kits/nature.js), placed from their own stream so the farm's list of placed things has the same ones.
+  // the textured reed (kits/nature.ts), placed from their own stream so the farm's list of placed things has the same ones.
   const plants = places ? plantMaterial() : null;
   const kinds = layout.hill.riverside.gates
     ? { tall: { height: 1.9, blades: 16, seeds: 0.6, dead: 3 }, mid: { height: 1.45, blades: 14, seeds: 0.45, dead: 2 }, rush: { height: 0.95, blades: 12, seeds: 0.25, dead: 1 } }

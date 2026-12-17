@@ -1,5 +1,5 @@
 // The cattle grid in the farm road's gateway, or the drive's at the lane (layout.road.grid): where it is, which bars a wheel has rolled over and how hard it rattles
-// the vehicle. Pure logic, no Three.js; the pit and its bars are built in props.js, the shake is in vibration/vibrationModel.js and the
+// the vehicle. Pure logic, no Three.js; the pit and its bars are built in props.ts, the shake is in vibration/vibrationModel.js and the
 // sound in audio/rideAudio.ts.
 
 /**

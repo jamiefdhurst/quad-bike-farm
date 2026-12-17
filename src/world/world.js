@@ -180,7 +180,7 @@ export class World {
   }
 
   /**
-   * Builds what the props left for later (the grass, the stubble and the Moor's plants: props.js `later`, #1107), behind the start screen, one a
+   * Builds what the props left for later (the grass, the stubble and the Moor's plants: props.ts `later`, #1107), behind the start screen, one a
    * task so a click still gets through between them. Once: every call has the same promise, which the frame budget's count waits for too.
    */
   buildLater() {

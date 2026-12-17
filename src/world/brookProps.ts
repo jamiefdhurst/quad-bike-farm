@@ -9,7 +9,7 @@ import { mergeInto } from './villageProps.js';
 import type { BuildContext } from './buildContext.ts';
 import type { Brook } from './brook.ts';
 
-/** Builds the culvert's two headwalls and their colliders (or the village's bridge, on the new farm). `c` is the props context (props.js). */
+/** Builds the culvert's two headwalls and their colliders (or the village's bridge, on the new farm). `c` is the props context (props.ts). */
 export function buildBrookCulvert(c: BuildContext): void {
   const { scene, heights, fixedBox, random } = c;
   const brook = heights.brook;

@@ -85,7 +85,7 @@ function plateTexture(): THREE.Texture {
 }
 
 /**
- * Builds the bridge at `layout.farmBridge` on the new farm and its colliders. `c` is the props context (props.js). It stands over the stream's line at
+ * Builds the bridge at `layout.farmBridge` on the new farm and its colliders. `c` is the props context (props.ts). It stands over the stream's line at
  * the bridge's x, with the deck level with the higher bank, so the track rides over it.
  */
 export function buildFarmBridge(c: BuildContext): THREE.Group | null {

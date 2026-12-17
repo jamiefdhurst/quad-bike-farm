@@ -15,7 +15,7 @@
 //           steel      the farm's own steel gate, the yard's rails with its brace from the hinge's foot and strap hinges (the bypass and moor gates)
 //
 // A post or leaf is a list of pieces, `{ role, geo }` in its own frame (a post's axis at x = z = 0 with the ground at y = 0; a leaf's hinge end at
-// its origin), each `role` naming the material it takes from the place's own (`mats[role]`). `addPieces` puts them into a `Parts` (parts.js) or a
+// its origin), each `role` naming the material it takes from the place's own (`mats[role]`). `addPieces` puts them into a `Parts` (parts.ts) or a
 // merging bag, placed and turned; `gatePost` and `gateLeaf` make them a group of meshes instead.
 
 import * as THREE from 'three';

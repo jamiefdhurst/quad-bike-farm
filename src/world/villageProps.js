@@ -409,7 +409,7 @@ function roadEnd(ctx) {
   for (const s of [-1, 1]) box(Math.sign(alongX ? tx : tz) * ahead / 2, s * (half + 3.2), ahead / 2, 3.2, 0.9, 0.9);
 }
 
-/** Builds the village and its colliders. `c` is the props context (props.js). Returns null on a farm without one. */
+/** Builds the village and its colliders. `c` is the props context (props.ts). Returns null on a farm without one. */
 /** The village from afar (world/farVersion.ts): each building a box with a gabled roof in the colour of its walls and its roof. `list` is the street's
  * buildings for the village and the lane's for its approach (#1087), each its own far version under `name`. */
 const WALLS = { stone: '#8c877a', brick: '#9a5c48' };

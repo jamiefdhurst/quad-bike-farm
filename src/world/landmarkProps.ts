@@ -874,7 +874,7 @@ export function landmarkTextures(random: () => number): LandmarkTextures {
 
 /**
  * Builds every landmark this issue builds that `layout.fieldLandmarks` has (the new farm's; today's has none), puts each in the scene with its body (the
- * tree or the water, always drawn) beside it, and returns them by kind. `c` is the props context (props.js).
+ * tree or the water, always drawn) beside it, and returns them by kind. `c` is the props context (props.ts).
  */
 export function buildFieldLandmarks(c: BuildContext): Record<string, THREE.Group> | null {
   const spots = c.layout.fieldLandmarks;

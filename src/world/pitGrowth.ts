@@ -1,5 +1,5 @@
 // What has grown over the Old Pit's floor since it was left (#1003), as numbers, so the farm's list of placed things (farmPlacement.js) has the same
-// ones quarryProps.js draws: grass crusting the heaps with birch seedlings and buddleia in it, reeds, rushes and sedge round the pond's edge (out of
+// ones quarryProps.ts draws: grass crusting the heaps with birch seedlings and buddleia in it, reeds, rushes and sedge round the pond's edge (out of
 // the water), weeds round the screening plant's footings and in the cracks of its pad, lumps broken off the pad's edge. And, worked out from where
 // the builder stands each relic (those are dealt inside its drawing code, so they join the list with it, #1229): grass and weeds up through the
 // excavator's tracks, weeds through the drums, and the container's hardstanding with the birch through its sleepers. Pure: no Three.js. What the
@@ -52,7 +52,7 @@ const segDist = (px: number, pz: number, ax: number, az: number, bx: number, bz:
   return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
 };
 
-/** A point (lx, lz) in the frame of something standing at `at` turned `turn` (+x its length), in the world: as quarryProps.js places a model. */
+/** A point (lx, lz) in the frame of something standing at `at` turned `turn` (+x its length), in the world: as quarryProps.ts places a model. */
 export function framePoint(at: XZ, turn: number, lx: number, lz: number): XZ {
   return { x: at.x + Math.cos(turn) * lx + Math.sin(turn) * lz, z: at.z - Math.sin(turn) * lx + Math.cos(turn) * lz };
 }

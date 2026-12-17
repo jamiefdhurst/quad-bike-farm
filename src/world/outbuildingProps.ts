@@ -137,7 +137,7 @@ function tube(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.CylinderGeom
 /** The round bales' geometry and straw, from the props' bales (props.ts `buildBales`). */
 export interface OutbuildingBale { geo: THREE.BufferGeometry; straw: THREE.Material | THREE.Material[] }
 
-/** Builds the buildings and odds and ends out east, and their colliders. `c` is the props context (props.js), with `bale` the round bales' geometry and straw. */
+/** Builds the buildings and odds and ends out east, and their colliders. `c` is the props context (props.ts), with `bale` the round bales' geometry and straw. */
 export function buildOutbuildings(c: BuildContext & { bale: OutbuildingBale }): Outbuildings {
   const ob = createOutbuildings(c.layout);
   if (ob.barn) buildDutchBarn(c, ob.barn);

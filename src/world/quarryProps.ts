@@ -77,7 +77,7 @@ export interface PitRelics {
 /** A kind of plant drawn in tiles: its shape, its material, where each stands and, for some, a colour each. */
 interface TiledKind { geo: THREE.BufferGeometry; mat: THREE.Material; list: THREE.Matrix4[]; colour?: () => THREE.Color }
 
-/** Builds the pit's props and their colliders. `c` is the props context (props.js). Returns the set piece (`userData.treeSwap`: its scrub's near and far). */
+/** Builds the pit's props and their colliders. `c` is the props context (props.ts). Returns the set piece (`userData.treeSwap`: its scrub's near and far). */
 export function buildQuarry(c: BuildContext): THREE.Group {
   const quarry = c.fields.quarry;
   if (!quarry) throw new TypeError('The pit\'s props need the pit'); // reading its pit threw
@@ -117,7 +117,7 @@ function pitKit(): {
   };
 }
 
-/** A birch of the scrub (#1004): the plant kit's young birch (kits/nature.js `birchModel`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
+/** A birch of the scrub (#1004): the plant kit's young birch (kits/nature.ts `birchModel`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random: () => number): THREE.Group {
   const mesh = new THREE.Mesh(birchModel(random, { height: 1, branches: 5 }), plantMaterial());
   mesh.name = 'birchScrub';
@@ -547,7 +547,7 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
     }
   }
 
-  // Dead trees leaning at the rim (#1004: rebuilt from the tree kit, landmarkProps.js `deadTreeGeometry`): a bleached trunk forking into bare limbs,
+  // Dead trees leaning at the rim (#1004: rebuilt from the tree kit, landmarkProps.ts `deadTreeGeometry`): a bleached trunk forking into bare limbs,
   // some snapped, a flared foot with roots, a fallen limb by it. Where each stands, how it leans, how tall and its turn are drawn as they were.
   {
     const shape = streamFor('pitDeadTrees');
@@ -583,7 +583,7 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
  * What has grown over the pit since it was left (#1003), into the set piece: from the pit's own deal (pitGrowth.js `pitGrowth`, listed in
  * farmPlacement.js) the grass, birch seedlings and buddleia on the heaps, the reeds, rushes and sedge round the pond and the weeds and broken lumps
  * at the plant; from where buildSite stood each relic, the grass and weeds through the excavator's tracks and the drums, and the container's
- * hardstanding with the birch through its sleepers. The plants are the nature kit's (kits/nature.js) and the verge's, drawn in tiles with the draw distance.
+ * hardstanding with the birch through its sleepers. The plants are the nature kit's (kits/nature.ts) and the verge's, drawn in tiles with the draw distance.
  */
 function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, relics: PitRelics): THREE.Group {
   const { heights, drawDistance } = c;
@@ -796,7 +796,7 @@ function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnT
 
 /**
  * Posts every few metres round the lip, leaning, some gone, with three strands of barbed wire between those that are left (some sagging to the ground), and
- * the signs. Made from the same posts and wire as the field's boundary (kits/fencing.js), and solid along every span that has its wire: a low collider, open
+ * the signs. Made from the same posts and wire as the field's boundary (kits/fencing.ts), and solid along every span that has its wire: a low collider, open
  * where the road comes in and the climb goes over the lip, as the fence is.
  */
 function buildFence(
@@ -1040,7 +1040,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
   scene.add(group);
 
   // The remnant hedge either side of the bellmouth, as the farm's hedges are drawn and as solid: leafy blocks near and plain strips far, swapped by
-  // distance with the rest (`userData.hedgeSwap`, props.js `hedgeSwaps`), so it stays in the lane's view without costing its leaves from across the farm.
+  // distance with the rest (`userData.hedgeSwap`, props.ts `hedgeSwaps`), so it stays in the lane's view without costing its leaves from across the farm.
   if (models?.hedge) {
     const hedgeSize = modelBounds(models.hedge.scene).getSize(new THREE.Vector3());
     const blockReach = leafReach(models.hedge.scene, hedgeSize);

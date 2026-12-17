@@ -13,7 +13,7 @@
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
 //           boundary and lip, the brook's stock fence)
 //
-// A post is a list of pieces, `{ role, geo }`, standing on the ground at its own origin, as the gates kit's are (`addPieces`, kits/gates.js). A run's
+// A post is a list of pieces, `{ role, geo }`, standing on the ground at its own origin, as the gates kit's are (`addPieces`, kits/gates.ts). A run's
 // pieces are collected into a `Parts` (a mesh per material), so a whole side is a few draw calls.
 
 import * as THREE from 'three';

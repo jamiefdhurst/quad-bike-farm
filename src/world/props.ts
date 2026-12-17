@@ -88,7 +88,7 @@ function matrixAt(x: number, y: number, z: number, yaw: number, sx: number, sy =
   );
 }
 
-export { streamFor }; // each builder's own random stream (propStreams.js), here for the tests that already read it from props.js
+export { streamFor }; // each builder's own random stream (propStreams.js), here for the tests that already read it from props.ts
 
 /**
  * Builds every static prop on the farm and its colliders. What is only drawn near you and isn't needed for the first view (the grass, the stubble,
@@ -160,8 +160,8 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildFieldLandmarks', () => buildFieldLandmarks(c)); // the landmark in each field (#815)
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
-  const swaps = (list: unknown[]): HedgeSwap[] => list.filter((s): s is HedgeSwap => s instanceof HedgeSwap);
-  return { hedgeSwaps: swaps([hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap]), treeSwaps: swaps([treeSwap, quarrySite?.userData.treeSwap]), barn, yardLights, vane, jumpRamp, silage, puddles, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
+  const isSwap = (s: unknown): s is HedgeSwap => s instanceof HedgeSwap;
+  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
 }
 
 function buildBarn(c: BuildContext): ReturnType<typeof buildBarnShed> {
@@ -246,7 +246,7 @@ function buildQuarryGate(c: PropsContext): Gate | null {
 /**
  * The pit's lane gate on the new farm (#685): the way the lorries came in, now shut and chained for good (Jamie, 15 November 2026). Solid and
  * never a `Gate`, so nothing opens it: the haul road ends in it, and you and the girls come in by the farm gate. Dressed with its entrance (#1002):
- * quarryProps.js `buildPitEntrance`, which keeps this gate's collider as it was. Returns the entrance's group, or null.
+ * quarryProps.ts `buildPitEntrance`, which keeps this gate's collider as it was. Returns the entrance's group, or null.
  */
 function buildPitLaneGate(c: BuildContext): THREE.Group | null {
   return buildPitEntrance(c);
@@ -273,7 +273,7 @@ function buildFiveBarGate(
     post.position.x = (sx * w) / 2;
     g.add(post);
   }
-  // The field leaf (kits/gates.js), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
+  // The field leaf (kits/gates.ts), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
   const leafW = w - 0.3;
   const leaf = gateLeaf('field', leafW, { wood });
   leaf.position.set(-w / 2 + 0.15, 0, 0);
@@ -361,7 +361,7 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     post.position.x = sx * (w / 2 + 0.15);
     g.add(post);
   }
-  // The steel leaves (kits/gates.js), each hung from its post and running towards the middle.
+  // The steel leaves (kits/gates.ts), each hung from its post and running towards the middle.
   const leafW = w / 2 - 0.05;
   const leaves: Array<{ leaf: THREE.Object3D, side: number }> = [];
   for (const side of [-1, 1]) {
@@ -634,7 +634,7 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }: 
     if (track.distanceTo(x, z, 10) < layout.trackHalfWidth + 3) continue;
     place(x, z, { yaw });
   }
-  return { geo, straw, silage }; // for the Dutch barn's stack (outbuildingProps.js), and the silage the spike moves (game.js)
+  return { geo, straw, silage }; // for the Dutch barn's stack (outbuildingProps.ts), and the silage the spike moves (game.js)
 }
 
 // Trees ---------------------------------------------------------------------
@@ -688,8 +688,7 @@ function buildDistantTrees({ scene, layout, heights, fields, random }: Pick<Buil
 /** Whether (x, z) is in the hay meadow or the ragged margin of it (world/hayMask.js), where no other ground cover grows. */
 export function inHayMeadow(layout: object, x: number, z: number): boolean {
   const m = 'hayMeadow' in layout ? layout.hayMeadow : null;
-  if (!m) return false;
-  if (!isJobPlace(m)) throw new TypeError('the hay meadow is not a place'); // reading it as one threw or answered nothing
+  if (!m || !isJobPlace(m)) return false; // no meadow, or one that is not a place, has nothing in it
   return inPlace(m, x, z, 4);
 }
 

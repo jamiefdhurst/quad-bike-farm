@@ -1,4 +1,4 @@
-// What the neighbour looks like, in one place: she is one woman, so the rig standing in her yard (neighbourHost.js) and the one that drives to
+// What the neighbour looks like, in one place: she is one woman, so the rig standing in her yard (neighbourHost.ts) and the one that drives to
 // the farm in her Tor (trafficView.js) stand the same height and are dressed the same each day, from her role (npc/roles.ts, #867) over this.
 
 /** Her height in metres. */

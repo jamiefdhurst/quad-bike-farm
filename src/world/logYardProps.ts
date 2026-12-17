@@ -177,7 +177,7 @@ function choppingBlock(random: () => number, materials: { bark: THREE.Material, 
   return group;
 }
 
-/** Builds the scenery, a group named `logYardScenery`, with a collider for the stack, the posts and the block. `c` is the props context (props.js). */
+/** Builds the scenery, a group named `logYardScenery`, with a collider for the stack, the posts and the block. `c` is the props context (props.ts). */
 export function buildLogYardScenery(c: BuildContext): THREE.Group | null {
   const spot = c.layout.logYard?.scenery;
   if (!spot) return null;

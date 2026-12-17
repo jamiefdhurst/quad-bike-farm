@@ -290,7 +290,7 @@ function heatherGeometry(random: () => number): THREE.BufferGeometry {
 
 /**
  * The plants, coloured for the day by `setDate`: { mats, cottonGroup, cottonShown }. Only drawn within the rough's draw distance, so with the props'
- * `later` list (props.js) they are scattered behind the start screen on their own stream (#1107): `cottonGroup` is null until then, and the cotton
+ * `later` list (props.ts) they are scattered behind the start screen on their own stream (#1107): `cottonGroup` is null until then, and the cotton
  * grass takes `cottonShown` when it comes.
  */
 function buildPlants(
@@ -372,7 +372,7 @@ function scatterPlants(
 }
 
 /**
- * The Moor's things. `c` is the props context (props.js). Returns { group, hedgeSwap, setDate(date), grids, parts } or null on a farm with no moor.
+ * The Moor's things. `c` is the props context (props.ts). Returns { group, hedgeSwap, setDate(date), grids, parts } or null on a farm with no moor.
  * `setDate` colours the plants for the farm's date (moorCover.js): purple heather in August and September, rust bracken in the autumn, white cotton grass in June.
  */
 export function buildMoorProps(c: BuildContext): {

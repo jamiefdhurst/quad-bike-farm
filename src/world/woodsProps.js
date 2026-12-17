@@ -15,7 +15,7 @@ import { plantMaterial, brambleLeafTexture, brambleGeometry } from './woodPlants
 import { tiledInstances } from './tiledInstances.js';
 import { polygonEdges } from './polygons.ts';
 
-/** Builds the wood's props and their colliders. `c` is the props context (props.js). */
+/** Builds the wood's props and their colliders. `c` is the props context (props.ts). */
 export function buildWoods(c) {
   const { fields } = c;
   const woods = fields.woods;

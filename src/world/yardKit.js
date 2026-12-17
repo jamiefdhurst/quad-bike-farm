@@ -145,7 +145,7 @@ export function gatePosts(gates) {
 
 /**
  * A steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`), hung open: two yard leaves laid back along the fence, each hinged
- * on a post (stone at the Home Ground rail, timber at the hay field's hedge) with hanging straps, posts and leaves from the gates kit (kits/gates.js). Posts are
+ * on a post (stone at the Home Ground rail, timber at the hay field's hedge) with hanging straps, posts and leaves from the gates kit (kits/gates.ts). Posts are
  * solid, leaves are not.
  */
 export function buildYardGates({ scene, layout, heights, fixedBox, random }) {

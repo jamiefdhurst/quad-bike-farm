@@ -1,4 +1,4 @@
-// What the props hand every world builder (props.js `buildProps`): the scene, the farm's layout and ground, a random stream of the builder's own,
+// What the props hand every world builder (props.ts `buildProps`): the scene, the farm's layout and ground, a random stream of the builder's own,
 // and the hooks for colliders, the draw distance and the scatter. A builder reads it as a Pick of what it uses, so a test hands only those.
 
 import type * as THREE from 'three';

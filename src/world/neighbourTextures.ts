@@ -1,4 +1,4 @@
-// Painted canvases for the neighbour's yard (neighbourFarmProps.js): the front door, sash windows, ribbed
+// Painted canvases for the neighbour's yard (neighbourFarmProps.ts): the front door, sash windows, ribbed
 // plastic bins and a barrel, bark and sawn log ends, and the postbox's face. Nothing is loaded: each is drawn once at build time from the
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
@@ -308,7 +308,7 @@ export function platedTexture(random: () => number, text: string, { plateW, plat
   });
 }
 
-// The upland farmhouse (neighbourFarmProps.js `buildFarmhouse`) ------------------------------------------------------------------------
+// The upland farmhouse (neighbourFarmProps.ts `buildFarmhouse`) ------------------------------------------------------------------------
 
 /** Limewash over stone, peeling: cream with rain streaks from the top and a few big ragged patches gone to show the stone, clustered at the eaves and the foot. One tile is four metres. */
 export function limewashTexture(random: () => number): Texture {

@@ -1,7 +1,7 @@
 // A kit for things left to go to ruin (#1003), first used on the Old Pit's relics: rust streaks that run down from a pin or a bolt, a pane broken
 // through with a jagged hole and its shards, a weathered folding table and a moulded plastic chair (a boarded window is the timber kit's,
-// kits/timber.js). Pieces go into a `Parts` (parts.js), so a whole machine or cabin stays a few draw calls; everything is lit and built to real sizes. Its
-// textures are quarryTextures.js's (`rustStreakTexture`, `crackedGlassTexture`, `weatheredPlasticTexture`) and the wood is kits/timber.js's.
+// kits/timber.ts). Pieces go into a `Parts` (parts.ts), so a whole machine or cabin stays a few draw calls; everything is lit and built to real sizes. Its
+// textures are quarryTextures.js's (`rustStreakTexture`, `crackedGlassTexture`, `weatheredPlasticTexture`) and the wood is kits/timber.ts's.
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';

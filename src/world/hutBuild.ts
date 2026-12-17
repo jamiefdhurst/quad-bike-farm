@@ -192,7 +192,7 @@ function wheelGeometry(r: number, x: number, z: number): THREE.BufferGeometry {
 }
 
 /**
- * Builds the hut into the scene. `c` is the props context (props.js). Returns { group, parts } where `parts` are the pieces the game moves or
+ * Builds the hut into the scene. `c` is the props context (props.ts). Returns { group, parts } where `parts` are the pieces the game moves or
  * lights: the window glass material, the kettle, the stove's door and the pieces of the pour.
  */
 export function buildHut(c: Pick<BuildContext, 'layout' | 'scene' | 'heights' | 'fixedBox'> & Partial<Pick<BuildContext, 'physics' | 'RAPIER'>>): BuiltHut | null {

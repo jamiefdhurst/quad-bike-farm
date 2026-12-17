@@ -141,7 +141,7 @@ export const TRAFFIC_PARAM_RANGES = {
 
 /**
  * What goes by on the A-road (#687): cars, vans and lorries, the farm's own models in more paints, the cars the girls' Finch and Griffin, the vans the Crag,
- * the lorries a box-bodied lorry (lorryModel.js).
+ * the lorries a box-bodied lorry (lorryModel.ts).
  */
 const LANE_KINDS_VAN_COLOURS = [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6];
 export const A_ROAD_KINDS: Record<string, TrafficKind> = {
@@ -164,7 +164,7 @@ export const LANE_KINDS: Record<string, TrafficKind> = {
 
 /** The two kinds of visitor: what drives, in what paint, and what they do at the barn. */
 export const VISITOR_KINDS: Record<VisitorKind, VisitorSpec> = {
-  post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.js)
+  post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.ts)
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
   // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.js). Not dealt with the others.
   tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
@@ -484,7 +484,7 @@ export class Visit {
   }) {
     this.kind = kind;
     this.postParams = postParams;
-    this.doors = { driver: 0, back: 0 }; // how open the post's Crag's doors are, 0..1 (postieView.js swings them)
+    this.doors = { driver: 0, back: 0 }; // how open the post's Crag's doors are, 0..1 (postieView.ts swings them)
     this.waved = {}; // who the post's driver has waved at, and when
     this.waving = 0; // s left of a wave
     this.reg = reg ?? VISITOR_KINDS[kind].regs[0];

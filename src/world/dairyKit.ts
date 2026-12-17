@@ -2,7 +2,7 @@
 // pressure washer; the collecting yard in front of it with its galvanised rails, backing gate, scraped concrete, muck channel and hosepipe; the bulk milk
 // tank's room with the stainless tank seen through its door and the pipe stub for the tanker's hose; and the slurry store with its ladder and warning board.
 // Every builder takes the piece's shape (neighbourFarm.js), the ground height `y0` of her levelled yard and the shared materials (`dairyMaterials`), and
-// returns a group of meshes placed in game metres, for the yard to merge by material with the house and the barn (neighbourFarmProps.js `mergeStatic`);
+// returns a group of meshes placed in game metres, for the yard to merge by material with the house and the barn (neighbourFarmProps.ts `mergeStatic`);
 // `fixedBox(x, y, z, hx, hy, hz, yaw)` makes each collider.
 
 import * as THREE from 'three';

@@ -165,11 +165,11 @@ export function spawnKeepOut(layout: SpawnLayout, left: readonly KeepOut[] = [])
     const own = (x: number, z: number): XZ => f.toWorld(x, z);
     add(L.barn.x, L.barn.z, Math.hypot(L.barn.halfX, L.barn.halfZ) + 3, 'the barn');
     add(own(L.barn.x + L.barn.halfX + 3, L.barn.z).x, own(L.barn.x + L.barn.halfX + 3, L.barn.z).z, 7, 'the barn doorway');
-    if (L.silage) add(L.silage.x + 2.5, L.silage.z + 1.5, 5, 'the silage'); // the wrapped bales stacked beside the barn (props.js)
+    if (L.silage) add(L.silage.x + 2.5, L.silage.z + 1.5, 5, 'the silage'); // the wrapped bales stacked beside the barn (props.ts)
   }
   if (L.paddock) add(L.paddock.x, L.paddock.z, L.paddock.half * Math.SQRT2 + 3, 'the paddock');
   for (const [x, z] of L.strawBaleSpots ?? []) add(x, z, 3.5, 'a straw bale');
-  for (const [x, z] of [[-76, 72], [-84, 52]]) add(x, z, 4, 'a tree by the barn'); // the trees behind the barn (props.js)
+  for (const [x, z] of [[-76, 72], [-84, 52]]) add(x, z, 4, 'a tree by the barn'); // the trees behind the barn (props.ts)
   if (L.jumpRamp) {
     const r = L.jumpRamp;
     const fx = Math.sin(r.yaw);

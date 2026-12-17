@@ -16,7 +16,7 @@ export const POST_BAND = 0.114; // m: the blue band round a way-marker post
 export const DISC_RADIUS = 0.05; // m: the arrow disc on it, which has to stay inside the band
 const BLUE = '#1f5fa8'; // the band on the posts: a blue-graded route, as the Forestry England trails are
 
-/** Builds the trail's props and colliders. `c` is the props context (props.js). */
+/** Builds the trail's props and colliders. `c` is the props context (props.ts). */
 export function buildTrail(c, woods) {
   const trail = woods.trail;
   if (!trail) return;

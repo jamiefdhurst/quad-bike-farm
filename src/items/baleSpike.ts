@@ -5,7 +5,7 @@
 
 import { isFiniteNumber } from '../core/saveData.ts';
 
-// A round bale standing on its end, as props.js draws it: the middle is half a height above its base, and the base sits a hair in the ground.
+// A round bale standing on its end, as props.ts draws it: the middle is half a height above its base, and the base sits a hair in the ground.
 export const BALE_SHAPE = { radius: 0.75, height: 1.2, sink: 0.03 };
 
 export const DEFAULT_SPIKE_PARAMS = {
