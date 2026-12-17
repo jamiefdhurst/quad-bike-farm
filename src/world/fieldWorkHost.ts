@@ -1,5 +1,5 @@
 // The three field jobs and what goes with them, as the running game meets them: spraying the south stubble, harrowing the field inside the
-// Home Loop and making hay in the north field (world/spraying.ts, world/harrowing.js, world/haymaking.js). Setting each up, the sprayer's
+// Home Loop and making hay in the north field (world/spraying.ts, world/harrowing.ts, world/haymaking.ts). Setting each up, the sprayer's
 // and harrows' drag and levers, the bales and the girls who carry them, the status lines and the debug panel's and console's buttons.
 // game.js builds this as `this.fieldWork`; the jobs themselves (`spray`, `harrow`, `hay`, `hayLoading`, `grassTracks` and their views) stay
 // on the game for the rest of the code to read.
@@ -317,7 +317,7 @@ export class FieldWorkHost {
 
   // Harrowing the field ---------------------------------------------------------------
 
-  /** The field inside the Home Loop, the chain harrows' rules and how it looks (world/harrowing.js, world/harrowView.ts). */
+  /** The field inside the Home Loop, the chain harrows' rules and how it looks (world/harrowing.ts, world/harrowView.ts). */
   setUpHarrowing(): void {
     const g = this.g;
     const rect = g.world.layout.harrowField;
@@ -335,7 +335,6 @@ export class FieldWorkHost {
     map.harrow = harrow; // the map draws your lines
     map.harrowWanted = () => this.board().has('harrow') && !harrow.done;
   }
-
 
   /** What the status line says to someone pulling the harrows. */
   harrowStatus(): string {
@@ -411,7 +410,7 @@ export class FieldWorkHost {
 
   // Making hay -----------------------------------------------------------------------
 
-  /** The hay patch in the north field, its bales and the girls who carry them (world/haymaking.js, npc/hayLoading.ts). */
+  /** The hay patch in the north field, its bales and the girls who carry them (world/haymaking.ts, npc/hayLoading.ts). */
   setUpHay(): void {
     const g = this.g;
     const rect = g.world.layout.hayMeadow;
@@ -448,7 +447,6 @@ export class FieldWorkHost {
       interact: () => this.heaveBale(),
     });
   }
-
 
   /** The bales in the Dutch barn's bay, as many as the farm has stacked there. */
   hayStack(): void {
