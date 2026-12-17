@@ -687,11 +687,11 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     let level = ground(p.x, p.z);
     if (depth < 4) {
       for (const j of r.junctions) {
-        const parent = got(j.onto);
         const blend = r.level?.blend ?? 8;
         const dEnd = j.end === 'start' ? s : r.length - s;
         const w = 1 - smoothstep(0, blend, dEnd);
         if (w > 0) {
+          const parent = got(j.onto);
           const hit = nearestOn(parent, p.x, p.z);
           if (!hit) throw new TypeError(`roads: '${r.id}' finds no point on '${parent.id}'`);
           const join = parent.level ? centreLevel(parent, hit.s, ground, depth + 1) : ground(hit.at.x, hit.at.z);

@@ -553,11 +553,6 @@ export function traitsOf(f: Pick<PlanField, 'name' | 'points'>): string[] {
   return traits;
 }
 
-/**
- * The stewardship strips on the arable, placed now (their look through the year is #697), in plan metres: `margin` m of grass round each arable
- * field (the headlands), a wildflower strip along Long Piece beside the drive, a beetle bank across the middle of Top Field and a skylark plot in
- * each of Top Field and Far Field. Every other measure is the issue's, or the usual one for the kind of strip.
- */
 /** The stewardship strips' measures (`STEWARDSHIP_PLAN`). */
 interface StewardshipSource {
   margin: number;
@@ -575,6 +570,11 @@ export interface StewardshipPlan {
   skylarkPlots: Array<{ field: string; at: Pt; size: number }>;
 }
 
+/**
+ * The stewardship strips on the arable, placed now (their look through the year is #697), in plan metres: `margin` m of grass round each arable
+ * field (the headlands), a wildflower strip along Long Piece beside the drive, a beetle bank across the middle of Top Field and a skylark plot in
+ * each of Top Field and Far Field. Every other measure is the issue's, or the usual one for the kind of strip.
+ */
 export const STEWARDSHIP_PLAN: StewardshipSource = {
   margin: 6,
   wildflower: { field: 'longpiece', beside: 'drive', width: 6 }, // just inside the headland, the drive's side of the field, 6 m wide (a usual strip)

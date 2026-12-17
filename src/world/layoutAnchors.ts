@@ -131,7 +131,11 @@ function walk(v: unknown, anchors: Record<string, Anchor | undefined>, path: str
   return out;
 }
 
-/** The layout with every `at(...)` turned into absolute numbers. `raw.anchors` is `{ name: { x, z, yaw } }`. */
+/**
+ * The layout with every `at(...)` turned into absolute numbers. `raw.anchors` is `{ name: { x, z, yaw } }`. The overload is the one step here
+ * the compiler takes on trust: `walk` goes over an untyped tree, so its result is said to be `Resolved<T>` rather than checked. `LAYOUT`'s fixture
+ * (`tests/layoutSame.test.js`) holds what it gives. Not a pattern to copy: elsewhere check what is read with a guard.
+ */
 export function resolveLayout<T extends { anchors: Record<string, Anchor | undefined> }>(raw: T): Resolved<T>;
 export function resolveLayout(raw: { anchors: Record<string, Anchor | undefined> }): unknown {
   return walk(raw, raw.anchors, '', null);
