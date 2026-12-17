@@ -8,7 +8,7 @@ import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
 import { knockRoute } from './coneCourse.ts';
 import { RECORD_KINDS, formatValue } from '../world/records.js';
-import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.js';
+import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.ts';
 import { PIT_ASK_MESSAGE } from '../world/pitClimb.js';
 
 interface Spot { x: number; z: number }
@@ -52,7 +52,7 @@ interface TimedRunsGame {
   challengeParams: typeof DEFAULT_CHALLENGE_PARAMS;
   coldRun: { active: boolean, time: number, total: number, left: Set<string>, cancel(): void, start(ids: string[]): boolean };
   ranToday: Set<string>;
-  lineUpBays: { bays: object[] };
+  lineUpBays: { bays: Parameters<typeof judgeLineUp>[0] };
   jobBoardView: { refresh(): void };
   hillClimb: Run;
   climbGates: Gate[];

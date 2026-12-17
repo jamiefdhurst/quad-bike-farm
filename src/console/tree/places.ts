@@ -5,7 +5,7 @@ import { group, type GroupNode } from '../shell.ts';
 import { describeQuarry } from '../../world/dayReads.ts';
 import { num, flag, text } from './values.ts';
 import { debugZapFence, type AnimalButtonsGame } from '../../world/animalsHost.ts';
-import type { ElectricFence } from '../../world/electricFence.js';
+import type { ElectricFence } from '../../world/electricFence.ts';
 import type { TreeContext } from './context.ts';
 
 type Describes = { describe(): unknown };

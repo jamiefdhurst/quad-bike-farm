@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { FarmJobsHost } from '../src/world/farmJobsHost.js';
-import { MuckLoad, DEFAULT_MUCK_PARAMS, JobBoard, DEFAULT_JOB_BOARD_PARAMS, FARM_JOBS } from '../src/world/farmJobs.js';
+import { FarmJobsHost } from '../src/world/farmJobsHost.ts';
+import { MuckLoad, DEFAULT_MUCK_PARAMS, JobBoard, DEFAULT_JOB_BOARD_PARAMS, FARM_JOBS } from '../src/world/farmJobs.ts';
 import { SnowClear } from '../src/world/snowClear.js';
 
 // A stand-in game: a board that ticks off what is on it, and the things the host tells when a job is done.

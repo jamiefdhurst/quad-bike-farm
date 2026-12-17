@@ -3,10 +3,10 @@ import { LAYOUT } from '../src/world/layout.js';
 import { FIELDS_PLAN, FIXED_NAMES } from '../src/world/layout.js';
 import {
   FIELD_NAMES, FIELD_TRAITS, DEALT_KINDS, dealFieldNames, usableFieldNames, namedLayout, fieldLabel, fieldPhrase, describeFieldNames,
-} from '../src/world/fieldNames.js';
+} from '../src/world/fieldNames.ts';
 import { createRandom } from '../src/core/random.ts';
-import { FIELD_KINDS } from '../src/world/fieldPlan.js';
-import { createFields } from '../src/world/fields.js';
+import { FIELD_KINDS } from '../src/world/fieldPlan.ts';
+import { createFields } from '../src/world/fields.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { Track } from '../src/world/track.js';
 import { openFarm, writeSave, readSave, SAVE_KEY } from '../src/farm/farmSave.ts';

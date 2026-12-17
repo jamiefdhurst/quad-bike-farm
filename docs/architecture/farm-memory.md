@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - **Today's seed** (`this.seed`, `startSeed`): from `?seed=N` in the address, or new each load. It deals what varies from day to day: the weather, where vehicles are parked, the girls' agendas and whims. Each use has its own stream, `createRandom(this.seed ^ 0x...)`, a different number mixed in for each, so one feature drawing more numbers doesn't change what another is dealt. The browser's console prints it as the game loads, with the `?seed=` to repeat it.
-- **The farm's seed** (`this.farmSeed`): the first day's seed, kept in the save. It deals what the farm is and keeps it the same day after day: the farm's date and season (`src/world/seasons.js`), its gravel pit (`dealtLayout` in `src/world/quarry.js`), the field names (`src/world/fieldNames.js`), which vehicles it has and their plates, quirks and luck, and the purse a new farm starts with. A new thing about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`.
+- **The farm's seed** (`this.farmSeed`): the first day's seed, kept in the save. It deals what the farm is and keeps it the same day after day: the farm's date and season (`src/world/seasons.js`), its gravel pit (`dealtLayout` in `src/world/quarry.js`), the field names (`src/world/fieldNames.ts`), which vehicles it has and their plates, quirks and luck, and the purse a new farm starts with. A new thing about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`.
 - **The props' streams** (`streamFor` in `src/world/propStreams.js`): each world builder draws from a stream seeded by its own name, so the farm's props stand in the same places on every farm, and adding a builder moves nothing another placed.
 
 ## Where to start reading

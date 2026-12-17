@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { polygonBounds } from '../src/world/polygons.js';
 import { DEFAULT_FAR_WALK_PARAMS as FAR, wayLength } from '../src/npc/farWalk.ts';
 
@@ -83,7 +83,7 @@ describe('the places a girl can name on the new farm', () => {
   });
 });
 
-import { barnBaleSeats } from '../src/world/barn.js';
+import { barnBaleSeats } from '../src/world/barn.ts';
 
 // The rest spots (#690) and the places the review found girls stuck (#668 to #680, #615): one test for each kind.
 const strawSeats = (L) => L.strawBaleSpots.map(([x, z, yaw], i) => ({ id: `bale${i}`, kind: 'bale', x, z, yaw }));

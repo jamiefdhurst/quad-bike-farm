@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { girlActions } from './girlActions.js';
 import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
-import { findFlockSpot } from '../world/flock.js';
+import { findFlockSpot } from '../world/flock.ts';
 import { completeStyle, outfitsFor } from '../npc/outfits.ts';
 import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.js';
 import { RoleLineup } from './roleLineup.js';

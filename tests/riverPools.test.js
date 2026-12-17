@@ -173,7 +173,7 @@ describe('the crossing is the first riffle (#1000)', () => {
   });
 
   it('places the same riffles, and the same crossing, without the ground: the map, the paint and the budget\'s spot read a brook made from the layout alone', async () => {
-    const { createBrook } = await import('../src/world/brook.js');
+    const { createBrook } = await import('../src/world/brook.ts');
     const plain = createBrook(LAYOUT);
     expect(plain.riffles().map((r) => r.x)).toEqual(riffles.map((r) => r.x));
     for (const r of riffles) expect(plain.halfAt(r.x)).toBeCloseTo(brook.halfAt(r.x), 9);

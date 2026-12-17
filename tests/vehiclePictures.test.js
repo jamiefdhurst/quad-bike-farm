@@ -92,7 +92,7 @@ describe('the small ads pictures (#1392)', () => {
 describe('the small ads pictures, kept and shot one at a time (#1392)', () => {
   let ap;
   beforeAll(async () => {
-    ap = await import('../src/world/adPictures.js');
+    ap = await import('../src/world/adPictures.ts');
   });
   const ad = (id, colour = 0xa8271f, wear = 0.4) => ({ id, specId: 'farm300', colour, wear });
 

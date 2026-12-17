@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from '../world/boardFont.js';
+import { boardFont } from '../world/boardFont.ts';
 import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.ts';
 
 // The shed kit for the barn (farm/shed.ts), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the

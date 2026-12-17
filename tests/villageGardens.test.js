@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, VILLAGE_PLAN } from '../src/world/layout.js';
 import { villageShape, gardenHedges, hedgeCorners } from '../src/world/village.js';
 import { neighbourLandShape } from '../src/world/neighbourLand.js';
-import { farmPlacements } from '../src/world/farmPlacement.js';
+import { farmPlacements } from '../src/world/farmPlacement.ts';
 
 // The lane houses' and the small farm's garden hedges keep inside their plots (#1084): none crosses the farm yard's wall or the neighbour's z 560 hedge.
 

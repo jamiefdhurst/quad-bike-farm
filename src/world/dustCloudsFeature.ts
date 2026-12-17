@@ -2,12 +2,13 @@
 // tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { dustExposure } from './dust.js';
+import { dustExposure } from './dust.ts';
+import type { DustParams } from './dust.ts';
 import type { AirUnit } from '../effects/airGame.ts';
 
 interface DustGame {
   units: AirUnit[];
-  world: { dustParams: object };
+  world: { dustParams: DustParams };
 }
 const isDustGame = (g: object): g is DustGame => 'units' in g && 'world' in g;
 

@@ -3,8 +3,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { PaintSet, paintWindow, overviewScale } from '../src/world/groundPaint.js';
-import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TileSet, cutRegions, cutTiles, groundBounds, mergeTileData, regionCapacity, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.js';
+import { PaintSet, paintWindow, overviewScale } from '../src/world/groundPaint.ts';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TileSet, cutRegions, cutTiles, groundBounds, mergeTileData, regionCapacity, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.ts';
 
 const P = DEFAULT_GROUND_PARAMS;
 const flat = () => 0.5;

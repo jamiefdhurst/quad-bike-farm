@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createCattleGrid, createLaneGrid, gridNear, gridRumble } from '../src/world/cattleGrid.js';
+import { createCattleGrid, createLaneGrid, gridNear, gridRumble } from '../src/world/cattleGrid.ts';
 
 import { roadNetwork } from '../src/world/roads.js';
 import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from '../src/world/moorProps.js';

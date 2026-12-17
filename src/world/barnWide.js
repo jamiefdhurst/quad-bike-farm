@@ -3,7 +3,7 @@
 // two ends. Walls are cut from one board texture each, so the boards run on across the doors' opening instead of starting again over it.
 
 import * as THREE from 'three';
-import { localWallBoxes } from './barn.js';
+import { localWallBoxes } from './barn.ts';
 import { tinTexture } from './barnTextures.js';
 import { concreteTexture } from './kits/concrete.js';
 import { buildWideTrim } from './barnTrim.js';

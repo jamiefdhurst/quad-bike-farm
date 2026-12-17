@@ -25,7 +25,7 @@ import { farKitTree, farTree, farSprayTree } from './treeFar.js';
 import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, sprayTexture, plantMaterial as leafCardMaterial } from './woodPlants.js';
 import { roadNetwork } from './roads.js';
 import { crownAt } from './roadMesh.js';
-import { leafReach } from './hedgeSolid.js';
+import { leafReach } from './hedgeSolid.ts';
 import { standingWater } from './yardKit.js';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { vergeMakers } from './laneVerge.js';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.js';
+import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS as P, FENCE_PARAM_RANGES } from '../src/world/electricFence.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';

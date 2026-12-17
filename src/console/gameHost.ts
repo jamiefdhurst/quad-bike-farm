@@ -7,15 +7,15 @@ import { jobActions } from '../debug/jobActions.js';
 import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
 import { SCENES, runScene } from '../debug/scenes.js';
 import { WEATHER_KINDS } from '../world/weather.js';
-import { describeFieldNames } from '../world/fieldNames.js';
+import { describeFieldNames } from '../world/fieldNames.ts';
 import { plantSite, plantPoint } from '../world/plantSite.js';
 import { pitRide } from '../world/pitScrub.js';
 import { labelSpot, type Point, type Rect, type XZ } from '../hud/farmMap.ts';
-import { BUILT_KINDS } from '../world/fieldLandmarks.js';
+import { BUILT_KINDS } from '../world/fieldLandmarks.ts';
 import { neighbourGate } from '../world/neighbourFarm.js';
-import { barnFrame, barnLocal, outsideDoor } from '../world/barn.js';
+import { barnFrame, barnLocal, outsideDoor, type BarnData } from '../world/barn.ts';
 import { sAlong } from '../world/laneSigns.js';
-import { layByOf } from '../world/aRoadFittings.js';
+import { layByOf } from '../world/aRoadFittings.ts';
 import { gridPlace } from '../world/moor.js';
 import { faceYaw } from '../world/trailProps.js';
 import { waterEdge } from '../world/riverPlaces.js';
@@ -35,7 +35,7 @@ import type { CommandHost, Perf, Place } from './commands.ts';
 /** A spot on the plan that may not be on this farm. */
 type Maybe = Point | null | undefined;
 /** A road as the places read it (world/roads.js). */
-interface Road { length: number, samples: Point[], hairpins?: XZ[], ford?: { at: XZ } | null, footpath?: { at: XZ } | null }
+interface Road { length: number, halfWidth: number, samples: Array<Point & { s: number }>, hairpins?: XZ[], ford?: { at: XZ } | null, footpath?: { at: XZ } | null }
 /** The farm's roads, by id (world/roads.js). */
 export interface Roads { road(id: string): Road | null | undefined, pointAt(id: string, s: number): Point }
 /** A place `tp` can go to: one this farm has, with a finite x and z. */
@@ -62,12 +62,15 @@ interface Woods { gate: Point, leadIn: XZ[], trail?: { entrance: Point } | null,
 /** The plan as the console's places read it: the old farm has only some of it, a stand-in layout less. */
 export interface PlacesLayout {
   spawn: { player: Point };
-  barn?: Point | null;
+  barn?: BarnData | null;
+  bench?: Point | null; // the barn's own things, in its frame when it is not turned (barnLocal)
+  bottleShelf?: Point | null;
+  barnLocal?: { bench?: Point | null, bottleShelf?: Point | null } | null;
   farmstead?: { stackyard: Rect, orchard: Rect, garden: Rect & { gate: Point }, yard?: { wall: Point, gates: Point[], stack: Point } | null } | null;
   dutchBarn: Point & { halfZ: number };
   cars: { finch: Point };
   laneFittings?: { cottages: Rect, postbox: Point } | null;
-  aRoadFittings: { layBy: unknown };
+  aRoadFittings: { layBy: Parameters<typeof layByOf>[1] };
   moor?: { grids: { near: unknown }[], gate: Point, flushes: (Point & { rx: number })[], trig: { at: XZ }, stile: { at: XZ } } | null;
   farmBridge?: Point | null;
   headlands: { fields: { field: string, ring: XZ[] }[] };
@@ -123,13 +126,13 @@ export const VEHICLE_VERBS: { name: string, help: string }[] = [
 ];
 
 /** In front of the workbench, inside the barn, whichever way the barn is turned. */
-export function benchSpot(layout: Pick<PlacesLayout, 'barn'>): Maybe {
+export function benchSpot(layout: Pick<PlacesLayout, 'barn' | 'bench' | 'barnLocal'>): Maybe {
   const b = barnLocal(layout).bench;
   return b && layout.barn ? barnFrame(layout).toWorld(b.x, b.z + 1.4) : null;
 }
 
 /** Where you stand to look at the bottle shelf (#246): 1.3 m out from the wall it stands against. */
-export function shelfSpot(layout: Pick<PlacesLayout, 'barn'>): Maybe {
+export function shelfSpot(layout: Pick<PlacesLayout, 'barn' | 'bottleShelf' | 'barnLocal'>): Maybe {
   const s = barnLocal(layout).bottleShelf;
   return s && layout.barn ? barnFrame(layout).toWorld(s.x, s.z + 1.3) : null;
 }

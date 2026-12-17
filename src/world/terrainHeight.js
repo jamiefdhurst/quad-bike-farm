@@ -16,18 +16,18 @@ export function baseHeight(x, z) {
   );
 }
 
-import { floorBlend } from './barn.js';
-import { createFieldShape } from './fields.js';
-import { createHill } from './hill.js';
-import { hutShape } from './hut.js';
+import { floorBlend } from './barn.ts';
+import { createFieldShape } from './fields.ts';
+import { createHill } from './hill.ts';
+import { hutShape } from './hut.ts';
 import { createWoods } from './woods.js';
 import { createQuarry } from './quarry.js';
 import { createOutbuildings } from './outbuildings.js';
-import { createBrook } from './brook.js';
+import { createBrook } from './brook.ts';
 import { villageShape } from './village.js';
 import { roadNetwork } from './roads.js';
 import { createLandform } from './landform.js';
-import { landmarksOf, pondShape } from './fieldLandmarks.js';
+import { landmarksOf, pondShape } from './fieldLandmarks.ts';
 import { createMoor, laneEdgeAt } from './moor.js';
 
 /**

@@ -16,7 +16,7 @@ import { stoneTexture } from './kits/stone.js';
 import { concreteTexture } from './kits/concrete.js';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
-import { Gate } from './gates.js';
+import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import {

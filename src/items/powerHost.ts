@@ -14,7 +14,7 @@ import { GeneratorAudio, type GeneratorHub } from '../audio/generatorAudio.ts';
 import { Generator, GENERATOR_PARAM_RANGES } from './generator.ts';
 import { buildGeneratorModel, GENERATOR_SIZE, GENERATOR_EXHAUST, type GeneratorModel } from './generatorModel.ts';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
-import { barnFrame, barnLocal } from '../world/barn.js';
+import { barnFrame, barnLocal, type BarnData } from '../world/barn.ts';
 import type { ItemWorld, ItemInteraction, ItemPhysics, ItemRapier } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
 
@@ -38,7 +38,7 @@ interface Spot {
 export interface PowerGame {
   scene: THREE.Object3D;
   world: ItemWorld & {
-    layout: { benchCharger: { x: number, z: number, yaw?: number }, bench: { height: number }, benchPack: Spot, generator: Spot };
+    layout: { barn: BarnData, benchCharger: { x: number, z: number, yaw?: number }, bench: { x: number, z: number, height: number }, benchPack: Spot, generator: Spot };
     groundHeightAt(x: number, z: number): number;
     indoor(x: number, z: number): number;
   };

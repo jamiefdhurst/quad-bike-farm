@@ -5,8 +5,8 @@ import {
   weatherWeights, temperatureBandWeights, groundFor,
 } from '../src/world/seasons.js';
 import { pickWeatherKind, pickTemperature, WEATHER_KINDS, TEMPERATURE_BANDS } from '../src/world/weather.js';
-import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.js';
-import { dustLevel, DEFAULT_DUST_PARAMS } from '../src/world/dust.js';
+import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.ts';
+import { dustLevel, DEFAULT_DUST_PARAMS } from '../src/world/dust.ts';
 
 describe('the farm calendar', () => {
   it('has the real months and a 365 day year', () => {

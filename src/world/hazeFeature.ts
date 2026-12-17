@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { Haze, HAZE_PARAM_RANGES } from './haze.js';
+import { Haze, HAZE_PARAM_RANGES } from './haze.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
 import type { AirUnit, CoughingGirl, Ground, Scene, SmokeWind } from '../effects/airGame.ts';
 

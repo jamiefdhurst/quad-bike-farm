@@ -12,7 +12,7 @@ import type * as THREE from 'three';
 import workletUrl from './engineWorklet.ts?worker&url';
 import { DEFAULT_AUDIO_PARAMS, DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 import { SoundPath, distanceLevel, airCutoff, type Room } from './propagation.ts';
-import { rainHeard } from '../world/barn.js';
+import { rainHeard } from '../world/barn.ts';
 import { yardBed } from '../world/yardBed.js';
 import { moorBed } from '../world/moorBed.js';
 import { MoorAudio } from './moorAudio.ts';

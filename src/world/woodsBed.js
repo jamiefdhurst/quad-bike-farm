@@ -3,7 +3,7 @@
 // Pure: where you are, the wood (woods.js), the day and the date in, how much of each out; the sound is made on the spot by `audio/woodsAudio.ts`.
 
 import { dayBirds } from './riverBed.js';
-import { chorusSeason } from './farmBirds.js';
+import { chorusSeason } from './farmBirds.ts';
 
 export const DEFAULT_WOODS_SOUND_PARAMS = {
   birdsEvery: 6, // seconds between one wood bird's song and the next, deep in the wood by day in spring, on average

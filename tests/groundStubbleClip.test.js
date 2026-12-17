@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { createFields } from '../src/world/fields.js';
-import { paintContext, paintStubble } from '../src/world/groundTexture.js';
+import { createFields } from '../src/world/fields.ts';
+import { paintContext, paintStubble } from '../src/world/groundTexture.ts';
 import { polygonArea } from '../src/world/polygons.js';
 
 // The ground texture paints each stubble field inside its polygon, not its box (#813).

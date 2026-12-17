@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DOG_PARAM_RANGES } from './dog.js';
+import { DOG_PARAM_RANGES, type DogEvent as DogDid } from './dog.ts';
 import { animalSay, type AnimalGirl, type AnimalPlayer, type AnimalQuad, type AnimalUnit, type Point } from './animalGame.ts';
 
 interface DogQuad extends AnimalQuad { mugAnchor?: THREE.Object3D; isTipped?: boolean }
@@ -22,12 +22,12 @@ export interface DogContext {
   girls: { id: string, x: number, z: number, yaw: number, speed: number }[];
 }
 /** What the dog did: see world/dog.js. */
-export interface DogEvent { kind: string; x: number; z: number; excited?: boolean; girl?: string; id?: string }
+export type DogEvent = DogDid;
 type At = { x: number, y?: number, z: number };
 interface DogGame {
-  dog?: { update(dt: number, ctx: DogContext): DogEvent[], at(): At, panting: number, catchUp(o: Owner): boolean, place(x: number, z: number): void };
+  dog?: { update(dt: number, ctx: DogContext): DogEvent[], at(): At, panting: boolean, catchUp(o: Owner): boolean, place(x: number, z: number): void };
   dogView: { root: { visible: boolean }, update(dt: number): void, bark(): void };
-  dogAudio: { bark(e: At, excited?: boolean): void, yelp(e: At): void, update(dt: number, at: At, panting: number): void };
+  dogAudio: { bark(e: At, excited?: boolean): void, yelp(e: At): void, update(dt: number, at: At, panting: boolean): void };
   snoreAudio: { update(dt: number, id: string, at: Point, asleep: boolean, range: number, pitch: number): void };
   dogParams: { enabled: number | boolean };
   places: { p: { dozeSnoreRange: number } };

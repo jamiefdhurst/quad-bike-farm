@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { scatterStubble, stubbleShares } from '../src/world/stubbleScatter.js';
 import { pointInPolygon, polygonArea, polygonBounds } from '../src/world/polygons.js';
 

@@ -9,7 +9,7 @@ import {
   boomFor,
   rainHeard,
   offTemperature,
-} from '../src/world/barn.js';
+} from '../src/world/barn.ts';
 
 const L = LAYOUT;
 const b = L.barn;

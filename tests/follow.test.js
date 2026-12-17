@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { drivingMethods } from '../src/npc/companionDriving.ts';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { LAYOUT } from '../src/world/layout.js';
 
 /** Just the follow maths, without a quad to drive. */

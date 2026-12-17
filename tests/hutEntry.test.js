@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { hutShape } from '../src/world/hut.js';
+import { hutShape } from '../src/world/hut.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 

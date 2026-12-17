@@ -10,7 +10,7 @@ import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.js';
 import { buildElectricFence } from './electricFenceBuild.js';
 import { buildRiverside } from './riverProps.js';
 import { buildHut } from './hutBuild.js';
-import { woodTries } from './hill.js';
+import { woodTries } from './hill.ts';
 import { waterEdge, waterShade, riffleFoam } from './riverPlaces.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

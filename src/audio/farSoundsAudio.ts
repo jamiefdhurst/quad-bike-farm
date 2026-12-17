@@ -3,7 +3,7 @@
 // kilometres away, past where the wildlife's panner gives up, so each has its own: a panner for the direction only (it never fades them), with
 // the loudness and the dulling set here by distance. world/farmBirds.js says when and where.
 
-import { tractorCurve, planeLoud } from '../world/farmBirds.js';
+import { tractorCurve, planeLoud, type TractorLeg } from '../world/farmBirds.ts';
 import { liveContext, type SoundHub, type Where } from './soundHub.ts';
 
 const FAR = 1e5; // a panner reference distance no sound here reaches, so the panner only places it
@@ -13,7 +13,7 @@ const PLANE_GAIN = 0.22; // at its loudest, before `planeVolume`
 const RPM_HZ = 62; // the far tractor's firing note at working revs (four cylinders at about 1850 rpm)
 
 /** The far tractor's spell, as `FarSounds.update` starts it: where, how long, and its runs and turns (read by `tractorCurve`). */
-interface TractorSpell { kind: 'tractor'; x: number; z: number; len: number; legs: unknown[] }
+interface TractorSpell { kind: 'tractor'; x: number; z: number; len: number; legs: TractorLeg[] }
 /** An aeroplane's line across the sky. */
 interface PlaneLine { kind: 'plane'; from: { x: number, z: number }; to: { x: number, z: number }; height: number; len: number }
 /** One event from `FarSounds.update`. */

@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { FENCE_PARAM_RANGES } from './electricFence.js';
+import { FENCE_PARAM_RANGES, type FenceTick, type FenceZap } from './electricFence.ts';
 import type { AnimalGirl, AnimalPlayer, AnimalQuad, AnimalUnit } from './animalGame.ts';
 
 interface Vec { x: number; y: number; z: number }
@@ -16,11 +16,11 @@ interface FenceQuad extends AnimalQuad {
 interface FenceUnit extends AnimalUnit<FenceQuad> { vibration: { zap(kick: number): void } }
 interface FenceGirl extends AnimalGirl { react(kind: string, o: object): void }
 interface Toucher { id: string; kind: string; unit?: FenceUnit; points: { x: number, z: number }[] }
-/** Something on the wire: the fence's tick, or a zap of `id` at (x, z). */
-export interface FenceEvent { type: string; id?: string; kind?: string; x: number; z: number }
+/** A zap of `id` at (x, z). */
+export type FenceEvent = FenceZap;
 type At = { x: number, y: number, z: number };
 interface FenceGame {
-  fence?: { fence: { to: number[] } | null, update(dt: number, touchers: Toucher[]): FenceEvent[] };
+  fence?: { fence: { to: number[] } | null, update(dt: number, touchers: Toucher[]): Array<FenceTick | FenceZap> };
   fenceParams: { hearWithin: number, zapKick: number, zapSlow: number };
   fenceAudio: { tick(at: At, within: number): void, zap(at: At): void };
   scene: { getObjectByName(name: string): unknown };

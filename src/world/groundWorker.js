@@ -3,7 +3,7 @@
 
 import { Track } from './track.js';
 import { createTerrainHeight } from './terrainHeight.js';
-import { sampleColumns } from './groundTiles.js';
+import { sampleColumns } from './groundTiles.ts';
 
 self.onmessage = ({ data: { layout, bounds, ix0, ix1 } }) => {
   try {

@@ -6,7 +6,7 @@
 
 import { WildlifeAudio, type WildOut } from './wildlifeAudio.ts';
 import { DogAudio } from './dogAudio.ts';
-import { DAIRY_SOUNDS, DEFAULT_DAIRY_SOUND_PARAMS, keepSound, muffleFor } from '../world/dairySound.js';
+import { DAIRY_SOUNDS, DEFAULT_DAIRY_SOUND_PARAMS, keepSound, muffleFor } from '../world/dairySound.ts';
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
 
 const SCHEDULE_AHEAD = 0.25; // s of a loop's rhythm put on the audio clock at a time

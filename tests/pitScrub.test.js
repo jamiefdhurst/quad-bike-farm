@@ -4,7 +4,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { createQuarry, quarryOf, quarryPlants, PIT_PLANTS } from '../src/world/quarry.js';
 import { pitRide, rideDistance, scrubOk, pitCover, pitLip, pitTreeLine, relicScrub, byArea, fieldArea, bowlArea, lipNearness, PIT_SCRUB } from '../src/world/pitScrub.js';
 import { pitWallColour, PIT_BEDS, PIT_WALL } from '../src/world/quarryTextures.js';

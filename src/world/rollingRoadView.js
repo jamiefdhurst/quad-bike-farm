@@ -1,6 +1,6 @@
 import './rollingRoad.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.js';
+import { barnShape, placeInBarn } from './barn.ts';
 import { stockRpm, slipLines } from '../farm/rollingRoad.ts';
 
 // What the rolling road leaves behind: the slip she hands you after a run (a small card that fades by itself, because it is not a screen to

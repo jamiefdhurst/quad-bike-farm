@@ -7,7 +7,7 @@ import { createQuarry } from '../src/world/quarry.js';
 import { seeded } from '../src/world/propStreams.js';
 import { pitGrowth, heapPatches, excavatorGrowth, containerDressing, HARDSTANDING, CONTAINER_SIZE } from '../src/world/pitGrowth.js';
 import { plantFootings, secondLegs, PLANT } from '../src/world/plantSite.js';
-import { farmPlacements, placementBreaks } from '../src/world/farmPlacement.js';
+import { farmPlacements, placementBreaks } from '../src/world/farmPlacement.ts';
 
 // The Old Pit's relics read as disused (#1003): each keeps its shape, place and colliders, and gains its state (a door shut and padlocked, boards,
 // a chain, a broken windscreen, rust streaks, a torn belt, no cable), and what has grown over the floor stands where it should.

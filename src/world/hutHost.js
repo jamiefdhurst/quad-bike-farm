@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.js';
+import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.ts';
 import { HutView } from './hutView.js';
-import { HutDoor, wantsShut } from './hutDoor.js';
+import { HutDoor, wantsShut } from './hutDoor.ts';
 import { HutAudio } from '../audio/hutAudio.ts';
 import { HutStay, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.ts';
 import { seatFor } from '../npc/sitSpots.ts';

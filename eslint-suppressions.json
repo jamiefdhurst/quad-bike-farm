@@ -1130,7 +1130,7 @@
       "count": 1
     }
   },
-  "src/world/adPictures.js": {
+  "src/world/adPictures.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1156,7 +1156,7 @@
       "count": 1
     }
   },
-  "src/world/bell.js": {
+  "src/world/bell.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1176,7 +1176,7 @@
       "count": 1
     }
   },
-  "src/world/cat.js": {
+  "src/world/cat.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1201,7 +1201,7 @@
       "count": 1
     }
   },
-  "src/world/daylight.js": {
+  "src/world/daylight.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1214,12 +1214,12 @@
       "count": 2
     }
   },
-  "src/world/dog.js": {
+  "src/world/dog.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/world/dust.js": {
+  "src/world/dust.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1234,20 +1234,12 @@
       "count": 1
     }
   },
-  "src/world/farLand.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/world/farmBirds.js": {
+  "src/world/farmBirds.ts": {
     "no-restricted-properties": {
       "count": 4
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
-  "src/world/farmJobsHost.js": {
+  "src/world/farmJobsHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -1255,7 +1247,7 @@
       "count": 1
     }
   },
-  "src/world/fieldNames.js": {
+  "src/world/fieldNames.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1268,21 +1260,13 @@
       "count": 1
     }
   },
-  "src/world/flock.js": {
+  "src/world/flock.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/world/forecast.js": {
+  "src/world/forecast.ts": {
     "no-restricted-properties": {
-      "count": 2
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/world/groundTexture.js": {
-    "no-unused-vars": {
       "count": 2
     }
   },

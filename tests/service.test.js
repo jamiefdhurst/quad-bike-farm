@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, DEFAULT_BENCH_PARAMS as BP } from '../src/workshop/benchJobs.ts';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { entryText } from '../src/workshop/logbook.ts';
-import { JobBoard, DEFAULT_JOB_BOARD_PARAMS } from '../src/world/farmJobs.js';
+import { JobBoard, DEFAULT_JOB_BOARD_PARAMS } from '../src/world/farmJobs.ts';
 import {
   DEFAULT_SERVICE_PARAMS as P, ServiceJob, ServiceRun, servicePlan, serviceDue, pickServiceJob, serviceChalk, applyServiceReward, factsOf, stateOf,
 } from '../src/workshop/service.ts';

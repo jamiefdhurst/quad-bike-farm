@@ -4,7 +4,7 @@
 // outside the field is simply not there (`liveCells`).
 
 import { polygonBounds, polygonArea, insetPolygon, pointInPolygon, polygonEdges, distanceToEdges, intersectPolygons, rectPolygon } from './polygons.js';
-import { HEADLAND_WIDTH } from './farmTracks.js';
+import { HEADLAND_WIDTH } from './farmTracks.ts';
 
 /**
  * The field (a key of the plan's fields) each job happens on, on the new farm. Until the crop year decides (#697, #698) the muck goes on Long Piece,

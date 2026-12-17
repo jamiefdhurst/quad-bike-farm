@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { FLOCK_PARAM_RANGES } from './flock.js';
+import { FLOCK_PARAM_RANGES } from './flock.ts';
 import { type AnimalGirl, type AnimalPlayer, type AnimalUnit } from './animalGame.ts';
 
 interface Threat { x: number; z: number; speed: number }

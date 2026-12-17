@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GroundWear, DEFAULT_WEAR_PARAMS } from '../src/world/groundWear.js';
+import { GroundWear, DEFAULT_WEAR_PARAMS } from '../src/world/groundWear.ts';
 
 // A quad crossing the same spot: four wheels, 2 m of each inside the grid's reach, per pass.
 const pass = (g, x, z, wet = 0, n = 1) => {

@@ -4,10 +4,10 @@
 // (the games, the day, the workshop, the jobs, the animals and the lane, the farm's memory, getting about), never a flat list.
 import { buttonText } from './buttonText.js';
 import { debugBuy } from '../farm/secondBigs.ts';
-import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
+import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { SEASONS } from '../world/seasons.js';
 import { describeQuarry, reloadAsSeason, seasonText } from '../world/dayReads.ts';
-import { describeFieldNames } from '../world/fieldNames.js';
+import { describeFieldNames } from '../world/fieldNames.ts';
 import { girlActions } from './girlActions.js';
 import { jobActions } from './jobActions.js';
 import { SCENES, runScene } from './scenes.js';

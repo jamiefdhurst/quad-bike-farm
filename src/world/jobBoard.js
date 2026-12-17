@@ -1,7 +1,7 @@
 import './jobBoard.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.js';
-import { boardFont } from './boardFont.js';
+import { barnShape, placeInBarn } from './barn.ts';
+import { boardFont } from './boardFont.ts';
 
 const BOARD_W = 1.5; // metres
 const BOARD_H = 1.3; // tall enough for the five records with room to spare

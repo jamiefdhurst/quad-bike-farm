@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.js';
 import { villageShape, roadMarks, OAK_CROWN } from '../src/world/village.js';
 import { roadNetwork } from '../src/world/roads.js';
-import { createBrook } from '../src/world/brook.js';
+import { createBrook } from '../src/world/brook.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';

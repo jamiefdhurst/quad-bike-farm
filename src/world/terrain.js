@@ -1,18 +1,18 @@
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
-import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.js';
-import { patchColor, patchBlend } from './patchwork.js';
+import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
+import { patchColor, patchBlend } from './patchwork.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.js';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
-import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
-import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.js';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
+import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
 import { RIDGE_MAX } from './snowClear.js';
 import { lowerUnderPit } from '../workshop/pitShape.ts';
-import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.js';
+import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.ts';
 
-export { patchAt } from './patchwork.js';
+export { patchAt } from './patchwork.ts';
 
 /**
  * Builds the ground: one Rapier heightfield over the whole of `layout.ground` and the visual terrain in tiles that are built as they are needed

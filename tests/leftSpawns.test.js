@@ -3,7 +3,7 @@ import { createRandom } from '../src/core/random.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces, fixedPlaces } from '../src/world/spawns.js';
-import { barnFrame } from '../src/world/barn.js';
+import { barnFrame } from '../src/world/barn.ts';
 
 // A vehicle dealt on top of a bale you moved yesterday (#257): the saved bales are kept out of the morning's spawns.
 const spawn = LAYOUT.spawn;

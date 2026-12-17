@@ -1,7 +1,7 @@
 // The bell's sound: one strike made once (world/bell.js bellStrike) and played at the bell, louder or softer by how hard the
 // clapper hit and a touch higher or lower each time, through a panner at the bell.
 
-import { bellStrike } from '../world/bell.js';
+import { bellStrike } from '../world/bell.ts';
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
 
 /** The bell's tuning, as its sound reads it. */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { barnShape, barnFrame } from '../src/world/barn.js';
+import { barnShape, barnFrame } from '../src/world/barn.ts';
 import { RACK_WIDTH } from '../src/workshop/sparesModel.ts';
 
 // The barn stands turned a quarter on the new farm, so everything is read in its own frame, where the bench runs along x.

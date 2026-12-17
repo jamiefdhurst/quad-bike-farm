@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { perchWarmth, catShelter, CAT_PARAM_RANGES, type DEFAULT_CAT_PARAMS } from './cat.js';
+import { perchWarmth, catShelter, CAT_PARAM_RANGES, type DEFAULT_CAT_PARAMS } from './cat.ts';
 import { animalSay, type AnimalGirl, type AnimalPlayer, type AnimalQuad, type AnimalUnit } from './animalGame.ts';
 
 interface CatQuad extends AnimalQuad { model: THREE.Object3D }
@@ -23,12 +23,12 @@ interface CatContext {
   shelter: boolean;
 }
 /** What the cat did: see world/cat.js. */
-interface CatEvent { kind: string; id?: string; scared?: boolean; x: number; z: number }
+interface CatEvent { kind: string; id?: string | null; scared?: boolean; x: number; z: number }
 type At = { x: number, y?: number, z: number };
 interface CatGame {
-  cat?: { update(dt: number, ctx: CatContext): CatEvent[], at(): At, purring: number };
+  cat?: { update(dt: number, ctx: CatContext): CatEvent[], at(): At, purring: boolean };
   catView: { root: { visible: boolean }, update(dt: number): void };
-  catAudio: { mew(e: At, how?: string): void, update(dt: number, at: At, purring: number): void };
+  catAudio: { mew(e: At, how?: string): void, update(dt: number, at: At, purring: boolean): void };
   catParams: typeof DEFAULT_CAT_PARAMS;
   catForceShelter: boolean;
   weather: { warmth: number, rain: number, snow: number, temperature: number };

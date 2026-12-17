@@ -3,7 +3,7 @@
 // daylight.js, wind.js and snowCoat.js; the state (`weather`, `wind`, `forecast`, `daylight`) stays on the game, which a lot of other
 // code reads. game.js builds this and calls updateDaylight(), updateWind() and updateSnowCoat() inside the frame guard.
 
-import { KIND_WARMTH } from './forecast.js';
+import { KIND_WARMTH } from './forecast.ts';
 import { windUniforms, swayMetres } from '../effects/windSway.ts';
 import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
@@ -12,7 +12,7 @@ import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
 import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
-import { groundBounds } from './groundTiles.js';
+import { groundBounds } from './groundTiles.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 
 export class WeatherHost {

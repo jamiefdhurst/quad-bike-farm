@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { barnShape, barnFrame, placeInBarn } from './barn.js';
+import { barnShape, barnFrame, placeInBarn } from './barn.ts';
 import { buildBiscuitTin, buildPlankShelf, BISCUIT_TIN } from './biscuitTin.js';
 
 const SPEED = 3; // lid openness per second

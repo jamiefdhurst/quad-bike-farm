@@ -3,7 +3,8 @@
 // the chooser start them through too. Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { atFord } from '../world/hill.js';
+import { atFord } from '../world/hill.ts';
+import type { FordLayout } from '../world/hill.ts';
 import type { Point } from './feelingsGame.ts';
 
 interface DareQuad { speed: number; airborne: boolean; isTipped: boolean; position: Point }
@@ -12,7 +13,7 @@ interface DaresGame {
   dares: { update(dt: number, you: object | null): object[] };
   boardUnit: { model: string, quad: DareQuad } | null | undefined;
   player: { seat: string | null };
-  world: { layout: { jumpRamp?: Ramp | null } };
+  world: { layout: { jumpRamp?: Ramp | null } & FordLayout };
   handleDare(e: object): void;
 }
 const isDaresGame = (g: object): g is DaresGame => ['dares', 'boardUnit', 'player', 'world', 'handleDare'].every((n) => n in g);

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { Track } from '../src/world/track.js';
-import { boundary, gap } from '../src/world/fieldPlan.js';
+import { boundary, gap } from '../src/world/fieldPlan.ts';
 import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, placeMarkers, mapAngle, boxCorners, labelSpot, nameBox, countedName, keyStripHeight, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES, MAP_KEY_STRIP } from '../src/hud/farmMap.ts';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { createWoods, woodsPlants } from '../src/world/woods.js';

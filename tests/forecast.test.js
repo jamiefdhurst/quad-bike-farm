@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Forecast, dealShift, SHIFTS, SYMBOLS, SKY_RANK, KIND_WARMTH, DEFAULT_FORECAST_PARAMS, isWorse } from '../src/world/forecast.js';
+import { Forecast, dealShift, SHIFTS, SYMBOLS, SKY_RANK, KIND_WARMTH, DEFAULT_FORECAST_PARAMS, isWorse } from '../src/world/forecast.ts';
 import { Weather, WEATHER_KINDS } from '../src/world/weather.js';
 import { baroReading } from '../src/world/weatherStation.js';
 

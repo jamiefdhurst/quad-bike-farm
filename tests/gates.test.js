@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Gate, GateState, inTheWay, DEFAULT_GATE_PARAMS } from '../src/world/gates.js';
+import { Gate, GateState, inTheWay, DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
 
 const collider = () => ({ on: true, setEnabled(v) { this.on = v; } });
 

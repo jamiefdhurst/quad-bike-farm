@@ -1,4 +1,4 @@
-import { HEDGE_SOLID_HALF } from '../src/world/hedgeSolid.js';
+import { HEDGE_SOLID_HALF } from '../src/world/hedgeSolid.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.js';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
 import { neighbourLandShape, stretchesOf, hedgeStretches, landFieldAt, layLandStretch } from '../src/world/neighbourLand.js';
-import { landColor, patchColor } from '../src/world/patchwork.js';
+import { landColor, patchColor } from '../src/world/patchwork.ts';
 import { COW_VARIANTS, buildCow, cowGeometry } from '../src/world/cattleModel.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';

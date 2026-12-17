@@ -1,12 +1,13 @@
 // The farm map on M: what to draw and where, worked out from the layout, the fields and the track, with no canvas or Three.js, so it can
 // be tested. North is -z and east is +x, so the map puts x across and z down the page, north up. hud/mapView.ts draws it.
 
-import { createBrook } from '../world/brook.js';
+import { createBrook } from '../world/brook.ts';
+import type { BrookLayout } from '../world/brook.ts';
 import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdges } from '../world/polygons.js';
 import { dutchBarnShape, fieldShedShape } from '../world/outbuildings.js';
 import { neighbourFarmShape } from '../world/neighbourFarm.js';
 import { stripPoint } from '../world/layout.js';
-import { barnFrame } from '../world/barn.js';
+import { barnFrame } from '../world/barn.ts';
 import { nearestTrackFraction } from '../world/startLine.js';
 import { roadNetwork } from '../world/roads.js';
 import { villageShape } from '../world/village.js';
@@ -23,8 +24,8 @@ interface Footprint { x: number, z: number, halfX: number, halfZ: number }
 /** A line round a circuit or along a trail (world/track.js): its points and length. */
 interface Along { points: XZ[], totalLength: number }
 
-/** What the map reads of the farm's layout (world/layout.js). */
-export interface MapLayout {
+/** What the map reads of the farm's layout (world/layout.js), with what the brook reads for the stream's line. */
+export interface MapLayout extends BrookLayout {
   village?: {
     area?: Rect, approach?: { farm: { yard: Rect } }, name: string, green?: Disc, pub?: Footprint, shop?: Footprint, garage?: Footprint,
     cottages?: (Footprint & { id: string | number })[],
@@ -36,7 +37,7 @@ export interface MapLayout {
   dragStrip?: { length: number } | null;
   jumpRamp?: { x: number, z: number, yaw: number, length: number, width: number } | null;
   yard?: { x: number, z: number, radius: number } | null;
-  hill?: { climb?: { points: XZ[] }, hut?: { x: number, z: number, width: number, length: number }, wood?: Rect | null, river?: { crossing?: unknown } | null } | null;
+  hill?: ({ climb?: { points: XZ[] }, hut?: { x: number, z: number, width: number, length: number }, wood?: Rect | null } & NonNullable<BrookLayout['hill']>) | null;
   barn?: Footprint | null;
   farmhouse?: Footprint | null;
   anchors?: { yard?: { yaw?: number } };

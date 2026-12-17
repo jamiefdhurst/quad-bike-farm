@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { BarnFumes, FUMES_PARAM_RANGES } from './barnFumes.js';
-import { barnShape, barnFrame, outsideDoor } from './barn.js';
+import { BarnFumes, FUMES_PARAM_RANGES } from './barnFumes.ts';
+import { barnShape, barnFrame, outsideDoor } from './barn.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
 import type { AirGirl, AirUnit, Ground, Scene, SmokeWind } from '../effects/airGame.ts';
 
@@ -65,7 +65,7 @@ export class BarnFumesHost {
     const out = new THREE.Vector3(outAt.x, 0, outAt.z);
     const outStep = barnFrame(world.layout).vecToWorld(2, 0); // two metres further out of the door
     for (const e of events) {
-      const c = companions.find((o) => o.character.id === (e.girl ?? 'amy'));
+      const c = companions.find((o) => o.character.id === ('girl' in e ? e.girl : 'amy'));
       if (e.type === 'cough') {
         // Out of the barn doors and into the yard, coughing; a girl on her way to switch it off stays put.
         if (!(e.girl === 'amy' && this.fumes.going)) c?.recall(new THREE.Vector3(out.x + outStep.x, world.heightAt(out.x + outStep.x, out.z + outStep.z), out.z + outStep.z), outAt.facing);

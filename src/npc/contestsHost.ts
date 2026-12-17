@@ -17,7 +17,7 @@ import { RacesHost, type RaceGirl } from './racesHost.ts';
 import { TimedRunsHost } from './timedRunsHost.ts';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.js';
 import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.js';
-import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.js';
+import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.ts';
 import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.js';
 import { buildDragStrip } from '../world/dragStrip.js';
 import { buildLineUpBays } from '../world/lineUpBays.js';

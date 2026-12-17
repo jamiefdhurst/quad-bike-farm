@@ -13,7 +13,7 @@ import { applyOutfit } from '../npc/outfit.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { DairyAudio } from '../audio/dairyAudio.ts';
-import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.js';
+import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.ts';
 
 const WAVE_SECONDS = 2.4;
 const FORCED_SECONDS = 60; // how long a sound started from the panel or the console keeps going whatever the hour

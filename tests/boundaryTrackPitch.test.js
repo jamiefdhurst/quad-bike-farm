@@ -4,7 +4,7 @@ import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { roadNetwork } from '../src/world/roads.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { trackPitch, stretchesOver, steepest } from '../tools/trackPitch.mjs';
 

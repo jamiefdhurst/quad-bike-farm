@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
-import { createFieldMap } from '../src/world/fieldMap.js';
-import { boundary, gap, field, gatewayAcross, FIELD_KINDS, BOUNDARY_KINDS } from '../src/world/fieldPlan.js';
+import { createFields } from '../src/world/fields.ts';
+import { createFieldMap } from '../src/world/fieldMap.ts';
+import { boundary, gap, field, gatewayAcross, FIELD_KINDS, BOUNDARY_KINDS } from '../src/world/fieldPlan.ts';
 import { polygonArea, polygonBounds, pointInPolygon, outsidePolygon, clampIntoPolygon, rayHitsEdge, polygonEdges, segmentInside, notchCorners, nearestOnEdge } from '../src/world/polygons.js';
 
 // An L-shaped field, 40 m square with its south-east quarter missing (the notch), and the field that fills the notch.

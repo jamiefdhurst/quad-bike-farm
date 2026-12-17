@@ -4,7 +4,7 @@ import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/wor
 import { createLandform } from '../src/world/landform.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { createHill } from '../src/world/hill.js';
+import { createHill } from '../src/world/hill.ts';
 import { createWoods } from '../src/world/woods.js';
 
 // The land's lie on the new farm (#813): falling east to the valley floor, rising west to the moor's ridge 100 m up.

@@ -6,14 +6,14 @@
 
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.js';
+import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.ts';
 import { JobBoardView } from '../world/jobBoard.js';
-import { FarmJobsHost } from '../world/farmJobsHost.js';
+import { FarmJobsHost, type FarmJobsGame } from '../world/farmJobsHost.ts';
 import { FieldWorkHost } from '../world/fieldWorkHost.js';
 import { MuckView } from '../world/muckView.js';
-import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.js';
+import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.ts';
 import { sprayWanted } from '../world/spraying.js';
-import { harrowWanted } from '../world/harrowing.js';
+import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost } from '../world/mowHost.js';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.js';
 import { MowView } from '../world/mowView.js';
@@ -110,7 +110,7 @@ function assertJobsGame(game: object): asserts game is JobsGame {
  * (items/tractorWorkHost.ts, workshop/shedView.ts). game.js hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs
  * those hosts, so it has only what the jobs themselves read, which is all `assertJobsGame` checks.
  */
-export type JobsKitGame = JobsGame & TractorWorkGame & ShedGame;
+export type JobsKitGame = JobsGame & TractorWorkGame & ShedGame & FarmJobsGame;
 /** What the boards read that the jobs made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);

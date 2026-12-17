@@ -10,7 +10,7 @@
 // is 1 + v/c, the same as c / (c - v) to within a hundredth of a percent at
 // these speeds. The quad you're riding has no delay.
 
-import { reverbSend, boomFor } from '../world/barn.js';
+import { reverbSend, boomFor } from '../world/barn.ts';
 import { liveContext, type SoundHub, type Where } from './soundHub.ts';
 import type { DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 
@@ -99,7 +99,7 @@ export class TravelDelay {
 export interface Room {
   listenerIn: boolean;
   inside(x: number, z: number): boolean;
-  params: Parameters<typeof reverbSend>[2];
+  params: Parameters<typeof reverbSend>[2] & Parameters<typeof boomFor>[2];
 }
 
 /** The hub, as a quad's sound path runs through it: its echo, its tuning and the barn's room. */

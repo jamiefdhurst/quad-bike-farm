@@ -58,8 +58,8 @@ export const FLOORS = {
     'src/vehicle/snowBladeHost.ts': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
     'src/world/collectionHost.js': 83, // one local smoke run read 95.4 (the smoke collects the Hornet the deliveries brought, #1348); set from one run, so 12 under rather than 2
     'src/world/deliveryHost.js': 87, // one local smoke run read 99.2 (the smoke delivers a Hornet and a tractor, #1347); set from one run, so 12 under rather than 2
-    'src/world/farmBirdsHost.js': 90,
-    'src/world/farmJobsHost.js': 56,
+    'src/world/farmBirdsHost.ts': 90,
+    'src/world/farmJobsHost.ts': 56,
     'src/world/fieldWorkHost.js': 53,
     'src/world/hutHost.js': 83,
     'src/world/motHost.js': 66,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Dog, DEFAULT_DOG_PARAMS, DOG_PARAM_RANGES } from '../src/world/dog.js';
+import { Dog, DEFAULT_DOG_PARAMS, DOG_PARAM_RANGES } from '../src/world/dog.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const make = (over = {}) => new Dog({ allowed: (x, z) => Math.hypot(x, z) < 300, random: createRandom(5), params: { ...DEFAULT_DOG_PARAMS, ...over } });

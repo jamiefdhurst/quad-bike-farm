@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
-import { planDelivery, RIG } from './deliveryRoute.js';
+import { planDelivery, RIG } from './deliveryRoute.ts';
 import { LORRY_PLAN, fromPlan } from './layout.js';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from './moverRig.js';

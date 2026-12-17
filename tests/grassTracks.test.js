@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from '../src/world/grassTracks.js';
+import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from '../src/world/grassTracks.ts';
 
 const RECT = { minX: 100, maxX: 132, minZ: -26, maxZ: -8 };
 const mk = (over = {}) => new GrassTracks({ rect: RECT, params: { ...DEFAULT_TRACKS_PARAMS, ...over } });

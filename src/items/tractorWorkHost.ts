@@ -15,7 +15,7 @@ import { WoodOnTrailers, type WoodTrailersGame } from './woodOnTrailers.ts';
 import { DEFAULT_SPIKE_PARAMS, SPIKE_PARAM_RANGES, keepOutside, type SpikeParams } from './baleSpike.ts';
 import { BaleSpikeRig, type Silage, type SpikePhysics, type SpikeRapier, type SpikeTractor } from './baleSpikeRig.ts';
 import { keysOf, type ItemWorld } from './itemShapes.ts';
-import { underRoof } from '../world/barn.js';
+import { underRoof, type BarnData } from '../world/barn.ts';
 import { dutchBarnShape } from '../world/outbuildings.js';
 
 /** A tractor's Quad, as its work reads it: the engine, brake and gear for the splitter's hydraulics, its tow and its PTO. */
@@ -40,7 +40,7 @@ export interface TractorWorkGame extends WoodTrailersGame {
   towParams: typeof DEFAULT_TOW_PARAMS;
   physics: SpikePhysics;
   RAPIER: SpikeRapier;
-  world: ItemWorld & { props: { silage: Silage[] }, layout: { logYard?: { piles: [number, number, number][], stack: StackSite } } };
+  world: ItemWorld & { props: { silage: Silage[] }, layout: { barn: BarnData, logYard?: { piles: [number, number, number][], stack: StackSite } } };
   farm: { save?: { bales?: unknown, logs?: { fitted?: unknown } } | null, day: number };
   seed: number;
   scene: THREE.Object3D;

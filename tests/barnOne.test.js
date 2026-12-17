@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
+import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.ts';
 import { barnFrameZs } from '../src/world/barnWide.js';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
@@ -195,7 +195,7 @@ describe('getting into the barn', () => {
 });
 
 describe('the seats and the desk in the barn', async () => {
-  const { barnBaleSeats } = await import('../src/world/barn.js');
+  const { barnBaleSeats } = await import('../src/world/barn.ts');
   const { DESK } = await import('../src/workshop/deskModel.ts');
   const inside = (p, m = 0.5) => insideBarn(two, p.x, p.z, m);
   it('has the girls sit on bale seats scattered inside, not in a row, all on the floor', () => {

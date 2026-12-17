@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FONT_STACKS, boardFont, applyFontVariables } from '../src/world/boardFont.js';
+import { FONT_STACKS, boardFont, applyFontVariables } from '../src/world/boardFont.ts';
 
 // Everything written in the barn uses the two fonts of boardFont.js (#818, #807): a canvas asks for a role, the stylesheets for a variable, and none names a font.
 const SCRIPTS = [

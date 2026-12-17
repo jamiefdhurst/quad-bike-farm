@@ -88,7 +88,7 @@ import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_
 import { LOAD_PARAM_RANGES } from '../vehicle/quadLoad.ts';
 import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES } from '../vehicle/strength.ts';
 import { TRAILER_PARAM_RANGES } from '../vehicle/trailer.ts';
-import { BELL_PARAM_RANGES } from '../world/bell.js';
+import { BELL_PARAM_RANGES } from '../world/bell.ts';
 
 interface Tuned { p: TuningParams }
 interface WithParams { params: TuningParams }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from '../world/boardFont.js';
+import { boardFont } from '../world/boardFont.ts';
 
 // The parts rack on the barn's back wall: a plywood back board on timber uprights with two shelves and pegs, and the eight parts in the
 // kind of thing each comes in: the shed jobs' gaskets and bearings in printed card boxes, the valve cores in bags on cards on a peg. Origin on the floor under the middle of the board, the board against the wall, facing +z. Every part

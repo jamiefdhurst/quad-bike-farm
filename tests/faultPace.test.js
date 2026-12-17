@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS as P } from '../src/vehicle/faults.ts';
 import { SHED_KINDS } from '../src/vehicle/shedFaults.ts';
-import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.js';
+import { DEFAULT_DAYLIGHT_PARAMS } from '../src/world/daylight.ts';
 
 const GAME_HOUR = 3600 / DEFAULT_DAYLIGHT_PARAMS.clockRate; // real seconds
 const START = 0.15; // where a fault starts (Faults.begin)

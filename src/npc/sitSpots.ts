@@ -1,5 +1,5 @@
 import { BALE } from '../world/outbuildings.js';
-import { barnBaleSeats } from '../world/barn.js';
+import { barnBaleSeats } from '../world/barn.ts';
 import type { CompanionParams } from './companionParams.ts';
 
 // What a girl sits on when it isn't a seat (#611): a straw bale on its side, a log by the bonfire, the top rail of Home Ground's fence, a pub

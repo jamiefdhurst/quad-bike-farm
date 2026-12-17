@@ -10,7 +10,7 @@ import { corrugatedTexture, worldBox } from './outbuildingProps.js';
 import { blockTexture } from './kits/walls.js';
 import { doorTexture, barrelTexture } from './neighbourTextures.js';
 import { timberTexture } from './kits/timber.js';
-import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.ts';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
 

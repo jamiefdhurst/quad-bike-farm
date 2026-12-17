@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { barnShape, barnFrame } from './barn.js';
+import { barnShape, barnFrame } from './barn.ts';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
 import { buildDesk, DESK } from '../workshop/deskModel.ts';
 import { buildBayKit } from './bayKit.js';

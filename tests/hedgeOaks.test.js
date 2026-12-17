@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { streamFor } from '../src/world/propStreams.js';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { hedgeOakSpots, HEDGE_OAKS } from '../src/world/treeSpots.js';

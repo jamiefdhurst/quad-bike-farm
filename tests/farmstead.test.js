@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { FARMSTEAD_PLAN as P, PLAN_ORIGIN, fromPlan, boundariesOf, clippedFields } from '../src/world/layout.js';
-import { barnFrame, barnShape, insideBarn, wallBoxes, outsideDoor } from '../src/world/barn.js';
+import { barnFrame, barnShape, insideBarn, wallBoxes, outsideDoor } from '../src/world/barn.ts';
 import { pointInPolygon, polygonEdges } from '../src/world/polygons.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
 import { leaveRoute } from '../src/npc/goingHome.ts';

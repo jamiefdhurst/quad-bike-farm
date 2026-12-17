@@ -5,13 +5,13 @@
 import type { Camera } from 'three';
 import { hasAll } from '../core/lateGame.ts';
 import { groundFor } from './seasons.js';
-import { leavesInAir, DEFAULT_AUTUMN_PARAMS } from './autumn.js';
+import { leavesInAir, DEFAULT_AUTUMN_PARAMS } from './autumn.ts';
 import type { LeafFall } from './autumnView.js';
 import { formatValue } from './records.js';
 import type { Records } from './records.js';
 import type { createQuarry } from './quarry.js';
 import type { dateToday } from './seasons.js';
-import type { Daylight } from './daylight.js';
+import type { Daylight } from './daylight.ts';
 
 interface Point {
   x: number;

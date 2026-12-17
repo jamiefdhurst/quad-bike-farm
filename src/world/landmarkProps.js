@@ -21,7 +21,7 @@ import { gatePost, GRITSTONE_POST } from './kits/gates.js';
 import { barkTexture } from './neighbourTextures.js';
 import { rustTexture } from './quarryTextures.js';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
-import { POND } from './fieldLandmarks.js';
+import { POND } from './fieldLandmarks.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);

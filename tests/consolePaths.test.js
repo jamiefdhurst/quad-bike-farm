@@ -9,7 +9,7 @@ import { girlActions } from '../src/debug/girlActions.js';
 import { jobActions } from '../src/debug/jobActions.js';
 import { SCENES } from '../src/debug/scenes.js';
 import { FIELDS_PLAN } from '../src/world/layout.js';
-import { BUILT_KINDS } from '../src/world/fieldLandmarks.js';
+import { BUILT_KINDS } from '../src/world/fieldLandmarks.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // `tools/consolePath.sh 'lane.kids on' 'tp me 105 -17' 'mist vauclair'` runs each line through the real command table and tree, so nothing

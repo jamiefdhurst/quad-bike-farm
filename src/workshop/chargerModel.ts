@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boardFont } from '../world/boardFont.js';
+import { boardFont } from '../world/boardFont.ts';
 
 // The trickle charger on the workbench: a pressed-steel case with vents, a carrying handle, an ammeter with a needle that climbs as the
 // battery fills, a red and a green lamp, a rotary switch, rubber feet, and two leads with crocodile clips lying on a rubber mat where the

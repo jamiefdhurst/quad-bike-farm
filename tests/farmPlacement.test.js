@@ -5,7 +5,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,
   gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak, buildingBreak,
-} from '../src/world/farmPlacement.js';
+} from '../src/world/farmPlacement.ts';
 import { hedgeReach } from './helpers/hedgeModels.js';
 
 // Everything placed on the new farm, checked against every placement rule (#1187): a hedge or a prop in a gateway, something standing in the brook,

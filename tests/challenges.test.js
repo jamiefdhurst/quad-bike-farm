@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   Challenges, ColdStartRun, CleanWatch, CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS as P, CHALLENGE_PARAM_RANGES,
   bayPlaces, judgeLineUp, headingGap, formatChallenge,
-} from '../src/world/challenges.js';
+} from '../src/world/challenges.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';

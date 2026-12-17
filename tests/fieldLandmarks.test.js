@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { BUILT_KINDS, POND, landmarksOf, pondShape } from '../src/world/fieldLandmarks.js';
+import { BUILT_KINDS, POND, landmarksOf, pondShape } from '../src/world/fieldLandmarks.ts';
 import { SET_PIECE_NAMES, FarDetail } from '../src/world/farDetail.js';
 
 // The eight landmarks #815 builds (the line, the barn, the hut and rock and the pillar only have their place): each is built on the new farm's ground

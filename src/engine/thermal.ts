@@ -11,7 +11,7 @@
 // `soakLevel` (the heat held in the metal after work: the cooling ticks, a hot start, rain steaming off it, a hot coolant weep) from the metal.
 
 import { airflow } from './heat.ts';
-import { offTemperature } from '../world/barn.js';
+import { offTemperature } from '../world/barn.ts';
 import type { EngineParams } from './engineParams.ts';
 
 type ScaleParams = Pick<EngineParams, 'waterCooled' | 'coolantWarmC' | 'coolantSpanC' | 'warmC' | 'heatSpanC'>;

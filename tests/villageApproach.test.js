@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.js';
 import { villageShape, streetLimitSigns, approachSignSpecs, gardenHedges, hedgeCorners } from '../src/world/village.js';
 import { distantTreeSpots } from '../src/world/treeSpots.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { seeded, streamFor } from '../src/world/propStreams.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

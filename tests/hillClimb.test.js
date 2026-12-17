@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createHill } from '../src/world/hill.js';
+import { createHill } from '../src/world/hill.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { HillClimb, ClimbRun, climbGates, climbRoute, crossesGate, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from '../src/npc/hillClimb.ts';

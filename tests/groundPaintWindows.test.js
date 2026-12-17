@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { createFields } from '../src/world/fields.js';
-import { createGroundPlan, paintGround, paintContext, hash01, itemRandom } from '../src/world/groundTexture.js';
+import { createFields } from '../src/world/fields.ts';
+import { createGroundPlan, paintGround, paintContext, hash01, itemRandom } from '../src/world/groundTexture.ts';
 
 // What is painted over the ground, drawn through a stand-in canvas that records each rectangle and ellipse as it lands on the ground (in metres),
 // to show that one window paints what the next does where they overlap: the ground is painted a tile at a time, and a seam is where they would differ.

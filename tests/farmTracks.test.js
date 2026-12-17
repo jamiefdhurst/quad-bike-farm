@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, clippedFields, boundariesOf, FIELDS_PLAN, GATEWAYS_PLAN, OUTLINE_PLAN } from '../src/world/layout.js';
-import { createFields } from '../src/world/fields.js';
+import { createFields } from '../src/world/fields.ts';
 import { roadNetwork } from '../src/world/roads.js';
-import { STONE_TRACKS_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, runLength } from '../src/world/farmTracks.js';
-import { planTrack, drawTrack, paintContext, paintStubble } from '../src/world/groundTexture.js';
+import { STONE_TRACKS_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, runLength } from '../src/world/farmTracks.ts';
+import { planTrack, drawTrack, paintContext, paintStubble } from '../src/world/groundTexture.ts';
 import { trackPlaces } from '../src/console/gameHost.ts';
 import { createRandom } from '../src/core/random.ts';
-import { createFieldMap } from '../src/world/fieldMap.js';
-import { boundary, gap, field, gatewayAcross } from '../src/world/fieldPlan.js';
+import { createFieldMap } from '../src/world/fieldMap.ts';
+import { boundary, gap, field, gatewayAcross } from '../src/world/fieldPlan.ts';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.js';
 import { polygonArea, pointInPolygon, distanceToEdges, polygonEdges } from '../src/world/polygons.js';
 

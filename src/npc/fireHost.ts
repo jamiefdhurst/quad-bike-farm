@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.js';
+import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.ts';
 import { BonfireView } from '../world/bonfireView.js';
 import { BrushwoodHeap } from '../items/brushwood.ts';
 import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.ts';
@@ -63,7 +63,7 @@ interface Spot { x: number; z: number; yaw?: number }
 
 /** The game, as the fire reads it. The fields it makes are optional, as they are not there until it has made them. */
 interface FireGame {
-  world: { layout: { bonfire: Spot, brushwood: [number, number, number][] }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
+  world: { layout: { bonfire: Spot & { seatRadius: number }, brushwood: [number, number, number][] }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   seed: number;
   interaction: { add(o: object): void };

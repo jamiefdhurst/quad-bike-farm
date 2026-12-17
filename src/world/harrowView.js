@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { UNTOUCHED, COMBED_ALONG_Z } from './harrowing.js';
-import { fieldChunks, cellsByChunk, chunkWorked } from './fieldChunks.js';
+import { UNTOUCHED, COMBED_ALONG_Z } from './harrowing.ts';
+import { fieldChunks, cellsByChunk, chunkWorked } from './fieldChunks.ts';
 
 // What the harrowing job looks like: the field as a skin over the grass, in chunks, that shows the combed lines (light and dark stripes a few
 // centimetres across, along the way the mat went, the other way where it was gone over across), and the molehills dealt over it, which vanish

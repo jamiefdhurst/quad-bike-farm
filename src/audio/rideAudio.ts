@@ -14,7 +14,7 @@
 import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS } from '../vehicle/tyreSqueal.ts';
 import { hornVoice } from '../npc/horns.ts';
 import { RideEvents, createSurfaceSampler, type RideEvent, type SurfaceWorld } from './rideEvents.ts';
-import { gridRumble } from '../world/cattleGrid.js';
+import { gridRumble } from '../world/cattleGrid.ts';
 import { doorSamples, DOOR_PROFILES } from './doorSamples.ts';
 import { SoundPath, type PathHub } from './propagation.ts';
 import { bearingHum, humSource } from './bearingHum.ts';

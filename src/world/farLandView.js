@@ -2,7 +2,7 @@
 // Three draw calls for the ground and its roads and river, one for the farms and the trees along the river.
 
 import * as THREE from 'three';
-import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, ROAD_GREY, WATER } from './farLand.js';
+import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, ROAD_GREY, WATER } from './farLand.ts';
 import { buildFarVersion } from './farVersion.js';
 
 const css = ([r, g, b]) => `rgb(${Math.round(255 * r ** (1 / 2.2))},${Math.round(255 * g ** (1 / 2.2))},${Math.round(255 * b ** (1 / 2.2))})`;

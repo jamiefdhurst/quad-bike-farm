@@ -12,8 +12,8 @@ import type { JerryCan } from './jerryCan.ts';
 import type { ItemWorld, ItemInteraction } from './itemShapes.ts';
 import { fuelText } from '../engine/diesel.ts';
 import { buildBottleShelfModel } from '../world/bottleShelfModel.js';
-import { BOTTLE_SHELF } from '../world/bottleShelf.js';
-import { barnLocal, placeInBarn } from '../world/barn.js';
+import { BOTTLE_SHELF } from '../world/bottleShelf.ts';
+import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { createRandom } from '../core/random.ts';
 
 /** A bottle's place on the shelf (world/bottleShelf.js): where it stands, facing which way, and the height of its board. */
@@ -31,7 +31,7 @@ export type BottleKey = 'oilBottle' | 'coolantBottle' | 'antiGelBottle' | 'plugA
 export interface BottlesGame {
   scene: THREE.Object3D;
   seed: number;
-  world: ItemWorld & { layout: { barn: { x: number, z: number } } & Record<BottleKey, ShelfSpot> };
+  world: ItemWorld & { layout: { barn: BarnData, bottleShelf: { x: number, z: number } } & Record<BottleKey, ShelfSpot> };
   interaction: ItemInteraction;
   tools: { shelfItem(): { name: string } | null, putOnShelf(item: { name: string }): void };
   player: { isRiding: boolean };

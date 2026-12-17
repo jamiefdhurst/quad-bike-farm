@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SnowClear } from '../src/world/snowClear.js';
-import { SnowJob, snowJobWanted, snowJobCells, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, distanceToHeap, JobBoard, availableJobs, pickJobs, FARM_JOBS } from '../src/world/farmJobs.js';
+import { SnowJob, snowJobWanted, snowJobCells, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, distanceToHeap, JobBoard, availableJobs, pickJobs, FARM_JOBS } from '../src/world/farmJobs.ts';
 
 const heap = { x: 0, z: 0, halfX: 3, halfZ: 2 };
 const ride = (m, seconds, s, dt = 0.1) => {
@@ -128,7 +128,7 @@ describe('job board', () => {
 
 describe('the silage job', () => {
   it('is on offer on a farm with a Dutch barn, and not without one', async () => {
-    const { availableJobs } = await import('../src/world/farmJobs.js');
+    const { availableJobs } = await import('../src/world/farmJobs.ts');
     expect(availableJobs({ muckHeap: {}, dutchBarn: {} })).toContain('silage');
     expect(availableJobs({ muckHeap: {} })).not.toContain('silage');
   });

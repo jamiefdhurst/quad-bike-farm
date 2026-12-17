@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { fakeCanvas } from './vehicleModels.js';
 import { LAYOUT } from '../../src/world/layout.js';
 import { createTerrainHeight } from '../../src/world/terrainHeight.js';
-import { createFields } from '../../src/world/fields.js';
+import { createFields } from '../../src/world/fields.ts';
 import { Track } from '../../src/world/track.js';
 import { isSource } from '../../tools/sourceFiles.mjs';
 
@@ -199,7 +199,7 @@ export async function buildWorldModels() {
   const vane = await import('../../src/world/weatherVane.js');
   add('setPiece', 'weatherVane', vane.buildWeatherVane, (b) => b(c2));
   const trim = await import('../../src/world/barnTrim.js');
-  const { barnShape } = await import('../../src/world/barn.js');
+  const { barnShape } = await import('../../src/world/barn.ts');
   const barnTwo = { ...two, ...two.barnLocal }; // the farm's one building (#818)
   const { roofOf } = await import('../../src/world/barnWide.js');
   add('world', 'barnWideTrim', trim.buildWideTrim, (b) => b({ shape: barnShape(barnTwo), floorY: 0, roof: roofOf(barnShape(barnTwo)), random: c.random }));
@@ -208,7 +208,7 @@ export async function buildWorldModels() {
 
   // The drive's cattle grid and reflector posts (#568): the grid is built with today's layout's and the new farm's, which place it in different gateways.
   const drive = await import('../../src/world/driveProps.js');
-  const { createCattleGrid } = await import('../../src/world/cattleGrid.js');
+  const { createCattleGrid } = await import('../../src/world/cattleGrid.ts');
   add('setPiece', 'cattleGrid', drive.buildCattleGrid, (b) => b({ ...c2, grid: createCattleGrid(two) }));
   add('setPiece', 'driveReflectors', drive.buildReflectorPosts, (b) => b(c2));
 

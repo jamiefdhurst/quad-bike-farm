@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { ANIMAL_PARAM_RANGES } from './farmAnimals.js';
+import { ANIMAL_PARAM_RANGES } from './farmAnimals.ts';
 import type { AnimalPlayer, AnimalUnit } from './animalGame.ts';
 
 interface AnimalEvent { type: string; x: number; z: number }

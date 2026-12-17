@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UNSPRAYED, SPRAY_CELL } from './spraying.js';
-import { fieldChunks, cellsByChunk, runsOf, chunkWorked } from './fieldChunks.js';
+import { fieldChunks, cellsByChunk, runsOf, chunkWorked } from './fieldChunks.ts';
 import { nozzlePositions } from '../vehicle/sprayerModel.ts';
 
 // What the spraying job looks like: the field as a skin of cells over the stubble, in chunks (clear until sprayed, a damp darker tint once sprayed, darker

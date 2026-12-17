@@ -7,7 +7,7 @@
 // along the fence. `frameOf(gate)` turns (u, v) into game metres.
 
 import { streamFor } from './propStreams.js';
-import { layHedge } from './hedgeLay.js';
+import { layHedge } from './hedgeLay.ts';
 
 /** The entrance's sizes, metres, real ones: a works entrance's gate, precast posts, an interlocking block, a height barrier and a works sign. */
 export const ENTRANCE = {

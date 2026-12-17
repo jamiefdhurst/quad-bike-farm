@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Cat, DEFAULT_CAT_PARAMS, CAT_PARAM_RANGES, perchWarmth, catShelter } from '../src/world/cat.js';
+import { Cat, DEFAULT_CAT_PARAMS, CAT_PARAM_RANGES, perchWarmth, catShelter } from '../src/world/cat.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const make = (over = {}) =>

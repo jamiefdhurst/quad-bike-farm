@@ -8,8 +8,8 @@ import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/wor
 import { BAY } from '../src/world/villageTextures.js';
 import { buildRoadMesh } from '../src/world/roadMesh.js';
 import { buildVillage } from '../src/world/villageProps.js';
-import { GroundGrid, groundBounds } from '../src/world/groundTiles.js';
-import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.js';
+import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
+import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.ts';
 
 // A parked car's tyres rest on the tarmac you see (#392): the lane, the A-road, the village street, its pavements, the car park and the garage's
 // forecourt are drawn over the ground, and the heightfield the wheels stand on is raised under them to match (world/hardLift.js). Each place is
