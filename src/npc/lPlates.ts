@@ -33,7 +33,8 @@ export const LPLATE_PARAM_RANGES = {
 
 /** How good a driver she is overall: the mean of her skill levels ({ starting, choke, cornering, mud }). */
 export function meanSkill(levels: Record<string, number> | null | undefined): number {
-  const v = DRIVING_SKILLS.filter((k: string) => k in (levels ?? {})).map((k: string) => levels?.[k] ?? NaN); // only the ones it has
+  const has = levels ?? {};
+  const v = DRIVING_SKILLS.filter((k: string) => k in has).map((k: string) => has[k]); // only the ones it has
   return v.length ? v.reduce((a: number, b: number) => a + b, 0) / v.length : 0.5;
 }
 

@@ -146,6 +146,14 @@ describe('your helmet and goggles', () => {
     b.restore(undefined);
     expect(b.you).toEqual({ helmet: false, goggles: false });
   });
+
+  it('keeps each one apart in the save', () => {
+    const h = make();
+    h.toggleGoggles();
+    const b = make();
+    b.restore(h.capture());
+    expect(b.you).toEqual({ helmet: false, goggles: true });
+  });
 });
 
 describe('Amy minding', () => {
