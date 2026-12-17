@@ -1077,7 +1077,7 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
  */
 /**
  * Whether a role's outfit (npc/roles.ts builds it loosely, as `RoleOutfit`) can be worn: its colours, if any, are every one a colour, as the recolouring
- * reads them. Checked where a role's outfit is put on a rig (the neighbour, the postie), rather than asserted.
+ * reads them. Checked where a role's outfit is put on a rig (the neighbour, Bev), rather than asserted.
  */
 export const isOutfit = (o: object): o is Outfit =>
   !('colors' in o) || o.colors === undefined || (typeof o.colors === 'object' && o.colors !== null && Object.values(o.colors).every((c) => typeof c === 'string'));
