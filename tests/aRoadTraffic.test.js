@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
-import { roadNetwork } from '../src/world/roads.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, A_ROAD_KINDS, visitPlaces } from '../src/world/traffic.js';
 import { leaveRoute, hasGone, goneBeyond, homeVia, DEFAULT_GOING_HOME_PARAMS as G } from '../src/npc/goingHome.ts';
 

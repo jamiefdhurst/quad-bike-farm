@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.js';
+import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.ts';
 import { createRandom } from '../src/core/random.ts';
-import { PitClimb } from '../src/world/pitClimb.js';
+import { PitClimb } from '../src/world/pitClimb.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { inPlace } from '../src/world/jobFields.js';
+import { inPlace } from '../src/world/jobFields.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_CELL, UNSPRAYED, SPRAYED, DOUBLED, sprayRuns, sprayWanted } from '../src/world/spraying.js';
 import { DEFAULT_HOSE_PARAMS } from '../src/items/hose.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';

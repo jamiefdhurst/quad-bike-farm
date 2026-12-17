@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture } from '../outbuildingProps.js';
-import { weatherPaint } from '../quarryTextures.js';
+import { weatherPaint } from '../quarryTextures.ts';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
 

@@ -2,7 +2,7 @@
 // the board (records.js). Tested on a stand-in game in tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { JumpMeasure } from './records.js';
+import { JumpMeasure } from './records.ts';
 
 interface JumpQuad { airborne?: boolean; position: { x: number, z: number } }
 interface JumpUnit { id: string; quad: JumpQuad }

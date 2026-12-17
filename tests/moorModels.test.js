@@ -4,11 +4,11 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { headlessContext } from './helpers/worldModels.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { turnRoundLines } from '../src/world/turnRound.js';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';

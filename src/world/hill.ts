@@ -11,7 +11,7 @@ const outside = (r: Rect, x: number, z: number): number => Math.hypot(Math.max(r
 /** Whether (x, z) is in a field: its rectangle, or its own outline (`points`, the new farm's) when it has one, `margin` m in from its edge (out for a negative). */
 const within = (r: HillField, x: number, z: number, margin = 0): boolean => (r.points ? pointInPolygon(r.points, x, z, margin, r.edges) : inRect(r, x, z, margin));
 
-import { pointInPolygon, outsidePolygon, polygonEdges } from './polygons.js';
+import { pointInPolygon, outsidePolygon, polygonEdges } from './polygons.ts';
 import type { Edge, PlanPoint } from './fieldPlan.ts';
 
 /** A rectangle on the ground. */

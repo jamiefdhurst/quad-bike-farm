@@ -4,7 +4,7 @@
 // rest is in `shouldYield`. One going the same way as a vehicle ahead keeps its distance behind it, waits behind it while it waits in a passing place, and
 // never takes a bay another has taken (#1015). Tested in tests/backLane.test.js.
 
-import { pointAt, KEEP_LEFT } from './roads.js';
+import { pointAt, KEEP_LEFT, type RoadSample } from './roads.ts';
 
 export const BACK_LANE_TRAFFIC = {
   sight: 90, // m: how far ahead a driver sees an oncoming vehicle
@@ -23,7 +23,7 @@ export type LaneParams = typeof BACK_LANE_TRAFFIC;
 export interface Bay { s: number; side: number }
 
 /** A road as the lane's traffic reads it (roads.js's, with the passing places laneHedges.js adds). */
-export interface LaneRoad { halfWidth: number; length: number; bays: Bay[]; samples: unknown[] }
+export interface LaneRoad { halfWidth: number; length: number; bays: Bay[]; samples: RoadSample[] }
 
 /** A vehicle as `shouldYield` weighs it: where along the road, which way, which was dealt first, and the bays it may use. */
 export interface LaneCar { id: number; s: number; dir: number; canUse?: (bay: Bay) => boolean }

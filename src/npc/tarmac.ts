@@ -27,7 +27,7 @@ export const TARMAC_PARAM_RANGES = {
   scoldRange: [5, 100, 1],
 };
 
-/** Whether (x, z) is on the tarmac of the farm road (`roads`, world/roads.js), not its verge. False if there is no such road. */
+/** Whether (x, z) is on the tarmac of the farm road (`roads`, world/roads.ts), not its verge. False if there is no such road. */
 export function onTarmac(roads: { onRoad(name: string, x: number, z: number): boolean } | null | undefined, x: number, z: number): boolean {
   return !!roads && roads.onRoad('farm', x, z);
 }

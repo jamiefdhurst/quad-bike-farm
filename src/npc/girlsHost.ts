@@ -38,7 +38,7 @@ import { Lessons } from './lessons.ts';
 import { PillionCoach } from './pillionCoach.ts';
 import { ThrottleGrab } from './throttleGrab.ts';
 import { DEFAULT_OUTING_PARAMS, outingSpots, type OutingLayout } from './outings.ts';
-import { stripPoint } from '../world/layout.js';
+import { stripPoint } from '../world/layout.ts';
 import { DEFAULT_SIGHT_PARAMS } from './sights.ts';
 import { DEFAULT_SHOWOFF_PARAMS } from './showOff.ts';
 import { DEFAULT_HOME_PARAMS } from './homeParking.ts';

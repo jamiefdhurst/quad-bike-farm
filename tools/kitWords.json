@@ -165,32 +165,27 @@
       "why": "where the far version of a wall is drawn; builds no wall"
     },
     {
-      "file": "src/world/laneHedges.js",
+      "file": "src/world/laneHedges.ts",
       "name": "laneGates",
       "why": "where the lane hedge's gateways are; builds nothing"
     },
     {
-      "file": "src/world/layout.js",
-      "name": "moorGateLayout",
-      "why": "where the Moor's gates are; builds nothing"
-    },
-    {
-      "file": "src/world/moor.js",
+      "file": "src/world/moor.ts",
       "name": "wallPieces",
       "why": "the Moor wall's line as numbers; builds nothing"
     },
     {
-      "file": "src/world/neighbourFarm.js",
+      "file": "src/world/neighbourFarm.ts",
       "name": "neighbourGate",
       "why": "where the neighbour's gate is; builds nothing"
     },
     {
-      "file": "src/world/neighbourTextures.js",
+      "file": "src/world/neighbourTextures.ts",
       "name": "routedPostTexture",
       "why": "the lettering routed into the neighbour's name post, a sign"
     },
     {
-      "file": "src/world/pitEntrance.js",
+      "file": "src/world/pitEntrance.ts",
       "name": "laneGateOf",
       "why": "where the Old Pit's lane gate is; builds nothing"
     },
@@ -200,32 +195,32 @@
       "why": "the post, as in letters: the post van's livery"
     },
     {
-      "file": "src/world/postRound.js",
+      "file": "src/world/postRound.ts",
       "name": "postRoutes",
       "why": "the post, as in letters"
     },
     {
-      "file": "src/world/postRound.js",
+      "file": "src/world/postRound.ts",
       "name": "postSteps",
       "why": "the post, as in letters"
     },
     {
-      "file": "src/world/postRound.js",
+      "file": "src/world/postRound.ts",
       "name": "postDueToday",
       "why": "the post, as in letters"
     },
     {
-      "file": "src/world/quarry.js",
+      "file": "src/world/quarry.ts",
       "name": "gatesOf",
       "why": "where the Old Pit's gates are; builds nothing"
     },
     {
-      "file": "src/world/quarryTextures.js",
+      "file": "src/world/quarryTextures.ts",
       "name": "pitWallColour",
       "why": "the colour of the pit's dug walls, the ground and not a built wall"
     },
     {
-      "file": "src/world/riverPlaces.js",
+      "file": "src/world/riverPlaces.ts",
       "name": "fenceStretches",
       "why": "where the brook's fence runs; builds nothing"
     },
@@ -325,7 +320,7 @@
       "why": "Top Field's old gateposts, a field landmark: its posts are the gates kit's gritstone posts"
     },
     {
-      "file": "src/world/riverPlaces.js",
+      "file": "src/world/riverPlaces.ts",
       "name": "brookFence",
       "why": "where the brook's stock fence runs, as numbers; builds nothing (riverProps draws it with the fencing kit's wire run)"
     },
@@ -335,7 +330,7 @@
       "why": "the garden's wall, a place: its wall is the walls kit's drystoneWall along the garden's sides"
     },
     {
-      "file": "src/world/laneSigns.js",
+      "file": "src/world/laneSigns.ts",
       "name": "laneGrates",
       "why": "where Back Lane's drains go, as numbers; builds nothing (backLaneProps lays the ground kit's road grate there)"
     }

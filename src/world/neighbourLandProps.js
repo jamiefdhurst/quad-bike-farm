@@ -1,10 +1,10 @@
-// The neighbour's land across the lane drawn (world/neighbourLand.js has its shape): her hedges, in the scene like the farm's own, as leafy blocks within
+// The neighbour's land across the lane drawn (world/neighbourLand.ts has its shape): her hedges, in the scene like the farm's own, as leafy blocks within
 // `hedgeFullDistance` and plain far strips beyond (hedgeFar.js, swapped by distance like props.js's) with a collider a stretch, her north field gate in
 // the lane's hedge, and her dairy cows in the two north fields (cattleModel.js). Far-ground detail: the grass and the dark hedge lines are in the
 // ground (patchwork.ts). The gate and the herd are the set piece named in farDetail.js, drawn out to `setPieceDistance` from its nearest edge.
 
 import * as THREE from 'three';
-import { neighbourLandShape, layLandStretch } from './neighbourLand.js';
+import { neighbourLandShape, layLandStretch } from './neighbourLand.ts';
 import { blockWidth, leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';

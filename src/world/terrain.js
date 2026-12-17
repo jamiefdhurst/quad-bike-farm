@@ -2,7 +2,7 @@ import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
-import { tarmacMask, tarmacMaskSteps } from './roadWet.js';
+import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.ts';

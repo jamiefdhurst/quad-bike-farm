@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
 import { timberTexture } from './kits/timber.js';
-import { rustStreakTexture, rustTexture, weatheredPlasticTexture } from './quarryTextures.js';
+import { rustStreakTexture, rustTexture, weatheredPlasticTexture } from './quarryTextures.ts';
 
 /** How far a decal stands off the face it is on: clear of the coplanar test's 3 mm, near enough not to show a gap. */
 export const DECAL_OFF = 0.005;

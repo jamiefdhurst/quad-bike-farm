@@ -64,7 +64,7 @@ export interface Controls {
   mudAt?: ((x: number, z: number) => number) | null;
   /** standing water, 0..1 */
   puddleAt?: ((x: number, z: number) => number) | null;
-  /** how much of that water is frozen over, 0..1 (world/puddleIce.js), and `iceGrip` the friction slip on it */
+  /** how much of that water is frozen over, 0..1 (world/puddleIce.ts), and `iceGrip` the friction slip on it */
   iceAt?: ((x: number, z: number) => number) | null;
   iceGrip?: number;
   bogAt?: ((x: number, z: number) => number) | null;

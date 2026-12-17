@@ -5,13 +5,13 @@
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.js';
-import { cladding, rustTexture, plateTexture } from './quarryTextures.js';
+import { cladding, rustTexture, plateTexture } from './quarryTextures.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.js';
 import { timberTexture } from './kits/timber.js';
 import { relicMaterials, addFoldingTable, addPlasticChair } from './relicKit.js';
 import { boardedWindow, addBoards } from './kits/timber.js';
 import { addPadlock } from './entranceKit.js';
-import { seeded } from './propStreams.js';
+import { seeded } from './propStreams.ts';
 
 export const CABIN = { length: 3.6, width: 2.4, floor: 0.47, top: 2.65 };
 

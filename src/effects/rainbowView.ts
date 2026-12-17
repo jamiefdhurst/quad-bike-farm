@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { antisolar, rainbowRows } from '../world/mist.js';
+import { antisolar, rainbowRows } from '../world/mist.ts';
 
-// The look of a rainbow (world/mist.js decides when and where): a ribbon of colour on a circle round the point opposite the sun, hung
+// The look of a rainbow (world/mist.ts decides when and where): a ribbon of colour on a circle round the point opposite the sun, hung
 // far off in the sky and following the camera so it never gets nearer. Added to the sky, so the stripes fade to nothing at both edges.
 // Only the part above the horizon is drawn, so a low sun gives a tall bow and a high one gives none.
 
@@ -12,7 +12,7 @@ const BANDS = COLOURS.length;
 
 type Vec = { x: number, y: number, z: number };
 
-/** The bow's tuning (world/mist.js): its width in degrees and how strong it shows. */
+/** The bow's tuning (world/mist.ts): its width in degrees and how strong it shows. */
 export interface RainbowParams { innerDegrees: number; outerDegrees: number; maxOpacity: number }
 
 export class RainbowView {

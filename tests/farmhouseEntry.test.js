@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 

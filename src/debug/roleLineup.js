@@ -5,7 +5,7 @@
 import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit } from '../npc/outfit.ts';
 import { ROLES } from '../npc/roles.ts';
-import { neighbourOutfit } from '../world/neighbourLook.js';
+import { neighbourOutfit } from '../world/neighbourLook.ts';
 
 /** Each figure in the row, left to right as you face them: every role once, and each lane kid by her place in the line. */
 export function lineupOrder() {

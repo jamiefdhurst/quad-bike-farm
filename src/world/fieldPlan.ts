@@ -2,7 +2,7 @@
 // nothing) with their gateways, and the points a girl walks through to get from one field to the next, from the layout's data (`fields`,
 // `boundaries`, `gateways`, layout.js). Pure: fields.js turns this into the questions the game asks (where am I, how far is the hedge, the way round).
 
-import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from './polygons.js';
+import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from './polygons.ts';
 
 /** What a field is. `kind` on each field in the plan is one of these. */
 export const FIELD_KINDS = ['grass', 'arable', 'hay', 'ley', 'wood', 'pasture', 'rough', 'yard', 'lane'];

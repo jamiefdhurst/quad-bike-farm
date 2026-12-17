@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES, type Offer } from './chooser.ts';
 import { agendaKey } from './agenda.ts';
 import { GO_KINDS } from './tractorGo.ts';
-import { showOffBoost } from '../world/kids.js';
+import { showOffBoost } from '../world/kids.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { defineFeature } from '../core/feature.ts';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.ts';
@@ -64,7 +64,7 @@ export interface MindsGame extends MoverWatchGame, GirlShedGame {
   guard: { run(name: string, fn: () => void): void };
   favour: GirlShedGame['favour'] & { setWant(id: string, want: number): void };
   weather: { def: { sky: { sunIntensity: number } }, rain: number, sunUp: number, target: number, warmth: number, chill: number };
-  trafficHost: NonNullable<MoverWatchGame['trafficHost']> & { kidsWatching: unknown, kidsParams: unknown, girlChose(c: Girl, key: string): void };
+  trafficHost: NonNullable<MoverWatchGame['trafficHost']> & { kidsWatching: boolean, kidsParams: Parameters<typeof showOffBoost>[2], girlChose(c: Girl, key: string): void };
   lessonGirls(ridden: Ridden | null | undefined): string[];
   askBeforeGoing(c: Girl, pick: Taken, planned: Taken | null): boolean;
   world: MoverWatchGame['world'] & GirlShedGame['world'] & {

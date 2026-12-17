@@ -4,7 +4,7 @@
 // and draws what it says (world/hayView.js). The patch is a grid of cells, each standing, cut or baled; the cut ones grow back over game
 // days. Tested in tests/haymaking.test.js.
 
-import { liveCells } from './jobFields.js';
+import { liveCells } from './jobFields.ts';
 import { isInteger, prop } from '../core/saveData.ts';
 
 export const DEFAULT_HAY_PARAMS = {

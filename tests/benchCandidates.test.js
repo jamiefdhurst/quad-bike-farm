@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { benchCandidates } from '../src/workshop/benchJobs.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 const unit = (id, p) => ({ id, quad: { position: new THREE.Vector3(p.x, 0, p.z) } });
 const at = (bay, dx = 0, dz = 0) => ({ x: bay.x + dx, z: bay.z + dz });

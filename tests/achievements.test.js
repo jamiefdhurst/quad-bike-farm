@@ -151,7 +151,7 @@ describe('achievements', () => {
 describe('places', () => {
   it('finds the places from where you stand', async () => {
     const { placesAt } = await import('../src/achievements/snapshot.ts');
-    const { LAYOUT } = await import('../src/world/layout.js');
+    const { LAYOUT } = await import('../src/world/layout.ts');
     const h = LAYOUT.hill;
     expect(placesAt({ x: h.lane.x, z: h.stream.z }, LAYOUT)).toContain('ford');
     const mid = (b) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });

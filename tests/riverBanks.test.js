@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { riversidePlaces, waterEdge, fenceStretches } from '../src/world/riverPlaces.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { riversidePlaces, waterEdge, fenceStretches } from '../src/world/riverPlaces.ts';
+import { roadNetwork } from '../src/world/roads.ts';
 
 // The river's banks shaped from its bends, and the brook's past Brook Meadow (#999): a gravel bar inside each bend, a cut bank outside, rushes and sedge at
 // the wet edges, a field that comes back to the land's own lie, drinking places a cow walks down to, and the brook's reeds and stock fence to the lane.

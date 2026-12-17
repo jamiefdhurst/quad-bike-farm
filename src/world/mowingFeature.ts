@@ -1,4 +1,4 @@
-// Mowing the lawns (#1890, from game.js's updateMowing): world/mowHost.js does it, while the farm has lawns. The host is made after the feature
+// Mowing the lawns (#1890, from game.js's updateMowing): world/mowHost.ts does it, while the farm has lawns. The host is made after the feature
 // list is set up (it restores the stripes from the save), so the feature finds it on the game each frame. Tested on a stand-in game in
 // tests/animalFeatures.test.js.
 

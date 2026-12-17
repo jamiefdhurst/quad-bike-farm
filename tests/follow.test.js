@@ -3,7 +3,7 @@ import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { drivingMethods } from '../src/npc/companionDriving.ts';
 import { createFields } from '../src/world/fields.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 /** Just the follow maths, without a quad to drive. */
 function follower(lead) {

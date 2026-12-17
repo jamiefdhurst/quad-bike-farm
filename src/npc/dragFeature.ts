@@ -6,7 +6,7 @@
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
 import { onDragGrid } from './drag.ts';
-import { stripFrame, stripPoint } from '../world/layout.js';
+import { stripFrame, stripPoint } from '../world/layout.ts';
 import { aboutIt, byIdOf, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later } from './contestGame.ts';
 
 interface Strip { x: number; z: number; yaw: number; length: number }

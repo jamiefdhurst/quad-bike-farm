@@ -1,4 +1,4 @@
-// The one road mesh builder (#664): what every road laid over the ground is made of. A road is drawn from its points (world/roads.js): a strip of
+// The one road mesh builder (#664): what every road laid over the ground is made of. A road is drawn from its points (world/roads.ts): a strip of
 // carriageway in the road's tarmac, its markings laid on it as decals, and a kerb or a worn verge edge. The lane, the village's street and its
 // pavements all come through here, and so will Back Lane and the A-road.
 //
@@ -6,7 +6,7 @@
 // frost and the snow that lie on the ground lie on it. It is still drawn from the same road data, and the same tarmac look.
 
 import * as THREE from 'three';
-import { dashes } from './roads.js';
+import { dashes } from './roads.ts';
 import { canvasTexture } from './outbuildingProps.js';
 
 /**
@@ -310,7 +310,7 @@ export function kerbFace({ samples, heights }, off, y0, y1, material, { from = 0
 const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
 
 /**
- * A road with `draw: 'mesh'` from the network (world/roads.js) laid over the ground: its carriageway in the tarmac texture, `lift` m up, and its
+ * A road with `draw: 'mesh'` from the network (world/roads.ts) laid over the ground: its carriageway in the tarmac texture, `lift` m up, and its
  * centre line as dashes (`markings.centre: 'dashed'`, `dash: [on, off]`) and edge lines (`markings.edge`). A road with a kerb has its pavements and kerb built by its own set piece
  * (the village), through roadStrip and kerbFace above. Adds the meshes to `scene` and returns them.
  */

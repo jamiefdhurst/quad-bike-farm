@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layout.js';
-import { roadNetwork } from '../src/world/roads.js';
-import { pointInPolygon } from '../src/world/polygons.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { pointInPolygon } from '../src/world/polygons.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 
@@ -85,7 +85,7 @@ describe('Back Lane', () => {
 
 describe('the hedges along it', () => {
   it('stand a verge\'s width clear of the carriageway, further out round a passing place', async () => {
-    const { hedgeOffset, laneHedgeRuns, JUNCTION_OPEN } = await import('../src/world/laneHedges.js');
+    const { hedgeOffset, laneHedgeRuns, JUNCTION_OPEN } = await import('../src/world/laneHedges.ts');
     const plain = road.halfWidth + road.verge;
     const bay = road.bays[0];
     expect(hedgeOffset(road, 3, bay.side)).toBeCloseTo(plain, 6);
@@ -101,7 +101,7 @@ describe('the hedges along it', () => {
 
 describe('the signs along it', () => {
   it('has the entry signs at both ends, a passing place sign each way at every bay, bends and chevrons at the hairpins, and the ford\'s signs', async () => {
-    const { laneSigns, SIGN_KINDS } = await import('../src/world/laneSigns.js');
+    const { laneSigns, SIGN_KINDS } = await import('../src/world/laneSigns.ts');
     const signs = laneSigns(road);
     const of = (k) => signs.filter((s) => s.kind === k);
     for (const k of SIGN_KINDS) expect(of(k).length, k).toBeGreaterThan(0);
@@ -157,7 +157,7 @@ describe('the ford', () => {
 describe('the verge', () => {
   it('has cow parsley, nettles and dock along both sides, between the tarmac and the hedge and clear of the gaps', async () => {
     const { vergePlants } = await import('../src/world/laneVerge.js');
-    const { hedgeOffset } = await import('../src/world/laneHedges.js');
+    const { hedgeOffset } = await import('../src/world/laneHedges.ts');
     let seed = 5;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const plants = vergePlants(road, random, (s) => s > 100 && s < 140);
@@ -186,7 +186,7 @@ describe('the verge', () => {
 
 describe('the hedgerow trees', () => {
   it('stand 35 to 75 m apart on each side, in the hedge, clear of the gates, the ford and the ends', async () => {
-    const { laneTrees, JUNCTION_OPEN } = await import('../src/world/laneHedges.js');
+    const { laneTrees, JUNCTION_OPEN } = await import('../src/world/laneHedges.ts');
     const { laneGaps } = await import('../src/world/backLaneProps.js');
     let seed = 9;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -223,7 +223,7 @@ describe('the ditch', () => {
   });
 
   it('keeps out from under the hedge all the way round, where it swings out round a passing place too, so the hedge has no notch (#1016)', async () => {
-    const { hedgeOffset, sidePoint } = await import('../src/world/laneHedges.js');
+    const { hedgeOffset, sidePoint } = await import('../src/world/laneHedges.ts');
     let worst = 0;
     let at = 0;
     for (let s = 0; s <= road.length; s += 0.25) {
@@ -239,7 +239,7 @@ describe('the ditch', () => {
 
 describe('the drains', () => {
   it('are a few, one about every 330 m, clear of the ford and the passing places', async () => {
-    const { laneGrates } = await import('../src/world/laneSigns.js');
+    const { laneGrates } = await import('../src/world/laneSigns.ts');
     const grates = laneGrates(road);
     expect(grates.length).toBeGreaterThanOrEqual(6);
     for (const g of grates) for (const b of road.bays) expect(Math.abs(g.s - b.s)).toBeGreaterThanOrEqual(b.length);
@@ -436,7 +436,7 @@ describe('the places you can go to', () => {
 describe('walking and riding into the gateways', () => {
   it('leaves each gate\'s opening 3.5 m or more between its posts and the hedge ends beyond them, so a quad goes through', async () => {
     const { laneGaps, laneGates, GATE_HALF } = await import('../src/world/backLaneProps.js');
-    const { laneHedgeRuns } = await import('../src/world/laneHedges.js');
+    const { laneHedgeRuns } = await import('../src/world/laneHedges.ts');
     const gates = laneGates(road);
     expect(gates.length).toBe(5); // the north, the wood, the far, the hill and the moor gate (#713)
     expect(2 * (GATE_HALF - 0.1) - 0.24).toBeGreaterThan(3.5); // the posts' clear width
@@ -449,7 +449,7 @@ describe('walking and riding into the gateways', () => {
   });
 
   it('finds no step over 3 cm walking from the road through each gate, across the ditch\'s line, as the ditch is piped under the gateway (#1016)', async () => {
-    const { laneGates, hedgeOffset, sidePoint, GATE_HALF } = await import('../src/world/laneHedges.js');
+    const { laneGates, hedgeOffset, sidePoint, GATE_HALF } = await import('../src/world/laneHedges.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     // Every 2 cm from the tarmac's edge, as the centreline is walked above. The ditch's sides are a smooth curve, so a step between two points can
     // pass a 0.45 m ditch; it is a drop and a climb back out, so the walk is also never more than 3 cm below ground both behind it and ahead of it.
@@ -533,7 +533,7 @@ describe('its furniture far away (#1018)', () => {
 
 describe('the passing places', () => {
   it('are laid level with the road: every bay\'s outer edge is within 3 cm of its level where it meets the carriageway, the whole length of the bay (#1016)', async () => {
-    const { sidePoint } = await import('../src/world/laneHedges.js');
+    const { sidePoint } = await import('../src/world/laneHedges.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     for (const b of road.bays) {
       let worst = 0;

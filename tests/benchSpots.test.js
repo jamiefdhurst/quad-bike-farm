@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { barnShape, barnFrame } from '../src/world/barn.ts';
 import { RACK_WIDTH } from '../src/workshop/sparesModel.ts';
 

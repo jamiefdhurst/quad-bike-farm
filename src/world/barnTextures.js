@@ -1,4 +1,4 @@
-// The texture the barn's tin is drawn with (barnWide.js); its boards are kits/timber.js and its floor kits/concrete.js. Canvas, so no files.
+// The texture the barn's tin is drawn with (barnWide.js); its boards are kits/timber.js and its floor kits/concrete.ts. Canvas, so no files.
 
 import * as THREE from 'three';
 

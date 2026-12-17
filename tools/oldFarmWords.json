@@ -64,7 +64,7 @@
       "why": "the day's jobs on the chalkboard, not the first farm"
     },
     {
-      "file": "src/world/layout.js",
+      "file": "src/world/layout.ts",
       "word": "grass field",
       "text": "the first farm's grass field's middle",
       "why": "says where Home Ground's offsets came from, as history"

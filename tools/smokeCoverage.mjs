@@ -63,7 +63,7 @@ export const FLOORS = {
     'src/world/fieldWorkHost.js': 53,
     'src/world/hutHost.js': 83,
     'src/world/motHost.js': 66,
-    'src/world/mowHost.js': 75,
+    'src/world/mowHost.ts': 75,
     'src/world/neighbourHost.js': 82,
     'src/world/rollingRoadHost.js': 57,
     'src/world/trafficHost.js': 83,

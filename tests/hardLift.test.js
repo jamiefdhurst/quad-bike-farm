@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.js';
 import { BAY } from '../src/world/villageTextures.js';
 import { buildRoadMesh } from '../src/world/roadMesh.js';

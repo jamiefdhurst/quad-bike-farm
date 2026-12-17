@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // The whole layout as it stood before #1318 to #1320 took the old farm out of it, so the work of making it one file moves nothing. A move that is
 // meant writes the fixture again: `LAYOUT_FIXTURE=write npx vitest run tests/layoutSame.test.js`, and the PR says what moved and why.

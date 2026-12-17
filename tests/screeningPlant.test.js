@@ -5,11 +5,11 @@ import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { dealtLayout } from '../src/world/quarry.js';
-import { plantSite, plantPoint, PLANT } from '../src/world/plantSite.js';
+import { dealtLayout } from '../src/world/quarry.ts';
+import { plantSite, plantPoint, PLANT } from '../src/world/plantSite.ts';
 
 const random = () => 0.5;
 // A heap as the pit draws it: a cone of height h and radius r whose top is at `headX` along the conveyor, on a flat floor a little under the pad.

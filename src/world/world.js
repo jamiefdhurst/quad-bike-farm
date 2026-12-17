@@ -1,12 +1,12 @@
 import { timed } from '../core/loadSteps.ts';
-import { createRiver, describeRiverZone } from './river.js';
+import { createRiver, describeRiverZone } from './river.ts';
 import { yardHeard, tapAt, tapHeard } from './yardBed.js';
-import { moorHeard, moorBirds } from './moorBed.js';
-import { createMoorSense } from './moorSense.js';
+import { moorHeard, moorBirds } from './moorBed.ts';
+import { createMoorSense } from './moorSense.ts';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
 import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from './moorProps.js';
-import { roadNetwork, EDGE } from './roads.js';
-import { LAYOUT } from './layout.js';
+import { roadNetwork, EDGE } from './roads.ts';
+import { LAYOUT } from './layout.ts';
 import { Track } from './track.js';
 import { createTerrainHeight } from './terrainHeight.js';
 import { createTerrain } from './terrain.js';
@@ -23,10 +23,10 @@ import { farFog } from './farLand.ts';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.js';
 import { createFields } from './fields.ts';
 import { detourVia, DEFAULT_DETOUR_PARAMS, DETOUR_PARAM_RANGES } from '../npc/detour.ts';
-import { createOutbuildings, dutchBarnScreens } from './outbuildings.js';
+import { createOutbuildings, dutchBarnScreens } from './outbuildings.ts';
 import { hutShape } from './hut.ts';
-import { RoadWet, DEFAULT_ROAD_WET_PARAMS, ROAD_WET_PARAM_RANGES } from './roadWet.js';
-import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS, ROAD_MUD_PARAM_RANGES } from './roadMud.js';
+import { RoadWet, DEFAULT_ROAD_WET_PARAMS, ROAD_WET_PARAM_RANGES } from './roadWet.ts';
+import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS, ROAD_MUD_PARAM_RANGES } from './roadMud.ts';
 import { DEFAULT_DUST_PARAMS, DUST_PARAM_RANGES } from './dust.ts';
 import { leafCover, WINTER_TINTS } from './autumn.ts';
 import { applyAutumnTint } from './autumnView.js';
@@ -35,12 +35,12 @@ import { DEFAULT_SQUEAL_PARAMS, SQUEAL_PARAM_RANGES } from '../vehicle/tyreSquea
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { skyAt } from './daylight.ts';
 import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.js';
-import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './riverBed.js';
+import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './riverBed.ts';
 import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES } from './woodsBed.js';
-import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.js';
-import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.js';
+import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.ts';
+import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.ts';
 import { PuddleIceView } from './puddleIceView.js';
-import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.js';
+import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.js';
 import * as THREE from 'three';
 import { villageMudBounds } from './village.js';
@@ -59,7 +59,7 @@ export class World {
     this.heights = timed('world · heights', () => createTerrainHeight(layout, this.track));
     this.fields = timed('world · fields', () => createFields(layout));
     this.river = createRiver(layout, this.heights.brook); // the river's crossing and what zone a point is in (river.js)
-    this.roads = roadNetwork(layout); // every road: world/roads.js
+    this.roads = roadNetwork(layout); // every road: world/roads.ts
     this.cattleGrid = createCattleGrid(layout); // across the drive by the lane, or null
     const moorLane = this.roads.road('backLane');
     this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter(Boolean); // every grid a wheel can cross: the drive's and the Moor's two (#821)

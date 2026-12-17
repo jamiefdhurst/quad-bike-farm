@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { streamFor } from '../src/world/propStreams.js';
-import { pointInPolygon } from '../src/world/polygons.js';
+import { streamFor } from '../src/world/propStreams.ts';
+import { pointInPolygon } from '../src/world/polygons.ts';
 import { hedgeOakSpots, HEDGE_OAKS } from '../src/world/treeSpots.js';
 
 // The farm's hedgerow oaks (#1217), stood along the new farm's hedges in place of the old farm's tree line, which stood across the farmstead.

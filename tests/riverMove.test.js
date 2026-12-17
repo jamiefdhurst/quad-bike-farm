@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, RIVER_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan, RIVER_PLAN, GATEWAYS_PLAN } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.ts';
 import { createHill } from '../src/world/hill.ts';
-import { createRiver } from '../src/world/river.js';
+import { createRiver } from '../src/world/river.ts';
 import { Track } from '../src/world/track.js';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 import { deepWaterGulp, stepWater } from '../src/engine/water.ts';
 import { createGroundPlan, paintGround, paintContext } from '../src/world/groundTexture.ts';
-import { pointInPolygon } from '../src/world/polygons.js';
+import { pointInPolygon } from '../src/world/polygons.ts';
 
 // The river on the new farm (#565): the hill's stream widens into it at the meadow's head, it runs east with the land through Brook Meadow, and the
 // brook carries on to the lane's verge.

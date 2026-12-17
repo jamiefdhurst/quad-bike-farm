@@ -1,4 +1,4 @@
-// What stands in the riverside meadow (world/river.js): the white posts that mark the crossing, the sheep hurdle that shuts the river in at the
+// What stands in the riverside meadow (world/river.ts): the white posts that mark the crossing, the sheep hurdle that shuts the river in at the
 // meadow's east end, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
 // thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.js).
@@ -8,14 +8,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { canvasTexture } from './outbuildingProps.js';
 import { matrixAt } from './hillProps.js';
-import { createRiver } from './river.js';
+import { createRiver } from './river.ts';
 import { gateLeaf, gatePost } from './kits/gates.js';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces } from './riverPlaces.js';
+import { riversidePlaces } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.js';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';
 import { Parts } from './parts.js';
-import { streamFor } from './propStreams.js';
+import { streamFor } from './propStreams.ts';
 
 const paint = (geo, hex) => {
   const c = new THREE.Color(hex);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RoadWet, tarmacMask, DEFAULT_ROAD_WET_PARAMS as P } from '../src/world/roadWet.js';
+import { RoadWet, tarmacMask, DEFAULT_ROAD_WET_PARAMS as P } from '../src/world/roadWet.ts';
 
 const run = (w, seconds, ctx) => {
   for (let t = 0; t < seconds; t++) w.update(1, ctx);

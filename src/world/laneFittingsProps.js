@@ -3,14 +3,14 @@
 // `layout.laneFittings` (layout.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.js `buildCottage`, villageKit.js) turned to face the lane.
 
 import * as THREE from 'three';
-import { roadNetwork } from './roads.js';
+import { roadNetwork } from './roads.ts';
 import { bendBins } from './aRoadFittings.ts';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
 import { timberTexture } from './kits/timber.js';
 import { worldBox } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
+import { stoneTexture } from './kits/stone.ts';
 import * as furniture from './roadFurniture.js';
 
 export const COTTAGE_FRONT = -Math.PI / 2; // yaw: the village's buildings face +z, so this one looks west, to the lane

@@ -2,9 +2,9 @@
 
 import * as THREE from 'three';
 import { corrugatedTexture } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
-import { concreteTexture } from './kits/concrete.js';
-import { doorTexture, sashTexture } from './neighbourTextures.js';
+import { stoneTexture } from './kits/stone.ts';
+import { concreteTexture } from './kits/concrete.ts';
+import { doorTexture, sashTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 import { slateTexture } from './neighbourFarmProps.js';
 import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.js';

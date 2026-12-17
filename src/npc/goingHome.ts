@@ -3,8 +3,8 @@
 // your car to wait for you instead. Pure: the game says where each girl is and acts on the events; the driving is HerDrive's `park` route.
 // Jess's speed on the way out is her own in carGo.js (she gives it everything), and Amy tuts at it. Tested in tests/goingHome.test.js.
 
-import { roadNetwork } from '../world/roads.js';
-import { laneDeparture, aRoadOut, junctionSOf } from '../world/laneRoutes.js';
+import { roadNetwork, type RoadDef, type RoadNetwork } from '../world/roads.ts';
+import { laneDeparture, aRoadOut, junctionSOf } from '../world/laneRoutes.ts';
 
 export const DEFAULT_GOING_HOME_PARAMS = {
   giveUpAfter: 360, // seconds before a girl who still hasn't got away is counted gone anyway (stuck, or a very long walk to the pad)
@@ -44,14 +44,11 @@ interface Flat { x: number, z: number }
 
 export type HomeParams = typeof DEFAULT_GOING_HOME_PARAMS;
 
-/** The farm's layout as the way home reads it: the public lane, the drive (its z) and the cattle grid on it, and the roads (world/roads.js). */
-export interface HomeLayout { publicLane: { x: number }, road: { z: number, grid: { x: number } } }
+/** The farm's layout as the way home reads it: the public lane, the drive (its z) and the cattle grid on it, and the roads (world/roads.ts). */
+export interface HomeLayout { publicLane: { x: number }, road: { z: number, grid: { x: number } }, roads?: RoadDef[] | null }
 
-/** The road network as the way home reads it (world/roads.js; still JavaScript). */
-interface HomeRoads {
-  road(id: string): unknown;
-  pointsAlong(id: string, opts: { step: number, from: number, to: number }): Flat[];
-}
+/** The road network as the way home reads it (world/roads.ts). */
+type HomeRoads = RoadNetwork;
 
 /** Where she is counted gone, and which way she went if not down the lane. */
 export interface GoneAt extends Flat { aRoad?: boolean, backLane?: boolean }
@@ -277,7 +274,9 @@ function aRoadOf(layout: HomeLayout): HomeRoads | null | undefined {
 /** Her way out along the lane from the drive at z `roadZ`, north round the bend and onto the A-road, up it to where it leaves the map: waypoints { x, z }. */
 function aRoadRoute(layout: HomeLayout, roadZ: number): Flat[] {
   const net = aRoadOf(layout);
-  return [...laneDeparture(net, -1, roadZ), ...aRoadOut(net, junctionSOf(net), true)];
+  if (!net) throw new TypeError('this farm has no A-road'); // its callers ask only where it has one
+  // A missing junction counts as 0, as the sums did when it was JavaScript.
+  return [...laneDeparture(net, -1, roadZ), ...aRoadOut(net, junctionSOf(net) ?? 0, true)];
 }
 
 /**

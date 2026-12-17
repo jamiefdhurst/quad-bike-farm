@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // The Dutch barn and the field shed as the east fields' builder draws them. Jamie's walk of them (#670) found the barn's sheeting banded in
 // thirds with the rust in a different place on each, the shed's walls two colours, and the shed's doorway fighting: each is a tile repeating

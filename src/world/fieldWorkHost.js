@@ -15,7 +15,7 @@ import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, HARROW_PHASE_TEX
 import { HarrowView } from './harrowView.js';
 import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, trailerSlots } from './haymaking.ts';
 import { HayView } from './hayView.js';
-import { liveMiddleFirst } from './jobFields.js';
+import { liveMiddleFirst } from './jobFields.ts';
 import { GrassTracks, DEFAULT_TRACKS_PARAMS, TRACKS_PARAM_RANGES } from './grassTracks.ts';
 import { HayLoading, HAY_LOADING_PARAM_RANGES } from '../npc/hayLoading.ts';
 

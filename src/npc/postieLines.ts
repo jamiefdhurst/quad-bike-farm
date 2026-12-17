@@ -1,4 +1,4 @@
-// What the post's driver says (#122, world/postRound.js), in her own voice (public/audio/companion-voice-postie.*, recorded by
+// What the post's driver says (#122, world/postRound.ts), in her own voice (public/audio/companion-voice-postie.*, recorded by
 // tools/generate_companion_voice.py --character postie), and what the girls say to her. She is Bev, on the girls' model, a little older than them and
 // fond of them both; she talks to the player as "you". Not a companion: she has no brain, only these lines.
 //

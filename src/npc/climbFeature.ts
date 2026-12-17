@@ -1,10 +1,10 @@
 // The hill climb (#1890, from game.js's updateClimb and finishClimb): you and the girl climbing timed through the gates, she is out if she stops
-// doing anything about it, and a time goes to the board with whoever is near the top saying something (hillClimb.js, world/records.js). Its
+// doing anything about it, and a time goes to the board with whoever is near the top saying something (hillClimb.js, world/records.ts). Its
 // offers stay on the game (climbContext, startHillClimb), as the girls' chooser and your asking start one too. Tested on a stand-in game in
 // tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { formatValue } from '../world/records.js';
+import { formatValue } from '../world/records.ts';
 import { aboutIt, byIdOf, nearestRemarking, youAt, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later, type Point } from './contestGame.ts';
 
 interface ClimbEvent { type: string; id: string; time?: number; gatesLeft?: number }

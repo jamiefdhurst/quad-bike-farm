@@ -1,4 +1,4 @@
-import { BALE } from '../world/outbuildings.js';
+import { BALE } from '../world/outbuildings.ts';
 import { barnBaleSeats } from '../world/barn.ts';
 import type { CompanionParams } from './companionParams.ts';
 

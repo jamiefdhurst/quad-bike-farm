@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LORRY, LORRY_LENGTH, MIN_RADIUS, drive, bodies, sweepHits, polygonHitsRect, circleHitsRect, lockedRadius, lorryJourneys } from '../src/world/lorryPath.js';
-import { LORRY_PLAN, DRIVE_PLAN, LANE_PLAN, FARMSTEAD_PLAN, PLAN_ORIGIN } from '../src/world/layout.js';
-import { filletDistance } from '../src/world/roads.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LORRY, LORRY_LENGTH, MIN_RADIUS, drive, bodies, sweepHits, polygonHitsRect, circleHitsRect, lockedRadius, lorryJourneys } from '../src/world/lorryPath.ts';
+import { LORRY_PLAN, DRIVE_PLAN, LANE_PLAN, FARMSTEAD_PLAN, PLAN_ORIGIN } from '../src/world/layout.ts';
+import { filletDistance } from '../src/world/roads.ts';
+import { LAYOUT } from '../src/world/layout.ts';
 
 const two = LAYOUT;
 const plan = (p) => [p.x + PLAN_ORIGIN[0], p.z + PLAN_ORIGIN[1]];

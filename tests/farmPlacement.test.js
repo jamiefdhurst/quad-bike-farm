@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan } from '../src/world/layout.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,

@@ -3,7 +3,7 @@ import { onTarmac, settleBoost, boostFactor, TarmacWatch, DEFAULT_TARMAC_PARAMS 
 import { AMY_TARMAC_LINES, JESS_TARMAC_LINES } from '../src/npc/tarmacLines.ts';
 import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
-import { createRoads } from '../src/world/roads.js';
+import { createRoads } from '../src/world/roads.ts';
 
 const road = createRoads([{ id: 'farm', surface: 'tarmac', halfWidth: 2.3, points: [[78, 2], [199.5, 2]] }]);
 

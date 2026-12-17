@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { enableShadows } from './assets.js';
 import { corrugatedTexture, worldBox } from './outbuildingProps.js';
-import { barkTexture, logEndTexture } from './neighbourTextures.js';
+import { barkTexture, logEndTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 
 const BACK_HEIGHT = 2.55; // m: the lean-to's back plate, against the hedge

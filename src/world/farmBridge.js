@@ -5,9 +5,9 @@
 
 import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
+import { stoneTexture } from './kits/stone.ts';
 import { timberTexture } from './kits/timber.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 import { enableShadows } from './assets.js';
 import { mergeInto } from './villageProps.js';
 

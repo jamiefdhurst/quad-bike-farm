@@ -1,12 +1,12 @@
-// The buildings and odds and ends round the farmstead (world/outbuildings.js has their shapes): the Dutch barn with its curved tin roof
+// The buildings and odds and ends round the farmstead (world/outbuildings.ts has their shapes): the Dutch barn with its curved tin roof
 // on steel stanchions and its stack of round bales, the old stone field shed with a rusty tin roof and the muck heap. All procedural, with
 // canvas textures, and colliders for each.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createOutbuildings, muckHeapHeight, BALE } from './outbuildings.js';
+import { createOutbuildings, muckHeapHeight, BALE } from './outbuildings.ts';
 import { enableShadows } from './assets.js';
-import { stoneTexture } from './kits/stone.js';
+import { stoneTexture } from './kits/stone.ts';
 import { blockTexture, blockWallGeometry } from './kits/walls.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

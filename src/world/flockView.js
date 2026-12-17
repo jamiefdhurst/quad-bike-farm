@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Flock } from './flock.ts';
-import { moorFlockOn, moorFlockAllowed, moorFlockCentre } from './moorFlock.js';
+import { moorFlockOn, moorFlockAllowed, moorFlockCentre } from './moorFlock.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const NECK = new THREE.Vector3(0, 0.52, 0.42); // where the head hangs from, in the sheep's own frame

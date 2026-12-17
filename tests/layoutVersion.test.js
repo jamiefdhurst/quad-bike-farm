@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SAVE_KEY, LAYOUT_RESET_TOAST, openFarm, forLayout, validSave, writeSave, migrateSave } from '../src/farm/farmSave.ts';
-import { LAYOUT_VERSION } from '../src/world/layout.js';
+import { LAYOUT_VERSION } from '../src/world/layout.ts';
 
 // A save from today's game (layout 1) with every kind of kept position filled in. Today's game writes no layoutVersion.
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/farm-on-layout-1.json', import.meta.url), 'utf8'));

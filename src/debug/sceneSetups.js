@@ -18,7 +18,7 @@ import { MoverRig } from '../world/moverRig.js';
 import { SliceClone } from '../world/sliceClone.js';
 import { VISITOR_KINDS } from '../world/traffic.js';
 import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.js';
-import { LORRY_PLAN, fromPlan } from '../world/layout.js';
+import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { BenchJob } from '../workshop/benchJobs.ts';
 import { jobSpec } from '../workshop/handJob.ts';
 import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.ts';

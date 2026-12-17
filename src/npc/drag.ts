@@ -4,7 +4,7 @@
 // both are along the strip; this runs the challenge, the grid, the count-down, false starts, the finish and who won.
 
 import { pickQuads } from './race.ts';
-import { stripPoint } from '../world/layout.js';
+import { stripPoint } from '../world/layout.ts';
 import { prop } from '../core/saveData.ts';
 
 /** The quad race.js pickQuads gave `girl` (it gives a string for each girl asked about, or null for the lot). */

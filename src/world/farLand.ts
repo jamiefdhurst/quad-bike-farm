@@ -2,9 +2,9 @@
 // on (the valley floor east, the moor's plateau and a far hillside west, rising fields north, hills on the horizon), is painted from the patchwork
 // (patchwork.ts) as fields with hedge lines, woods, farms and the road and river running on. Pure: no Three.js. farLandView.js builds the meshes.
 
-import { createLandform } from './landform.js';
+import { createLandform } from './landform.ts';
 import { PATCH_COLORS, patchAt, hash2 } from './patchwork.ts';
-import { PLAN_ORIGIN } from './layout.js';
+import { PLAN_ORIGIN } from './layout.ts';
 
 export const FAR_PARAMS = {
   reach: 3500, // m the ring runs out from the skirt's outer edge

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { bag, put } from './yardKit.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.js';
 import { oilStainTexture } from './kits/ground.js';
 

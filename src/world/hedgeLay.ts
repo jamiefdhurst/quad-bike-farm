@@ -1,7 +1,7 @@
 // One hedge line laid out as numbers (#829): its leafy blocks, the bushes in it and the boxes that are solid, so a test can check the boxes cover
 // the leaves. props.js turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
 import { HEDGE_SOLID_HALF, HEDGE_WOBBLE, blockWidth, bushHeight } from './hedgeSolid.ts';
-import { sidePoint, hedgeOffset } from './laneHedges.js';
+import { sidePoint, hedgeOffset } from './laneHedges.ts';
 
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
@@ -172,7 +172,7 @@ const LANE_CHUNK = 6; // m a lane hedge's collider is at longest
  * the draws from `random` in the order backLaneProps.js has always taken them, so the farm's list of placed things (farmPlacement.js, #1187) sees what is drawn.
  * Returns its blocks, its solid boxes (`s0` to `s1` m along) and `at(s, across)`, the point on the run's line.
  */
-export function layLaneHedge(road: object, run: { from: number, to: number, side: number }, { T, H, heightAt, random, blockReach }: {
+export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<typeof hedgeOffset>[0], run: { from: number, to: number, side: number }, { T, H, heightAt, random, blockReach }: {
   T: number, H: number, heightAt: At, random: () => number, blockReach: number,
 }): { blocks: HedgeBlock[], colliders: HedgeCollider[], at(s: number, across?: number): { x: number, z: number } } {
   const at = (s: number, across = 0): { x: number, z: number } => sidePoint(road, s, run.side, hedgeOffset(road, s, run.side) + across);

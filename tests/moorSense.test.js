@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { createMoorSense, SHEEP_LOOK } from '../src/world/moorSense.js';
+import { createMoorSense, SHEEP_LOOK } from '../src/world/moorSense.ts';
 import { AMY_MOOR_LINES, JESS_MOOR_LINES } from '../src/npc/moorLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';

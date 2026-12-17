@@ -1,6 +1,6 @@
 import { describe, it } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { createRoads } from '../src/world/roads.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createRoads } from '../src/world/roads.ts';
 import { rng, PLAIN, longRoads, longRoadPoints, same } from './helpers/roadIndex.js';
 
 // The index (#664), the rest of its check against a walk of every segment: split from roadsIndex.test.js so the slow walk runs in two

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { GoingHome, DEFAULT_GOING_HOME_PARAMS, GOING_HOME_PARAM_RANGES, leaveRoute, goneBeyond } from '../src/npc/goingHome.ts';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { JESS_CAR_LINES, AMY_CAR_LINES } from '../src/npc/carLines.ts';
 
 const run = (gh, seconds, dt = 0.5) => {
@@ -109,7 +109,7 @@ describe('the way out', () => {
 
 describe('the way home round Back Lane (#686)', () => {
   it('goes round Back Lane sometimes, and Jess takes it more often than Amy', async () => {
-    const { LAYOUT: L2 } = await import('../src/world/layout.js');
+    const { LAYOUT: L2 } = await import('../src/world/layout.ts');
     const { homeVia, DEFAULT_GOING_HOME_PARAMS: P } = await import('../src/npc/goingHome.ts');
     let amy = 0;
     let jess = 0;
@@ -122,7 +122,7 @@ describe('the way home round Back Lane (#686)', () => {
   });
 
   it('runs out of the drive, north up the lane keeping left and into Back Lane, where she is counted gone 160 m in', async () => {
-    const { LAYOUT: L2 } = await import('../src/world/layout.js');
+    const { LAYOUT: L2 } = await import('../src/world/layout.ts');
     const { leaveRoute, hasGone, goneBeyond, DEFAULT_GOING_HOME_PARAMS: P } = await import('../src/npc/goingHome.ts');
     const two = L2;
     const slot = two.cars.finch;

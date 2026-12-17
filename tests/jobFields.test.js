@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // Small patches, the size the first farm's jobs had, for the jobs' own sums on a field too small for the plan's.
 const SMALL = { hayMeadow: { minX: 44, maxX: 76, minZ: 52, maxZ: 70 }, sprayField: { minX: 134, maxX: 166, minZ: 26, maxZ: 50 }, harrowField: { minX: 26, maxX: 50, minZ: 8, maxZ: 24 } };
 
 import { namedLayout } from '../src/world/fieldNames.ts';
-import { JOB_FIELDS, FIELD_WORK, FIELD_EDGE, BROOK_CLEAR, jobPlace, clearOfBrook, placeOutline, inPlace, outsideBy, liveCells, countLive, liveMiddleFirst, jobFieldLabel } from '../src/world/jobFields.js';
+import { JOB_FIELDS, FIELD_WORK, FIELD_EDGE, BROOK_CLEAR, jobPlace, clearOfBrook, placeOutline, inPlace, outsideBy, liveCells, countLive, liveMiddleFirst, jobFieldLabel } from '../src/world/jobFields.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { JobBoard, jobsFor } from '../src/world/farmJobs.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAYED, UNSPRAYED } from '../src/world/spraying.js';
@@ -14,7 +14,7 @@ import { Haymaking, DEFAULT_HAY_PARAMS, STANDING, CUT } from '../src/world/hayma
 import { FieldWorkHost } from '../src/world/fieldWorkHost.js';
 import { presence } from '../src/world/hayMask.ts';
 import { inHayMeadow } from '../src/world/props.js';
-import { polygonArea, insetPolygon } from '../src/world/polygons.js';
+import { polygonArea, insetPolygon } from '../src/world/polygons.ts';
 import { createRandom } from '../src/core/random.ts';
 
 // The jobs on the new farm's fields (#691): which field each is on, the field's polygon as its area, and the chalkboard naming it.

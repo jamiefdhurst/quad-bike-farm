@@ -38,7 +38,7 @@ export const KNOWN_CYCLES = [
     'src/world/kits/timber.js', 'src/world/laneVerge.js', 'src/world/riverProps.js',
   ],
   ['src/world/farmPlacement.ts', 'src/world/treeSpots.js'],
-  ['src/world/kits/stone.js', 'src/world/kits/walls.js', 'src/world/outbuildingProps.js'],
+  ['src/world/kits/stone.ts', 'src/world/kits/walls.js', 'src/world/outbuildingProps.js'],
 ];
 
 /** no-restricted-paths zones: each layer's folders may not import from any folder of a layer above, nor from game.js or main.js. */

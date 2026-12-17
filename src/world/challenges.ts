@@ -2,7 +2,7 @@
 // painted bays, and a clean run up the hill. Only you attempt them; the girls say something when you finish. Pure, tested.
 // Each keeps its best, carried from day to day with the farm (farm/farmState.ts); one set today is marked so.
 
-import { formatTime } from './records.js';
+import { formatTime } from './records.ts';
 import { prop } from '../core/saveData.ts';
 
 export const CHALLENGE_KINDS = {

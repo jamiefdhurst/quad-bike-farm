@@ -68,7 +68,7 @@ type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 type Room = { x: number, z: number, halfX: number, halfZ: number, outer?: Rect };
 type Thing = { kind: string, x: number, z: number };
 
-/** Her yard's shape (world/neighbourFarm.js), as its sounds read it. */
+/** Her yard's shape (world/neighbourFarm.ts), as its sounds read it. */
 export interface DairyShape {
   parlour?: Room | null;
   tankRoom?: Room | null;
@@ -86,7 +86,7 @@ export interface DairySpot { x: number; y: number; z: number; inside: string | n
 const piece = (shape: DairyShape, kind: string): Thing | undefined => shape.furniture?.find((f) => f.kind === kind);
 
 /**
- * Where each sound comes from, from her yard's shape (world/neighbourFarm.js): { name: { x, y, z, inside } } with y above the yard's ground. The
+ * Where each sound comes from, from her yard's shape (world/neighbourFarm.ts): { name: { x, y, z, inside } } with y above the yard's ground. The
  * milking sounds are in the parlour (the pulse along its pit, the pump at its east end by the tank room), the compressor on the tank room's
  * outside wall, the wind in the barn's sheeting, the herd in the collecting yard (`spread` the half size to pick a cow's place in), the dog at
  * its kennel, the trough at the water trough and the tractor where her loader tractor stands. A farm without the dairy gives none of the

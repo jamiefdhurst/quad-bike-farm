@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createWoods } from '../src/world/woods.js';
 import { woodsHeard, owlCalls, pondEdge, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS as P, WOODS_SOUND_RANGES } from '../src/world/woodsBed.js';
 import { WoodsAudio } from '../src/audio/woodsAudio.ts';

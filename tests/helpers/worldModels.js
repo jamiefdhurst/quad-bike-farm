@@ -3,7 +3,7 @@ import { Scatter } from '../../src/world/scatter.js';
 import fs from 'node:fs';
 import { vi } from 'vitest';
 import { fakeCanvas } from './vehicleModels.js';
-import { LAYOUT } from '../../src/world/layout.js';
+import { LAYOUT } from '../../src/world/layout.ts';
 import { createTerrainHeight } from '../../src/world/terrainHeight.js';
 import { createFields } from '../../src/world/fields.ts';
 import { Track } from '../../src/world/track.js';
@@ -103,7 +103,7 @@ export async function buildWorldModels() {
   add('setPiece', 'neighbourFarm', buildNeighbourFarm, (b) => (b(c), found('neighbourFarm')));
   // Her farmhouse (#910), built on its own as well as inside the yard's group.
   const { buildFarmhouse } = await import('../../src/world/neighbourFarmProps.js');
-  const { neighbourFarmShape: houseShape } = await import('../../src/world/neighbourFarm.js');
+  const { neighbourFarmShape: houseShape } = await import('../../src/world/neighbourFarm.ts');
   add('world', 'farmhouse', buildFarmhouse, (b) => b(houseShape(c.layout), 0, { fixedBox: c.fixedBox, random: c.random }).group);
   const { buildRiverside } = await import('../../src/world/riverProps.js');
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
@@ -229,7 +229,7 @@ export async function buildWorldModels() {
   const { buildLaneFittings } = await import('../../src/world/laneFittingsProps.js');
   add('setPiece', 'laneCottages', buildLaneFittings, (b) => (b(c2), found('laneCottages')));
   const { buildVerge } = await import('../../src/world/laneVerge.js');
-  const { roadNetwork } = await import('../../src/world/roads.js');
+  const { roadNetwork } = await import('../../src/world/roads.ts');
   add('world', 'laneVerge', buildVerge, (b) => {
     const g = new THREE.Group();
     for (const x of b({ ...c2, scene: new THREE.Group() }, roadNetwork(two).road('backLane'), () => false)) g.add(x);
@@ -261,7 +261,7 @@ export async function buildWorldModels() {
   add('world', 'stile', signs.buildStile, (b) => b(c.random));
   // The neighbour's dairy (#569): the four pieces, each on the new farm's neighbour's own shape and yard ground, with the materials they share.
   const dairy = await import('../../src/world/dairyKit.js');
-  const { neighbourFarmShape } = await import('../../src/world/neighbourFarm.js');
+  const { neighbourFarmShape } = await import('../../src/world/neighbourFarm.ts');
   const nf = neighbourFarmShape(two);
   const dm = dairy.dairyMaterials(c.random, new THREE.MeshStandardMaterial({ color: 0x9d9b94 }));
   const y0 = c2.heights.heightAt(...[(nf.outline.minX + nf.outline.maxX) / 2, (nf.outline.minZ + nf.outline.maxZ) / 2]);

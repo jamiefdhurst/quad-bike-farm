@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan } from '../src/world/layout.js';
-import { neighbourFarmShape, createNeighbourFarm, neighbourGate, nearNeighbourYard } from '../src/world/neighbourFarm.js';
-import { createRoads } from '../src/world/roads.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { fromPlan } from '../src/world/layout.ts';
+import { neighbourFarmShape, createNeighbourFarm, neighbourGate, nearNeighbourYard } from '../src/world/neighbourFarm.ts';
+import { createRoads } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { createOutbuildings } from '../src/world/outbuildings.js';
+import { createOutbuildings } from '../src/world/outbuildings.ts';
 import { Track } from '../src/world/track.js';
 import { visitPlaces, planVisit } from '../src/world/traffic.js';
 import { buildingBlocks } from '../src/npc/sight.ts';

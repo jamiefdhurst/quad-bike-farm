@@ -1,24 +1,26 @@
 // What the console's commands need from the game: where things are, putting them somewhere else, the vehicle verbs, the girls' actions
 // and the weather. Everything calls the same methods the debug panel and the game itself use.
 import { loadSteps } from '../core/loadSteps.ts';
-import { LORRY_PLAN, fromPlan } from '../world/layout.js';
+import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { girlActions } from '../debug/girlActions.js';
 import { jobActions } from '../debug/jobActions.js';
 import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
 import { SCENES, runScene } from '../debug/scenes.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeFieldNames } from '../world/fieldNames.ts';
-import { plantSite, plantPoint } from '../world/plantSite.js';
-import { pitRide } from '../world/pitScrub.js';
+import { plantSite, plantPoint } from '../world/plantSite.ts';
+import { pitRide } from '../world/pitScrub.ts';
+import type { Quarry } from '../world/quarry.ts';
+import type { RoadSample } from '../world/roads.ts';
 import { labelSpot, type Point, type Rect, type XZ } from '../hud/farmMap.ts';
 import { BUILT_KINDS } from '../world/fieldLandmarks.ts';
-import { neighbourGate } from '../world/neighbourFarm.js';
+import { neighbourGate, type NeighbourFarmData } from '../world/neighbourFarm.ts';
 import { barnFrame, barnLocal, outsideDoor, type BarnData } from '../world/barn.ts';
-import { sAlong } from '../world/laneSigns.js';
+import { sAlong } from '../world/laneSigns.ts';
 import { layByOf } from '../world/aRoadFittings.ts';
-import { gridPlace } from '../world/moor.js';
+import { gridPlace } from '../world/moor.ts';
 import { faceYaw } from '../world/trailProps.js';
-import { waterEdge } from '../world/riverPlaces.js';
+import { waterEdge } from '../world/riverPlaces.ts';
 import { addRadioMusic, type RadiosGame } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload, type LoadDebugGame } from '../debug/loadDebug.ts';
 import type * as THREE from 'three';
@@ -34,9 +36,9 @@ import type { CommandHost, Perf, Place } from './commands.ts';
 
 /** A spot on the plan that may not be on this farm. */
 type Maybe = Point | null | undefined;
-/** A road as the places read it (world/roads.js). */
-interface Road { length: number, halfWidth: number, samples: Array<Point & { s: number }>, hairpins?: XZ[], ford?: { at: XZ } | null, footpath?: { at: XZ } | null }
-/** The farm's roads, by id (world/roads.js). */
+/** A road as the places read it (world/roads.ts). */
+interface Road { length: number, halfWidth: number, samples: RoadSample[], hairpins?: XZ[], ford?: { at: XZ } | null, footpath?: { at: XZ } | null }
+/** The farm's roads, by id (world/roads.ts). */
 export interface Roads { road(id: string): Road | null | undefined, pointAt(id: string, s: number): Point }
 /** A place `tp` can go to: one this farm has, with a finite x and z. */
 const isPlace = (p: unknown): p is Point => !!p && typeof p === 'object' && Number.isFinite(Reflect.get(p, 'x')) && Number.isFinite(Reflect.get(p, 'z'));
@@ -53,6 +55,8 @@ interface Crossing { landing(side: number, back: number): Point }
 export interface Brook {
   riffles?(): (Point & { side: number })[];
   zAt(x: number): number;
+  halfAt(x: number): number;
+  waterAt(x: number, z: number): number;
   crossing(): Crossing;
   ford?(): Crossing | null | undefined;
 }
@@ -62,6 +66,7 @@ interface Woods { gate: Point, leadIn: XZ[], trail?: { entrance: Point } | null,
 /** The plan as the console's places read it: the old farm has only some of it, a stand-in layout less. */
 export interface PlacesLayout {
   spawn: { player: Point };
+  neighbourFarm?: NeighbourFarmData | null;
   barn?: BarnData | null;
   bench?: Point | null; // the barn's own things, in its frame when it is not turned (barnLocal)
   bottleShelf?: Point | null;
@@ -71,7 +76,7 @@ export interface PlacesLayout {
   cars: { finch: Point };
   laneFittings?: { cottages: Rect, postbox: Point } | null;
   aRoadFittings: { layBy: Parameters<typeof layByOf>[1] };
-  moor?: { grids: { near: unknown }[], gate: Point, flushes: (Point & { rx: number })[], trig: { at: XZ }, stile: { at: XZ } } | null;
+  moor?: { grids: { near: number[] }[], gate: Point, flushes: (Point & { rx: number })[], trig: { at: XZ }, stile: { at: XZ } } | null;
   farmBridge?: Point | null;
   headlands: { fields: { field: string, ring: XZ[] }[] };
   fields: { name: string, points: XZ[] }[];
@@ -276,10 +281,7 @@ export interface HostGame extends RadiosGame, LoadDebugGame, Pick<ShaderGame, 's
     heights: { brook: Brook };
     fields: {
       polygons: Record<string, XZ[]>;
-      quarry?: {
-        roadPoints: (Point & { t: number })[], way: Point & { inward: XZ }, gate: Point & { inward: XZ }, gates: unknown[], pond: Point & { rx: number, rz: number },
-        pit: Point & { climbAt: number }, climb: { points: XZ[] }, frameAt(a: number, r: number): Point, rimAt(a: number): number,
-      } | null;
+      quarry?: Quarry | null;
     };
     hutShape?: { footOfSteps: Point } | null;
     spawn: { player: Point & { yaw: number } };
@@ -464,7 +466,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       pitcontainer: (() => { const c = g.scene?.getObjectByName('quarrySite')?.getObjectByName('container'); return c ? { x: c.position.x + Math.cos(c.rotation.y) * 4.5, z: c.position.z - Math.sin(c.rotation.y) * 4.5 } : null; })(), // on the hardstanding's apron, a metre and a half off the doors of the pit's old container (#1003)
       // The pit's field and walls worn and grown over (#1004): on the ride where it passes the climb's finish, on the lip a quarter of the way round from
       // the climb (its topsoil, roots and the scree below), by a dead tree at the rim, and out in Top Field looking at the tree line along the fence.
-      pitride: quarry ? (() => { const q = quarry; const [fx, fz] = q.climb.points[2]; const p = pitRide(q).loop.reduce((b: XZ, c: XZ) => (Math.hypot(c[0] - fx, c[1] - fz) < Math.hypot(b[0] - fx, b[1] - fz) ? c : b)); return { x: p[0], z: p[1] }; })() : null,
+      pitride: quarry ? (() => { const q = quarry; const [fx, fz] = q.climb.points[2]; const p = pitRide(q).loop.reduce((b: number[], c: number[]) => (Math.hypot(c[0] - fx, c[1] - fz) < Math.hypot(b[0] - fx, b[1] - fz) ? c : b)); return { x: p[0], z: p[1] }; })() : null,
       pitlip: quarry ? (() => { const q = quarry; const a = q.pit.climbAt + Math.PI / 2; return q.frameAt(a, q.rimAt(a) + 1); })() : null,
       pitdeadtree: (() => { const t = g.scene?.getObjectByName('quarrySite')?.userData.relics?.deadTrees[0]; const q = quarry; if (!t || !q) return null; const k = Math.hypot(t.x - q.pit.x, t.z - q.pit.z); return { x: t.x + ((t.x - q.pit.x) / k) * 5, z: t.z + ((t.z - q.pit.z) / k) * 5 }; })(),
       pittrees: quarry && quarry.gates.length > 1 ? (() => { const w = quarry.way; return { x: w.x - w.inward[0] * 16 + w.inward[1] * 40, z: w.z - w.inward[1] * 16 - w.inward[0] * 40 }; })() : null,

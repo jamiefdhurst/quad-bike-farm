@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { barnFrame, barnShape } from '../src/world/barn.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

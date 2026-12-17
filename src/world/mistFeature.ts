@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './mist.js';
+import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './mist.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
 import { RainbowView } from '../effects/rainbowView.ts';
 import type { Ground, Scene, SmokeWind } from '../effects/airGame.ts';

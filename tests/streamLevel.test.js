@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { StreamLevel, DEFAULT_STREAM_PARAMS, STREAM_PARAM_RANGES } from '../src/world/streamLevel.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createHill } from '../src/world/hill.ts';
 
 describe('the stream level', () => {

@@ -7,10 +7,10 @@
 
 import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOURS, type OutfitOdds, type OutfitTop } from './outfits.ts';
 import { createRandom } from '../core/random.ts';
-import { KIDS_TOPS } from '../world/kids.js';
-import { postieOutfit, POSTIE } from '../world/postRound.js';
+import { KIDS_TOPS } from '../world/kids.ts';
+import { postieOutfit, POSTIE } from '../world/postRound.ts';
 import { tunerOutfit, TUNER } from '../world/tunerLook.js';
-import { NEIGHBOUR_HEIGHT } from '../world/neighbourLook.js';
+import { NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 
 /** Rain falling (0..1) at which a role's wax jacket goes on whatever the warmth, as the post's red jacket does (postRound.js). */
 export const COAT_IN_RAIN = 0.1;

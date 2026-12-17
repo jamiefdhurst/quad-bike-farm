@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { buildWorldModels } from './helpers/worldModels.js';
-import { LAYOUT } from '../src/world/layout.js';
-import { PLAN_ORIGIN } from '../src/world/layout.js';
-import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { PLAN_ORIGIN } from '../src/world/layout.ts';
+import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.ts';
 import { wallBoxes } from '../src/world/barn.ts';
 import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
@@ -120,7 +120,7 @@ describe('where the yard is dressed', () => {
 
 describe('the stackyard\'s bales', () => {
   it('stand clear of the Dutch barn\'s own round bales and its stanchions, and the stack is under its roof', async () => {
-    const { createOutbuildings } = await import('../src/world/outbuildings.js');
+    const { createOutbuildings } = await import('../src/world/outbuildings.ts');
     const ob = createOutbuildings(two).barn;
     const s = k.stack;
     const box = { minX: s.x - 0.8, maxX: s.x + 2.0, minZ: s.z - 0.2, maxZ: s.z + 1.06 };

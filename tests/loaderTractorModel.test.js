@@ -172,7 +172,7 @@ describe('the loader tractor (#926)', () => {
   it('is the real size: in proportion over its wheelbase, within a metre of the real length, and its collider holds it', async () => {
     const errors = proportionErrors(measureModel(model, mod.LOADER_TRACTOR_LAYOUT), REAL_SIZES.dene);
     for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), `${k} is ${(e * 100).toFixed(1)}% off`).toBeLessThan(PROPORTION_TOLERANCE);
-    const { PARKED_SIZES } = await import('../src/world/neighbourFarm.js');
+    const { PARKED_SIZES } = await import('../src/world/neighbourFarm.ts');
     const s = PARKED_SIZES.loaderTractor;
     model.updateMatrixWorld(true);
     const solid = new THREE.Box3();

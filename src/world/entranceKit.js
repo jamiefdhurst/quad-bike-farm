@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { galvanisedTexture } from './kits/metal.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.js';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.js';
 import { vergeLeafTexture } from './laneVerge.js';

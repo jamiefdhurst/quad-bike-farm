@@ -23,7 +23,7 @@ import { Skills } from '../src/npc/skills.ts';
 import { Romance } from '../src/npc/romance.ts';
 import { Lessons } from '../src/npc/lessons.ts';
 import { Coats } from '../src/npc/coats.ts';
-import { Records } from '../src/world/records.js';
+import { Records } from '../src/world/records.ts';
 import { Logbook, formatWhen } from '../src/workshop/logbook.ts';
 import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
 

@@ -3,7 +3,7 @@
 // anyone aboard) about 25 m back up the road you came along, facing home, stopped, and fades back in. On foot or in any vehicle, the same. Pure: no
 // Three.js, no DOM. The game does the moving and the fade (game.js `updateTurnRound`); the girls' lines are npc/turnRoundLines.ts.
 
-import { KEEP_LEFT } from './roads.js';
+import { KEEP_LEFT } from './roads.ts';
 
 export const DEFAULT_TURN_ROUND_PARAMS = {
   fadeOut: 0.6, // s: to black

@@ -115,7 +115,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     harrow: text(() => (g.harrow ? g.harrow.describe() : 'no harrow field on this farm'), 'the harrowing job (world/harrowing.js): its stage, how much is combed and the tines'),
     harrowTines: flag(() => !!g.harrow?.downWant, (v) => g.fieldWork.debugHarrow(v ? 'down' : 'up'), 'the harrows\' tines are down on the ground'),
     harrowed: flag(() => g.harrow?.done ?? false, (v) => g.fieldWork.debugHarrow(v ? 'done' : 'clear'), 'the field is harrowed (setting it ticks the board; clearing makes it need harrowing again)'),
-    mowing: text(() => (g.mowGrid ? g.mowGrid.describe(g.farm.day) : 'no lawns on this farm'), 'the mowing job (world/mowing.js): how much of the lawns is cut today'),
+    mowing: text(() => (g.mowGrid ? g.mowGrid.describe(g.farm.day) : 'no lawns on this farm'), 'the mowing job (world/mowing.ts): how much of the lawns is cut today'),
     mowed: flag(() => !!g.mowGrid && g.mowGrid.done(g.farm.day), (v) => g.mowGrid && (v ? g.mow.finishNow() : g.mow.growBack()), 'the lawns are mown (setting it cuts both and ticks the board; clearing lets them grow back)'),
     hayTracks: text(() => g.grassTracks?.describe() ?? 'no hay patch on this farm', 'the lines wheels have pressed in the long grass (world/grassTracks.js)'),
     hayTracksLifted: flag(() => !g.grassTracks?.live, (v) => v && g.fieldWork.debugHayTracksClear(), 'the grass in the hay patch is standing (setting it to true lifts every track at once)'),

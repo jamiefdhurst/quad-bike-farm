@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { counts } from '../src/world/roads.js';
+import { counts } from '../src/world/roads.ts';
 import { rng, longRoads, longRoadPoints, same } from './helpers/roadIndex.js';
 
 // The index (#664): a lookup looks only at the cells near the point, and must answer as a walk of every segment does. The other half of the

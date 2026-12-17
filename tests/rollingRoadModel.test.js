@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { RIG } from '../src/world/rollingRoadSite.js';
+import { RIG } from '../src/world/rollingRoadSite.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 let buildRollingRoadModel, poseRamp, spinRollers, setRunning, RoadScreen, model;

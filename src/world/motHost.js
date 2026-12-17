@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { thePhrase } from '../vehicle/names.ts';
 import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES } from '../farm/mot.ts';
-import { MotSheet } from './motView.js';
+import { MotSheet } from './motView.ts';
 import { pounds } from './villageShop.js';
 
 export class MotHost {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { roadNetwork } from '../src/world/roads.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
 import { createFields } from '../src/world/fields.ts';
-import { tarmacMask } from '../src/world/roadWet.js';
+import { tarmacMask } from '../src/world/roadWet.ts';
 import { PaintSet, PAINT_PAD, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from '../src/world/groundPaint.ts';
 import { cutTiles, groundBounds, tileShape, DEFAULT_GROUND_PARAMS } from '../src/world/groundTiles.ts';
 

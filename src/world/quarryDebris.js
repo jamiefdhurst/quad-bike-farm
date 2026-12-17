@@ -3,8 +3,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { drumTexture, rustedDrumTexture, tyreTexture, SIGN_SIZE, TYRE_UV } from './quarryTextures.js';
-import { seeded } from './propStreams.js';
+import { drumTexture, rustedDrumTexture, tyreTexture, SIGN_SIZE, TYRE_UV } from './quarryTextures.ts';
+import { seeded } from './propStreams.ts';
 
 export const DRUM = { radius: 0.295, height: 0.88 };
 export const TYRE = { radius: 0.312, width: 0.2 };

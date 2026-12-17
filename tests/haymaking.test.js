@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { inPlace } from '../src/world/jobFields.js';
+import { inPlace } from '../src/world/jobFields.ts';
 import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, STANDING, CUT, BALED, STACK_CAPACITY, trailerSlots, stackSpots } from '../src/world/haymaking.ts';
 
 const RECT = { minX: 100, maxX: 132, minZ: -26, maxZ: -8 };

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { localWallBoxes } from './barn.ts';
 import { tinTexture } from './barnTextures.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 import { buildWideTrim } from './barnTrim.js';
 
 /** Where the portal frames stand along the barn, every 3.25 m from its west end (barn coordinates): the strip lights hang between them (barnBuild.js). */

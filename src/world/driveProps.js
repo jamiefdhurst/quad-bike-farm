@@ -9,7 +9,7 @@ import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
 import { timberTexture } from './kits/timber.js';
 import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.js';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 

@@ -2,7 +2,7 @@
 // is ahead, and the way round from one field to another through the gateways. Pure, and it knows nothing of the farm's own layout, so a field
 // of any outline can be tried in a test.
 
-import { clockwise, rectPolygon, polygonBounds, polygonEdges, pointInPolygon, outsidePolygon, nearestOnEdge, distanceToEdges, rayHitsEdge, clampIntoPolygon, notchCorners, segmentInside } from './polygons.js';
+import { clockwise, rectPolygon, polygonBounds, polygonEdges, pointInPolygon, outsidePolygon, nearestOnEdge, distanceToEdges, rayHitsEdge, clampIntoPolygon, notchCorners, segmentInside } from './polygons.ts';
 import type { Boundary, Edge, FieldPlan, PlanPoint } from './fieldPlan.ts';
 
 /** A point on the ground. */

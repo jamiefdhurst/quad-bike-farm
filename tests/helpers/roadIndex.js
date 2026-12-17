@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { createRoads } from '../../src/world/roads.js';
+import { createRoads } from '../../src/world/roads.ts';
 
 // The index of a road (#664) checked against a walk of every segment, for tests/roadsIndex*.test.js. The walk is slow on purpose, so the
 // checks are split over two files that run side by side (#1183); they share the roads and the comparison from here.

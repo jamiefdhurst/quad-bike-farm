@@ -4,7 +4,7 @@
 // crosses, so a strip two passes cover shows as doubled. A field that has been sprayed stays sprayed for a few days and is not on the board
 // until then. Tested in tests/spraying.test.js.
 
-import { liveCells, countLive, liveMiddleFirst } from './jobFields.js';
+import { liveCells, countLive, liveMiddleFirst } from './jobFields.ts';
 import { packCells, unpackCells } from './cellRuns.ts';
 
 export const SPRAY_CELL = 1; // metres a side of one cell of the field (fixed: the grid is built from it)

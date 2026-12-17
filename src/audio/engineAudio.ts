@@ -14,7 +14,7 @@ import { DEFAULT_AUDIO_PARAMS, DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 import { SoundPath, distanceLevel, airCutoff, type Room } from './propagation.ts';
 import { rainHeard } from '../world/barn.ts';
 import { yardBed } from '../world/yardBed.js';
-import { moorBed } from '../world/moorBed.js';
+import { moorBed } from '../world/moorBed.ts';
 import { MoorAudio } from './moorAudio.ts';
 import { RiverAudio } from './riverAudio.ts';
 import { WoodsAudio } from './woodsAudio.ts';

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { createFields } from '../src/world/fields.ts';
-import { polygonBounds } from '../src/world/polygons.js';
+import { polygonBounds } from '../src/world/polygons.ts';
 import { DEFAULT_FAR_WALK_PARAMS as FAR, wayLength } from '../src/npc/farWalk.ts';
 
 // The girls on the new farm (#690): a way from the yard to every field and waiting point and back that never goes through a hedge.

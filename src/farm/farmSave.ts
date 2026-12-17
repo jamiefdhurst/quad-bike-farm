@@ -1,7 +1,7 @@
 // The farm that remembers: one save in the browser, read when the page loads and written while you play. Each load is the next
 // day. `?seed=N` ignores the save and never writes it, so a seeded game repeats exactly. Pure (the storage is passed in), tested.
 
-import { LAYOUT_VERSION } from '../world/layout.js';
+import { LAYOUT_VERSION } from '../world/layout.ts';
 import { TOOL_BY_ID } from '../items/toolKit.ts';
 import { isFiniteNumber, isInteger, isRecord, prop } from '../core/saveData.ts';
 

@@ -25,7 +25,7 @@ interface ShedPiece extends ShedPieceModel {
   collider: unknown;
 }
 
-/** Where the shed kit goes in the barn (world/layout.js `shed`). */
+/** Where the shed kit goes in the barn (world/layout.ts `shed`). */
 type ShedPlaces = { catalogue: { x: number, z: number, yaw: number }, pit: Pit } & Record<string, { x: number, z: number, yaw?: number } | undefined>;
 
 /** The game, as the shed kit reads it: the pit's, and the catalogue's. */

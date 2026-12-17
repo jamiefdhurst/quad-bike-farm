@@ -6,7 +6,7 @@ import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { createRandom } from '../src/core/random.ts';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.js';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

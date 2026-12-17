@@ -4,7 +4,7 @@
 import { MAP_COLOURS as C, mapTransform, placeMarkers, mapAngle, countedName } from './farmMap.ts';
 import { sprayRuns, SPRAY_CELL, DOUBLED } from '../world/spraying.js';
 import { harrowRuns, HARROW_CELL, COMBED_ALONG_X } from '../world/harrowing.ts';
-import { placeOutline } from '../world/jobFields.js';
+import { placeOutline, type JobPlace } from '../world/jobFields.ts';
 import type { DEFAULT_MAP_PARAMS, MapFeatures, MapLabel, MapTransform, Rect, XZ } from './farmMap.ts';
 
 /** Something on the map that moves: you, a girl (`short` her initial, `help` stuck and calling), a vehicle (`big` for the big ones), a trailer or an item. */
@@ -22,7 +22,7 @@ export interface MapMarker {
 /** A marker where it is drawn, in pixels, and whether it is pinned to the edge. */
 type Placed = MapMarker & { u: number, v: number, off: boolean };
 /** A field job's lines (world/spraying.js, world/harrowing.js), drawn while it is on. */
-interface FieldJob { rect: unknown }
+interface FieldJob { rect: JobPlace }
 
 const ORDER = { trailer: 0, item: 1, vehicle: 2, girl: 3, you: 4 };
 
@@ -92,14 +92,14 @@ export class MapView {
     for (const m of placed) this.drawMarker(ctx, m, p.markerScale);
   }
 
-  /** A job's place as a dashed line while the job is on: the cut field's own outline (world/jobFields.js `placeOutline`), not its bounds. */
-  outlinePlace(ctx: CanvasRenderingContext2D, t: MapTransform, place: unknown): void {
+  /** A job's place as a dashed line while the job is on: the cut field's own outline (world/jobFields.ts `placeOutline`), not its bounds. */
+  outlinePlace(ctx: CanvasRenderingContext2D, t: MapTransform, place: JobPlace): void {
     ctx.save();
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = C.ink;
     ctx.beginPath();
-    placeOutline(place).forEach(([x, z]: XZ, i: number) => {
+    placeOutline(place).forEach(([x, z]: number[], i: number) => {
       const [u, v] = t.toMap(x, z);
       if (i) ctx.lineTo(u, v);
       else ctx.moveTo(u, v);

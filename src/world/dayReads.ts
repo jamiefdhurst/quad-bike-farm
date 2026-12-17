@@ -7,9 +7,9 @@ import { hasAll } from '../core/lateGame.ts';
 import { groundFor } from './seasons.js';
 import { leavesInAir, DEFAULT_AUTUMN_PARAMS } from './autumn.ts';
 import type { LeafFall } from './autumnView.js';
-import { formatValue } from './records.js';
-import type { Records } from './records.js';
-import type { createQuarry } from './quarry.js';
+import { formatValue } from './records.ts';
+import type { Records } from './records.ts';
+import type { createQuarry } from './quarry.ts';
 import type { dateToday } from './seasons.js';
 import type { Daylight } from './daylight.ts';
 

@@ -1,7 +1,7 @@
 // Names for places on the farm, so a girl who is stuck can shout where she is ("I am stuck by the ford!"). Pure: the nearest named spot to a
 // point. Each has an `id` (the key of her line for it, see strandedLines.js) and a `name` that reads after "by", "in" or "at" as written.
 
-import { LAYOUT } from '../world/layout.js';
+import { LAYOUT } from '../world/layout.ts';
 
 /** Every place she can name, by id (the key of her line: strandedLines.js writes one per id), whichever farm is loaded: a place the farm lacks just isn't found. */
 export const SPOT_NAMES: Record<string, string> = {
@@ -24,7 +24,7 @@ export interface Spot extends XZ { id: string, name: string }
 /** What of the farm's layout the names are found from. */
 export interface SpotLayout {
   spawn?: { away?: ({ where: string } & XZ)[] },
-  yard?: XZ, jumpRamp?: XZ, bogs?: { x?: number, z: number }[], dutchBarn?: XZ,
+  yard?: XZ, jumpRamp?: XZ, bogs?: { x?: number, z?: number }[], dutchBarn?: XZ,
   hill?: { lane: { x: number }, stream: { z: number }, paddocks?: { west?: { pond?: XZ } } },
   namedSpots?: { lane?: XZ, hill?: XZ, wood?: XZ },
   road?: { z: number, grid?: { x?: number } },
@@ -39,7 +39,7 @@ export const spotsFor = (L: SpotLayout): Spot[] => {
   const away = (where: string) => L.spawn?.away?.find((a) => a.where === where);
   const grid = L.road?.grid;
   const at: Record<string, XZ | false | undefined> = {
-    yard: L.yard, ramp: L.jumpRamp, lowBog: L.bogs?.find((b): b is XZ => b.x !== undefined),
+    yard: L.yard, ramp: L.jumpRamp, lowBog: L.bogs?.find((b): b is XZ => b.x !== undefined && b.z !== undefined), // the bog written in place (the others are along the track, with x and z both)
     bottomTrack: away('by the bottom of the track'), middleField: away('in the middle of the field'), northHedge: away('by the north hedge'),
     farCorner: away('in the far corner'), westHedge: away('down the west hedge'),
     ford: L.hill && { x: L.hill.lane.x, z: L.hill.stream.z }, pond: L.hill?.paddocks?.west?.pond,

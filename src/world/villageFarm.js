@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { barrelTexture } from './neighbourTextures.js';
+import { barrelTexture } from './neighbourTextures.ts';
 import { frameFor } from './villageBuildings.js';
 import { shellAndRoof, windowAt } from './villageKit.js';
 

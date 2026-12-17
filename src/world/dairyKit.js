@@ -8,11 +8,11 @@
 import * as THREE from 'three';
 import { corrugatedTexture, worldBox } from './outbuildingProps.js';
 import { blockTexture } from './kits/walls.js';
-import { doorTexture, barrelTexture } from './neighbourTextures.js';
+import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.ts';
 import { galvanisedTexture } from './kits/metal.js';
-import { concreteTexture } from './kits/concrete.js';
+import { concreteTexture } from './kits/concrete.ts';
 
 /** The materials every piece shares, so the yard merges them to one mesh each. `concrete` is the yard's own slab, for the slab under the tank room. */
 export function dairyMaterials(random, concrete) {

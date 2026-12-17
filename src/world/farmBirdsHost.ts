@@ -4,7 +4,7 @@
 
 import { FarmBirds, BarnBirds, NightBirds, birdsDue, barnBirdsDue, nightDue, nightNotice, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.ts';
 import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.ts';
-import { OUTLINE_PLAN, fromPlan } from './layout.js';
+import { OUTLINE_PLAN, fromPlan } from './layout.ts';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.ts';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.ts';
 import { TUNE } from '../core/tuning.ts';

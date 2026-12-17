@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // The key board's side of the game (workshop/keyBoard.ts, #210) in a stand-in game: what you are told when K is refused, the board's
 // prompt and close-up, taking and hanging keys with E, getting off near the barn or out in a field, and asking Jess for one she pocketed.

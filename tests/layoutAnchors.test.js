@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
+import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.ts';
 import { barnRaw } from '../src/world/barnPlan.ts';
-import { resolveLayout, anchoredPaths } from '../src/world/layoutAnchors.js';
+import { resolveLayout, anchoredPaths } from '../src/world/layoutAnchors.ts';
 
 // What is written from an anchor (`LAYOUT_SOURCE` and the barn's own, `barnRaw`), resolved against the layout's anchors set straight (yaw 0): the
 // barn and the yard stand turned on the farm, and turning one from straight is what is checked here.

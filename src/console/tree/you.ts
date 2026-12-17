@@ -4,15 +4,15 @@
 import { group, type GroupNode } from '../shell.ts';
 import { lensCoverage, type Lens } from '../../effects/lensMud.ts';
 import { debugLens } from '../../vehicle/glass.ts';
-import { describeRoadUnder } from '../../world/roads.js';
+import { describeRoadUnder, type RoadUnderGame } from '../../world/roads.ts';
 import { DEG, num, ro, flag, text } from './values.ts';
 import type { TreeContext } from './context.ts';
 
 /** The game as your branches read it. */
-export interface YouTreeGame {
-  player: { pitch: number, flying?: boolean };
+export interface YouTreeGame extends RoadUnderGame {
+  player: RoadUnderGame['player'] & { pitch: number, flying?: boolean };
   setFlying(on: boolean): unknown;
-  riddenUnit: { id: string } | null | undefined;
+  riddenUnit: (NonNullable<RoadUnderGame['riddenUnit']> & { id: string }) | null | undefined;
   mindsHost: { callThem(): unknown };
   waveAtGirls(): unknown;
   headgear: { you: { helmet: boolean, goggles: boolean } };
@@ -27,7 +27,7 @@ type YouBranches = { player: GroupNode, waving: GroupNode, kit: GroupNode, lens:
 export function youBranches({ g, where }: Pick<TreeContext<YouTreeGame>, 'g' | 'where'>): YouBranches {
   const player = group(() => ({
     ...where('me'),
-    road: text(() => describeRoadUnder(g), 'the road under you (or the quad you ride): which one, its surface and how far from its middle (world/roads.js)'),
+    road: text(() => describeRoadUnder(g), 'the road under you (or the quad you ride): which one, its surface and how far from its middle (world/roads.ts)'),
     pitch: num(() => g.player.pitch * DEG, (v) => (g.player.pitch = v / DEG), -88, 88, '°', 'up is positive'),
     flying: flag(() => !!g.player.flying, (v) => g.setFlying(v), 'free-fly: no gravity, no walls'),
     riding: text(() => (g.riddenUnit ? g.riddenUnit.id : 'on foot')),

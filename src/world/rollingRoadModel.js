@@ -4,7 +4,7 @@ import { galvanised } from './kits/metal.js';
 import { oilStainTexture } from './kits/ground.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.ts';
-import { RIG } from './rollingRoadSite.js';
+import { RIG } from './rollingRoadSite.ts';
 
 // The tuner's rolling road (farm/rollingRoad.ts): a low flat-bed trailer with a pit in the deck for two steel rollers, a ramp that folds up
 // behind it, a cooling fan on a stand, a signboard, a red tool chest, a cable reel and a screen on a post. All procedural, built in the

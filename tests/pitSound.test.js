@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.js';
-import { createQuarry, dealtLayout } from '../src/world/quarry.js';
-import { pitHeard, MARTIN_MONTHS, DEFAULT_PIT_SOUND_PARAMS as P, PIT_SOUND_RANGES } from '../src/world/pitBed.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
+import { pitHeard, MARTIN_MONTHS, DEFAULT_PIT_SOUND_PARAMS as P, PIT_SOUND_RANGES } from '../src/world/pitBed.ts';
 import { PitAudio } from '../src/audio/pitAudio.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 import { categoryInSource } from './helpers/tuneSource.js';
@@ -9,7 +9,7 @@ import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
 
-// The gravel pit's own sound (#1005): pitHeard (world/pitBed.js) says how much of each part to play where you stand, PitAudio plays it.
+// The gravel pit's own sound (#1005): pitHeard (world/pitBed.ts) says how much of each part to play where you stand, PitAudio plays it.
 const quarry = [1, 3, 77, 1234, 9001].map((seed) => createQuarry(dealtLayout(LAYOUT, seed))).find((q) => q.pit.plant);
 const { pit, gate } = quarry;
 const pond = pit.pond;

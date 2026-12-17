@@ -1,19 +1,19 @@
-// The neighbour's farm drawn (world/neighbourFarm.js has its shapes): a drystone wall round a concrete yard with a gateway onto the lane (stone
+// The neighbour's farm drawn (world/neighbourFarm.ts has its shapes): a drystone wall round a concrete yard with a gateway onto the lane (stone
 // gateposts, a five-bar gate swung back, a postbox), the upland farmhouse (`buildFarmhouse`: windows that glow after dark),
 // the barn (block walls, green sheeting, a rusty roof, a stack of bales inside), a water butt, a bin, a log pile and a bench, and three of the
 // farm's own vehicle models parked about. All procedural, with colliders for the walls, the buildings and the vehicles.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createNeighbourFarm } from './neighbourFarm.js';
+import { createNeighbourFarm } from './neighbourFarm.ts';
 import { canvasTexture, corrugatedTexture, worldBox } from './outbuildingProps.js';
 import { blockTexture } from './kits/walls.js';
 import { buildVehicleBody } from './trafficView.js';
 import { enableShadows } from './assets.js';
 import { buildFarVersion } from './farVersion.js';
 import { createRandom } from '../core/random.ts';
-import { stoneTexture } from './kits/stone.js';
-import { concreteTexture } from './kits/concrete.js';
+import { stoneTexture } from './kits/stone.ts';
+import { concreteTexture } from './kits/concrete.ts';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
 import { Gate } from './gates.ts';
@@ -22,7 +22,7 @@ import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import {
   doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
-} from './neighbourTextures.js';
+} from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.js';
 
 const SLAB_TILE = 16; // m across one tile of the yard's concrete

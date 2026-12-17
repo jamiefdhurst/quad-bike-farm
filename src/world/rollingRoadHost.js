@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
-import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
+import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.ts';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
 import { barnShape } from './barn.ts';

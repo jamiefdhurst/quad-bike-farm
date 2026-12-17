@@ -1,5 +1,5 @@
 // The Moor's birds, made on the spot (nothing recorded, #821): a curlew's long rising "cur-lee" and its bubbling trill, and a skylark's unbroken warble from high
-// overhead. Each is a call through a stereo pan and a soft low-pass, placed at a random side of you. `MoorAudio` schedules them from `moorBed` (world/moorBed.js).
+// overhead. Each is a call through a stereo pan and a soft low-pass, placed at a random side of you. `MoorAudio` schedules them from `moorBed` (world/moorBed.ts).
 
 import { liveContext, type SoundHub } from './soundHub.ts';
 

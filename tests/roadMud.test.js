@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS as P } from '../src/world/roadMud.js';
+import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS as P } from '../src/world/roadMud.ts';
 
 // A road along x from 0 to 100 at z = 0, 4 m wide.
 const tarmacAt = (x, z) => (x >= 0 && x <= 100 && Math.abs(z) < 2 ? 1 : 0);

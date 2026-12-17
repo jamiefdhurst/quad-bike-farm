@@ -14,7 +14,7 @@ export function roleClothesSuite(id, names) {
       const { CharacterRig } = await import('../../src/npc/characterRig.ts');
       const { applyOutfit } = await import('../../src/npc/outfit.ts');
       const { ROLES, dealRole, roleOutfit } = await import('../../src/npc/roles.ts');
-      const { neighbourOutfit } = await import('../../src/world/neighbourLook.js');
+      const { neighbourOutfit } = await import('../../src/world/neighbourLook.ts');
       const { createRandom } = await import('../../src/core/random.ts');
       const role = ROLES[id];
       const { outfit } = roleOutfit(role, dealRole(role, createRandom(5)), { temperature: 20, rain: 0 }, id === 'neighbour' ? neighbourOutfit() : {});

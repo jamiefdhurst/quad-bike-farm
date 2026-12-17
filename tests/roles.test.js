@@ -7,10 +7,10 @@ import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { dealPonytail } from '../src/npc/ponytail.ts';
 import { weatherWear } from '../src/npc/accessories.ts';
-import { KIDS_TOPS } from '../src/world/kids.js';
-import { postieOutfit } from '../src/world/postRound.js';
+import { KIDS_TOPS } from '../src/world/kids.ts';
+import { postieOutfit } from '../src/world/postRound.ts';
 import { tunerOutfit } from '../src/world/tunerLook.js';
-import { neighbourOutfit } from '../src/world/neighbourLook.js';
+import { neighbourOutfit } from '../src/world/neighbourLook.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
 
 // Everyone else dressed from the girls' wardrobe (#867): each role's clothes dealt each day as the girls' are, from a farm-seed stream of its own.

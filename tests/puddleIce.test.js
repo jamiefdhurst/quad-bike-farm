@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, freezeTarget } from '../src/world/puddleIce.js';
+import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, freezeTarget } from '../src/world/puddleIce.ts';
 import { surfaceGrip } from '../src/vehicle/traction.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 

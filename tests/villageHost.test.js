@@ -3,7 +3,7 @@ import { VillageHost } from '../src/world/villageHost.js';
 import { Spares } from '../src/workshop/spares.ts';
 import { Market } from '../src/farm/classifieds.ts';
 import { MotHost } from '../src/world/motHost.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { LAYOUT } from '../src/world/layout.ts';
 
 import { villageShape } from '../src/world/village.js';
 
