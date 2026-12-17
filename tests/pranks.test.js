@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Pranks, DEFAULT_PRANK_PARAMS as P } from '../src/npc/pranks.js';
+import { Pranks, DEFAULT_PRANK_PARAMS as P } from '../src/npc/pranks.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
 const always = () => 0; // dice always say yes, and pick the first of anything

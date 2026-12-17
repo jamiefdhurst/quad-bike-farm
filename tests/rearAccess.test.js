@@ -5,7 +5,7 @@ import { UtvMount } from '../src/vehicle/utvMount.ts';
 import { unscaleAnchors } from '../src/vehicle/unscaleAnchors.ts';
 import { buildCabModel, poseSeatTips, CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS, CAB_SEATS, SEAT_TIP } from '../src/vehicle/cabModel.ts';
 import { SeatBelts, BELT_SEATS } from '../src/vehicle/seatBelts.ts';
-import { planSeats, DEFAULT_UTV_RIDE_PARAMS } from '../src/npc/utvRide.js';
+import { planSeats, DEFAULT_UTV_RIDE_PARAMS } from '../src/npc/utvRide.ts';
 
 const REAR = Object.keys(CRAG_REAR_SEATS);
 

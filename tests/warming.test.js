@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Warming, isChilly, DEFAULT_WARMING_PARAMS as P } from '../src/npc/warming.js';
-import { AMY_WARMING_LINES, JESS_WARMING_LINES } from '../src/npc/warmingLines.js';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { Warming, isChilly, DEFAULT_WARMING_PARAMS as P } from '../src/npc/warming.ts';
+import { AMY_WARMING_LINES, JESS_WARMING_LINES } from '../src/npc/warmingLines.ts';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 
 const cold = { warmth: 0.2, rain: 0 };
 const girl = (id, o = {}) => ({ id, x: 0, z: 0, free: true, warmSpec: null, ...o });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { wispOffset, steamLean } from '../npc/steam.js';
+import { wispOffset, steamLean } from '../npc/steam.ts';
 
-// Mugs of tea (npc/tea.js): the one a girl leaves on a quad's rear rack, and the same one lying on the ground, with a
+// Mugs of tea (npc/tea.ts): the one a girl leaves on a quad's rear rack, and the same one lying on the ground, with a
 // tea stain, once it has fallen off. Just something to look at: no collider, so nothing knocks it over but the
 // quad moving off.
 
@@ -220,7 +220,7 @@ export class Mugs {
 
   /**
    * How much this mug steams, 0..1 (0 for none): a wisp rises from the lip of its tea, bent downwind. The caller says it each frame from how
-   * hot the tea is (npc/steam.js); the wisp goes when the mug leaves the scene.
+   * hot the tea is (npc/steam.ts); the wisp goes when the mug leaves the scene.
    */
   setSteam(mug: THREE.Object3D | null | undefined, amount: number): void {
     if (!mug) return;

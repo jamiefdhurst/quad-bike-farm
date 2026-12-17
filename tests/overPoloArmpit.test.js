@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { dress, pose, POSES } from './helpers/clothesThrough.js';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { hiddenUnder } from '../src/npc/polo.js';
+import { hiddenUnder } from '../src/npc/polo.ts';
 
 // The second polo at her armpits (#306). On a two-polos day her own polo came out through the one over it under her arms, with her
 // arms moving: driving, holding on, reaching up. Her polo is now left undrawn where the second one covers it (outfit.js, hideUnder),

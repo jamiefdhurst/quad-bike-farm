@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, headHold, holdToHead, FACE } from '../src/npc/faceShape.ts';
 import { Face, wantedFace, channelsFor, moodFace, FACE_POSES, FACE_CHANNELS, REACTION_FACES, FACE_PICKS, pickFace, DEFAULT_FACE_PARAMS } from '../src/npc/faceExpression.ts';
-import { REACTIONS } from '../src/npc/reactions.js';
+import { REACTIONS } from '../src/npc/reactions.ts';
 import { MouthTalk, DEFAULT_MOUTH_TALK_PARAMS } from '../src/npc/mouthTalk.ts';
 
 // A face that is a gentle dome, highest in the middle, as hers is round the mouth.

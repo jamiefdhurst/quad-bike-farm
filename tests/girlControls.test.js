@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { signalFor, ArmSignal, describeArmSignal, pumpBrake, wetRemark, bowlNeedsDraining, lightsWanted, GirlHands, GIRL_CONTROLS_PARAMS as P, GIRL_CONTROLS_PARAM_RANGES } from '../src/npc/girlControls.ts';
 import { Wipers } from '../src/vehicle/wipers.ts';
 import { stoppingOnPurpose } from '../src/npc/girlControlsHost.ts';
-import { HerDrive } from '../src/npc/herDriving.js';
+import { HerDrive } from '../src/npc/herDriving.ts';
 import { Indicators } from '../src/vehicle/indicators.ts';
 import { BrakeState } from '../src/vehicle/brakeState.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { AMY_CONTROLS_LINES, JESS_CONTROLS_LINES, JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 describe('indicators before a turn', () => {

@@ -5,9 +5,9 @@
 
 import { createRandom } from '../core/random.ts';
 import { CAR_KINDS, CarGo, Borrowing } from './carGo.ts';
-import { GO_KINDS, TractorGo } from './tractorGo.js';
+import { GO_KINDS, TractorGo } from './tractorGo.ts';
 import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.js';
-import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
+import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { LPlates, meanSkill } from './lPlates.ts';
 import { DrivingTest } from './drivingTest.ts';
@@ -298,7 +298,7 @@ export class CarsHost {
     return lines.join('; ');
   }
 
-  /** What a go on the big vehicles needs to know (npc/tractorGo.js): who is free and which of them are free to take. */
+  /** What a go on the big vehicles needs to know (npc/tractorGo.ts): who is free and which of them are free to take. */
   tractorGoContext(ridden: unknown): { free: Record<string, boolean>, vehicles: string[] } {
     const g = this.need('companions', 'bigs');
     const girlsFree: Record<string, boolean> = {};
@@ -309,7 +309,7 @@ export class CarsHost {
     return { free: girlsFree, vehicles: youOn ? [] : vehicles };
   }
 
-  /** Acts on a go on the big vehicles (npc/tractorGo.js): Jess's go (her choice) or Amy's day. */
+  /** Acts on a go on the big vehicles (npc/tractorGo.ts): Jess's go (her choice) or Amy's day. */
   handleGoEvent(ev: GoEvent): void {
     const g = this.need('bigs', 'units');
     const c = this.girl(ev.girl);
@@ -380,7 +380,7 @@ interface CarsDayGame {
 const isCarsDayGame = (g: object): g is CarsDayGame => ['seed', 'farmSeed', 'farm'].every((n) => n in g);
 
 /**
- * Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.js); the girls' own numbers for driving it, the UTV and
+ * Having a go on the tractor: Jess takes it, Amy won't until her day (npc/tractorGo.ts); the girls' own numbers for driving it, the UTV and
  * the Tor or Crag are shared objects. The girls' own cars: each takes hers down the road now and then, and minds if you take it
  * (npc/carGo.ts); calling it a day sends them home in them (npc/goingHome.ts). Jess tapes L plates to Amy's quad; Amy peels them off, and once
  * she's confident they go on the tractor (npc/lPlates.ts). Amy's driving test (npc/drivingTest.ts): practices in the Finch with you beside

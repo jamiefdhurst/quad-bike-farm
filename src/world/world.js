@@ -100,7 +100,7 @@ export class World {
     this.pitDrop = null; // (x, z) => how far below the floor you stand there, in the pit (standAt)
     this.pitWay = null; // (from, to) => the head or foot of the pit's steps on the way in or out, or null (detour)
 
-    // What hides you from a girl as well (npc/sight.js): those, the Dutch barn's clad back and east end (its front and west end are open) and
+    // What hides you from a girl as well (npc/sight.ts): those, the Dutch barn's clad back and east end (its front and west end are open) and
     // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap and the neighbour's parked vehicles are too low or too varied.
     const db = this.outbuildings.barn;
     const nb = this.outbuildings.neighbour?.shape;

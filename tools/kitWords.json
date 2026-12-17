@@ -55,7 +55,7 @@
       "why": "a girl getting into a cab to shelter; to board is to get on, not a plank"
     },
     {
-      "file": "src/npc/sights.js",
+      "file": "src/npc/sights.ts",
       "name": "gatesFoundOpen",
       "why": "what the girls notice; builds nothing"
     },

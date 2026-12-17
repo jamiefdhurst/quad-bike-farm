@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Settled } from '../src/npc/settled.js';
+import { Settled } from '../src/npc/settled.ts';
 
 describe('a girl told to stop', () => {
   it('stands about for the time given, then gets her own mind back as it was', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { QuadCare, DEFAULT_CARE_PARAMS as P } from '../src/npc/quadCare.js';
+import { QuadCare, DEFAULT_CARE_PARAMS as P } from '../src/npc/quadCare.ts';
 
 const make = (params = {}) => new QuadCare(['amy', 'jess'], { ...P, ...params });
 const ctx = (q = {}, girls = {}) => ({

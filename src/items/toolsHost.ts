@@ -9,10 +9,10 @@ import { pourStep, type PouredEngine } from './coolantBottle.ts';
 import { doseStep, type DosedFuel } from './antiGelBottle.ts';
 import { levelText } from '../engine/coolant.ts';
 import { bowlNeedsDraining } from '../npc/girlControls.ts';
-import { walkRound, type DEFAULT_WALK_PARAMS } from '../npc/walkRound.js';
+import { walkRound, type DEFAULT_WALK_PARAMS, type QuadCondition } from '../npc/walkRound.ts';
 import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.ts';
 import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.ts';
-import { WONT_LINE } from '../npc/wontRide.js';
+import { WONT_LINE } from '../npc/wontRide.ts';
 import { readTank, gaugeLies, type DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.ts';
 import type { DEFAULT_SUMP_PARAMS } from '../vehicle/sump.ts';
 import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.ts';
@@ -65,8 +65,8 @@ export interface ToolQuad {
   pod?: unknown;
   shownFuel: number;
   quirks: Set<string>;
-  tyres: object;
-  faults: object;
+  tyres: QuadCondition['tyres'];
+  faults: QuadCondition['faults'];
   bonnet?: Bonnet | null; // a bonnet, a lifting seat or a tipping bed (vehicle/bonnet.ts, vehicle/utvBed.ts)
   liftSeat?: Seat | null;
   tipBed?: UtvBed | null;

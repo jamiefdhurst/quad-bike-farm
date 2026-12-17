@@ -34,7 +34,7 @@ export async function cars() {
 
 /** Sits her in `seat` of `model` as the game does (companionHayRide.js haySeatOffset; the driver's seat as `seatOffset(true)`). */
 export async function sit(rig, model, seat) {
-  const { SEAT_POSES } = await import('../../src/npc/poseMoves.js');
+  const { SEAT_POSES } = await import('../../src/npc/poseMoves.ts');
   const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.ts');
   const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.js');
   const anchor = model.getObjectByName(SEATS[seat]);
@@ -202,7 +202,7 @@ export async function drivePose(rig, model) {
  * `pose` (the bench's, or one of her ways of sitting on top of it) eased in over the first half second. Calls `look()` at each of `at`.
  */
 export async function moveOn(rig, model, belt, { seconds, pose = null, drive = false, at = [], look }) {
-  const { SEAT_POSES, addPose } = await import('../../src/npc/poseMoves.js');
+  const { SEAT_POSES, addPose } = await import('../../src/npc/poseMoves.ts');
   const { followBelt } = await import('../../src/npc/beltSurface.js');
   let next = 0;
   for (let t = 0, i = 0; t < seconds; t += STEP, i++) {

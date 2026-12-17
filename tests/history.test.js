@@ -7,7 +7,7 @@ import { AMY_HISTORY_LINES as AMY_EARLY_HISTORY, JESS_HISTORY_LINES as JESS_EARL
 
 const AMY_HISTORY_LINES = { ...AMY_EARLY_HISTORY, ...AMY_LATE_HISTORY_LINES }; // the quads recorded first and those added since, as the game merges them
 const JESS_HISTORY_LINES = { ...JESS_EARLY_HISTORY, ...JESS_LATE_HISTORY_LINES };
-import { quadKey, QUAD_PHRASES } from '../src/npc/quadNames.js';
+import { quadKey, QUAD_PHRASES } from '../src/npc/quadNames.ts';
 
 const spec = { wearRange: [0.1, 0.5] };
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));

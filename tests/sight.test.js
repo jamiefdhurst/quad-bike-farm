@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { dutchBarnShape, dutchBarnScreens } from '../src/world/outbuildings.js';
 import { boundary, gap } from '../src/world/fieldPlan.js';
-import { canSee, hedgeBlocks, buildingBlocks } from '../src/npc/sight.js';
+import { canSee, hedgeBlocks, buildingBlocks } from '../src/npc/sight.ts';
 
 const at = (x, z, y = 1.5) => ({ x, y, z });
 const hedge = boundary(-50, 10, 50, 10, [gap(70, 3)]); // the gap is at x 20

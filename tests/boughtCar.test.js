@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Game } from '../src/game.js';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
-import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
+import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.ts';
 import { CarsHost } from '../src/npc/carsHost.ts';
 import { usedSpec } from '../src/farm/classifieds.ts';
 

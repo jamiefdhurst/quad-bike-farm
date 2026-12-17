@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { towControls, TowSteer, DEFAULT_TOW_STEER_PARAMS as P } from '../src/npc/towSteer.js';
+import { towControls, TowSteer, DEFAULT_TOW_STEER_PARAMS as P } from '../src/npc/towSteer.ts';
 
 const base = { room: 5, closing: 0, slack: 0, error: 0, leaderSpeed: 3, horizon: 2, distracted: false };
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PLAN_KINDS, PLAN_PHRASES, planKey, pickThen } from '../src/npc/plans.js';
+import { PLAN_KINDS, PLAN_PHRASES, planKey, pickThen } from '../src/npc/plans.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { Intent } from '../src/npc/intent.ts';
 import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.ts';

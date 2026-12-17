@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { BONES, EMPTY_POSE } from './poseMoves.js';
+import { BONES, EMPTY_POSE } from './poseMoves.ts';
 import { rotateBoneWorld, solveTwoBone, orientHand } from './armIK.js';
-import { splitBody, smoothBodyWanted } from './smoothBody.js';
+import { splitBody, smoothBodyWanted } from './smoothBody.ts';
 import { PALETTE, ownShadowMaterial } from './outfit.js';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);

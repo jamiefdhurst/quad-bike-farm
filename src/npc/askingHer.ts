@@ -9,9 +9,9 @@ import { askProblems } from './asking.ts';
 import { refuseCarLine } from './carGo.ts';
 import { OFFER_KINDS } from './chooser.ts';
 import { generalRequests } from './generalRequests.ts';
-import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.js';
+import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { pickQuads, racesIn } from './race.js';
+import { pickQuads, racesIn } from './race.ts';
 import { girlOf } from './menuGame.ts';
 import type { Hud, Later, MenuGirl, MenuPlayer, MenuQuad, MenuUnit, Vec } from './menuGame.ts';
 
@@ -24,7 +24,7 @@ export function busyWhy(c: MenuGirl): string {
   return why && why !== 'free' ? `she's ${why}` : 'she\'s busy';
 }
 
-/** Waving (npc/playerWave.js): its tuning, registered where it was among the others, and when each girl last answered a wave. */
+/** Waving (npc/playerWave.ts): its tuning, registered where it was among the others, and when each girl last answered a wave. */
 export function setUpWaving(game: { waveParams?: typeof DEFAULT_WAVE_PARAMS, lastWaveAnswer?: Map<string, number> }): void {
   const p = { ...DEFAULT_WAVE_PARAMS };
   game.waveParams = p;
@@ -41,7 +41,7 @@ interface WaveGame {
   lastWaveAnswer: Map<string, number>;
 }
 
-/** You wave (key 6). Each girl answers by where she is and what she is doing (npc/playerWave.js). Returns what each did, for the tests and the console. */
+/** You wave (key 6). Each girl answers by where she is and what she is doing (npc/playerWave.ts). Returns what each did, for the tests and the console. */
 export function waveAtGirls(game: WaveGame, { force = false, only = null }: { force?: boolean, only?: string | null } = {}): { id: string, kind: string }[] {
   const now = performance.now() / 1000;
   const you = game.player.position;
@@ -313,7 +313,7 @@ export interface AskGame {
   pitClimb: { p: { nearStart: number }, distanceToStart(at: Vec): number } | null;
   climbGates: Gate[];
   coneGates: Gate[];
-  ownership: { claims: unknown };
+  ownership: { claims: Record<string, string | undefined> };
   asking: { kind: string, age: number, tried: number } | null;
   lastAsk: string | null;
   herOn(q: MenuQuad): MenuGirl | null | undefined;

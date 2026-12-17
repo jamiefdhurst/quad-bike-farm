@@ -20,10 +20,10 @@ import { DRILLS } from '../npc/lessons.ts';
 import { rampPoint } from '../npc/jumps.ts';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.ts';
 import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.ts';
-import { describeStance } from '../npc/ridingStance.js';
+import { describeStance } from '../npc/ridingStance.ts';
 import { describeGait } from '../npc/groundGait.ts';
 import { ridingNow } from '../npc/ridingPose.js';
-import { describeShoulderLook } from '../npc/shoulderLook.js';
+import { describeShoulderLook } from '../npc/shoulderLook.ts';
 import { describeArmSignal } from '../npc/girlControls.ts';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.ts';
@@ -554,7 +554,7 @@ export function buildGirlsTab(d) {
   button(out, 'Turn you round', () => g.trafficHost.turnRound.debugStart() || toast('Nothing turns you round here'));
   show(out, 'being turned round', () => g.trafficHost.turnRound.describe());
   button(out, 'Send the kids along the lane', () => g.trafficHost.debugKids() || toast('The kids are already out'));
-  // Everyone else dressed from the girls' wardrobe (#867): each role and what it is dealt today (npc/roles.js).
+  // Everyone else dressed from the girls' wardrobe (#867): each role and what it is dealt today (npc/roles.ts).
   show(out, 'what everyone else has on today', () => g.roles.describe().join('; '));
   button(out, 'Send the post van', () => g.trafficHost.debugVisit('post') || toast('A visitor is already about'));
   button(out, 'Bring the post van to the barn door', () => g.trafficHost.debugVisit('post', undefined, { parked: true }) || toast('A visitor is already about'));

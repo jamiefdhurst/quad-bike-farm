@@ -3,7 +3,7 @@
 // tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { YouRun, youOnGrid } from './race.js';
+import { YouRun, youOnGrid, type RaceParams } from './race.ts';
 import { nearestTrackFraction } from '../world/startLine.js';
 import type { ContestQuad, Hud } from './contestGame.ts';
 
@@ -14,7 +14,7 @@ interface RaceYouGame {
     phase: string;
     picks?: Record<string, string> | null;
     ready: Set<string>;
-    p: object;
+    p: Pick<RaceParams, 'youGridRadius' | 'youGridYaw' | 'youOutAfter' | 'youCheckpoints' | 'youFinishRadius'>;
     grid(id: string): void;
     ungrid(id: string): void;
     finish(id: string): void;

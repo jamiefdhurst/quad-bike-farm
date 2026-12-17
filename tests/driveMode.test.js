@@ -4,7 +4,7 @@ import { Traction, surfaceGrip } from '../src/vehicle/traction.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { AMY_FOUR_WD_LINES, JESS_FOUR_WD_LINES } from '../src/npc/fourWdLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

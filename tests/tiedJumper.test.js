@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTiedJumper } from '../src/npc/tiedJumper.js';
+import { buildTiedJumper } from '../src/npc/tiedJumper.ts';
 
 // The jumper tied round her waist (#186): its shape, worked out round her middle.
 

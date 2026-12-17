@@ -11,7 +11,7 @@ import * as warm from '../src/npc/warmActs.ts';
 import * as talk from '../src/npc/talkActs.ts';
 import * as prankActs from '../src/npc/prankActs.ts';
 import * as helmetActs from '../src/npc/helmetActs.ts';
-import { DEFAULT_PLACE_PARAMS } from '../src/npc/places.js';
+import { DEFAULT_PLACE_PARAMS } from '../src/npc/places.ts';
 
 /** A girl, as the acts reach her: her states, where she stands, her voice and what she can be asked to do. */
 function girl(id, o = {}) {

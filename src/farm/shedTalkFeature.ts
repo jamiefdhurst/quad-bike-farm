@@ -1,5 +1,5 @@
 // The shed's arrivals (#1890, from game.js): ten seconds into a morning when a piece of the shed kit has turned up overnight, a girl nearby
-// remarks on it, once (shed.ts, npc/shedLines.js). Who says it stays on the game (saySomethingAboutShed), as buying a piece says it too. Tested
+// remarks on it, once (shed.ts, npc/shedLines.ts). Who says it stays on the game (saySomethingAboutShed), as buying a piece says it too. Tested
 // on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

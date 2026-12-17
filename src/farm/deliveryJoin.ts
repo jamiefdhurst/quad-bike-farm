@@ -21,7 +21,7 @@ import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel
 import { Tailgate } from '../vehicle/tailgate.ts';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.ts';
 import { snowChainTarget } from '../vehicle/snowChainsModel.ts';
-import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
+import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.ts';
 import { Chain, type ChainParams } from '../items/chain.ts';
 import type { TowedQuad } from '../items/towShapes.ts';
 import type { Object3D } from 'three';

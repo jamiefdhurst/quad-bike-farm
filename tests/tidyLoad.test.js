@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { TidyLoad, DEFAULT_TIDY_LOAD_PARAMS, TIDY_LOAD_PARAM_RANGES } from '../src/npc/tidyLoad.js';
+import { TidyLoad, DEFAULT_TIDY_LOAD_PARAMS, TIDY_LOAD_PARAM_RANGES } from '../src/npc/tidyLoad.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
-import { AMY_TIDY_LOAD_LINES, JESS_TIDY_LOAD_LINES } from '../src/npc/tidyLoadLines.js';
+import { AMY_TIDY_LOAD_LINES, JESS_TIDY_LOAD_LINES } from '../src/npc/tidyLoadLines.ts';
 
 const ctx = (over = {}) => ({
   vehicles: [{ id: 'crag', x: 0, z: 0, free: true, loose: 1, loaded: 0, room: 2 }],

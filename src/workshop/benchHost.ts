@@ -13,7 +13,7 @@ import { ToolsHost, type ToolsGame } from '../items/toolsHost.ts';
 import { PowerHost, type PowerGame } from '../items/powerHost.ts';
 import type { ItemWorld } from '../items/itemShapes.ts';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.ts';
-import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
+import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.ts';
 import { MapView } from '../hud/mapView.ts';
 import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.ts';
 import type { MapFields, MapLayout, MapTrack } from '../hud/farmMap.ts';
@@ -103,7 +103,7 @@ export function setUpToolbox(game: BenchKitGame): void {
   }
 }
 
-/** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.ts, npc/phoneCalls.js). */
+/** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.ts, npc/phoneCalls.ts). */
 export function setUpBench(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;

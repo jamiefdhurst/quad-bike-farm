@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { FaultShout, SHOUT_PARAM_RANGES } from './shoutFault.js';
+import { FaultShout, SHOUT_PARAM_RANGES } from './shoutFault.ts';
 import { girlOf, type HabitGirl, type Point } from './habitGame.ts';
 
 interface ShoutQuad {

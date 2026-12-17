@@ -2,7 +2,7 @@
 // take one out and put it back, and a job needs its tools to hand. At the bench that is what is in the toolbox (which the bench wants within
 // reach anyway), on the board and in your hands; at a quad out in the field it is only what is in the box you carried there. A tool taken out
 // and not put back is wherever it was left: lying on the ground (in long grass, hard to see), on the bench, or in Jess's pocket. Amy puts a
-// tool left lying back where it lives (npc/tidyUp.js); Jess borrows one off the board now and then and keeps it till you ask (an offer, as
+// tool left lying back where it lives (npc/tidyUp.ts); Jess borrows one off the board now and then and keeps it till you ask (an offer, as
 // all her choices are: npc/chooser.ts). Pure logic: the game says what happened and where; this says where every tool is.
 
 import { isFiniteNumber, prop } from '../core/saveData.ts';

@@ -5,7 +5,7 @@
 import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES, type TapFuel } from './girlControls.ts';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { onTarmac } from './tarmac.js';
+import { onTarmac } from './tarmac.ts';
 
 interface Flat { x: number, z: number }
 
@@ -44,7 +44,7 @@ interface ControlsGame {
   player: { position: Flat };
   weather: { rain: number };
   workLight: { job?: { vehicle?: string } | null };
-  world: { roads?: { road(name: string): unknown } | null, covered?(x: number, z: number): boolean };
+  world: { roads?: { road(name: string): unknown, onRoad(name: string, x: number, z: number): boolean } | null, covered?(x: number, z: number): boolean };
 }
 // Everything it reads is made before the list is set up, but read only in update; a stand-in game may leave some out.
 const isControlsGame = (g: object): g is ControlsGame => 'units' in g && 'companions' in g;

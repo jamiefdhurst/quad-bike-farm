@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { vehicleOptions, wheelChildren } from '../src/npc/vehicleWheel.js';
+import { vehicleOptions, wheelChildren } from '../src/npc/vehicleWheel.ts';
 
 const base = {
   name: 'Griffin', inside: false, idle: true, busy: null, moving: false, youDriving: false, girlDriving: false, seatFree: true, hasBack: false,

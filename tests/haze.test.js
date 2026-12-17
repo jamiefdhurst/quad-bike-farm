@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Haze, hazeOutput, DEFAULT_HAZE_PARAMS as P } from '../src/world/haze.js';
-import { AMY_SMOKE_LINES, JESS_SMOKE_LINES } from '../src/npc/smokeLines.js';
+import { AMY_SMOKE_LINES, JESS_SMOKE_LINES } from '../src/npc/smokeLines.ts';
 
 const yard = { x: 0, z: 0 };
 const engine = (o = {}) => ({ x: 3, z: 3, running: true, throttle: 0, twoStroke: false, diesel: false, ...o });

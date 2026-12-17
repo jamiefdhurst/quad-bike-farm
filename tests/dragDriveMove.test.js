@@ -8,7 +8,7 @@ import { Drive, Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/worl
 import { TrafficHost } from '../src/world/trafficHost.js';
 import { buildDragStrip, conePlaces } from '../src/world/dragStrip.js';
 import { outingSpots } from '../src/npc/outings.ts';
-import { spotsFor } from '../src/npc/spotNames.js';
+import { spotsFor } from '../src/npc/spotNames.ts';
 import { spawnKeepOut } from '../src/world/spawns.js';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { createFields } from '../src/world/fields.js';

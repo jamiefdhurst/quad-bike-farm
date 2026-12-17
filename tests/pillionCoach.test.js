@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { PillionCoach, DEFAULT_PILLION_COACH_PARAMS as P, COACH_KNOWS } from '../src/npc/pillionCoach.js';
-import { AMY_PILLION_COACH_LINES, JESS_PILLION_COACH_LINES } from '../src/npc/pillionCoachLines.js';
-import { COACHING } from '../src/npc/skills.js';
+import { PillionCoach, DEFAULT_PILLION_COACH_PARAMS as P, COACH_KNOWS } from '../src/npc/pillionCoach.ts';
+import { AMY_PILLION_COACH_LINES, JESS_PILLION_COACH_LINES } from '../src/npc/pillionCoachLines.ts';
+import { COACHING } from '../src/npc/skills.ts';
 
 const make = (params = {}, random = () => 0) => new PillionCoach({ ...P, firstGap: 0, ...params }, random);
 const share = (coach, moments, driver = coach === 'amy' ? 'jess' : 'amy') => ({ coach, driver, moments });

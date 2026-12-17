@@ -19,7 +19,7 @@ import { DeliveryHost } from './deliveryHost.js';
 import { CollectionHost } from './collectionHost.js';
 import { LANE_TARMAC_LIFT } from './props.js';
 import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from './postRound.js';
-import { POSTIE_VOICE } from '../npc/postieLines.js';
+import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
 import { axlesCrossed } from './vanEngine.js';
@@ -65,7 +65,7 @@ export class TrafficHost {
       // The lane's and the A-road's tarmac are laid above the ground (and so are the roads drawn the same way: roadMesh.js).
       const r = world.roads.onCarriageway(x, z);
       return r && r.draw === 'mesh' ? (r.lift ?? LANE_TARMAC_LIFT) : 0;
-    }, game.roles, this.params); // everyone else's clothes for the day (npc/roles.js, #867); `spares` from the traffic's tuning (#1827)
+    }, game.roles, this.params); // everyone else's clothes for the day (npc/roles.ts, #867); `spares` from the traffic's tuning (#1827)
     this.traffic.ready = this.kids.ready = (need) => this.view.ready(need); // what it sets off itself waits until its body is built (#1783)
     this.audio = new TrafficAudio(game.audioHub);
     this.later = []; // [{ left, run }]: things the girls say a few seconds after

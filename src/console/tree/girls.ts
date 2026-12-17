@@ -7,9 +7,10 @@ import { NEEDS, NEED_LABELS } from '../../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../../npc/chooser.ts';
 import { describeLift } from '../../npc/farWalk.ts';
 import { REMEMBERED_KINDS } from '../../npc/memory.ts';
-import { describeStance } from '../../npc/ridingStance.js';
+import { describeStance, type RidingStance } from '../../npc/ridingStance.ts';
 import { ridingNow } from '../../npc/ridingPose.js';
-import { describeShoulderLook } from '../../npc/shoulderLook.js';
+import { describeShoulderLook, type ShoulderLook } from '../../npc/shoulderLook.ts';
+import type { TruthOf } from '../../npc/quadOpinion.ts';
 import { describeArmSignal } from '../../npc/girlControls.ts';
 import { AGENDA_IDS } from '../../npc/agenda.ts';
 import { FACE_PICKS, pickFace } from '../../npc/faceExpression.ts';
@@ -41,8 +42,8 @@ export type TreeGirl = Companion & {
   lowLookText(): unknown;
   donText(): unknown;
   waitingText(): unknown;
-  ridingStance: unknown;
-  shoulderLook: unknown;
+  ridingStance: RidingStance | null | undefined;
+  shoulderLook?: ShoulderLook;
   shiverNow?: number;
   rig: { bodyShake: { bustCm: number }, clothWind: unknown };
 };
@@ -60,8 +61,8 @@ const colourOf = (list: Parameters<typeof picks>[0], name: string): unknown => {
 /** The game as the girls' branches read it. */
 export interface GirlsTreeGame {
   companions: TreeGirl[];
-  strengthIds(): unknown;
-  strengthTruth: unknown;
+  strengthIds(): string[];
+  strengthTruth: TruthOf;
   headgear: DescribesGirl;
   coats: DescribesGirl;
   layers: { describeJumper(id: string): unknown, setSleeves(id: string, up: boolean): unknown };
@@ -112,11 +113,11 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       setOn: text(() => c().intent.describe(offerLabel)),
       reacting: text(() => c().reactingText),
       controls: text(() => c().controlsText(), 'what her hands and feet are on at a quad\'s controls: the key, the starter, the choke, the cord, her toe on the gear lever, a glance at the dash (npc/controlHands.ts)'),
-      gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.js)'),
+      gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.ts)'),
       low: text(() => c().lowLookText(), 'whether she is down to look: kneeling by a wheel, ducked under the engine, crouched down, or stood (npc/lookingLow.ts)'),
       ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.ts)'),
-      riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.js)'),
-      reversing: text(() => describeShoulderLook(c().shoulderLook, c().fsm.is('driving')), 'whether she is looking over her shoulder backing up, and which (npc/shoulderLook.js)'),
+      riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.ts)'),
+      reversing: text(() => describeShoulderLook(c().shoulderLook, c().fsm.is('driving')), 'whether she is looking over her shoulder backing up, and which (npc/shoulderLook.ts)'),
       armSignal: text(() => (c().fsm.is('driving') ? describeArmSignal(c().drive?.armSignal) : 'not driving'), 'whether she has an arm out for a turn off the lane, on a quad with no indicators, and which (npc/girlControls.ts)'),
       shake: text(() => `${c().rig.bodyShake.bustCm.toFixed(1)} cm`, 'how far her bust is moved from where it would be, by a bump, the seat\'s buzz or running (npc/bodyShake.ts)'),
       flap: text(() => clothWindText(c().rig.clothWind), 'how far the wind blows her open shirt\'s fronts out, left and right (npc/clothWind.ts)'),

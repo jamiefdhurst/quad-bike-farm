@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RidingStance } from '../src/npc/ridingStance.js';
+import { RidingStance } from '../src/npc/ridingStance.ts';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
@@ -102,7 +102,7 @@ describe('Riding a quad properly (#189)', () => {
 
 describe('What the panel says of her riding (#189)', () => {
   it('says how she is sitting the quad, or that she is not driving one', async () => {
-    const { describeStance } = await import('../src/npc/ridingStance.js');
+    const { describeStance } = await import('../src/npc/ridingStance.ts');
     const s = new RidingStance(paramsOf('jess'));
     expect(describeStance(s, false)).toBe('not driving a quad');
     expect(describeStance(s, true)).toBe('sat upright');

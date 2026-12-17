@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { turnRoundLines } from '../src/world/turnRound.js';
 import { TurnRoundHost } from '../src/world/turnRoundHost.js';
-import { TURN_ROUND_TOAST, AMY_TURN_ROUND_LINES, JESS_TURN_ROUND_LINES } from '../src/npc/turnRoundLines.js';
+import { TURN_ROUND_TOAST, AMY_TURN_ROUND_LINES, JESS_TURN_ROUND_LINES } from '../src/npc/turnRoundLines.ts';
 
 const two = LAYOUT;
 const net = roadNetwork(two);

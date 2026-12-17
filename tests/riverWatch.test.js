@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { RiverWatch, DEFAULT_RIVER_WATCH_PARAMS as P, canWarnAtRiver, riverListeners } from '../src/npc/riverWatch.js';
-import { AMY_RIVER_LINES, JESS_RIVER_LINES } from '../src/npc/riverLines.js';
+import { RiverWatch, DEFAULT_RIVER_WATCH_PARAMS as P, canWarnAtRiver, riverListeners } from '../src/npc/riverWatch.ts';
+import { AMY_RIVER_LINES, JESS_RIVER_LINES } from '../src/npc/riverLines.ts';
 
 const girls = (over = {}) => [
   { id: 'amy', free: true, x: 10, z: 0, ...over.amy },

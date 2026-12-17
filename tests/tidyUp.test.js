@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { TidyUp, DEFAULT_TIDY_UP_PARAMS, TIDY_UP_PARAM_RANGES, KINDS } from '../src/npc/tidyUp.js';
+import { TidyUp, DEFAULT_TIDY_UP_PARAMS, TIDY_UP_PARAM_RANGES, KINDS } from '../src/npc/tidyUp.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { AMY_TIDY_UP_LINES, JESS_TIDY_UP_LINES } from '../src/npc/tidyUpLines.js';
+import { AMY_TIDY_UP_LINES, JESS_TIDY_UP_LINES } from '../src/npc/tidyUpLines.ts';
 
 const girls = (over = {}) => [
   { id: 'amy', free: true, x: 10, z: 0, weight: 1, ...over },

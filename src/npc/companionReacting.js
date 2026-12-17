@@ -2,7 +2,7 @@
 // turning away from smoke. Mixed into Companion; poseReacting runs as the last rig poser, so a reaction shows over whatever else she's
 // doing with her arms.
 import * as THREE from 'three';
-import { REACTIONS, reactionTo, reactionWeight, mayInterrupt } from './reactions.js';
+import { REACTIONS, reactionTo, reactionWeight, mayInterrupt } from './reactions.ts';
 import { headingTo } from './attention.ts';
 import { solveTwoBone } from './armIK.js';
 

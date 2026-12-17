@@ -8,7 +8,7 @@ import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { DEFAULT_TOW_PARAMS, towEffect, tipTrailerKg } from '../vehicle/towing.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
-import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './trailerRide.js';
+import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './trailerRide.ts';
 import { girlOf, getOff, isKeys, sayNow, type Keys, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 interface Puller { tow: { driveFactor: number, brakeFactor: number }; tractor?: unknown; landRover?: unknown }

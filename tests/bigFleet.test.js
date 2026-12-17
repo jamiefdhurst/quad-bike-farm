@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { KIND_OF_MODEL, kindOf, bigsOf, bigOf, bigFor } from '../src/vehicle/bigFleet.ts';
 import { HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { GO_KINDS } from '../src/npc/tractorGo.js';
+import { GO_KINDS } from '../src/npc/tractorGo.ts';
 
 const unit = (model, id = model) => ({ model, id, quad: { id } });
 

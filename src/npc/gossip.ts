@@ -1,7 +1,7 @@
 // Talking about you. When the girls think you can't hear, they talk about you. Come up on them quietly (on foot, nothing
 // running nearby) and you catch an exchange or two; get close, run at them, start an engine or open the wheel and they
 // notice, stop dead mid-line and, after a silence, one of them covers for it. Being near only gives you away to a girl who can see you
-// (npc/sight.js): behind the barn you can stand right by them. Pure logic: the game says who is where, and
+// (npc/sight.ts): behind the barn you can stand right by them. Pure logic: the game says who is where, and
 // `speak(speaker, text, opts)` does the talking and returns how long the line lasts; `cut()` stops whoever is talking.
 
 import type { Exchange, Speak } from './banter.ts';

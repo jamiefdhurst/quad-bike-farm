@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Romance, Tryst, DEFAULT_ROMANCE_PARAMS } from '../src/npc/romance.js';
+import { Romance, Tryst, DEFAULT_ROMANCE_PARAMS } from '../src/npc/romance.ts';
 import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.ts';
-import { AMY_ROMANCE_LINES, JESS_ROMANCE_LINES } from '../src/npc/romanceLines.js';
+import { AMY_ROMANCE_LINES, JESS_ROMANCE_LINES } from '../src/npc/romanceLines.ts';
 
 const make = () => new Romance(['amy', 'jess'], { ...DEFAULT_ROMANCE_PARAMS });
 const girl = (id, over = {}) => ({ id, score: 15, favoured: true, free: true, distance: 4, fallenOut: false, quadOk: true, ...over });

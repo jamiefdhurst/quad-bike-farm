@@ -5,7 +5,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { createRandom } from '../core/random.ts';
-import { waterRemark, POND_REMARK_REACH } from './waterRemarks.js';
+import { waterRemark, POND_REMARK_REACH } from './waterRemarks.ts';
 import { barnLampShare, lightBarn } from '../world/barn.js';
 import type { DEFAULT_BARN_PARAMS } from '../world/barn.js';
 import type { AirGirl, Point } from '../effects/airGame.ts';

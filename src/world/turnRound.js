@@ -1,7 +1,7 @@
 // Being turned round at the edge of the map (#687). Every way off the map is a road that carries on into the far landscape, and you are never let on to
 // it: cross a junction's give-way line onto the A-road, or the lane's southern line, and the picture fades to black, puts you (and your vehicle, and
 // anyone aboard) about 25 m back up the road you came along, facing home, stopped, and fades back in. On foot or in any vehicle, the same. Pure: no
-// Three.js, no DOM. The game does the moving and the fade (game.js `updateTurnRound`); the girls' lines are npc/turnRoundLines.js.
+// Three.js, no DOM. The game does the moving and the fade (game.js `updateTurnRound`); the girls' lines are npc/turnRoundLines.ts.
 
 import { KEEP_LEFT } from './roads.js';
 

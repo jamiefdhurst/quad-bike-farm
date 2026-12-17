@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { SmokeSense, SMOKE_PARAM_RANGES } from './smokeSense.js';
+import { SmokeSense, SMOKE_PARAM_RANGES } from './smokeSense.ts';
 import type { AirUnit, CoughingGirl, SmokeWind } from '../effects/airGame.ts';
 
 interface SmokeGame {
@@ -32,7 +32,7 @@ export class SmokeNoses {
       const c = companions.find((o) => o.character.id === e.girl);
       if (!c) continue;
       if (e.type === 'cough') {
-        // She turns away from it and waves it off (npc/reactions.js); if she can't turn, she just waves.
+        // She turns away from it and waves it off (npc/reactions.ts); if she can't turn, she just waves.
         const from = girlUnits.find((u) => u.id === e.spec)?.quad.position;
         if (!from || !c.react('turnAway', { from })) c.waveOff(this.sense.p.waveFor);
         c.voice.say('smokeCough', { urgent: true });

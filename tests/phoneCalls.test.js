@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { PhoneCalls, DEFAULT_PHONE_PARAMS, PHONE_PARAM_RANGES, callSpot } from '../src/npc/phoneCalls.js';
+import { PhoneCalls, DEFAULT_PHONE_PARAMS, PHONE_PARAM_RANGES, callSpot } from '../src/npc/phoneCalls.ts';
 import { Favour, DEFAULT_FAVOUR_PARAMS } from '../src/npc/favour.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { AMY_PHONE_LINES, JESS_PHONE_LINES } from '../src/npc/phoneLines.js';
-import { STANDING_IDLES } from '../src/npc/poseMoves.js';
-import { WAITING_IDLES } from '../src/npc/waiting.js';
+import { AMY_PHONE_LINES, JESS_PHONE_LINES } from '../src/npc/phoneLines.ts';
+import { STANDING_IDLES } from '../src/npc/poseMoves.ts';
+import { WAITING_IDLES } from '../src/npc/waiting.ts';
 
 const make = (over = {}) => new PhoneCalls({ ...DEFAULT_PHONE_PARAMS, startAfter: 0, ...over }, () => 0.5);
 const girls = (over = {}) => ({ girls: [{ id: 'amy', free: true, weight: 1, moodChance: 0, moodSeconds: 200, ...over }] });

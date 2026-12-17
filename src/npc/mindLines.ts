@@ -5,7 +5,7 @@
 // badly, or well, the last time: memory.js), and plan_<a>_<b> (two things strung into a plan, plans.js) and agenda_<id> (what she has in mind for the day, agenda.js). Merged into the main line sets
 // (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
-import { planLineSet } from './plans.js';
+import { planLineSet } from './plans.ts';
 import { agendaLineSet } from './agenda.ts';
 
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });

@@ -1220,7 +1220,7 @@ export const HARTLEY_SPEC = {
 // Gator-style side-by-side on red diesel: a three-cylinder with glow plugs and a key that stops it, an automatic (the quads' CVT
 // drivetrain, with a forward and reverse lever on the dash), a steering wheel on the right, a bench seat for three and a tipping bed.
 // Built as a QuadUnit like the rest (QuadUnit reads `yak`). Unlike the tractor it is fussy about its fuel: petrol in it soaks the
-// engine the way diesel soaks the quads' (engine/diesel.js, `petrolFussy`). The girls ride in it (npc/utvRide.js) but don't drive it yet.
+// engine the way diesel soaks the quads' (engine/diesel.js, `petrolFussy`). The girls ride in it (npc/utvRide.ts) but don't drive it yet.
 // Its sound borrows the tractor's recordings, played faster.
 export const YAK_SPEC = {
   id: 'yak',

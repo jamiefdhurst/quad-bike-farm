@@ -3,13 +3,14 @@
 // (rideOffer.js). Tested on a stand-in game in tests/carFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { RideOffer, pickOfferer } from './rideOffer.js';
+import { RideOffer, pickOfferer } from './rideOffer.ts';
 import type { Point } from './carGame.ts';
+import type { CompanionParams } from './companionParams.ts';
 
 interface WaitQuad { position: Point; speed: number; hasBench?: boolean }
 interface OfferGirl {
   character: { id: string };
-  params: object;
+  params: Pick<CompanionParams, 'offerRideWaitMin' | 'offerRideWaitMax' | 'offerRideRestMin' | 'offerRideRestMax'>;
   fsm: { is(...states: string[]): boolean };
   root: { position: Point };
   canOfferRide(quad: WaitQuad): boolean;

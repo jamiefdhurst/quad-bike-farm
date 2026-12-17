@@ -1,5 +1,5 @@
 // The L plates. Jess makes a pair for Amy and tapes them to her quad. Amy peels them off, and they keep turning up again, until
-// Amy is a confident driver (the mean of her four skills, npc/skills.js), when she tapes them to the tractor instead, Jess's
+// Amy is a confident driver (the mean of her four skills, npc/skills.ts), when she tapes them to the tractor instead, Jess's
 // favourite. Pure logic: the game says who is free and where the plates are, and acts on the events; Jess taping them on and Amy putting
 // them on the tractor are offers the chooser weighs (chooser.js). Tested in tests/lPlates.test.js.
 //
@@ -7,7 +7,7 @@
 //   amyPeel    Amy takes them off, and they're gone for a while
 //   amyStick   Amy, confident now, tapes them to the tractor: they stay there
 
-import { DRIVING_SKILLS } from './skills.js';
+import { DRIVING_SKILLS } from './skills.ts';
 
 export const DEFAULT_LPLATE_PARAMS = {
   firstAfter: 120, // seconds into the game before Jess first makes them

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PubVisit } from '../src/npc/pubVisit.js';
+import { PubVisit } from '../src/npc/pubVisit.ts';
 import { BANTER } from '../src/npc/banterLines.ts';
 import { BANTER_TIMING } from '../src/npc/banter.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';

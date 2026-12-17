@@ -6,14 +6,14 @@ import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { mudguardFeature } from '../src/npc/mudguardFeature.ts';
 import { tractorWheelOption } from '../src/interaction/girlWheel.ts';
-import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
+import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.ts';
 import { CarsHost } from '../src/npc/carsHost.ts';
-import { QuadOpinion } from '../src/npc/quadOpinion.js';
+import { QuadOpinion } from '../src/npc/quadOpinion.ts';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { Chatter } from '../src/npc/chatter.ts';
-import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 // The girls choose between two of one model (#1342): a stand-in game (game.js is never built in a test) with two tractors and two Tors as

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { STRENGTH_KINDS, STRENGTH_PARAMS, strengthOf, bonusFor, strengthEffects, groundKind } from '../src/vehicle/strength.ts';
-import { QuadOpinion, OPINION_PARAMS, hunchOf, disagreements, agreements } from '../src/npc/quadOpinion.js';
-import { STRENGTH_BANTER } from '../src/npc/strengthLines.js';
+import { QuadOpinion, OPINION_PARAMS, hunchOf, disagreements, agreements } from '../src/npc/quadOpinion.ts';
+import { STRENGTH_BANTER } from '../src/npc/strengthLines.ts';
 import { BANTER_TIMING } from '../src/npc/banter.ts';
 
 const spec = (id) => QUAD_SPECS.find((s) => s.id === id);

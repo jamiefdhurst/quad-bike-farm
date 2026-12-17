@@ -10,7 +10,7 @@ import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from 
 import { BonfireView } from '../world/bonfireView.js';
 import { BrushwoodHeap } from '../items/brushwood.ts';
 import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.ts';
-import { seatFor } from './sitSpots.js';
+import { seatFor } from './sitSpots.ts';
 import { hasAll, type FoodGirl, type Point } from './foodGame.ts';
 
 /** A girl, as the fire sees her. */

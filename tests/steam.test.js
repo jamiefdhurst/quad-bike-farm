@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cuppingMethods } from '../src/npc/companionCupping.js';
-import { DEFAULT_STEAM_PARAMS as P, STEAM_PARAM_RANGES, teaTemperature, steamAmount, steamLean, wispOffset, cupLift, patStroke } from '../src/npc/steam.js';
+import { DEFAULT_STEAM_PARAMS as P, STEAM_PARAM_RANGES, teaTemperature, steamAmount, steamLean, wispOffset, cupLift, patStroke } from '../src/npc/steam.ts';
 
 describe('tea cooling and steam', () => {
   it('starts hot, loses half its heat over the air each half-life and tends to the air', () => {

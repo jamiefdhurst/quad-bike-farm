@@ -3,7 +3,7 @@
 // stays on the game (game.pair). Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { pairFacing, DEFAULT_PAIR_PARAMS } from './pair.js';
+import { pairFacing, DEFAULT_PAIR_PARAMS } from './pair.ts';
 import type { FeelGirl, Point } from './feelingsGame.ts';
 
 interface PairGirl extends FeelGirl {

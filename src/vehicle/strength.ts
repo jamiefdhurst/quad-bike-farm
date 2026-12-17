@@ -1,5 +1,5 @@
 // A quad's hidden strength (#27, was TODO 132): each of the five is a little better at one thing than the rest. It is not on any spec
-// sheet; the girls work it out from riding (npc/quadOpinion.js). Pure: the spec names a strength, the quad asks what it does here.
+// sheet; the girls work it out from riding (npc/quadOpinion.ts). Pure: the spec names a strength, the quad asks what it does here.
 //
 //   hill   : more drive going up a slope, so it holds its speed and its gear a little better
 //   mud    : more grip in mud, so it spins and bogs a little less

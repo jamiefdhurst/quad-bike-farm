@@ -1,15 +1,15 @@
 // Things you can make a girl do on demand, shared by the debug panel's Girls tab (a button each) and the console (`girl amy drive farm300`),
 // so both do exactly what the game does. Each action calls the real game methods and says what happened with a toast.
-import { pickTrick } from '../npc/showOff.js';
+import { pickTrick } from '../npc/showOff.ts';
 import { cleanUp } from '../npc/muddiness.ts';
-import { dryOff } from '../npc/soaking.js';
-import { standBy } from '../npc/pair.js';
-import { WAITING_IDLES } from '../npc/waiting.js';
+import { dryOff } from '../npc/soaking.ts';
+import { standBy } from '../npc/pair.ts';
+import { WAITING_IDLES } from '../npc/waiting.ts';
 import { exhaustSideOf } from '../npc/exhaustBurn.ts';
 import { meanSkill } from '../npc/lPlates.ts';
 import { ridingNow } from '../npc/ridingPose.js';
 import { overGate } from '../npc/gateClimb.ts';
-import { offFacing } from '../npc/talkGestures.js';
+import { offFacing } from '../npc/talkGestures.ts';
 import { debugCat, debugDog } from '../world/animalsHost.ts';
 
 /**
@@ -255,7 +255,7 @@ export function girlActions(g) {
         toast(`${nameOf(id)} is off to sit on the ${q.unit.name}`);
       },
     },
-    // Her reactions (npc/reactions.js), each from something 3 m in front of her.
+    // Her reactions (npc/reactions.ts), each from something 3 m in front of her.
     ...[
       ['flinch', '% flinches'],
       ['stepBack', '% steps back from something'],
@@ -667,7 +667,7 @@ export function girlActions(g) {
         toast(`${c.name} is off up to the hut`);
       },
     },
-    // Talking with her hands (npc/talkGestures.js, #192): a line with her hands going, and one about a quad, pointing at it.
+    // Talking with her hands (npc/talkGestures.ts, #192): a line with her hands going, and one about a quad, pointing at it.
     {
       verb: 'talk-hands',
       label: '% talks with her hands (a line to you)',
@@ -1189,7 +1189,7 @@ export function girlActions(g) {
       c.requestStandBeside(c.quad);
     },
   });
-  // Each way of waiting that fits what's about her (npc/waiting.js), started now.
+  // Each way of waiting that fits what's about her (npc/waiting.ts), started now.
   for (const [name, w] of Object.entries(WAITING_IDLES)) {
     actions.push({
       verb: `wait-${name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`,

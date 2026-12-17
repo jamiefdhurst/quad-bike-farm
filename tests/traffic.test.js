@@ -240,7 +240,7 @@ describe('Traffic', () => {
 describe('the girls and the lane', () => {
   it('has a notice, a wave reaction and chances for both girls', async () => {
     const { NOTICE_KINDS } = await import('../src/npc/attention.ts');
-    const { NOTICE_REACTIONS, REACTIONS, reactionTo } = await import('../src/npc/reactions.js');
+    const { NOTICE_REACTIONS, REACTIONS, reactionTo } = await import('../src/npc/reactions.ts');
     const { DEFAULT_COMPANION_PARAMS } = await import('../src/npc/companionParams.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     expect(NOTICE_KINDS.traffic).toBeTruthy();
@@ -257,7 +257,7 @@ describe('the girls and the lane', () => {
   });
 
   it('has lines for both girls for each thing she may remark on', async () => {
-    const { AMY_TRAFFIC_LINES, JESS_TRAFFIC_LINES } = await import('../src/npc/trafficLines.js');
+    const { AMY_TRAFFIC_LINES, JESS_TRAFFIC_LINES } = await import('../src/npc/trafficLines.ts');
     expect(Object.keys(JESS_TRAFFIC_LINES).sort()).toEqual(Object.keys(AMY_TRAFFIC_LINES).sort());
     for (const l of [...Object.values(JESS_TRAFFIC_LINES), ...Object.values(AMY_TRAFFIC_LINES).map((x) => x.lines)].flat()) expect(l).not.toMatch(/—|–/);
   });

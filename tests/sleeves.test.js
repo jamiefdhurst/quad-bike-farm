@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Sleeves, DEFAULT_SLEEVE_PARAMS, isHot, isWorking, rollsUp } from '../src/npc/sleeves.js';
+import { Sleeves, DEFAULT_SLEEVE_PARAMS, isHot, isWorking, rollsUp } from '../src/npc/sleeves.ts';
 
 // Sleeves pushed or rolled up when she's working or hot (#186).
 

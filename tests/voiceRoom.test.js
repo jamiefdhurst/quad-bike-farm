@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { voiceRoom } from '../src/npc/voiceRoom.js';
+import { voiceRoom } from '../src/npc/voiceRoom.ts';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 import { DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
 

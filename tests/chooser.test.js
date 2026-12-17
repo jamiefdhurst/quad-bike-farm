@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { choose, nextThink, firstThink, scoreOffer, mainNeed, describeMind, OFFER_KINDS, DRY_SCORES } from '../src/npc/chooser.ts';
 import { NEEDS } from '../src/npc/needs.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
-import { DEFAULT_WARMING_PARAMS } from '../src/npc/warming.js';
+import { DEFAULT_WARMING_PARAMS } from '../src/npc/warming.ts';
 import { DEFAULT_HUT_STAY_PARAMS } from '../src/npc/hutStay.ts';
 import { DEFAULT_FIRE_SIT_PARAMS } from '../src/npc/fireSit.ts';
 import { DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.ts';

@@ -21,7 +21,7 @@ for (const id of ['amy', 'jess']) {
       await cars();
       const { OUTFITS } = await import('../src/npc/outfit.js');
       const { CHARACTERS } = await import('../src/npc/characters.ts');
-      const { SEATED_IDLES, seatedIdlesFor } = await import('../src/npc/poseMoves.js');
+      const { SEATED_IDLES, seatedIdlesFor } = await import('../src/npc/poseMoves.ts');
       [girl] = await buildAllGirls({ paint: true, only: id });
       const character = CHARACTERS.find((c) => c.id === id);
       base = OUTFITS[character.params.outfit];

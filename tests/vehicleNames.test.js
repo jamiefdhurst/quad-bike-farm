@@ -7,7 +7,7 @@ import { CHARACTERS } from '../src/npc/characters.ts';
 import { BANTER } from '../src/npc/banterLines.ts';
 import { FAQ_SECTIONS, VEHICLE_NOTES } from '../src/faq/faqContent.ts';
 import { CONTROLS } from '../src/hud/controls.ts';
-import { QUAD_PHRASES } from '../src/npc/quadNames.js';
+import { QUAD_PHRASES } from '../src/npc/quadNames.ts';
 
 const specs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s.id === 'string' && 'bodyColor' in s);
 

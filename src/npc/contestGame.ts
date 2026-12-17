@@ -15,7 +15,7 @@ export interface ContestQuad {
   rider?: unknown;
 }
 
-/** A girl's drive (npc/herDriving.js), as the contests reach into it. */
+/** A girl's drive (npc/herDriving.ts), as the contests reach into it. */
 export interface ContestDrive {
   race?: unknown;
   done?: boolean;

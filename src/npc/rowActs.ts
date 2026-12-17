@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { carryWeight } from './carrying.ts';
-import { standBy, type DEFAULT_PAIR_PARAMS } from './pair.js';
+import { standBy, type DEFAULT_PAIR_PARAMS } from './pair.ts';
 import { girlOf, type ActGirl, type ActUnit, type Later, type WheelOption } from './actsGame.ts';
 
 /** A row starting or ending (fallingOut.js). */
@@ -167,7 +167,7 @@ export function fallingOutWheelOptions(game: RowGame, c: ActGirl): WheelOption[]
   ];
 }
 
-/** What the two as a pair needs to know (npc/pair.js): where each girl is, whether she's free, settled or setting off somewhere. */
+/** What the two as a pair needs to know (npc/pair.ts): where each girl is, whether she's free, settled or setting off somewhere. */
 export function pairContext(game: RowGame): object {
   return {
     fallenOut: game.fallingOut.active,
@@ -183,7 +183,7 @@ export function pairContext(game: RowGame): object {
 /** One going to the other, as pair.js picks it. */
 export interface PairEvent { type: string, girl: string, friend: string, side: string }
 
-/** One girl goes over to stand with the other, or tags along after her (npc/pair.js; the chooser's pick, or the debug panel's). */
+/** One girl goes over to stand with the other, or tags along after her (npc/pair.ts; the chooser's pick, or the debug panel's). */
 export function handlePairEvent(game: RowGame, e: PairEvent): void {
   const c = girlOf(game.companions, e.girl);
   const friend = girlOf(game.companions, e.friend);

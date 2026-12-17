@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { TractorWatch, DEFAULT_TRACTOR_WATCH_PARAMS as P } from '../src/npc/tractorWatch.js';
-import { AMY_TRACTOR_LINES, JESS_TRACTOR_LINES } from '../src/npc/tractorLines.js';
+import { TractorWatch, DEFAULT_TRACTOR_WATCH_PARAMS as P } from '../src/npc/tractorWatch.ts';
+import { AMY_TRACTOR_LINES, JESS_TRACTOR_LINES } from '../src/npc/tractorLines.ts';
 
 const girls = (over = {}) => [
   { id: 'amy', free: true, x: 5, z: 0, ...over.amy },

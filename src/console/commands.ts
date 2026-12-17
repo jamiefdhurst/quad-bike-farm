@@ -35,7 +35,7 @@ export interface CommandHost extends TreeHost {
   seat(id: string, off: boolean): unknown;
   girlVerbs(id: string): { verb: string, label: string, vehicle?: boolean }[];
   girlVerb(id: string, verb: string, vehicleId?: string): void;
-  girlState?(id: string): string | undefined;
+  girlState?(id: string): string | null | undefined;
   jobs(): { id: string, name: string, stage: unknown, verbs: { verb: string, label: string }[] }[];
   jobVerb(id: string, verb: string): unknown;
   keysNow(): unknown;

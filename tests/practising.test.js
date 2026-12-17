@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { Practising, DEFAULT_PRACTISING_PARAMS as P } from '../src/npc/practising.js';
-import { Skills, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.js';
+import { Practising, DEFAULT_PRACTISING_PARAMS as P } from '../src/npc/practising.ts';
+import { Skills, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { AMY_PRACTISING_LINES, JESS_PRACTISING_LINES } from '../src/npc/practisingLines.js';
+import { AMY_PRACTISING_LINES, JESS_PRACTISING_LINES } from '../src/npc/practisingLines.ts';
 
 const seq = (values) => {
   let i = 0;

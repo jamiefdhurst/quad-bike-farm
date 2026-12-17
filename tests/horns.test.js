@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Horns, DEFAULT_HORN_PARAMS as P, hornVoice } from '../src/npc/horns.ts';
 import { AMY_HORN_LINES, JESS_HORN_LINES } from '../src/npc/hornLines.ts';
-import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { QUAD_SPECS, HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
 

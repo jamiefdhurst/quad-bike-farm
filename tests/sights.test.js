@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { standOff, sightsFrom, gatesFoundOpen, pickSight, DEFAULT_SIGHT_PARAMS as P } from '../src/npc/sights.js';
-import { AMY_SIGHT_LINES, JESS_SIGHT_LINES } from '../src/npc/sightLines.js';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { standOff, sightsFrom, gatesFoundOpen, pickSight, DEFAULT_SIGHT_PARAMS as P } from '../src/npc/sights.ts';
+import { AMY_SIGHT_LINES, JESS_SIGHT_LINES } from '../src/npc/sightLines.ts';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 
 describe('standing off', () => {
   it('stops short of the thing on the near side', () => {

@@ -2,7 +2,7 @@
 // and says when the clutch is down. She is a good enough driver that she never stalls it or crunches a gear; the point is that the
 // quad is in the right gear, and in neutral when she is parked. Pure logic, no Rapier or Three.
 
-import { mistake } from '../npc/skills.js';
+import { mistake } from '../npc/skills.ts';
 
 export const DEFAULT_SHIFTER_PARAMS = {
   shiftSeconds: 0.4, // the clutch is down this long for each change

@@ -5,8 +5,8 @@ import { visitPlaces } from '../src/world/traffic.js';
 import { Kids, KidsGroup, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS, showOffBoost } from '../src/world/kids.js';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { NOTICE_KINDS } from '../src/npc/attention.ts';
-import { NOTICE_REACTIONS } from '../src/npc/reactions.js';
-import { AMY_TRAFFIC_LINES, JESS_TRAFFIC_LINES } from '../src/npc/trafficLines.js';
+import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';
+import { AMY_TRAFFIC_LINES, JESS_TRAFFIC_LINES } from '../src/npc/trafficLines.ts';
 
 const places = visitPlaces(LAYOUT);
 const P = { ...DEFAULT_KIDS_PARAMS };

@@ -102,7 +102,7 @@ describe('the girls in a storm', async () => {
   const { drivingMethods } = await import('../src/npc/companionDriving.js');
   const { CHARACTERS } = await import('../src/npc/characters.ts');
   const { NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } = await import('../src/npc/attention.ts');
-  const { reactionTo } = await import('../src/npc/reactions.js');
+  const { reactionTo } = await import('../src/npc/reactions.ts');
 
   it('Amy will not ride or drive in one, Jess will, and neither does until it comes', () => {
     const girl = (stormWont, inStorm) => ({ params: { stormWont }, inStorm, refusesStorm: drivingMethods.refusesStorm });

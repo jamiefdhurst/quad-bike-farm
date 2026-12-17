@@ -12,7 +12,7 @@ let neighbourOutfit;
 beforeAll(async () => {
   gltf = await loadCompanionGltf();
   ({ TrafficView } = await import('../src/world/trafficView.js'));
-  ({ RolesToday } = await import('../src/npc/roles.js'));
+  ({ RolesToday } = await import('../src/npc/roles.ts'));
   ({ neighbourOutfit } = await import('../src/world/neighbourLook.js'));
 }, 60000);
 

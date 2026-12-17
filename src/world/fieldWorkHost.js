@@ -74,7 +74,7 @@ export class FieldWorkHost {
     return `${SPRAY_PHASE_TEXT[sp.phase]}\nBoom out, ${level}, ${Math.round(sp.progress * 100)}% of the spraying done\nT to fold it in`;
   }
 
-  /** One of the girls near the sprayer says something about the spraying (npc/sprayLines.js). */
+  /** One of the girls near the sprayer says something about the spraying (npc/sprayLines.ts). */
   saySomethingAboutSpray(key) {
     const g = this.g;
     const at = g.sprayer.model.position;

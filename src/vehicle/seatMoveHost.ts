@@ -110,7 +110,7 @@ export class SeatMoveHost {
   }
 
   /**
-   * Whether you're in this vehicle for the girls sat in it (npc/utvRide.js `riding`): at the wheel, or in another seat with nobody driving,
+   * Whether you're in this vehicle for the girls sat in it (npc/utvRide.ts `riding`): at the wheel, or in another seat with nobody driving,
    * as after moving over. Without it a girl beside you climbs out the moment you leave the wheel. With a girl driving it stays as it was.
    */
   youreIn(unit: SeatUnit | null | undefined): boolean {

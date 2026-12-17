@@ -1,4 +1,4 @@
-// The post's driver drawn (#122): Bev on the girls' rig, dressed from her role (npc/roles.js: her uniform for the weather she sets out in, postRound.js
+// The post's driver drawn (#122): Bev on the girls' rig, dressed from her role (npc/roles.ts: her uniform for the weather she sets out in, postRound.js
 // `postieOutfit`, and the day's buttons, #867), with her satchel, posed from what the
 // visit says she is doing (`driver.action`): stepping down out of the cab and up into it with the girls' own `stepIn` move (poseMoves.js), both hands on the
 // back doors, leaning in for the parcel, carrying it in both hands, putting it down at the barn door, and waving out of her window as she drives by.
@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit, refitOutfit } from '../npc/outfit.js';
-import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.js';
+import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.ts';
 import { POSTIE } from './postRound.js';
-import { RolesToday } from '../npc/roles.js';
+import { RolesToday } from '../npc/roles.ts';
 import { strapHalves, along, STRAP_OFF } from './postieStrap.js';
 import { ribbonGeometry } from '../vehicle/detail/belts.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
@@ -132,7 +132,7 @@ export function climbPose(rig, act, body, sat, d, groundAt, yaw) {
 }
 
 export class PostieFigure {
-  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.js). */
+  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
   constructor(gltf, scene, roles = new RolesToday(0, 0)) {
     this.scene = scene;
     this.roles = roles;

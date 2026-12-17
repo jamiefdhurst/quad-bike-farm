@@ -1,4 +1,4 @@
-// Her sleeves pushed or rolled up when she's working or hot, each frame (#1890, from game.js; #186): npc/sleeves.js, through the girls' layers
+// Her sleeves pushed or rolled up when she's working or hot, each frame (#1890, from game.js; #186): npc/sleeves.ts, through the girls' layers
 // in npc/layersHost.js (game.layers), which registers its own tuning. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

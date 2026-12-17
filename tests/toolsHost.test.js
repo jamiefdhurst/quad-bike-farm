@@ -108,7 +108,7 @@ describe('the Tor\'s and Crag\'s bonnet (#920)', () => {
   });
 });
 
-import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.js';
+import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.ts';
 
 describe('Amy\'s walk-round, rolled as she gets to the quad (#197)', () => {
   const setUp = ({ amyWalks = 1, puncture = false } = {}) => {

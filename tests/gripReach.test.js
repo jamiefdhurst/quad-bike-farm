@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { drivingMethods } from '../src/npc/companionDriving.js';
-import { SEAT_POSES } from '../src/npc/poseMoves.js';
+import { SEAT_POSES } from '../src/npc/poseMoves.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 

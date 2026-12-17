@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LeftRunning, leftRunningSituation, DEFAULT_LEFT_PARAMS as P } from '../src/npc/leftRunning.ts';
 import { AMY_LEFT_LINES, JESS_LEFT_LINES } from '../src/npc/leftRunningLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 
 const on = (who) => ({ running: true, attended: true, who });
 const idle = { running: true, attended: false, who: null };

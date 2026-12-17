@@ -42,7 +42,7 @@ export const FLOORS = {
     'src/workshop/manualHost.ts': 80, // new (#221): one local run read 87.9 (the manual and manualAmy scenes open it and start a job); set from one run, so 8 under rather than 2
     'src/workshop/handJobHost.ts': 30, // new (#220): one local run read 38.0 (the handPlug scene starts the job); set from one run, so 8 under rather than 2
     'src/workshop/pitHost.ts': 69, // one local smoke run read 81.4 (the inspectionpit scene and the panel's actions send each girl down, #329); set from one run, so 12 under rather than 2
-    'src/npc/tidyUpHost.js': 38, // moved out of game.js (#517); a local run read 70.7 and CI's 42.5 (how far Amy gets with a tidy-up varies); set from CI's one run, so 4 under rather than 2
+    'src/npc/tidyUpHost.ts': 38, // moved out of game.js (#517); a local run read 70.7 and CI's 42.5 (how far Amy gets with a tidy-up varies); set from CI's one run, so 4 under rather than 2
     'src/npc/layersHost.js': 71, // new (#186, the jumper and coat code out of game.js): one local smoke run read 83.7 (the panel's tie, sleeves and leave, and the wardrobe scene); set from one run, so 12 under rather than 2
     'src/npc/mindsHost.js': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
     'src/npc/fireHost.ts': 60, // out of game.js (#1890): one local smoke run read 72.9 (the panel's bonfire buttons and the girls' sit); set from one run, so 12 under rather than 2

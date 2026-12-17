@@ -12,7 +12,7 @@ import { pitClimbFeature } from '../src/world/pitClimbFeature.ts';
 import { conesFeature } from '../src/npc/conesFeature.ts';
 import { jumpRecordsFeature } from '../src/world/jumpRecordsFeature.ts';
 import { challengesFeature } from '../src/world/challengesFeature.ts';
-import { DEFAULT_RACE_PARAMS } from '../src/npc/race.js';
+import { DEFAULT_RACE_PARAMS } from '../src/npc/race.ts';
 import { DEFAULT_DRAG_PARAMS } from '../src/npc/drag.ts';
 import { DEFAULT_RECORD_PARAMS } from '../src/world/records.js';
 import { layCone } from '../src/world/startLine.js';

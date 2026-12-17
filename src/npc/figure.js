@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { splitBody } from './smoothBody.js';
+import { splitBody } from './smoothBody.ts';
 import { patchBust, coverBust } from './bustPatch.js';
 import { cutFingerGrooves, handFrameFrom, handTriangles } from './fingerGrooves.ts';
 import { headHold, holdToHead } from './faceShape.ts';

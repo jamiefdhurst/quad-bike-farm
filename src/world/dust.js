@@ -1,7 +1,7 @@
 // Dust. A quad moving fast over dry stubble throws up a cloud that hangs behind it. Whoever is in it, the quad itself or one
 // following, breathes it into the air filter several times faster than mud clogs it. Pure; the game says where the quads are.
 
-import { inPlume } from '../npc/smokeSense.js';
+import { inPlume } from '../npc/smokeSense.ts';
 
 export const DEFAULT_DUST_PARAMS = {
   seasonDust: 1, // how much dust the season lifts, as a factor (set from the season: dry summer stubble 1.4, winter's 0.1)

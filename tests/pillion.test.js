@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { solveTwoBone, orientHand } from '../src/npc/armIK.js';
-import { PillionDynamics } from '../src/npc/pillionDynamics.js';
-import { DEFAULT_PILLION_PARAMS } from '../src/npc/pillionParams.js';
+import { PillionDynamics } from '../src/npc/pillionDynamics.ts';
+import { DEFAULT_PILLION_PARAMS } from '../src/npc/pillionParams.ts';
 
 /** A left arm hanging straight down from a shoulder at (0.2, 1.4, 0), 0.2 + 0.16 m long, with a hand. */
 function makeArm() {

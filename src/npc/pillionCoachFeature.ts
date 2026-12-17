@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { PillionCoach, PILLION_COACH_PARAM_RANGES } from './pillionCoach.js';
+import { PillionCoach, PILLION_COACH_PARAM_RANGES } from './pillionCoach.ts';
 import type { CarGirl } from './carGame.ts';
 
 interface CoachGirl extends CarGirl {

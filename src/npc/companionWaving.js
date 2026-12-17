@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone } from './armIK.js';
-import { gestureFor, talkBeat } from './talkGestures.js';
+import { gestureFor, talkBeat } from './talkGestures.ts';
 
 // Her waving smoke away from her face with her right hand (smokeSense.js decides when). As Companion methods, mixed
 // in by companion.js. Only while she's stood about: anything else she does cuts it short.

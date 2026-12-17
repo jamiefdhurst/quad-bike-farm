@@ -424,7 +424,7 @@ export class ToolBoard {
     })));
   }
 
-  /** Tools lying out of place, for Amy's tidy-ups (npc/tidyUp.js): [{ id, kind: 'tool', x, z }]. */
+  /** Tools lying out of place, for Amy's tidy-ups (npc/tidyUp.ts): [{ id, kind: 'tool', x, z }]. */
   tidyThings(): { id: string, kind: string, x: number | undefined, z: number | undefined }[] {
     return TOOL_IDS.filter((id) => this.kit.place(id) === 'ground' && this.carrying?.id !== id && this.models[id].visible)
       .map((id) => ({ id: `tool:${id}`, kind: 'tool', x: this.kit.at[id].x, z: this.kit.at[id].z }));

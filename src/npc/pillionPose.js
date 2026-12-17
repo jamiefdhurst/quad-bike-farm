@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { PillionDynamics } from './pillionDynamics.js';
-import { DEFAULT_PILLION_PARAMS } from './pillionParams.js';
+import { PillionDynamics } from './pillionDynamics.ts';
+import { DEFAULT_PILLION_PARAMS } from './pillionParams.ts';
 import { solveTwoBone, orientHand } from './armIK.js';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);

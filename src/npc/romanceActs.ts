@@ -4,7 +4,7 @@
 // on a stand-in game in tests/girlsActs.test.js.
 
 import { createRandom } from '../core/random.ts';
-import { Tryst, type DEFAULT_ROMANCE_PARAMS } from './romance.js';
+import { Tryst, type DEFAULT_ROMANCE_PARAMS } from './romance.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later, type WheelOption } from './actsGame.ts';
 
 /** What these acts read of the game. */
@@ -52,7 +52,7 @@ export function romanceQuad(game: RomanceGame, c: ActGirl): ActUnit | null {
   return unit;
 }
 
-/** What the romance needs to know (npc/romance.js): how each girl rates you, whether she's free and near, and whether you are. */
+/** What the romance needs to know (npc/romance.ts): how each girl rates you, whether she's free and near, and whether you are. */
 export function romanceContext(game: RomanceGame): object {
   const you = game.player.position;
   const youFree = !game.player.isRiding && !game.menu.isOpen && !game.race.active && !game.drag.active && !game.recalling && !game.tryst;

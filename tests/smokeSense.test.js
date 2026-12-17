@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SmokeSense, smokeLevel, inPlume, DEFAULT_SMOKE_PARAMS as P } from '../src/npc/smokeSense.js';
-import { AMY_SMOKE_LINES, JESS_SMOKE_LINES } from '../src/npc/smokeLines.js';
+import { SmokeSense, smokeLevel, inPlume, DEFAULT_SMOKE_PARAMS as P } from '../src/npc/smokeSense.ts';
+import { AMY_SMOKE_LINES, JESS_SMOKE_LINES } from '../src/npc/smokeLines.ts';
 
 // A quad at the origin facing +z (north on the map), so its pipe is just behind it.
 const quad = (o = {}) => ({ id: 'hornet', x: 0, z: 0, yaw: 0, twoStroke: true, running: true, throttle: 0.5, temperature: 0.8, ...o });

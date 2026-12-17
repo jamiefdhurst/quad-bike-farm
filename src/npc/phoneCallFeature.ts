@@ -1,4 +1,4 @@
-// A girl's phone ringing, each frame (#1890, from game.js; npc/phoneCalls.js): whether she is free and at the spot she walked off to, how far you
+// A girl's phone ringing, each frame (#1890, from game.js; npc/phoneCalls.ts): whether she is free and at the spot she walked off to, how far you
 // are, and the phone kept at her ear while she talks. The calls' module, its tuning and acting on a call stay on the game (game.phoneCalls,
 // handlePhoneCall), built after the feature list is set up and started by the chooser, the panel and the console; so this asks for them each
 // frame. Tested on a stand-in game in tests/foodFeatures.test.js.

@@ -5,12 +5,12 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { RADIO_PARAMS } from '../vehicle/radio.ts';
-import { RadioTaste, applyRadioMove, RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES } from './radioTaste.js';
+import { RadioTaste, applyRadioMove, RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES, type RadioKnobs, type RadioState } from './radioTaste.ts';
 import type { Point, TalkGirl, TalkQuad } from './talkGame.ts';
 
 interface RadioUnit {
   id: string;
-  quad: TalkQuad & { radio: object };
+  quad: TalkQuad & { radio: RadioState & RadioKnobs };
 }
 interface RadiosGame {
   bigs: { cabs(): { unit?: RadioUnit | null, mount: unknown }[] };

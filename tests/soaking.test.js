@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SOAK_PARAMS as P, SOAK_PARAM_RANGES, createSoak, updateSoak, soakNoticing, soakRemarked, dryOff, underCover } from '../src/npc/soaking.js';
+import { DEFAULT_SOAK_PARAMS as P, SOAK_PARAM_RANGES, createSoak, updateSoak, soakNoticing, soakRemarked, dryOff, underCover } from '../src/npc/soaking.ts';
 import { Needs } from '../src/npc/needs.ts';
 import { DEFAULT_COMPANION_PARAMS as CP } from '../src/npc/companionParams.ts';
-import { waitingChoices } from '../src/npc/waiting.js';
+import { waitingChoices } from '../src/npc/waiting.ts';
 
 const open = { rain: 0, coat: false, jumper: false, covered: false, warmed: false, chill: 0.8, hosed: 0 };
 const run = (s, seconds, ctx) => {

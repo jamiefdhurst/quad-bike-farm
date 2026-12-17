@@ -13,10 +13,10 @@ import {
   smoothNormals,
   smoothSkinning,
 } from '../src/npc/garmentMesh.ts';
-import { buildTop, buildInset, topFields, dealPoloOpen, layOnCloth, buttonShape, POLO, JUMPER } from '../src/npc/polo.js';
+import { buildTop, buildInset, topFields, dealPoloOpen, layOnCloth, buttonShape, POLO, JUMPER } from '../src/npc/polo.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
-import { buildShorts, SHORTS } from '../src/npc/shorts.js';
+import { buildShorts, SHORTS } from '../src/npc/shorts.ts';
 import { buildCollar, COLLAR } from '../src/npc/collar.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -439,7 +439,7 @@ describe('evening out the skinning', () => {
 
 describe('the wax jacket', () => {
   it('goes on down below the body with a skirt, opens in a V at the top and has studs down a storm flap', async () => {
-    const { COAT } = await import('../src/npc/polo.js');
+    const { COAT } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const { shell, placket, vee } = buildTop(body, COAT);
     const hem = shell.verts.filter((v) => v.edge === 'hem' && !v.apart);
@@ -464,7 +464,7 @@ describe('the wax jacket', () => {
 
 describe('the other tops', () => {
   it('opens a plaid worn over the polo all the way down, its fronts apart to the hem', async () => {
-    const { PLAID_OPEN } = await import('../src/npc/polo.js');
+    const { PLAID_OPEN } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const { vee, placket, shell } = buildTop(body, PLAID_OPEN);
     expect(vee).not.toBe(null);
@@ -481,7 +481,7 @@ describe('the other tops', () => {
   });
 
   it('buttons a plaid shirt to the hem, done right up or with the top few undone', async () => {
-    const { PLAID } = await import('../src/npc/polo.js');
+    const { PLAID } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const shut = buildTop(body, { ...PLAID, open: 0 });
     expect(shut.vee).toBe(null);
@@ -495,7 +495,7 @@ describe('the other tops', () => {
   });
 
   it('puts a second polo outside the first, with shorter sleeves and a lower neck', async () => {
-    const { OVER_POLO } = await import('../src/npc/polo.js');
+    const { OVER_POLO } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const under = buildTop(body, POLO).shell.verts.filter((v) => !v.apart);
     const over = buildTop(body, OVER_POLO).shell.verts.filter((v) => !v.apart);
@@ -507,7 +507,7 @@ describe('the other tops', () => {
   });
 
   it('buttons a plaid over the polo, outside it with a lower neck, and lays the polo collar out over the plaid collar', async () => {
-    const { PLAID_OVER } = await import('../src/npc/polo.js');
+    const { PLAID_OVER } = await import('../src/npc/polo.ts');
     const { SHIRT_UNDER_COLLAR } = await import('../src/npc/collar.ts');
     const body = cylinderBody();
     const polo = buildTop(body, POLO).shell;
@@ -559,7 +559,7 @@ describe('the other tops', () => {
   });
 
   it('pulls the under polo sleeve back inside the one over it where it has come through', async () => {
-    const { tuckSleeves } = await import('../src/npc/polo.js');
+    const { tuckSleeves } = await import('../src/npc/polo.ts');
     // Two sleeves as tubes round her left arm's bone (straight down), on that bone and in the same pose stored and standing.
     const ID = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
     const bones = { LeftArm: [0.4, 1.2, 0], LeftHand: [0.4, 0.8, 0], RightArm: [-0.4, 1.2, 0], RightHand: [-0.4, 0.8, 0], Neck: [0, 1.4, 0] };
@@ -632,7 +632,7 @@ describe('the other tops', () => {
 
 describe('a shirt and tie', () => {
   it('tucks a work shirt in with seven buttons to the waistband and a chest pocket on her left', async () => {
-    const { SHIRT } = await import('../src/npc/polo.js');
+    const { SHIRT } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const { placket, pocket, shell } = buildTop(body, SHIRT);
     expect(placket.buttons.length).toBe(7);
@@ -646,8 +646,8 @@ describe('a shirt and tie', () => {
   });
 
   it('lays the tie down her front from a knot up in the collar to the waistband, widening to about 8 cm', async () => {
-    const { SHIRT } = await import('../src/npc/polo.js');
-    const { buildTie, TIE } = await import('../src/npc/tie.js');
+    const { SHIRT } = await import('../src/npc/polo.ts');
+    const { buildTie, TIE } = await import('../src/npc/tie.ts');
     const body = cylinderBody();
     const shirt = buildTop(body, SHIRT);
     const tie = buildTie(body, { top: shirt.placket.top, ground: [shirt.shell, shirt.placket] });
@@ -667,8 +667,8 @@ describe('a shirt and tie', () => {
   });
 
   it('loosened, pulls the knot a little down over the open neck and runs its ends up into the collar', async () => {
-    const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
-    const { buildTie, TIE } = await import('../src/npc/tie.js');
+    const { SHIRT_ROLLED } = await import('../src/npc/polo.ts');
+    const { buildTie, TIE } = await import('../src/npc/tie.ts');
     const body = cylinderBody();
     const shirt = buildTop(body, { ...SHIRT_ROLLED, open: 1 });
     expect(shirt.vee).not.toBe(null);
@@ -684,7 +684,7 @@ describe('a shirt and tie', () => {
   });
 
   it('loosened, leaves out the undone top button and its buttonhole up on the stand, under the tie\'s loop', async () => {
-    const { SHIRT, SHIRT_ROLLED } = await import('../src/npc/polo.js');
+    const { SHIRT, SHIRT_ROLLED } = await import('../src/npc/polo.ts');
     const body = cylinderBody();
     const done = buildTop(body, { ...SHIRT, open: 1 }).placket;
     const loose = buildTop(body, { ...SHIRT_ROLLED, open: 1 }).placket;
@@ -695,8 +695,8 @@ describe('a shirt and tie', () => {
   });
 
   it('loosened with more buttons undone, drops the knot to cover the open neck\'s point, but stays at the collar when it opens further', async () => {
-    const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
-    const { buildTie, TIE } = await import('../src/npc/tie.js');
+    const { SHIRT_ROLLED } = await import('../src/npc/polo.ts');
+    const { buildTie, TIE } = await import('../src/npc/tie.ts');
     const body = cylinderBody();
     let held = 0;
     for (let open = 1; open <= 7; open++) {
@@ -715,8 +715,8 @@ describe('a shirt and tie', () => {
   });
 
   it('lays a loosened tie\'s ends over the undone buttons rather than letting them through', async () => {
-    const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
-    const { buildTie } = await import('../src/npc/tie.js');
+    const { SHIRT_ROLLED } = await import('../src/npc/polo.ts');
+    const { buildTie } = await import('../src/npc/tie.ts');
     const body = cylinderBody();
     const shirt = buildTop(body, { ...SHIRT_ROLLED, open: 2 });
     const inset = buildInset(body, shirt.vee, SHIRT_ROLLED);
@@ -731,7 +731,7 @@ describe('a shirt and tie', () => {
   });
 
   it('presses a point collar down on to the shirt rather than leaving its points standing off it', async () => {
-    const { SHIRT } = await import('../src/npc/polo.js');
+    const { SHIRT } = await import('../src/npc/polo.ts');
     const { POINT_COLLAR } = await import('../src/npc/collar.ts');
     const body = cylinderBody();
     const { shell } = buildTop(body, SHIRT);
@@ -744,8 +744,8 @@ describe('a shirt and tie', () => {
   });
 
   it('draws every button on the shirt, the tie lying over them', async () => {
-    const { SHIRT } = await import('../src/npc/polo.js');
-    const { buildTie } = await import('../src/npc/tie.js');
+    const { SHIRT } = await import('../src/npc/polo.ts');
+    const { buildTie } = await import('../src/npc/tie.ts');
     const body = cylinderBody();
     const shirt = buildTop(body, SHIRT);
     const tie = buildTie(body, { top: shirt.placket.top, ground: [shirt.shell, shirt.placket] });

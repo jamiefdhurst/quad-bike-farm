@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { TractorRunaway, DEFAULT_TRACTOR_RUNAWAY_PARAMS as P } from '../src/npc/tractorRunaway.js';
-import { AMY_TRACTORRUNAWAY_LINES, JESS_TRACTORRUNAWAY_LINES } from '../src/npc/tractorRunawayLines.js';
+import { TractorRunaway, DEFAULT_TRACTOR_RUNAWAY_PARAMS as P } from '../src/npc/tractorRunaway.ts';
+import { AMY_TRACTORRUNAWAY_LINES, JESS_TRACTORRUNAWAY_LINES } from '../src/npc/tractorRunawayLines.ts';
 
 const girls = (over = {}) => [
   { id: 'amy', free: true, dist: 10, ...over.amy },

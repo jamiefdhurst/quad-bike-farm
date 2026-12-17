@@ -5,7 +5,7 @@ import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/worl
 import {
   POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, validJoke, tellJoke, JOKE_STEPS, LOOP_TO,
 } from '../src/world/postRound.js';
-import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.js';
+import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.ts';
 import { OUTFITS } from '../src/npc/outfit.js';
 import { writeSave, readSave } from '../src/farm/farmSave.ts';
 import { TrafficHost } from '../src/world/trafficHost.js';

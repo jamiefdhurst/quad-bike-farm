@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { answerWave, DEFAULT_WAVE_PARAMS as P } from '../src/npc/playerWave.js';
+import { answerWave, DEFAULT_WAVE_PARAMS as P } from '../src/npc/playerWave.ts';
 
 const base = { distance: 10, state: 'idle', askable: true, canPullUp: false, canRemark: true, since: 99 };
 const lo = () => 0;

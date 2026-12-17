@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { pathAt } from './restPath.js';
+import { pathAt } from './restPath.ts';
 import { wakesOf, wakesHer } from './dozing.ts';
-import { perchOf, restFeet } from './sitSpots.js';
+import { perchOf, restFeet } from './sitSpots.ts';
 import { placeFeet } from './carFeet.js';
 
 // Her sitting about somewhere on the farm: on the straw bales or the paddock fence

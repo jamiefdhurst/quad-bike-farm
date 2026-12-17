@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { StartingAttempt, DEFAULT_STARTING_PARAMS } from '../src/npc/startingAttempt.js';
+import { StartingAttempt, DEFAULT_STARTING_PARAMS } from '../src/npc/startingAttempt.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 

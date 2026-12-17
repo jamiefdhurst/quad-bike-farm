@@ -162,7 +162,7 @@ describe('the tuning', () => {
 describe('the girls and the pheasant', () => {
   it('is a notice that makes her flinch, by a chance each girl has', async () => {
     const { NOTICE_KINDS } = await import('../src/npc/attention.ts');
-    const { NOTICE_REACTIONS } = await import('../src/npc/reactions.js');
+    const { NOTICE_REACTIONS } = await import('../src/npc/reactions.ts');
     const { DEFAULT_COMPANION_PARAMS } = await import('../src/npc/companionParams.ts');
     expect(NOTICE_KINDS.pheasant).toBeTruthy();
     expect(NOTICE_REACTIONS.pheasant.reaction).toBe('flinch');

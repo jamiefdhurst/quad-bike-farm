@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { gestureFor, gestureTag, offFacing, talkBeat } from '../src/npc/talkGestures.js';
+import { gestureFor, gestureTag, offFacing, talkBeat } from '../src/npc/talkGestures.ts';
 import { Companion } from '../src/npc/companion.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';

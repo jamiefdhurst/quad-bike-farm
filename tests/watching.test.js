@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Watching, WATCH_THINGS, DEFAULT_WATCH_PARAMS as P } from '../src/npc/watching.js';
-import { Skills, SKILLS, SHOWN_SKILLS, DRIVING_SKILLS, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.js';
-import { PushStart } from '../src/npc/pushStart.js';
+import { Watching, WATCH_THINGS, DEFAULT_WATCH_PARAMS as P } from '../src/npc/watching.ts';
+import { Skills, SKILLS, SHOWN_SKILLS, DRIVING_SKILLS, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.ts';
+import { PushStart } from '../src/npc/pushStart.ts';
 import { grindsGear, NoviceShifter, AutoShifter } from '../src/vehicle/autoShifter.ts';
 import { meanSkill } from '../src/npc/lPlates.ts';
 

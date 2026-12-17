@@ -2,7 +2,7 @@
 // walkToward calls stepClimb first each frame: while a climb is under way it has her (her root moved along the move, her hands on the
 // top bar through the rig's 'seat' frame, the sitting clip mixed in astride it), and it starts one when a shut gate is just ahead.
 import * as THREE from 'three';
-import { sampleMove } from './poseMoves.js';
+import { sampleMove } from './poseMoves.ts';
 import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from './gateClimb.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 

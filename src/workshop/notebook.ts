@@ -1,7 +1,7 @@
 import './notebook.css';
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { FINDING_OF_FAULT } from '../npc/wontRide.js';
+import { FINDING_OF_FAULT } from '../npc/wontRide.ts';
 import { Logbook, DEFAULT_LOGBOOK_PARAMS, LOGBOOK_PARAM_RANGES, shortName, startingCandidates, startingEntries, type LogWhat, type LogbookParams } from './logbook.ts';
 import { buildNotebookModel } from './notebookModel.ts';
 import { createRandom } from '../core/random.ts';
@@ -73,7 +73,7 @@ export class Notebook {
       const candidates = game.units.flatMap((u) => startingCandidates({ name: u.name, history: game.history.quads[u.id], quirks: u.quad.quirks.kinds }));
       const starting = startingEntries(candidates, createRandom(game.seed ^ 0x109b), this.params);
       this.book.seed(starting);
-      // Faults she wrote down are faults she knows about, so she won't ride those quads until they're put right (npc/wontRide.js).
+      // Faults she wrote down are faults she knows about, so she won't ride those quads until they're put right (npc/wontRide.ts).
       for (const e of starting) {
         const unit = e.what.kind === 'fault' && game.units.find((u) => shortName(u.name) === e.quad);
         if (unit && amy?.knows) amy.knows.learn(unit.id, [FINDING_OF[String(e.what.fault)]]);

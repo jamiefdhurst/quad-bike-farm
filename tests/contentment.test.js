@@ -4,7 +4,7 @@ import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';
 import { AMY_CONTENT_LINES, JESS_CONTENT_LINES } from '../src/npc/contentLines.ts';
-import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
 describe('liking them running', () => {

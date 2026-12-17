@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { RevOff, DEFAULT_REVOFF_PARAMS as P } from '../src/npc/revOff.js';
-import { AMY_REVOFF_LINES, JESS_REVOFF_LINES } from '../src/npc/revOffLines.js';
-import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
+import { RevOff, DEFAULT_REVOFF_PARAMS as P } from '../src/npc/revOff.ts';
+import { AMY_REVOFF_LINES, JESS_REVOFF_LINES } from '../src/npc/revOffLines.ts';
+import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const always = () => 0; // dice always say yes, and pick the first of anything

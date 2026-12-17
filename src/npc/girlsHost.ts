@@ -18,30 +18,30 @@ import { CompanionVoice } from './companionVoice.js';
 import { Favour } from './favour.ts';
 import { FallingOut } from './fallingOut.ts';
 import { MakeUp } from './makeUp.ts';
-import { Romance } from './romance.js';
-import { Skills } from './skills.js';
-import { Watching } from './watching.js';
-import { Places, isFine, restStay, nearestSpot } from './places.js';
-import { farmRestSpots } from './sitSpots.js';
+import { Romance } from './romance.ts';
+import { Skills } from './skills.ts';
+import { Watching } from './watching.ts';
+import { Places, isFine, restStay, nearestSpot } from './places.ts';
+import { farmRestSpots, type RestLayout } from './sitSpots.ts';
 import { DEFAULT_NAP_PARAMS } from './backNap.ts';
 import { DEFAULT_BLINK_PARAMS } from './blink.ts';
 import { DEFAULT_FACE_PARAMS } from './faceExpression.ts';
-import { Requests } from './requests.js';
-import { DEFAULT_PUB_PARAMS, PubVisit } from './pubVisit.js';
+import { Requests } from './requests.ts';
+import { DEFAULT_PUB_PARAMS, PubVisit } from './pubVisit.ts';
 import { DEFAULT_EARLIER_PARAMS, Earlier } from './earlier.ts';
-import { Pranks } from './pranks.js';
-import { RevOff } from './revOff.js';
+import { Pranks } from './pranks.ts';
+import { RevOff } from './revOff.ts';
 import { Horns } from './horns.ts';
-import { QuadNames } from './quadNames.js';
+import { QuadNames } from './quadNames.ts';
 import { Ownership } from './ownership.ts';
-import { QuadCare } from './quadCare.js';
+import { QuadCare } from './quadCare.ts';
 import { Lessons } from './lessons.ts';
-import { PillionCoach } from './pillionCoach.js';
-import { ThrottleGrab } from './throttleGrab.js';
+import { PillionCoach } from './pillionCoach.ts';
+import { ThrottleGrab } from './throttleGrab.ts';
 import { DEFAULT_OUTING_PARAMS, outingSpots, type OutingLayout } from './outings.ts';
 import { stripPoint } from '../world/layout.js';
-import { DEFAULT_SIGHT_PARAMS } from './sights.js';
-import { DEFAULT_SHOWOFF_PARAMS } from './showOff.js';
+import { DEFAULT_SIGHT_PARAMS } from './sights.ts';
+import { DEFAULT_SHOWOFF_PARAMS } from './showOff.ts';
 import { DEFAULT_HOME_PARAMS } from './homeParking.ts';
 import { Jumpers, dealJumperColours } from './jumpers.ts';
 import { Coats, dealCoatColours } from './coats.ts';
@@ -51,11 +51,11 @@ import { Headgear } from './headgear.ts';
 import { HelmetHooks } from '../world/helmetHooks.js';
 import { HelmetView } from './helmetView.js';
 import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.ts';
-import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.js';
+import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.ts';
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.ts';
 import { DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.ts';
-import { RolesToday } from './roles.js';
-import { dealPoloOpen } from './polo.js';
+import { RolesToday } from './roles.ts';
+import { dealPoloOpen } from './polo.ts';
 
 type Character = (typeof CHARACTERS)[number];
 
@@ -99,7 +99,7 @@ export interface GirlsLoadGame {
   physics: unknown;
   RAPIER: unknown;
   world: {
-    layout: OutingLayout & { strawBaleSpots: [number, number][], trackHalfWidth: number, [k: string]: unknown };
+    layout: OutingLayout & RestLayout & { strawBaleSpots: [number, number][], trackHalfWidth: number, [k: string]: unknown };
     track: { distanceTo(x: number, z: number, step: number): number };
     fields: { hill?: { waitSpot?: { x: number, z: number } | null } };
     heightAt(x: number, z: number): number;
@@ -214,11 +214,11 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   game.fallingOutEvents = []; // banter moments waiting to be raised: fellOut, madeUp
   game.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.ts)
   for (const c of game.companions) Object.assign(c, { fallenOut: () => game.fallingOut.active });
-  // A girl who likes you a lot asks you round the back of the barn, then onto her favourite quad (npc/romance.js).
+  // A girl who likes you a lot asks you round the back of the barn, then onto her favourite quad (npc/romance.ts).
   game.romance = new Romance(ids());
   game.tryst = null; // the scene while it plays: { scene: Tryst, girl }
 
-  // What each girl is good at, and coaching her from the back (npc/skills.js); her driving reads the live levels.
+  // What each girl is good at, and coaching her from the back (npc/skills.ts); her driving reads the live levels.
   game.skills = new Skills(ids());
   for (const c of game.companions) {
     const id = c.character.id;
@@ -232,10 +232,10 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
     });
   }
 
-  // Showing her how (npc/watching.js): she's asked to watch, and learns it if she was looking when you did it.
+  // Showing her how (npc/watching.ts): she's asked to watch, and learns it if she was looking when you did it.
   game.watching = new Watching();
 
-  // Places to be: sitting on the bales or fence on a fine day, in the barn doorway when it rains (npc/places.js).
+  // Places to be: sitting on the bales or fence on a fine day, in the barn doorway when it rains (npc/places.ts).
   game.places = new Places();
   // The layout's spots (sitSpots.js farmRestSpots), less the straw bales by the track.
   const L0 = game.world.layout;
@@ -266,7 +266,7 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
   });
   if (!isShell(made)) throw new Error('A girl was built without what the farm wires onto her');
   const c = Object.assign(made, { character });
-  c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.js)
+  c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.ts)
   const heard = Object.assign(c, {
     agenda: new Agenda(character.agendaOdds, c.params),
     quads: game.girlUnits.map((u) => u.quad),
@@ -327,7 +327,7 @@ export function settleGirls(game: GirlsLoadGame): void {
         game.favour.add(c.character.id, -game.places.p.dozeStartledFavour);
         game.favour.sulk(c.character.id, game.places.p.dozeStartledSulk);
       },
-      restSpotsNear: (here: unknown) => {
+      restSpotsNear: (here: { x: number, z: number }) => {
         if (!fine()) return [];
         const free = game.restSpots.filter((s) => s.kind !== 'shelter' && !spotTaken(s));
         const near = nearestSpot(free, ['bale', 'fence', 'bench'], here, new Set(), game.places.p.restFrom);
@@ -336,7 +336,7 @@ export function settleGirls(game: GirlsLoadGame): void {
     });
   }
 
-  // Favours the girls ask of you: wash her quad, take her to the bales, fetch the can (npc/requests.js).
+  // Favours the girls ask of you: wash her quad, take her to the bales, fetch the can (npc/requests.ts).
   game.requests = new Requests();
   game.pubParams = { ...DEFAULT_PUB_PARAMS };
   game.pubVisit = new PubVisit(game.pubParams);
@@ -345,9 +345,9 @@ export function settleGirls(game: GirlsLoadGame): void {
   const baleSpots = game.world.layout.strawBaleSpots.filter(([x, z]) => game.world.track.distanceTo(x, z, 10) >= game.world.layout.trackHalfWidth + 3);
   game.bales = baleSpots.map(([x, z]) => ({ x, z }));
 
-  // Pranks: Jess meddles with a quad's tap or choke, Amy hides the can or toolbox while you're away (npc/pranks.js).
+  // Pranks: Jess meddles with a quad's tap or choke, Amy hides the can or toolbox while you're away (npc/pranks.ts).
   game.pranks = new Pranks();
-  // Rev-offs: blip the throttle near a girl sat on a running quad and she may blip back (npc/revOff.js).
+  // Rev-offs: blip the throttle near a girl sat on a running quad and she may blip back (npc/revOff.ts).
   game.revOff = new RevOff();
   // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.ts).
   game.horns = new Horns();
@@ -359,19 +359,19 @@ export function settleGirls(game: GirlsLoadGame): void {
  * and bringing a quad back near the barn when she's done.
  */
 export function girlsWays(game: GirlsLoadGame): void {
-  // What they call the quads, whose is whose, and placing a quad by ear (npc/quadNames.js, ownership.js, earing.js).
+  // What they call the quads, whose is whose, and placing a quad by ear (npc/quadNames.ts, ownership.js, earing.js).
   game.quadNames = new QuadNames(game.girlUnits.map((u) => u.id), { random: createRandom(game.farmSeed ^ 0x6a3e) });
   game.ownership = new Ownership(undefined, createRandom(game.farmSeed ^ 0x0c1a));
-  game.quadCare = new QuadCare(game.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
+  game.quadCare = new QuadCare(game.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.ts)
   game.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.ts)
-  game.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
-  game.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
+  game.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.ts)
+  game.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.ts)
   game.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.ts)
   for (const c of game.companions) Object.assign(c, { outingParams: game.outingParams });
   for (const c of game.companions) Object.assign(c, { outingSpots: () => outingSpots(game.world.layout, game.world.fields.hill?.waitSpot, stripPoint) });
-  game.sightParams = { ...DEFAULT_SIGHT_PARAMS }; // what she takes you to see when you're on the back (npc/sights.js)
+  game.sightParams = { ...DEFAULT_SIGHT_PARAMS }; // what she takes you to see when you're on the back (npc/sights.ts)
   for (const c of game.companions) Object.assign(c, { sightParams: game.sightParams, sightsNow: () => game.sightsFor(c) });
-  game.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.js)
+  game.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.ts)
   game.showOffParams = { ...DEFAULT_SHOWOFF_PARAMS };
   for (const c of game.companions) Object.assign(c, { showOffParams: game.showOffParams });
   game.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.ts)
@@ -412,7 +412,7 @@ const isStyle = (o: unknown): o is { kind: string } => typeof o === 'object' && 
 
 /**
  * Whose quad is whose, and what each girl has on today: her top, her hair, what she wears for the weather and her polo's buttons, all
- * dealt from the farm's seed, and her shirt in her own quad's colour. Everyone else's clothes today are dealt too (npc/roles.js).
+ * dealt from the farm's seed, and her shirt in her own quad's colour. Everyone else's clothes today are dealt too (npc/roles.ts).
  * `search` is the page's query, where ?outfit= puts both girls in one to look at.
  */
 export function dressGirls(game: GirlsLoadGame, search: string): void {
@@ -435,13 +435,13 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
   const cardiganRandom = createRandom((game.farmSeed ^ 0xca2d) + day);
   const rugbyRandom = createRandom((game.farmSeed ^ 0x2b9e) + day);
   const dungareesRandom = createRandom((game.farmSeed ^ 0xd06a) + day);
-  const ponytailRandom = createRandom((game.farmSeed ^ 0x9a17) + day); // her hair tied back (npc/ponytail.js), its own too
+  const ponytailRandom = createRandom((game.farmSeed ^ 0x9a17) + day); // her hair tied back (npc/ponytail.ts), its own too
   game.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
   // A hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.ts, npc/bottoms.ts), on
   // streams of their own.
   const dealWeatherWear = weatherWear(game.farmSeed, game.farm.day, game.weather, (game.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS }));
   game.bodyShakeParams = { ...DEFAULT_BODY_SHAKE_PARAMS };
-  game.roles = new RolesToday(game.farmSeed, game.farm.day, () => game.weather); // everyone else's clothes today, each role on a farm-seed stream of its own (npc/roles.js, #867)
+  game.roles = new RolesToday(game.farmSeed, game.farm.day, () => game.weather); // everyone else's clothes today, each role on a farm-seed stream of its own (npc/roles.ts, #867)
   const warm = game.weather.peak > game.outfitParams.warmAbove;
   const forcedOutfit = new URLSearchParams(search).get('outfit');
   for (const c of game.companions) {

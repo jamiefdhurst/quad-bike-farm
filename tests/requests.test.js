@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Requests, DEFAULT_REQUEST_PARAMS } from '../src/npc/requests.js';
+import { Requests, DEFAULT_REQUEST_PARAMS } from '../src/npc/requests.ts';
 
 const P = DEFAULT_REQUEST_PARAMS;
 const girl = (over = {}) => ({ id: 'amy', x: 5, z: 0, free: true, favourite: 'farm300', ...over });
