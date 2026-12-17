@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MotHost } from '../src/world/motHost.js';
+import { MotHost } from '../src/world/motHost.ts';
 import { MotWear, MOT_PARAMS } from '../src/farm/mot.ts';
 import { Market } from '../src/farm/classifieds.ts';
 

@@ -9,7 +9,7 @@
 //   panel     a slurry store's precast panels with joints, bolts, a stain from the top and green at the foot (the dairy)
 //   hardstanding  an old slab gone grey-green, cracked and mossed, a broken corner (`wear` its weathering stream; the Old Pit's container)
 
-import { canvasTexture } from '../outbuildingProps.js';
+import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';

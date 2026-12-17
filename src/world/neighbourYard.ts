@@ -1,5 +1,5 @@
 // What stands about the neighbour's yard (#911), as shapes: the pieces a working dairy yard has and where the marks of work lie on its concrete. Pure: the
-// pieces are drawn by neighbourYardProps.js, the marks painted into one decal by the same file, and `neighbourFarmShape` reads `furniture` from the layout.
+// pieces are drawn by neighbourYardProps.ts, the marks painted into one decal by the same file, and `neighbourFarmShape` reads `furniture` from the layout.
 
 /**
  * Each kind's footprint as half sizes (x, z) at yaw 0, in metres. A piece turned a quarter swaps them, and any other turn takes the larger on both. The

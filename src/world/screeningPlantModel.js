@@ -1,15 +1,15 @@
 // The pit's screening plant, as a small aggregate plant really stands: a hardcore pad, a feed hopper on legs over a jaw crusher, a conveyor climbing
 // to a screen box on springs, a second conveyor from the screen that climbs on trestles to end over the top of a heap, and beside them a diesel
 // generator on its skid. Rusted and left, but standing: every part meets the next. Built in a local frame (+x from the hopper to the heap, +z to the
-// right, y = 0 the pad's top) and merged per material. The site cabin and the excavator are placed beside it by quarryProps.js. Since #1003 the long
+// right, y = 0 the pad's top) and merged per material. The site cabin and the excavator are placed beside it by quarryProps.ts. Since #1003 the long
 // conveyor's belt is torn through, its ends hanging and its return run slack, the pad is cracked and mossed, and the cable across the pad is gone;
-// the weeds at its footings are placed round `parts.footings` by quarryProps.js.
+// the weeds at its footings are placed round `parts.footings` by quarryProps.ts.
 
 import * as THREE from 'three';
-import { Parts } from './parts.js';
+import { Parts } from './parts.ts';
 import { PLANT, secondLegs, plantFootings } from './plantSite.ts';
 import { hardcoreTexture, rustTexture, beltTexture } from './quarryTextures.ts';
-import { paintedSteelTexture } from './kits/metal.js';
+import { paintedSteelTexture } from './kits/metal.ts';
 
 /** The plant's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
 export function plantMaterials(random, wear = random) {

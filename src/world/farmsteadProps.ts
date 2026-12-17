@@ -4,10 +4,10 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { drystoneWall } from './kits/walls.js';
-import { timberTexture } from './kits/timber.js';
-import { addPieces } from './kits/gates.js';
-import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
+import { drystoneWall } from './kits/walls.ts';
+import { timberTexture } from './kits/timber.ts';
+import { addPieces } from './kits/gates.ts';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
 import type { BuildContext } from './buildContext.ts';
 
 const RAIL = { piece: 3, post: [0.14, 1.3, 0.14], rails: [0.42, 0.78, 1.14] }; // the fencing kit's rail posts and heavy rails

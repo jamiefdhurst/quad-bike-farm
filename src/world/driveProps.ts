@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.js';
-import { worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { galvanisedTexture } from './kits/metal.js';
-import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
+import { galvanisedTexture } from './kits/metal.ts';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { CattleGrid } from './cattleGrid.ts';
 

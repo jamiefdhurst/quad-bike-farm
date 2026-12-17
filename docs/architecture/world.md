@@ -10,7 +10,7 @@ flowchart TD
   layout --> roads[roads.js<br/>every road]
   heights --> ground[groundTiles.ts, terrain.js<br/>the drawn ground]
   fields --> paint[groundPaint.ts, groundTexture.ts<br/>the ground's paint]
-  layout --> props[props.js buildProps<br/>every builder]
+  layout --> props[props.ts buildProps<br/>every builder]
   props --> far[farDetail.ts, tiledInstances.js<br/>what is left out far off]
   world[world/world.js World] --> heights & fields & roads & ground & props
 ```
@@ -52,7 +52,7 @@ After that, `World` is what the rest of the game asks about the farm: `heightAt`
 
 Tests: `tests/groundTiles.test.js`, `tests/groundPaint.test.js`, `tests/groundPaintWindows.test.js`, `tests/roads.test.js`, `tests/polygonFields.test.js`.
 
-## The props: `src/world/props.js`
+## The props: `src/world/props.ts`
 
 `buildProps(ctx)` runs every builder in turn: the barn, the hedges, the gates, the lanes, the yard's furniture, the bales, the outbuildings, the neighbour's farm, the Moor, the A-road, the village and the rest. Each is timed by name, and each draws its random numbers from its own stream (`streamFor` in `src/world/propStreams.ts`, from the builder's name), so adding a builder doesn't move anything another builder placed. The trees and bushes every builder asks for are scattered once at the end (`src/world/scatter.js`).
 
@@ -79,7 +79,7 @@ The farm is too big to draw all of it every frame, so five things decide what is
 
 ## Where to start reading
 
-- **To put something new on the farm:** its place on `docs/farm-plan.md`, then its entry in `src/world/layout.ts`, then a builder in `src/world/props.js` made from the kits in `src/world/kits/`, and `.claude/rules/looks.md` and `.claude/rules/world.md`.
+- **To put something new on the farm:** its place on `docs/farm-plan.md`, then its entry in `src/world/layout.ts`, then a builder in `src/world/props.ts` made from the kits in `src/world/kits/`, and `.claude/rules/looks.md` and `.claude/rules/world.md`.
 - **To move something:** its anchor or `*_PLAN` in `src/world/layout.ts`; `tests/layoutSame.test.js` will say what moved, and `tests/farmPlacement.test.js` whether it now stands somewhere it shouldn't.
 - **To change how the ground looks:** `src/world/groundTexture.ts`; how it is built, `src/world/groundTiles.ts`.
 - **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.ts`.

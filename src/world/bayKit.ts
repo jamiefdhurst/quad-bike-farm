@@ -3,11 +3,11 @@
 // Drawn in the barn's own frame (x along the barn, z across it) from the numbers in `layout.bay` and `layout.bay2`; nothing here has a collider, so a quad drives over the kerbs.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from './outbuildingProps.js';
+import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { bag, put } from './yardKit.js';
 import { concreteTexture } from './kits/concrete.ts';
-import { galvanisedTexture } from './kits/metal.js';
-import { oilStainTexture } from './kits/ground.js';
+import { galvanisedTexture } from './kits/metal.ts';
+import { oilStainTexture } from './kits/ground.ts';
 
 /** A working bay in the barn's frame (layout.bay, layout.bay2): its middle and half sizes. */
 export interface Bay { x: number; z: number; halfX: number; halfZ: number }

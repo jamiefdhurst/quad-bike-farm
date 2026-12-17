@@ -1259,7 +1259,7 @@
       "count": 1
     }
   },
-  "src/world/jumperRail.js": {
+  "src/world/jumperRail.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
@@ -1269,27 +1269,27 @@
       "count": 1
     }
   },
-  "src/world/landmarkProps.js": {
+  "src/world/landmarkProps.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/moneyTinView.js": {
+  "src/world/moneyTinView.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/world/motHost.js": {
+  "src/world/motHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/world/moverRig.js": {
+  "src/world/moverRig.ts": {
     "import-x/no-restricted-paths": {
       "count": 4
     }
   },
-  "src/world/muckView.js": {
+  "src/world/muckView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1302,35 +1302,22 @@
       "count": 1
     }
   },
-  "src/world/neighbourFarmProps.js": {
+  "src/world/neighbourFarmProps.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 3
     }
   },
-  "src/world/neighbourHost.js": {
+  "src/world/neighbourHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
     }
   },
-  "src/world/neighbourLandProps.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/world/neighbourVehicles.js": {
+  "src/world/neighbourVehicles.ts": {
     "import-x/no-restricted-paths": {
       "count": 4
     }
   },
-  "src/world/neighbourYardProps.js": {
-    "no-unused-vars": {
-      "count": 3
-    }
-  },
-  "src/world/orchardKit.js": {
+  "src/world/orchardKit.ts": {
     "no-restricted-properties": {
       "count": 2
     }
@@ -1340,32 +1327,24 @@
       "count": 1
     }
   },
-  "src/world/postLivery.js": {
+  "src/world/postLivery.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/postieView.js": {
+  "src/world/postieView.ts": {
     "import-x/no-restricted-paths": {
       "count": 7
     }
   },
-  "src/world/props.js": {
+  "src/world/props.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
-  "src/world/puddleIceView.js": {
+  "src/world/puddleIceView.ts": {
     "no-restricted-properties": {
       "count": 1
-    }
-  },
-  "src/world/quarryProps.js": {
-    "no-unused-vars": {
-      "count": 4
     }
   },
   "src/world/quarryTextures.ts": {

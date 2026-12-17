@@ -1,5 +1,5 @@
 // The field landmarks' shapes (#815), pure: the pond's dish in Far Field and which landmarks the game builds itself. `layout.fieldLandmarks` has every
-// field's landmark (layout.js, `FIELD_LANDMARKS_PLAN`); the pieces that draw them are in landmarkProps.js.
+// field's landmark (layout.js, `FIELD_LANDMARKS_PLAN`); the pieces that draw them are in landmarkProps.ts.
 
 const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -17,6 +17,17 @@ export const landmarksOf = <L extends { kind: string }>(layout: { fieldLandmarks
 
 /** A pond's place: its middle `at` and its radii. */
 export interface PondSpot { at: readonly [number, number] | number[]; rx: number; rz: number }
+
+/** A landmark as the layout has it: its kind, and a pond's middle and size where it is one. */
+export type LandmarkPlace = { kind: string } & Partial<PondSpot>;
+
+/** The layout's ponds of `kind` (Far Field's, 'farPond') as pond spots. One with no place is a TypeError, as reading its middle always was. */
+export function pondsOf(layout: { fieldLandmarks: LandmarkPlace[] }, kind = 'farPond'): PondSpot[] {
+  return landmarksOf(layout, kind).map(({ at, rx = NaN, rz = NaN }) => {
+    if (!at) throw new TypeError(`a ${kind} with no place`);
+    return { at, rx, rz };
+  });
+}
 
 /** A pond's dish: see `pondShape`. */
 export interface PondShape {

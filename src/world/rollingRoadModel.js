@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, chequerPlate } from '../vehicle/trailerParts.ts';
-import { galvanised } from './kits/metal.js';
-import { oilStainTexture } from './kits/ground.js';
+import { galvanised } from './kits/metal.ts';
+import { oilStainTexture } from './kits/ground.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.ts';
 import { RIG } from './rollingRoadSite.ts';

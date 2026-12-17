@@ -31,7 +31,7 @@ export interface MowGame {
   farmJobs?: { say(key: string, both: boolean, at?: XZ): unknown } | null;
 }
 
-/** What draws the stripes (world/mowView.js). */
+/** What draws the stripes (world/mowView.ts). */
 export interface MowDrawing { update(dt: number, day: number): void; refresh(day: number): void }
 
 export class MowHost {

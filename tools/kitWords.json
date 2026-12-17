@@ -190,7 +190,7 @@
       "why": "where the Old Pit's lane gate is; builds nothing"
     },
     {
-      "file": "src/world/postLivery.js",
+      "file": "src/world/postLivery.ts",
       "name": "addPostLivery",
       "why": "the post, as in letters: the post van's livery"
     },
@@ -315,7 +315,7 @@
       "why": "the yard's gates, a place: its posts and leaves are the gates kit's"
     },
     {
-      "file": "src/world/landmarkProps.js",
+      "file": "src/world/landmarkProps.ts",
       "name": "buildGateposts",
       "why": "Top Field's old gateposts, a field landmark: its posts are the gates kit's gritstone posts"
     },

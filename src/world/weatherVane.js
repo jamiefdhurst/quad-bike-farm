@@ -2,7 +2,7 @@
 // on a spindle with a collar and a bracket strapped to the ridge. The arrow turns to point into the day's wind (`vaneHeading`), with a flutter in the gusts.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from './outbuildingProps.js';
+import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { bag, put, ironTexture } from './yardKit.js';
 import { barnFrame, barnShape } from './barn.ts';
 

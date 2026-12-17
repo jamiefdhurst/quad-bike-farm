@@ -1740,7 +1740,7 @@ export class Companion {
     this.avoidTimer -= dt;
     this.holdTimer -= dt;
     if (this.stuckTimer < 5) {
-      // A gate she'll climb: look for anything solid short of it, not at it (its collider stands 0.2 m out from its line: props.js).
+      // A gate she'll climb: look for anything solid short of it, not at it (its collider stands 0.2 m out from its line: props.ts).
       const gate = this.gateInWay(desired, via);
       const look = Math.min(p.probeDistance, leg - 0.1, gate === null ? Infinity : gate - 0.35);
       const straight = this.blocked(desired, look);

@@ -4,9 +4,9 @@
 // Built along the track (the z axis, the track runs north to south here) over the stream's line, with a collider for the deck and for each rail.
 
 import * as THREE from 'three';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
-import { timberTexture } from './kits/timber.js';
+import { timberTexture } from './kits/timber.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { enableShadows } from './assets.ts';
 import { mergeInto } from './villageProps.js';
@@ -85,7 +85,7 @@ function plateTexture(): THREE.Texture {
 }
 
 /**
- * Builds the bridge at `layout.farmBridge` on the new farm and its colliders. `c` is the props context (props.js). It stands over the stream's line at
+ * Builds the bridge at `layout.farmBridge` on the new farm and its colliders. `c` is the props context (props.ts). It stands over the stream's line at
  * the bridge's x, with the deck level with the higher bank, so the track rides over it.
  */
 export function buildFarmBridge(c: BuildContext): THREE.Group | null {

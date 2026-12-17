@@ -14,10 +14,10 @@ import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.ts';
 import { pickupPlace } from '../vehicle/transporterModel.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
-import { MoverRig } from '../world/moverRig.js';
+import { MoverRig } from '../world/moverRig.ts';
 import { SliceClone } from '../world/sliceClone.ts';
 import { VISITOR_KINDS } from '../world/traffic.ts';
-import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.js';
+import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.ts';
 import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { BenchJob } from '../workshop/benchJobs.ts';
 import { jobSpec } from '../workshop/handJob.ts';
@@ -773,7 +773,7 @@ const TRANSPORTER_MIDDLE = 3.3;
 /**
  * The vehicle mover's pickup and tilt-bed trailer (#1345) parked across the yard's turning circle facing east for the drive, a quad strapped on its deck, and you
  * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away. Built of what is
- * already made (#1801): the mover's own trailer (world/moverRig.js), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
+ * already made (#1801): the mover's own trailer (world/moverRig.ts), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
  */
 export function transporter(g, say) {
   dropTransporter(g);

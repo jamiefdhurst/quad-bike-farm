@@ -1,5 +1,5 @@
 // One hedge line laid out as numbers (#829): its leafy blocks, the bushes in it and the boxes that are solid, so a test can check the boxes cover
-// the leaves. props.js turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
+// the leaves. props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
 import { HEDGE_SOLID_HALF, HEDGE_WOBBLE, blockWidth, bushHeight } from './hedgeSolid.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 

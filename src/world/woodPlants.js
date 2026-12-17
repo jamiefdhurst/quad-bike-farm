@@ -4,7 +4,7 @@
 // and yellow, orange and brown out along its canes and fronds, not one russet. Both are instanced by the caller; the triangles in a plant are capped.
 
 import * as THREE from 'three';
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 /** Triangles in one fern and in one bramble clump, at most (a test holds them to it: there are thousands along the trail and the edge). */
 export const FERN_TRIANGLES = 130;
@@ -225,7 +225,7 @@ export function brambleGeometry(random, { autumn = false, turn = 0 } = {}) {
 /**
  * Leafy sprays for a tree's crown (#1004), 256 by 128, in their own colours, clear between: on the left a hawthorn's, a crooked twig crowded with
  * small dark lobed leaves, a thorn or two and bunches of red haws; on the right an ash's, compound leaves of paired pale leaflets and a hanging bunch
- * of keys; an opaque bark-brown patch in the top left corner for the stems. For the tree kit's crowns (landmarkProps.js `crownCards`).
+ * of keys; an opaque bark-brown patch in the top left corner for the stems. For the tree kit's crowns (landmarkProps.ts `crownCards`).
  */
 export function sprayTexture(random) {
   return canvasTexture(256, 128, (ctx, w, h) => {

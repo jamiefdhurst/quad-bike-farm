@@ -59,7 +59,7 @@ function signTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Builds the fence on the pasture, if the layout has one. `c` is the props context (props.js). */
+/** Builds the fence on the pasture, if the layout has one. `c` is the props context (props.ts). */
 export function buildElectricFence({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
   const fence = createElectricFence(layout);
   if (!fence) return;

@@ -171,7 +171,7 @@ describe('the lane entrance as a model', () => {
   let heights;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => (k === 'measureText' ? (s) => ({ width: String(s).length * 10 }) : () => ({ addColorStop() {} })) }), width: 0, height: 0 }) });
-    const { buildPitEntrance } = await import('../src/world/quarryProps.js');
+    const { buildPitEntrance } = await import('../src/world/quarryProps.ts');
     boxes = [];
     const c = { ...headlessContext(), scene: new THREE.Scene(), fixedBox: (...b) => boxes.push(b) };
     heights = c.heights;
@@ -187,7 +187,7 @@ describe('the lane entrance as a model', () => {
   });
   it('swaps its hedge for plain strips far off, as every other hedge, and builds it into the farm\'s hedge swaps', () => {
     expect(group.userData.hedgeSwap?.tiles.size).toBeGreaterThan(0);
-    const src = fs.readFileSync(path.resolve(__dirname, '../src/world/props.js'), 'utf8');
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/world/props.ts'), 'utf8');
     expect(src).toMatch(/hedgeSwaps: \[[^\]]*pitEntrance\?\.userData\.hedgeSwap/);
   });
   it('makes the barrier\'s beam solid at its height, over a 2.1 m clearance', () => {
@@ -243,9 +243,9 @@ describe('the lane entrance as a model', () => {
     expect(fights.map((x) => `${x.a}/${x.b} at plan (${f.toFrame(x.at[0], x.at[2]).u.toFixed(2)}, ${f.toFrame(x.at[0], x.at[2]).v.toFixed(2)}) y ${x.at[1].toFixed(2)} axis ${x.axis}`)).toEqual([]);
   });
   it('has none in the kit\'s pieces built square, the sign and the blocks too (the entrance turns them off the axes)', async () => {
-    const { Parts } = await import('../src/world/parts.js');
+    const { Parts } = await import('../src/world/parts.ts');
     const kit = await import('../src/world/entranceKit.ts');
-    const gates = await import('../src/world/kits/gates.js');
+    const gates = await import('../src/world/kits/gates.ts');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();
     kit.addSignBoard(p, mats, new THREE.MeshStandardMaterial({ map: new THREE.Texture() }), ENTRANCE.sign, 0, 0.1);
@@ -273,8 +273,8 @@ describe('the lane gate still shut and solid, whichever way round you try', () =
       if (skipGate && x === gate.x && z === gate.z && hx === 0.2) return null; // the throwaway: the gate's own collider left out
       return world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY)));
     };
-    const { pitLaneGate } = await import('../src/world/props.js');
-    const { buildPitBoundary } = await import('../src/world/quarryProps.js');
+    const { pitLaneGate } = await import('../src/world/props.ts');
+    const { buildPitBoundary } = await import('../src/world/quarryProps.ts');
     const c = { ...headlessContext(), layout: LAYOUT, fields: createFields(LAYOUT), heights: { heightAt: () => 0 }, fixedBox, gateParams: { ...DEFAULT_GATE_PARAMS }, scene: new THREE.Scene() };
     const built = pitLaneGate(c);
     buildPitBoundary(c);
@@ -341,9 +341,9 @@ describe('the lane gate still shut and solid, whichever way round you try', () =
 // gate plate's border.
 describe('the entrance signs say what they are', () => {
   it('builds nothing of the height barrier over the way lower than the clearance its plate gives', async () => {
-    const { Parts } = await import('../src/world/parts.js');
+    const { Parts } = await import('../src/world/parts.ts');
     const kit = await import('../src/world/entranceKit.ts');
-    const gates = await import('../src/world/kits/gates.js');
+    const gates = await import('../src/world/kits/gates.ts');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();
     const span = 3;

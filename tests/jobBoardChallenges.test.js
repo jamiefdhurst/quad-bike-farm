@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { JobBoardView } from '../src/world/jobBoard.js';
+import { JobBoardView } from '../src/world/jobBoard.ts';
 
 // Choosing a challenge on the chalkboard card closes the card at once, so the toast it raises isn't half behind it.
 function setup(pressed) {

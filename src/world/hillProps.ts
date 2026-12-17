@@ -33,7 +33,7 @@ export function matrixAt(x: number, y: number, z: number, yaw: number, sx: numbe
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
 }
 
-/** Builds the hill's props and their colliders. `c` is the props context (props.js). */
+/** Builds the hill's props and their colliders. `c` is the props context (props.ts). */
 export function buildHill(c: BuildContext): { stream: StreamView, hut: BuiltHut | null, wallSwap: HedgeSwap | null } {
   const hill = c.fields.hill;
   if (!hill) throw new TypeError('the hill\'s props need a hill'); // reading its pasture threw
@@ -473,7 +473,7 @@ export function buildPond(
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.05, z, random() * 6.28, s, s * (0.8 + random() * 0.6), s));
     colors.push(new THREE.Color().setHSL(0.17 + random() * 0.05, 0.3 + random() * 0.15, 0.3 + random() * 0.15));
   }
-  // The Old Pit's pond has the river's textured reeds, rushes and sedge instead (#1003, quarryProps.js): its plain clumps are still dealt, so
+  // The Old Pit's pond has the river's textured reeds, rushes and sedge instead (#1003, quarryProps.ts): its plain clumps are still dealt, so
   // everything the pit draws after them stands where it did, but not drawn.
   if (!withReeds) return;
   const material = frostReeds(new THREE.MeshLambertMaterial({ vertexColors: true })); // white with the frost (#248)

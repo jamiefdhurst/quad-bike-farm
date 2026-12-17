@@ -13,7 +13,7 @@ import { Harrowing, DEFAULT_HARROW_PARAMS, UNTOUCHED, dealMolehills } from '../s
 import { Haymaking, DEFAULT_HAY_PARAMS, STANDING, CUT } from '../src/world/haymaking.ts';
 import { FieldWorkHost } from '../src/world/fieldWorkHost.ts';
 import { presence } from '../src/world/hayMask.ts';
-import { inHayMeadow } from '../src/world/props.js';
+import { inHayMeadow } from '../src/world/props.ts';
 import { polygonArea, insetPolygon } from '../src/world/polygons.ts';
 import { createRandom } from '../src/core/random.ts';
 

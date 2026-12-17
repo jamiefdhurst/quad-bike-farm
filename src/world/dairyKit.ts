@@ -2,16 +2,16 @@
 // pressure washer; the collecting yard in front of it with its galvanised rails, backing gate, scraped concrete, muck channel and hosepipe; the bulk milk
 // tank's room with the stainless tank seen through its door and the pipe stub for the tanker's hose; and the slurry store with its ladder and warning board.
 // Every builder takes the piece's shape (neighbourFarm.js), the ground height `y0` of her levelled yard and the shared materials (`dairyMaterials`), and
-// returns a group of meshes placed in game metres, for the yard to merge by material with the house and the barn (neighbourFarmProps.js `mergeStatic`);
+// returns a group of meshes placed in game metres, for the yard to merge by material with the house and the barn (neighbourFarmProps.ts `mergeStatic`);
 // `fixedBox(x, y, z, hx, hy, hz, yaw)` makes each collider.
 
 import * as THREE from 'three';
-import { corrugatedTexture, worldBox } from './outbuildingProps.js';
-import { blockTexture } from './kits/walls.js';
+import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
+import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
-import { timberTexture } from './kits/timber.js';
+import { timberTexture } from './kits/timber.ts';
 import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.ts';
-import { galvanisedTexture } from './kits/metal.js';
+import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import type { FixedBox } from './buildContext.ts';
 
@@ -301,7 +301,7 @@ export function buildCollectingYard(
  * tanker's side (the south), a stainless horizontal tank on legs through the doorway with its manhole, agitator motor, dial and outlet valve, a milk
  * pipe in from the parlour, and outside by the door the pipe stub with a camlock coupling for the tanker's hose and a collection-point board.
  */
-export function buildTankRoom(r: DairyBuilding, parlour: Pick<DairyBuilding, 'x' | 'halfX'>, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
+export function buildTankRoom(r: Omit<DairyBuilding, 'ridge'>, parlour: Pick<DairyBuilding, 'x' | 'halfX'>, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
   const P = piece(y0, 'tankRoom');
   const { x, z, halfX, halfZ, wallHeight: wh } = r;
   const t = 0.25;

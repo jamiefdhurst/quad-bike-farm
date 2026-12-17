@@ -2,7 +2,7 @@
 // and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
 // drums, rust streaks, cracked glass, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.ts).
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;

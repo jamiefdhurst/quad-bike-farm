@@ -245,7 +245,7 @@ describe('the rebuilt small things (#1004)', () => {
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
   it('a tyre: lighter, textured, with its liner inside so you see into it and not through it', async () => {
-    const { tyreGeometry, debrisMaterials, TYRE } = await import('../src/world/quarryDebris.js');
+    const { tyreGeometry, debrisMaterials, TYRE } = await import('../src/world/quarryDebris.ts');
     const geo = tyreGeometry();
     expect(tris(geo)).toBeLessThan(1000); // it was 1,900
     expect(geo.attributes.uv).toBeDefined();
@@ -257,8 +257,8 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('a pallet: its deck boards across its bearers and resting on them, nothing floating, nothing fighting', async () => {
-    const { addPallet, PALLET } = await import('../src/world/quarryDebris.js');
-    const { Parts } = await import('../src/world/parts.js');
+    const { addPallet, PALLET } = await import('../src/world/quarryDebris.ts');
+    const { Parts } = await import('../src/world/parts.ts');
     const wood = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
     const parts = new Parts();
     addPallet(parts, wood, () => 0.9, null);
@@ -279,7 +279,7 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('a dead tree: forked limbs with snapped stubs, a flared foot and a fallen limb, bark-textured', async () => {
-    const { deadTreeGeometry } = await import('../src/world/landmarkProps.js');
+    const { deadTreeGeometry } = await import('../src/world/landmarkProps.ts');
     const { seeded } = await import('../src/world/propStreams.ts');
     const geo = deadTreeGeometry(seeded(5), { height: 5.5, lean: 0.1 });
     expect(geo.attributes.uv).toBeDefined();
@@ -304,7 +304,7 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('a hawthorn and an ash standard at real sizes', async () => {
-    const { hawthornModel, ashStandardModel } = await import('../src/world/landmarkProps.js');
+    const { hawthornModel, ashStandardModel } = await import('../src/world/landmarkProps.ts');
     const { seeded } = await import('../src/world/propStreams.ts');
     const { farSprayTree } = await import('../src/world/treeFar.js');
     const cards = new THREE.MeshLambertMaterial({ alphaTest: 0.5 });
@@ -323,7 +323,7 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('the stones: textured and lit, in a tint over the texture, not pale', async () => {
-    const { rockGeometry, rockMaterial } = await import('../src/world/kits/nature.js');
+    const { rockGeometry, rockMaterial } = await import('../src/world/kits/nature.ts');
     const { seeded } = await import('../src/world/propStreams.ts');
     const m = rockMaterial(seeded(1));
     expect(m.isMeshStandardMaterial).toBe(true);
@@ -343,7 +343,7 @@ describe('the pit in the scene (#1004)', () => {
 
   it('stands every relic, the fence and the boundary where they stood', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildQuarry } = await import('../src/world/quarryProps.js');
+    const { buildQuarry } = await import('../src/world/quarryProps.ts');
     const { streamFor } = await import('../src/world/propStreams.ts');
     for (const [random, want] of [[null, RELIC_BOXES], [streamFor('buildQuarry'), RELIC_BOXES_GAME]]) {
       const c = { ...headlessContext(), drawDistance: { add: (o) => o } };
@@ -360,7 +360,7 @@ describe('the pit in the scene (#1004)', () => {
 
   it('draws its scrub, cover, lip, stones and dead trees in the set piece, lit, and hands the tree line and the oaks to the farm\'s scatter', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildQuarry } = await import('../src/world/quarryProps.js');
+    const { buildQuarry } = await import('../src/world/quarryProps.ts');
     // The farm's oak, a lit stand-in (the headless one is unlit, and the field's oaks are drawn in the set piece now).
     const models = new Proxy({}, { get: () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial()) }) });
     const c = { ...headlessContext(), models, drawDistance: { add: (o) => o } };

@@ -18,7 +18,7 @@ let draw;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildMoorProps } = await import('../src/world/moorProps.js');
+  const { buildMoorProps } = await import('../src/world/moorProps.ts');
   const heights = createTerrainHeight(two, new Track(two.trackPoints));
   params = { ...DEFAULT_GRAPHICS_PARAMS };
   draw = new DrawDistance(params);

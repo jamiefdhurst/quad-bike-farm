@@ -1,7 +1,7 @@
 // The gravel pit (layout.quarry), in the hedged field north of the barley field: the lie of the ground (a bowl cut into a levelled patch, a haul road
 // that winds down its wall, a pond in the low corner, heaps of graded stone on the floor), the loose surface, the climb that goes up its longest
 // wall, and where scrub and boulders may stand. Pure: used by the terrain, the fields, the props, the map and the girls. Nothing here is drawn;
-// the meshes are in quarryProps.js.
+// the meshes are in quarryProps.ts.
 //
 // The pit's shape is dealt from the farm's seed (`dealPit`), so every farm has its own pit and keeps it: how big, how it is turned, how ragged
 // its rim is, which wall is the climb wall (the long, gentle one you can ride straight up) and where the buttresses (the spurs you can't) are,

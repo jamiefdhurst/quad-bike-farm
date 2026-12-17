@@ -1,4 +1,4 @@
-// The cheap far version of the hedges and walls: past `hedgeFullDistance` each tile of leafy blocks (props.js, buildHedges) is swapped for a
+// The cheap far version of the hedges and walls: past `hedgeFullDistance` each tile of leafy blocks (props.ts, buildHedges) is swapped for a
 // plain strip of the same length, height and thickness, one mesh a tile, with the uneven top line the blocks make, a shaded foot and no leaves,
 // sway or shadows. Walls (drystone, #696) are the same strip in grey with a lighter cope. See docs/decisions/performance.md, "Hedges and walls far
 // away (#667)". The village and the neighbour's farm do the same with a far version of their own (farVersion.ts).

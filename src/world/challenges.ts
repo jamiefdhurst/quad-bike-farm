@@ -34,7 +34,7 @@ export const CHALLENGE_PARAM_RANGES = {
 };
 
 /** The bays' middles from the layout's line-up: `count` of them side by side across the row, each facing `yaw` (a quad's forward is sin, cos of its yaw). */
-type Bay = { x: number, z: number, yaw: number };
+export type Bay = { x: number, z: number, yaw: number };
 export type ChallengeParams = typeof DEFAULT_CHALLENGE_PARAMS;
 export type ChallengeKind = keyof typeof CHALLENGE_KINDS;
 

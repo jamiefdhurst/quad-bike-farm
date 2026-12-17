@@ -2,10 +2,10 @@
 // and half-round gutters on both long eaves with downpipes and swan necks to the walls. Drawn in the barn's own frame (as barnBuild.ts does), no colliders.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 import { bag, put, ironTexture } from './yardKit.js';
-import { galvanisedTexture } from './kits/metal.js';
+import { galvanisedTexture } from './kits/metal.ts';
 import type { BarnShape } from './barn.ts';
 
 const GUTTER = { depth: 0.075, width: 0.12, bracketEvery: 0.9 };

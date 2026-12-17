@@ -9,7 +9,7 @@
 //   gritstone  a weathered gritstone block or boulder with lichen and moss (the field landmarks, the Moor)
 //   pit        flint and gravel in a sandy matrix for the Old Pit's stones and boulders
 
-import { canvasTexture } from '../outbuildingProps.js';
+import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;

@@ -138,7 +138,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   farmAnimals?: { pen: PlaceRect, sty: PlaceRect } | null,
   farmstead?: { orchard?: PlaceRect | null, keptClear?: Array<PlaceRect & { name: string, by: string }> | null } | null,
   silage?: Pt | Spot | null,
-  fieldLandmarks: Array<{ kind: string, field: string, at: Pt, rx: number, rz: number, trees?: Pt[] | null }>,
+  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null }>,
   reserved: PlacementReserved,
   trackPoints: Pt[],
 };
@@ -230,7 +230,7 @@ export function farmPlacements(
   const blockReach = reach?.block ?? HEDGE_SOLID_HALF / 1.5;
   const bushReach = reach?.bush ?? 0.5;
 
-  // The farm's hedges (props.js `buildHedges`): every block's leaves, every bush and every solid box, from the builder's own stream.
+  // The farm's hedges (props.ts `buildHedges`): every block's leaves, every bush and every solid box, from the builder's own stream.
   {
     const random = streamFor('buildHedges');
     const { waterAt } = placementContext(layout, { fields, roads }); // the hedges stop at the water's edge (#1216)
@@ -256,27 +256,27 @@ export function farmPlacements(
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }
   }
-  // Her hedges across the lane (neighbourLand.js `hedgeStretches`, which neighbourLandProps.js makes solid) and her north field gate.
+  // Her hedges across the lane (neighbourLand.js `hedgeStretches`, which neighbourLandProps.ts makes solid) and her north field gate.
   const land = neighbourLandShape(layout);
   if (land) {
     for (const s of land.stretches) add(box('hedge', "the neighbour's hedge", s.x, s.z, s.hx, s.hz, 0, true));
     if (land.gate) add(box('gate', "the neighbour's field gate", land.gate.x, land.gate.z, 0.1, land.gate.width / 2, 0, true, { gate: true }));
   }
-  // The rails along Home Ground and the pit's post and wire (farmsteadProps.ts `buildHomeRails`, quarryProps.js `buildPitBoundary`).
+  // The rails along Home Ground and the pit's post and wire (farmsteadProps.ts `buildHomeRails`, quarryProps.ts `buildPitBoundary`).
   add(...boundaryLines(layout, 'rail', 0.07), ...boundaryLines(layout, 'fence', 0.07));
-  // The Moor's ridge wall (moor.js `wallPieces`, which moorProps.js makes solid) and the sheep field's paddock wall (hillProps.ts `buildWall`).
+  // The Moor's ridge wall (moor.js `wallPieces`, which moorProps.ts makes solid) and the sheep field's paddock wall (hillProps.ts `buildWall`).
   for (const p of wallPieces(layout.moor.wall)) add(box('wall', 'the ridge wall', p.x, p.z, p.len / 2 + 0.05, layout.moor.wall.thickness / 2, p.yaw, true));
   const pw = layout.hill?.paddocks?.east?.wall;
   if (pw) {
     for (const [a, b] of [[pw.from, pw.gap.at - pw.gap.half], [pw.gap.at + pw.gap.half, pw.to]]) add(box('wall', 'the paddock wall', (a + b) / 2, pw.z, (b - a) / 2, 0.25, 0, true));
   }
 
-  // The gates (props.js): each fills its own gateway, solid while it is shut.
+  // The gates (props.ts): each fills its own gateway, solid while it is shut.
   if (layout.gate) add(box('gate', `the ${layout.gate.side ?? ''} field gate`.replace('  ', ' '), layout.gate.x, layout.gate.z, layout.gate.width / 2 + 0.2, 0.2, 0, !layout.gate.open, { gate: true }));
   for (const g of layout.quarry?.gates ?? []) {
     add(box('gate', `the pit's ${g.open ? 'farm' : 'lane'} gate`, g.x, g.z, g.width / 2, 0.2, Math.atan2(-g.inward[0], -g.inward[1]), !g.open, { gate: true })); // across the fence, square to the way in
   }
-  // The pit's lane entrance (props.js `buildPitLaneGate`, quarryProps.js `buildPitEntrance`, #1002): from the same plan the builder draws.
+  // The pit's lane entrance (props.ts `buildPitLaneGate`, quarryProps.ts `buildPitEntrance`, #1002): from the same plan the builder draws.
   const pitLane = laneGateOf(layout.quarry?.gates);
   if (pitLane && roads.road('lane')) {
     const plan = entrancePlan(pitLane, laneReach(pitLane, (x: number, z: number) => roads.onRoad('lane', x, z)));
@@ -305,7 +305,7 @@ export function farmPlacements(
     const stile = laneStile(backLane);
     if (stile) add(box('gate', "Back Lane's stile", stile.x, stile.z, stile.box.hx, stile.box.hz, stile.yaw, true, { gate: true }));
   }
-  // The lane's fittings (aRoadProps.ts, laneFittingsProps.js): the gateways' posts and shut leaves, the grit bins, the postbox, the bin stand, the fingerposts and signs.
+  // The lane's fittings (aRoadProps.ts, laneFittingsProps.ts): the gateways' posts and shut leaves, the grit bins, the postbox, the bin stand, the fingerposts and signs.
   const F = layout.laneFittings;
   if (F) {
     for (const g of F.gateways) add(box('gate', `the lane's gateway at plan z ${toPlan(g.x, g.z)[1]}`, g.x, g.z, 0.12, g.width / 2 + 0.12, 0, true, { gate: true })); // its shut leaf and its two posts
@@ -373,15 +373,19 @@ export function farmPlacements(
   for (const l of layout.fieldLandmarks) {
     const built = BUILT_KINDS.includes(l.kind);
     const owner = l.field === 'moor' ? null : l.field;
-    if (l.kind === 'farPond') add(thing('landmark', 'the far pond', l.at[0], l.at[1], circleCorners(l.at[0], l.at[1], Math.min(l.rx, l.rz)), false, { owner, water: true }));
+    const place = (): Pt => {
+      if (!l.at) throw new TypeError(`the ${l.kind} has no place`); // reading its middle threw
+      return l.at;
+    };
+    if (l.kind === 'farPond') add(thing('landmark', 'the far pond', place()[0], place()[1], circleCorners(place()[0], place()[1], Math.min(l.rx ?? NaN, l.rz ?? NaN)), false, { owner, water: true }));
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
-    else add(disc('landmark', `the ${l.kind}`, l.at[0], l.at[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
+    else add(disc('landmark', `the ${l.kind}`, place()[0], place()[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
   }
   // The troughs and the line's poles held for later items (layout.js `RESERVED_PLAN`).
   const R = layout.reserved;
   for (const t of R.troughs) add(box('trough', `the trough held in ${t.field}`, t.at[0], t.at[1], 1.2, 0.4, 0, false, { owner: t.field, reserved: 'trough' }));
   for (const p of R.powerLine.poles) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));
-  // The trees: the farm's hedgerow oaks (props.js `buildTrees`, #1217), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
+  // The trees: the farm's hedgerow oaks (props.ts `buildTrees`, #1217), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
@@ -408,7 +412,7 @@ export function farmPlacements(
       add(box('fence', "the brook's stock fence", (ax + bx) / 2, (az + bz) / 2, len / 2, 0.07, Math.atan2(-(bz - az) / len, (bx - ax) / len), true));
     }
   }
-  // What has grown over the Old Pit's floor (quarryProps.js `buildPitGrowth`, pitGrowth.js, #1003): the heaps' grass, birch seedlings and buddleia,
+  // What has grown over the Old Pit's floor (quarryProps.ts `buildPitGrowth`, pitGrowth.js, #1003): the heaps' grass, birch seedlings and buddleia,
   // the reeds, rushes and sedge round the pond (at its edge, not in it), the weeds at the plant's footings and pad, and the lumps off the pad's edge.
   // Nothing in it is solid. What grows round the relics buildSite deals in its drawing code joins the list with them (#1229).
   const pitQuarry = layout.quarry?.outline ? placementContext(layout, { fields, roads }).heights.quarry : null;
@@ -448,7 +452,7 @@ export function farmPlacements(
 }
 
 /**
- * What `farmPlacements` reads, by builder (props.js `buildProps`), and the builders it doesn't: the test holds the three to the builders that run.
+ * What `farmPlacements` reads, by builder (props.ts `buildProps`), and the builders it doesn't: the test holds the three to the builders that run.
  * `read` builders are listed by what they place (with `partly` saying what of theirs is not yet: their small fittings are worked out inside their
  * drawing code), `flat` ones place nothing that stands, and `notYet` ones place things the list doesn't have yet, for the same reason.
  */

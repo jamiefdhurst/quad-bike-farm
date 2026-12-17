@@ -1,6 +1,6 @@
 // The hedges along Back Lane (#686). Pure: no Three.js. A hedge runs down each side of the single track at the edge of the verge, closed off at the
 // lane's two ends, broken where a gate or the footpath's stile is, and pushed back where a passing place widens the road, so the bay is clear.
-// `laneHedgeRuns` says where hedge is and is not, `laneHedgePoint` where it stands at a distance along; props.js lays blocks along each run.
+// `laneHedgeRuns` says where hedge is and is not, `laneHedgePoint` where it stands at a distance along; props.ts lays blocks along each run.
 
 import { pointAt, bayPush, GATE_HALF, type Road, type RoadPoint } from './roads.ts';
 import { sAlong, footpathSide } from './laneSigns.ts';

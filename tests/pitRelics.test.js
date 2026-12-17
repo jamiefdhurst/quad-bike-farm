@@ -53,7 +53,7 @@ describe('the relics keep their shapes (#1003)', () => {
     const { containerMaterials } = await import('../src/world/containerModel.ts');
     const { cabinMaterials } = await import('../src/world/siteCabinModel.js');
     const { plantMaterials } = await import('../src/world/screeningPlantModel.js');
-    const { debrisMaterials } = await import('../src/world/quarryDebris.js');
+    const { debrisMaterials } = await import('../src/world/quarryDebris.ts');
     const count = (make, wearSeed) => {
       let pit = 0;
       let wear = 0;
@@ -275,7 +275,7 @@ describe('what grows over the pit (#1003)', () => {
 describe('the pit in the scene (#1003)', () => {
   it('draws its growth inside the pit\'s set piece, so far away it costs nothing, and the plain reeds no more', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildQuarry } = await import('../src/world/quarryProps.js');
+    const { buildQuarry } = await import('../src/world/quarryProps.ts');
     const c = { ...headlessContext(), drawDistance: { add: (o) => o } };
     buildQuarry(c);
     const site = c.scene.getObjectByName('quarrySite');

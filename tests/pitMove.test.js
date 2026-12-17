@@ -189,8 +189,8 @@ describe('the gates and the fences in a physics world', () => {
       boxes.push({ x, y, z, hx, hy, hz, rotY });
       return world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotY)));
     };
-    const { pitFarmGate, pitLaneGate } = await import('../src/world/props.js');
-    const { buildPitBoundary } = await import('../src/world/quarryProps.js');
+    const { pitFarmGate, pitLaneGate } = await import('../src/world/props.ts');
+    const { buildPitBoundary } = await import('../src/world/quarryProps.ts');
     const c = { ...headlessContext(), layout: dealt, fields: createFields(dealt), heights: { heightAt: () => 0 }, fixedBox: fixed, gateParams: { ...DEFAULT_GATE_PARAMS }, scene: new THREE.Scene() };
     gates = { farm: pitFarmGate(c), lane: pitLaneGate(c) };
     boundary = buildPitBoundary(c);
@@ -243,7 +243,7 @@ describe('the lip fence', () => {
   let site;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }), width: 0, height: 0 }) });
-    const { buildQuarry } = await import('../src/world/quarryProps.js');
+    const { buildQuarry } = await import('../src/world/quarryProps.ts');
     const c = { ...headlessContext(), layout: dealt, fields: createFields(dealt), heights: { heightAt: () => 0 }, scene: new THREE.Scene(), fixedBox: (x, y, z, hx, hy, hz, rotY = 0) => recorded.push({ x, y, z, hx, hy, hz, rotY }) };
     buildQuarry(c);
     site = c.scene.getObjectByName('quarrySite');
@@ -319,7 +319,7 @@ describe('the pit climb\'s flags', () => {
   });
   it('has no two faces fighting over a plane in the flags or the pit\'s fence', async () => {
     expect(coplanarOverlaps(flags, { gap: 0.003, minArea: 2e-5, textured: true })).toEqual([]);
-    const { buildPitBoundary } = await import('../src/world/quarryProps.js');
+    const { buildPitBoundary } = await import('../src/world/quarryProps.ts');
     const fence = buildPitBoundary({ ...headlessContext(), layout: two, heights: { heightAt: () => 0 }, scene: new THREE.Scene(), fixedBox: () => {} });
     const fights = coplanarOverlaps(fence, { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((f) => `${f.a}/${f.b}`)).toEqual([]);

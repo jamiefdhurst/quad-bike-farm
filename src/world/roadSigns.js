@@ -4,8 +4,8 @@
 // warning triangles, black-and-white chevrons, a ford's depth gauge, a fingerpost and a stile.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture } from './villageTextures.ts';
 
 function text(ctx, lines, x, y, size, colour, gap = 1.15) {

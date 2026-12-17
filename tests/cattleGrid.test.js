@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createCattleGrid, createLaneGrid, gridNear, gridRumble } from '../src/world/cattleGrid.ts';
 
 import { roadNetwork } from '../src/world/roads.ts';
-import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from '../src/world/moorProps.js';
+import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from '../src/world/moorProps.ts';
 import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
 import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 

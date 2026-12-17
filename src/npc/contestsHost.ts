@@ -20,7 +20,7 @@ import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.ts';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.ts';
 import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.js';
 import { buildDragStrip, type DragStrip } from '../world/dragStrip.ts';
-import { buildLineUpBays } from '../world/lineUpBays.js';
+import { buildLineUpBays } from '../world/lineUpBays.ts';
 
 interface Spot { x: number; z: number }
 type HeightAt = (x: number, z: number) => number;
@@ -67,7 +67,7 @@ interface ContestsGame {
       dragStrip: DragStrip;
       hill: { climb: ClimbCourse };
       coneCourse: ConeLayout;
-      lineUp: object;
+      lineUp: Parameters<typeof buildLineUpBays>[2];
     };
     fields: { quarry?: { climb: ClimbCourse } | null };
     heightAt: HeightAt;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boardFont } from './boardFont.ts';
-import { plank as plankGeometry } from './kits/timber.js';
+import { plank as plankGeometry } from './kits/timber.ts';
 import { context2d } from '../core/pageElement.ts';
 
 // The snack tin on the barn's back wall: a round cream-and-blue tin with a lid that comes up, a few biscuits inside, on a plank shelf of its

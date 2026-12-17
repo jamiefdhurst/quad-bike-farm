@@ -7,7 +7,7 @@ import { Track } from '../src/world/track.ts';
 import { createOutbuildings } from '../src/world/outbuildings.ts';
 import { NEIGHBOUR_VOICE, AMY_NEIGHBOUR_LINES, JESS_NEIGHBOUR_LINES } from '../src/npc/neighbourLines.ts';
 import { VISITOR_KINDS } from '../src/world/traffic.ts';
-import { logPile } from '../src/world/neighbourFarmProps.js';
+import { logPile } from '../src/world/neighbourFarmProps.ts';
 
 const S = neighbourFarmShape(LAYOUT);
 const lane = LAYOUT.publicLane;

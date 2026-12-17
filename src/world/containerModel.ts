@@ -3,10 +3,10 @@
 // are shut and chained through their inner handles with a padlock, and the paint is faded and chalked with rust breaking through.
 
 import * as THREE from 'three';
-import { Parts, placement } from './parts.js';
+import { Parts, placement } from './parts.ts';
 import { rustTexture, plateTexture, stencilTexture } from './quarryTextures.ts';
-import { paintedSteelTexture } from './kits/metal.js';
-import { timberTexture } from './kits/timber.js';
+import { paintedSteelTexture } from './kits/metal.ts';
+import { timberTexture } from './kits/timber.ts';
 import { addChainAndLock, lockMaterials } from './entranceKit.ts';
 
 type Mat = THREE.MeshStandardMaterial;

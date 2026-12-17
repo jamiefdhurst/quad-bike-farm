@@ -1,13 +1,13 @@
 // The A-road drawn beyond its tarmac, and the junctions where the lane and the village street give way to it (#687): hedges down both sides with
 // a collider along them (the neighbour's own hedge stands along the west side where her land is), hedgerow trees, the verge's plants, cat's eyes down the middle,
 // and at each junction a give-way sign, a fingerpost, a grit bin or heap and the national speed limit disc across the road, plus the bus bay with its bus stop flag.
-// Where each stands is aRoadFittings.js; the road itself is drawn by props.js with the one road mesh builder.
+// Where each stands is aRoadFittings.js; the road itself is drawn by props.ts with the one road mesh builder.
 
 import * as THREE from 'three';
 import { roadNetwork, type Road } from './roads.ts';
 import { laneHedgeRuns, laneTrees, sidePoint, hedgeOffset } from './laneHedges.ts';
 import { layHedges } from './backLaneProps.ts';
-import { buildVerge } from './laneVerge.js';
+import { buildVerge } from './laneVerge.ts';
 import { HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
 import { tiledInstances } from './tiledInstances.js';
@@ -21,7 +21,7 @@ const SIGN_FOOT = 0.04; // m: a post stands this far into the ground, so nothing
 
 export { aRoadGaps } from './aRoadFittings.ts'; // where its hedge breaks: pure, for the farm's list of placed things (farmPlacement.js, #1187)
 
-/** Builds the A-road's hedges, trees and verge, and its junctions' and bus bay's furniture. `c` is the props context (props.js). Null on a farm without an A-road. */
+/** Builds the A-road's hedges, trees and verge, and its junctions' and bus bay's furniture. `c` is the props context (props.ts). Null on a farm without an A-road. */
 export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwap: HedgeSwap, road: Road } | null {
   const { scene, layout, heights, fixedBox, models, random, physics, RAPIER, anchors } = c;
   const net = roadNetwork(layout);

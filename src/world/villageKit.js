@@ -4,7 +4,7 @@
 // footprint stays a plain rectangle in the world: the houses on the lane's east side face west, #819). Pieces are plain boxes that overlap where they meet, so there is no gap to see through.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.ts';
 
 /** A building's frame: the group its pieces go in, the floor's height, and the colliders in world terms. */
 export class Frame {

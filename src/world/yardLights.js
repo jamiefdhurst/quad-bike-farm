@@ -3,10 +3,10 @@
 // the glass lit when on. They run off the generator like the barn's bulb and come on after dark (`yardLightLevel`). The lights are made once, here, and only dimmed.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.js';
-import { timberTexture } from './kits/timber.js';
+import { worldBox } from './outbuildingProps.ts';
+import { timberTexture } from './kits/timber.ts';
 import { bag, put, restingHeight } from './yardKit.js';
-import { galvanisedTexture } from './kits/metal.js';
+import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { barnFrame, barnShape } from './barn.ts';
 

@@ -7,16 +7,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances } from './tiledInstances.js';
 import { matrixAt } from './hillProps.ts';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.js';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';
-import { timberTexture } from './kits/timber.js';
+import { timberTexture } from './kits/timber.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 export const POST_BAND = 0.114; // m: the blue band round a way-marker post
 export const DISC_RADIUS = 0.05; // m: the arrow disc on it, which has to stay inside the band
 const BLUE = '#1f5fa8'; // the band on the posts: a blue-graded route, as the Forestry England trails are
 
-/** Builds the trail's props and colliders. `c` is the props context (props.js). */
+/** Builds the trail's props and colliders. `c` is the props context (props.ts). */
 export function buildTrail(c, woods) {
   const trail = woods.trail;
   if (!trail) return;

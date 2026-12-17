@@ -1,5 +1,5 @@
 // Where Bev's satchel strap lies on her (#1503): over the top of her left shoulder, down her front to the bag at her right hip and down her back to it,
-// from where the strap touches her measured on her body (postieView.js `fitStrap`). Pure: points in, points out.
+// from where the strap touches her measured on her body (postieView.ts `fitStrap`). Pure: points in, points out.
 
 /** How far the strap stands off what it lies on (m): its own thickness and a little more, so it never sinks into her clothes. */
 export const STRAP_OFF = 0.009;

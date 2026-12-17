@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PART_MAT, box, strawStained, addChain } from './trailerParts.ts';
-import { rustedGalvanised } from '../world/kits/metal.js';
+import { rustedGalvanised } from '../world/kits/metal.ts';
 import { rod } from './quadGeometry.ts';
 
 /** What the farm seed dealt the neighbour's trailer: see the note below. */

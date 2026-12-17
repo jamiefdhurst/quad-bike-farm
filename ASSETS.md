@@ -182,7 +182,7 @@ The original WAV of the first recording (96 kHz / 24-bit) needs a free Freesound
 These have no external source:
 
 - **Quad bike**: primitives in `src/vehicle/quadModel.js`. No CC0 quad or ATV model was available; Poly Pizza only had CC-BY motorbikes and buggies. The model is one group with named parts (`body`, `handlebars`, `wheel_fl` / `wheel_fr` / `wheel_rl` / `wheel_rr`, `seat`, `pillionSeat`) so it can be swapped for a real model later.
-- **Round bales** (straw and black-wrapped silage) and the **five-bar field gate**: primitives in `src/world/props.js`, with canvas-drawn straw textures.
+- **Round bales** (straw and black-wrapped silage) and the **five-bar field gate**: primitives in `src/world/props.ts`, with canvas-drawn straw textures.
 - **Jerry can** and **petrol tank**: primitives in `src/items/`.
 - **Quad body styles** (utility, utility with brush guard, two-stroke sport): all primitives in `src/vehicle/quadModel.js`.
 - **The Land Rover**: primitives in `src/vehicle/landRoverModel.js`, with its Series dash drawn on canvas in `src/vehicle/dash.ts`.

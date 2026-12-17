@@ -8,14 +8,14 @@ import { woodsPlants } from './woods.ts';
 import { buildConkers } from './autumnView.ts';
 import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.js';
-import { buildLogYardScenery } from './logYardProps.js';
-import { buildVeteranOak } from './landmarkProps.js';
+import { buildLogYardScenery } from './logYardProps.ts';
+import { buildVeteranOak } from './landmarkProps.ts';
 import { barkTexture, logEndTexture } from './neighbourTextures.ts';
 import { plantMaterial, brambleLeafTexture, brambleGeometry } from './woodPlants.js';
 import { tiledInstances } from './tiledInstances.js';
 import { polygonEdges } from './polygons.ts';
 
-/** Builds the wood's props and their colliders. `c` is the props context (props.js). */
+/** Builds the wood's props and their colliders. `c` is the props context (props.ts). */
 export function buildWoods(c) {
   const { fields } = c;
   const woods = fields.woods;

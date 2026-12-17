@@ -1,6 +1,6 @@
 // The Moor (#713): the open common beyond Back Lane up to the ridge wall (docs/farm-plan.md). Pure: no Three.js, no Rapier. `MOOR_FEATURES_PLAN` is what is
 // on it in plan metres, `moorLayout` lays it in game metres for `layout.moor` (layout.js), `createMoor` reads it for the ground's relief and the
-// questions the props and the paint ask (where the heather is, where a flush is wet). moorProps.js builds it, moorPaint.js paints it.
+// questions the props and the paint ask (where the heather is, where a flush is wet). moorProps.ts builds it, moorPaint.js paints it.
 
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 /** A peat bank's cut, game metres. */

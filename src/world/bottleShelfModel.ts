@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOTTLE_SHELF, SHELF_PLACES, PLACE_OUT } from './bottleShelf.ts';
-import { timberTexture } from './kits/timber.js';
-import { canvasTexture } from './outbuildingProps.js';
+import { timberTexture } from './kits/timber.ts';
+import { canvasTexture } from './outbuildingProps.ts';
 
 // The bottle shelf's model (#246): a sturdy homemade shelf of sawn timber against the barn's bench wall. Five 75 by 50 posts (none at the front in the middle, where it would stand in front of a can), a bearer across under
 // each board at each pair, three boards of four planks with a gap between them and a batten along the front as a lip, a diagonal brace at each end,

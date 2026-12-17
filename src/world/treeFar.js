@@ -206,11 +206,11 @@ export function farBush(root) {
   return group;
 }
 
-/** Triangles each mesh of a tree from the tree kit (landmarkProps.js: the pit's birch scrub, #1004) is simplified to far away. */
+/** Triangles each mesh of a tree from the tree kit (landmarkProps.ts: the pit's birch scrub, #1004) is simplified to far away. */
 export const FAR_KIT_TRIANGLES = 140;
 
 /**
- * The far version of a tree whose stems and leaf cards are one mesh (#1004: the tree kit's hawthorn, landmarkProps.js `hawthornModel`): the first
+ * The far version of a tree whose stems and leaf cards are one mesh (#1004: the tree kit's hawthorn, landmarkProps.ts `hawthornModel`): the first
  * `geometry.userData.solid` triangles, the stems, simplified, and the cards after them thinned as the oak's are (`thinCards`), back in one mesh with the
  * same material, so a far tile is one draw as the near one is. A mesh without `solid` is done as `farTree` does it.
  */

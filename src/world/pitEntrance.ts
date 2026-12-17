@@ -1,6 +1,6 @@
 // The Old Pit's lane entrance as numbers (#1002), pure: no Three.js. Where the dressed lane gate, its bellmouth, the blocks, the height barrier, the
 // two signs, the weeds, the buddleia, the remnant hedge and its litter stand, and the shape of the spoil bank inside the fence that you see from the
-// lane. quarry.js lays the bank into the ground, quarryProps.js `buildPitEntrance` draws the rest, and farmPlacement.js lists what stands, all from
+// lane. quarry.js lays the bank into the ground, quarryProps.ts `buildPitEntrance` draws the rest, and farmPlacement.js lists what stands, all from
 // these, so the three agree.
 //
 // Everything is placed in the gate's own frame: `u` metres out from the fence towards the lane (negative is inside the pit's field) and `v` metres
@@ -172,8 +172,8 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
   const random = streamFor('pitEntrance');
   const f = frameOf(gate);
   const E = ENTRANCE;
-  const gateW = gate.width - 0.4; // the leaves' length together, as #685's gate (props.js)
-  const postV = gate.width / 2 + 0.05; // on the fence's strainers at the gap's edges (kits/fencing.js), so each stands inside its post
+  const gateW = gate.width - 0.4; // the leaves' length together, as #685's gate (props.ts)
+  const postV = gate.width / 2 + 0.05; // on the fence's strainers at the gap's edges (kits/fencing.ts), so each stands inside its post
   const half = (u: number): number => bellmouthHalf(u, reach);
   const posts = [-1, 1].map((side) => ({ side, ...f.at(0, side * postV), v: side * postV }));
   const leaves = [-1, 1].map((side) => ({ side, hinge: side * (gateW / 2), length: gateW / 2 - 0.02 }));

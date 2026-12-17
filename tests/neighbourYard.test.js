@@ -149,7 +149,7 @@ describe('the yard\'s furniture built', () => {
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const dairy = await import('../src/world/dairyKit.ts');
-    const props = await import('../src/world/neighbourYardProps.js');
+    const props = await import('../src/world/neighbourYardProps.ts');
     const random = createRandom(7);
     const dm = dairy.dairyMaterials(random, new THREE.MeshStandardMaterial({ color: 0x9d9b94 }));
     built = props.buildYardFurniture(S, y0, dm, { random, fixedBox: (...a) => (boxes.push(a), a) });

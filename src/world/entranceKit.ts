@@ -1,18 +1,18 @@
 // A kit for the way into a yard or a works off a lane (#1002), first used at the Old Pit's lane gate (its precast posts are the gates kit's,
-// kits/gates.js): a chain of real links wrapped round two gate stiles with a laminated padlock, the hinges that hang a leaf on a post, interlocking concrete
+// kits/gates.ts): a chain of real links wrapped round two gate stiles with a laminated padlock, the hinges that hang a leaf on a post, interlocking concrete
 // blocks, a height barrier with reflective bands and its limit plate, a works sign on two posts with a reflective edge, buddleia, litter, a ground
-// drape (the bellmouth's broken surface) and loose lumps of tarmac. Pieces go into a `Parts` (parts.js), so a whole entrance is a few draw calls;
+// drape (the bellmouth's broken surface) and loose lumps of tarmac. Pieces go into a `Parts` (parts.ts), so a whole entrance is a few draw calls;
 // everything is lit, with an edge to every part, and built to real sizes. The tape is drawn bright and its material glossy, so a headlamp catches it.
 
 import * as THREE from 'three';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { galvanisedTexture } from './kits/metal.js';
+import { worldBox, canvasTexture } from './outbuildingProps.ts';
+import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { chamferedPostGeometry } from './kits/gates.js';
+import { chamferedPostGeometry } from './kits/gates.ts';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
-import { vergeLeafTexture } from './laneVerge.js';
+import { vergeLeafTexture } from './laneVerge.ts';
 import { boltGeometry } from '../vehicle/detail/fixings.ts';
-import type { Parts } from './parts.js';
+import type { Parts } from './parts.ts';
 import type { GateFrame } from './pitEntrance.ts';
 
 type Vec3 = number[];

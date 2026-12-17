@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hangingJumperRings, HANGING_JUMPER as J } from '../src/world/jumperRail.js';
+import { hangingJumperRings, HANGING_JUMPER as J } from '../src/world/jumperRail.ts';
 
 describe('a jumper hanging on the rack', () => {
   const [body, ...sleeves] = hangingJumperRings();

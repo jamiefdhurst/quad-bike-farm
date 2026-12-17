@@ -1,7 +1,7 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addJockeyWheel, addRearLights, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.ts';
-import { galvanised } from '../world/kits/metal.js';
+import { galvanised } from '../world/kits/metal.ts';
 import { decalMesh } from './detail/decals.ts';
 import { mergeStatic, rod } from './quadGeometry.ts';
 

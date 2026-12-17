@@ -375,7 +375,7 @@ export const LANDFORM_PLAN = [[-330, 100], [-150, 84], [30, 56], [300, 40], [520
  */
 const BARLEY = { crop: 'barley', rows: 'z', tramlines: 20, ground: '#a7a07c', stalk: [[0.72, 0.68, 0.52], [0.45, 0.42, 0.3]], stalkHeight: [0.05, 0.1], density: 1.6 };
 const WHEAT = { crop: 'wheat', rows: 'x', tramlines: 24, ground: '#b3a06a', stalk: [[0.8, 0.66, 0.38], [0.5, 0.4, 0.22]], stalkHeight: [0.08, 0.16], density: 1 };
-/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.js `buildStubble`). */
+/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.ts `buildStubble`). */
 const STUBBLE_CLUMPS = 150000;
 const NORTH_HOLLOW_PLAN = { at: [300, 120], rx: 26, rz: 16, depth: 1.3 };
 
@@ -827,7 +827,7 @@ export const MOOR_PLAN = { minX: -330, maxX: 30, minZ: 40, maxZ: 920 };
 /**
  * One thing in each field that is its own and can be seen from its gate (#815), plan metres: its `field` (a key of `FIELDS_PLAN`, or 'moor'), its `kind`
  * and `at`. The place is written here once and a move reads it from here: #624 the field barn, #684 the hut and the flask rock, #713 the trig
- * pillar, #711 the line (its poles are `RESERVED_PLAN.powerLine`'s). The others are built from it (world/landmarkProps.js). `builtBy` names who builds
+ * pillar, #711 the line (its poles are `RESERVED_PLAN.powerLine`'s). The others are built from it (world/landmarkProps.ts). `builtBy` names who builds
  * a piece this issue only places. The farm plan says each field has one (docs/farm-plan.md, "Every field has a landmark").
  */
 /** A field's landmark as the plan gives it: see `FIELD_LANDMARKS_PLAN`. */

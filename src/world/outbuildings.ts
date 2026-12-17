@@ -1,5 +1,5 @@
 // The buildings and odds and ends round the farmstead: the Dutch barn in the stackyard with its stack of round bales, the old
-// stone field shed and the muck heap. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.js),
+// stone field shed and the muck heap. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.ts),
 // the terrain (levelled under the two buildings), the stubble (none grows under them) and the rain (none falls under their roofs).
 // The neighbour's yard (neighbourFarm.js) is folded in, so everything that asks "is something built here?" counts it too.
 
@@ -12,7 +12,7 @@ export interface OutbuildingsLayout {
   dutchBarn?: XZ & { halfX: number; halfZ: number; bays: number; openBays: number; overhang: number; eaves: number; rise: number; layers: number } | null;
   fieldShed?: XZ & { halfX: number; halfZ: number; wall: number; wallHeight: number; ridge: number; door: { halfWidth: number; height: number } } | null;
   muckHeap?: XZ & { halfX: number; halfZ: number; height: number } | null;
-  restSpots?: Array<XZ & { seat?: unknown }> | null;
+  restSpots?: Array<XZ & { seat?: unknown; yaw?: number }> | null;
   neighbourFarm?: NeighbourFarmData | null;
 }
 /** A bale in the Dutch barn's stack. */
@@ -26,7 +26,7 @@ export interface DutchBarnShape {
   eaves: number;
   rise: number;
   bales: StackedBale[];
-  seats: Array<XZ & { seat?: unknown }>;
+  seats: Array<XZ & { seat?: unknown; yaw?: number }>;
   stack: Rect;
   open: Rect;
 }
@@ -54,7 +54,7 @@ export interface Outbuildings {
   floorAt(x: number, z: number, ground: (x: number, z: number) => number, reach?: number): { k: number; level: number } | null;
 }
 
-// A round bale: the same as the farm's others (props.js buildBales).
+// A round bale: the same as the farm's others (props.ts buildBales).
 export const BALE = { radius: 0.75, length: 1.2 };
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);

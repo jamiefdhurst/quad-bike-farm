@@ -1,4 +1,4 @@
-// The money tin (#1890, from game.js): its lid coming up or going down each frame (moneyTinView.js). The tin is made in Game.load after the
+// The money tin (#1890, from game.js): its lid coming up or going down each frame (moneyTinView.ts). The tin is made in Game.load after the
 // feature list is set up, as its coin chink and its prompt are built on it there, so it is read from the game each frame rather than at setup.
 // Tested on a stand-in game in tests/habitFeatures.test.js.
 

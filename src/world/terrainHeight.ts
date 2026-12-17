@@ -27,7 +27,7 @@ import { createBrook } from './brook.ts';
 import { villageShape, type VillageShapeLayout } from './village.ts';
 import { roadNetwork } from './roads.ts';
 import { createLandform } from './landform.ts';
-import { landmarksOf, pondShape, type PondSpot } from './fieldLandmarks.ts';
+import { pondsOf, pondShape, type LandmarkPlace } from './fieldLandmarks.ts';
 import { createMoor, laneEdgeAt, type MoorLayout } from './moor.ts';
 import type { Track } from './track.ts';
 
@@ -57,7 +57,7 @@ export type TerrainLayout = Parameters<typeof createFieldShape>[0] & Parameters<
     landform?: number[][] | null,
     hill?: { stream?: { z: number, west?: { minX: number } | null } | null } | null,
     moor: MoorLayout,
-    fieldLandmarks: Array<PondSpot & { kind: string }>,
+    fieldLandmarks: LandmarkPlace[],
   };
 
 /** What the ground reads of the Home Loop. */
@@ -93,7 +93,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     laneEdge: (z: number): number => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) : Infinity),
     keepClear: (x: number, z: number): boolean => !!roads.nearest(x, z, 9) || (!!stream && Math.abs(z - stream.z) < 12 && x > (stream.west?.minX ?? Infinity) - 10),
   });
-  const ponds = landmarksOf(layout, 'farPond').map((l) => pondShape(l)); // Far Field's pond dish (#815)
+  const ponds = pondsOf(layout).map((l) => pondShape(l)); // Far Field's pond dish (#815)
   let hutLevel: number | null = null; // the ground at the hut's middle as the land lies, found the first time it's needed
   let findingHutLevel = false;
   const yardHeight = lie(yard.x, yard.z);

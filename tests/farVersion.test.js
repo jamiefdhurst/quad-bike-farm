@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { farTriangles, buildFarVersion, drawFull } from '../src/world/farVersion.ts';
 import { farVillage } from '../src/world/villageProps.js';
-import { farNeighbourFarm } from '../src/world/neighbourFarmProps.js';
+import { farNeighbourFarm } from '../src/world/neighbourFarmProps.ts';
 import { villageShape } from '../src/world/village.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { LAYOUT } from '../src/world/layout.ts';

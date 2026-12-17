@@ -6,7 +6,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 // The orchard's hen house and pig ark (#682): no two faces on one plane (which flicker as alpha fighting), and their real sizes.
 const build = async (name, merge = false) => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const kit = await import('../src/world/orchardKit.js');
+  const kit = await import('../src/world/orchardKit.ts');
   return kit[name](() => 0.5, merge); // unmerged: the coplanar check compares part with part
 };
 const size = (g) => new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());

@@ -20,7 +20,7 @@ beforeAll(async () => {
       return canvas;
     },
   });
-  const { buildOutbuildings } = await import('../src/world/outbuildingProps.js');
+  const { buildOutbuildings } = await import('../src/world/outbuildingProps.ts');
   const c = headlessContext();
   const bale = { geo: new THREE.CylinderGeometry(0.7, 0.7, 1.2, 12), straw: new THREE.MeshStandardMaterial({ color: 0xc8a850 }) };
   buildOutbuildings({ ...c, bale });

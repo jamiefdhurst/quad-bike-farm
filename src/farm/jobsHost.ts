@@ -7,18 +7,19 @@
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.ts';
-import { JobBoardView } from '../world/jobBoard.js';
+import type { TinMarket } from '../world/moneyTinView.ts';
+import { JobBoardView, type JobBoardGame, type JobBoardRecords, type JobBoardChallenges } from '../world/jobBoard.ts';
 import { FarmJobsHost, type FarmJobsGame } from '../world/farmJobsHost.ts';
 import { FieldWorkHost, type FieldWorkGame } from '../world/fieldWorkHost.ts';
-import { MuckView } from '../world/muckView.js';
+import { MuckView } from '../world/muckView.ts';
 import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.ts';
 import { sprayWanted } from '../world/spraying.ts';
 import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost, type MowGame } from '../world/mowHost.ts';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';
-import { MowView } from '../world/mowView.js';
+import { MowView } from '../world/mowView.ts';
 import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../world/classifiedsView.ts';
-import { MoneyTinView } from '../world/moneyTinView.js';
+import { MoneyTinView } from '../world/moneyTinView.ts';
 import { TrophyShelf } from '../world/trophyShelf.js';
 import { WallCalendar } from '../world/wallCalendar.js';
 import { createSurfaceSampler, type SurfaceWorld } from '../audio/rideEvents.ts';
@@ -33,6 +34,7 @@ import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './ma
 import { dealAds, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { DayEndHost } from './endOfDayHost.ts';
 import type { Shed } from './shed.ts';
+import type { Object3D } from 'three';
 
 /** A board you look at and press E on. */
 interface Board { proxy: object; prompt(): unknown; open(): void }
@@ -46,19 +48,19 @@ interface Jobs {
 }
 
 /** The game, as the jobs and the boards read it. The fields they make are optional, as they are not there until they have made them. */
-interface JobsGame extends PhotoGame, ClassifiedsGame { // the photos are set up here too (photos/photoHost.ts)
+interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'player'> { // the photos are set up here too (photos/photoHost.ts)
   seed: number;
   farmSeed: number;
   farm: { day: number, save?: { hay?: { stacked?: number }, spray?: unknown, harrow?: unknown, mowing?: unknown } | null };
-  tipTrailer: { tub: unknown };
+  tipTrailer: { tub: Object3D };
   bigs: { unitOf(kind: string): unknown };
   siloRect?: unknown;
   baleRig?: { yard: { countIn(rect: unknown): number } }; // made by the tractor's bale spike, below
   spikeParams?: { balesNeeded: number };
   logStack?: { roomForJob(): boolean, startJob(): void } | null;
-  records: unknown;
-  challenges: unknown;
-  market: ClassifiedsMarket & { earn(n: number): void };
+  records: JobBoardRecords;
+  challenges: JobBoardChallenges;
+  market: ClassifiedsMarket & TinMarket & { earn(n: number): void };
   marketParams: typeof DEFAULT_MARKET_PARAMS;
   specsById: Record<string, MarketSpec>;
   shed: Shed;
@@ -68,7 +70,7 @@ interface JobsGame extends PhotoGame, ClassifiedsGame { // the photos are set up
   interaction: { add(o: object): void };
   handsFull: boolean;
   units: MowGame['units']; // (the mower among them)
-  player: PhotoGame['player'] & { isRiding: boolean };
+  player: PhotoGame['player'] & JobBoardGame['player'] & { isRiding: boolean };
   world: PhotoGame['world'] & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0] }; // (the mowing's ground underfoot, audio/rideEvents.ts, and its lawns)
   audioHub: PhotoGame['audioHub'] & SoundHub & MowGame['audioHub']; // (the coin tin's chink, the mower's latch)
   refreshMarketViews(): void;
@@ -165,7 +167,7 @@ export function setUpFarmJobs(game: JobsKitGame): void {
   fieldWork.setUpHarrowing();
 }
 
-/** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.ts, world/mowView.js), if this farm has lawns. */
+/** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.ts, world/mowView.ts), if this farm has lawns. */
 function setUpMowing(g: JobsGame): void {
   const plots = lawnPlots(g.world.layout);
   if (!plots.length) return;

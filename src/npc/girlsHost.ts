@@ -44,7 +44,7 @@ import { DEFAULT_SHOWOFF_PARAMS } from './showOff.ts';
 import { DEFAULT_HOME_PARAMS } from './homeParking.ts';
 import { Jumpers, dealJumperColours } from './jumpers.ts';
 import { Coats, dealCoatColours } from './coats.ts';
-import { JumperRail } from '../world/jumperRail.js';
+import { JumperRail } from '../world/jumperRail.ts';
 import { LayersHost, type LayersGame } from './layersHost.ts';
 import type { GirlQuad } from './girlState.ts';
 import { Headgear } from './headgear.ts';

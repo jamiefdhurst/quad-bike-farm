@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SPLITTER } from '../vehicle/tractorModel.ts';
 import { STACK_SHAPE, stackSlot } from './logSplitter.ts';
 import { barkTexture, logEndTexture } from '../world/neighbourTextures.ts';
-import { timberTexture } from '../world/kits/timber.js';
+import { timberTexture } from '../world/kits/timber.ts';
 import { createRandom } from '../core/random.ts';
 import { ROUND, LOG, type WoodKind, type WoodSpot } from './woodLoad.ts';
 import { holdInView } from './heldView.ts';

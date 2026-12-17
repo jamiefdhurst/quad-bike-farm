@@ -69,7 +69,7 @@ const EDGE_BACK = 0.07; // m a block at a gap's edge is set back from touching i
  * Where a stretch's leafy blocks go, along it from its start (`t`): a block's leaves are kept out of a gap at either end, with a block set right at the
  * gap's edge so the box there ends in leaves (#1123), run on past the line's end at a corner so it closes (no further than the other box reaches),
  * and to the box's own end at a free end. `width(r, across)` is a block's width (blockWidth).
- * Draws from `random` in the order neighbourLandProps.js has always taken them: across and width for every step, its height and turn for a block kept.
+ * Draws from `random` in the order neighbourLandProps.ts has always taken them: across and width for every step, its height and turn for a block kept.
  * @returns {{ t, across, width, tall, spin }[]}
  */
 export function layLandStretch(

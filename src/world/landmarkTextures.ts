@@ -1,8 +1,8 @@
-// Painted canvases for the field landmarks (landmarkProps.js): the worn earth under a tree or a gate. The gritstone is kits/stone.ts, the cast iron is
+// Painted canvases for the field landmarks (landmarkProps.ts): the worn earth under a tree or a gate. The gritstone is kits/stone.ts, the cast iron is
 // quarryTextures.js `rustTexture` and the barks are neighbourTextures.js `barkTexture`. Each is drawn once at build time from the props' seeded
 // random; one tile is a metre across, so `limb` and `worldBox` lay it over any shape.
 
-import { canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.ts';
 
 const rgb = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 

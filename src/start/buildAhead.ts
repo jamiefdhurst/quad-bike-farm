@@ -1,9 +1,9 @@
-// What arrives in play, built behind the start or pause card instead (#1801): the mover's one trailer (world/moverRig.js), the rolling road and her
+// What arrives in play, built behind the start or pause card instead (#1801): the mover's one trailer (world/moverRig.ts), the rolling road and her
 // Crag's smoke, the frost on a seat, the look of each vehicle the mover may bring today (each ad on the board and each bought and on its way,
 // vehicle/looksAhead.ts), every vehicle's parts made only when first wanted (vehicle/partsAhead.ts) and the effects, items and props play made
 // on first use (propsAhead.ts, #1806). Each was a frame's build in play.
 
-import { MoverRig } from '../world/moverRig.js';
+import { MoverRig } from '../world/moverRig.ts';
 import { frostTexture } from '../vehicle/frostTexture.ts';
 import { LooksAhead, arrivalsWanted, buildLookAhead } from '../vehicle/looksAhead.ts';
 import { propsAhead } from './propsAhead.ts';

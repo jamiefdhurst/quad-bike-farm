@@ -1,5 +1,5 @@
 // The rolling road's tuner drawn (#1507): on the girls' rig in the Hargreave uniform (tunerLook.ts), dressed from her role (npc/roles.ts), stepping down out of
-// her Crag's cab and back up into it with the girls' own `stepIn` move as Bev does (postieView.js `climbPose`), the driver's door opened and shut round
+// her Crag's cab and back up into it with the girls' own `stepIn` move as Bev does (postieView.ts `climbPose`), the driver's door opened and shut round
 // her, then walking to the trailer and standing by it while the rolling road is set up.
 
 import * as THREE from 'three';
@@ -7,7 +7,7 @@ import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit, refitOutfit } from '../npc/outfit.ts';
 import { EMPTY_POSE } from '../npc/poseMoves.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
-import { climbPose } from './postieView.js';
+import { climbPose } from './postieView.ts';
 import { TUNER } from './tunerLook.ts';
 import { RolesToday } from '../npc/roles.ts';
 

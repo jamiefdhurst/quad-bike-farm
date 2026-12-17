@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { TrafficView } from '../src/world/trafficView.js';
-import { LANE_TARMAC_LIFT } from '../src/world/props.js';
+import { LANE_TARMAC_LIFT } from '../src/world/props.ts';
 
 const body = () => ({ object: new THREE.Object3D(), spec: { offset: -0.35, layout: {} }, wheels: [], spun: 0, lit: 0 });
 const place = (view, d) => {

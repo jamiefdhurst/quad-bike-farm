@@ -47,7 +47,7 @@ describe('everything placed on the new farm (#1187)', () => {
   });
 
   it('reads every builder the props run, or names it as placing nothing that stands or as not listed yet', () => {
-    const src = readSource('src/world/props.js');
+    const src = readSource('src/world/props.ts');
     const ran = [...src.matchAll(/run\('(\w+)'/g)].map((m) => m[1]).filter((n) => n !== 'scatter'); // the scatter only draws what the builders above it placed
     const named = [...PLACEMENT_SOURCES.read, ...Object.keys(PLACEMENT_SOURCES.flat), ...Object.keys(PLACEMENT_SOURCES.notYet)];
     expect(Object.keys(PLACEMENT_SOURCES.partly).filter((n) => !PLACEMENT_SOURCES.read.includes(n))).toEqual([]);

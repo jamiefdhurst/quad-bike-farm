@@ -1,4 +1,4 @@
-// The Old Pit's field gone to scrub (#1004), as numbers, so the farm's list of placed things (farmPlacement.js) has the same ones quarryProps.js
+// The Old Pit's field gone to scrub (#1004), as numbers, so the farm's list of placed things (farmPlacement.js) has the same ones quarryProps.ts
 // draws: a mown ride kept open round the pit and out to the farm gate, rough grass and thistles over the rough, roots hanging out of the topsoil at
 // the lip and a skirt of loose scree at the walls' foot, and a tree line of hawthorn with ash and oak standards along the sides that face arable.
 // The bushes and the field's trees and stones are quarry.js `quarryPlants`, which keeps off the same ride. And, worked out from where the builder
@@ -258,7 +258,7 @@ export function pitTreeLine(
 
 /**
  * Scrub thick round the relics that stand in the field (#1004): brambles, nettles and rough grass ringing the container's hardstanding a metre to four
- * out, round the foot of each dead tree, and nettles and grass up round the pallet by the pond. `container` is `{ at, turn }` (quarryProps.js
+ * out, round the foot of each dead tree, and nettles and grass up round the pallet by the pond. `container` is `{ at, turn }` (quarryProps.ts
  * buildSite's), `trees` `[{ x, z }]`, `pallet` `{ x, z, r }`. `[{ x, z, s, yaw, kind }]`, `kind` 'bramble', 'nettle', 'tussock' or 'thistle'. `ok(x, z)`
  * says where may take one.
  */

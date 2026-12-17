@@ -216,7 +216,7 @@ describe('the pickup and trailer together (#1345)', () => {
   });
 
   it('stays under 90,000 triangles and 160 meshes once merged as a parked vehicle is', async () => {
-    const { mergeParkedVehicle } = await import('../src/world/neighbourFarmProps.js');
+    const { mergeParkedVehicle } = await import('../src/world/neighbourFarmProps.ts');
     const rig = rigMod.buildTransporter();
     let tris = 0;
     rig.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });

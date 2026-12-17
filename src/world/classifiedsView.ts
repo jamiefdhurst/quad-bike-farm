@@ -32,7 +32,7 @@ export interface ClassifiedsGame {
 /** The market as the board shows it. */
 export interface ClassifiedsMarket { ads: BoardAd[], purse: number, bought: unknown[], whyNot(ad: BoardAd): string | null }
 /** The keys, as the board reads them. */
-interface BoardInput { takeWheelSteps(): unknown; wasPressed(code: string): boolean }
+export interface BoardInput { takeWheelSteps(): unknown; wasPressed(code: string): boolean }
 
 const BOARD_W = 1.2; // metres
 const BOARD_H = 1.15;

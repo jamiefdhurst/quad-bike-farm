@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recordRowYs, jobRowYs } from '../src/world/jobBoard.js';
+import { recordRowYs, jobRowYs } from '../src/world/jobBoard.ts';
 import { tagText, tagLayout, BAYS } from '../src/workshop/tyreRackModel.ts';
 import { HEADING as ADS_HEADING, slipRect } from '../src/world/classifiedsView.ts';
 import { HEADING as PHOTOS_HEADING } from '../src/photos/photoBoard.ts';

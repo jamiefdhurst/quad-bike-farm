@@ -174,7 +174,7 @@ describe('her land built', () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const c = headlessContext();
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
-    const { buildNeighbourLand } = await import('../src/world/neighbourLandProps.js');
+    const { buildNeighbourLand } = await import('../src/world/neighbourLandProps.ts');
     built = buildNeighbourLand({ ...c, layout: two, heights, fixedBox: (...a) => (boxes.push(a), { setEnabled() {} }), gateParams: { swingSeconds: 1, blockBelow: 0.5, clearRadius: 3 } });
   });
 

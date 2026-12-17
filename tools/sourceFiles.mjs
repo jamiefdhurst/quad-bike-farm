@@ -24,7 +24,7 @@ const require = createRequire(import.meta.url);
 export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop', 'audio', 'effects', 'vehicle', 'npc'];
 
 /** The JavaScript files left in src. Only shrinks: a new one fails, and one converted fails until this is lowered to the count. */
-export const JS_FILES_AT_MOST = 106;
+export const JS_FILES_AT_MOST = 69;
 
 /** Whether a path is a source file: JavaScript or TypeScript, not a declarations file. */
 export const isSource = (path) => /\.(js|ts)$/.test(path) && !path.endsWith('.d.ts');

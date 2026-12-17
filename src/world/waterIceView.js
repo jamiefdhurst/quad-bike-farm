@@ -180,7 +180,7 @@ export class PondIceView {
     this.mesh.userData.keepFar = true; // a pond's whole face, not a speck
     scene.add(this.mesh);
     this.keys = ice.puddles.map(() => '');
-    // The ponds' own water (hillProps.ts `buildPond`, landmarkProps.js), whose open margin must read as water and slush, not more ice.
+    // The ponds' own water (hillProps.ts `buildPond`, landmarkProps.ts), whose open margin must read as water and slush, not more ice.
     this.waters = [];
     scene.traverse((o) => {
       if ((o.name === 'pond' || o.name === 'pondWater') && o.material) this.waters.push({ mat: o.material, env: o.material.envMapIntensity ?? 1, color: o.material.color.clone() });

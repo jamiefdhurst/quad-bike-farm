@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Parts } from './parts.js';
+import { Parts } from './parts.ts';
 
 // The start and finish line the girls race from: a few traffic cones either side of the track, near the yard. Just
 // something to look at (no collider), so a quad can drive straight through one.
