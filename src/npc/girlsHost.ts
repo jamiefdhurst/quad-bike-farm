@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { CHARACTERS } from './characters.ts';
-import { girlsLeftOut } from './leftOut.js';
+import { girlsLeftOut } from './leftOut.ts';
 import { Companion } from './companion.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
 import type { CompanionParams } from './companionParams.ts';
@@ -17,7 +17,7 @@ import { CompanionSounds, Speech, type VoiceHub } from '../audio/companionAudio.
 import { CompanionVoice } from './companionVoice.js';
 import { Favour } from './favour.ts';
 import { FallingOut } from './fallingOut.ts';
-import { MakeUp } from './makeUp.js';
+import { MakeUp } from './makeUp.ts';
 import { Romance } from './romance.js';
 import { Skills } from './skills.js';
 import { Watching } from './watching.js';
@@ -31,26 +31,26 @@ import { DEFAULT_PUB_PARAMS, PubVisit } from './pubVisit.js';
 import { DEFAULT_EARLIER_PARAMS, Earlier } from './earlier.ts';
 import { Pranks } from './pranks.js';
 import { RevOff } from './revOff.js';
-import { Horns } from './horns.js';
+import { Horns } from './horns.ts';
 import { QuadNames } from './quadNames.js';
-import { Ownership } from './ownership.js';
+import { Ownership } from './ownership.ts';
 import { QuadCare } from './quadCare.js';
-import { Lessons } from './lessons.js';
+import { Lessons } from './lessons.ts';
 import { PillionCoach } from './pillionCoach.js';
 import { ThrottleGrab } from './throttleGrab.js';
-import { DEFAULT_OUTING_PARAMS, outingSpots } from './outings.js';
+import { DEFAULT_OUTING_PARAMS, outingSpots, type OutingLayout } from './outings.ts';
 import { stripPoint } from '../world/layout.js';
 import { DEFAULT_SIGHT_PARAMS } from './sights.js';
 import { DEFAULT_SHOWOFF_PARAMS } from './showOff.js';
-import { DEFAULT_HOME_PARAMS } from './homeParking.js';
-import { Jumpers, dealJumperColours } from './jumpers.js';
-import { Coats, dealCoatColours } from './coats.js';
+import { DEFAULT_HOME_PARAMS } from './homeParking.ts';
+import { Jumpers, dealJumperColours } from './jumpers.ts';
+import { Coats, dealCoatColours } from './coats.ts';
 import { JumperRail } from '../world/jumperRail.js';
 import { LayersHost } from './layersHost.js';
-import { Headgear } from './headgear.js';
+import { Headgear } from './headgear.ts';
 import { HelmetHooks } from '../world/helmetHooks.js';
 import { HelmetView } from './helmetView.js';
-import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.js';
+import { DEFAULT_OUTFIT_PARAMS, cardiganDay, dealOutfit, DUNGAREES_DEALT, outfitsFor } from './outfits.ts';
 import { DEFAULT_PONYTAIL_PARAMS, dealPonytail } from './ponytail.js';
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.ts';
 import { DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.ts';
@@ -99,9 +99,9 @@ export interface GirlsLoadGame {
   physics: unknown;
   RAPIER: unknown;
   world: {
-    layout: { strawBaleSpots: [number, number][], trackHalfWidth: number, [k: string]: unknown };
+    layout: OutingLayout & { strawBaleSpots: [number, number][], trackHalfWidth: number, [k: string]: unknown };
     track: { distanceTo(x: number, z: number, step: number): number };
-    fields: { hill?: { waitSpot?: unknown } };
+    fields: { hill?: { waitSpot?: { x: number, z: number } | null } };
     heightAt(x: number, z: number): number;
   };
   models: { companion: unknown };
@@ -192,7 +192,7 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   const homes = [game.homeUnit, ...yard, ...game.girlUnits.filter((u) => u !== game.homeUnit && !yard.includes(u))];
   const floor = { left: 0, banter: false }; // so one waits for the other to finish before chattering, and both for a bicker
   game.talkFloor = floor;
-  // A game without the girls (npc/leftOut.js): nobody is built, and with autonomy off nothing waits on them to start.
+  // A game without the girls (npc/leftOut.ts): nobody is built, and with autonomy off nothing waits on them to start.
   const leftOut = girlsLeftOut(search);
   if (leftOut) game.girlsAuto = false;
   game.companions = (leftOut ? [] : CHARACTERS).map((character, i) => makeGirl(game, character, homes[i % homes.length].quad, floor));
@@ -212,7 +212,7 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   // The girls falling out with each other (npc/fallingOut.ts): friction from races, borrowed quads and digs.
   game.fallingOut = new FallingOut(ids());
   game.fallingOutEvents = []; // banter moments waiting to be raised: fellOut, madeUp
-  game.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.js)
+  game.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.ts)
   for (const c of game.companions) Object.assign(c, { fallenOut: () => game.fallingOut.active });
   // A girl who likes you a lot asks you round the back of the barn, then onto her favourite quad (npc/romance.js).
   game.romance = new Romance(ids());
@@ -349,7 +349,7 @@ export function settleGirls(game: GirlsLoadGame): void {
   game.pranks = new Pranks();
   // Rev-offs: blip the throttle near a girl sat on a running quad and she may blip back (npc/revOff.js).
   game.revOff = new RevOff();
-  // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.js).
+  // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.ts).
   game.horns = new Horns();
 }
 
@@ -363,10 +363,10 @@ export function girlsWays(game: GirlsLoadGame): void {
   game.quadNames = new QuadNames(game.girlUnits.map((u) => u.id), { random: createRandom(game.farmSeed ^ 0x6a3e) });
   game.ownership = new Ownership(undefined, createRandom(game.farmSeed ^ 0x0c1a));
   game.quadCare = new QuadCare(game.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
-  game.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
+  game.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.ts)
   game.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
   game.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
-  game.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.js)
+  game.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.ts)
   for (const c of game.companions) Object.assign(c, { outingParams: game.outingParams });
   for (const c of game.companions) Object.assign(c, { outingSpots: () => outingSpots(game.world.layout, game.world.fields.hill?.waitSpot, stripPoint) });
   game.sightParams = { ...DEFAULT_SIGHT_PARAMS }; // what she takes you to see when you're on the back (npc/sights.js)
@@ -374,28 +374,28 @@ export function girlsWays(game: GirlsLoadGame): void {
   game.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.js)
   game.showOffParams = { ...DEFAULT_SHOWOFF_PARAMS };
   for (const c of game.companions) Object.assign(c, { showOffParams: game.showOffParams });
-  game.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.js)
+  game.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.ts)
   for (const c of game.companions) Object.assign(c, { homeParams: game.homeParams });
 }
 
 /**
- * The jumpers and wax jackets on the barn rail, in colours this farm dealt (npc/jumpers.js, coats.js), tied round her waist or left on a
- * rack (npc/layersHost.js), and the helmets and goggles on the hooks by the barn's south wall (npc/headgear.js), hers starting there.
+ * The jumpers and wax jackets on the barn rail, in colours this farm dealt (npc/jumpers.ts, coats.js), tied round her waist or left on a
+ * rack (npc/layersHost.js), and the helmets and goggles on the hooks by the barn's south wall (npc/headgear.ts), hers starting there.
  * `random` is what the jumpers and coats choose with day to day.
  */
 export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
-  // Jumpers from the barn rail on cold or wet days (npc/jumpers.js), in colours this farm dealt.
+  // Jumpers from the barn rail on cold or wet days (npc/jumpers.ts), in colours this farm dealt.
   const jumpers: unknown = Reflect.construct(Jumpers, [undefined, random, dealJumperColours(createRandom(game.farmSeed ^ 0x1e57))]);
   if (!(jumpers instanceof Jumpers)) throw new Error('The jumpers were not made');
   game.jumpers = jumpers;
-  // Wax jackets at the far end of the same rack, for the rain (npc/coats.js), in this farm's colours too.
+  // Wax jackets at the far end of the same rack, for the rain (npc/coats.ts), in this farm's colours too.
   const coats: unknown = Reflect.construct(Coats, [undefined, random, dealCoatColours(createRandom(game.farmSeed ^ 0xc0a7))]);
   if (!(coats instanceof Coats)) throw new Error('The coats were not made');
   game.coats = coats;
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
   game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list);
   game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.js, #186)
-  // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.js): yours, and one on each girl's head when she wears hers.
+  // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
   game.headgear = new Headgear(undefined, createRandom(game.seed ^ 0x4e1a));
   game.helmetHooks = new HelmetHooks(game.scene, game.world.layout, heightAt);
   game.helmetView = new HelmetView(game.scene, heightAt);
@@ -426,7 +426,7 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
   );
   // How many of her polo's buttons she has undone, dealt for this farm (so it's the same every day) between her own limits.
   const buttonsRandom = createRandom(game.farmSeed ^ 0x9b07);
-  // What each girl has on top today (npc/outfits.js): dealt for this day of this farm, so a day replays the same; a crop-top only
+  // What each girl has on top today (npc/outfits.ts): dealt for this day of this farm, so a day replays the same; a crop-top only
   // on a warm day.
   game.outfitParams = { ...DEFAULT_OUTFIT_PARAMS };
   const day = game.farm.day * 7919;

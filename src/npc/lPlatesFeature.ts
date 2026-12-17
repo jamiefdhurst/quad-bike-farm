@@ -5,7 +5,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { LPlates, LPLATE_PARAM_RANGES } from './lPlates.js';
+import { LPlates, LPLATE_PARAM_RANGES, type LPlatesNow } from './lPlates.ts';
 import { LPlateSet } from '../vehicle/lPlateModel.ts';
 import type { Object3D } from 'three';
 import type { CarGirl, CarUnit } from './carGame.ts';
@@ -17,7 +17,7 @@ interface LPlatesGame {
   companions: PlateGirl[];
   girlUnits: CarUnit<Plated>[];
   bigs: { unitOf(kind: string): CarUnit<Plated> | null | undefined };
-  lPlatesContext(): object | null;
+  lPlatesContext(): LPlatesNow | null;
   handleLPlateEvent(ev: object): void;
 }
 const isLPlatesGame = (g: object): g is LPlatesGame => ['lPlates', 'companions', 'girlUnits', 'bigs', 'lPlatesContext', 'handleLPlateEvent'].every((n) => n in g);

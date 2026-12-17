@@ -11,7 +11,7 @@ import { buildGirlsTab } from './girlsTab.js';
 import { buildFrameTime } from './frameTimeFolder.js';
 import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
 import { netCharge } from '../engine/charging.ts';
-import { sickness, sickEvidence } from '../npc/keepAlive.js';
+import { sickness, sickEvidence } from '../npc/keepAlive.ts';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.ts';
 import { LIGHT_MODES } from '../vehicle/lightSwitch.ts';
 import { STATIONS } from '../audio/radioStation.ts';

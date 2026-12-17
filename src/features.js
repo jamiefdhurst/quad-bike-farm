@@ -20,7 +20,7 @@ import { quirksFeature } from './vehicle/quirksFeature.ts';
 import { stickyStarterFeature } from './vehicle/stickyStarterFeature.ts';
 import { handbrakeFeature } from './vehicle/handbrakeFeature.ts';
 import { fourWdFeature } from './vehicle/fourWdFeature.ts';
-import { girlControlsFeature } from './npc/girlControlsHost.js';
+import { girlControlsFeature } from './npc/girlControlsHost.ts';
 import { pillionCoachFeature } from './npc/pillionCoachFeature.ts';
 import { lessonsFeature } from './npc/lessonsFeature.ts';
 import { requestsFeature } from './npc/requestsFeature.ts';

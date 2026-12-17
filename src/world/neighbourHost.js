@@ -7,7 +7,7 @@ import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.js';
-import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.js';
+import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.ts';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit } from '../npc/outfit.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';

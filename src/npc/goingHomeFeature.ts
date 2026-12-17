@@ -5,13 +5,13 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { hasGone, GOING_HOME_PARAM_RANGES } from './goingHome.js';
+import { hasGone, GOING_HOME_PARAM_RANGES, type HomeLayout, type HomeParams } from './goingHome.ts';
 import { girlById, type Bigs, type CarGirl } from './carGame.ts';
 
-/** The leaving (goingHome.js GoingHome), as this reads it. */
+/** The leaving (goingHome.ts GoingHome), as this reads it. */
 interface Leaving {
   active: boolean;
-  p: object;
+  p: HomeParams;
   girls: Record<string, { how: string, state: string }>;
   gone(id: string): void;
   setOff(id: string): void;
@@ -25,7 +25,7 @@ interface GoingHomeGame {
   homeKinds: Record<string, string>;
   /** girl id -> which way she drives out */
   homeVia: Record<string, string>;
-  world: { layout: object };
+  world: { layout: HomeLayout };
   /** the lane's traffic: a feature set up after this one (world/trafficHost.js), so it is not asked for at setup */
   trafficHost?: { gate(which: string): { set(shut: boolean, blockers: unknown[]): void } | null | undefined, blockers(): unknown[] };
   driveHome(c: CarGirl | undefined): void;

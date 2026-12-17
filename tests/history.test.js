@@ -3,7 +3,7 @@ import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { pickHistory, pickFaultChance, girlKnows, historyTopics, stillTinkered, DEFAULT_HISTORY_PARAMS as P } from '../src/vehicle/history.ts';
 import { FAULT_KINDS } from '../src/vehicle/faults.ts';
 import { createRandom } from '../src/core/random.ts';
-import { AMY_HISTORY_LINES as AMY_EARLY_HISTORY, JESS_HISTORY_LINES as JESS_EARLY_HISTORY, AMY_LATE_HISTORY_LINES, JESS_LATE_HISTORY_LINES, HISTORY_KINDS } from '../src/npc/historyLines.js';
+import { AMY_HISTORY_LINES as AMY_EARLY_HISTORY, JESS_HISTORY_LINES as JESS_EARLY_HISTORY, AMY_LATE_HISTORY_LINES, JESS_LATE_HISTORY_LINES, HISTORY_KINDS } from '../src/npc/historyLines.ts';
 
 const AMY_HISTORY_LINES = { ...AMY_EARLY_HISTORY, ...AMY_LATE_HISTORY_LINES }; // the quads recorded first and those added since, as the game merges them
 const JESS_HISTORY_LINES = { ...JESS_EARLY_HISTORY, ...JESS_LATE_HISTORY_LINES };

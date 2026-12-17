@@ -4,7 +4,7 @@ import { recallPlan, strandedOnVehicle } from './recallPlan.js';
 import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
-import { outfitsFor } from './outfits.js';
+import { outfitsFor } from './outfits.ts';
 import { Fitter } from './fitter.js';
 import { sharedSwapQueue } from './swapQueue.js';
 import { applyOutfit, refitOutfit, reshapeFigure, reshirt, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, sitOnTiedJumper, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
@@ -17,7 +17,7 @@ import { drivingStates, drivingMethods } from './companionDriving.js';
 import { hayRideStates, hayRideMethods, DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
 import { DRIVER } from '../vehicle/doorSwing.ts';
 import { thrownStates, DEFAULT_THROWN_PARAMS } from './companionThrown.js';
-import { DEFAULT_MOTO_PARAMS } from './motoGo.js';
+import { DEFAULT_MOTO_PARAMS } from './motoGo.ts';
 import { restingMethods, restingStates } from './companionResting.js';
 import { warmingMethods } from './companionWarming.js';
 import { lowLookMethods } from './companionLowLook.js';
@@ -37,14 +37,14 @@ import { throwingMethods } from './companionThrowing.js';
 import { waitingMethods } from './companionWaiting.js';
 import { DEFAULT_DOUGHNUT_PARAMS, ringPoints } from './doughnuts.ts';
 import { DEFAULT_SHOWOFF_PARAMS, pickTrick } from './showOff.js';
-import { DEFAULT_JUMP_PARAMS } from './jumps.js';
-import { DEFAULT_LINEUP_PARAMS, nextJob, assignSlots, rowSlots, crookedSlot, parkRoute, nudgePose } from './lineUp.js';
-import { DEFAULT_HOME_PARAMS, jogging } from './homeParking.js';
+import { DEFAULT_JUMP_PARAMS } from './jumps.ts';
+import { DEFAULT_LINEUP_PARAMS, nextJob, assignSlots, rowSlots, crookedSlot, parkRoute, nudgePose } from './lineUp.ts';
+import { DEFAULT_HOME_PARAMS, jogging } from './homeParking.ts';
 import { callsAfter } from './farWalk.ts';
 import { PillionPose } from './pillionPose.js';
 import { pillionOffset } from './sitSpots.js';
-import { createMuddiness, addGrease, greaseHands, wantsWipe, wipeHands } from './muddiness.js';
-import { suitColour } from './overalls.js';
+import { createMuddiness, addGrease, greaseHands, wantsWipe, wipeHands } from './muddiness.ts';
+import { suitColour } from './overalls.ts';
 import { GirlMud } from '../effects/girlMud.ts';
 import { createSoak } from './soaking.js';
 import { createComplexion } from './complexion.ts';
@@ -58,11 +58,11 @@ import { reactingMethods } from './companionReacting.js';
 import { gaitMethods } from './companionGait.js';
 import { shiverMethods } from './companionShiver.js';
 import { climbMethods } from './companionClimbing.js';
-import { GroundGait } from './groundGait.js';
+import { GroundGait } from './groundGait.ts';
 
-export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
+export { makeGirlGround } from './girlGround.ts'; // for game.js, which builds it once for both girls
 import { availabilityOf, JOBS } from './availability.ts';
-import { Needs } from './needs.js';
+import { Needs } from './needs.ts';
 import { BackNap } from './backNap.ts';
 import { Blink, SQUEEZING_REACTIONS } from './blink.ts';
 import { reactionWeight } from './reactions.js';
@@ -71,15 +71,15 @@ import { addEyes } from './eyes.js';
 import { EyeGaze, aimFrom } from './eyeGaze.ts';
 import { addFace } from './face.js';
 import { Face } from './faceExpression.ts';
-import { MouthTalk, withTalk } from './mouthTalk.js';
+import { MouthTalk, withTalk } from './mouthTalk.ts';
 import { firstThink } from './chooser.ts';
 import { DEFAULT_DOZE_PARAMS, dozePose } from './dozing.ts';
-import { Memory } from './memory.js';
+import { Memory } from './memory.ts';
 import { QuadOpinion, OPINION_PARAMS } from './quadOpinion.js';
 import { bonusFor, STRENGTH_PARAMS } from '../vehicle/strength.ts';
 import { Agenda } from './agenda.ts';
-import { Intent, walkPace } from './intent.js';
-import { Mood } from './mood.js';
+import { Intent, walkPace } from './intent.ts';
+import { Mood } from './mood.ts';
 import { standBy, tagPoint } from './pair.js';
 
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
@@ -369,7 +369,7 @@ export class Companion {
     this.refit();
   }
 
-  /** What she has on top today (npc/outfits.js), repainting and refitting her. */
+  /** What she has on top today (npc/outfits.ts), repainting and refitting her. */
   setStyle(style) {
     if (style?.kind && !outfitsFor(this.character?.outfitOdds).includes(style.kind)) return; // only Jess wears the crop-top
     this.outfit = { ...this.outfit, style };

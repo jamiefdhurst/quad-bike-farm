@@ -81,29 +81,29 @@ import { Practising } from './npc/practising.js';
 import { DontFixIt } from './npc/dontFixIt.ts';
 import { ComparingNotes } from './npc/comparingNotes.ts';
 import { bonusFor } from './vehicle/strength.ts';
-import { DEFAULT_NUMB_PARAMS } from './npc/numbness.js';
-import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
-import { HeadStart } from './npc/headStart.js';
-import { Gossip } from './npc/gossip.js';
+import { DEFAULT_NUMB_PARAMS } from './npc/numbness.ts';
+import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.ts';
+import { HeadStart } from './npc/headStart.ts';
+import { Gossip } from './npc/gossip.ts';
 import { LAYOUT } from './world/layout.js';
 import { dealtLayout } from './world/quarry.js';
 import { dealNeighbourVehicles } from './world/neighbourFarm.js';
 import { namedLayout } from './world/fieldNames.js';
-import { Nicking } from './npc/nicking.js';
-import { DEFAULT_LINEUP_PARAMS, parkRoute } from './npc/lineUp.js';
+import { Nicking } from './npc/nicking.ts';
+import { DEFAULT_LINEUP_PARAMS, parkRoute } from './npc/lineUp.ts';
 import { TrailerGuide } from './npc/trailerGuide.js';
 import { WorkLight } from './npc/workLight.js';
-import { GeneratorStart } from './npc/generatorStart.js';
+import { GeneratorStart } from './npc/generatorStart.ts';
 import { TidyLoad } from './npc/tidyLoad.js';
 import { TidyUp } from './npc/tidyUp.js';
 import { LostThings } from './items/lostThings.ts';
 import { finishJob } from './workshop/benchJobs.ts';
 import { Dares, DARE_PARAM_RANGES, steepestBank } from './npc/dares.ts';
-import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
+import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.ts';
 import { callSpot } from './npc/phoneCalls.js';
 import { Tea } from './npc/tea.js';
 import { Flask } from './npc/flask.ts';
-import { Lunch, whereToEat } from './npc/lunch.js';
+import { Lunch, whereToEat } from './npc/lunch.ts';
 import { lunchBag } from './start/propsAhead.ts';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryWeight } from './npc/carrying.ts';
@@ -122,7 +122,7 @@ import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.ts';
 import { BatteryItem } from './items/battery.ts';
 import { BOOSTER_ID } from './items/boosterPack.ts';
 import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
-import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
+import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.ts';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
 import { FaultKnowledge, DEFAULT_WONT_PARAMS, WONT_PARAM_RANGES } from './npc/wontRide.js';
 import { Sump, startLevel } from './vehicle/sump.ts';
@@ -154,7 +154,7 @@ import { ConkerAudio } from './audio/conkerAudio.ts';
 
 import { isOpenVehicle } from './effects/lensMud.ts';
 import { DEFAULT_SOAK_PARAMS } from './npc/soaking.js';
-import { DEFAULT_MUDDY_PARAMS } from './npc/muddiness.js';
+import { DEFAULT_MUDDY_PARAMS } from './npc/muddiness.ts';
 import { DEFAULT_COMPLEXION_PARAMS } from './npc/complexion.ts';
 import { setDashClockToDay, pickReading } from './vehicle/dashState.ts';
 import { pickClassicFind, BarnFind } from './vehicle/barnFind.ts';
@@ -284,7 +284,7 @@ export class Game {
     registerTuning(TUNE.girlsMoving, 'Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.js)
     registerTuning(TUNE.girlsMoving, 'Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
-    this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.js)
+    this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.ts)
     this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.js)
     registerTuning(TUNE.girlsDo, 'Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
@@ -339,7 +339,7 @@ export class Game {
     this.pushParams = { ...DEFAULT_PUSH_PARAMS };
     this.towSteerParams = { ...DEFAULT_TOW_STEER_PARAMS }; // a girl steering a dead quad on the tow rope (npc/towSteer.js)
     this.strandedParams = { ...DEFAULT_STRANDED_PARAMS }; // a girl stuck out in the field, calling you (npc/stranded.js)
-    this.keepParams = { ...DEFAULT_KEEPALIVE_PARAMS }; // keeping a sick one alive from the back (npc/keepAlive.js), shared by both girls
+    this.keepParams = { ...DEFAULT_KEEPALIVE_PARAMS }; // keeping a sick one alive from the back (npc/keepAlive.ts), shared by both girls
     for (const c of this.companions) Object.assign(c, { tractorGo: this.tractorDrive, utvGo: this.utvDrive, cabGo: this.cabDrive, carGo: this.carGo, crankParams: this.crankParams, pushParams: this.pushParams, towSteerParams: this.towSteerParams, strandedParams: this.strandedParams, strandedHost: (c, e) => this.onStranded(c, e), keepParams: this.keepParams, numbShared: this.numbParams, tractorStartParams: this.tractorStartParams, noviceParams: this.noviceParams });
     this.tractorSeen = {}; // girl id -> what we've already noticed about her go, for her lines
     this.hayLater = []; // lines to say in a moment: { left, girl, key }
@@ -347,13 +347,13 @@ export class Game {
 
     girlsWays(this); // the quads' names and whose is whose, lessons, coaching, outings, sights and showing off (npc/girlsHost.ts)
     setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsHost.ts)
-    this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.js)
+    this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.ts)
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
     for (const c of this.companions) {
       c.walkParams = this.walkParams;
       c.knows = new FaultKnowledge(Math.random, this.wontParams);
       c.motMinds = (specId) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.ts)
-      // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.js, #190).
+      // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.ts, #190).
       Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
     this.tea = new Tea(); // tea left on the rear rack (npc/tea.js)
@@ -365,7 +365,7 @@ export class Game {
     this.flask = new Flask(undefined, createRandom(this.seed ^ 0x6f1a)); // tea from a flask on the rock at the top of the hill (npc/flask.ts)
     this.flaskSet = null; // the flask and two mugs out on the ground by the rock: a Group
     this.setupFlask();
-    this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.js)
+    this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.ts)
     this.lunchWhere = {}; // girl id -> { bag, spot, where }: what she is eating and where
     this.biscuitTin = new BiscuitTinView({ scene: this.scene, world: this.world });
     hangGirlsKit(this, Math.random); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsHost.ts)
@@ -378,7 +378,7 @@ export class Game {
     this.warmSit = new WarmSit(undefined, createRandom(this.seed ^ 0x3a2f)); // sat on your quad while it warms, for the shake (npc/warmSit.js)
     this.practising = new Practising(undefined, createRandom(this.seed ^ 0x9a17)); // Jess on a parked manual, finding the bite point on her own (npc/practising.js)
     this.practiseQuads = new Map(); // girl id -> the quad she is practising on
-    this.numbParams = { ...DEFAULT_NUMB_PARAMS }; // legs gone tingly and a numb bum from a long sit on a shaking seat (npc/numbness.js)
+    this.numbParams = { ...DEFAULT_NUMB_PARAMS }; // legs gone tingly and a numb bum from a long sit on a shaking seat (npc/numbness.ts)
     this.comparing = new ComparingNotes(undefined, createRandom(this.seed ^ 0xc0de)); // the girls ranking the quads by their buzz (npc/comparingNotes.ts)
     this.askAlong = new AskAlong(); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
@@ -386,7 +386,7 @@ export class Game {
     this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet, putting a tool back (npc/tidyUp.js)
     this.helmetCarried = null; // { owner, by }: a helmet a girl has picked up off the ground to hang on the hooks
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.js)
-    this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.js)
+    this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.ts)
     this.lost = new LostThings(); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.ts)
     this.workLight = new WorkLight(undefined, createRandom(this.seed ^ 0x11e7)); // bringing a vehicle round to light what you're at, after dark (npc/workLight.js)
     this.trailerGuide = new TrailerGuide(); // Amy walking round behind the trailer and calling the lock when you reverse it (npc/trailerGuide.js)
@@ -395,9 +395,9 @@ export class Game {
     this.readyQuads = new Map(); // girl id -> the quad she is getting ready or waiting on
     this.sulking = new Sulking(undefined, createRandom(this.seed ^ 0x5011)); // a girl sitting alone in a Tor or Crag after a row (npc/sulking.js)
     this.cabShelter = new CabShelter(undefined, createRandom(this.seed ^ 0x0cab)); // into a Tor, Crag or the UTV out of the rain or cold (npc/cabShelter.ts)
-    this.nicking = new Nicking(undefined, createRandom(this.seed ^ 0x61c3)); // Jess taking a quad you left running (npc/nicking.js)
-    this.headStart = new HeadStart(undefined, createRandom(this.seed ^ 0x4ead)); // starting your usual quad for you (npc/headStart.js)
-    this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.js)
+    this.nicking = new Nicking(undefined, createRandom(this.seed ^ 0x61c3)); // Jess taking a quad you left running (npc/nicking.ts)
+    this.headStart = new HeadStart(undefined, createRandom(this.seed ^ 0x4ead)); // starting your usual quad for you (npc/headStart.ts)
+    this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.ts)
     dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts)
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.ts).
@@ -894,7 +894,7 @@ export class Game {
   }
 
   /**
-   * One girl says something about the money (npc/moneyLines.js): the nearest who is free to remark, or the nearest at all when `force` (the debug
+   * One girl says something about the money (npc/moneyLines.ts): the nearest who is free to remark, or the nearest at all when `force` (the debug
    * panel). `girl` picks her; `at` is where to measure from (you, by default). Returns the girl who said it, or null.
    */
   saySomethingAboutMoney(situation, { chance = 1, force = false, girl = null, at = this.player.position, within = 30 } = {}) {
@@ -1165,7 +1165,7 @@ export class Game {
     return kind ? { unit: unit.id, kind, ...(FINDER_JOBS.includes(kind) && { only: 'amy' }) } : { why: 'there is nothing she could do to it' }; // a sticky cable is Amy's, from her walk-round (#251)
   }
 
-  /** What the girl-at-the-bench module needs to offer (npc/girlBench.js). */
+  /** What the girl-at-the-bench module needs to offer (npc/girlBench.ts). */
   girlBenchContext() {
     const plan = this.benchWorkPlan();
     const b = this.world.layout.bench;
@@ -1193,7 +1193,7 @@ export class Game {
     this.handleGirlBench(this.girlBench.begin(id, plan.unit, plan.kind, 'asked', { slips: (c.params.benchSlip ?? 0) >= 0.5 }));
   }
 
-  /** Acts on the girl at the bench (npc/girlBench.js): she walks over, speaks, is helped, finishes the job on the quad, or hands it to you. */
+  /** Acts on the girl at the bench (npc/girlBench.ts): she walks over, speaks, is helped, finishes the job on the quad, or hands it to you. */
   handleGirlBench(e) {
     if (!e) return;
     const c = this.companions.find((o) => o.character.id === e.girl);
@@ -1414,7 +1414,7 @@ export class Game {
 
   // Starting the generator --------------------------------------------------
 
-  /** What a girl starting the generator needs to know (npc/generatorStart.js): the set, the dark, the charger and where the girls are. */
+  /** What a girl starting the generator needs to know (npc/generatorStart.ts): the set, the dark, the charger and where the girls are. */
   generatorStartContext() {
     const g = this.generator;
     return {
@@ -1498,7 +1498,7 @@ export class Game {
   sightsFor(girl) { return sightsFor(this, girl); }
 
   /**
-   * A girl who got a sick quad going (npc/keepAlive.js) goes and sits on the back of it, instead of switching it off, while it runs with nobody
+   * A girl who got a sick quad going (npc/keepAlive.ts) goes and sits on the back of it, instead of switching it off, while it runs with nobody
    * on it. `forced` sends her whatever she thinks of it. Returns whether she set off.
    */
   sendToKeepAlive(c, unit, forced = false) {
@@ -1815,7 +1815,7 @@ export class Game {
 
   // Lunch and the snack tin ---------------------------------------------------
 
-  /** What lunch (npc/lunch.js) needs to know: the hour, whether the tin is there, and how hungry each free girl is. */
+  /** What lunch (npc/lunch.ts) needs to know: the hour, whether the tin is there, and how hungry each free girl is. */
   lunchContext() {
     return {
       hour: this.daylight?.hour ?? 12,
@@ -1837,7 +1837,7 @@ export class Game {
     return { where, spot: nearestSpot(where === 'barn' ? barn : outside, [where === 'barn' ? 'shelter' : 'bale'], here, new Set(), 200) ?? barn[0] ?? null };
   }
 
-  /** Acts on lunch (npc/lunch.js): she goes for her bag or the tin, takes the bag to where she eats, tucks in, shares with you, finishes. */
+  /** Acts on lunch (npc/lunch.ts): she goes for her bag or the tin, takes the bag to where she eats, tucks in, shares with you, finishes. */
   handleLunchEvent(e) {
     if (!e) return;
     const c = this.companions.find((o) => o.character.id === e.girl);
@@ -2071,17 +2071,17 @@ export class Game {
 
   // Helmets and goggles -----------------------------------------------------
 
-  /** Which open vehicle (its unit) a girl is sat on or driving, or null (npc/headgear.js is about those). */
+  /** Which open vehicle (its unit) a girl is sat on or driving, or null (npc/headgear.ts is about those). */
   girlRide(c) {
     if (!c.quad || !c.fsm.is('mounting', 'driving', 'seated', 'shuffling')) return null;
     const unit = this.units.find((u) => u.quad === c.quad);
     return unit && isOpenVehicle(unit.model) ? unit : null;
   }
 
-  /** What helmets need to know (npc/headgear.js): the girls, what they're on and the vehicles' speeds. */
+  /** What helmets need to know (npc/headgear.ts): the girls, what they're on and the vehicles' speeds. */
   headgearContext() { return helmetActs.headgearContext(this); }
 
-  /** Acts on helmets (npc/headgear.js): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
+  /** Acts on helmets (npc/headgear.ts): a girl going to the hooks to take hers down (a choice she made, or asked) or hang it back up, and a fall. */
   handleHeadgearEvent(e) { helmetActs.handleHeadgearEvent(this, e); }
 
   /** Puts each girl's helmet where headgear.js says it is: on her head, on a seat, on the ground, or not out. */
@@ -2137,10 +2137,10 @@ export class Game {
   /** She takes this quad off for a while; Amy, if she sees it go, objects. */
   startNick(c, quad) { prankActs.startNick(this, c, quad); }
 
-  /** What nicking your quad needs to know (npc/nicking.js): what you're riding, where you are, the quads and the girls. */
+  /** What nicking your quad needs to know (npc/nicking.ts): what you're riding, where you are, the quads and the girls. */
   nickContext(ridden) { return prankActs.nickContext(this, ridden); }
 
-  /** Acts on nicking your quad (npc/nicking.js): Jess taking it (her choice). */
+  /** Acts on nicking your quad (npc/nicking.ts): Jess taking it (her choice). */
   handleNickEvent(e) { prankActs.handleNickEvent(this, e); }
 
   // The jump ------------------------------------------------------------------

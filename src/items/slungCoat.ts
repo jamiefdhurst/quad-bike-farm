@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { COAT_COLLAR_COLOUR } from '../npc/coats.js';
+import { COAT_COLLAR_COLOUR } from '../npc/coats.ts';
 
-// A wax jacket a girl has slung over a gate's top bar or across a quad's front rack and left there (#186, npc/coats.js). Thrown over by its
+// A wax jacket a girl has slung over a gate's top bar or across a quad's front rack and left there (#186, npc/coats.ts). Thrown over by its
 // shoulders as people do: the back of the coat hangs down one side, its yoke seam across it and its hem at the bottom, with the sleeves
 // hanging beside it to their storm cuffs; the two fronts hang down the other side, or on a rack lie folded back across it, the storm flap
 // with its brass studs down the opening and a bellows pocket with its flap low on each. The corduroy collar lies over the fold. Waxed cotton

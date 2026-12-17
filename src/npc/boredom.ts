@@ -62,7 +62,7 @@ export function boredOdds(
     drive: p.boredDriveChance * driveAppetite(confidence) * sulk,
     rest: p.boredRestChance ?? 0, // sits on the bales or the fence: only on a fine day
     doughnuts: p.boredDoughnutChance ?? 0, // spins doughnuts in the field (Jess)
-    jumps: p.boredJumpChance ?? 0, // rides at the ramp in the field (npc/jumps.js)
+    jumps: p.boredJumpChance ?? 0, // rides at the ramp in the field (npc/jumps.ts)
     showOff: p.boredShowOffChance ?? 0, // rides at you to wheelie past or skid to a stop beside you (npc/showOff.js)
     buzz: p.boredBuzzChance ?? 0, // goes and sits on a worn, rough quad for the shake (Jess readily, Amy rarely)
     lineUp: p.boredLineUpChance ?? 0, // moves the quads into a row by the barn (Amy), or parks one crooked (Jess)

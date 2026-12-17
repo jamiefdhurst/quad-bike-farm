@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone, orientHand, rotateBoneWorld } from './armIK.js';
-import { holdOffset } from './grips.js';
+import { holdOffset } from './grips.ts';
 
 // A girl's hand closed on something she holds (#198): the wrist aimed so the inside of her closed hand lands on the thing's grip
 // (grips.js), the hand turned to it, the fingers and thumb curled round it, and back where the inside of her hand really ended up, so

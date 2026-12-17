@@ -447,7 +447,7 @@ export function createQuarry(layout) {
   };
 
   // The pit climb: start gate on the floor at the climb wall's foot, one on the bank and the finish just past the lip, all facing up the wall,
-  // `gateHalf` wide: the line up the wall is yours (npc/hillClimb.js's gates).
+  // `gateHalf` wide: the line up the wall is yours (npc/hillClimb.ts's gates).
   const cAngle = climbAngle(pit);
   const gateAt = (s) => {
     const p = frameAt(cAngle, s);

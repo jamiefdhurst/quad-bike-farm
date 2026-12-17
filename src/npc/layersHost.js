@@ -1,5 +1,5 @@
 // The girls' layers in the game (moved out of game.js with #186): jumpers and wax jackets fetched from the barn's rack and hung back up
-// (npc/jumpers.js, npc/coats.js), a jumper tied round her waist and put back on where she stands, her sleeves pushed or rolled up when
+// (npc/jumpers.ts, npc/coats.ts), a jumper tied round her waist and put back on where she stands, her sleeves pushed or rolled up when
 // she's working or hot (npc/sleeves.js), and a coat slung over a quad's front rack or a gate and left there until she wants it again,
 // drawn where it is (items/slungCoat.ts) and kept by the save (farm/farmState.ts captureGirls).
 

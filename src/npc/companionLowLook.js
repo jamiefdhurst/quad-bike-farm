@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone } from './armIK.js';
-import { LOW_LOOKS, DEFAULT_LOW_LOOK_PARAMS, lowTarget, benchLow } from './lookingLow.js';
+import { LOW_LOOKS, DEFAULT_LOW_LOOK_PARAMS, lowTarget, benchLow } from './lookingLow.ts';
 
 // Getting down to look (lookingLow.js, #197): kneeling by a wheel, ducking under the engine, crouching at the bowl. As Companion
 // methods, mixed in by companion.js. Her hips go down and back, her feet stay where they stood (or one knee goes to the ground with

@@ -1,4 +1,4 @@
-// A girl at the compressor or the parts washer in the running game (#328; npc/girlShed.js has the rules). It finds a vehicle parked near
+// A girl at the compressor or the parts washer in the running game (#328; npc/girlShed.ts has the rules). It finds a vehicle parked near
 // each piece that wants a job there, walks a girl who chose it to her spot (beside the vehicle with the hose, or at the washer's tank), holds
 // her there, finishes the job on the vehicle as the bench does and has Amy write it in her logbook. The minds host (npc/mindsHost.js) builds
 // it, asks it for offers and calls update() each frame inside its own frame guard (game.js is at its ceiling).
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { finishJob } from '../workshop/benchJobs.ts';
 import { DEFAULT_SHED_PARAMS } from '../farm/shed.ts';
-import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob } from './girlShed.js';
+import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob } from './girlShed.ts';
 
 const HOLD = 'shedWork';
 export const PIECE_NAME = { compressor: 'compressor', washer: 'parts washer' };

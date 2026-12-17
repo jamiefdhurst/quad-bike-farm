@@ -3,8 +3,8 @@ import { attachKeepingSize } from './attachKeepingSize.ts';
 import { driveMood, pickConfidence, afterDrive } from './driveMood.ts';
 import { HerDrive } from './herDriving.js';
 import { DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
-import { DEFAULT_LINEUP_PARAMS, parkRoute } from './lineUp.js';
-import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.js';
+import { DEFAULT_LINEUP_PARAMS, parkRoute } from './lineUp.ts';
+import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.ts';
 import { solveTwoBone, orientHand } from './armIK.js';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
@@ -12,10 +12,10 @@ import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from 
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.js';
 import { onTarmac } from './tarmac.js';
 import { towedBy } from '../vehicle/trailerObstacle.ts';
-import { pickOuting, roadSpots } from './outings.js';
+import { pickOuting, roadSpots } from './outings.ts';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom } from './sights.js';
 import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.js';
-import { MotoNerve, refusesMoto, speedShare } from './motoGo.js';
+import { MotoNerve, refusesMoto, speedShare } from './motoGo.ts';
 import { poseRiding } from './ridingPose.js';
 import { reachForGrips } from './gripReach.js';
 import { updateShoulderLook, twistSpine } from './shoulderLook.js';
@@ -452,8 +452,8 @@ export const drivingMethods = {
     this.convoyLeadWanted = convoyLead; // leading one
     this.doughnutWanted = doughnut; // spinning doughnuts (npc/doughnuts.ts)
     this.showOffWanted = showOff; // riding at you to do a wheelie or a skid (npc/showOff.js)
-    this.jumpWanted = jump; // riding at the ramp in the field (npc/jumps.js)
-    this.parkWanted = park; // moving it into the row in front of the barn (npc/lineUp.js)
+    this.jumpWanted = jump; // riding at the ramp in the field (npc/jumps.ts)
+    this.parkWanted = park; // moving it into the row in front of the barn (npc/lineUp.ts)
     if (this.fsm.is('driving')) {
       if (quad !== this.quad) this.stopDriving('off', () => this.requestDrive(quad, { giveRide, follow, race, followWho, convoyLead, doughnut, jump, park, showOff }));
       return;

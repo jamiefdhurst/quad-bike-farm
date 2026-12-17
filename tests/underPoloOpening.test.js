@@ -114,7 +114,7 @@ describe('her polo under an open layer (#1602)', () => {
   const found = {};
   beforeAll(async () => {
     const outfit = await import('../src/npc/outfit.js');
-    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     bodyMesh = outfit.bodyMesh;
     for (const id of ['amy', 'jess']) {

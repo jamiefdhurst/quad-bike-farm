@@ -1,7 +1,7 @@
 // Taking you to see something. With you on the back, a girl's drive can have a purpose: a gate left open, the view up the hill, a quad left
 // running. She drives there by the gateways (outings.js does the picking), stops, looks, points, says why, and drives you back to where you
 // got on. Pure: the game says what there is to see now, this stands her off it and picks one.
-import { pickOuting } from './outings.js';
+import { pickOuting } from './outings.ts';
 
 export const DEFAULT_SIGHT_PARAMS = {
   chance: 0.75, // with you on the back, the chance a drive goes to see something (when there is something to see) instead of looping

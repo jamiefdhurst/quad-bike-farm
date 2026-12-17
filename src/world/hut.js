@@ -1,5 +1,5 @@
 // The shepherd's hut on the hill pasture (layout.hill.hut): where it stands and what is where inside it, and the stove and kettle in it.
-// Pure: no Three.js. hutBuild.js draws it, hutHost.js wires it into the game, npc/hutStay.js is the girls' visits.
+// Pure: no Three.js. hutBuild.js draws it, hutHost.js wires it into the game, npc/hutStay.ts is the girls' visits.
 //
 // The hut has its own frame: local +z is the door end (the steps), local +x is to the right facing the door, and the floor is `floor` m up.
 // A point in it is { x, z } in that frame, turned into the world by `toWorld`.

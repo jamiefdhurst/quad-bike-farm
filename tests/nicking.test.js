@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Nicking, DEFAULT_NICK_PARAMS } from '../src/npc/nicking.js';
+import { Nicking, DEFAULT_NICK_PARAMS } from '../src/npc/nicking.ts';
 
 const p = { ...DEFAULT_NICK_PARAMS, startAfter: 0 };
 /** A step, taking what she's offered (as a chooser that always says yes). */

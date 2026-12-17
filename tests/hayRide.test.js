@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HayRide, DEFAULT_HAYRIDE_PARAMS as P } from '../src/npc/hayRide.js';
+import { HayRide, DEFAULT_HAYRIDE_PARAMS as P } from '../src/npc/hayRide.ts';
 
 const girl = (id, over = {}) => ({ id, free: true, aboard: false, dist: 10, seatX: id === 'amy' ? 0.5 : -0.5, ...over });
 const ctx = (over = {}) => ({ active: true, speed: 0, omega: 0, jolt: 0, girls: [girl('amy'), girl('jess')], ...over });

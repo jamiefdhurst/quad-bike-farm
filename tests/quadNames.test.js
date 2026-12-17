@@ -6,7 +6,7 @@ import { AMY_QUAD_LINES as AMY_EARLY_QUAD, JESS_QUAD_LINES as JESS_EARLY_QUAD, A
 const AMY_QUAD_LINES = { ...AMY_EARLY_QUAD, ...AMY_LATE_QUAD_LINES }; // the quads recorded first and those added since, as the game merges them
 const JESS_QUAD_LINES = { ...JESS_EARLY_QUAD, ...JESS_LATE_QUAD_LINES };
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const ids = ['rb300', 'hornet', 'farm300'];
 const ctx = (o = {}) => ({ jessFree: true, youNear: true, candidates: ids, ...o });

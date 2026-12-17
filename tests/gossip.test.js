@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { GOSSIP_BANTER } from '../src/npc/gossipLines.js';
-import { Gossip, DEFAULT_GOSSIP_PARAMS } from '../src/npc/gossip.js';
+import { GOSSIP_BANTER } from '../src/npc/gossipLines.ts';
+import { Gossip, DEFAULT_GOSSIP_PARAMS } from '../src/npc/gossip.ts';
 
 const exchanges = [{ when: 'gossip', lines: [['jess', 'one'], ['amy', 'two'], ['jess', 'three']] }];
 const girls = [

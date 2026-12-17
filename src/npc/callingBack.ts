@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { outsideDoor } from '../world/barn.js';
 import { Bell } from '../world/bellBuild.js';
 import { DEFAULT_NOTICE_PARAMS } from './attention.ts';
-import { NoticeWatch } from './noticeWatch.js';
+import { NoticeWatch } from './noticeWatch.ts';
 import { CAR_KINDS } from './carGo.ts';
-import { DEFAULT_GOING_HOME_PARAMS, homeVia, turnedCar } from './goingHome.js';
+import { DEFAULT_GOING_HOME_PARAMS, homeVia, turnedCar, type HomeLayout } from './goingHome.ts';
 import { GO_KINDS } from './tractorGo.js';
 import { createRandom } from '../core/random.ts';
 import { girlOf, streamOf } from './menuGame.ts';
@@ -75,13 +75,12 @@ export function notice(game: { companions: MenuGirl[] }, kind: string, at: { x: 
   for (const c of game.companions) c.notice({ kind, key, x: at.x, y: at.y, z: at.z, strength });
 }
 
-interface Noticed { kind: string; key: string; strength: number; x: number; y: number; z: number }
 interface NoticeGame {
   companions: MenuGirl[];
   units: MenuUnit[];
   camera: { position: Vec };
   weather: { rain: number };
-  noticeWatch?: { update(dt: number, vehicles: object[]): Noticed[] };
+  noticeWatch?: NoticeWatch;
   attentionHeads?: Map<MenuGirl, Vec>;
   attentionWorld?: object;
 }
@@ -167,7 +166,7 @@ export interface HomeGame {
   units: MenuUnit[];
   riddenUnit: MenuUnit | null;
   seed: number;
-  world: { layout: { cars: Record<string, object> } };
+  world: { layout: HomeLayout & { cars: Record<string, { x: number, z: number }> } };
   drivingTest: { away: boolean };
   arrivalDeal: { lift: string[] };
   goingHome: { p: typeof DEFAULT_GOING_HOME_PARAMS, girls: Record<string, { state: string, how: string } | undefined>, begin(girls: object[]): GoingHomeGirl[], gone(id: string): void };
@@ -186,7 +185,7 @@ export interface HomeGame {
 }
 
 /**
- * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car in the row by the garden, drives down the drive,
+ * Calling it a day sends the girls home first (npc/goingHome.ts): each walks to her own car in the row by the garden, drives down the drive,
  * over the cattle grid and away along the lane; a girl you gave a lift this morning goes and sits in your car to wait. Returns whether anyone is going.
  */
 export function sendGirlsHome(game: HomeGame): boolean {

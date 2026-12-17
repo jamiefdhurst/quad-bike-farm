@@ -15,11 +15,11 @@ import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { TractorStartAttempt } from './tractorStart.js';
 import { COACHING, mistake, mistakeChance, successChance } from './skills.js';
 import { doughnutControl } from './doughnuts.ts';
-import { JumpRun } from './jumps.js';
+import { JumpRun } from './jumps.ts';
 import { ShowOffRun } from './showOff.js';
-import { slotHeading, slotOffsets } from './lineUp.js';
-import { pathLength } from './outings.js';
-import { GIRL_CONTROLS_PARAMS, ArmSignal, signalFor, pumpBrake, wetRemark } from './girlControls.js';
+import { slotHeading, slotOffsets } from './lineUp.ts';
+import { pathLength } from './outings.ts';
+import { GIRL_CONTROLS_PARAMS, ArmSignal, signalFor, pumpBrake, wetRemark } from './girlControls.ts';
 
 /** What she says when she pulls up rather than follow you on, by where: `followWay`'s `wait`. */
 const WAIT_EVENTS = { hill: 'hillWait', wood: 'woodWait', pit: 'pitWait' };

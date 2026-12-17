@@ -5,7 +5,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealPit, dealtLayout, quarryPlants, quarryOf } from '../src/world/quarry.js';
 import { createRandom } from '../src/core/random.ts';
-import { climbGates } from '../src/npc/hillClimb.js';
+import { climbGates } from '../src/npc/hillClimb.ts';
 
 const deg = (slope) => (Math.atan(slope) * 180) / Math.PI;
 const q0 = LAYOUT.quarry;

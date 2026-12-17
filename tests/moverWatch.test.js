@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { MoverWatch, lineFor, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.js';
+import { MoverWatch, lineFor, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverWatchLines.js';
+import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverWatchLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const delivery = { job: { specId: 'hornet' }, arriving: true };
 const collection = { job: { id: 'q3' }, arriving: false };

@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { HayRide, HAYRIDE_PARAM_RANGES } from './hayRide.js';
+import { HayRide, HAYRIDE_PARAM_RANGES } from './hayRide.ts';
 import { girlOf, getOff, sayNow, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 interface HayGirl extends RideGirl {

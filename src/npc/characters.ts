@@ -1,5 +1,5 @@
 import { VOICE_LINES } from './voiceLines.js';
-import { JESS_LINES } from './jessLines.js';
+import { JESS_LINES } from './jessLines.ts';
 
 // The companions on the farm. They share the model, the behaviour and the voice
 // code; each has her own name, look, personality (params on top of
@@ -25,7 +25,7 @@ export const CHARACTERS = [
     mapColour: '#3a5690', // her blue polo, for her dot on the farm map
     iris: '#5f7a92', // blue-grey eyes (npc/eyes.js)
     poloOpen: [0, 1], // buttons of her polo undone, dealt for each farm between these
-    // What she wears on top, dealt each day (npc/outfits.js): mostly her polo. She never wears a crop-top, so its share is her polo's.
+    // What she wears on top, dealt each day (npc/outfits.ts): mostly her polo. She never wears a crop-top, so its share is her polo's.
     // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in eight (#868), and a rugby shirt now and
     // then, about one day in twenty (#869).
     outfitOdds: { polo: 0.55, plaid: 0.3, doublePolo: 0.15, cropTop: 0, shirtTie: 0.1, cardigan: 0.125, rugby: 0.05 },
@@ -45,9 +45,9 @@ export const CHARACTERS = [
     bottomOdds: { shorts: 0.85, jeans: 0.5, leggings: 0.25, joggers: 0.25, socks: 0.6, trainers: 0.15, dungarees: 0.08 }, // the cold one: jeans most, socks on more days than not (npc/bottoms.ts); dungarees about one day in twelve she isn't in shorts (#870)
     strapDownChance: 0, // in dungarees, both straps up (#870)
     sideOpenChance: 0, // and both sides done up
-    giletOdds: { gilet: 0.45, chest: 0.3 }, // the cold one: a gilet on nearly half the cool days (npc/gilet.js)
-    overallsOdds: 1, // she pulls her boiler suit on for every job at the bench (npc/overalls.js, #185)
-    jumperTieChance: 0.5, // tidy: half the time she walks her jumper back to the rail rather than tying it round her waist (npc/jumpers.js, #186)
+    giletOdds: { gilet: 0.45, chest: 0.3 }, // the cold one: a gilet on nearly half the cool days (npc/gilet.ts)
+    overallsOdds: 1, // she pulls her boiler suit on for every job at the bench (npc/overalls.ts, #185)
+    jumperTieChance: 0.5, // tidy: half the time she walks her jumper back to the rail rather than tying it round her waist (npc/jumpers.ts, #186)
     params: {
       // The taller of the two, a balanced figure (figure.js amounts, 1 the usual shape).
       height: 1.58,
@@ -132,7 +132,7 @@ export const CHARACTERS = [
     mapColour: '#8e2238', // her burgundy polo
     iris: '#7a5530', // hazel-brown eyes (npc/eyes.js)
     poloOpen: [0, 5], // buttons of her polo undone, dealt for each farm between these: none up to all of them
-    // What she wears on top, dealt each day (npc/outfits.js); the crop-top only on a warm day, its share her polo's otherwise.
+    // What she wears on top, dealt each day (npc/outfits.ts); the crop-top only on a warm day, its share her polo's otherwise.
     // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in twenty-five (#868), and a rugby shirt
     // about one day in eight (#869).
     outfitOdds: { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05, shirtTie: 0.1, cardigan: 0.04, rugby: 0.125 },
@@ -152,9 +152,9 @@ export const CHARACTERS = [
     bottomOdds: { shorts: 1, jeans: 0.3, leggings: 0.4, joggers: 0.3, socks: 0.45, trainers: 0.6, dungarees: 0.15 }, // shorts whenever she can, and trainers on a dry warm day she may regret (npc/bottoms.ts); dungarees about one day in seven she isn't in shorts (#870)
     strapDownChance: 0.65, // in dungarees, one strap often left down hanging behind her (#870)
     sideOpenChance: 0.5, // and a side button undone half the time
-    giletOdds: { gilet: 0.3, chest: 0.35 }, // less often than Amy: she runs warm (npc/gilet.js)
-    overallsOdds: 0, // never bothers with a boiler suit, and gets grease on her clothes (npc/overalls.js, #185)
-    jumperTieChance: 0.9, // nearly always ties her jumper round her waist rather than walking it back to the rail (npc/jumpers.js, #186)
+    giletOdds: { gilet: 0.3, chest: 0.35 }, // less often than Amy: she runs warm (npc/gilet.ts)
+    overallsOdds: 0, // never bothers with a boiler suit, and gets grease on her clothes (npc/overalls.ts, #185)
+    jumperTieChance: 0.9, // nearly always ties her jumper round her waist rather than walking it back to the rail (npc/jumpers.ts, #186)
     // Cheekier: braver behind the bars, chattier, bored sooner (usually after
     // about 45 s rather than 60) and more likely to do something about it, and
     // she likes being left on a runaway.

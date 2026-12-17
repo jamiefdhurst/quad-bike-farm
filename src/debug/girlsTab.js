@@ -12,26 +12,26 @@ import { girlActions } from './girlActions.js';
 import { jobActions } from './jobActions.js';
 import { SCENES, runScene } from './scenes.js';
 import { LOSABLE } from '../items/lostThings.ts';
-import { NEEDS, NEED_LABELS } from '../npc/needs.js';
+import { NEEDS, NEED_LABELS } from '../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../npc/chooser.ts';
 import { describeLift } from '../npc/farWalk.ts';
-import { REMEMBERED_KINDS } from '../npc/memory.js';
-import { DRILLS } from '../npc/lessons.js';
-import { rampPoint } from '../npc/jumps.js';
+import { REMEMBERED_KINDS } from '../npc/memory.ts';
+import { DRILLS } from '../npc/lessons.ts';
+import { rampPoint } from '../npc/jumps.ts';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.ts';
 import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.ts';
 import { describeStance } from '../npc/ridingStance.js';
-import { describeGait } from '../npc/groundGait.js';
+import { describeGait } from '../npc/groundGait.ts';
 import { ridingNow } from '../npc/ridingPose.js';
 import { describeShoulderLook } from '../npc/shoulderLook.js';
-import { describeArmSignal } from '../npc/girlControls.js';
+import { describeArmSignal } from '../npc/girlControls.ts';
 import { describeRoadUnder } from '../world/roads.js';
-import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.ts';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.ts';
 import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../npc/bottoms.ts';
-import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
-import { suitColour } from '../npc/overalls.js';
+import { GILET_COLOURS, QUILTS } from '../npc/gilet.ts';
+import { suitColour } from '../npc/overalls.ts';
 import { clothWindText } from '../npc/clothWind.ts';
 import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
 import { debugAnimals } from '../items/feedingHost.ts';
@@ -101,7 +101,7 @@ export function buildGirlsTab(d) {
     f.add({ get v() { return c.talk.held ?? 0; }, set v(x) { c.talk.held = x > 0 ? x : null; } }, 'v', 0, 1, 0.01).name('hold mouth open').listen();
     f.add({ get v() { return c.expression.held ?? 'auto'; }, set v(x) { pickFace(c.expression, x); } }, 'v', FACE_PICKS).name('pull a face').listen();
 
-    // --- Why she does what she does: what she wants (settable) and what she chose for it (npc/needs.js, npc/chooser.ts).
+    // --- Why she does what she does: what she wants (settable) and what she chose for it (npc/needs.ts, npc/chooser.ts).
     const why = f.addFolder('Why');
     for (const n of NEEDS) slider(why, `wants ${NEED_LABELS[n]}`, () => c.needs[n], (v) => (c.needs[n] = v), 0, 1, 0.01);
     slider(why, 'mood', () => c.mood.value, (v) => (c.mood.value = v), -1, 1, 0.01);
@@ -141,7 +141,7 @@ export function buildGirlsTab(d) {
     show(st, 'jump score', () => { const s = g.jumpWatch.score[id]; return s ? JSON.stringify(s) : 'none yet'; });
     st.close();
 
-    // --- What she has on (dealt each day, npc/outfits.js), and how mucky she is.
+    // --- What she has on (dealt each day, npc/outfits.ts), and how mucky she is.
     const wear = f.addFolder('Clothes and mud');
     const style = () => completeStyle(c.outfit.style);
     const kinds = Object.fromEntries(outfitsFor(c.character.outfitOdds).map((k) => [OUTFIT_KINDS[k].label, k]));
@@ -154,12 +154,12 @@ export function buildGirlsTab(d) {
     show(wear, 'last fitting', () => describeFitting(c.rig));
     wear.add({ get v() { return style().kind; }, set v(x) { c.setStyle({ ...style(), kind: x }); } }, 'v', kinds).name('outfit').listen();
     tick(wear, 'plaid worn open', () => style().plaidOpen, (v) => c.setStyle({ ...style(), plaidOpen: v }));
-    // A cardigan on a cool day (npc/outfits.js, #868): open or buttoned, what is under it, its wool and its sleeves.
+    // A cardigan on a cool day (npc/outfits.ts, #868): open or buttoned, what is under it, its wool and its sleeves.
     tick(wear, 'cardigan worn open', () => style().cardiganOpen, (v) => c.setStyle({ ...style(), cardiganOpen: v }));
     wear.add({ get v() { return style().cardiganOver; }, set v(x) { c.setStyle({ ...style(), cardiganOver: x }); } }, 'v', CARDIGAN_UNDER.map(([k]) => k)).name('under the cardigan').listen();
     wear.add({ get v() { return pickName(CARDIGAN_COLOURS, style().cardigan); }, set v(x) { c.setStyle({ ...style(), cardigan: picks(CARDIGAN_COLOURS)[x] }); } }, 'v', Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none')).name('cardigan wool').listen();
     tick(wear, 'cardigan sleeves pushed up', () => style().cardiganPushed, (v) => c.setStyle({ ...style(), cardiganPushed: v }));
-    // A rugby shirt in place of her polo (npc/outfits.js, #869): its hoops' colours.
+    // A rugby shirt in place of her polo (npc/outfits.ts, #869): its hoops' colours.
     wear.add({ get v() { return rugbyPick(style().rugby); }, set v(x) { c.setStyle({ ...style(), rugby: RUGBY_PICKS[x] }); } }, 'v', Object.keys(RUGBY_PICKS)).name('rugby shirt hoops').listen();
     tick(wear, 'collar popped', () => style().popped, (v) => c.setStyle({ ...style(), popped: v }));
     tick(wear, 'tie loosened', () => style().tieLoose, (v) => c.setStyle({ ...style(), tieLoose: v }));
@@ -177,16 +177,16 @@ export function buildGirlsTab(d) {
     wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS).filter((k) => k !== 'dungarees')).name('bottoms').listen();
     colourPick('socks over her wellies', SOCK_COLOURS, 'socks');
     tick(wear, 'trainers', () => !!style().trainers, (v) => c.setStyle({ ...style(), trainers: v }));
-    // Dungarees in place of her long bottoms (npc/outfits.js, #870): one strap let down, her left hip's button undone, and their cloth.
+    // Dungarees in place of her long bottoms (npc/outfits.ts, #870): one strap let down, her left hip's button undone, and their cloth.
     tick(wear, 'dungarees', () => bottomsOf(style()) === 'dungarees', (v) => c.setStyle(withDungarees(style(), v)));
     tick(wear, 'strap down', () => !!style().strapDown, (v) => c.setStyle({ ...style(), strapDown: v }));
     tick(wear, 'side undone', () => !!style().sideOpen, (v) => c.setStyle({ ...style(), sideOpen: v }));
     wear.add({ get v() { return pickName(DUNGAREE_COLOURS, style().dungareesColour); }, set v(x) { c.setStyle({ ...style(), dungareesColour: picks(DUNGAREE_COLOURS)[x] }); } }, 'v', Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none')).name('dungarees cloth').listen();
-    // A gilet on a cool day (npc/gilet.js, #184): its colour, its quilting and whether it has a chest pocket.
+    // A gilet on a cool day (npc/gilet.ts, #184): its colour, its quilting and whether it has a chest pocket.
     colourPick('gilet', GILET_COLOURS, 'gilet');
     wear.add({ get v() { return style().quilt; }, set v(x) { c.setStyle({ ...style(), quilt: x }); } }, 'v', QUILTS).name('gilet quilting').listen();
     tick(wear, 'gilet chest pocket', () => !!style().giletChest, (v) => c.setStyle({ ...style(), giletChest: v }));
-    // Her boiler suit for the bench (npc/overalls.js, #185), on or off by hand.
+    // Her boiler suit for the bench (npc/overalls.ts, #185), on or off by hand.
     tick(wear, 'boiler suit', () => !!c.outfit.overalls, (v) => c.setOveralls(v ? suitColour(c.character.id) : null));
     slider(wear, 'polo buttons undone', () => c.outfit.poloOpen ?? 0, (v) => c.setPoloOpen(v), 0, 5, 1);
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
@@ -230,7 +230,7 @@ export function buildGirlsTab(d) {
     for (const skill of Object.keys(g.skills.levels[id])) slider(sk, skill, () => round(g.skills.level(id, skill)), (v) => g.skills.set(id, skill, v), 0, 1);
     sk.close();
 
-    // --- What she has taught you to drive (npc/lessons.js).
+    // --- What she has taught you to drive (npc/lessons.ts).
     const ls = f.addFolder('Lessons');
     show(ls, 'passed', () => [...g.lessons.passed[id]].map((k) => DRILLS[k].label).join(', ') || 'nothing yet');
     show(ls, 'left to teach', () => g.lessons.remaining(id).map((k) => DRILLS[k].label).join(', ') || 'nothing');

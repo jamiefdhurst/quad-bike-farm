@@ -10,7 +10,7 @@ import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { defineFeature } from '../core/feature.ts';
-import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
+import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.ts';
 import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.ts';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.ts';
 import { nearestNamedSpot } from './spotNames.js';
@@ -34,14 +34,14 @@ export class MindsHost {
     this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.ts)
     registerTuning(TUNE.girlsDo, 'Calling them', this.callParams, CALL_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.ts, #609)
-    registerTuning(TUNE.girlsThemselves, 'Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
+    registerTuning(TUNE.girlsThemselves, 'Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.ts, #178), shared by every MouthTalk
     registerTuning(TUNE.girlsThemselves, 'Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.ts, #179), shared by every EyeGaze
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
     this.girlShed = new GirlShedHost(game); // a girl at the compressor or the parts washer (npc/girlShedHost.js, #328)
   }
 
   /**
-   * The girls' minds (npc/needs.js, npc/chooser.ts): each girl's needs move with what she's doing and where she is, and every couple of
+   * The girls' minds (npc/needs.ts, npc/chooser.ts): each girl's needs move with what she's doing and where she is, and every couple of
    * seconds while she's free she weighs what she could do against them and takes the best. With autonomy off nothing new starts. A
    * girl only doing something idle (sat resting, warming her hands) weighs only the urgent things, like shelter from the rain.
    */
@@ -88,7 +88,7 @@ export class MindsHost {
         continue;
       }
       m.waiting = null;
-      // Something you stopped her doing is still on her mind, so she's keener on it for a while (npc/intent.js).
+      // Something you stopped her doing is still on her mind, so she's keener on it for a while (npc/intent.ts).
       // Sleepy, she can't be bothered with anything but a doze (companionParams: sleepyLazy).
       const lazy = 1 - c.params.sleepyLazy * c.needs.sleep;
       let offers = this.farWalkOffers(c, ridden, this.offersFor(c, ridden)).map((o) => ({ ...o, weight: o.weight * c.intent.boost(o.key, c.params) * c.memory.weight(o.key) * c.agenda.boost(o.key, c.params) * showOffBoost(o.key, g.trafficHost.kidsWatching, g.trafficHost.kidsParams) * (o.key === 'doze' || OFFER_KINDS[o.key]?.urgent ? 1 : lazy * c.mood.keen(c.params)) }));
@@ -112,11 +112,11 @@ export class MindsHost {
       pick.take();
       c.needs.met(needsMetBy(pick)); // a lift meets what she is going for (#1066)
       c.chose();
-      // She walks to it at its pace, and on her way she can be stopped (npc/intent.js).
+      // She walks to it at its pace, and on her way she can be stopped (npc/intent.ts).
       c.pace = OFFER_KINDS[pick.key].pace ?? null;
       if (c.intent.chose(pick.key, `${c.fsm.name}:${c.fsm.data?.goal ?? ''}`)) c.voice.say('resumed', { urgent: true, chance: 0.8 });
       else {
-        // Something that went badly or well before: she says so now and then (npc/memory.js).
+        // Something that went badly or well before: she says so now and then (npc/memory.ts).
         const feeling = c.memory.attitude(pick.key, c.params);
         if (feeling) c.voice.say(feeling < 0 ? 'memoryWary' : 'memoryKeen', { urgent: true, chance: c.params.memoryLineChance });
       }
@@ -334,7 +334,7 @@ export class MindsHost {
     ];
   }
 
-  /** The L plates, as offers for this girl (npc/lPlates.js). */
+  /** The L plates, as offers for this girl (npc/lPlates.ts). */
   lPlateOffers(id) {
     const g = this.g;
     const ctx = g.lPlatesContext();
@@ -366,7 +366,7 @@ export class MindsHost {
     ];
   }
 
-  /** What moves a girl's needs this frame (npc/needs.js): the cold where she is, who's near, how fast she's going, what she's at. */
+  /** What moves a girl's needs this frame (npc/needs.ts): the cold where she is, who's near, how fast she's going, what she's at. */
   needsContext(c) {
     const g = this.g;
     const p = c.params;

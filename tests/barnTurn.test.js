@@ -4,7 +4,7 @@ import { barnRaw } from '../src/world/barnPlan.js';
 import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.js';
 import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.js';
 import { detourVia } from '../src/npc/detour.ts';
-import { workSpot } from '../src/npc/girlBench.js';
+import { workSpot } from '../src/npc/girlBench.ts';
 import { placeInBarn } from '../src/world/barn.js';
 
 // The barn turned a quarter left on the new farm: its doors face south (+z) and its width runs east and west.

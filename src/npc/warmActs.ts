@@ -73,7 +73,7 @@ export function handleWarmingEvent(game: WarmGame, e: WarmingEvent): void {
 
 // A head start on your usual quad ----------------------------------------
 
-/** What the head start needs to know (npc/headStart.js): the day, where you are, the girls and which quads could be started. */
+/** What the head start needs to know (npc/headStart.ts): the day, where you are, the girls and which quads could be started. */
 export function headStartContext(game: WarmGame): object {
   const girls = game.companions.map((c) => ({
     id: c.character.id,
@@ -96,7 +96,7 @@ export function headStartContext(game: WarmGame): object {
 /** A head start chosen (headStart.js): whose, on which quad, and whether she warms it for you. */
 export interface HeadStartEvent { type: string, girl: string, spec: string }
 
-/** Acts on the head start (npc/headStart.js): the favoured girl starting yours, or the neglected one starting her own (her choice). */
+/** Acts on the head start (npc/headStart.ts): the favoured girl starting yours, or the neglected one starting her own (her choice). */
 export function handleHeadStartEvent(game: WarmGame, e: HeadStartEvent): void {
   const c = girlOf(game.companions, e.girl);
   const unit = unitOf(game, e.spec);

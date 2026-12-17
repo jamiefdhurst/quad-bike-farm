@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Chatter } from './chatter.ts';
 import { hasChoke } from '../vehicle/controls.ts';
-import { HardBrake } from './hardBrake.js';
+import { HardBrake } from './hardBrake.ts';
 import { VOICE_LINES } from './voiceLines.js';
 import { band } from './skills.js';
 import { Speech } from '../audio/companionAudio.ts';
@@ -9,19 +9,19 @@ import { FAULT_KINDS } from '../vehicle/faults.ts';
 import { girlKnows, historyTopics } from '../vehicle/history.ts';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.ts';
 import { engineCondition, guessCondition } from './diagnosis.ts';
-import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.js';
+import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.ts';
 import { PART_SEEN, guessPart, partLine } from '../workshop/heldPart.ts';
 import { benchSituation } from './benchLines.ts';
 import { isThrashed } from '../engine/wearLedger.ts';
 import { isThrashedRunningIn } from '../engine/runningIn.ts';
-import { leftRunningSituation } from './leftRunning.js';
+import { leftRunningSituation } from './leftRunning.ts';
 import { quadKey } from './quadNames.js';
 import { weatherSituation } from './briefing.ts';
 import { voiceWobble } from './voiceWobble.js';
 import { voiceRoom } from './voiceRoom.js';
 import { SEASON_SITUATIONS } from './seasonLines.js';
-import { hotLine } from './heatLines.js';
-import { syllableLevel } from './mouthTalk.js';
+import { hotLine } from './heatLines.ts';
+import { syllableLevel } from './mouthTalk.ts';
 import { modelOf, whichOfTwo } from '../vehicle/unitIds.ts';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -1079,7 +1079,7 @@ export class CompanionVoice {
     if (this.synthLine && (this.synthLine.t += dt) >= this.synthLine.seconds) this.synthLine = null;
   }
 
-  /** How loud her voice is this moment, for her mouth (npc/mouthTalk.js): read from the recording, or kept in time with a line the browser says. */
+  /** How loud her voice is this moment, for her mouth (npc/mouthTalk.ts): read from the recording, or kept in time with a line the browser says. */
   loudness() {
     return this.synthLine ? syllableLevel(this.synthLine.t) : this.sounds.level?.() ?? 0;
   }

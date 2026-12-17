@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_HOME_PARAMS as H, HOME_RESULTS_SKIPPED, nearBarn, pickHomeSpot, bringsItHome, jogging } from '../src/npc/homeParking.js';
-import { DEFAULT_LINEUP_PARAMS as L, rowSlots } from '../src/npc/lineUp.js';
+import { DEFAULT_HOME_PARAMS as H, HOME_RESULTS_SKIPPED, nearBarn, pickHomeSpot, bringsItHome, jogging } from '../src/npc/homeParking.ts';
+import { DEFAULT_LINEUP_PARAMS as L, rowSlots } from '../src/npc/lineUp.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const far = { x: 20, z: -30 };

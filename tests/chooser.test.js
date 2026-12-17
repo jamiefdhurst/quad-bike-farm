@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { choose, nextThink, firstThink, scoreOffer, mainNeed, describeMind, OFFER_KINDS, DRY_SCORES } from '../src/npc/chooser.ts';
-import { NEEDS } from '../src/npc/needs.js';
+import { NEEDS } from '../src/npc/needs.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 import { DEFAULT_WARMING_PARAMS } from '../src/npc/warming.js';
-import { DEFAULT_HUT_STAY_PARAMS } from '../src/npc/hutStay.js';
+import { DEFAULT_HUT_STAY_PARAMS } from '../src/npc/hutStay.ts';
 import { DEFAULT_FIRE_SIT_PARAMS } from '../src/npc/fireSit.ts';
-import { DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.js';
-import { DEFAULT_COAT_PARAMS } from '../src/npc/coats.js';
+import { DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.ts';
+import { DEFAULT_COAT_PARAMS } from '../src/npc/coats.ts';
 import { DEFAULT_CAB_SHELTER_PARAMS } from '../src/npc/cabShelter.ts';
 
 const needs = (o = {}) => ({ warmth: 0, company: 0, excitement: 0, rest: 0, purpose: 0, ...o });

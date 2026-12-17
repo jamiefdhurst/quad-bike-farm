@@ -2,7 +2,7 @@
 // as she pulls away, carGoWatch from her friend watching, carGoDone back; carNotMine asked to drive the other's; carTaken when she sees you
 // drive off in hers, carBack and carBackDamaged when you bring it back, carRidden when you take her along in it; and sat beside you in
 // hers, carStalled, carTooFast (Amy) and carTooSlow (Jess). And your car (#229): carYours asked to drive it, liftThanks getting out of it after a
-// lift of a morning, yourCarRide now and then while you drive her in it. And going home (#100, npc/goingHome.js): carHome as she heads for her
+// lift of a morning, yourCarRide now and then while you drive her in it. And going home (#100, npc/goingHome.ts): carHome as she heads for her
 // car when you call it a day, liftHome as she goes to wait in yours, carJessFast (Amy) when Jess's car is heard going down the lane. Merged into the main line sets (voiceLines.js, jessLines.js).
 
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });

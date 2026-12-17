@@ -157,7 +157,7 @@ export function startNick(game: PrankGame, c: PrankGirl, quad: ActQuad): void {
   game.later.add(3, () => watching()?.voice.say('nickWatch', { urgent: true }));
 }
 
-/** What nicking your quad needs to know (npc/nicking.js): what you're riding, where you are, the quads and the girls. */
+/** What nicking your quad needs to know (npc/nicking.ts): what you're riding, where you are, the quads and the girls. */
 export function nickContext(game: PrankGame, ridden: { id: string } | null): object {
   const quads = game.girlUnits.map((u) => {
     const q = u.quad;
@@ -175,7 +175,7 @@ export function nickContext(game: PrankGame, ridden: { id: string } | null): obj
   return { riding: ridden?.id ?? null, you, quads, girls };
 }
 
-/** Acts on nicking your quad (npc/nicking.js): Jess taking it (her choice). */
+/** Acts on nicking your quad (npc/nicking.ts): Jess taking it (her choice). */
 export function handleNickEvent(game: PrankGame, e: { girl: string, spec: string }): void {
   const c = girlOf(game.companions, e.girl);
   const quad = game.girlUnits.find((u) => u.id === e.spec)?.quad;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Carry, CARRY_ITEMS, carryLean, carryPace } from './carrying.ts';
-import { GRIPS } from './grips.js';
+import { GRIPS } from './grips.ts';
 import { handHold, holdWith, gripInWorld, placeByGrip } from './companionGrip.js';
 
 // Her carrying something in her right hand (carrying.js says how heavy it is and the stages). As Companion methods, mixed in by

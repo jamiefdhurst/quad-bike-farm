@@ -5,7 +5,7 @@
 // (the post's and the Hargreave's) keep their own layers for the weather and are dealt only what a uniform allows. A new character is a new
 // line here. Pure: the dressing is outfit.js's, in the hosts that hold each rig.
 
-import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOURS } from './outfits.js';
+import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOURS } from './outfits.ts';
 import { createRandom } from '../core/random.ts';
 import { KIDS_TOPS } from '../world/kids.js';
 import { postieOutfit, POSTIE } from '../world/postRound.js';

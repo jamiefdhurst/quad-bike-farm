@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_DOZE_PARAMS as P, wakesHer, wakesOf, dozeStay, dozePose } from '../src/npc/dozing.ts';
-import { Needs } from '../src/npc/needs.js';
+import { Needs } from '../src/npc/needs.ts';
 import { Places, DEFAULT_PLACE_PARAMS } from '../src/npc/places.js';
 import { OFFER_KINDS, choose } from '../src/npc/chooser.ts';
 import { DEFAULT_COMPANION_PARAMS as C } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
-import { JESS_LINES } from '../src/npc/jessLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.ts';
 
 const still = { chill: 0, wet: false, warmed: false, alone: false, together: false, thrill: 0, active: false, sitting: false, idle: false, purposeRate: 0 };
 const run = (n, seconds, ctx) => {

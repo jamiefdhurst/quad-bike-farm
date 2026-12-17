@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MudguardRide, DEFAULT_MUDGUARD_PARAMS as P } from '../src/npc/mudguardRide.js';
+import { MudguardRide, DEFAULT_MUDGUARD_PARAMS as P } from '../src/npc/mudguardRide.ts';
 
 const girl = (id, over = {}) => ({ id, free: true, aboard: false, dist: 10, ...over });
 const ctx = (over = {}) => ({ active: true, riding: true, trailer: false, speed: 0, girls: [girl('amy'), girl('jess')], ...over });

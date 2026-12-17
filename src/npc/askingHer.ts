@@ -8,7 +8,7 @@ import { ALONG_KINDS } from './askAlong.ts';
 import { askProblems } from './asking.ts';
 import { refuseCarLine } from './carGo.ts';
 import { OFFER_KINDS } from './chooser.ts';
-import { generalRequests } from './generalRequests.js';
+import { generalRequests } from './generalRequests.ts';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { pickQuads, racesIn } from './race.js';

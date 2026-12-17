@@ -5,15 +5,15 @@
 // the game calls. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
 import { groupWheelOptions } from './wheelGroups.ts';
-import { handOverAction } from '../npc/handOver.js';
-import { generalRequests } from '../npc/generalRequests.js';
+import { handOverAction } from '../npc/handOver.ts';
+import { generalRequests } from '../npc/generalRequests.ts';
 import { LOSABLE } from '../items/lostThings.ts';
 import { WATCH_THINGS } from '../npc/watching.js';
 import { vehicleOptions, wheelChildren } from '../npc/vehicleWheel.js';
 import { mayDriveCar } from '../npc/carGo.ts';
 import { yourAsks } from '../npc/yourAsks.js';
 import { COACHING } from '../npc/skills.js';
-import { outfitRemark } from '../npc/outfits.js';
+import { outfitRemark } from '../npc/outfits.ts';
 import { askable, askAlongWheelOptions, askDriveVehicle, askNear, askToWait, busyWhy, canAskStart } from '../npc/askingHer.ts';
 import type { AlongGame, AskGame, GoGame, WaitGame } from '../npc/askingHer.ts';
 import { streamOf } from '../npc/menuGame.ts';
@@ -135,7 +135,7 @@ const holdStill = (game: WheelGame): void => {
 /** Opens the companion wheel, putting the help away so it isn't showing through. */
 export function openWheel(game: WheelGame, title: string, options: WheelOption[], her: MenuGirl | null = null): void {
   game.hud.toggleHelp(false);
-  // Whatever you ask her takes her from what she was on her way to, and she says so (npc/intent.js).
+  // Whatever you ask her takes her from what she was on her way to, and she says so (npc/intent.ts).
   if (her) {
     const interrupting = (list: WheelOption[]): WheelOption[] => list.map((o) => {
       const run = o.run;
@@ -148,7 +148,7 @@ export function openWheel(game: WheelGame, title: string, options: WheelOption[]
   if (her) {
     // Caught out, she owns up as soon as you speak to her.
     const prank = game.pranks.unconfessed(her.character.id);
-    // Dressed up today (a shirt and tie), she says why the first time you talk to her (npc/outfits.js).
+    // Dressed up today (a shirt and tie), she says why the first time you talk to her (npc/outfits.ts).
     const remark = outfitRemark(her.outfit?.style, game.farm.day, her.outfitRemarkedOn);
     if (prank) {
       game.pranks.confess(prank);

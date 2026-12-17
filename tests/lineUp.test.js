@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rowSlots, isTidy, stagePoint, assignSlots, nextJob, crookedSlot, parkRoute, nudgePose, DEFAULT_LINEUP_PARAMS as P } from '../src/npc/lineUp.js';
+import { rowSlots, isTidy, stagePoint, assignSlots, nextJob, crookedSlot, parkRoute, nudgePose, DEFAULT_LINEUP_PARAMS as P } from '../src/npc/lineUp.ts';
 
 describe('lining them up', () => {
   it('lays slots evenly along the row, centred', () => {
@@ -78,7 +78,7 @@ describe('driving into the row', () => {
 
 describe('the last leg into a slot', () => {
   it('measures how far along and off the line she is, and steers back towards it', async () => {
-    const { slotOffsets, slotHeading } = await import('../src/npc/lineUp.js');
+    const { slotOffsets, slotHeading } = await import('../src/npc/lineUp.ts');
     const slot = { x: -50, z: 60, yaw: -Math.PI / 2 }; // nose to -x
     const o = slotOffsets({ x: -45, z: 60 }, slot);
     expect(o.along).toBeCloseTo(-5);

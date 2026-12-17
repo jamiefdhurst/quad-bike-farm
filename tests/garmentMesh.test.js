@@ -12,7 +12,7 @@ import {
   inTriangle,
   smoothNormals,
   smoothSkinning,
-} from '../src/npc/garmentMesh.js';
+} from '../src/npc/garmentMesh.ts';
 import { buildTop, buildInset, topFields, dealPoloOpen, layOnCloth, buttonShape, POLO, JUMPER } from '../src/npc/polo.js';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';

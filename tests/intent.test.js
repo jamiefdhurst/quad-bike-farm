@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { walkPace, Intent } from '../src/npc/intent.js';
+import { walkPace, Intent } from '../src/npc/intent.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
-import { PACES } from '../src/npc/intent.js';
+import { PACES } from '../src/npc/intent.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
 
 const calm = { wet: false, tired: 0, excited: 0 };

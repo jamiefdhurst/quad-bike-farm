@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PitClimb, DEFAULT_PIT_PARAMS, PIT_PARAM_RANGES, pitMessage } from '../src/world/pitClimb.js';
-import { climbGates } from '../src/npc/hillClimb.js';
+import { climbGates } from '../src/npc/hillClimb.ts';
 import { createQuarry } from '../src/world/quarry.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { RECORD_KINDS, Records } from '../src/world/records.js';

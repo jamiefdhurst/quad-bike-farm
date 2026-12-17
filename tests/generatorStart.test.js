@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GeneratorStart, DEFAULT_GENERATOR_START_PARAMS, GENERATOR_START_PARAM_RANGES } from '../src/npc/generatorStart.js';
+import { GeneratorStart, DEFAULT_GENERATOR_START_PARAMS, GENERATOR_START_PARAM_RANGES } from '../src/npc/generatorStart.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 
 const ctx = (over = {}) => ({

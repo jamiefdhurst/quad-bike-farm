@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sickness, sickEvidence, letGoStalls, KeepAlive, DEFAULT_KEEPALIVE_PARAMS as P } from '../src/npc/keepAlive.js';
-import { AMY_KEEP_LINES, JESS_KEEP_LINES } from '../src/npc/keepAliveLines.js';
+import { sickness, sickEvidence, letGoStalls, KeepAlive, DEFAULT_KEEPALIVE_PARAMS as P } from '../src/npc/keepAlive.ts';
+import { AMY_KEEP_LINES, JESS_KEEP_LINES } from '../src/npc/keepAliveLines.ts';
 
 const well = { cranks: 0, fouling: 0, battery: 1, wear: 0.1, chokeCreeps: false, erratic: 0 };
 

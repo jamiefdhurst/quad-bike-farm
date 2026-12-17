@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS as P, MONEY_SITUATIONS, arrivalSpoken } from '../src/farm/marketTalk.ts';
-import { AMY_MONEY_LINES, JESS_MONEY_LINES } from '../src/npc/moneyLines.js';
+import { AMY_MONEY_LINES, JESS_MONEY_LINES } from '../src/npc/moneyLines.ts';
 
 const ctx = (o = {}) => ({ atTin: 3, girlNear: true, purse: 300, ads: [], arrivals: 0, arrivalGirlNear: false, ...o });
 const ads = [{ id: 'ad0-tractor' }];

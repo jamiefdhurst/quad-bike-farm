@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MakeUp, DEFAULT_MAKE_UP_PARAMS as P } from '../src/npc/makeUp.js';
+import { MakeUp, DEFAULT_MAKE_UP_PARAMS as P } from '../src/npc/makeUp.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { FallingOut } from '../src/npc/fallingOut.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';

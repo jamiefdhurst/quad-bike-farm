@@ -1,10 +1,10 @@
-// A girl working on a quad at the bench, each frame (#1890, from game.js; npc/girlBench.js): whether she is at her spot in the bay, whether the
+// A girl working on a quad at the bench, each frame (#1890, from game.js; npc/girlBench.ts): whether she is at her spot in the bay, whether the
 // quad is still there and off, and her watching it and down at the wheel, the carb or the plug while she works. The job's module, its tuning and
 // acting on it stay on the game (game.girlBench, handleGirlBench), built after the feature list is set up, as it takes the bench's params, and
 // started by the chooser, the panel and the console; so this asks for them each frame. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { workSpot } from './girlBench.js';
+import { workSpot } from './girlBench.ts';
 import { girlById, hasAll, type FoodGirl } from './foodGame.ts';
 
 interface BenchUnit { id: string; quad: object; engine: { isRunning: boolean, state: string } }
@@ -23,7 +23,7 @@ interface BenchGame {
   };
   units: BenchUnit[];
   companions: BenchGirl[];
-  world: { layout: { bay: object } };
+  world: { layout: { bay: Parameters<typeof workSpot>[0] } };
   bench: { isOpen: boolean, unitInBay(): BenchUnit | null | undefined };
   handleGirlBench(e: object): void;
 }

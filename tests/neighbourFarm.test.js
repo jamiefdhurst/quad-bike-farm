@@ -5,7 +5,7 @@ import { neighbourFarmShape, Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARA
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createOutbuildings } from '../src/world/outbuildings.js';
-import { NEIGHBOUR_VOICE, AMY_NEIGHBOUR_LINES, JESS_NEIGHBOUR_LINES } from '../src/npc/neighbourLines.js';
+import { NEIGHBOUR_VOICE, AMY_NEIGHBOUR_LINES, JESS_NEIGHBOUR_LINES } from '../src/npc/neighbourLines.ts';
 import { VISITOR_KINDS } from '../src/world/traffic.js';
 import { logPile } from '../src/world/neighbourFarmProps.js';
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../npc/outfit.js';
 
-// Mud and dust on a girl (npc/muddiness.js says how much). A shader blend on her body material, like the quads' (mudCoat.js): mud splashed on
+// Mud and dust on a girl (npc/muddiness.ts says how much). A shader blend on her body material, like the quads' (mudCoat.js): mud splashed on
 // her legs from the boots up, creeping higher as she gets muddier, and flecks on her face; dust dulls her hair, face and shirt. It is worked
 // out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.js) and get the
 // same treatment, each by its own rule: wellies (and trainers and welly socks) caked at the foot and splashed higher, and the shorts or long
@@ -295,7 +295,7 @@ export interface MuddyRig {
   mudAhead?: ((part: THREE.Object3D) => void) | null;
 }
 
-/** How muddy, dusty, wet and greasy she is, each 0..1 (npc/muddiness.js). */
+/** How muddy, dusty, wet and greasy she is, each 0..1 (npc/muddiness.ts). */
 export interface GirlMudState { mud: number; dust: number; wet: number; grease?: number; hands?: number; smear?: number }
 
 /** The mud shader's uniforms. */

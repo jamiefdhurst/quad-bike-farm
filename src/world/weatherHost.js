@@ -7,7 +7,7 @@ import { KIND_WARMTH } from './forecast.js';
 import { windUniforms, swayMetres } from '../effects/windSway.ts';
 import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
-import { lightsWanted } from '../npc/girlControls.js';
+import { lightsWanted } from '../npc/girlControls.ts';
 import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
 import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickOuting, pathLength, outingSpots, DEFAULT_OUTING_PARAMS as P } from '../src/npc/outings.js';
+import { pickOuting, pathLength, outingSpots, DEFAULT_OUTING_PARAMS as P } from '../src/npc/outings.ts';
 import { LAYOUT, stripPoint, stripFrame } from '../src/world/layout.js';
 
 const spots = [{ name: 'near', x: 10, z: 0 }, { name: 'mid', x: 80, z: 0 }, { name: 'far', x: 700, z: 0 }];

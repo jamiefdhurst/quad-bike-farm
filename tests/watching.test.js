@@ -3,7 +3,7 @@ import { Watching, WATCH_THINGS, DEFAULT_WATCH_PARAMS as P } from '../src/npc/wa
 import { Skills, SKILLS, SHOWN_SKILLS, DRIVING_SKILLS, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.js';
 import { PushStart } from '../src/npc/pushStart.js';
 import { grindsGear, NoviceShifter, AutoShifter } from '../src/vehicle/autoShifter.ts';
-import { meanSkill } from '../src/npc/lPlates.js';
+import { meanSkill } from '../src/npc/lPlates.ts';
 
 const watch = (w, seconds, looking) => {
   for (let t = 0; t < seconds; t += 0.1) w.update(0.1, looking);

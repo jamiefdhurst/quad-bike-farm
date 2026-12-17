@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { cone, CONE_KINDS, buildStartLine, buildClimbCones, buildConeCourse } from '../src/world/startLine.js';
 import { startPrompt, yourAsks } from '../src/npc/yourAsks.js';
-import { climbGates } from '../src/npc/hillClimb.js';
+import { climbGates } from '../src/npc/hillClimb.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 

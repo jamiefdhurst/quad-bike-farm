@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ReadyWaiting, DEFAULT_READY_PARAMS as P, mindColdEngine } from '../src/npc/readyWaiting.js';
-import { Horns } from '../src/npc/horns.js';
+import { Horns } from '../src/npc/horns.ts';
 import { AMY_READY_LINES, JESS_READY_LINES } from '../src/npc/readyLines.js';
 
 const girl = (id, o = {}) => ({ id, ready: true, youDistance: 30, youOn: false, ...o });

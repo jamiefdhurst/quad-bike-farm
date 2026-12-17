@@ -5,7 +5,7 @@
 import { hasAll } from '../core/lateGame.ts';
 import { canSee } from './sight.js';
 import { gatesFoundOpen } from './sights.js';
-import { leftRunningSituation } from './leftRunning.js';
+import { leftRunningSituation } from './leftRunning.ts';
 
 interface Point {
   x: number;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Jumpers, DEFAULT_JUMPER_PARAMS, isJumperWeather, JUMPERS, JUMPER_PALETTE, dealJumperColours } from '../src/npc/jumpers.js';
+import { Jumpers, DEFAULT_JUMPER_PARAMS, isJumperWeather, JUMPERS, JUMPER_PALETTE, dealJumperColours } from '../src/npc/jumpers.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const P = { ...DEFAULT_JUMPER_PARAMS, startAfter: 0, coldFor: 5, warmFor: 10 };
@@ -97,7 +97,7 @@ describe('Jumpers', () => {
 
 describe('jumper lines and outfit', () => {
   it('both girls have lines for putting one on and taking it off', async () => {
-    const { AMY_JUMPER_LINES, JESS_JUMPER_LINES } = await import('../src/npc/jumperLines.js');
+    const { AMY_JUMPER_LINES, JESS_JUMPER_LINES } = await import('../src/npc/jumperLines.ts');
     for (const k of ['jumperOn', 'jumperOff']) {
       expect(AMY_JUMPER_LINES[k].lines.length).toBeGreaterThan(0);
       expect(JESS_JUMPER_LINES[k].length).toBeGreaterThan(0);

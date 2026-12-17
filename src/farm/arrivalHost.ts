@@ -5,7 +5,7 @@
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, Arrival } from './arrival.ts';
-import { girlsLeftOut } from '../npc/leftOut.js';
+import { girlsLeftOut } from '../npc/leftOut.ts';
 import { CHARACTERS } from '../npc/characters.ts';
 import { CAR_KINDS } from '../npc/carGo.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';

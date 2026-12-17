@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groundFeel, windOn, gaitTargets, puddleDodge, GroundGait, slipPhase, slipSeconds, describeGait, DEFAULT_GAIT_PARAMS as P } from '../src/npc/groundGait.js';
+import { groundFeel, windOn, gaitTargets, puddleDodge, GroundGait, slipPhase, slipSeconds, describeGait, DEFAULT_GAIT_PARAMS as P } from '../src/npc/groundGait.ts';
 
 const GRASS = { grass: 1 };
 const STONY = { stone: 0.8, dirt: 0.2 };

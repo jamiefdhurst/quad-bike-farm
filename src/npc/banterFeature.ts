@@ -154,7 +154,7 @@ export class BanterHost {
     this.updateGossip(dt, byId, speak, banter);
   }
 
-  /** Talking about you while they think you can't hear (npc/gossip.js). */
+  /** Talking about you while they think you can't hear (npc/gossip.ts). */
   updateGossip(dt: number, byId: Record<string, BanterGirl | undefined>, speak: Speak, banter: BanterTalk): void {
     const g = this.game;
     const you = g.player.position;

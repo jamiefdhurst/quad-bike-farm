@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './doughnuts.ts';
-import { JumpWatch } from './jumps.js';
+import { JumpWatch, type Ramp } from './jumps.ts';
 import { Convoy, CONVOY_PARAM_RANGES } from './convoy.ts';
 import { Race, RACE_PARAM_RANGES } from './race.js';
 import { Drag, DRAG_PARAM_RANGES } from './drag.ts';
-import { HillClimb, climbGates, CLIMB_PARAM_RANGES } from './hillClimb.js';
-import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES } from './coneCourse.js';
+import { HillClimb, climbGates, CLIMB_PARAM_RANGES, DEFAULT_CLIMB_PARAMS, type ClimbCourse } from './hillClimb.ts';
+import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, type ConeLayout } from './coneCourse.ts';
 import { RacesHost, type RaceGirl } from './racesHost.ts';
 import { TimedRunsHost } from './timedRunsHost.ts';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.js';
@@ -29,7 +29,7 @@ type HeightAt = (x: number, z: number) => number;
 interface JumpGirl extends RaceGirl {
   doughnutParams?: object;
   jumpParams?: object;
-  jumpClear?: (ramp: { length: number }, jp: { runUp: number }) => boolean;
+  jumpClear?: (ramp: Ramp, jp: { runUp: number }) => boolean;
 }
 interface JumpsGame {
   companions: JumpGirl[];
@@ -40,7 +40,7 @@ interface JumpsGame {
 }
 const isJumpsGame = (g: object): g is JumpsGame => 'companions' in g;
 
-/** Amy watching Jess's doughnuts and having a go (npc/doughnuts.ts), and the girls taking turns at the ramp (npc/jumps.js). */
+/** Amy watching Jess's doughnuts and having a go (npc/doughnuts.ts), and the girls taking turns at the ramp (npc/jumps.ts). */
 export function setUpJumps(game: object): void {
   if (!isJumpsGame(game)) throw new Error('the jump and the doughnuts need the girls');
   const doughnuts = new DoughnutWatch();
@@ -65,11 +65,11 @@ interface ContestsGame {
       yard: Spot;
       trackHalfWidth: number;
       dragStrip: object;
-      hill: { climb: object };
-      coneCourse: object;
+      hill: { climb: ClimbCourse };
+      coneCourse: ConeLayout;
       lineUp: object;
     };
-    fields: { quarry?: { climb: object } | null };
+    fields: { quarry?: { climb: ClimbCourse } | null };
     heightAt: HeightAt;
   };
   [built: string]: unknown;
@@ -79,7 +79,7 @@ const isContestsGame = (g: object): g is ContestsGame => ['scene', 'seed', 'farm
 /**
  * Racing: follow the leader (npc/convoy.ts), the girls' lap of the track from a start line by the yard (npc/race.js), a drag race down the
  * straight against one girl (npc/drag.ts), the bests kept from day to day on the barn's chalkboard (world/records.js), timed runs up the hill
- * pasture (npc/hillClimb.js) and the gravel pit's climb wall (world/pitClimb.js), Amy's cone course (npc/coneCourse.js), and the challenges on
+ * pasture (npc/hillClimb.ts) and the gravel pit's climb wall (world/pitClimb.js), Amy's cone course (npc/coneCourse.ts), and the challenges on
  * the chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.
  */
 export function setUpContests(game: object): void {
@@ -99,7 +99,7 @@ export function setUpContests(game: object): void {
   game.recordParams = recordParams;
   const hillGates = climbGates(L.hill.climb);
   game.climbGates = hillGates;
-  const hillClimb = new HillClimb(hillGates, undefined, createRandom(game.seed ^ 0x5c1b));
+  const hillClimb = new HillClimb(hillGates, { ...DEFAULT_CLIMB_PARAMS }, createRandom(game.seed ^ 0x5c1b));
   game.hillClimb = hillClimb;
   buildClimbCones(scene, heightAt, hillGates);
   registerTuning(TUNE.girlsDo, 'Hill climb', hillClimb.p, CLIMB_PARAM_RANGES);

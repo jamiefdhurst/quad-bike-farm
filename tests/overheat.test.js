@@ -7,7 +7,7 @@ import { lampStates } from '../src/vehicle/dashState.ts';
 import { pourStep, DEFAULT_COOLANT_BOTTLE_PARAMS } from '../src/items/coolantBottle.ts';
 import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../src/vehicle/tempGauge.ts';
-import { hotLine, AMY_HEAT_LINES, JESS_HEAT_LINES } from '../src/npc/heatLines.js';
+import { hotLine, AMY_HEAT_LINES, JESS_HEAT_LINES } from '../src/npc/heatLines.ts';
 
 const P = { ...DEFAULT_ENGINE_PARAMS, waterCooled: true };
 const seeded = (seed) => () => {

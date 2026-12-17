@@ -97,7 +97,7 @@ describe('cloth in the wind, on the model (#188)', () => {
     expect(tagged(jess.rig)).toEqual([]);
     expect(blow(jess.rig).openDeg).toBe(null);
     const { restyle, withJumper } = await import('../src/npc/outfit.js');
-    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { completeStyle } = await import('../src/npc/outfits.ts');
     restyle(jess.rig, withJumper(base, '#5a4636'), completeStyle({ kind: 'plaid', plaidOpen: true }));
     expect(tagged(jess.rig)).toEqual([]);
   });

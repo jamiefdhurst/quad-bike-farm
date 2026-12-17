@@ -129,7 +129,7 @@ describe('on her', () => {
   beforeAll(async () => {
     [amy] = await buildAllGirls({ paint: true, only: 'amy' });
     lib = await import('../src/npc/outfit.js');
-    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { completeStyle } = await import('../src/npc/outfits.ts');
     const outfit = lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit];
     dressed = (more) => {
       amy.rig.underHelmet = false;

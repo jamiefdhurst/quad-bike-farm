@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Companion, STATES } from '../src/npc/companion.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_PARAMS as P } from '../src/npc/gateClimb.js';
+import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_PARAMS as P } from '../src/npc/gateClimb.ts';
 import { Gate } from '../src/world/gates.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';

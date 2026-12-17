@@ -7,7 +7,7 @@ import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.js';
 import { createRandom } from '../src/core/random.ts';
 import { PitClimb } from '../src/world/pitClimb.js';
-import { climbGates } from '../src/npc/hillClimb.js';
+import { climbGates } from '../src/npc/hillClimb.ts';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.js';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';

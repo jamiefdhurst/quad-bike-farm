@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { girlsLeftOut } from '../src/npc/leftOut.js';
+import { girlsLeftOut } from '../src/npc/leftOut.ts';
 
 describe('girlsLeftOut', () => {
   it('is on only for the exact switch', () => {

@@ -14,7 +14,7 @@ import { DIAGNOSIS_BANTER } from './diagnosisLines.ts';
 import { RACE_BANTER } from './raceLines.js';
 import { STRENGTH_BANTER } from './strengthLines.js';
 import { CONVOY_BANTER } from './convoyLines.ts';
-import { GOSSIP_BANTER } from './gossipLines.js';
+import { GOSSIP_BANTER } from './gossipLines.ts';
 import { FALLING_OUT_BANTER } from './fallingOutLines.ts';
 import { PUB_BANTER } from './pubLines.js';
 import { EARLIER_BANTER } from './earlierLines.ts';

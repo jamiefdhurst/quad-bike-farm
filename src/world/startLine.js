@@ -106,7 +106,7 @@ export function buildStartLine(scene, heightAt, track, u, halfWidth) {
 }
 
 /**
- * Cones for a climb's gates (npc/hillClimb.js climbGates), bigger than the lap's so they read from across the pasture: one pair (a cone
+ * Cones for a climb's gates (npc/hillClimb.ts climbGates), bigger than the lap's so they read from across the pasture: one pair (a cone
  * either side) at each gate, plain between, and larger again at the start (green, START) and the finish (blue, FINISH): a gate at each end, not a box.
  */
 export function buildClimbCones(scene, heightAt, gates, { scale = 1.8, endScale = 2.2 } = {}) {
@@ -183,7 +183,7 @@ function clothBack(kind) {
 }
 
 /**
- * Flags for a climb's gates (npc/hillClimb.js climbGates) in place of cones: a pole planted in the ground at each side of each gate, plumb whatever the
+ * Flags for a climb's gates (npc/hillClimb.ts climbGates) in place of cones: a pole planted in the ground at each side of each gate, plumb whatever the
  * slope, a collar at its foot and a finial on top, and a cloth reaching in across the gate and facing along the course. Green at the start, blue at the
  * finish and orange between, with START and FINISH written on the cloth's front and its back plain. The poles are taller at the two ends. One group, a few meshes (a set piece).
  */
@@ -225,7 +225,7 @@ export function buildClimbFlags(scene, heightAt, gates) {
 }
 
 /**
- * The cone course's cones (npc/coneCourse.js coneSpots), one group each so a knocked one can be tipped over. Returns { group, cones }, the
+ * The cone course's cones (npc/coneCourse.ts coneSpots), one group each so a knocked one can be tipped over. Returns { group, cones }, the
  * cones in the order of `spots`. `lay` tips cone i by `fall` (0 up, 1 flat) away along (dx, dz).
  */
 export function buildConeCourse(scene, heightAt, spots, { scale = 1.4 } = {}) {

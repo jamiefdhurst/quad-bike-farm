@@ -701,7 +701,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   mergeStatic(splitter);
   root.add(splitter);
 
-  // Anchors for people and the camera. A girl can sit on top of each rear wheel arch (npc/mudguardRide.js).
+  // Anchors for people and the camera. A girl can sit on top of each rear wheel arch (npc/mudguardRide.ts).
   const guards: [string, number][] = [['mudguardLeft', 1], ['mudguardRight', -1]];
   for (const [name, s] of guards) {
     const a = new THREE.Object3D();

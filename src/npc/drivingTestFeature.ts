@@ -5,7 +5,7 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { DrivingTest, DRIVING_TEST_PARAM_RANGES } from './drivingTest.ts';
-import { meanSkill } from './lPlates.js';
+import { meanSkill } from './lPlates.ts';
 import { girlById, type CarGirl } from './carGame.ts';
 
 interface Part { name?: string; visible: boolean }

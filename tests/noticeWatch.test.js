@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NoticeWatch } from '../src/npc/noticeWatch.js';
+import { NoticeWatch } from '../src/npc/noticeWatch.ts';
 import { DEFAULT_NOTICE_PARAMS as P, NOTICE_KINDS } from '../src/npc/attention.ts';
 
 const dt = 1 / 30;

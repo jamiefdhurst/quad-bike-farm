@@ -37,7 +37,7 @@ export const DEFAULT_FARM_PARAMS = {
   mudKept: 0.5, // fraction of a quad's mud still on it in the morning (the rest dries and drops off)
   laneKept: 0.5, // fraction of the green lane's ruts still there in the morning (the rest dries out)
   favourKept: 0.5, // fraction of each girl's favour that carries to the next day
-  memoryKept: 0.5, // and of how far each feeling for what went well or badly sits from none (npc/memory.js)
+  memoryKept: 0.5, // and of how far each feeling for what went well or badly sits from none (npc/memory.ts)
   frictionKept: 0.5, // fraction of the girls' friction that carries when they hadn't fallen out
   frictionFallenOut: 6, // their friction in the morning after a falling-out that wasn't made up (8 falls out again)
   endDayHour: 17, // hours after midnight: from then the barn's wall calendar lets you call it a day (sunset is 17:15)

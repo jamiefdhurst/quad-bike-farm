@@ -99,7 +99,7 @@ export interface MenuGirl {
   isDozing: boolean;
   seatKind?: string;
   selfEvents: string[];
-  outfit?: { style?: string } | null;
+  outfit?: { style?: { kind?: string } | null } | null;
   outfitRemarkedOn?: number;
   warmingAt?: unknown;
   seatedByChoice?: boolean;

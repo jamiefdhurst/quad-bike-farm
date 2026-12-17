@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES, dressFor, dealRole, roleOutfit, roleLayers, roleRandom, RolesToday, topsFor, dayWeather, COAT_IN_RAIN } from '../src/npc/roles.js';
-import { dealOutfit, cardiganDay, OUTFIT_KINDS } from '../src/npc/outfits.js';
+import { dealOutfit, cardiganDay, OUTFIT_KINDS } from '../src/npc/outfits.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
 import { dealPonytail } from '../src/npc/ponytail.js';

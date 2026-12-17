@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Headgear, DEFAULT_HEADGEAR_PARAMS } from '../src/npc/headgear.js';
+import { Headgear, DEFAULT_HEADGEAR_PARAMS } from '../src/npc/headgear.ts';
 
 const girl = (o = {}) => ({ id: 'amy', free: true, riding: false, vehicle: null, x: 0, z: 0, leave: 1, ground: 0, ...o });
 const hooks = { x: 10, z: 0 };
@@ -183,7 +183,7 @@ describe('Amy minding', () => {
 
 describe('what they say', () => {
   it('has the lines Amy and Jess use', async () => {
-    const { AMY_HEADGEAR_LINES, JESS_HEADGEAR_LINES } = await import('../src/npc/headgearLines.js');
+    const { AMY_HEADGEAR_LINES, JESS_HEADGEAR_LINES } = await import('../src/npc/headgearLines.ts');
     for (const k of ['helmetOn', 'helmetNag', 'helmetPraise', 'helmetFell', 'gogglesOn']) expect(AMY_HEADGEAR_LINES[k].lines.length).toBeGreaterThan(1);
     for (const k of ['helmetOn', 'helmetFell', 'gogglesOn']) expect(JESS_HEADGEAR_LINES[k].length).toBeGreaterThan(1);
   });

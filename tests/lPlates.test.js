@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LPlates, DEFAULT_LPLATE_PARAMS as P, meanSkill } from '../src/npc/lPlates.js';
+import { LPlates, DEFAULT_LPLATE_PARAMS as P, meanSkill } from '../src/npc/lPlates.ts';
 
 const ctx = (over = {}) => ({ amyFree: true, jessFree: true, amyByQuad: true, hasQuad: true, confidence: 0.4, tractorFree: true, ...over });
 const make = (random = () => 0, over = {}) => new LPlates({ ...P, ...over }, random);

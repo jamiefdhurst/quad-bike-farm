@@ -7,7 +7,7 @@
 // the shirt stays inside however she bends. The long ones go on down her shins, as far off her as their `profile` says along the
 // leg, and in wellies end tucked in close inside the welly's shaft.
 
-import { weld, subdivide, cut, openEdges, smoothNormals, applySkin, unskinDir, drape, vec } from './garmentMesh.js';
+import { weld, subdivide, cut, openEdges, smoothNormals, applySkin, unskinDir, drape, vec } from './garmentMesh.ts';
 import { bustOf } from './crop.ts';
 
 const { sub, add, scale, dot, norm } = vec;

@@ -8,7 +8,7 @@ import { createRandom } from '../core/random.ts';
 import { isFine, type DEFAULT_PLACE_PARAMS } from './places.js';
 import { dozeStay } from './dozing.ts';
 import { COACHING } from './skills.js';
-import { DRILLS } from './lessons.js';
+import { DRILLS } from './lessons.ts';
 import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
 
@@ -180,7 +180,7 @@ export function lessonGirls(game: TalkActGame, ridden: { quad: { manual?: boolea
   return game.companions.filter((c) => c.quad === q && c.fsm.is('seated') && c.seatKind === 'pillion').map((c) => c.character.id);
 }
 
-/** The lessons she could offer now, as offers for this girl (npc/lessons.js). */
+/** The lessons she could offer now, as offers for this girl (npc/lessons.ts). */
 export function lessonOffers(game: TalkActGame, id: string, ridden: { quad: { manual?: boolean } } | null): object[] {
   return game.lessons.offers({ girls: lessonGirls(game, ridden) }).filter((o) => o.girl === id).map((o) => ({ ...o, take: () => handleLessonEvent(game, game.lessons.take(o)) }));
 }

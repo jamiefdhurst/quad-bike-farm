@@ -7,7 +7,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { hutShape } from '../src/world/hut.js';
 import { createElectricFence } from '../src/world/electricFence.js';
-import { climbGates } from '../src/npc/hillClimb.js';
+import { climbGates } from '../src/npc/hillClimb.ts';
 import { steepestBank } from '../src/npc/dares.ts';
 import { DEFAULT_FLOCK_PARAMS, Flock, findFlockSpot, hillHalfFor, hillFlockAllowed } from '../src/world/flock.js';
 import { createRandom } from '../src/core/random.ts';

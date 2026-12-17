@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildHelmet, placeGoggles, HELMET_LOOKS } from './helmetModel.js';
 
 // The helmets as you see them: one on each girl's head bone (shown while she wears it, tipped back on the head when she is on foot and
-// has the goggles-up sort), and the loose ones lying on a seat or on the ground where npc/headgear.js says. Pure state lives there; this is
+// has the goggles-up sort), and the loose ones lying on a seat or on the ground where npc/headgear.ts says. Pure state lives there; this is
 // only Three.js.
 
 const _v = new THREE.Vector3();

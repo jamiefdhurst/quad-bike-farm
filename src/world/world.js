@@ -224,7 +224,7 @@ export class World {
 
   /**
    * The next point on the way from `from` to `to` that doesn't go through a hedge (fields.js): `to` itself in the same field. `way`
-   * ({ climb }) lets a way on foot go over a shut gate (npc/gateClimb.js).
+   * ({ climb }) lets a way on foot go over a shut gate (npc/gateClimb.ts).
    */
   nextWaypoint(from, to, way) {
     return this.fields.nextWaypoint(from, to, 1.5, 1.5, way);

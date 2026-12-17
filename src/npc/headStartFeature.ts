@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { HEADSTART_PARAM_RANGES } from './headStart.js';
+import { HEADSTART_PARAM_RANGES } from './headStart.ts';
 import { isRiddenUnit } from './habitGame.ts';
 
 interface HeadStartGame {
