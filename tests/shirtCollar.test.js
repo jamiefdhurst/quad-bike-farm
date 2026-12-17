@@ -33,7 +33,7 @@ const SHIRTS = {
 
 /** Her shirt with `n` buttons undone, and its collar as built: its columns of points, what it lay on and her neck. */
 async function dressed(girl, shirtKind, n) {
-  const { restyle } = await import('../src/npc/outfit.js');
+  const { restyle } = await import('../src/npc/outfit.ts');
   const { completeStyle } = await import('../src/npc/outfits.ts');
   const collars = await import('../src/npc/collar.ts');
   const { columns } = collars.COLLAR;

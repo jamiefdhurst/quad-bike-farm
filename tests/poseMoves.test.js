@@ -4,7 +4,7 @@ import {
   BONES, MOVES, SEAT_POSES, STANDING_IDLES, SEATED_IDLES, EMPTY_POSE, DEFAULT_IDLE_POSE_PARAMS,
   mirrorPose, addPose, sampleMove, shareOf, idlePose, StandingIdles, seatedIdlesFor,
 } from '../src/npc/poseMoves.ts';
-import { moveMethods, DEFAULT_MOVE_PARAMS } from '../src/npc/companionMoves.js';
+import { moveMethods, DEFAULT_MOVE_PARAMS } from '../src/npc/companionMoves.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
 const FRAMES = ['hips', 'chest', 'seat'];

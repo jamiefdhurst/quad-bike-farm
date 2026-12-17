@@ -1,7 +1,7 @@
 // A girl putting her helmet on (#196, was TODO 305): both hands lift it up from in front of her and over her head and down onto it, then
 // do the chin strap up, then pull the goggles down over her eyes (Amy) or push them into place up on the shell (Jess, who wears them up).
 // Pure: where the helmet is, where her hands are and how far down the goggles are, at `t` seconds in. companionDonning.js poses her
-// arms from it and npc/helmetView.js moves the helmet and its goggles.
+// arms from it and npc/helmetView.ts moves the helmet and its goggles.
 
 /** The steps, in order. */
 export const DON_STEPS = ['lift', 'strap', 'goggles'];

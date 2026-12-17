@@ -2,7 +2,7 @@
 // something you sold (world/collectionHost.js), a girl who is free and in the yard may walk over and stand clear of the trailer, on the side
 // away from the mover's pump, to watch it come down or go up. She doesn't help. Once she's there she says one line: about a new one,
 // pleased with it or doubtful of it, or about an old one going, fond of it or glad to see the back of it. Pure: the game says where
-// everything is and does the walking, the holding and the talking this asks for (npc/moverWatchHost.js).
+// everything is and does the walking, the holding and the talking this asks for (npc/moverWatchHost.ts).
 
 export const DEFAULT_MOVER_WATCH_PARAMS = {
   range: 45, // m from the turning circle's middle a girl counts as in the yard

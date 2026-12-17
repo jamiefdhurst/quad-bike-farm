@@ -164,7 +164,7 @@ import { drownOutFeature } from './npc/drownOutFeature.ts';
 import { fallingOutFeature } from './npc/fallingOutFeature.ts';
 import { romanceFeature } from './npc/romanceFeature.ts';
 import { banterFeature } from './npc/banterFeature.ts';
-import { mindsFeature } from './npc/mindsHost.js';
+import { mindsFeature } from './npc/mindsHost.ts';
 import { pairFeature } from './npc/pairFeature.ts';
 import { achievementsFeature } from './achievements/achievementsFeature.ts';
 import { dayStoryFeature } from './farm/dayStoryFeature.ts';

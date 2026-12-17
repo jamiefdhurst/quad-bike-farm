@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { oneGirl, dress, OUTFITS_TRIED } from './helpers/clothesThrough.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { legPieces, sitPose, solids, legsInto, bonesThrough } from './helpers/sitSpots.js';
-import { sitOnTiedJumper } from '../src/npc/outfit.js';
+import { sitOnTiedJumper } from '../src/npc/outfit.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
 
 // The girls' legs where they sit on something that isn't a seat (#611): every rest spot on the farm, the bonfire's logs and the hut's bunk,
@@ -13,13 +13,13 @@ import { isSource } from '../tools/sourceFiles.mjs';
 const ALLOW = { thigh: 0.03, shin: 0.012 }; // metres: her thighs rest on it, a little into a pad; her shins and feet are clear of it
 
 const { DEFAULT_COMPANION_PARAMS: P } = await import('../src/npc/companionParams.ts');
-const { DEFAULT_HAYSEAT_PARAMS: H } = await import('../src/npc/companionHayRide.js');
+const { DEFAULT_HAYSEAT_PARAMS: H } = await import('../src/npc/companionHayRide.ts');
 const { SIT_SURFACES, ROCK, viewpointSpot, farmRestSpots, sitSurface, perchOf, depthIn, pillionOffset, seatFor, restFeet } = await import('../src/npc/sitSpots.ts');
 const { LAYOUT } = await import('../src/world/layout.js');
 const { logSeats } = await import('../src/world/bonfire.js');
 const { hutShape } = await import('../src/world/hut.js');
 const { buildTrailerModel } = await import('../src/vehicle/trailerModel.ts');
-const { placeFeet, footMarksFor } = await import('../src/npc/carFeet.js');
+const { placeFeet, footMarksFor } = await import('../src/npc/carFeet.ts');
 
 /** Every rest spot she sits on, one of each place (the farm has many straw bales alike), as game.js and the hosts make them. */
 function restSpots() {

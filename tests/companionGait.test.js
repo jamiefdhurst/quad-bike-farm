@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { Companion, STATES } from '../src/npc/companion.js';
+import { Companion, STATES } from '../src/npc/companion.ts';
 import { DEFAULT_GAIT_PARAMS as P, slipSeconds } from '../src/npc/groundGait.ts';
 
 // The ground in her walk as the companion does it (#190): a stand-in girl walking on flat ground at height 2, her steps fed to

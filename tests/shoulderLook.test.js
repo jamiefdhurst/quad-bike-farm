@@ -8,8 +8,8 @@ import { candidates } from '../src/npc/attention.ts';
 import { updateShoulderLook } from '../src/npc/shoulderLook.ts';
 import { ShoulderLook, backingUp, describeShoulderLook } from '../src/npc/shoulderLook.ts';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
-import { drivingStates, drivingMethods } from '../src/npc/companionDriving.js';
-import { Companion } from '../src/npc/companion.js';
+import { drivingStates, drivingMethods } from '../src/npc/companionDriving.ts';
+import { Companion } from '../src/npc/companion.ts';
 
 const p = { ...DEFAULT_COMPANION_PARAMS };
 const run = (s, seconds, ctx) => {

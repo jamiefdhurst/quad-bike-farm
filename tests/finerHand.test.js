@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { splitBody } from '../src/npc/smoothBody.ts';
 import { handTriangles } from '../src/npc/fingerGrooves.ts';
-import { grooveHands } from '../src/npc/figure.js';
+import { grooveHands } from '../src/npc/figure.ts';
 
 // A finer hand (#1674): her hands split once more before the grooves are cut, the seam at her wrist shared with the coarser arm.
 

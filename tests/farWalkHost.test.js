@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MindsHost } from '../src/npc/mindsHost.js';
+import { MindsHost } from '../src/npc/mindsHost.ts';
 
 // A stand-in game: a girl at the hill's foot, the hut a long way up, the barn near the yard.
 function setup({ girlAt = { x: 0, z: 0 }, hut = { x: 0, z: 400 }, quads = [], yours = null } = {}) {

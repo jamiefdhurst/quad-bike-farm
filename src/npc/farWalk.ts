@@ -30,7 +30,7 @@ type FarWalkParams = typeof DEFAULT_FAR_WALK_PARAMS;
 interface Spot { x: number, z: number }
 
 /** A chooser's offer, as far as the far way reads it. */
-interface FarOffer { key: string, girl: string, weight?: number }
+interface FarOffer { key: string, girl?: unknown, weight?: number }
 
 /** A lift she is on (describeLift). */
 interface LiftView { how: string, boarded?: boolean, for: string, place: Spot }
@@ -53,7 +53,7 @@ export function wayLength(from: Spot, route: Iterable<Spot>): number {
 }
 
 /** Whether she is too far from you to follow you on foot: she stops and calls after you instead of trudging (companion.js, the walk to you). */
-export const callsAfter = (metres: number, p: FarWalkParams = DEFAULT_FAR_WALK_PARAMS): boolean => metres > p.liftFrom;
+export const callsAfter = (metres: number, p: Pick<FarWalkParams, 'liftFrom'> = DEFAULT_FAR_WALK_PARAMS): boolean => metres > p.liftFrom;
 
 /** Whether the way to a place is too far to walk on her own choice. */
 export const tooFar = (metres: number, p: FarWalkParams = DEFAULT_FAR_WALK_PARAMS): boolean => metres > p.liftFrom;
@@ -88,7 +88,7 @@ export function liftOffer(
   far: { offer: FarOffer, place: Spot }[],
   how: string | null | undefined,
   p: FarWalkParams = DEFAULT_FAR_WALK_PARAMS,
-): { key: string, girl: string, weight: number, place: Spot, how: string, for: string } | null {
+): { key: string, girl: unknown, weight: number, place: Spot, how: string, for: string } | null {
   if (!far.length || !how) return null;
   const best = far.reduce((a, b) => ((b.offer.weight ?? 1) > (a.offer.weight ?? 1) ? b : a));
   return { key: 'lift', girl: best.offer.girl, weight: (best.offer.weight ?? 1) * p.liftWeight, place: best.place, how, for: best.offer.key };

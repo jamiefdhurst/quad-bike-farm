@@ -69,7 +69,7 @@ function through(rig, inner, outer, { within, low, high }) {
 describe('a plaid shirt over her shorts (#1636)', () => {
   const found = {};
   beforeAll(async () => {
-    const outfit = await import('../src/npc/outfit.js');
+    const outfit = await import('../src/npc/outfit.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     for (const id of ['amy', 'jess']) {

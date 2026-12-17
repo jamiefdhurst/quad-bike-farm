@@ -99,7 +99,7 @@ describe('the gilet sits between the jumper and the wax jacket', () => {
     let amy;
     let restyle, withJumper, withCoat, OUTFITS;
     beforeAll(async () => {
-      ({ restyle, withJumper, withCoat, OUTFITS } = await import('../src/npc/outfit.js'));
+      ({ restyle, withJumper, withCoat, OUTFITS } = await import('../src/npc/outfit.ts'));
       [amy] = await buildAllGirls({ paint: true, only: 'amy' });
     }, 60000);
 

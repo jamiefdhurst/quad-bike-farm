@@ -6,7 +6,7 @@ import { createSurfaceSampler, type SurfaceWorld, type SurfaceShares } from '../
 import { puddleSpots } from '../world/yardGround.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './groundGait.ts';
-import { makeClimbParams } from './companionClimbing.js';
+import { makeClimbParams } from './companionClimbing.ts';
 import { DEFAULT_CONTROL_HANDS_PARAMS, CONTROL_HANDS_PARAM_RANGES } from './controlHands.ts';
 
 const AHEAD = 0.5; // metres ahead she reads the slope over

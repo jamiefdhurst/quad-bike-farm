@@ -11,7 +11,7 @@ type StrandedParams = typeof DEFAULT_STRANDED_PARAMS;
 interface Pos { x: number, y: number, z: number }
 
 /** What the mixin adds to her. */
-interface StrandedMixin {
+export interface StrandedMixin {
   readonly strandedP: StrandedParams;
   strandedYouDist(): number;
   beginBogCall(): void;

@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { pullCordAt, lowEdge, controlHandsMethods } from '../src/npc/companionControlHands.js';
-import { ridesAstride } from '../src/npc/ridingPose.js';
+import { pullCordAt, lowEdge, controlHandsMethods } from '../src/npc/companionControlHands.ts';
+import { ridesAstride } from '../src/npc/ridingPose.ts';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import * as MOWER from '../src/vehicle/mowerBody.ts';
-import { Companion } from '../src/npc/companion.js';
+import { Companion } from '../src/npc/companion.ts';
 
 /** A stand-in quad: a model with a cord handle at `x` (its left is +x), and an engine as the cord needs it. */
 function quad({ x = 0.3, handle = true, noStarter = false, starterDead = true, pullStart = true } = {}) {

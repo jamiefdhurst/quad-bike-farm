@@ -39,7 +39,7 @@ describe('what is built in a frame of play (#1787)', () => {
   });
 
   it('lists no helmet: each girl\'s worn and loose helmets are made at load (#1831)', () => {
-    expect(Object.keys(KNOWN_MAKERS)).not.toContain('src/npc/helmetModel.js');
+    expect(Object.keys(KNOWN_MAKERS)).not.toContain('src/npc/helmetModel.ts');
   });
 
   it('holds game.js to the functions on the list, not the whole file', () => {

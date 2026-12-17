@@ -48,7 +48,7 @@ const CLEAR_SECONDS = 20;
 
 /**
  * The UTV's seats as somewhere to ride, with the same face as the bale trailer and the tractor's mudguards (`model`, `motion`, `slots`,
- * `standPoint`, `freeSlot`) so the girls' climb on, sit and climb down states (npc/companionHayRide.js) work on all three. The slots
+ * `standPoint`, `freeSlot`) so the girls' climb on, sit and climb down states (npc/companionHayRide.ts) work on all three. The slots
  * are named `left` and `mid` (the bench) and `bed` (the open tailgate); the driver's seat is yours. The Tor's or Crag's bench works the same,
  * with its own stand points (`stand`) and no bed (its model has no `bedSeat`).
  */

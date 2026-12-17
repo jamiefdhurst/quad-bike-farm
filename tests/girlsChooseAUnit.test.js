@@ -10,7 +10,7 @@ import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.ts';
 import { CarsHost } from '../src/npc/carsHost.ts';
 import { QuadOpinion } from '../src/npc/quadOpinion.ts';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.ts';
-import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { CompanionVoice } from '../src/npc/companionVoice.ts';
 import { Chatter } from '../src/npc/chatter.ts';
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';

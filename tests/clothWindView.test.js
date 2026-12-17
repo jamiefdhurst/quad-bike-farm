@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { dress } from './helpers/clothesThrough.js';
-import { ClothWind } from '../src/npc/clothWindView.js';
-import { OUTFITS } from '../src/npc/outfit.js';
+import { ClothWind } from '../src/npc/clothWindView.ts';
+import { OUTFITS } from '../src/npc/outfit.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
 // The open plaid's fronts on the real model (#188): its meshes weighted to the two bones, the material patched, and in a gale the
@@ -96,7 +96,7 @@ describe('cloth in the wind, on the model (#188)', () => {
     await dress(jess.rig, base, 'plaid');
     expect(tagged(jess.rig)).toEqual([]);
     expect(blow(jess.rig).openDeg).toBe(null);
-    const { restyle, withJumper } = await import('../src/npc/outfit.js');
+    const { restyle, withJumper } = await import('../src/npc/outfit.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     restyle(jess.rig, withJumper(base, '#5a4636'), completeStyle({ kind: 'plaid', plaidOpen: true }));
     expect(tagged(jess.rig)).toEqual([]);

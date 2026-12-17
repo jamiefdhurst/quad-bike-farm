@@ -100,7 +100,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   riderAnchor.position.set(0, MOWER_RIDER.y, MOWER_RIDER.z);
   root.add(riderAnchor);
   // Where a girl driving it puts her feet: the balls of them on the footplates' ribs, a little inside each plate's middle, near its front
-  // (npc/carFeet.js places them, as in the cars). Without them the sitting clip hung her shins down through the plates (#193).
+  // (npc/carFeet.ts places them, as in the cars). Without them the sitting clip hung her shins down through the plates (#193).
   for (const [side, s] of [['L', 1], ['R', -1]] as const) {
     const foot = new THREE.Object3D();
     foot.name = footMarkName('riderAnchor', side);

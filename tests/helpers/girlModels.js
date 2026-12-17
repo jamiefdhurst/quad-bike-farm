@@ -55,9 +55,9 @@ export async function loadCompanionGltf({ paint = false } = {}) {
  */
 export async function buildAllGirls({ paint = false, only = null } = {}) {
   const gltf = await loadCompanionGltf({ paint });
-  const { CharacterRig } = await import('../../src/npc/characterRig.js');
-  const { shapeFigure } = await import('../../src/npc/figure.js');
-  const { applyOutfit, refitOutfit, OUTFITS } = await import('../../src/npc/outfit.js');
+  const { CharacterRig } = await import('../../src/npc/characterRig.ts');
+  const { shapeFigure } = await import('../../src/npc/figure.ts');
+  const { applyOutfit, refitOutfit, OUTFITS } = await import('../../src/npc/outfit.ts');
   const { CHARACTERS } = await import('../../src/npc/characters.ts');
   return CHARACTERS.filter(({ id }) => !only || id === only).map(({ id, params }) => {
     const rig = new CharacterRig(gltf, params.height);

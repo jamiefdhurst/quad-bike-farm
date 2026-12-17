@@ -21,7 +21,7 @@ interface KeepQuad {
 interface KeepEvent { type: string, charging?: unknown, keyOff?: unknown, stalls?: boolean }
 
 /** What the mixin adds to her. */
-interface KeepAliveMixin {
+export interface KeepAliveMixin {
   readonly keepAliveParams: KeepAliveParams;
   readonly keepAlive: KeepAlive;
   quadSickness(quad?: KeepQuad): { sick: boolean, score: number };

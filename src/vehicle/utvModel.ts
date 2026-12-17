@@ -852,7 +852,7 @@ export function poseUtvBelts(model: THREE.Object3D, belted: Record<string, unkno
     const p = parts[seat];
     if (!p) continue;
     const worn = got(p.worn, `belt_${seat}'s worn webbing`);
-    worn.visible = beltShown(worn.parent, belted[seat]); // stowed while it is first laid over a girl (npc/beltSurface.js layBelt)
+    worn.visible = beltShown(worn.parent, belted[seat]); // stowed while it is first laid over a girl (npc/beltSurface.ts layBelt)
     got(p.stowed, `belt_${seat}'s stowed webbing`).visible = !worn.visible;
   }
 }

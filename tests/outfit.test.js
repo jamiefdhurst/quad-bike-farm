@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { OUTFITS, withShirt, cullRays, bodyMesh } from '../src/npc/outfit.js';
+import { OUTFITS, withShirt, cullRays, bodyMesh } from '../src/npc/outfit.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { posedPoints } from './helpers/clothesThrough.js';
@@ -82,7 +82,7 @@ describe('refitOutfit keeps what did not change', () => {
   let lib;
   beforeAll(async () => {
     [amy] = await buildAllGirls({ paint: true, only: 'amy' });
-    lib = await import('../src/npc/outfit.js');
+    lib = await import('../src/npc/outfit.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     base = (kind, more = {}) => ({ ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], style: completeStyle({ kind, ...more }) });
@@ -203,8 +203,8 @@ describe('refitOutfit keeps what did not change', () => {
   // What the swap does after the fitting (#1642): her mud, her shake's weights and the open shirt's wind, done for every piece at every change.
   it("does her mud, her shake's weights and the open shirt's wind only for what is new or has moved", async () => {
     const { GirlMud } = await import('../src/effects/girlMud.ts');
-    const { BodyShake } = await import('../src/npc/bodyShakeView.js');
-    const { ClothWind } = await import('../src/npc/clothWindView.js');
+    const { BodyShake } = await import('../src/npc/bodyShakeView.ts');
+    const { ClothWind } = await import('../src/npc/clothWindView.ts');
     const rig = amy.rig;
     new GirlMud(rig);
     const shake = new BodyShake(rig, { figure: () => ({ bust: 1 }) });
@@ -264,8 +264,8 @@ describe('a change of clothes fitted in a worker', () => {
   beforeAll(async () => {
     [amy] = await buildAllGirls({ paint: true, only: 'amy' });
     [ref] = await buildAllGirls({ paint: true, only: 'amy' });
-    lib = await import('../src/npc/outfit.js');
-    fit = await import('../src/npc/fitter.js');
+    lib = await import('../src/npc/outfit.ts');
+    fit = await import('../src/npc/fitter.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     base = (kind, more = {}) => ({ ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], style: completeStyle({ kind, ...more }) });
@@ -531,7 +531,7 @@ describe('a change of clothes fitted in a worker', () => {
   // have had put on her at the swap (another one is built in the frame she first shows in it).
   it('readies a new garment before the swap with the same shader it would have had', async () => {
     const { GirlMud } = await import('../src/effects/girlMud.ts');
-    const { BodyShake } = await import('../src/npc/bodyShakeView.js');
+    const { BodyShake } = await import('../src/npc/bodyShakeView.ts');
     const outfit = base('polo');
     const keys = {};
     for (const [g, ahead] of [[amy, true], [ref, false]]) {
@@ -814,7 +814,7 @@ describe('a cardigan', () => {
   let garment;
   let dress;
   beforeAll(async () => {
-    lib = await import('../src/npc/outfit.js');
+    lib = await import('../src/npc/outfit.ts');
     polo = await import('../src/npc/polo.ts');
     garment = await import('../src/npc/garmentMesh.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
@@ -995,7 +995,7 @@ describe('a rugby shirt', () => {
   let garment;
   let dress;
   beforeAll(async () => {
-    lib = await import('../src/npc/outfit.js');
+    lib = await import('../src/npc/outfit.ts');
     polo = await import('../src/npc/polo.ts');
     collar = await import('../src/npc/collar.ts');
     garment = await import('../src/npc/garmentMesh.ts');
@@ -1230,7 +1230,7 @@ describe('dungarees', () => {
   let garment;
   let dress;
   beforeAll(async () => {
-    lib = await import('../src/npc/outfit.js');
+    lib = await import('../src/npc/outfit.ts');
     polo = await import('../src/npc/polo.ts');
     garment = await import('../src/npc/garmentMesh.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
@@ -1487,7 +1487,7 @@ describe('dungarees', () => {
 describe("the skin in an open polo's V", () => {
   // Only the points it draws are sent to the GPU (#1858): the cuts left two in three to four in five behind, made again at every button.
   it('keeps no point its triangles do not use, and draws the same triangles in the same places', async () => {
-    const lib = await import('../src/npc/outfit.js');
+    const lib = await import('../src/npc/outfit.ts');
     const { insetPatch } = await import('../src/npc/polo.ts');
     const { completeStyle } = await import('../src/npc/outfits.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { whiteShape, ringShape, EYE_LOOK } from '../src/npc/eyes.js';
+import { whiteShape, ringShape, EYE_LOOK } from '../src/npc/eyes.ts';
 import { lidAt, LID } from '../src/npc/eyelidShape.ts';
 
 // An eye as eyeOf finds Amy's (Head bone space), on a tilted plane.

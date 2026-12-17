@@ -33,6 +33,9 @@ export interface BodyArrays {
   index: ArrayLike<number>;
 }
 
+/** The model's own body, kept beside the split one (characterRig.ts): her figure is shaped on it and split again (figure.ts). */
+export interface CoarseBody extends BodyArrays { rounded: Uint8Array }
+
 /** What splitBody makes: new arrays of the same kinds, `index` listing every corner in order. */
 export interface SplitArrays {
   positions: Float32Array;

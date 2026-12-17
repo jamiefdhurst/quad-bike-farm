@@ -180,7 +180,7 @@ function freeze(hide) {
  * (from her shoulders, in her own frame: out, up and forward), as Jess cheers.
  */
 async function raiseArms() {
-  const { solveTwoBone } = await import('/src/npc/armIK.js');
+  const { solveTwoBone } = await import('/src/npc/armIK.ts');
   const V = game.camera.position.constructor;
   for (const c of game.companions) {
     const { rig } = c;

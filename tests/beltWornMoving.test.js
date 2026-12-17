@@ -19,7 +19,7 @@ for (const id of ['amy', 'jess']) {
     let idles;
     beforeAll(async () => {
       await cars();
-      const { OUTFITS } = await import('../src/npc/outfit.js');
+      const { OUTFITS } = await import('../src/npc/outfit.ts');
       const { CHARACTERS } = await import('../src/npc/characters.ts');
       const { SEATED_IDLES, seatedIdlesFor } = await import('../src/npc/poseMoves.ts');
       [girl] = await buildAllGirls({ paint: true, only: id });
@@ -30,7 +30,7 @@ for (const id of ['amy', 'jess']) {
 
     for (const outfit of OUTFITS_MOVING) {
       it(`in ${outfit}, through the sitting clip, each of her ways of sitting and driving, in the Finch`, async () => {
-        const { fitBeltTo } = await import('../src/npc/beltSurface.js');
+        const { fitBeltTo } = await import('../src/npc/beltSurface.ts');
         const [{ model }] = await cars();
         await dress(girl.rig, base, outfit);
         expect(idles.length).toBeGreaterThan(2);
@@ -56,7 +56,7 @@ for (const id of ['amy', 'jess']) {
               const deep = inside(belt, await herSurfaces(girl.rig, belt)).filter((d) => d.depth > PRESSED_IN);
               if (!deep.length) return;
               const worst = deep.reduce((a, b) => (b.depth > a.depth ? b : a));
-              const { hipsIn } = await import('../src/npc/beltSurface.js');
+              const { hipsIn } = await import('../src/npc/beltSurface.ts');
               const h = hipsIn(girl.rig, belt);
               const out = belt.userData.beltRun.out;
               const where = [out * (worst.at[0] - h[0]), worst.at[1] - h[1], worst.at[2] - h[2]].map((x) => x.toFixed(3)).join(', ');

@@ -1,5 +1,5 @@
 // Hot tea in the hand and on the rack: how warm it is, how much it steams, and the moves of a girl holding a mug in both hands. Pure logic
-// (items/mug.ts draws the wisp, npc/companionCupping.js poses her): the game says how long ago it was poured and what the air is doing.
+// (items/mug.ts draws the wisp, npc/companionCupping.ts poses her): the game says how long ago it was poured and what the air is doing.
 
 export const DEFAULT_STEAM_PARAMS = {
   teaStartC: 80, // °C a mug of tea is when it is poured

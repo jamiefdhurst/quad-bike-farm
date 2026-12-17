@@ -1,7 +1,7 @@
 // The girl at the compressor or the parts washer in a stand-in game (#328): she finds the vehicle, walks over, does the job on it and Amy
 // writes it in her logbook. No Three.js scene and no sound: the stand-in records what the host asks of the game.
 import { describe, it, expect } from 'vitest';
-import { GirlShedHost, shedSpot } from '../src/npc/girlShedHost.js';
+import { GirlShedHost, shedSpot } from '../src/npc/girlShedHost.ts';
 import { GirlShed, DEFAULT_GIRL_SHED_PARAMS, GIRL_SHED_JOBS } from '../src/npc/girlShed.ts';
 import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { SHED_JOB_FAULT, SHED_JOBS } from '../src/workshop/shedJobs.ts';

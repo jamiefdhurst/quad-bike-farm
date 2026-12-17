@@ -5,7 +5,7 @@ import { buildAllGirls } from './girlModels.js';
 import { quickRays } from './rays.js';
 import { dress, clothOn, GROUPS } from './clothesThrough.js';
 import * as FIT from '../../src/vehicle/detail/beltFit.ts';
-import { footMarksFor, placeFeet } from '../../src/npc/carFeet.js';
+import { footMarksFor, placeFeet } from '../../src/npc/carFeet.ts';
 
 // The girls' worn seat belts in the cars (#305): each girl, dressed in each of the clothes test's outfits, sat in each belted seat of the
 // Finch and the Griffin as the game sits her (the sitting clip, her legs together, the bench's pose, her hips on the seat's anchor raised
@@ -36,7 +36,7 @@ export async function cars() {
 export async function sit(rig, model, seat) {
   const { SEAT_POSES } = await import('../../src/npc/poseMoves.ts');
   const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.ts');
-  const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.js');
+  const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.ts');
   const anchor = model.getObjectByName(SEATS[seat]);
   const hips = rig.measureHips('SitIdle', 0);
   const driver = seat === 'driver';
@@ -90,10 +90,10 @@ function surface(mesh, frame, skip = null) {
  * beltSurface.js PRESSED); and { all } with them, for what the belt lies on.
  */
 export async function herSurfaces(rig, frame) {
-  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
+  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.ts');
   const body = bodyMesh(rig);
   const hair = (rig.userData ??= {}).hairPaint ??= ((paint) => (k) => paint(k) === 'hair')(bodyData(rig, body).paint);
-  const { PRESSED, OFF_BELT, LAP_TOP, boneOf, hipsIn } = await import('../../src/npc/beltSurface.js');
+  const { PRESSED, OFF_BELT, LAP_TOP, boneOf, hipsIn } = await import('../../src/npc/beltSurface.ts');
   const resting = (mesh) => (tri) => tri.some((k) => OFF_BELT.test(boneOf(mesh, k) ?? ''));
   const cloth = clothOn(rig);
   const firm = cloth.filter((m) => !PRESSED.lap.test(m.name));
@@ -183,7 +183,7 @@ export const FAR = 0.08; // metres any laid point may stand off her, bridging a 
  * of the wheel, the elbows out.
  */
 export async function drivePose(rig, model) {
-  const { solveTwoBone } = await import('../../src/npc/armIK.js');
+  const { solveTwoBone } = await import('../../src/npc/armIK.ts');
   const b = rig.bones;
   rig.rotateAboutRootAxis(b.Spine1, new THREE.Vector3(1, 0, 0), 0.18);
   rig.root.updateMatrixWorld(true);
@@ -203,7 +203,7 @@ export async function drivePose(rig, model) {
  */
 export async function moveOn(rig, model, belt, { seconds, pose = null, drive = false, at = [], look }) {
   const { SEAT_POSES, addPose } = await import('../../src/npc/poseMoves.ts');
-  const { followBelt } = await import('../../src/npc/beltSurface.js');
+  const { followBelt } = await import('../../src/npc/beltSurface.ts');
   let next = 0;
   for (let t = 0, i = 0; t < seconds; t += STEP, i++) {
     rig.pose = pose ? addPose(SEAT_POSES.bench, pose, Math.min(1, t / 0.5)) : SEAT_POSES.bench;
@@ -219,7 +219,7 @@ export async function moveOn(rig, model, belt, { seconds, pose = null, drive = f
 
 /** Sits her in every seat of both cars in turn, lays her belt and measures it: what breaks, as strings. */
 export async function measureBelts(rig, outfit) {
-  const { fitBeltTo, hipsIn, beltShape } = await import('../../src/npc/beltSurface.js');
+  const { fitBeltTo, hipsIn, beltShape } = await import('../../src/npc/beltSurface.ts');
   const { fitWornBelt } = await import('../../src/vehicle/detail/beltFit.ts');
   const fails = [];
   for (const { id, model } of await cars()) {
@@ -267,7 +267,7 @@ export function beltSuite(girlId, group) {
     let girl;
     let base;
     beforeAll(async () => {
-      const { OUTFITS } = await import('../../src/npc/outfit.js');
+      const { OUTFITS } = await import('../../src/npc/outfit.ts');
       const { CHARACTERS } = await import('../../src/npc/characters.ts');
       await cars(); // first: the vehicles' builder stands in a canvas for `document` that the girls' painting then replaces
       [girl] = await buildAllGirls({ paint: true, only: girlId });

@@ -8,7 +8,7 @@
 import { cablePath } from './cables.ts';
 
 // Pure (bar the curve the webbing is drawn along, cables.js): what she is made of comes in as triangles ({ positions, tris }: flat [x, y, z, ...] points in the vehicle's frame and three
-// indices to a triangle, wound to face out of her), a set for the sash and one for the lap belt; npc/beltSurface.js gathers them.
+// indices to a triangle, wound to face out of her), a set for the sash and one for the lap belt; npc/beltSurface.ts gathers them.
 
 type V3 = readonly number[];
 
@@ -101,7 +101,7 @@ export function denser(guide: readonly GuidePoint[], n: number): GuidePoint[] {
 
 /**
  * Runs a lay's steps (the `*Steps` generators below) to the end at once and gives what it returns. A lay in play is run a few
- * milliseconds a frame instead (npc/beltSurface.js layBelt, #1818): the steps yield every so often so it can stop between any two.
+ * milliseconds a frame instead (npc/beltSurface.ts layBelt, #1818): the steps yield every so often so it can stop between any two.
  */
 export function drain<T>(steps: Generator<unknown, T, unknown>): T {
   for (;;) {

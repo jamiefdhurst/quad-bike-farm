@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { TUNER, HARGREAVE, SOFTSHELL_BELOW, tunerOutfit } from '../src/world/tunerLook.js';
-import { OUTFITS, PALETTE } from '../src/npc/outfit.js';
+import { OUTFITS, PALETTE } from '../src/npc/outfit.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { POSTIE, postieOutfit } from '../src/world/postRound.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.js';

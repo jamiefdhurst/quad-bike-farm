@@ -28,20 +28,20 @@ describe('what the smoke run reaches', () => {
   it('gives the share of all of src, of game.js and of each host file', () => {
     const bytes = bytesByFile([
       entry('src/game.js', 'x'.repeat(100), [{ start: 0, end: 50 }]),
-      entry('src/npc/mindsHost.js', 'x'.repeat(100), [{ start: 0, end: 100 }]),
+      entry('src/npc/mindsHost.ts', 'x'.repeat(100), [{ start: 0, end: 100 }]),
       entry('src/npc/other.js', 'x'.repeat(200), []),
     ]);
     const shares = Object.fromEntries(sharesOf(bytes, { all: 0, 'src/game.js': 0, hosts: {} }).map((s) => [s.name, s.share]));
-    expect(shares).toEqual({ all: 37.5, 'src/game.js': 50, 'src/npc/mindsHost.js': 100 });
+    expect(shares).toEqual({ all: 37.5, 'src/game.js': 50, 'src/npc/mindsHost.ts': 100 });
   });
 
   it('fails a share under its floor and says which, what it was and what to do', () => {
     const shares = [
       { name: 'all', label: 'all of src', share: 79.6 },
       { name: 'src/game.js', label: 'src/game.js', share: 55 },
-      { name: 'src/npc/mindsHost.js', label: 'src/npc/mindsHost.js', share: 40, host: true },
+      { name: 'src/npc/mindsHost.ts', label: 'src/npc/mindsHost.ts', share: 40, host: true },
     ];
-    const floors = { all: 80, 'src/game.js': 50, hosts: { 'src/npc/mindsHost.js': 70 } };
+    const floors = { all: 80, 'src/game.js': 50, hosts: { 'src/npc/mindsHost.ts': 70 } };
     const { failures } = checkShares(shares, floors);
     expect(failures).toHaveLength(2);
     expect(failures[0]).toMatch(/all of src: the smoke run reached 79\.6% of it, under its floor of 80%/);

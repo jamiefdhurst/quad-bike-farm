@@ -4,7 +4,8 @@ import { buildAhead } from './buildAhead.ts';
 import type { BuildAheadGame } from './buildAhead.ts';
 import { prepareAheadShaders } from '../core/gameShaders.ts';
 import type { ShaderGame } from '../core/gameShaders.ts';
-import { layBeltsAhead } from '../npc/beltSurface.js';
+import { layBeltsAhead } from '../npc/beltSurface.ts';
+import type { BeltCab, SeatedGirl } from '../npc/beltSurface.ts';
 import type { Object3D } from 'three';
 
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layGirlsBelts, #1818), as the wear's bake has
@@ -13,8 +14,8 @@ const CAP_MS = 60000; // the longest the start card finishes before "Ready": pas
 
 /** The game as the girls' belts are laid behind the card. */
 export interface BeltsGame {
-  bigs: { cabs(): unknown };
-  companions: unknown;
+  bigs: { cabs(): Iterable<BeltCab> };
+  companions: Iterable<SeatedGirl>;
   beltsLaying?: boolean;
   redraw?: boolean;
 }

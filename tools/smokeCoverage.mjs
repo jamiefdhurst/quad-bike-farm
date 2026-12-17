@@ -36,15 +36,15 @@ export const FLOORS = {
     'src/items/towHost.ts': 62,
     'src/items/tractorWorkHost.ts': 44,
     'src/npc/girlControlsHost.ts': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs
-    'src/npc/moverWatchHost.js': 88, // one local smoke run read 100 (the smoke has a girl come to watch the Hornet delivered, #1349); set from one run, so 12 under rather than 2
+    'src/npc/moverWatchHost.ts': 88, // one local smoke run read 100 (the smoke has a girl come to watch the Hornet delivered, #1349); set from one run, so 12 under rather than 2
     'src/npc/girlsHost.ts': 91, // building the girls, out of Game.load (#1890): one local play run read 96.7, so 5 under it until five CI runs set it
-    'src/npc/girlShedHost.js': 54, // one local smoke run read 66.8 (the panel's actions send each girl, and are refused with nothing in the barn, #328); set from one run, so 12 under rather than 2
+    'src/npc/girlShedHost.ts': 54, // one local smoke run read 66.8 (the panel's actions send each girl, and are refused with nothing in the barn, #328); set from one run, so 12 under rather than 2
     'src/workshop/manualHost.ts': 80, // new (#221): one local run read 87.9 (the manual and manualAmy scenes open it and start a job); set from one run, so 8 under rather than 2
     'src/workshop/handJobHost.ts': 30, // new (#220): one local run read 38.0 (the handPlug scene starts the job); set from one run, so 8 under rather than 2
     'src/workshop/pitHost.ts': 69, // one local smoke run read 81.4 (the inspectionpit scene and the panel's actions send each girl down, #329); set from one run, so 12 under rather than 2
     'src/npc/tidyUpHost.ts': 38, // moved out of game.js (#517); a local run read 70.7 and CI's 42.5 (how far Amy gets with a tidy-up varies); set from CI's one run, so 4 under rather than 2
-    'src/npc/layersHost.js': 71, // new (#186, the jumper and coat code out of game.js): one local smoke run read 83.7 (the panel's tie, sleeves and leave, and the wardrobe scene); set from one run, so 12 under rather than 2
-    'src/npc/mindsHost.js': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
+    'src/npc/layersHost.ts': 71, // new (#186, the jumper and coat code out of game.js): one local smoke run read 83.7 (the panel's tie, sleeves and leave, and the wardrobe scene); set from one run, so 12 under rather than 2
+    'src/npc/mindsHost.ts': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
     'src/npc/fireHost.ts': 60, // out of game.js (#1890): one local smoke run read 72.9 (the panel's bonfire buttons and the girls' sit); set from one run, so 12 under rather than 2
     'src/farm/endOfDayHost.ts': 50, // out of game.js (#1890): one local smoke run read 62.4 (the calendar's prompt and the panel's lines; calling it a day reloads the page, so the smoke never does); set from one run, so 12 under rather than 2
     'src/farm/jobsHost.ts': 90, // these four set up what the load made (#1890, out of game.js): one local smoke run read 95.5, 96.2, 86.5 and

@@ -1,8 +1,11 @@
 // Decides whether she says something and what, so she talks now and then but
 // doesn't babble or repeat herself. Pure logic.
 
-/** A situation's lines: how long before she says one again, and the lines. */
-export interface LineEntry { cooldown?: number, lines: string[] }
+/** A situation's lines: how long before she says one again, the lines, whether they are shouted, and what her hands do with them. */
+export interface LineEntry { cooldown?: number, lines: Line[], shout?: boolean, gesture?: string }
+
+/** A line she says, or one of her recorded sounds (a laugh, a sigh). */
+export type Line = string | { sound: string };
 
 export class Chatter {
   declare lines: Record<string, LineEntry | undefined>;
@@ -53,7 +56,7 @@ export class Chatter {
    * but still waits for her to finish what she's saying.
    * `chance` is how likely she is to bother.
    */
-  pick(situation: string, { force = false, urgent = false, chance = 1 }: { force?: boolean, urgent?: boolean, chance?: number } = {}): string | null {
+  pick(situation: string, { force = false, urgent = false, chance = 1 }: { force?: boolean, urgent?: boolean, chance?: number } = {}): Line | null {
     const entry = this.lines[situation];
     if (!entry?.lines.length) return null;
     if (!force) {

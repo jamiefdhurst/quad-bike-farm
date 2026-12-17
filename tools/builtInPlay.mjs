@@ -21,9 +21,9 @@
  */
 export const KNOWN_MAKERS = {
   // Kept on purpose (#1831): what play is asked to build, which can't be known before it is asked for. Each is filed under the issue that settled it.
-  'src/npc/outfit.js': { issue: 1642, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame (#1642's budget); their programs asked for as they are made (#1805)
-  'src/npc/headwear.js': { issue: 1642, makes: 'up to 7 geometries in a smoke run' }, // her hat fitted again when the console, the panel or a scene changes her style or her hair (the hairwind scene); never in an ordinary game, where the day's is fitted at load and kept
-  'src/npc/characterRig.js': { issue: 867, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // the wardrobe scene's line-up of everyone else, built when that debug scene is first run; every rig play uses is built behind the card
+  'src/npc/outfit.ts': { issue: 1642, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame (#1642's budget); their programs asked for as they are made (#1805)
+  'src/npc/headwear.ts': { issue: 1642, makes: 'up to 7 geometries in a smoke run' }, // her hat fitted again when the console, the panel or a scene changes her style or her hair (the hairwind scene); never in an ordinary game, where the day's is fitted at load and kept
+  'src/npc/characterRig.ts': { issue: 867, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // the wardrobe scene's line-up of everyone else, built when that debug scene is first run; every rig play uses is built behind the card
   // To be taken off by their issues.
   'src/vehicle/detail/belts.ts': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.ts': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
@@ -121,7 +121,7 @@ export function readBuilt() {
   return { records: b.records, frames: b.frame - (b.startFrame ?? b.frame), paused: b.paused };
 }
 
-/** The file a maker is in: `fitGirlsBelts src/npc/beltSurface.js` is `src/npc/beltSurface.js`; a build with no game function on its stack has none. */
+/** The file a maker is in: `fitGirlsBelts src/npc/beltSurface.ts` is `src/npc/beltSurface.ts`; a build with no game function on its stack has none. */
 export const fileOf = (maker) => (maker.includes(' src/') ? maker.slice(maker.indexOf(' src/') + 1) : null);
 
 /** The list's line a maker comes under: its own (`Game.frame src/game.js`) if it has one, else its file's, else none. */

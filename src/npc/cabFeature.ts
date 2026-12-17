@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
 import { dashClock } from '../vehicle/dashState.ts';
 import { easeSeatTips, seatTipTargets } from '../vehicle/rearAccess.ts';
-import { fitGirlsBelts, girlsSeated } from './beltSurface.js';
+import { fitGirlsBelts, girlsSeated } from './beltSurface.ts';
+import type { BeltQuad, SeatedGirl } from './beltSurface.ts';
 import { girlOf, getOff, isKeys, nearestGirl, sayNow, type Keys, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 interface CabQuad {
@@ -22,7 +23,8 @@ interface CabQuad {
   crankHole?: { getWorldPosition(v: THREE.Vector3): THREE.Vector3 } | null;
   tailgate: { toggle(speed: number): string | null };
   engine: { isRunning: boolean, ignitionOn: boolean };
-  belts: { seats: Record<string, unknown>, toggle(seat: string): void, update(dt: number, sitting: object, ignitionOn: boolean, clock: number): boolean };
+  belts: BeltQuad['belts'] & { seats: Record<string, unknown>, toggle(seat: string): void, update(dt: number, sitting: object, ignitionOn: boolean, clock: number): boolean };
+  model: BeltQuad['model'];
   tipHold: Record<string, number>;
   seatTips: Record<string, number>;
 }
@@ -42,7 +44,7 @@ export interface CabEntry {
 }
 interface CabGame {
   bigs: { cabs(): CabEntry[] };
-  companions: RideGirl[];
+  companions: (RideGirl & SeatedGirl)[];
   player: { isRiding: boolean, position: Point, benchSeat: string | null };
   handsFull: boolean;
   hud: { toast(text: string, seconds?: number): void };

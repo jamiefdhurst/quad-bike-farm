@@ -877,7 +877,7 @@ interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
  * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges.
  */
 export function hiddenUnder(
-  inner: GarmentMesh,
+  inner: { verts: Pick<GarmentVert, 'rest' | 'edge' | 'lipOf'>[] },
   outer: GarmentMesh,
   { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[] } = {},
 ): boolean[] {

@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { UtvMount, CLEAR } from '../src/vehicle/utvMount.ts';
 import { DoorSwing, DOOR_READY, DOOR_WAIT } from '../src/vehicle/doorSwing.ts';
 import { CAR_STAND } from '../src/vehicle/carModel.ts';
-import { hayRideStates, hayRideMethods } from '../src/npc/companionHayRide.js';
-import { STATES } from '../src/npc/companion.js';
+import { hayRideStates, hayRideMethods } from '../src/npc/companionHayRide.ts';
+import { STATES } from '../src/npc/companion.ts';
 
 // The cars' doors and a girl getting in and out (#309): open before she reaches the door, open all the while she steps in or climbs out,
 // shut once she is sat or clear of it, at each door. A car's seats as the mount has them (the passenger's, the driver's for a girl sat at

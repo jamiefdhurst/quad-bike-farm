@@ -1,14 +1,14 @@
 // The console tree's branches for Amy and Jess, each by name, and what the two do together. A file for each area (#1886); gameTree.ts puts
 // them together.
 
-import type { Companion } from '../../npc/companion.js';
+import type { Companion } from '../../npc/companion.ts';
 import { describeGait } from '../../npc/groundGait.ts';
 import { NEEDS, NEED_LABELS } from '../../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../../npc/chooser.ts';
 import { describeLift } from '../../npc/farWalk.ts';
 import { REMEMBERED_KINDS } from '../../npc/memory.ts';
 import { describeStance, type RidingStance } from '../../npc/ridingStance.ts';
-import { ridingNow } from '../../npc/ridingPose.js';
+import { ridingNow } from '../../npc/ridingPose.ts';
 import { describeShoulderLook, type ShoulderLook } from '../../npc/shoulderLook.ts';
 import type { TruthOf } from '../../npc/quadOpinion.ts';
 import { describeArmSignal } from '../../npc/girlControls.ts';
@@ -19,7 +19,7 @@ import { group, type Tree, type GroupNode } from '../shell.ts';
 import { getTuningGroups } from '../../core/tuning.ts';
 import type { TreeContext } from './context.ts';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../../npc/outfits.ts';
-import { describeFitting } from '../../npc/outfit.js';
+import { describeFitting } from '../../npc/outfit.ts';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../../npc/accessories.ts';
 import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../../npc/bottoms.ts';
 import { GILET_COLOURS, QUILTS } from '../../npc/gilet.ts';
@@ -53,8 +53,8 @@ const NEED_LABEL: Record<string, string> = NEED_LABELS;
 const OFFER: Record<string, { label: string } | undefined> = OFFER_KINDS;
 const offerLabel = (k: string): string => OFFER[k]?.label ?? k;
 /** The colour a pick's name stands for, from `picks` of its list (`none` is null). */
-const colourOf = (list: Parameters<typeof picks>[0], name: string): unknown => {
-  const all: Record<string, unknown> = picks(list);
+const colourOf = (list: Parameters<typeof picks>[0], name: string): string | null | undefined => {
+  const all: Record<string, string | null | undefined> = picks(list);
   return all[name];
 };
 
@@ -139,7 +139,7 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       plaidOpen: flag(() => completeStyle(c().outfit.style).plaidOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), plaidOpen: v }), 'a plaid shirt worn open over her polo'),
       cardiganOpen: flag(() => completeStyle(c().outfit.style).cardiganOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganOpen: v }), 'a cardigan worn open rather than buttoned (#868)'),
       cardiganOver: choice(CARDIGAN_UNDER.map(([k]) => String(k)), () => completeStyle(c().outfit.style).cardiganOver, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganOver: v }), 'what she has on under a cardigan: her polo, a shirt, or a plaid buttoned over her polo'),
-      cardigan: choice(Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none'), () => pickName(CARDIGAN_COLOURS, completeStyle(c().outfit.style).cardigan), (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardigan: colourOf(CARDIGAN_COLOURS, v) }), "her cardigan's wool: oatmeal, bottle green, navy or mustard"),
+      cardigan: choice(Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none'), () => pickName(CARDIGAN_COLOURS, completeStyle(c().outfit.style).cardigan), (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardigan: colourOf(CARDIGAN_COLOURS, v) ?? undefined }), "her cardigan's wool: oatmeal, bottle green, navy or mustard"),
       cardiganButtons: num(() => completeStyle(c().outfit.style).cardiganButtons, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganButtons: Math.round(v) }), 0, 4, '', "buttons undone from the top on a buttoned cardigan (0 to 4; worn open, all five are)"),
       cardiganPushed: flag(() => completeStyle(c().outfit.style).cardiganPushed, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganPushed: v }), "her cardigan's sleeves pushed up her forearms, as Jess wears hers"),
       rugby: choice(Object.keys(RUGBY_PICKS), () => rugbyPick(completeStyle(c().outfit.style).rugby), (v) => c().setStyle({ ...completeStyle(c().outfit.style), rugby: RUGBY_PICKS[v] }), "her rugby shirt's hoops: navy and gold, bottle green and white, red and navy, or burgundy and sky blue (#869)"),
@@ -160,7 +160,7 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       dungarees: flag(() => bottomsOf(completeStyle(c().outfit.style)) === 'dungarees', (v) => c().setStyle(withDungarees(completeStyle(c().outfit.style), v)), 'dungarees in place of her long bottoms, tucked into her wellies (#870); into them from her shorts puts her in jeans\' weather'),
       strapDown: flag(() => !!completeStyle(c().outfit.style).strapDown, (v) => c().setStyle({ ...completeStyle(c().outfit.style), strapDown: v }), 'one of her dungarees\' straps let down, hanging behind her, as Jess often wears them'),
       sideOpen: flag(() => !!completeStyle(c().outfit.style).sideOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), sideOpen: v }), 'the upper button at her dungarees\' left hip undone, her top showing through'),
-      dungareesColour: choice(Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none'), () => pickName(DUNGAREE_COLOURS, completeStyle(c().outfit.style).dungareesColour), (v) => c().setStyle({ ...completeStyle(c().outfit.style), dungareesColour: colourOf(DUNGAREE_COLOURS, v) }), 'her dungarees\' cloth: mid-blue denim or faded navy drill'),
+      dungareesColour: choice(Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none'), () => pickName(DUNGAREE_COLOURS, completeStyle(c().outfit.style).dungareesColour), (v) => c().setStyle({ ...completeStyle(c().outfit.style), dungareesColour: colourOf(DUNGAREE_COLOURS, v) ?? undefined }), 'her dungarees\' cloth: mid-blue denim or faded navy drill'),
       gilet: choice(Object.keys(picks(GILET_COLOURS)), () => pickName(GILET_COLOURS, c().outfit.style?.gilet), (v) => c().setStyle({ ...completeStyle(c().outfit.style), gilet: colourOf(GILET_COLOURS, v) }), 'her quilted gilet today, dealt on a cool day (none takes it off): over her top, under a jumper she fetches and a wax jacket'),
       quilt: choice(QUILTS, () => completeStyle(c().outfit.style).quilt, (v) => c().setStyle({ ...completeStyle(c().outfit.style), quilt: v }), 'how her gilet is quilted: in diamonds or in channels across her'),
       giletChest: flag(() => !!c().outfit.style?.giletChest, (v) => c().setStyle({ ...completeStyle(c().outfit.style), giletChest: v }), 'a chest pocket on her gilet as well as the two hip pockets'),

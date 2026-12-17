@@ -508,7 +508,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
     const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
     add(sweepGeometry([[0, -0.012, 0], [Math.sin(a) * S.r * 0.55, -0.02, Math.cos(a) * S.r * 0.55], [Math.sin(a) * S.r, 0, Math.cos(a) * S.r]], 0.011, { radial: 8 }), MAT.black, wheel, 'wheelSpoke');
   }
-  // Where a girl's hands go: the rim at nine and three o'clock, turning with the wheel (npc/companionDriving.js reads these by name).
+  // Where a girl's hands go: the rim at nine and three o'clock, turning with the wheel (npc/companionDriving.ts reads these by name).
   for (const side of [1, -1]) {
     const grip = new THREE.Object3D();
     grip.name = side > 0 ? 'gripLeft' : 'gripRight';

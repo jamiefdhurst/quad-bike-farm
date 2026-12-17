@@ -30,11 +30,11 @@ describe('a worn belt as she sits', () => {
 
   beforeAll(async () => {
     [{ model }] = await cars();
-    const { OUTFITS } = await import('../src/npc/outfit.js');
+    const { OUTFITS } = await import('../src/npc/outfit.ts');
     const { CHARACTERS } = await import('../src/npc/characters.ts');
     const { poseUtvBelts } = await import('../src/vehicle/utvModel.ts');
     ({ WornBelt } = await import('../src/vehicle/detail/belts.ts'));
-    ({ fitGirlsBelts } = await import('../src/npc/beltSurface.js'));
+    ({ fitGirlsBelts } = await import('../src/npc/beltSurface.ts'));
     [{ rig }] = await buildAllGirls({ paint: true, only: 'amy' });
     await dress(rig, OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], 'polo');
     await sit(rig, model, 'left');

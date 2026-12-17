@@ -9,7 +9,7 @@ import { ToolsHost } from '../src/items/toolsHost.ts';
 import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.ts';
 import { Game } from '../src/game.js';
 import { muddyGirls } from '../src/npc/muddinessFeature.ts';
-import { Companion } from '../src/npc/companion.js';
+import { Companion } from '../src/npc/companion.ts';
 
 // Grease on her hands (#187): after the bench or the dipstick her hands are black; she wipes them on her shorts and leaves a smear,
 // which the hose clears.

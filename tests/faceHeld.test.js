@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { shapeFigure } from '../src/npc/figure.js';
+import { shapeFigure } from '../src/npc/figure.ts';
 
 // Both girls built from one model, as the game builds them: each one's face from her chin up follows her head alone, so it can't lag
 // and come up over the mouth laid on her Head bone (#1632), and it still does after her figure is shaped again live.
