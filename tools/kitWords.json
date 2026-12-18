@@ -15,7 +15,7 @@
   ],
   "allowed": [
     {
-      "file": "src/debug/sceneSetups.js",
+      "file": "src/debug/sceneSetups.ts",
       "name": "gateClimb",
       "why": "sets up the girls climbing a gate for a scene; builds nothing"
     },

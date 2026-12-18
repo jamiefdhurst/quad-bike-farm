@@ -7,7 +7,7 @@ import { getTuningGroups, exportTuning } from '../core/tuning.ts';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.ts';
 import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.ts';
 import { categoryOf, sortTuneGroups } from './tuneCategories.ts';
-import { buildGirlsTab } from './girlsTab.js';
+import { buildGirlsTab } from './girlsTab.ts';
 import { buildFrameTime } from './frameTimeFolder.ts';
 import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.ts';
 import { netCharge } from '../engine/charging.ts';
@@ -24,13 +24,96 @@ import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.ts';
 import { chainWheels } from '../vehicle/snowChains.ts';
 import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload } from './loadDebug.ts';
+import type { Controller } from 'lil-gui';
+import { entryOf, toastText, type PanelGame } from './girlsTab.ts';
+import type { GameCall } from './girlActions.ts';
+import type { SceneUnit } from './sceneSetups.ts';
+import type { TreeUnit } from '../console/tree/vehicles.ts';
+import type * as loadDebug from './loadDebug.ts';
+import type * as glass from '../vehicle/glass.ts';
+import type { Lens } from '../effects/lensMud.ts';
+import type { Winch } from '../items/winch.ts';
+import type { TowRope } from '../items/towRope.ts';
+import type { TowHost } from '../items/towHost.ts';
+import type { ToolsHost } from '../items/toolsHost.ts';
+import type { MowBlade } from '../world/mowing.ts';
+import type { TyreSet } from '../vehicle/tyres.ts';
+import type { Input } from '../core/input.ts';
+import type { DEFAULT_KEEPALIVE_PARAMS } from '../npc/keepAlive.ts';
+import type { TuningEntry, TuningRange } from '../core/tuning.ts';
+import { isObjectLike, prop } from '../core/saveData.ts';
+import { needs } from '../workshop/jobShapes.ts';
+
+/** A vehicle as the Vehicles tab reads and sets it: as the scenes and the console's tree do. */
+export type PanelUnit = PanelGame['units'][number] & SceneUnit & TreeUnit & {
+  spec: { tyreSize?: string };
+  /** where it was first put on the farm (game.js, farm/deliveryJoin.ts) */
+  where?: string;
+};
+
+/** The game as the panel reads it: as the Girls tab does, and the vehicles and their kit for the Vehicles tab. */
+export type DebugGame = Omit<PanelGame, keyof DebugUnits> & DebugUnits & DebugOwnGame;
+
+/** The vehicles, as the Vehicles tab reads them: each with all it reads. */
+interface DebugUnits {
+  units: PanelUnit[];
+  riddenUnit: PanelUnit | null;
+  // The mower's blade (world/mowHost.ts), on the vehicle picked.
+  bladeOf(unit: PanelUnit): MowBlade;
+  toggleBlade(unit: PanelUnit): unknown;
+}
+
+interface DebugOwnGame {
+  lastUnit: PanelUnit;
+  interaction: { focused?: { unit?: PanelUnit | null } | null };
+  input: Pick<Input, 'exitPointerLock' | 'requestPointerLock'>;
+  winch: Winch | null;
+  towRope: TowRope;
+  towing: TowHost;
+  tools: ToolsHost;
+  lens: Lens;
+  keepParams: typeof DEFAULT_KEEPALIVE_PARAMS;
+  debugJackknife: GameCall<typeof loadDebug.debugJackknife>;
+  debugScreenRain: GameCall<typeof glass.debugScreenRain>;
+  debugCabMist: GameCall<typeof glass.debugCabMist>;
+}
+
+/** A range of numbers, `[min, max, step]`, rather than a list of choices (core/tuning.ts). */
+const isNumbers = (r: TuningRange): r is readonly number[] => typeof r[0] !== 'string';
+
+/** A tab's name: the panel's three. */
+const TABS = ['Vehicles', 'Girls', 'Tune'] as const;
+type Tab = (typeof TABS)[number];
 
 /**
  * lil-gui panel built from the tuning registry, plus live engine readouts and
  * a few shortcuts. Hidden until backtick is pressed.
  */
 export class DebugGui {
-  constructor(game) {
+  // The fields are declared only (`declare`), so stripping the types leaves the class as it was: each is made where the constructor sets it.
+  declare game: DebugGame;
+  declare gui: GUI;
+  declare visible: boolean;
+  declare pickedId: string | null;
+  declare tabs: Record<Tab, GUI[]>;
+  declare tab: Tab;
+  declare search: { text: string };
+  declare tuningParent: GUI;
+  declare searchFolder: GUI;
+  declare tuneCategories: Record<string, GUI>;
+  declare tabButtons: Record<string, HTMLButtonElement>;
+  declare vehicleHeading: { readonly now: string, readonly problems: string };
+  declare vehicleFolders: { running: GUI, problems: GUI, quirks: GUI, tyres: GUI, character: GUI };
+  declare trace: Trace;
+  declare traceCanvas: HTMLCanvasElement;
+  declare traceKey: HTMLSpanElement[];
+  declare builtFor: string;
+  declare lastWatch: number | undefined;
+  /** the rows stopped while the panel is hidden, to start again when it opens (settleListening) */
+  declare wantsListen: WeakSet<Controller>;
+
+  constructor(game: DebugGame) {
+    this.wantsListen = new WeakSet();
     this.game = game;
     this.gui = new GUI({ title: 'Debug  ( ` to hide )', width: 340 });
     this.gui.hide();
@@ -70,10 +153,10 @@ export class DebugGui {
         'copy',
       )
       .name('Copy all values as JSON');
-    const folders = {};
+    const folders: Record<string, GUI> = {};
     // The Tune tab: groups gathered under categories (tuneCategories.ts), sorted, so it reads the same every time.
     this.tuneCategories = {};
-    const categoryFolder = (name) => {
+    const categoryFolder = (name: string): GUI => {
       if (!this.tuneCategories[name]) {
         const f = this.addFolder('Tune', name);
         f.close();
@@ -82,8 +165,9 @@ export class DebugGui {
       return this.tuneCategories[name];
     };
     // "Red quad/Engine" becomes an Engine folder inside a Red quad folder.
-    const folderFor = (path, group) => {
-      if (folders[path]) return folders[path];
+    const folderFor = (path: string, group: TuningEntry): GUI => {
+      const made = folders[path];
+      if (made) return made;
       const cut = path.lastIndexOf('/');
       const parent = cut < 0 ? (unitNames.has(path) ? this.tuningParent : categoryFolder(categoryOf(group))) : folderFor(path.slice(0, cut), group);
       const f = parent.addFolder(path.slice(cut + 1));
@@ -93,21 +177,24 @@ export class DebugGui {
     };
     for (const group of sortTuneGroups(getTuningGroups())) {
       const folder = folderFor(group.name, group);
+      // A module's params are read and written by name (core/tuning.ts); every one registered is an object of them.
+      const params = group.params;
+      if (!isObjectLike(params)) continue;
       for (const [key, range] of Object.entries(group.ranges)) {
         let c;
-        if (typeof range[0] === 'string') {
+        if (!isNumbers(range)) {
           // A list of strings is a dropdown of choices.
-          c = folder.add(group.params, key, range);
-        } else if (typeof group.params[key] === 'number') {
+          c = folder.add(params, key, [...range]);
+        } else if (typeof params[key] === 'number') {
           const [min, max, step] = range;
-          c = folder.add(group.params, key, min, max, step);
+          c = folder.add(params, key, min, max, step);
         } else {
           continue;
         }
         if (group.onChange) c.onChange(group.onChange);
       }
-      for (const [key, value] of Object.entries(group.params)) {
-        if (typeof value === 'boolean') folder.add(group.params, key);
+      for (const [key, value] of Object.entries(params)) {
+        if (typeof value === 'boolean') folder.add(params, key);
       }
       folder.close();
     }
@@ -117,24 +204,24 @@ export class DebugGui {
   }
 
   /** The vehicle the Vehicles tab is about: the one picked, or else whichever you're on, else looking at on foot, else the last one. */
-  unit() {
+  unit(): PanelUnit {
     const g = this.game;
     return g.units.find((u) => u.id === this.pickedId) ?? g.riddenUnit ?? g.interaction.focused?.unit ?? g.lastUnit;
   }
 
   /** A folder on a tab. Tabs show and hide their folders; the Tune tab's folders can also be searched. */
-  addFolder(tab, title) {
+  addFolder(tab: Tab, title: string): GUI {
     const f = this.gui.addFolder(title);
     (this.tabs[tab] ??= []).push(f);
     return f;
   }
 
   /** A row of buttons across the top, one per tab. */
-  buildTabBar() {
+  buildTabBar(): void {
     const bar = document.createElement('div');
     bar.style.cssText = 'display:flex;gap:2px;padding:4px;background:#1a1a1a;position:sticky;top:0;z-index:2';
     this.tabButtons = {};
-    for (const name of Object.keys(this.tabs)) {
+    for (const name of TABS) {
       const b = document.createElement('button');
       b.textContent = name;
       b.style.cssText = 'flex:1;padding:4px 0;border:0;cursor:pointer;font:inherit;color:#ddd;background:#333';
@@ -145,7 +232,7 @@ export class DebugGui {
     this.gui.$children.prepend(bar);
   }
 
-  showTab(name) {
+  showTab(name: Tab): void {
     this.tab = name;
     for (const [tab, folders] of Object.entries(this.tabs)) for (const f of folders) f.show(tab === name);
     for (const [tab, b] of Object.entries(this.tabButtons)) b.style.background = tab === name ? '#2c7be5' : '#333';
@@ -153,7 +240,7 @@ export class DebugGui {
   }
 
   /** On the Tune tab the search narrows the folders (and opens the categories that still have some). */
-  applyVisibility() {
+  applyVisibility(): void {
     if (this.tab !== 'Tune') return;
     const q = this.search.text.trim().toLowerCase();
     for (const cat of Object.values(this.tuneCategories)) {
@@ -170,14 +257,14 @@ export class DebugGui {
   }
 
   /** Every control that follows the picked vehicle is rebuilt when it changes, so it only lists what that vehicle has. */
-  buildVehicles() {
+  buildVehicles(): void {
     const g = this.game;
     const self = this;
     const pick = { vehicle: '' };
-    const options = { 'Follow me (the one I am on or looking at)': '' };
+    const options: Record<string, string> = { 'Follow me (the one I am on or looking at)': '' };
     for (const u of g.units) options[`${u.name} (${u.label})`] = u.id;
     const f = this.addFolder('Vehicles', 'Which vehicle');
-    f.add(pick, 'vehicle', options).name('Vehicle').onChange((v) => {
+    f.add(pick, 'vehicle', options).name('Vehicle').onChange((v: string) => {
       this.pickedId = v || null;
       this.rebuildVehicle();
     });
@@ -193,7 +280,7 @@ export class DebugGui {
     f.add(this.vehicleHeading, 'problems').name('Wrong with it').listen().disable();
   }
 
-  buildVehicleFolders() {
+  buildVehicleFolders(): void {
     this.vehicleFolders = {
       running: this.addFolder('Vehicles', 'Running'),
       problems: this.addFolder('Vehicles', 'Problems (drag to set, 0 clears)'),
@@ -207,7 +294,7 @@ export class DebugGui {
   }
 
   /** The graph of revs, speed, wheel slip and throttle over the last ten seconds, at the top of Running (a canvas, so rebuilding the rows leaves it be). */
-  buildTraceGraph(folder) {
+  buildTraceGraph(folder: GUI): void {
     const wrap = document.createElement('div');
     wrap.style.cssText = 'padding:4px 6px';
     this.traceCanvas = document.createElement('canvas');
@@ -227,7 +314,7 @@ export class DebugGui {
   }
 
   /** Takes this moment's sample and redraws the graph. */
-  updateTrace(dt) {
+  updateTrace(dt: number): void {
     const u = this.unit();
     this.trace.tick(dt, () => ({
       rpm: u.engine.rpm,
@@ -235,7 +322,7 @@ export class DebugGui {
       slip: u.quad.physics.spinSlip,
       throttle: u.engine.throttle,
     }));
-    const ctx = this.traceCanvas.getContext('2d');
+    const ctx = needs(this.traceCanvas.getContext('2d'), 'the trace\'s 2D context');
     const { width: w, height: h } = this.traceCanvas;
     ctx.clearRect(0, 0, w, h);
     ctx.strokeStyle = '#2a2a2a';
@@ -262,21 +349,22 @@ export class DebugGui {
     });
   }
 
-  rebuildVehicle() {
+  rebuildVehicle(): void {
     const u = this.unit();
     this.builtFor = u.id;
     this.trace?.clear();
     for (const folder of Object.values(this.vehicleFolders)) {
       for (const c of [...folder.controllers]) c.destroy();
     }
-    const unit = () => this.unit();
+    const unit = (): PanelUnit => this.unit();
     const e = u.engine;
-    const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;
+    const round = (v: number, n = 2): number => Math.round(v * 10 ** n) / 10 ** n;
     // A read-only line, or a slider that writes back, over whichever vehicle is picked.
-    const show = (f, label, get) => f.add({ get v() { return get(); } }, 'v').name(label).listen().disable();
-    const set = (f, label, get, put, min, max, step = 0.01) =>
-      f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v', min, max, step).name(label).listen();
-    const tick = (f, label, get, put) => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v').name(label).listen();
+    const show = (f: GUI, label: string, get: () => unknown): Controller => f.add({ get v() { return get(); } }, 'v').name(label).listen().disable();
+    const set = (f: GUI, label: string, get: () => number, put: (v: number) => unknown, min: number, max: number, step = 0.01): Controller =>
+      f.add({ get v() { return get(); }, set v(x: number) { put(x); } }, 'v', min, max, step).name(label).listen();
+    const tick = (f: GUI, label: string, get: () => boolean, put: (v: boolean) => unknown): Controller =>
+      f.add({ get v() { return get(); }, set v(x: boolean) { put(x); } }, 'v').name(label).listen();
 
     const r = this.vehicleFolders.running;
     show(r, 'state', () => unit().engine.state);
@@ -286,8 +374,14 @@ export class DebugGui {
     show(r, 'load / lug', () => `${round(unit().engine.load)} / ${round(unit().engine.lug)}`);
     show(r, 'power', () => round(unit().engine.power));
     show(r, 'on the winch', () => { const w = this.game.winch; if (!w || w.state !== 'hooked') return 'no'; const on = unit().quad === w.quad ? !!w.anchor : w.target === unit().quad; return on ? (w.tight ? `tight, ${Math.round(w.load * 100)}% of its pull` : 'slack') : 'no'; });
-    show(r, 'on the tow rope', () => (this.game.towRope.target === unit().quad ? (this.game.towRope.tight ? `tight, ${Math.round(this.game.towRope.force)} N` : 'slack') : this.game.towRope.puller === unit().quad ? `pulling the ${this.game.towRope.target?.unit?.label ?? 'rope'}` : 'no'));
-    show(r, 'on the bale trailer', () => (unit().quad.loadedOn ? (this.game.trailer.load.mode === 'aboard' ? (this.game.trailer.load.strapped ? 'strapped on' : 'on, loose') : 'on the ramps') : 'no'));
+    show(r, 'on the tow rope', () => {
+      const rope = this.game.towRope;
+      // The rope's ends are the quads themselves, each knowing its unit (vehicle/quadUnit.ts).
+      const on = (end: object | null): boolean => end === unit().quad;
+      if (on(rope.target)) return rope.tight ? `tight, ${Math.round(rope.force)} N` : 'slack';
+      return on(rope.puller) ? `pulling the ${String(prop(prop(rope.target, 'unit'), 'label') ?? 'rope')}` : 'no';
+    });
+    show(r, 'on the bale trailer', () => { const load = (): NonNullable<DebugGame['trailer']['load']> => needs(this.game.trailer.load, 'the trailer\'s load'); return unit().quad.loadedOn ? (load().mode === 'aboard' ? (load().strapped ? 'strapped on' : 'on, loose') : 'on the ramps') : 'no'; });
     show(r, 'trailer hitch angle (deg)', () => { const t = this.game.trailerOf(unit().quad); return t ? `${Math.round((t.motion.hitchAngle * 180) / Math.PI)}${t.motion.jammed ? ', folded' : ''}` : 'none'; });
     if (u.quad.manual) show(r, 'turned by the wheels (bump-start)', () => round(unit().engine.rollSpeed));
     set(r, 'temperature', () => round(unit().engine.temperature), (v) => unit().engine.setTemperature(v), 0, 1);
@@ -305,7 +399,7 @@ export class DebugGui {
     if (!u.quad.engine.params.injected && (!u.quad.fuel.params.noTap || (u.quad.landRover && !u.quad.engine.params.compressionIgnition))) set(r, 'choke', () => round(unit().quad.choke), (v) => (unit().quad.choke = v), 0, 1, 0.1);
     if (e.params.manualTiming) set(r, 'spark lever (0 retarded, 1 advanced)', () => round(unit().engine.advance), (v) => (unit().engine.advance = v), 0, 1, 0.05);
     if (e.params.tickler) set(r, 'tickler fuel in the bowl (floods past ' + e.params.tickleFloodAbove + ')', () => round(unit().engine.tickled), (v) => (unit().engine.tickled = v), 0, 3, 0.1);
-    if (u.quad.sump) set(r, 'engine oil', () => round(unit().quad.sump?.level ?? 0), (v) => unit().quad.sump && (unit().quad.sump.level = v), 0, unit().quad.sump?.params.maxLevel ?? 1); // the picked vehicle can change before the next rebuild (past 1 is overfilled)
+    if (u.quad.sump) set(r, 'engine oil', () => round(unit().quad.sump?.level ?? 0), (v) => { const sump = unit().quad.sump; return sump && (sump.level = v); }, 0, unit().quad.sump?.params.maxLevel ?? 1); // the picked vehicle can change before the next rebuild (past 1 is overfilled)
     set(r, 'battery', () => round(unit().engine.battery), (v) => (unit().engine.battery = v), 0, 1);
     if (u.spec.mower) {
       tick(r, 'blade lever forward (the engine must be running)', () => unit().quad.bladeOn, (v) => unit().quad.bladeOn !== v && this.game.toggleBlade(unit()));
@@ -325,7 +419,7 @@ export class DebugGui {
     show(r, 'brakes wet (0 dry)',() => round(unit().quad.brakes.wet));
     show(r, 'brake heat (1 cooked; fades from 0.45)', () => round(unit().quad.brakes.heat));
     show(r, 'ice in the throttle cable', () => round(unit().quad.iceCable.ice));
-    if (canStick(u.engine.params)) show(r, 'starter stuck (worn brushes: clicks, won\'t turn)', () => (unit().quad.sticky ? (unit().quad.sticky.stuck ? 'stuck' : 'free') : 'sound'));
+    if (canStick(u.engine.params)) show(r, 'starter stuck (worn brushes: clicks, won\'t turn)', () => { const sticky = unit().quad.sticky; return sticky ? (sticky.stuck ? 'stuck' : 'free') : 'sound'; });
     if (u.engine.params.compressionIgnition) show(r, 'diesel waxed (0 clear)', () => round(unit().quad.fuel.wax));
     if (u.engine.params.compressionIgnition) show(r, 'air in the fuel line (0 bled)', () => round(unit().quad.fuel.airLock));
     if (u.quad.carbIce.enabled) show(r, 'ice in the carb', () => round(unit().quad.carbIce.ice));
@@ -333,9 +427,9 @@ export class DebugGui {
     show(r, 'water reaching the carb', () => round(unit().engine.fuelWater));
     tick(r, 'parking brake', () => !!unit().quad.parkBrake, (v) => (unit().quad.parkBrake = v));
     // The UTV's light switch, and the 2WD / 4WD switch where there is one.
-    if (u.quad.lights) r.add({ get v() { return unit().quad.lights?.mode; }, set v(x) { unit().quad.lights?.set(x); } }, 'v', LIGHT_MODES).name('lights').listen();
+    if (u.quad.lights) r.add({ get v(): string | undefined { return unit().quad.lights?.mode; }, set v(x: string) { unit().quad.lights?.set(x); } }, 'v', LIGHT_MODES).name('lights').listen();
     // The red's lights and HI / LO rockers on its switch pod (off, dipped, main beam): the same three positions, P in the game.
-    if (u.quad.barLights) r.add({ get v() { return unit().quad.barLights?.mode; }, set v(x) { unit().quad.barLights?.set(x); } }, 'v', unit().quad.barLights.modes).name('lights (the bars\' pod or switch)').listen();
+    if (u.quad.barLights) r.add({ get v(): string | undefined { return unit().quad.barLights?.mode; }, set v(x: string) { unit().quad.barLights?.set(x); } }, 'v', u.quad.barLights.modes).name('lights (the bars\' pod or switch)').listen();
     if (u.quad.spotlamps.canFit) {
       // Fitted at the bench in the game; here either way. 9 switches them.
       tick(r, 'spotlamps fitted (the bench job)', () => unit().quad.spotlamps.fitted, (v) => (v ? unit().quad.spotlamps.fit(1) : unit().quad.spotlamps.remove()));
@@ -357,18 +451,18 @@ export class DebugGui {
     if (u.quad.radio) {
       tick(r, 'radio on', () => unit().quad.radio?.on ?? false, (v) => unit().quad.radio?.set(v));
       set(r, 'radio volume', () => round(unit().quad.radio?.volume ?? 0), (v) => unit().quad.radio?.setVolume(v), 0, 1);
-      r.add({ get v() { return unit().quad.radio?.station; }, set v(x) { unit().quad.radio?.setStation(x); } }, 'v', STATIONS.map((s) => s.id)).name('radio station').listen();
+      r.add({ get v(): string | undefined { return unit().quad.radio?.station; }, set v(x: string) { unit().quad.radio?.setStation(x); } }, 'v', STATIONS.map((s) => s.id)).name('radio station').listen();
       show(r, 'radio station (what is on)', () => (unit().quad.radio ? describeRadioStation(this.game, unit()) : 'none'));
-      show(r, 'radio (what you hear, signal)', () => (unit().quad.radio ? `${unit().quad.radio.describe()}, signal ${round(unit().quad.radio.signal)}, ${unit().quad.radio.profile.name}` : 'none'));
+      show(r, 'radio (what you hear, signal)', () => { const radio = unit().quad.radio; return radio ? `${radio.describe()}, signal ${round(radio.signal)}, ${radio.profile.name}` : 'none'; });
     }
-    if (u.quad.signals) r.add({ get v() { return unit().quad.signals?.mode; }, set v(x) { unit().quad.signals?.set(x); } }, 'v', SIGNAL_MODES).name('indicators').listen();
+    if (u.quad.signals) r.add({ get v(): string | undefined { return unit().quad.signals?.mode; }, set v(x: string) { unit().quad.signals?.set(x); } }, 'v', SIGNAL_MODES).name('indicators').listen();
     if (u.quad.wipers) {
-      r.add({ get v() { return unit().quad.wipers?.setting; }, set v(x) { unit().quad.wipers?.set(x); } }, 'v', u.quad.wipers.positions()).name('wipers (X)').listen();
-      show(r, 'rain on the windscreen (0 clear)', () => round(unit().screenRain ? screenCover(unit().screenRain.glass) : 0));
-      if (u.quad.model.userData.cabin) show(r, 'mist on the windscreen (0 clear)', () => round(unit().cabMist ? cabMistCover(unit().cabMist.grid) : 0));
+      r.add({ get v(): string | undefined { return unit().quad.wipers?.setting; }, set v(x: string) { unit().quad.wipers?.set(x); } }, 'v', u.quad.wipers.positions()).name('wipers (X)').listen();
+      show(r, 'rain on the windscreen (0 clear)', () => { const rain = unit().screenRain; return round(rain ? screenCover(rain.glass) : 0); });
+      if (u.quad.model.userData.cabin) show(r, 'mist on the windscreen (0 clear)', () => { const mist = unit().cabMist; return round(mist ? cabMistCover(mist.grid) : 0); });
     }
     if (u.quad.drivetrain.hasLow) r.add({ get v() { return unit().quad.drivetrain.range; }, set v(x) { setRange(unit().quad, x); } }, 'v', RANGES).name('range (G; low brings 4WD)').listen();
-    if (u.quad.drive) r.add({ get v() { return unit().quad.drive?.mode; }, set v(x) { if (unit().quad.drive) unit().quad.drive.mode = unit().quad.drivetrain?.range === 'low' && x === '2wd' ? '4wd' : x; } }, 'v', u.quad.drive.hasLock ? DRIVE_MODES : ['2wd', '4wd']).name('drive').listen();
+    if (u.quad.drive) r.add({ get v(): string | undefined { return unit().quad.drive?.mode; }, set v(x: string) { const drive = unit().quad.drive; if (drive) drive.mode = unit().quad.drivetrain?.range === 'low' && x === '2wd' ? '4wd' : x; } }, 'v', u.quad.drive.hasLock ? DRIVE_MODES : ['2wd', '4wd']).name('drive').listen();
     show(r, 'mixture', () => round(unit().engine.mixture));
     show(r, 'roughness', () => round(unit().engine.roughness));
     show(r, 'erratic (needs a service)', () => round(unit().engine.erratic));
@@ -399,9 +493,11 @@ export class DebugGui {
     if (u.quad.snowChains?.canFit) set(p, 'snow chains worn (driven off the snow; all four)', () => round(Math.max(...unit().quad.snowChains.wear)), (v) => unit().quad.snowChains.wear.fill(v), 0, 1);
     if (u.quad.snowBlade?.canFit) tick(p, 'snow blade pin sloppy (it rattles)', () => unit().quad.snowBlade.sloppy, (v) => (unit().quad.snowBlade.sloppy = v && unit().quad.snowBlade.fitted));
     if (u.quad.motWear) {
-      set(p, 'bulbs worn (the MOT fails them from 0.6)', () => round(unit().quad.motWear.bulbs), (v) => (unit().quad.motWear.bulbs = v), 0, 1);
-      set(p, 'wiper rubbers worn (the MOT fails them from 0.6)', () => round(unit().quad.motWear.blades), (v) => (unit().quad.motWear.blades = v), 0, 1);
-      set(p, 'horn contacts worn (the MOT fails them from 0.6)', () => round(unit().quad.motWear.horn), (v) => (unit().quad.motWear.horn = v), 0, 1);
+      // Only a road vehicle has them; the picked one can change before the next rebuild, and then reading one throws as it did.
+      const motWear = (): NonNullable<PanelUnit['quad']['motWear']> => needs(unit().quad.motWear, 'an MOT');
+      set(p, 'bulbs worn (the MOT fails them from 0.6)', () => round(motWear().bulbs), (v) => (motWear().bulbs = v), 0, 1);
+      set(p, 'wiper rubbers worn (the MOT fails them from 0.6)', () => round(motWear().blades), (v) => (motWear().blades = v), 0, 1);
+      set(p, 'horn contacts worn (the MOT fails them from 0.6)', () => round(motWear().horn), (v) => (motWear().horn = v), 0, 1);
     }
     set(p, 'wet brakes', () => round(unit().quad.brakes.wet), (v) => (unit().quad.brakes.wet = v), 0, 1);
     set(p, 'hot brakes (they fade)', () => round(unit().quad.brakes.heat), (v) => (unit().quad.brakes.heat = v), 0, 1);
@@ -433,7 +529,7 @@ export class DebugGui {
     set(p, 'diesel soaked', () => round(unit().engine.dieselSoak), (v) => (unit().engine.dieselSoak = v), 0, 1);
     if (e.params.strokes === 2) set(p, 'silencer blown', () => round(unit().engine.silencerBlown), (v) => (unit().engine.silencerBlown = v), 0, 1);
     tick(p, 'engine out (on the floor by the parts rack)', () => !!unit().engineOut, (v) => this.game.debugEngineOut(unit(), v));
-    show(p, 'engine in it', () => (unit().engineOrigin ? `the ${unit().engineOrigin.label}'s` : 'its own'));
+    show(p, 'engine in it', () => { const from = unit().engineOrigin; return from ? `the ${from.label}'s` : 'its own'; });
     show(p, 'running in / scar', () => `${round(unit().engine.runIn)} / ${round(unit().engine.scar)}`);
     const buttons = {
       clearFaults: () => clearFaults(unit().quad.faults),
@@ -465,15 +561,18 @@ export class DebugGui {
     if (applicable.includes('seatSplit')) set(qf, 'seat wetness', () => round(unit().quad.quirks.seatWet), (v) => (unit().quad.quirks.seatWet = v), 0, 1);
 
     const t = this.vehicleFolders.tyres;
-    WHEEL_NAMES.forEach((name, i) => set(t, `${name} psi`, () => round(unit().quad.tyres.psi[i], 1), (v) => { unit().quad.tyres.psi[i] = v; unit().quad.physics.applyParams(); }, 0.5, 7, 0.1));
-    show(t, 'off the rim (per wheel)', () => [0, 1, 2, 3].map((i) => unit().quad.tyres.rimLevel(i).toFixed(2)).join('  '));
-    show(t, 'front tyres', () => BRANDS[unit().quad.tyres.brand.front].label);
-    show(t, 'rear tyres', () => BRANDS[unit().quad.tyres.brand.rear].label);
-    set(t, 'front tread (0 bald, 1 new)', () => round(unit().quad.tyres.tread.front, 2), (v) => (unit().quad.tyres.tread.front = v), 0, 1, 0.01);
-    set(t, 'rear tread (0 bald, 1 new)', () => round(unit().quad.tyres.tread.rear, 2), (v) => (unit().quad.tyres.tread.rear = v), 0, 1, 0.01);
+    // The tyres as vehicle/tyres.ts makes them. The views the scenes and the bench have of a unit disagree over the worst axle (#1985), which
+    // leaves the tyres on the joined unit with no type at all, so they are read as the class that they are.
+    const tyres = (): TyreSet => unit().quad.tyres;
+    WHEEL_NAMES.forEach((name, i) => set(t, `${name} psi`, () => round(tyres().psi[i] ?? NaN, 1), (v) => { tyres().psi[i] = v; unit().quad.physics.applyParams(); }, 0.5, 7, 0.1));
+    show(t, 'off the rim (per wheel)', () => [0, 1, 2, 3].map((i) => tyres().rimLevel(i).toFixed(2)).join('  '));
+    show(t, 'front tyres', () => entryOf(BRANDS, tyres().brand.front, 'tyre brand').label);
+    show(t, 'rear tyres', () => entryOf(BRANDS, tyres().brand.rear, 'tyre brand').label);
+    set(t, 'front tread (0 bald, 1 new)', () => round(tyres().tread.front, 2), (v) => (tyres().tread.front = v), 0, 1, 0.01);
+    set(t, 'rear tread (0 bald, 1 new)', () => round(tyres().tread.rear, 2), (v) => (tyres().tread.rear = v), 0, 1, 0.01);
     show(t, 'tyre size (what the rack stocks)', () => unit().spec.tyreSize);
-    show(t, 'grip on grass (per wheel)', () => [0, 1, 2, 3].map((i) => unit().quad.tyres.grip(i, 0, 0).toFixed(2)).join('  '));
-    show(t, 'grip in mud (per wheel)', () => [0, 1, 2, 3].map((i) => unit().quad.tyres.grip(i, 1, 0).toFixed(2)).join('  '));
+    show(t, 'grip on grass (per wheel)', () => [0, 1, 2, 3].map((i) => tyres().grip(i, 0, 0).toFixed(2)).join('  '));
+    show(t, 'grip in mud (per wheel)', () => [0, 1, 2, 3].map((i) => tyres().grip(i, 1, 0).toFixed(2)).join('  '));
 
     // What this game dealt it, which doesn't change while you play.
     const c = this.vehicleFolders.character;
@@ -491,25 +590,26 @@ export class DebugGui {
    * lil-gui's `listen()` polls a row every animation frame even with the panel hidden, and there are some 13,000 rows (about 0.5 ms a frame,
    * #442). So rows only listen while the panel is open: stopped when it is hidden, and the ones stopped started again when it opens.
    */
-  settleListening() {
+  settleListening(): void {
     for (const c of this.gui.controllersRecursive()) {
-      if (this.visible && c._wantsListen) {
-        c._wantsListen = false;
+      if (this.visible && this.wantsListen.has(c)) {
+        this.wantsListen.delete(c);
         c.listen();
       } else if (!this.visible && c._listening) {
-        c._wantsListen = true;
+        this.wantsListen.add(c);
         c.listen(false);
       }
     }
   }
 
   /** Things to do to the picked vehicle, then to all of them. */
-  buildVehicleActions() {
+  buildVehicleActions(): void {
     const g = this.game;
     const startOne = startWarm;
     const stopOne = switchOff;
     const one = this.addFolder('Vehicles', 'Do something to this vehicle');
-    const row = (f, label, fn) => f.add({ fn }, 'fn').name(label);
+    const row = (f: GUI, label: string, fn: () => unknown): Controller => f.add({ fn }, 'fn').name(label);
+    const toast = (m: unknown): void => g.hud.toast(toastText(m));
     row(one, 'Start it (warm, fuel on)', () => startOne(this.unit()));
     row(one, 'Switch it off (fuel off)', () => stopOne(this.unit()));
     row(one, 'Warm it up', () => this.unit().engine.setTemperature(1));
@@ -520,51 +620,51 @@ export class DebugGui {
     row(one, 'Tickle its carb (the old bike)', () => {
       const q = this.unit().quad;
       if (q.engine.params.tickler) q.tickle();
-      else g.hud.toast('It has no tickler');
+      else toast('It has no tickler');
     });
     row(one, 'Kick it over for 0.6 s (the old bike)', () => {
       const e = this.unit().engine;
-      g.hud.toast(!e.params.kickStart ? 'It has no kickstart' : e.pull(0.6) === 0 ? 'It kicked back' : 'Kicked');
+      toast(!e.params.kickStart ? 'It has no kickstart' : e.pull(0.6) === 0 ? 'It kicked back' : 'Kicked');
     });
     row(one, 'Fill the tank', () => (this.unit().quad.fuel.litres = this.unit().quad.fuel.params.tankCapacity));
-    row(one, 'Winch it onto the bale trailer', () => g.hud.toast(debugLoad(g, this.unit())));
-    row(one, 'Pay it back off the trailer', () => g.hud.toast(debugUnload(g, this.unit())));
-    row(one, 'Stand the red jerry can on its rack, loose', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'can')));
-    row(one, 'Stand the toolbox on its rack, loose', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'toolbox')));
-    row(one, 'Strap down what is on its rack / undo the strap', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'strap')));
-    row(one, 'Clear its rack', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'clear')));
-    row(one, 'Stand the red jerry can in its back (the Tor and the Crag), loose', () => g.hud.toast(debugBack(g, this.unit(), 'can')));
-    row(one, 'Stand the toolbox in its back, loose', () => g.hud.toast(debugBack(g, this.unit(), 'toolbox')));
-    row(one, 'Tip out whatever is in its back', () => g.hud.toast(debugBack(g, this.unit(), 'clear')));
-    row(one, 'Hook the green\'s winch on it (the green: on the nearest tree) / take it off', () => g.hud.toast(g.towing.debugWinch(this.unit())));
-    row(one, 'Hook the tow rope on it / take it off', () => g.hud.toast(g.towing.debugTowRope(this.unit())));
-    row(one, 'Jack-knife the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit())));
-    row(one, 'Straighten the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit(), false)));
-    row(one, 'Pull its dipstick and hold it up read, as Y does by hand', () => g.hud.toast(g.tools.debugDip(this.unit(), 'oil')));
-    row(one, 'Take its tank cap off and look in', () => g.hud.toast(g.tools.debugDip(this.unit(), 'look')));
-    row(one, 'Dip its tank and hold the stick up', () => g.hud.toast(g.tools.debugDip(this.unit(), 'tank')));
-    row(one, 'Put the dipstick or the tank cap back', () => g.hud.toast(g.tools.debugDip(this.unit(), 'down')));
+    row(one, 'Winch it onto the bale trailer', () => toast(debugLoad(g, this.unit())));
+    row(one, 'Pay it back off the trailer', () => toast(debugUnload(g, this.unit())));
+    row(one, 'Stand the red jerry can on its rack, loose', () => toast(g.rackLoads.debugRack(this.unit(), 'can')));
+    row(one, 'Stand the toolbox on its rack, loose', () => toast(g.rackLoads.debugRack(this.unit(), 'toolbox')));
+    row(one, 'Strap down what is on its rack / undo the strap', () => toast(g.rackLoads.debugRack(this.unit(), 'strap')));
+    row(one, 'Clear its rack', () => toast(g.rackLoads.debugRack(this.unit(), 'clear')));
+    row(one, 'Stand the red jerry can in its back (the Tor and the Crag), loose', () => toast(debugBack(g, this.unit(), 'can')));
+    row(one, 'Stand the toolbox in its back, loose', () => toast(debugBack(g, this.unit(), 'toolbox')));
+    row(one, 'Tip out whatever is in its back', () => toast(debugBack(g, this.unit(), 'clear')));
+    row(one, 'Hook the green\'s winch on it (the green: on the nearest tree) / take it off', () => toast(g.towing.debugWinch(this.unit())));
+    row(one, 'Hook the tow rope on it / take it off', () => toast(g.towing.debugTowRope(this.unit())));
+    row(one, 'Jack-knife the trailer on it', () => toast(g.debugJackknife(this.unit())));
+    row(one, 'Straighten the trailer on it', () => toast(g.debugJackknife(this.unit(), false)));
+    row(one, 'Pull its dipstick and hold it up read, as Y does by hand', () => toast(g.tools.debugDip(this.unit(), 'oil')));
+    row(one, 'Take its tank cap off and look in', () => toast(g.tools.debugDip(this.unit(), 'look')));
+    row(one, 'Dip its tank and hold the stick up', () => toast(g.tools.debugDip(this.unit(), 'tank')));
+    row(one, 'Put the dipstick or the tank cap back', () => toast(g.tools.debugDip(this.unit(), 'down')));
     row(one, 'Put it right (faults, plug, filter, wear; not quirks)', () => putRight(this.unit(), g));
     row(one, 'Splat mud on the lens', () => debugLens(g, 'splat'));
     row(one, 'Wipe the lens (once smears, twice clears)', () => debugLens(g, 'wipe'));
-    row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || g.hud.toast('It has no windscreen'));
-    row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || g.hud.toast('It has no windscreen'));
-    row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift')));
-    row(one, 'Drop its bonnet shut', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(false) : g.hud.toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift')));
-    row(one, 'Tip its bed up, to the engine', () => (this.unit().quad.tipBed ? this.unit().quad.tipBed.set(true) : g.hud.toast('Only the Yak has a bed that tips'))); // (#924)
-    row(one, 'Let its bed down', () => (this.unit().quad.tipBed ? this.unit().quad.tipBed.set(false) : g.hud.toast('Only the Yak has a bed that tips')));
+    row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || toast('It has no windscreen'));
+    row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || toast('It has no windscreen'));
+    row(one, 'Lift its bonnet onto the stay', () => { const it = this.unit().quad.bonnet; return it ? it.set(true) : toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift'); });
+    row(one, 'Drop its bonnet shut', () => { const it = this.unit().quad.bonnet; return it ? it.set(false) : toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift'); });
+    row(one, 'Tip its bed up, to the engine', () => { const it = this.unit().quad.tipBed; return it ? it.set(true) : toast('Only the Yak has a bed that tips'); }); // (#924)
+    row(one, 'Let its bed down', () => { const it = this.unit().quad.tipBed; return it ? it.set(false) : toast('Only the Yak has a bed that tips'); });
     row(one, 'Take its seat off', () => {
       const q = this.unit().quad;
-      if (!q.liftSeat) return g.hud.toast('Only the four-wheeled quads have a seat that comes off');
-      if (q.rider || q.driver || q.passenger) return g.hud.toast('Someone is sat on it');
+      if (!q.liftSeat) return toast('Only the four-wheeled quads have a seat that comes off');
+      if (q.rider || q.driver || q.passenger) return toast('Someone is sat on it');
       q.liftSeat.set(true);
     });
-    row(one, 'Put its seat back on', () => (this.unit().quad.liftSeat ? this.unit().quad.liftSeat.set(false) : g.hud.toast('Only the four-wheeled quads have a seat that comes off')));
-    row(one, 'Mist up the glass of its cab', () => g.debugCabMist(this.unit(), 'mist') || g.hud.toast('It has no cab'));
-    row(one, 'Clear the mist off its cab', () => g.debugCabMist(this.unit(), 'clear') || g.hud.toast('It has no cab'));
+    row(one, 'Put its seat back on', () => { const it = this.unit().quad.liftSeat; return it ? it.set(false) : toast('Only the four-wheeled quads have a seat that comes off'); });
+    row(one, 'Mist up the glass of its cab', () => g.debugCabMist(this.unit(), 'mist') || toast('It has no cab'));
+    row(one, 'Clear the mist off its cab', () => g.debugCabMist(this.unit(), 'clear') || toast('It has no cab'));
     row(one, 'Take me to it', () => {
       const q = this.unit().quad;
-      if (g.riddenUnit) return g.hud.toast('Get off first');
+      if (g.riddenUnit) return toast('Get off first');
       g.player.moveTo({ x: q.position.x + 2.5, y: g.world.heightAt(q.position.x + 2.5, q.position.z) + 0.5, z: q.position.z });
     });
     row(one, 'Put it back where it started', () => this.unit().resetToSpawn(g.world));
@@ -578,7 +678,7 @@ export class DebugGui {
   }
 
   /** While the panel is open and following you, rebuild the Vehicles tab when the vehicle you are on or looking at changes. */
-  watch() {
+  watch(): void {
     if (!this.visible) return;
     if (!this.pickedId && this.unit().id !== this.builtFor) this.rebuildVehicle();
     const now = performance.now();
@@ -587,7 +687,7 @@ export class DebugGui {
     requestAnimationFrame(() => this.watch());
   }
 
-  toggle() {
+  toggle(): void {
     this.visible = !this.visible;
     if (this.visible) {
       this.gui.show();
@@ -598,7 +698,7 @@ export class DebugGui {
       this.gui.hide();
       this.game.input.requestPointerLock();
     }
-    document.getElementById('overlay').classList.toggle('tuning', this.visible);
+    needs(document.getElementById('overlay'), 'the overlay').classList.toggle('tuning', this.visible);
     this.settleListening();
   }
 }

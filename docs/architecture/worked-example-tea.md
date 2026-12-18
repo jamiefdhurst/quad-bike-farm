@@ -54,7 +54,7 @@ Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`,
 
 ## Its debug panel button and scene
 
-The panel's Girls tab has "A girl leaves her tea on a rack" (`src/debug/girlsTab.js`), which sets `tea.forced`, so a free girl puts one down at her next chance whether or not she would have chosen to.
+The panel's Girls tab has "A girl leaves her tea on a rack" (`src/debug/girlsTab.ts`), which sets `tea.forced`, so a free girl puts one down at her next chance whether or not she would have chosen to.
 
 Tea has no scene of its own. A scene is a list of console lines that sets something up to be judged by eye, in its area's file (`src/debug/scenes/girls.ts` for a girl's), and the console has no line that sends a girl for tea, so the button stands in. The nearest scene is `grips` in that file, which has Jess holding a mug of tea. To give tea one, add a console command that sets `tea.forced` (in `src/console/tree/girls.ts`), then a scene that puts a quad in the yard and runs it. See [The debug tools](debug-tools.md).
 

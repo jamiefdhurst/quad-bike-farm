@@ -1,9 +1,9 @@
 // Scenes: a feature set up in one go so it can be looked at in play in half a minute. A scene is console `lines` (weather, time, where you
-// are) and then, where it has to place or dress a girl or move a flock, a `setup` from sceneSetups.js that uses the game's own methods.
+// are) and then, where it has to place or dress a girl or move a flock, a `setup` from sceneSetups.ts that uses the game's own methods.
 // The console's `scene` command and the Girls tab's Scenes folder run the same list. A new item that can only be judged by eye adds its
 // scene to the file for its area in scenes/ (vehicles, workshop, world or girls), which this gathers (#1886).
 
-import { SETUPS } from './sceneSetups.js';
+import { SETUPS, type SceneGame } from './sceneSetups.ts';
 import { VEHICLE_SCENES } from './scenes/vehicles.ts';
 import { WORKSHOP_SCENES } from './scenes/workshop.ts';
 import { WORLD_SCENES } from './scenes/world.ts';
@@ -34,7 +34,7 @@ export type SceneOut = string[] & { failed?: boolean };
 export const SCENES: Scene[] = [...VEHICLE_SCENES, ...WORKSHOP_SCENES, ...WORLD_SCENES, ...GIRL_SCENES];
 
 /** Runs a scene's lines, then its setup, stopping at the first failure. Returns what to print. `game` is the game (the setups need it). */
-export function runScene<G>(scene: Scene, shell: SceneShell, game: G, setups: SceneSetups<G> = SETUPS): SceneOut {
+export function runScene<G extends SceneGame>(scene: Scene, shell: SceneShell, game: G, setups: SceneSetups<G> = SETUPS): SceneOut {
   const keep = shell.history.length;
   const out: SceneOut = [];
   const say = (line: string): void => {

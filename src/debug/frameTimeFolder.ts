@@ -27,7 +27,7 @@ export interface FrameTimeGame {
   groundPrimed?: { built: number, painted: number, ms: number } | null;
 }
 
-/** The panel, as the folder is added to it (debugGui.js). */
+/** The panel, as the folder is added to it (debugGui.ts). */
 export interface FrameTimePanel { game: FrameTimeGame, addFolder(tab: string, title: string): GUI }
 
 /** Chrome's heap size, which only it reports: whether this browser does. */

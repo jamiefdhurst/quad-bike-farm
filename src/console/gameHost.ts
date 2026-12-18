@@ -6,6 +6,7 @@ import { girlActions, type GirlActionsGame, type GirlsUnit } from '../debug/girl
 import { jobActions, type JobsGame } from '../debug/jobActions.ts';
 import { putRight, startWarm, switchOff, type PutRightGame } from '../debug/vehicleDebug.ts';
 import { SCENES, runScene } from '../debug/scenes.ts';
+import type { SceneGame } from '../debug/sceneSetups.ts';
 import { WEATHER_KINDS } from '../world/weather.ts';
 import { describeFieldNames } from '../world/fieldNames.ts';
 import { plantSite, plantPoint } from '../world/plantSite.ts';
@@ -268,7 +269,7 @@ export interface VillageSpots { bridge?: Maybe, pub?: Maybe, shop?: Maybe, pumps
 
 /** The game as the console's host reads it: its own calls, and what the buttons it shares with the panel read (the radios, the loads, the shaders,
  * "Put it right", the jobs), each merged with the rest where both read the same thing. */
-export type HostGame = HostOwnGame & RadiosGame & LoadDebugGame & Pick<ShaderGame, 'shaderPrep'> & PutRightGame & JobsGame & GirlActionsGame;
+export type HostGame = HostOwnGame & RadiosGame & LoadDebugGame & Pick<ShaderGame, 'shaderPrep'> & PutRightGame & JobsGame & GirlActionsGame & SceneGame;
 
 /** What the console's host reads of the game for its own calls. */
 interface HostOwnGame {

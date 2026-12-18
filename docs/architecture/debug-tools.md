@@ -4,7 +4,7 @@ Three tools look inside the running game: the **debug panel** (backtick), the **
 
 ```mermaid
 flowchart LR
-  game[the game's state and methods] --> panel[debug panel<br/>debug/debugGui.js]
+  game[the game's state and methods] --> panel[debug panel<br/>debug/debugGui.ts]
   game --> tree[console tree<br/>console/gameTree.ts, tree/]
   game --> host[console host<br/>console/gameHost.ts]
   tuning[core/tuning.ts<br/>every tuning group] --> panel
@@ -15,12 +15,12 @@ flowchart LR
   scenes --> panel
 ```
 
-## The debug panel: `src/debug/debugGui.js`
+## The debug panel: `src/debug/debugGui.ts`
 
 A lil-gui panel with three tabs (`this.tabs`), each with one job:
 
 - **Vehicles** (`src/debug/vehicleDebug.ts`): the vehicle picked, or whichever you are on or looking at: actions, what it is doing, what can go wrong with it (each settable and clearable), its quirks and tyres, and every vehicle's own tuning.
-- **Girls** (`src/debug/girlsTab.js`): one folder for each girl, saying what she is doing and why, with a "Make her do" folder of actions (`src/debug/girlActions.ts`), her favour, romance and skills, and a "Both girls and the farm" folder for what they do together and, until the panel has a Farm tab, for everything that is neither a vehicle nor a girl: the day and weather, jobs (`src/debug/jobActions.ts`), animals, the barn and shop, places. The Wardrobe (`src/debug/wardrobe.ts`) puts any outfit on her, and the Scenes folder runs a scene.
+- **Girls** (`src/debug/girlsTab.ts`): one folder for each girl, saying what she is doing and why, with a "Make her do" folder of actions (`src/debug/girlActions.ts`), her favour, romance and skills, and a "Both girls and the farm" folder for what they do together and, until the panel has a Farm tab, for everything that is neither a vehicle nor a girl: the day and weather, jobs (`src/debug/jobActions.ts`), animals, the barn and shop, places. The Wardrobe (`src/debug/wardrobe.ts`) puts any outfit on her, and the Scenes folder runs a scene.
 - **Tune**: every tuning group, under its category (`src/debug/tuneCategories.ts`), with a search. A group is registered once, where its numbers live, with `registerTuning(TUNE.world, 'Dust', params, ranges)` or a feature's `tuningGroup`, and appears here and in the console's `tune` folder with no more wiring (`src/core/tuning.ts`). Its "Frame time" folder (`src/debug/frameTimeFolder.ts`) shows where the frame's time goes.
 
 Nothing in the panel is saved: a reload puts every value back.
@@ -36,7 +36,7 @@ A line at the bottom of the screen. It has two halves:
 
 ## Scenes: `src/debug/scenes/`
 
-A scene sets a feature up in one go, so it can be judged by eye or ear in half a minute: a list of console `lines` (the weather, the time, where you are) and, where it has to place or dress a girl or move a flock, a `setup` from `src/debug/sceneSetups.js` that uses the game's own methods. Each area has its file (`src/debug/scenes/vehicles.ts`, `src/debug/scenes/workshop.ts`, `src/debug/scenes/world.ts` and `src/debug/scenes/girls.ts`), which `src/debug/scenes.ts` gathers into `SCENES`. The console's `scene <name>` and the Girls tab's Scenes folder run the same list, and the smoke test runs every one of them (see [The checks](checks.md)).
+A scene sets a feature up in one go, so it can be judged by eye or ear in half a minute: a list of console `lines` (the weather, the time, where you are) and, where it has to place or dress a girl or move a flock, a `setup` from `src/debug/sceneSetups.ts` that uses the game's own methods. Each area has its file (`src/debug/scenes/vehicles.ts`, `src/debug/scenes/workshop.ts`, `src/debug/scenes/world.ts` and `src/debug/scenes/girls.ts`), which `src/debug/scenes.ts` gathers into `SCENES`. The console's `scene <name>` and the Girls tab's Scenes folder run the same list, and the smoke test runs every one of them (see [The checks](checks.md)).
 
 ## The frame report
 
@@ -48,4 +48,4 @@ A scene sets a feature up in one go, so it can be judged by eye or ear in half a
 - **To add a value to watch or set:** its area's file in `src/console/tree/`, and the matching tab of the panel.
 - **To add a button that starts something:** `src/debug/girlActions.ts` for a girl's, `src/debug/jobActions.ts` for a job's, `src/debug/vehicleDebug.ts` for a vehicle's, and a console command in `src/console/commands.ts` that calls the same method.
 - **To add a place `tp` can go:** one entry in `places` in `src/console/gameHost.ts`.
-- **To add a scene:** an entry in its area's file in `src/debug/scenes/`, with a `setup` in `src/debug/sceneSetups.js` only if console lines can't do it.
+- **To add a scene:** an entry in its area's file in `src/debug/scenes/`, with a `setup` in `src/debug/sceneSetups.ts` only if console lines can't do it.

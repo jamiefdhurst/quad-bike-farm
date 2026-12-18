@@ -2,7 +2,42 @@
 // doing now (four lines), "Why" (open), "Make her do", then closed folders for her other state, her clothes and mud, her favour and
 // romance and her skills, so both girls fit on the screen at once. The shared folder is a set of closed subfolders by subject
 // (the games, the day, the workshop, the jobs, the animals and the lane, the farm's memory, getting about), never a flat list.
+import type GUI from 'lil-gui';
+import type { Controller } from 'lil-gui';
+import type { ConsoleGame } from '../console/gameConsole.ts';
+import type { GameCall } from './girlActions.ts';
+import type { SceneGirl } from './sceneSetups.ts';
+import type { SceneShell } from './scenes.ts';
+import type * as calling from '../npc/callingBack.ts';
+import type * as askingHer from '../npc/askingHer.ts';
+import type { World } from '../world/world.ts';
+import type { Convoy } from '../npc/convoy.ts';
+import type { LPlates } from '../npc/lPlates.ts';
+import type { ShowKeeper } from '../farm/showDay.ts';
+import type { TrophyShelf } from '../world/trophyShelf.ts';
+import type { Ownership } from '../npc/ownership.ts';
+import type { Favour } from '../npc/favour.ts';
+import type { SparesShelf } from '../workshop/sparesShelf.ts';
+import type { Tea } from '../npc/tea.ts';
+import type { Briefing } from '../npc/briefing.ts';
+import type { Records } from '../world/records.ts';
+import type { Challenges } from '../world/challenges.ts';
+import type { Discoveries } from '../achievements/discoveries.ts';
+import type { BaleSpikeRig } from '../items/baleSpikeRig.ts';
+import type { JumpWatch } from '../npc/jumps.ts';
+import type { Gate } from '../npc/hillClimb.ts';
+import type { TimedRunsHost } from '../npc/timedRunsHost.ts';
+import type { NumbGirl } from '../npc/companionNumb.ts';
+import type { HerDrive } from '../npc/herDriving.ts';
+import type { Thunderstorm } from '../world/thunder.ts';
+import type { TrafficHost } from '../world/trafficHost.ts';
+import type { ConeField } from '../npc/coneCourse.ts';
+import type { FarmKeeper } from '../farm/farmKeeper.ts';
+import type { SceneGame } from './sceneSetups.ts';
+import type { CompleteStyle } from '../npc/outfits.ts';
+import type { NamedColour } from '../npc/accessories.ts';
 import { buttonText } from './buttonText.ts';
+import { needs } from '../workshop/jobShapes.ts';
 import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { SEASONS } from '../world/seasons.ts';
@@ -36,14 +71,75 @@ import { clothWindText } from '../npc/clothWind.ts';
 import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
 import { debugAnimals } from '../items/feedingHost.ts';
 
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;
+/** The game as the Girls tab reads it: as the console does, and what only the panel reads. */
+export type PanelGame = Omit<ConsoleGame, keyof PanelOwnGame> & PanelOwnGame;
+
+interface PanelOwnGame {
+  companions: PanelGirl[];
+  world: SceneGame['world'] & World;
+  thunder: Thunderstorm;
+  trafficHost: TrafficHost;
+  coneField: ConeField;
+  saveFarm: FarmKeeper['save'];
+  console: { shell: SceneShell };
+  convoy: Convoy;
+  lPlates: LPlates;
+  showKeeper: ShowKeeper;
+  trophyShelf: TrophyShelf;
+  ownership: Ownership;
+  favour: Favour;
+  sparesShelf: SparesShelf;
+  tea: Tea;
+  briefing: Briefing;
+  briefingParams: Briefing['p'];
+  records: Records;
+  challenges: Challenges;
+  discoveries: Discoveries;
+  baleRig: BaleSpikeRig;
+  jumpWatch: JumpWatch;
+  climbGates: Gate[];
+  coneGates: Gate[];
+  asking: { kind: string, age: number } | null;
+  lastAsk: string | null;
+  // The game's own methods, as play calls them.
+  recallGirls: GameCall<typeof calling.recallGirls>;
+  askNow: GameCall<typeof askingHer.askNow>;
+  askGirls: GameCall<typeof askingHer.askGirls>;
+  standCones: TimedRunsHost['standCones'];
+  lineUpNow: TimedRunsHost['lineUpNow'];
+  judgeLineUp: TimedRunsHost['judgeLineUp'];
+  startColdStart: TimedRunsHost['startColdStart'];
+  describeChallenges: TimedRunsHost['describeChallenges'];
+  saySomethingAboutShed(situation: string, o?: { force?: boolean, within?: number }): unknown;
+}
+
+/** A girl as the tab reads her: as the console and the scenes do, and how numb she is walking it off (npc/companionNumb.ts). */
+type PanelGirl = ConsoleGame['companions'][number] & SceneGirl & Pick<NumbGirl, 'numbPlan'> & { drive: Pick<HerDrive, 'trip' | 'jump'> | null }; // her drive is a HerDrive
+
+/** Her style as the tab sets it: every field filled in (npc/outfits.ts), and what she has on for the weather (npc/accessories.ts). */
+type PanelStyle = CompleteStyle & { hat?: string | null, gloves?: string | null, hairBand?: string | null, sunglasses?: boolean, bobble?: boolean };
+
+/**
+ * What a debug call says, as the toast shows it. The HUD sets it as the element's text (hud.ts), which shows null or undefined as nothing
+ * and anything else as its string, as the JavaScript did.
+ */
+export function toastText(m: unknown): string {
+  return m == null ? '' : String(m);
+}
+
+/** The entry for a key of one of the game's tables; one it doesn't have throws, naming it, where the JavaScript threw reading it. */
+export function entryOf<T>(table: Record<string, T | undefined>, key: string, what: string): T {
+  return needs(table[key], `${what} "${key}"`);
+}
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const round = (v: number, n = 2): number => Math.round(v * 10 ** n) / 10 ** n;
 
 /** A read-only line over a getter. */
-const show = (f, label, get) => {
+const show = (f: GUI, label: string, get: () => unknown): Controller => {
   // The value sits in a narrow input, so a long one is cut off; the whole of it is the tooltip.
-  let c;
-  const read = () => {
+  let c: Controller | undefined;
+  const read = (): unknown => {
     const v = get();
     if (c) c.domElement.title = String(v);
     return v;
@@ -52,26 +148,26 @@ const show = (f, label, get) => {
   return c;
 };
 /** A slider that writes back. */
-const slider = (f, label, get, put, min, max, step = 0.01) => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v', min, max, step).name(label).listen();
-const tick = (f, label, get, put) => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v').name(label).listen();
+const slider = (f: GUI, label: string, get: () => number, put: (v: number) => unknown, min: number, max: number, step = 0.01): Controller => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v', min, max, step).name(label).listen();
+const tick = (f: GUI, label: string, get: () => boolean, put: (v: boolean) => unknown): Controller => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v').name(label).listen();
 /** A button; text past the first bracket or colon is its tooltip, so the label stays on one line (buttonText.ts). */
-const button = (f, label, fn) => {
+const button = (f: GUI, label: string, fn: () => unknown): Controller => {
   const { text, hint } = buttonText(label);
   const c = f.add({ fn }, 'fn').name(text);
   if (hint !== text) c.domElement.title = hint;
   return c;
 };
 
-/** @param {import('./debugGui.js').DebugGui} d */
-export function buildGirlsTab(d) {
+/** The panel, as the Girls tab is added to it (debugGui.ts). */
+export interface GirlsPanel { game: PanelGame, addFolder(tab: string, title: string): GUI, unit(): PanelGame['units'][number] }
+
+export function buildGirlsTab(d: GirlsPanel): void {
   const g = d.game;
-  const girl = (id) => g.companions.find((c) => c.character.id === id);
   const actions = girlActions(g);
 
-
-  for (const id of g.companions.map((c) => c.character.id)) {
+  for (const c of g.companions) {
+    const id = c.character.id;
     const name = cap(id);
-    const c = girl(id);
     const f = d.addFolder('Girls', name);
 
     const romance = g.romance;
@@ -143,8 +239,8 @@ export function buildGirlsTab(d) {
 
     // --- What she has on (dealt each day, npc/outfits.ts), and how mucky she is.
     const wear = f.addFolder('Clothes and mud');
-    const style = () => completeStyle(c.outfit.style);
-    const kinds = Object.fromEntries(outfitsFor(c.character.outfitOdds).map((k) => [OUTFIT_KINDS[k].label, k]));
+    const style = (): PanelStyle => completeStyle(c.outfit.style);
+    const kinds = Object.fromEntries(outfitsFor(c.character.outfitOdds).map((k) => [entryOf(OUTFIT_KINDS, k, 'outfit').label, k]));
     show(wear, 'wearing', () => describeOutfit(style()));
     show(wear, 'her helmet', () => g.headgear.describe(id));
     show(wear, 'putting it on', () => c.donText());
@@ -157,7 +253,7 @@ export function buildGirlsTab(d) {
     // A cardigan on a cool day (npc/outfits.ts, #868): open or buttoned, what is under it, its wool and its sleeves.
     tick(wear, 'cardigan worn open', () => style().cardiganOpen, (v) => c.setStyle({ ...style(), cardiganOpen: v }));
     wear.add({ get v() { return style().cardiganOver; }, set v(x) { c.setStyle({ ...style(), cardiganOver: x }); } }, 'v', CARDIGAN_UNDER.map(([k]) => k)).name('under the cardigan').listen();
-    wear.add({ get v() { return pickName(CARDIGAN_COLOURS, style().cardigan); }, set v(x) { c.setStyle({ ...style(), cardigan: picks(CARDIGAN_COLOURS)[x] }); } }, 'v', Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none')).name('cardigan wool').listen();
+    wear.add({ get v() { return pickName(CARDIGAN_COLOURS, style().cardigan); }, set v(x) { c.setStyle({ ...style(), cardigan: picks(CARDIGAN_COLOURS)[x] ?? undefined }); } }, 'v', Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none')).name('cardigan wool').listen();
     tick(wear, 'cardigan sleeves pushed up', () => style().cardiganPushed, (v) => c.setStyle({ ...style(), cardiganPushed: v }));
     // A rugby shirt in place of her polo (npc/outfits.ts, #869): its hoops' colours.
     wear.add({ get v() { return rugbyPick(style().rugby); }, set v(x) { c.setStyle({ ...style(), rugby: RUGBY_PICKS[x] }); } }, 'v', Object.keys(RUGBY_PICKS)).name('rugby shirt hoops').listen();
@@ -166,7 +262,7 @@ export function buildGirlsTab(d) {
     tick(wear, 'over the polo', () => style().shirtOverPolo, (v) => c.setStyle({ ...style(), shirtOverPolo: v }));
     tick(wear, 'ponytail', () => style().ponytail, (v) => c.setStyle({ ...style(), ponytail: v }));
     // What she has on for the weather (npc/accessories.ts): one thing on her head at a time, a hat before sunglasses before a band.
-    const colourPick = (label, list, key) =>
+    const colourPick = (label: string, list: NamedColour[], key: 'hat' | 'gloves' | 'hairBand' | 'socks' | 'gilet'): Controller =>
       wear.add({ get v() { return pickName(list, style()[key]); }, set v(x) { c.setStyle({ ...style(), [key]: picks(list)[x] }); } }, 'v', Object.keys(picks(list))).name(label).listen();
     colourPick('woolly hat', HAT_COLOURS, 'hat');
     tick(wear, 'bobble on her hat', () => !!style().bobble, (v) => c.setStyle({ ...style(), bobble: v }));
@@ -181,7 +277,7 @@ export function buildGirlsTab(d) {
     tick(wear, 'dungarees', () => bottomsOf(style()) === 'dungarees', (v) => c.setStyle(withDungarees(style(), v)));
     tick(wear, 'strap down', () => !!style().strapDown, (v) => c.setStyle({ ...style(), strapDown: v }));
     tick(wear, 'side undone', () => !!style().sideOpen, (v) => c.setStyle({ ...style(), sideOpen: v }));
-    wear.add({ get v() { return pickName(DUNGAREE_COLOURS, style().dungareesColour); }, set v(x) { c.setStyle({ ...style(), dungareesColour: picks(DUNGAREE_COLOURS)[x] }); } }, 'v', Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none')).name('dungarees cloth').listen();
+    wear.add({ get v() { return pickName(DUNGAREE_COLOURS, style().dungareesColour); }, set v(x) { c.setStyle({ ...style(), dungareesColour: picks(DUNGAREE_COLOURS)[x] ?? undefined }); } }, 'v', Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none')).name('dungarees cloth').listen();
     // A gilet on a cool day (npc/gilet.ts, #184): its colour, its quilting and whether it has a chest pocket.
     colourPick('gilet', GILET_COLOURS, 'gilet');
     wear.add({ get v() { return style().quilt; }, set v(x) { c.setStyle({ ...style(), quilt: x }); } }, 'v', QUILTS).name('gilet quilting').listen();
@@ -232,11 +328,12 @@ export function buildGirlsTab(d) {
 
     // --- What she has taught you to drive (npc/lessons.ts).
     const ls = f.addFolder('Lessons');
-    show(ls, 'passed', () => [...g.lessons.passed[id]].map((k) => DRILLS[k].label).join(', ') || 'nothing yet');
-    show(ls, 'left to teach', () => g.lessons.remaining(id).map((k) => DRILLS[k].label).join(', ') || 'nothing');
-    show(ls, 'now', () => (g.lessons.teaching === id ? `${DRILLS[g.lessons.active.drill].label} (${g.lessons.active.streak} clean in a row)` : 'not teaching'));
+    const passed = (): Set<string> => needs(g.lessons.passed[id], `what ${id} has taught you`);
+    show(ls, 'passed', () => [...passed()].map((k) => entryOf(DRILLS, k, 'drill').label).join(', ') || 'nothing yet');
+    show(ls, 'left to teach', () => g.lessons.remaining(id).map((k) => entryOf(DRILLS, k, 'drill').label).join(', ') || 'nothing');
+    show(ls, 'now', () => { const a = g.lessons.active; return g.lessons.teaching === id ? `${entryOf(DRILLS, needs(a, 'the lesson').drill, 'drill').label} (${needs(a, 'the lesson').streak} clean in a row)` : 'not teaching'; });
     button(ls, 'Forget what she has taught you', () => {
-      g.lessons.passed[id].clear();
+      passed().clear();
       g.lessons.graduated[id] = false;
     });
     ls.close();
@@ -254,9 +351,9 @@ export function buildGirlsTab(d) {
 
   // --- The two of them, and the farm: closed subfolders by subject, each with its readouts first and its buttons after.
   const both = d.addFolder('Girls', 'Both girls and the farm');
-  const sub = (title) => { const s = both.addFolder(title); s.close(); return s; };
-  const toast = (m) => g.hud.toast(m);
-  const goTo = (at) => {
+  const sub = (title: string): GUI => { const s = both.addFolder(title); s.close(); return s; };
+  const toast = (m: unknown): void => g.hud.toast(toastText(m));
+  const goTo = (at: { x: number, y: number, z: number }): unknown => {
     if (g.riddenUnit) return toast('Get off first');
     g.player.moveTo(at);
   };
@@ -265,7 +362,7 @@ export function buildGirlsTab(d) {
   const day = sub('The girls together');
   button(day, 'Call the girls back (as the bell does)', () => g.recallGirls());
   const fo = g.fallingOut;
-  show(day, 'fallen out', () => (fo.active ? `yes, ${fo.cause.kind} (${fo.fault} at fault), ${Math.round(fo.remaining)} s left` : `no, friction ${round(fo.friction, 1)}`));
+  show(day, 'fallen out', () => (fo.active ? `yes, ${fo.cause?.kind} (${fo.fault} at fault), ${Math.round(fo.remaining)} s left` : `no, friction ${round(fo.friction, 1)}`));
   button(day, 'They fall out now', () => !g.fallingOut.active && g.handleFallingOut(g.fallingOut.begin('digs')));
   button(day, 'They make up now', () => g.fallingOut.active && g.handleFallingOut(g.fallingOut.end()));
   show(day, 'comparing notes', () => (g.comparing.busy ? `${g.comparing.last?.first} and ${g.comparing.last?.second}, ${g.comparing.steps.length} steps to go` : 'no'));
@@ -279,7 +376,7 @@ export function buildGirlsTab(d) {
   show(day, 'throttle grab', () => (g.throttleGrab.grab?.girl ? `${g.throttleGrab.grab.girl} (${g.throttleGrab.grab.phase})` : g.throttleGrab.forced ? `${g.throttleGrab.forced} waiting` : 'none'));
   show(day, 'Jess\'s dare', () => g.dares.describe());
   show(day, 'a phone call', () => `${g.phoneCalls.describe()}${g.companions.map((c) => (g.favour.moodLeft(c.character.id) > 0 ? `; ${c.name} in a mood for ${Math.round(g.favour.moodLeft(c.character.id))} s` : '')).join('')}`);
-  show(day, 'the briefing', () => (g.briefing.active ? `${g.briefing.steps.length} parts to go` : g.briefing.done ? 'given' : `in ${Math.max(0, Math.round(g.briefingParams.briefingAfter - g.briefing.clock))} s`));
+  show(day, 'the briefing', () => (g.briefing.active ? `${g.briefing.steps?.length} parts to go` : g.briefing.done ? 'given' : `in ${Math.max(0, Math.round(g.briefingParams.briefingAfter - g.briefing.clock))} s`));
   button(day, 'Give the briefing of the day now', () => g.startBriefing());
   show(day, 'lights to work by', () => g.workLight.describe());
   show(day, 'guiding a trailer back', () => g.trailerGuide.describe());
@@ -308,8 +405,8 @@ export function buildGirlsTab(d) {
   show(games, 'cones down', () => `${g.coneField.downCount} of ${g.coneField.cones.length}`);
   show(games, 'jump now', () => {
     const c = g.companions.find((o) => o.fsm.is('driving') && o.drive?.jump);
-    const run = c?.drive.jump.run;
-    return run ? `${c.character.id}: ${run.phase}, go ${run.went + 1} of ${run.goes}` : 'nobody';
+    const run = c?.drive?.jump?.run; // the one found has both
+    return c && run ? `${c.character.id}: ${run.phase}, go ${run.went + 1} of ${run.goes}` : 'nobody';
   });
   show(games, 'records', () => g.records.lines().map((l) => `${l.label}: ${l.text}`).join('; '));
   show(games, 'last ask', () => g.lastAsk ?? (g.asking ? `asking for the ${g.asking.kind}, ${Math.round(g.asking.age)} s` : 'none'));
@@ -539,12 +636,12 @@ export function buildGirlsTab(d) {
   button(out, 'Make the dog bark', () => debugDog(g, 'bark'));
   show(out, 'electric fence', () => `${g.fence.live ? 'on' : 'off'}; last zapped: ${g.fence.lastZap ? `${g.fence.lastZap.id} (${g.fence.lastZap.kind})` : 'nobody yet'}`);
   button(out, 'Zap you on the fence', () => debugZapFence(g));
-  show(out, 'the lane and the gates', () => `${g.trafficHost.describe()}; south gate ${g.trafficHost.gate('south').isOpen ? 'open' : 'shut'}, bypass gate ${g.trafficHost.gate('bypass')?.isOpen ? 'open' : 'shut'}`);
+  show(out, 'the lane and the gates', () => `${g.trafficHost.describe()}; south gate ${needs(g.trafficHost.gate('south'), 'the south gate').isOpen ? 'open' : 'shut'}, bypass gate ${g.trafficHost.gate('bypass')?.isOpen ? 'open' : 'shut'}`);
   show(out, 'the lane\'s spares', () => g.trafficHost.view.describeSpares()); // made behind the card, the most of one out at once, any copied in play (#1827)
-  button(out, 'Swing the south gate', () => g.trafficHost.toggle(g.trafficHost.gate('south')));
+  button(out, 'Swing the south gate', () => g.trafficHost.toggle(needs(g.trafficHost.gate('south'), 'the south gate')));
   // The drive has no gate across it, only the field gate beside its cattle grid (the bypass).
-  button(out, 'Swing the bypass gate', () => g.trafficHost.gate('bypass') ? g.trafficHost.toggle(g.trafficHost.gate('bypass')) : toast('Only the new farm has a gate beside its grid'));
-  button(out, 'Swing the moor gate', () => g.trafficHost.gate('moor') ? g.trafficHost.toggle(g.trafficHost.gate('moor')) : toast('Only the new farm has a moor gate'));
+  button(out, 'Swing the bypass gate', () => { const gate = g.trafficHost.gate('bypass'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a gate beside its grid'); });
+  button(out, 'Swing the moor gate', () => { const gate = g.trafficHost.gate('moor'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a moor gate'); });
   show(out, 'the moor', () => g.world.props.moor?.describe() ?? 'none on this farm');
   slider(out, 'moor month (0 January)', () => g.world.props.moor?.month ?? 0, (v) => g.world.props.moor?.setDate({ month: Math.round(v), dom: 15 }), 0, 11, 1);
   button(out, 'Call them with a whistle', () => g.mindsHost.callThem());
@@ -573,7 +670,7 @@ export function buildGirlsTab(d) {
   button(out, 'Make the neighbour say hello', () => g.neighbourHost.debugGreet() || toast('She is indoors, or out calling at the farm'));
   show(out, 'the neighbour\'s dairy sounds', () => g.neighbourHost.describeDairy());
   button(out, 'Start every sound of the neighbour\'s yard', () => g.neighbourHost.debugDairy('all') || toast('This farm\'s neighbour has no dairy'));
-  for (const name of DAIRY_SOUND_NAMES) button(out, `Start ${DAIRY_SOUNDS[name].label} at the neighbour's`, () => g.neighbourHost.debugDairy(name) || toast('This farm\'s neighbour has nowhere for that'));
+  for (const name of DAIRY_SOUND_NAMES) button(out, `Start ${entryOf(DAIRY_SOUNDS, name, 'dairy sound').label} at the neighbour's`, () => g.neighbourHost.debugDairy(name) || toast('This farm\'s neighbour has nowhere for that'));
   show(out, 'the river', () => g.describeRiver());
   show(out, 'the river\'s sound', () => g.describeRiverSound());
   show(out, 'the gravel pit', () => describeQuarry(g));
