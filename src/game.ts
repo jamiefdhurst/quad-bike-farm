@@ -724,7 +724,7 @@ export class Game {
   /** You asked her to climb up on the tractor's wheel arch: she goes at once and stays until you ask her down. */
   askOntoTractor(c: Companion, x = 'tractor'): void {
     const mount = this.bigs.mountOf(x);
-    if (!(mount instanceof TractorMount)) throw new TypeError(`${x} has no wheel arch to stand on`); // (the JavaScript threw)
+    if (!(mount instanceof TractorMount)) throw new TypeError(`${x} has no wheel arch to stand on`);
     const slot = mount.freeSlot(c.root.position);
     if (!slot || !c.boardTrailer(mount, slot)) return this.hud.toast('She can\'t just now');
     this.mudguard.ask(c.character.id);
@@ -797,7 +797,7 @@ export class Game {
   /** You asked her into the UTV: she goes at once and stays until you ask her out. Amy won't ride in the bed. */
   askIntoUtv(c: Companion, inBed: boolean, x = 'utv'): void {
     const mount = this.bigs.mountOf(x);
-    if (!(mount instanceof UtvMount)) throw new TypeError(`${x} has no seats`); // (the JavaScript threw)
+    if (!(mount instanceof UtvMount)) throw new TypeError(`${x} has no seats`);
     if (inBed && c.character.id === 'amy') return void c.voice.say('utvBedRefuse', { force: true });
     const slot = inBed ? mount.slots.bed : mount.freeSlot(c.root.position);
     if (!slot || slot.girl || !c.boardTrailer(mount, slot)) return this.hud.toast('She can\'t just now');
@@ -1097,7 +1097,7 @@ export class Game {
   /** Carries out what she asked about, as the chooser would have, if she's still free to. */
   startAsked(c: Companion, go: AskGo | undefined, run: (() => void) | undefined): void {
     if (!go || !c.availability().free) return;
-    needs(run, 'what she asked to do')(); // (the JavaScript threw calling it)
+    needs(run, 'what she asked to do')();
     c.needs.met(needs(go.satisfies, 'what it does for her')); // every offer has it (npc/chooser.ts)
     c.chose();
     c.pace = go.pace;
@@ -1662,7 +1662,7 @@ export class Game {
     const cab = ['utv', ...CAB_KINDS].includes(this.bigs.of(unit)?.kind ?? '') ? unit.id : null;
     if (cab) {
       const mount = this.bigs.mountOf(cab);
-      if (!(mount instanceof UtvMount)) throw new TypeError(`${cab} has no seats`); // (the JavaScript threw)
+      if (!(mount instanceof UtvMount)) throw new TypeError(`${cab} has no seats`);
       const slot = mount.slots.left;
       return slot && !slot.girl && !q.rider && !q.driver && !q.passenger ? { cab } : null;
     }
@@ -1776,7 +1776,7 @@ export class Game {
 
   /** Acts on tea on the rack (npc/tea.ts): putting a mug down (a choice she made, or the debug panel's), collecting it, losing it. */
   handleTeaEvent(e: TeaEvent): void {
-    // The tea's events name only the girls and quads there (the JavaScript threw on one that wasn't, as these do).
+    // The tea's events name only the girls and quads there.
     const girlOf = (id: string) => needs(this.companions.find((o) => o.character.id === id), `girl ${id}`);
     const unitOf = (spec: string) => needs(this.girlUnits.find((u) => u.id === spec), `quad ${spec}`);
     // A girl walks to the back of the quad, pauses, and does it (the same walk-up as for a prank).
@@ -2151,7 +2151,7 @@ export class Game {
   handleDieselEvent(e: DieselGo | null): void {
     if (!e) return;
     const m = this.dieselMistake;
-    // It names only the girls and quads there (the JavaScript threw on one that wasn't, as this does).
+    // It names only the girls and quads there.
     const c = needs(this.companions.find((o) => o.character.id === e.girl), `girl ${e.girl}`);
     const quad = needs(this.girlUnits.find((u) => u.id === e.spec), `quad ${e.spec}`).quad;
     const p = quad.localToWorld(c.nearSide(quad) * 0.85, 0, -0.95);
@@ -2366,7 +2366,7 @@ export class Game {
   /** The item as a girl carries it: 'can' or 'toolbox'. */
   carryWeightOf(thing: CarriedThing, kind: string): number {
     if (kind !== 'can') return carryWeight(kind);
-    if (!thing.params) throw new TypeError('a can with no params'); // (the JavaScript threw here too)
+    if (!thing.params) throw new TypeError('a can with no params');
     const p = thing.params;
     return carryWeight('can', thing.litres, 'capacity' in p && typeof p.capacity === 'number' ? p.capacity : undefined); // a can's size
   }
@@ -2645,7 +2645,7 @@ export class Game {
       if (focused && !focused.person && input.wasPressed('KeyE')) {
         // Worked out before the act, which changes what you hold: a prompt that only gives a reason (a full can) did nothing, so no sound.
         const cue = normalisePrompt(focused.prompt())?.action ? cueFor(focused) : null;
-        if (!focused.interact) throw new TypeError('a thing to use with nothing to do'); // (the JavaScript threw calling it)
+        if (!focused.interact) throw new TypeError('a thing to use with nothing to do');
         focused.interact();
         if (cue) this.audioHub.useCue(cue);
       }
