@@ -29,10 +29,10 @@ Settled with Jamie on 4 December 2026 (#1626). Every line, outfit, scene and mec
 
 What a girl does on her own follows from what she wants (`src/npc/needs.ts`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.ts`, run by `updateMinds` in `src/npc/mindsHost.ts`, a feature on the list, every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
 
-**Something a moment later** (a reply line, a hand-over, another go at something) goes through `this.later.add(seconds, fn)` (`src/core/later.ts`), never `setTimeout`: it runs on the game's clock, so it waits through a pause and is dropped at the end of the day, and a test fails on a new `setTimeout` in game.js (#256). Anything that acts when it fires checks again then: she is still `availability().free` (or `{ asked: true }` for your request), the quad is still free, and what she was to do still exists.
+**Something a moment later** (a reply line, a hand-over, another go at something) goes through `this.later.add(seconds, fn)` (`src/core/later.ts`), never `setTimeout`: it runs on the game's clock, so it waits through a pause and is dropped at the end of the day, and a test fails on a new `setTimeout` in game.ts (#256). Anything that acts when it fires checks again then: she is still `availability().free` (or `{ asked: true }` for your request), the quad is still free, and what she was to do still exists.
 
-- **A new thing she decides to do on her own** is an offer: give it an `OFFER_KINDS` entry (a label, the needs it satisfies and by how much, `urgent` if she should stop something idle for it), have its pure module return `offers(ctx)` (whether she could do it now: weather, distance, cooldowns, room; with a `weight` param for how keen she is) and `take(offer)` (what the old start did, returning the event), handle that event in a game.js method the update loop shares, and add the module to `offersFor` in game.js. The module's update keeps everything after she's started, and never starts it itself (each moved module has a test for that). A debug-panel force may still start it directly.
-- **Something that should change what she wants** goes in `needsContext` in game.js (what moves the needs) or `Needs.update`, with its rate as a `need*` param. A new need goes in `NEEDS` with a label, and every offer that meets it says so.
+- **A new thing she decides to do on her own** is an offer: give it an `OFFER_KINDS` entry (a label, the needs it satisfies and by how much, `urgent` if she should stop something idle for it), have its pure module return `offers(ctx)` (whether she could do it now: weather, distance, cooldowns, room; with a `weight` param for how keen she is) and `take(offer)` (what the old start did, returning the event), handle that event in a game.ts method the update loop shares, and add the module to `offersFor` in game.ts. The module's update keeps everything after she's started, and never starts it itself (each moved module has a test for that). A debug-panel force may still start it directly.
+- **Something that should change what she wants** goes in `needsContext` in game.ts (what moves the needs) or `Needs.update`, with its rate as a `need*` param. A new need goes in `NEEDS` with a label, and every offer that meets it says so.
 - **A new boredom choice** is an entry in `boredOdds` and an offer in `boredOffers` on the companion.
 - **How she goes about it** (`src/npc/intent.ts`): give the offer kind a `pace` ('hurry', 'brisk' or 'dawdle') if it calls for one; have her say she's off to do it if it has no line yet; anything new that takes her from what she was doing for you (a new way of asking or calling her) calls `companion.interrupt()` first, as the wheel and the bell do.
 - Personality is weights and rates in `characters.ts` (Jess's restlessness, Amy's cold), not rules.
@@ -41,13 +41,13 @@ What a girl does on her own follows from what she wants (`src/npc/needs.ts`: war
 
 ## Is she free? (availability)
 
-One answer, `companion.availability()` (`src/npc/availability.ts`, pure, tested): `{ free, why, settled, held, canRemark }`. Never decide from `fsm.is('idle')` plus flags (a test fails on that in game.js).
+One answer, `companion.availability()` (`src/npc/availability.ts`, pure, tested): `{ free, why, settled, held, canRemark }`. Never decide from `fsm.is('idle')` plus flags (a test fails on that in game.ts).
 
 - **Giving her something to do on her own** (a feature starting something): `c.availability().free`.
 - **Something she'd only notice or remark on** (a smell, a quad going by): `c.availability().canRemark` (stood about or sat resting, and nothing holding both girls).
 - **You asking her** (the wheel, the debug panel, the console): `c.availability({ asked: true })`; soft jobs give way and the farm's holds don't count. Say `why` when she's busy.
 - **A feature checking its own girl mid-job**: pass `mine` (its job flag or hold key) so its own job doesn't count against her.
-- **A new thing she does that should keep other features off her**: a feature that has her for a while calls `c.hold(key, why)` and `c.release(key)`; a flag on her goes in `JOBS` (soft if your asking should interrupt it). Something that holds both girls at once goes in `worldHold` (set in game.js).
+- **A new thing she does that should keep other features off her**: a feature that has her for a while calls `c.hold(key, why)` and `c.release(key)`; a flag on her goes in `JOBS` (soft if your asking should interrupt it). Something that holds both girls at once goes in `worldHold` (set in game.ts).
 - **A new state** gets a `STATE_WHY` entry (the test fails until it has one).
 - The request methods' own `fsm.is('idle')` guards stay: they're what the state machine can do from where she is, not whether she's free.
 

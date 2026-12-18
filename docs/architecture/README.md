@@ -2,7 +2,7 @@
 
 This folder says how the game is put together: what happens from the page loading to a frame being drawn, where each kind of thing lives, and where to start reading for each kind of change. It is written for someone who hasn't read the code. Why things are the way they are is in [DECISIONS.md](../../DECISIONS.md); the rules for working on the code are in [CLAUDE.md](../../CLAUDE.md) and `.claude/rules/`.
 
-The code is moving from JavaScript to TypeScript a folder at a time (#1889): `src/core/` is TypeScript, checked by `npm run typecheck`, and the folders converted so far are `CONVERTED` in `tools/sourceFiles.mjs`.
+The whole game is TypeScript (#1889, #1891), checked by `npm run typecheck`, with no JavaScript allowed in `src`. The game's own fields are typed in `src/gameFields.ts`, merged into `class Game`, so a module handed the game is checked on what it reads; a value the code takes as there is checked where it is used with `needs` (`src/core/needs.ts`), which throws a `TypeError` naming what is missing.
 
 The pages:
 
@@ -19,9 +19,9 @@ A test, `tests/architectureDocs.test.js`, keeps these pages true: every folder o
 
 ## The start
 
-The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.ts` draws the card straight away, so there is something to look at while the rest loads. `src/main.js` makes the game:
+The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.ts` draws the card straight away, so there is something to look at while the rest loads. `src/main.ts` makes the game:
 
-1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.ts`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.ts`), the frame's breakdown into stages (`src/core/frameBreakdown.ts`) and the list of features (`src/features.js`).
+1. `new Game(RAPIER, canvas)` (`src/game.ts`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.ts`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.ts`), the frame's breakdown into stages (`src/core/frameBreakdown.ts`) and the list of features (`src/features.ts`).
 2. `game.load(report)` builds the farm, writing each step on the card ("Loading models…", "Building world…", "Settling…").
 3. `game.start()` hands `Game.frame` to the renderer's animation loop at once, so the farm is drawn behind the card, and listens for the click on the card, which takes the pointer and starts the sound.
 4. Behind the card, while you read it, `World.buildLater` builds the ground cover, `Game.prepareShaders` compiles every shader and `Game.primeView` builds the ground the first view wants, so play's first seconds build nothing.
@@ -46,7 +46,7 @@ Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `nod
 ```mermaid
 flowchart LR
   page[index.html] --> card[start/startScreen.ts<br/>the card]
-  page --> main[main.js]
+  page --> main[main.ts]
   main --> ctor[new Game]
   ctor --> load[Game.load<br/>date, models, world, you,<br/>farm, vehicles, girls,<br/>features, panel, settle, sounds]
   load --> start[Game.start<br/>animation loop]
@@ -88,9 +88,9 @@ Most updates in the frame run inside the frame guard, `guard.run(name, fn)`: an 
 
 ### Features and hosts
 
-A part of the game that runs each frame is a **feature**: one module made with `defineFeature` (`src/core/feature.ts`) that says its `name`, its `stage` (where in the frame it runs), its `needs` (what it reads from the game), its tuning, `setup` and `update`. `src/features.js` lists them in the order the frame runs them; `Game.load` sets each up and `Game.frame` runs them at their stage through the guard. A new per-frame feature goes there, never as a line in `src/game.js`; `tests/featureList.test.js` holds each feature's `needs` to what it reads, and `tests/gameSize.test.js` stops `src/game.js` growing. The rest of `Game.frame` is moving onto the list a group at a time. The list is set up partway through `Game.load`, so a feature that reads something built after that (the tools, the bench, the day's events) checks the game on its first frame instead, with `LateGame` (`src/core/lateGame.ts`).
+A part of the game that runs each frame is a **feature**: one module made with `defineFeature` (`src/core/feature.ts`) that says its `name`, its `stage` (where in the frame it runs), its `needs` (what it reads from the game), its tuning, `setup` and `update`. `src/features.ts` lists them in the order the frame runs them; `Game.load` sets each up and `Game.frame` runs them at their stage through the guard. A new per-frame feature goes there, never as a line in `src/game.ts`; `tests/featureList.test.js` holds each feature's `needs` to what it reads, and `tests/gameSize.test.js` stops `src/game.ts` growing. The rest of `Game.frame` is moving onto the list a group at a time. The list is set up partway through `Game.load`, so a feature that reads something built after that (the tools, the bench, the day's events) checks the game on its first frame instead, with `LateGame` (`src/core/lateGame.ts`).
 
-Before the list there were **hosts**: a module that `src/game.js` builds and calls in the frame guard, holding one part of the game while its state stays on the game. Where a host is still built in the load, its per-frame part is a feature that calls it (`src/items/chargerFeature.ts` calls the power host's charger). They are still how much of it is organised: `src/world/weatherHost.ts` (the weather, the time of day, the wind and the snow), `src/npc/mindsHost.ts` (each girl's needs and choices), `src/items/powerHost.ts` (batteries, the booster pack, the charger and the generator), `src/items/toolsHost.ts` (hand tools and bottles, the dipstick), `src/npc/girlControlsHost.ts` (wipers, fuel tap and hazards on what the girls drive), `src/npc/tidyUpHost.ts` (the girls tidying up after you), `src/workshop/toolBoard.ts` (the tool board and toolbox), `src/workshop/yardPick.ts` (the toolbox's jobs on a vehicle), `src/workshop/manualHost.ts` (the workshop manual), `src/workshop/handJobHost.ts` (a job done by hand on the vehicle) and `src/world/farmBirdsHost.ts` (the birds, the far tractor and the aeroplane). The rolling road is one too: `src/farm/rollingRoad.ts` is its pure part, `src/world/rollingRoadHost.ts` the visit and the run.
+Before the list there were **hosts**: a module that `src/game.ts` builds and calls in the frame guard, holding one part of the game while its state stays on the game. Where a host is still built in the load, its per-frame part is a feature that calls it (`src/items/chargerFeature.ts` calls the power host's charger). They are still how much of it is organised: `src/world/weatherHost.ts` (the weather, the time of day, the wind and the snow), `src/npc/mindsHost.ts` (each girl's needs and choices), `src/items/powerHost.ts` (batteries, the booster pack, the charger and the generator), `src/items/toolsHost.ts` (hand tools and bottles, the dipstick), `src/npc/girlControlsHost.ts` (wipers, fuel tap and hazards on what the girls drive), `src/npc/tidyUpHost.ts` (the girls tidying up after you), `src/workshop/toolBoard.ts` (the tool board and toolbox), `src/workshop/yardPick.ts` (the toolbox's jobs on a vehicle), `src/workshop/manualHost.ts` (the workshop manual), `src/workshop/handJobHost.ts` (a job done by hand on the vehicle) and `src/world/farmBirdsHost.ts` (the birds, the far tractor and the aeroplane). The rolling road is one too: `src/farm/rollingRoad.ts` is its pure part, `src/world/rollingRoadHost.ts` the visit and the run.
 
 ### Tuning
 
@@ -98,11 +98,11 @@ Every number worth tweaking is in a `DEFAULT_*_PARAMS` object next to the code t
 
 ## The folders of `src`
 
-The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a layer: a folder may import from its own layer and any layer below it, and never from a layer above, nor from `src/game.js` or `src/main.js`, which sit above everything. So `core` imports nothing of the game's, and `console` may import anything. Beside the folders, `src` holds `src/main.js` (the start), `src/game.js` (the wiring), `src/features.js` (the features list) and `src/style.css`.
+The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a layer: a folder may import from its own layer and any layer below it, and never from a layer above, nor from the files at src's top (`src/game.ts`, `src/gameFields.ts`, `src/features.ts`, `src/main.ts`), which sit above everything. So `core` imports nothing of the game's, and `console` may import anything. Beside the folders, `src` holds `src/main.ts` (the start), `src/game.ts` (the wiring), `src/gameFields.ts` (the game's fields and the types its methods are written with), `src/features.ts` (the features list) and `src/style.css`.
 
 | Folder | Layer | What it holds |
 | --- | --- | --- |
-| `src/core/` | 1 | In TypeScript. What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.ts`), pause, load timing and shader preparation. |
+| `src/core/` | 1 | What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.ts`), pause, load timing and shader preparation. |
 | `src/engine/` | 2 | The engine model, pure logic with no Three.js: the state machine, mixture, temperatures, wear and each fault an engine can have. |
 | `src/vibration/` | 2 | The vibration model: damped oscillators kicked by each firing, and the engine mounts. |
 | `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble. |
@@ -118,7 +118,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/farm/` | 7 | The farm over days: the save, the market and classifieds, the shed kit, the day's end and its story, the MOT, the rolling road's rules. |
 | `src/workshop/` | 7 | The barn's bench and its jobs, the notebook, the manual, the parts rack, the key board, the tool board, the pit and the shed kit's models. |
 | `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, the radial wheel, and what the girls' wheels offer (`src/interaction/girlWheel.ts`). |
-| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`src/hud/controls.ts`). |
+| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and what it marks (`src/hud/mapMarkers.ts`), and the controls list (`src/hud/controls.ts`). |
 | `src/photos/` | 7 | The camera, photo mode and the photo wall. |
 | `src/achievements/` | 7 | The bucket list, what you have found out, and the snapshot both read. |
 | `src/console/` | 8 | The console: its shell and commands, the game as a tree of values, and `src/console/gameHost.ts`, which knows the places `tp` goes. |
@@ -133,8 +133,8 @@ Outside `src`: `tests/` holds the unit tests (Vitest, about 900 files) and their
 
 ## Where to start reading
 
-- **To add something that runs each frame:** `src/core/feature.ts`, then a feature already on the list, such as `src/world/hutHost.ts`, and `src/features.js`.
-- **To find where something happens in play:** search `src/game.js` for its name, then follow the module it calls; the stage it runs in is in `Game.frame`.
+- **To add something that runs each frame:** `src/core/feature.ts`, then a feature already on the list, such as `src/world/hutHost.ts`, and `src/features.ts`.
+- **To find where something happens in play:** search `src/game.ts` for its name, then follow the module it calls; the stage it runs in is in `Game.frame`.
 - **To change something the girls do:** [The girls](girls.md) and [the worked example](worked-example-tea.md).
 - **To change the farm itself:** [The world](world.md), and `docs/farm-plan.md` for where things go.
 - **To change how a vehicle drives or sounds:** [The vehicles](vehicles.md).

@@ -79,7 +79,7 @@ New:
 - #764 Let the girls choose again, stop the radio throwing, and make the checks able to see both
 - #767 Run far more of the game in the smoke test, fail if that share falls, and check the methods the hosts call
 
-Existing: #126 (split up `game.js`), #219 (old saves keep loading), #360 (rewritten: the farm map drawn from the layout, with the key clear of it; #319 folded in), #384 (bare-block test and shot tool), #597 (a steady draw-call count).
+Existing: #126 (split up `game.ts`), #219 (old saves keep loading), #360 (rewritten: the farm map drawn from the layout, with the key clear of it; #319 folded in), #384 (bare-block test and shot tool), #597 (a steady draw-call count).
 
 ### 0 · Running well
 

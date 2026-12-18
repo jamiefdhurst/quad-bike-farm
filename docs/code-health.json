@@ -126,7 +126,7 @@
   },
   "classes": [
     {
-      "file": "src/game.js",
+      "file": "src/game.ts",
       "name": "Game",
       "line": 452,
       "lines": 11941,
@@ -397,7 +397,7 @@
         "commits": 306
       },
       {
-        "file": "src/game.js",
+        "file": "src/game.ts",
         "commits": 193
       },
       {
