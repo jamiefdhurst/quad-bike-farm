@@ -5,7 +5,7 @@ import { JOBS } from './benchJobs.ts';
 import { jobSpec, yardFilter, type HandPart } from './handJob.ts';
 import { isTuneKind } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
@@ -32,7 +32,7 @@ interface PartGroup extends PartPlace {
 interface YardGame {
   bench?: { hand: HandJobHost | null, isOpen: boolean } | null;
   toolbox?: { held: boolean, carried?: boolean, model: THREE.Object3D } | null;
-  toolBoard?: { standingOpen: boolean } | null;
+  toolBoard?: { standingOpen?: boolean } | null;
   player: { isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
   workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun'>;
   units?: YardUnit[];
@@ -42,7 +42,7 @@ interface YardGame {
 }
 
 const NEEDS = ['bench', 'handsFull', 'interaction', 'openWheel', 'player', 'toolBoard', 'toolbox', 'units', 'workshop'];
-/** What is on the game when the features are set up: the bench is built after them (game.js), so it is read as it may be missing. */
+/** What is on the game when the features are set up: the bench is built after them (game.ts), so it is read as it may be missing. */
 const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
 const isYardGame = (g: object): g is YardGame => AT_SETUP.every((n) => n in g);
 
@@ -265,7 +265,7 @@ export class YardPick {
   }
 }
 
-// On the feature list (src/features.js, #1885): the toolbox's jobs on a vehicle's own parts, with the box open by it.
+// On the feature list (src/features.ts, #1885): the toolbox's jobs on a vehicle's own parts, with the box open by it.
 export const yardPickFeature = defineFeature({
   name: 'updateYardPick',
   stage: 'world, weather and effects: boards',

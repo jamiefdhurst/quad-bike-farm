@@ -7,7 +7,7 @@ import * as muddy from '../src/npc/muddiness.ts';
 import { REACTIONS } from '../src/npc/reactions.ts';
 import { ToolsHost } from '../src/items/toolsHost.ts';
 import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.ts';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { muddyGirls } from '../src/npc/muddinessFeature.ts';
 import { Companion } from '../src/npc/companion.ts';
 

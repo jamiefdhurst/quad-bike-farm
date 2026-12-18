@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { detourBoxes } from '../src/world/barn.ts';

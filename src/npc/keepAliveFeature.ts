@@ -1,4 +1,4 @@
-// Keeping a sick one alive (#1890, from game.js): the girl who last had a sick, running quad with nobody on it may go and sit on it to keep it
+// Keeping a sick one alive (#1890, from game.ts): the girl who last had a sick, running quad with nobody on it may go and sit on it to keep it
 // going, and a running quad with a weak battery wants its revs kept up by whoever is free (keepAlive.js). Sending her stays on the game
 // (sendToKeepAlive), as the panel does it too, and so do the shared numbers (game.keepParams), which each girl holds. Tested on a stand-in game
 // in tests/habitFeatures.test.js.
@@ -31,7 +31,7 @@ const isKeepGame = (g: object): g is KeepGame =>
 
 export class KeepAliveWatch {
   game: KeepGame;
-  /** whether she goes, and whether Jess goes to a weak battery, from the game's seed (it was Math.random in game.js) */
+  /** whether she goes, and whether Jess goes to a weak battery, from the game's seed (it was Math.random in game.ts) */
   random: () => number;
 
   constructor(game: KeepGame) {
@@ -61,7 +61,7 @@ export class KeepAliveWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const keepAliveFeature = defineFeature({
   name: 'updateKeepAlive',
   stage: 'farm features: practising',

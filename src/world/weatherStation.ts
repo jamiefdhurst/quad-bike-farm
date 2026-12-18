@@ -335,7 +335,7 @@ export class WallClock {
 /** Hangs the weather station on the barn's wall (and the clock on its own where the layout has one), in the barn's frame turned with it. Returns `{ station, wallClock }`. */
 export function hangBarnBoards(
   scene: THREE.Object3D,
-  layout: { barn?: Pick<BarnData, 'x' | 'z' | 'yaw'> | null, weatherStation: BoardSpot, clock?: BoardSpot | null, barnLocal?: { weatherStation: BoardSpot, clock?: BoardSpot | null } | null },
+  layout: { barn?: Pick<BarnData, 'x' | 'z' | 'yaw'> | null, weatherStation: BoardSpot, clock?: BoardSpot | null }, // its `barnLocal` read as barn.ts barnLocal does
   floorY: number,
 ): { station: WeatherStation, wallClock: WallClock | null } {
   const own = barnLocal(layout);

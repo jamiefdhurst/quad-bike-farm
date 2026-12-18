@@ -1,7 +1,7 @@
 // A girl at the compressor or the parts washer in the running game (#328; npc/girlShed.ts has the rules). It finds a vehicle parked near
 // each piece that wants a job there, walks a girl who chose it to her spot (beside the vehicle with the hose, or at the washer's tank), holds
 // her there, finishes the job on the vehicle as the bench does and has Amy write it in her logbook. The minds host (npc/mindsHost.ts) builds
-// it, asks it for offers and calls update() each frame inside its own frame guard (game.js is at its ceiling).
+// it, asks it for offers and calls update() each frame inside its own frame guard (game.ts is at its ceiling).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';

@@ -1,4 +1,4 @@
-// Warming up, starting up and practising (#1890, from game.js): hands over an idling engine on a cold day (warming.js), a head start on
+// Warming up, starting up and practising (#1890, from game.ts): hands over an idling engine on a cold day (warming.js), a head start on
 // your usual quad (headStart.js), sitting on it while it warms (warmSit.js) and Jess finding the bite point on a parked manual on her own
 // (practising.js). What each reads and what each of its events does; the per-frame parts are their features (warmingFeature.ts and the
 // rest), and the game keeps a one-line method for each of these, as the chooser, the panel and the console call them there. Tested on a
@@ -26,7 +26,7 @@ export interface WarmGame {
   warmSitQuads: Map<string, ActQuad>;
   practising: { p: { goRange: number }, drop(id: string): void, has(id: string): boolean, take(o: object): PractiseEvent };
   practiseQuads: Map<string, ActQuad>;
-  bigs: { rideOf(id: string): { dismiss(id: string): void } };
+  bigs: { rideOf(id: string): { dismiss(id: string): void } | null | undefined };
   herOn(q: ActQuad): ActGirl | null;
   boardCab(c: ActGirl, cab: string, o: { passenger: boolean }): boolean;
   warmUpFor(c: ActGirl, unit: ActQuad['unit']): void;
@@ -38,6 +38,14 @@ const unitOf = (game: WarmGame, id: string): ActUnit | undefined => game.girlUni
 // Warming their hands --------------------------------------------------
 
 /** What warming hands needs to know (npc/warming.ts): the weather, the girls and the idling quads. */
+
+/** The riders kept for a big vehicle (npc/utvRide.ts): every cab and UTV has them, as the JavaScript read them. */
+function rideOf(game: WarmGame, id: string): { dismiss(id: string): void } {
+  const ride = game.bigs.rideOf(id);
+  if (!ride) throw new TypeError(`no riders kept for the ${id}`);
+  return ride;
+}
+
 export function warmingContext(game: WarmGame): object {
   const girls = game.companions.map((c) => ({
     id: c.character.id,
@@ -130,7 +138,7 @@ export function warmSitGo(game: WarmGame, c: ActGirl, unit: ActUnit, spot: WarmS
   else if (cab && !needsStartingHandle(q)) {
     // In a cab she climbs in and starts it from the seat.
     if (game.boardCab(c, cab, { passenger: true })) {
-      c.startFromSeat(q, { settleAt: 0.3, then: (ran) => { if (!ran) { game.warmSit.drop(id); game.bigs.rideOf(cab).dismiss(id); c.leaveTrailer(); } } });
+      c.startFromSeat(q, { settleAt: 0.3, then: (ran) => { if (!ran) { game.warmSit.drop(id); rideOf(game, cab).dismiss(id); c.leaveTrailer(); } } });
     } else game.warmSit.drop(id);
   } else c.requestStart(q, { settleAt: 0.3, then: (ran) => (ran || q.engine.isRunning ? sit() : game.warmSit.drop(id)) });
 }

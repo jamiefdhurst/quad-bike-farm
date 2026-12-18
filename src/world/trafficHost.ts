@@ -1,5 +1,5 @@
 // The traffic in the running game: owns the lane's simulation (traffic.ts), its view and sound, the gates' prompts (E opens or shuts
-// them), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
+// them), and what the girls make of it all. game.ts builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
@@ -70,7 +70,7 @@ export interface TrafficGame {
   hud: { toast(text: string, seconds?: number): void, caption(text: string, seconds?: number): void, setFade(f: number): void };
   daylight?: { hour: number, darkness: number } | null;
   weather?: { temperature: number, rain: number, frost: number } | null;
-  farm?: { day: number, save?: { post?: unknown } | null } | null;
+  farm?: { day: number, save?: Record<string, unknown> | null } | null; // post, checked by restorePost
   drag?: { active: boolean } | null;
   interaction: RoadGame['interaction'];
   notice(kind: string, at: { x: number, y: number, z: number }, o: { key: string, strength: number }): void;
@@ -551,7 +551,7 @@ export class TrafficHost {
     }
   }
 
-  /** Whether kids are stopped at the gate watching now (the girls are keener on showing off: npc/chooser weights in game.js). */
+  /** Whether kids are stopped at the gate watching now (the girls are keener on showing off: npc/chooser weights in game.ts). */
   get kidsWatching(): boolean {
     return this.kids.watching;
   }
@@ -617,7 +617,7 @@ export class TrafficHost {
 
 export { LANE_KINDS, VISITOR_KINDS };
 
-// On the feature list (src/features.js, #1885): the lane's traffic, the visitors and the two gates.
+// On the feature list (src/features.ts, #1885): the lane's traffic, the visitors and the two gates.
 export const trafficFeature = defineFeature({
   name: 'updateTraffic',
   stage: 'farm features: lane',

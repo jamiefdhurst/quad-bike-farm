@@ -1,6 +1,6 @@
 // Loose things walk on a shaking vehicle: the mug on a rack creeps towards the edge, the toolbox shuffles in the bed, a can tips over.
 // The shake is the vehicle's own (`vibration.intensity`, the smoothed 0..1-ish level), so a rough cold single does it standing still and a
-// smooth warm one does not. Pure logic, no Three.js: game.js moves the models to what this says. (Not creep.js: that is the tractor
+// smooth warm one does not. Pure logic, no Three.js: game.ts moves the models to what this says. (Not creep.js: that is the tractor
 // walking off on its own.)
 
 export const DEFAULT_LOOSE_PARAMS = {

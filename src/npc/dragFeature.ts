@@ -1,4 +1,4 @@
-// The drag race down the strip (#1890, from game.js's updateDrag and updateDragYou): you lined up on your side of the grid, the girl racing you
+// The drag race down the strip (#1890, from game.ts's updateDrag and updateDragYou): you lined up on your side of the grid, the girl racing you
 // out if she stops doing anything about it, her blip of the throttle said once, and the drag race's events acted on (drag.js). Its offers stay on
 // the game (dragContext, dragApproach, dragYou, dragRoute), as the girls' chooser and the panel start one too. Tested on a stand-in game in
 // tests/contestFeatures.test.js.
@@ -169,7 +169,7 @@ export class DragWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or a drag race is on or asked for, and the bell has not been rung.
+// On the feature list (src/features.ts): while the girls act on their own, or a drag race is on or asked for, and the bell has not been rung.
 export const dragFeature = defineFeature({
   name: 'updateDrag',
   stage: 'farm features: lane',

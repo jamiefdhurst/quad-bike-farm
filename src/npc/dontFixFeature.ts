@@ -1,4 +1,4 @@
-// Minding a fix (#1890, from game.js): a service or repair that takes the wear off a girl's favourite makes her mind (dontFixIt.js). The watch
+// Minding a fix (#1890, from game.ts): a service or repair that takes the wear off a girl's favourite makes her mind (dontFixIt.js). The watch
 // stays on the game (game.dontFix), as the panel forces it. Tested on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -32,7 +32,7 @@ export class DontFixWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const dontFixFeature = defineFeature({
   name: 'updateDontFix',
   stage: 'farm features: practising',

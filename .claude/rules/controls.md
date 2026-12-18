@@ -4,7 +4,7 @@ paths:
   - "src/hud/**"
   - "src/items/**"
   - "src/workshop/**"
-  - "src/game.js"
+  - "src/game.ts"
 ---
 
 # Controls: one way to use things

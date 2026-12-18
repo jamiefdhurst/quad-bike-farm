@@ -1,4 +1,4 @@
-// Asking the girls (#1890, from game.js): what she can be asked now and why not, waving, "I'll be a minute", a go on a big vehicle, her
+// Asking the girls (#1890, from game.ts): what she can be asked now and why not, waving, "I'll be a minute", a go on a big vehicle, her
 // asking you along and your answer, the favours' view of the farm, your asking for a race, a drag run, the climb or the cones, and sending a
 // girl to drive, to the ramp or to a cab. The game keeps a one-line delegate for each that the wheel, the chooser, the panel, the console and
 // the features call. Tested on a stand-in game in tests/menusLoadParts.test.js.
@@ -13,6 +13,7 @@ import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { pickQuads, racesIn } from './race.ts';
 import { girlOf } from './menuGame.ts';
+import { ownDrive } from './companionDriving.ts';
 import type { Hud, Later, MenuGirl, MenuPlayer, MenuQuad, MenuUnit, Vec } from './menuGame.ts';
 
 /** You can ask her for something general now: she is in one of these states and free to be asked (soft jobs and holds give way). */
@@ -72,7 +73,7 @@ export function waveAtGirls(game: WaveGame, { force = false, only = null }: { fo
       c.interrupt();
       c.requestComeHere(you);
       c.voice.onRequest('come');
-    } else if (c.drive?.waveStop(game.waveParams.driverWaits)) {
+    } else if (c.drive && ownDrive(c.drive).waveStop(game.waveParams.driverWaits)) {
       c.voice.onRequest('stop');
     }
     done.push({ id, kind: answer.kind });
@@ -113,7 +114,7 @@ export function askToWait(game: WaitGame, c: MenuGirl, forced = false): boolean 
 /** A go on a big vehicle. */
 export interface GoGame {
   units: MenuUnit[];
-  bigs: { get(x: string): { kind: string, spec: { car?: boolean } }, unitOf(x: string): MenuUnit | null | undefined };
+  bigs: { get(x: string): { kind: string | null, spec?: { car?: unknown } | null } | null, unitOf(x: string): MenuUnit | null | undefined };
   tractorGo: { ask(id: string): string };
   goFree(x: string): boolean;
   startGo(c: MenuGirl, x: string): void;
@@ -135,7 +136,9 @@ const GO_LINES: Record<string, [string | null, string]> = {
 
 /** You ask her for a go: Jess is thrilled, and Amy says no until her day has come. */
 export function askDriveVehicle(game: GoGame, c: MenuGirl, x: string): void {
-  const { kind, spec } = game.bigs.get(x);
+  const big = game.bigs.get(x);
+  if (!big?.kind || !big.spec) throw new TypeError(`no ${x} on the farm to ask for a go on`); // the wheel offers only one that is here, as the JavaScript read it
+  const { kind, spec } = big;
   const id = c.character.id;
   const line = GO_LINES[kind];
   const refuse = spec.car ? refuseCarLine(id, spec) : game.tractorGo.ask(id) === 'refuse' ? line[0] : null; // a bought car is nobody's: either may
@@ -145,6 +148,8 @@ export function askDriveVehicle(game: GoGame, c: MenuGirl, x: string): void {
   if (c.voice.say(line[1], { force: true }) && unit) c.voice.whichOf(unit.id, game.units.map((u) => u.id)); // which of two (#1342)
 }
 
+/** What she asked you along to, kept until you answer: the two ways it goes, and what it does for her (npc/chooser.ts OFFER_KINDS). */
+export interface AskGo { key: string, together: () => void, alone: () => void, satisfies: Record<string, number> | undefined, pace: string | null }
 interface Pick { key: string; youRiding?: boolean; take: () => void; takeAlone?: () => void }
 interface AskAlongEvent { girl: string; key: string }
 /** Her asking you along. */
@@ -166,12 +171,12 @@ export interface AlongGame {
     answer(id: string, yes: boolean, o: object): { type: string, favour?: number, mood?: unknown } | null;
     pendingFor(id: string): { key: string, until: number } | null | undefined;
   };
-  askGo: Record<string, { key: string, together: () => void, alone: () => void, satisfies: unknown, pace: unknown } | undefined>;
-  startAsked(c: MenuGirl, go: object | undefined, run: (() => void) | undefined): void;
+  askGo: Record<string, AskGo | undefined>;
+  startAsked(c: MenuGirl, go: AskGo | undefined, run: (() => void) | undefined): void;
 }
 
 const ALONG: Record<string, unknown> = ALONG_KINDS;
-const OFFERS: Record<string, { satisfies?: unknown, pace?: unknown } | undefined> = OFFER_KINDS;
+const OFFERS = OFFER_KINDS;
 
 const alongKind = (key: string): { line: string, yes: string } => {
   const k = ALONG[key];
@@ -297,7 +302,9 @@ export function requestContext(game: RequestGame, ridden: MenuUnit | null): obje
 }
 
 interface Gate { x: number; z: number }
-interface Contest { active: boolean; forced: boolean; p: { nearStart: number } }
+interface Contest { active: boolean; forced: boolean }
+/** One run from its start cones: asked for when you are near them. */
+interface Run extends Contest { p: { nearStart: number } }
 /** Your asking for a race, a drag run, the climb or the cones. */
 export interface AskGame {
   companions: MenuGirl[];
@@ -308,8 +315,8 @@ export interface AskGame {
   fallingOut: { active: boolean };
   race: Contest;
   drag: Contest;
-  hillClimb: Contest;
-  coneCourse: Contest;
+  hillClimb: Run;
+  coneCourse: Run;
   pitClimb: { p: { nearStart: number }, distanceToStart(at: Vec): number } | null;
   climbGates: Gate[];
   coneGates: Gate[];

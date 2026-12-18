@@ -53,8 +53,8 @@ describe('the barn finds drape their tarps over their wheels where they stand', 
     for (const p of settledWheels(PLOVER_LAYOUT, params)) expect(model.getObjectByName(p.name).position.toArray()).toEqual([p.x, p.y, p.z]);
   });
 
-  it('poses them in game.js before each find’s tarp is built', () => {
-    const src = readSource('src/game.js') + readSource('src/farm/vehicleDeal.ts'); // the rusty quad is dealt in the load's deal (#1890)
+  it('poses them in game.ts before each find’s tarp is built', () => {
+    const src = readSource('src/game.ts') + readSource('src/farm/vehicleDeal.ts'); // the rusty quad is dealt in the load's deal (#1890)
     expect(src.match(/unit\.tarp = buildTarp\(/g)).toHaveLength(2); // the rusty quad's and the old bike's
     expect(src.match(/unit\.tarp = buildTarp\(unit\.quad\.poseWheelsSettled\(\)\)/g)).toHaveLength(2);
   });

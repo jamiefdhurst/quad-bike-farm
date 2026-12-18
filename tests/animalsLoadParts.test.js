@@ -11,7 +11,7 @@ import { debugLoad, debugUnload, debugJackknife, debugBack, backSummary } from '
 import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
 
 // What moved out of Game.load and the game for the animals, the radios, the sounds and the start (#1890), each on a stand-in game. The
-// dealing is held to what main's game.js dealt for the same seeds before it moved: the numbers below came from running that code.
+// dealing is held to what main's game.ts dealt for the same seeds before it moved: the numbers below came from running that code.
 
 // The feed bin and bucket and the pens' look need the physics and a real floor; the feeding reads only what these stand-ins have.
 vi.mock('../src/world/farmAnimalsView.ts', () => ({ FarmAnimalsView: class { constructor(o) { this.o = o; } } }));

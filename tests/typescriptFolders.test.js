@@ -45,8 +45,18 @@ describe('the folders converted to TypeScript', () => {
     const { config, error } = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
     expect(error).toBeUndefined();
     expect(config.compilerOptions).toMatchObject({
-      strict: true, noEmit: true, erasableSyntaxOnly: true, verbatimModuleSyntax: true, allowImportingTsExtensions: true, allowJs: true, checkJs: false,
+      strict: true, noEmit: true, erasableSyntaxOnly: true, verbatimModuleSyntax: true, allowImportingTsExtensions: true,
     });
     expect(config.include).toEqual(['src/**/*.ts']);
+    expect(config.compilerOptions.allowJs).toBeUndefined(); // no JavaScript in src (#1891)
+    expect(config.compilerOptions.checkJs).toBeUndefined();
+  });
+
+  it('holds every folder of src, with no JavaScript left anywhere in it', () => {
+    const files = sourceFiles('src');
+    expect(files.filter((f) => f.endsWith('.js'))).toEqual([]);
+    expect(JS_FILES_AT_MOST).toBe(0);
+    const folders = [...new Set(files.map(srcFolder).filter(Boolean))].sort();
+    expect([...CONVERTED].sort()).toEqual(folders);
   });
 });

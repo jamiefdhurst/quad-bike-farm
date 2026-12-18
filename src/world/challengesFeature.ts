@@ -1,4 +1,4 @@
-// The challenges on the chalkboard, each frame (#1890, from game.js's updateChallenges): which quads have run today, the cold-start clock, and
+// The challenges on the chalkboard, each frame (#1890, from game.ts's updateChallenges): which quads have run today, the cold-start clock, and
 // whether your hill climb is staying clean (challenges.js). Starting and judging them stays on the game (startColdStart, judgeLineUp), as the
 // board, the panel and the console do that. Tested on a stand-in game in tests/contestFeatures.test.js.
 
@@ -41,7 +41,7 @@ export class ChallengeWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const challengesFeature = defineFeature({
   name: 'updateChallenges',
   stage: 'farm features: lane',

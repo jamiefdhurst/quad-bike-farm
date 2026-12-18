@@ -7,7 +7,7 @@ import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, r
 import type { ManualParams, ManualSpec, ManualChapter } from './manual.ts';
 import { drawSketch, drawStains } from './manualDrawing.ts';
 import { buildManualModel } from './manualModel.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';

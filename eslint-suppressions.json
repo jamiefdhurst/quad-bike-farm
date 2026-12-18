@@ -309,7 +309,7 @@
       "count": 1
     }
   },
-  "src/game.js": {
+  "src/game.ts": {
     "no-restricted-globals": {
       "count": 6
     },

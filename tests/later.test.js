@@ -68,12 +68,12 @@ describe('Later (#256)', () => {
   });
 });
 
-describe('game.js waits on the game clock, not the browser timer', () => {
+describe('game.ts waits on the game clock, not the browser timer', () => {
   it('has no setTimeout but the load-time ones', () => {
     // Waiting a frame while loading, and dressing the barn finds behind the start card, are load work, not something that happens a
     // moment later in play: anything else goes through this.later.add, so it waits through a pause and is dropped at the day's end.
     const loadTime = [/new Promise\(\((r|ok)\) => setTimeout\(\1, \d+\)\)/, /setTimeout\(\(\) => this\.dressFinds\(\), \d+\)/];
-    const src = readSource('src/game.js');
+    const src = readSource('src/game.ts');
     const lines = src.split('\n').filter((l) => /\bsetTimeout\(/.test(l) && !loadTime.some((re) => re.test(l)));
     expect(lines.map((l) => l.trim()), 'use this.later.add(seconds, fn) (core/later.ts)').toEqual([]);
   });

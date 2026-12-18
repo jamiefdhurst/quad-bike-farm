@@ -1,4 +1,4 @@
-// The yard hose as a feature (#1890, from game.js): it comes out of your hand past its reach or when you get on something, sprays while E is
+// The yard hose as a feature (#1890, from game.ts): it comes out of your hand past its reach or when you get on something, sprays while E is
 // held, washes a quad, and says so when it is a girl you are spraying. Game.load builds the hose after the list is set up, so the game is
 // checked on the first frame. Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -58,7 +58,7 @@ const hoseFrame = (g: HoseGame, dt: number): void => {
   }
 };
 
-// On the feature list (src/features.js): every frame, after the cans' water.
+// On the feature list (src/features.ts): every frame, after the cans' water.
 export const hoseFeature = defineFeature({
   name: 'updateHose',
   stage: 'player and items: tow',

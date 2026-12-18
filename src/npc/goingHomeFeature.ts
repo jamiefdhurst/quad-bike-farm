@@ -1,4 +1,4 @@
-// Going home (#1890, from game.js's updateGoingHome): each frame of the leaving, each car seen off, Amy tutting at Jess's, what has got away
+// Going home (#1890, from game.ts's updateGoingHome): each frame of the leaving, each car seen off, Amy tutting at Jess's, what has got away
 // hidden, and the card brought up when all have gone (goingHome.js). Sending them (sendGirlsHome, sendHome, driveHome, girlGone) stays on the
 // game, as calling it a day, the panel and the console start it. Tested on a stand-in game in tests/carFeatures.test.js and
 // tests/goingHomeCars.test.js.
@@ -65,7 +65,7 @@ export function updateGoingHome(game: GoingHomeGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const goingHomeFeature = defineFeature({
   name: 'updateGoingHome',
   stage: 'farm features: remarks and rides',

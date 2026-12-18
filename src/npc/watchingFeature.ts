@@ -1,4 +1,4 @@
-// A girl watching you (#1890, from game.js's updateWatching): while she watches she turns to look at you or your quad, and when you do the
+// A girl watching you (#1890, from game.ts's updateWatching): while she watches she turns to look at you or your quad, and when you do the
 // thing (a bump start, a double declutch) she learns it, if she was looking (watching.js). Asking her to watch stays on the game, with the
 // wheel. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -74,7 +74,7 @@ export function updateWatching(game: WatchingGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const watchingFeature = defineFeature({
   name: 'updateWatching',
   stage: 'farm features: practising',

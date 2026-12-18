@@ -1,5 +1,5 @@
 // Building the girls as the farm loads (#1890, npc/girlsHost.ts), on stand-in games: what each part puts on the game and on each girl, and
-// that what the farm's seed deals (whose quad is whose, what each has on, her polo's buttons, the colours on the rail) is what game.js dealt
+// that what the farm's seed deals (whose quad is whose, what each has on, her polo's buttons, the colours on the rail) is what game.ts dealt
 // before the blocks moved. The pinned values were taken from main's code as it stood in Game.load.
 
 import { describe, expect, it, vi } from 'vitest';
@@ -216,7 +216,7 @@ describe('dressGirls', () => {
     '987654/6/6': 'rb300:plaid:0 farm300:plaid:3', '987654/6/14': 'rb300:plaid:0 farm300:plaid:3', '987654/6/26': 'rb300:plaid:0 farm300:plaid:3',
   };
 
-  it('deals whose quad is whose, what each has on and her polo\'s buttons as game.js did, for each seed, day and weather', () => {
+  it('deals whose quad is whose, what each has on and her polo\'s buttons as game.ts did, for each seed, day and weather', () => {
     const all = {};
     for (const key of Object.keys(PINNED)) {
       const [seed, day, peak] = key.split('/').map(Number);

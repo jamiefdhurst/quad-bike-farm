@@ -1,4 +1,4 @@
-// Buying and selling (#1890, from game.js): an ad bought off the barn board, a vehicle sold from it, shed kit bought from the catalogue, the
+// Buying and selling (#1890, from game.ts): an ad bought off the barn board, a vehicle sold from it, shed kit bought from the catalogue, the
 // lines the debug panel and the console show, and their debug buttons. farm/classifieds.ts and farm/shed.ts hold the purse, the ads and the
 // kit; this is the game's side of them: the toast, the chink, a girl's remark and the save straight after.
 // The game makes one (`game.farmMarket`) and keeps `buyAd`, `sellUnit`, `sellable`, `buyShedPiece` and `refreshMarketViews` as one-line calls
@@ -44,6 +44,7 @@ export interface MarketGame {
   hud: { toast(text: string, seconds: number): void };
   market: {
     purse: number;
+    today: { spent: number }; // what the shed's pieces are paid from
     ads: Ad[];
     bought: Bought[];
     sold: string[];

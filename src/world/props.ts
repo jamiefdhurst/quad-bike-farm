@@ -634,7 +634,7 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }: 
     if (track.distanceTo(x, z, 10) < layout.trackHalfWidth + 3) continue;
     place(x, z, { yaw });
   }
-  return { geo, straw, silage }; // for the Dutch barn's stack (outbuildingProps.ts), and the silage the spike moves (game.js)
+  return { geo, straw, silage }; // for the Dutch barn's stack (outbuildingProps.ts), and the silage the spike moves (game.ts)
 }
 
 // Trees ---------------------------------------------------------------------

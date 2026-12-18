@@ -18,11 +18,13 @@ import { jobSpec, type HandJobSpec } from './handJob.ts';
 import { WorkshopManual, type ManualGame } from './manualHost.ts';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.ts';
 import type { Bay, BenchParams } from './benchJobs.ts';
-import { needs, type JobEngine, type JobEvent, type JobFaults, type JobFuel, type JobMotWear, type JobTyres, type FitKit, type PodHands, type TyreJob } from './jobShapes.ts';
+import { type JobEngine, type JobEvent, type JobFaults, type JobFuel, type JobMotWear, type JobTyres, type FitKit, type PodHands, type TyreJob } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { Input } from '../core/input.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { ItemPrompt } from '../items/itemShapes.ts';
+import type { QuadPod } from '../vehicle/quad.ts';
 
 /** A barn find, as the bench works through its own jobs (vehicle/barnFind.ts). */
 interface BarnFind {
@@ -82,8 +84,8 @@ interface BenchOwnGame {
   farm: { day: number };
   shed: { has(piece: string, day: number): boolean, onTheWay(piece: string, day: number): boolean };
   workshop?: Pick<Workshop, 'quads' | 'tuneWhyNot' | 'fuelWhyNot'> | null;
-  podRack?: { podOn(unitId: string): string | null | undefined, inToolbox(kind: string): boolean, fit(kind: string, unitId: string): boolean, takeOff(unitId: string): boolean } | null;
-  pods: Record<string, unknown>;
+  podRack?: { podOn(unitId: string): string | null | undefined, inToolbox(kind: string): boolean, fit(kind: string, unitId: string): boolean, takeOff(unitId: string): string | null } | null;
+  pods: Record<string, QuadPod>;
   companions: BenchGirl[];
   toolBoard?: { benchWhyNot(tools: string[]): string | null, toHand(tool: string): boolean } | null;
   girlBench: { pendingFor(unitId: string): { job: BenchJob } | null | undefined };

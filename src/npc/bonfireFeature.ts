@@ -1,4 +1,4 @@
-// The fire, each frame (#1890, from game.js): it burns on the weather, draws itself, warns a vehicle that gets too close, and the girls sit by it
+// The fire, each frame (#1890, from game.ts): it burns on the weather, draws itself, warns a vehicle that gets too close, and the girls sit by it
 // (world/bonfire.js, npc/fireSit.ts). The fire, its view, its seats and acting on a sit stay on the game (game.bonfire, bonfireView, fireSpots,
 // fireSit, handleFireEvent), built by the fire's host (npc/fireHost.ts) after the feature list is set up and reached by the chooser, the panel and the console; so
 // this asks for them each frame. Tested on a stand-in game in tests/foodFeatures.test.js.
@@ -75,7 +75,7 @@ export class FireWatch {
 
 const isRidden = (x: object | null): x is { quad: { position: Point } } | null => x === null || 'quad' in x;
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const bonfireFeature = defineFeature({
   name: 'updateBonfire',
   stage: 'farm features: practising',

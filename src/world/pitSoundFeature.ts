@@ -1,4 +1,4 @@
-// The gravel pit's wind, birds, tin, door, pond and lane where you are (#1005; #1890, from game.js): the world says how much of each you hear,
+// The gravel pit's wind, birds, tin, door, pond and lane where you are (#1005; #1890, from game.ts): the world says how much of each you hear,
 // the sound hub plays it. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -13,7 +13,7 @@ interface PitGame {
 }
 const isPitGame = (g: object): g is PitGame => ['audioHub', 'world', 'camera', 'date', 'weather'].every((n) => n in g);
 
-// On the feature list (src/features.js): every frame, after the river's sound.
+// On the feature list (src/features.ts): every frame, after the river's sound.
 export const pitSoundFeature = defineFeature({
   name: 'updatePitSound',
   stage: 'world, weather and effects: weather',

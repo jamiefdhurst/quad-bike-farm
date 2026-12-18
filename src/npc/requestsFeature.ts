@@ -1,4 +1,4 @@
-// The favours she asks of you (#1890, from game.js's updateRequests): asking, done and lapsed (requests.js), and the one who asked to go to the
+// The favours she asks of you (#1890, from game.ts's updateRequests): asking, done and lapsed (requests.js), and the one who asked to go to the
 // bales climbing on the back once you are on a quad. What the chooser and the panel reach stays on the game (requestContext,
 // handleRequestEvent), as a favour is also asked from there. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -37,7 +37,7 @@ export function updateRequests(game: RequestsGame, dt: number, ridden: TalkUnit 
   for (const e of game.requests.update(dt, ctx)) game.handleRequestEvent(e);
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const requestsFeature = defineFeature({
   name: 'updateRequests',
   stage: 'farm features: remarks and rides',

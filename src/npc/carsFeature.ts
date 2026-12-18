@@ -1,4 +1,4 @@
-// The girls' cars (#1890, from game.js's updateCars): the go clock, and each owner minding you taking hers (carGo.js Borrowing): when she sees
+// The girls' cars (#1890, from game.ts's updateCars): the go clock, and each owner minding you taking hers (carGo.js Borrowing): when she sees
 // you drive off in it, when you bring it back, and, sat in it with you, what she thinks of your driving. A go in her car is offered and started
 // on the game (carGoContext, handleCarGoEvent), as the girls' chooser asks it, and game.borrowing is read by the Girls tab. Minding you taking
 // her car is a reaction, so it runs with the girls on hold too. Tested on a stand-in game in tests/carFeatures.test.js.
@@ -67,7 +67,7 @@ export class Cars {
   }
 }
 
-// On the feature list (src/features.js): every frame, the girls on hold or not.
+// On the feature list (src/features.ts): every frame, the girls on hold or not.
 export const carsFeature = defineFeature({
   name: 'updateCars',
   stage: 'farm features: remarks and rides',

@@ -1,4 +1,4 @@
-// Round the back of the barn, and her quad (#1890, from game.js's updateRomance): a girl who likes you a lot asks you round the back of the
+// Round the back of the barn, and her quad (#1890, from game.ts's updateRomance): a girl who likes you a lot asks you round the back of the
 // barn, then onto her favourite quad, the scene plays through its fade, and tipping the quad you share with the girl you're locked in with is
 // the one thing she won't forgive (romance.js, tryst.js). Asking is an offer the chooser and the wheel reach, so what it reads, how an event is
 // acted on and how a scene starts and ends stay on the game (romanceContext, handleRomanceEvent, game.tryst, lookAtHer, endTryst). Run while
@@ -111,7 +111,7 @@ export class RomanceWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or a scene is playing.
+// On the feature list (src/features.ts): while the girls act on their own, or a scene is playing.
 export const romanceFeature = defineFeature({
   name: 'updateRomance',
   stage: 'farm features: air',

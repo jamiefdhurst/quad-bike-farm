@@ -42,12 +42,12 @@ import type { Input } from '../core/input.ts';
 import type { DEFAULT_KEEPALIVE_PARAMS } from '../npc/keepAlive.ts';
 import type { TuningEntry, TuningRange } from '../core/tuning.ts';
 import { isObjectLike, prop } from '../core/saveData.ts';
-import { needs } from '../workshop/jobShapes.ts';
+import { needs } from '../core/needs.ts';
 
 /** A vehicle as the Vehicles tab reads and sets it: as the scenes and the console's tree do. */
 export type PanelUnit = PanelGame['units'][number] & SceneUnit & TreeUnit & {
   spec: { tyreSize?: string };
-  /** where it was first put on the farm (game.js, farm/deliveryJoin.ts) */
+  /** where it was first put on the farm (game.ts, farm/deliveryJoin.ts) */
   where?: string;
 };
 

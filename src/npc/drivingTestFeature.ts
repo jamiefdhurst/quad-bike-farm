@@ -1,4 +1,4 @@
-// Amy's driving test (#1890, from game.js's updateDrivingTest): her practices in the Finch with you beside her, the booking, the nerves, the
+// Amy's driving test (#1890, from game.ts's updateDrivingTest): her practices in the Finch with you beside her, the booking, the nerves, the
 // morning away and the result (drivingTest.js), and the L plates off the Finch once she has passed. What each event means stays on the game
 // (handleDrivingTestEvent), as the morning of her test and the panel act on them too. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -55,7 +55,7 @@ export class DrivingTestWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const drivingTestFeature = defineFeature({
   name: 'updateDrivingTest',
   stage: 'farm features: remarks and rides',

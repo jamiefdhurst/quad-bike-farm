@@ -13,12 +13,14 @@ import { pressureWhyNot, type Shed } from '../farm/shed.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { jobSpec, yardFilter, HAND, type HandJobSpec } from './handJob.ts';
 import { BenchJob, type BenchParams } from './benchJobs.ts';
-import { needs, type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
+import { type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, type TuneWay } from './tuneSteps.ts';
 import { YARD_REPAIR_JOBS } from './engineYardSteps.ts';
 import { POD_NAMES, isKitYardKind, kitWhyNot, showSilencer, type PodRackLike } from './kitYardSteps.ts';
 import type { YardJob } from './yardJobs.ts';
 import type { HandJobHost, HandUnit } from './handJobHost.ts';
+import type { QuadPod } from '../vehicle/quad.ts';
 import {
   DEFAULT_TUNE_PARAMS,
   TUNE_PARAM_RANGES,
@@ -69,7 +71,7 @@ interface WorkshopFaults {
 export type WorkshopUnit = HandUnit & PowerUnit & {
   spec: { roughnessRange?: number[] };
   leftovers?: TuneEntry | null;
-  idleRpm: number;
+  idleRpm?: number; // set by a tune (a unit has one from when it is made)
   smoke: { params: { warmDensity: number } };
   audio: { params: object }; // an engine's sound goes with it to the shelf (vehicle/engineSwap.ts)
   engine: {
@@ -123,11 +125,11 @@ export interface WorkshopGame {
   utvTainted(unit: WorkshopUnit): boolean;
   toolbox: { held: boolean };
   tools: { putToolboxDown(): void };
-  toolBoard: { standingOpen: boolean, kit: ToolKit, panelWhyNot(job: string): string | null };
+  toolBoard: { standingOpen?: boolean, kit: ToolKit, panelWhyNot(job: string): string | null };
   bench?: { hand: HandJobHost | null, params: BenchParams, say(key: string, kind?: string): void } | null;
   spares: Pick<Spares, 'has' | 'take' | 'give' | 'count'>;
-  podRack?: (PodRackLike & { fit(kind: string, unitId: string): boolean, takeOff(unitId: string): boolean }) | null;
-  pods: Record<string, unknown>;
+  podRack?: (PodRackLike & { fit(kind: string, unitId: string): boolean, takeOff(unitId: string): string | null }) | null; // the kind taken off, or null
+  pods: Record<string, QuadPod>;
   world: { farDetail?: { wake?(root: THREE.Object3D): void } | null, layout: { shed: { compressor: { x: number, z: number } } } };
   shed: Pick<Shed, 'has' | 'onTheWay'>;
   farm: { day: number };

@@ -5,7 +5,8 @@
 
 import { DEFAULT_BENCH_PARAMS, PLUG_KINDS, readPlug, type BenchParams, type PlugEngine } from './benchJobs.ts';
 import { readScoring, type TopEndEngine } from '../engine/topEnd.ts';
-import { needs, type JobFaults } from './jobShapes.ts';
+import { type JobFaults } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 
 /** A part held up and how it reads, with what its model needs: the plug's gap, the filter's clog, the piston's scuff, the chain's hang. */
 export interface PartReading {

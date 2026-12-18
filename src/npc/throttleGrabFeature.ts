@@ -1,4 +1,4 @@
-// A hand on the throttle (#1890, from game.js's updateThrottleGrab): a girl on the back of the quad you ride reaches round and opens it over
+// A hand on the throttle (#1890, from game.ts's updateThrottleGrab): a girl on the back of the quad you ride reaches round and opens it over
 // your hand, says so, and apologises or doesn't when she lets go (throttleGrab.js). The grab stays on the game (game.throttleGrab), as the
 // debug panel shows and starts it. Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
@@ -23,7 +23,7 @@ const isGrabGame = (g: object): g is GrabGame => ['companions', 'menu', 'throttl
 
 export class ThrottleGrabber {
   game: GrabGame;
-  /** whether Jess says sorry this time, from the day's seed (it was Math.random in game.js) */
+  /** whether Jess says sorry this time, from the day's seed (it was Math.random in game.ts) */
   random: () => number;
 
   constructor(game: GrabGame) {
@@ -53,7 +53,7 @@ export class ThrottleGrabber {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const throttleGrabFeature = defineFeature({
   name: 'updateThrottleGrab',
   stage: 'farm features: air',

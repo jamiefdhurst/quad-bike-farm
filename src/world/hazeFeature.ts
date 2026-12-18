@@ -1,4 +1,4 @@
-// Smoke hanging over the yard on a still day (#1890, from game.js): idling builds a haze that still air keeps, and the girls stood in it cough
+// Smoke hanging over the yard on a still day (#1890, from game.ts): idling builds a haze that still air keeps, and the girls stood in it cough
 // and wave it away (haze.js, effects/hazeLayer.ts). Its layer is `game.hazeHost.layer`, which the weather dims with the daylight. Tested on a
 // stand-in game in tests/weatherFeatures.test.js.
 
@@ -58,7 +58,7 @@ export class YardHaze {
   }
 }
 
-// On the feature list (src/features.js): every frame, after a girl shouts a fault.
+// On the feature list (src/features.ts): every frame, after a girl shouts a fault.
 export const hazeFeature = defineFeature({
   name: 'updateHaze',
   stage: 'farm features: air',

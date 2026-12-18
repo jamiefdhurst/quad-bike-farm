@@ -1,4 +1,4 @@
-// The mirrors as a feature (#1890, from game.js): those of the vehicle you drive show the world behind it (vehicle/mirrorView.ts), one picture
+// The mirrors as a feature (#1890, from game.ts): those of the vehicle you drive show the world behind it (vehicle/mirrorView.ts), one picture
 // a turn, after the frame is drawn and on its matrices (#1811), as `budgetMs` allows, while you look ahead; every other vehicle keeps its dull
 // glass. The vehicle, anyone sat in it and anyone too far off to see are left out. Each vehicle's MirrorView and the mirrors' tuning stay on
 // the game (`mirrorViewOf`, `mirrorParams`), as the start card and the perf tool read them. Tested on a stand-in game in tests/kitFeatures.test.js.
@@ -75,7 +75,7 @@ export class Mirrors {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the frame is drawn, so what it shows is seen from the next, which no one can tell.
+// On the feature list (src/features.ts): every frame, after the frame is drawn, so what it shows is seen from the next, which no one can tell.
 export const mirrorsFeature = defineFeature({
   name: 'updateMirrors',
   stage: 'drawing: mirrors',

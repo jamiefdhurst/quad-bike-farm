@@ -8,6 +8,7 @@
 import { fullName } from '../vehicle/names.ts';
 import { modelOf, nextUnitId } from '../vehicle/unitIds.ts';
 import { isFiniteNumber, type Random } from '../core/saveData.ts';
+import { needs } from '../core/needs.ts';
 
 /** A vehicle's spec, as the market reads it (vehicle/specs). */
 export interface MarketSpec {
@@ -15,10 +16,10 @@ export interface MarketSpec {
   label?: string;
   unitId?: string;
   owner?: string;
-  car?: unknown;
-  tractor?: unknown;
-  utv?: unknown;
-  landRover?: unknown;
+  car?: string;
+  tractor?: boolean;
+  utv?: boolean;
+  landRover?: boolean;
   hoursRange?: number[];
   odoRange?: number[];
   wearRange?: number[];
@@ -423,17 +424,18 @@ export class Market {
    * Takes the offer for the unit `id`: the money now, and the vehicle collected at `due` today (farm/collection.ts), or gone in the morning for none. Returns
    * { price, due } or null if it can't be sold.
    */
-  sell(id: string, offer: { price: number }, ctx: SellContext, day: number | null = null, due: number | null = null): { price: number, due: number | null } | null {
+  sell(id: string, offer: { price: number } | null, ctx: SellContext, day: number | null = null, due: number | null = null): { price: number, due: number | null } | null {
     if (this.sellWhyNot(id, ctx)) return null;
+    const { price } = needs(offer, `an offer for ${id}`); // a sale the board allows has one (farm/farmMarket.ts): checked before the lists change
     const at = this.bought.findIndex((b) => unitIdOf(b) === id);
     if (at >= 0) this.bought.splice(at, 1);
     else this.sold.push(id);
-    this.purse += offer.price;
-    this.today.sold += offer.price;
-    this.note(day, 'sold', modelOf(id), offer.price);
+    this.purse += price;
+    this.today.sold += price;
+    this.note(day, 'sold', modelOf(id), price);
     const collection = { id, day, due: isFiniteNumber(due) ? due : null };
     this.collections.push(collection);
-    return { price: offer.price, due: collection.due };
+    return { price, due: collection.due };
   }
 
   /** Why the ad can't be bought right now, or null if it can. */

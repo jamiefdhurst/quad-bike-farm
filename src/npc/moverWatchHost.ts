@@ -1,7 +1,7 @@
 // The girls watching the vehicle mover in the running game (#1349; npc/moverWatch.ts has the rules). It tells the pure module what the mover
 // is doing (world/deliveryHost.ts unloading something you bought, world/collectionHost.ts fetching and loading something you sold) and where
 // the girls are, walks a girl who chose to come to her spot beside the trailer, holds her there and has her say her line. The minds host
-// (npc/mindsHost.ts) builds it, asks it for offers and calls update() each frame inside its own frame guard (game.js is at its ceiling).
+// (npc/mindsHost.ts) builds it, asks it for offers and calls update() each frame inside its own frame guard (game.ts is at its ceiling).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';

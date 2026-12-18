@@ -1,4 +1,4 @@
-// Your pit climb (#1890, from game.js's updatePitClimb and finishPitClimb): the clock, the gate and the finish up the gravel pit's wall, and the
+// Your pit climb (#1890, from game.ts's updatePitClimb and finishPitClimb): the clock, the gate and the finish up the gravel pit's wall, and the
 // time to the board with whoever is near the top saying something (pitClimb.js, records.js). Tested on a stand-in game in
 // tests/contestFeatures.test.js.
 
@@ -63,7 +63,7 @@ export class PitClimbWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame, on a farm with a gravel pit.
+// On the feature list (src/features.ts): every frame, on a farm with a gravel pit.
 export const pitClimbFeature = defineFeature({
   name: 'updatePitClimb',
   stage: 'farm features: lane',

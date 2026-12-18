@@ -8,7 +8,8 @@
 import { BenchJob, JOBS } from './benchJobs.ts';
 import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.ts';
 import { TUNE_KINDS, VALVE_WHEELS } from './tuneSteps.ts';
-import { needs, type JobEvent, type JobFaults, type JobTyres, type StepDef } from './jobShapes.ts';
+import { type JobEvent, type JobFaults, type JobTyres, type StepDef } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 
 /** A fixing: its size across the flats in mm (or the kind of screw head it has) and the tool that fits it. */
 export interface Fixing {
@@ -2034,7 +2035,7 @@ export function jobWheel(
   if ((kind === 'tyre' || kind === 'plugTyre') && tyre >= 0) return tyre;
   if (kind === 'bead' && of('tyreLeak') >= 0) return of('tyreLeak');
   if (kind === 'valveCore' && of('valveCore') >= 0) return of('valveCore');
-  if (kind === 'newTyres' && tyres?.axleWheels) return tyres.axleWheels(tyres.worstAxle)[0] ?? first;
+  if (kind === 'newTyres' && tyres?.axleWheels) return tyres.axleWheels(tyres.worstAxle)[0]?.i ?? first; // the worn axle's first wheel, by its index
   if ((kind === 'caliper' || kind === 'bearing') && of(kind) >= 0) return of(kind); // the hot wheel, the grumbling one (#1467)
   if (kind === 'brake') return faults.tyreWheels?.at(-1) ?? 0; // a barn find's seized brake: the back one
   const rod = faults.rodWheel ?? -1;
@@ -2047,7 +2048,7 @@ export function jobWheel(
  * Wheel `i` of `wheels` (a layout's: { name, x, front }) in words: "front left", or just "front" where it is the only wheel at that end
  * (a bike's, or the three-wheeler's front).
  */
-export function wheelWords(wheels: LayoutWheel[], i: number): string {
+export function wheelWords(wheels: readonly LayoutWheel[], i: number): string {
   const w = wheels[i];
   const front = w.front ?? /_f/.test(w.name);
   const end = front ? 'front' : 'rear';

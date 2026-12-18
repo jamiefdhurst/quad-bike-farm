@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.ts';
 import { CarsHost } from '../src/npc/carsHost.ts';
 import { usedSpec } from '../src/farm/classifieds.ts';
 
-// A car bought from the cork board belongs to nobody (#1343): a stand-in game (game.js is never built in a test) with the girls' own cars,
+// A car bought from the cork board belongs to nobody (#1343): a stand-in game (game.ts is never built in a test) with the girls' own cars,
 // yours and a bought Finch as `bigs` entries, run through the game's own code (Game.prototype).
 
 function unitFor(spec, id, x) {

@@ -1,4 +1,4 @@
-// Every sound, loaded behind the loading screen at the end of Game.load (#1890, from game.js) so the game never starts silent: the engine worklet
+// Every sound, loaded behind the loading screen at the end of Game.load (#1890, from game.ts) so the game never starts silent: the engine worklet
 // and its recorded banks, the ride sounds and both girls' voices. The context starts suspended (no click yet); clicking to play only switches it
 // on (AudioHub.unlock). Tested on a stand-in game in tests/animalsLoadParts.test.js.
 

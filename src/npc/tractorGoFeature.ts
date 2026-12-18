@@ -1,4 +1,4 @@
-// A go on the big vehicles (#1890, from game.js): Jess takes the tractor, the UTV, a Tor, a Crag or a car now and then, Amy has her day, each says
+// A go on the big vehicles (#1890, from game.ts): Jess takes the tractor, the UTV, a Tor, a Crag or a car now and then, Amy has her day, each says
 // what's happening on her go (the starting handle, setting off, stalls, lurches, crunched gears, done), and the other may climb in beside her
 // (tractorGo.js, tractorGoLines.js). What a go is dealt and offered stays on the game, as the girls' chooser and the wheel ask it too
 // (game.tractorGo, tractorGoContext, handleGoEvent, and tractorSeen, which a go started from the wheel resets). Tested on a stand-in game in
@@ -16,7 +16,7 @@ interface GoGirl extends RideGirl {
   homeQuad?: unknown;
 }
 /** What has been noticed about her go already, for her lines (game.tractorSeen). */
-interface Seen {
+export interface Seen {
   stalls: number; hops: number; crunches: number; setOff: boolean; wasDriving: boolean; kind: string; vehicle?: string; joinRolled: boolean; joined: string | null;
 }
 interface Mount { freeSlot(at: Point): Slot | null }
@@ -135,7 +135,7 @@ export class GoWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own and there is a vehicle on the farm they may have a go on.
+// On the feature list (src/features.ts): while the girls act on their own and there is a vehicle on the farm they may have a go on.
 export const tractorGoFeature = defineFeature({
   name: 'updateTractorGo',
   stage: 'farm features: remarks and rides',

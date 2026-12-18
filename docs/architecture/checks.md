@@ -17,7 +17,7 @@ Vitest, about 900 files, `npm test`. Each file runs in its own worker on every c
 
 They test the pure modules directly: most of the game's logic is in modules with no Three.js and no DOM (`src/npc/tea.ts`, `src/engine/engineModel.ts`, `src/world/roads.ts`), so a test builds one and asks it questions. Where code lives on a host or the game, a stand-in game stands for it: `tests/helpers/standInGame.js` makes one from a feature's `needs` and throws on anything else it reads, and `tests/villageHost.test.js` shows the pattern. Other helpers build the models in node (`tests/helpers/worldModels.js`, `tests/helpers/vehicleModels.js`), so a test can check a model has no bare blocks (`tests/bareBlocks.test.js`).
 
-Some tests hold the whole game to a rule rather than test one module: no undefined names in `src` (`tests/undefinedNames.test.js`), no name a host asks of the game that it doesn't have (`tests/gameNames.test.js`), every feature's `needs` matching what it reads (`tests/featureList.test.js`), `src/game.js` not growing (`tests/gameSize.test.js`), the layout not moving unannounced (`tests/layoutSame.test.js`), every tuning group having a category (`tests/tuneCategories.test.js`), no real make named outside its line (`tests/noRealMakes.test.js`), and these pages matching the code (`tests/architectureDocs.test.js`). No test makes a sound: `speechSynthesis.speak` is stubbed and the audio muted.
+Some tests hold the whole game to a rule rather than test one module: no undefined names in `src` (`tests/undefinedNames.test.js`), no name a host asks of the game that it doesn't have (`tests/gameNames.test.js`), every feature's `needs` matching what it reads (`tests/featureList.test.js`), `src/game.ts` not growing (`tests/gameSize.test.js`), the layout not moving unannounced (`tests/layoutSame.test.js`), every tuning group having a category (`tests/tuneCategories.test.js`), no real make named outside its line (`tests/noRealMakes.test.js`), and these pages matching the code (`tests/architectureDocs.test.js`). No test makes a sound: `speechSynthesis.speak` is stubbed and the audio muted.
 
 ## The lint: `npm run lint`
 
@@ -25,7 +25,7 @@ Some tests hold the whole game to a rule rather than test one module: no undefin
 
 ## The type check: `npm run typecheck`
 
-The TypeScript compiler over every `.ts` file in `src` (`tsconfig.json`), strictly and writing nothing; the JavaScript not yet converted is read for what it exports but not checked. In a converted folder (`CONVERTED` in `tools/sourceFiles.mjs`) the lint also fails `any`, a type assertion and an exported function without its types, and `tests/typescriptFolders.test.js` keeps every new source file TypeScript. About a second.
+The TypeScript compiler over every `.ts` file in `src` (`tsconfig.json`), strictly and writing nothing; there is no JavaScript in `src`, and `allowJs` is off, so none can come back (#1891). The one tool src imports, the frame budget, is read through its declarations (`tools/frameBudget.d.mts`). Everywhere in `src` (every folder is on `CONVERTED` in `tools/sourceFiles.mjs`, and the files at its top) the lint also fails `any`, a type assertion and an exported function without its types, and `tests/typescriptFolders.test.js` keeps every source file TypeScript. About a second.
 
 ## The smoke test: `npm run smoke`
 

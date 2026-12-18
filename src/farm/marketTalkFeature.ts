@@ -1,4 +1,4 @@
-// The money talk (#1890, from game.js): the remarks that come from the state of things, not a moment: an ad on the board, the tin low or full,
+// The money talk (#1890, from game.ts): the remarks that come from the state of things, not a moment: an ad on the board, the tin low or full,
 // a bought vehicle turned up (marketTalk.ts). The talk, its numbers and the tin are made in Game.load after the feature list is set up, as a job
 // paid and a deal remark on them too, so they are read from the game each frame. Tested on a stand-in game in tests/habitFeatures.test.js.
 
@@ -54,7 +54,7 @@ export class MoneyTalk {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const marketTalkFeature = defineFeature({
   name: 'updateMarketTalk',
   stage: 'girls: village',

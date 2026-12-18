@@ -1,4 +1,4 @@
-// What the animals' features (#1890, from game.js) read of the girls, the vehicles and you: the flock, the wildlife, the cat, the dog, the hens
+// What the animals' features (#1890, from game.ts) read of the girls, the vehicles and you: the flock, the wildlife, the cat, the dog, the hens
 // and the pig, and the electric fence. One set of shapes for them all, each only what those features read, so the stand-in games in
 // tests/animalFeatures.test.js need no more.
 

@@ -1,4 +1,4 @@
-// Amy's cone course (#1890, from game.js's updateCones, finishCones and sayConeTidy): you and the girl on it timed through the gaps, she is out if
+// Amy's cone course (#1890, from game.ts's updateCones, finishCones and sayConeTidy): you and the girl on it timed through the gaps, she is out if
 // she stops doing anything about it, the cones go over under whoever moves through them and Amy stands them up again, and a score goes to the
 // board with whoever is near the end saying something (coneCourse.js, world/records.ts). Its offers stay on the game (climbContext,
 // startConeCourse, which sets game.coneKnocking), as the girls' chooser and your asking start one too. Tested on a stand-in game in
@@ -137,7 +137,7 @@ export class ConeWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const conesFeature = defineFeature({
   name: 'updateCones',
   stage: 'farm features: lane',

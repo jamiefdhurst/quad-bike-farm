@@ -1,4 +1,4 @@
-// The seat and the frozen cable as the weather finds them (#1890, from game.js): a split seat soaks up the rain, a throttle cable freezes in a
+// The seat and the frozen cable as the weather finds them (#1890, from game.ts): a split seat soaks up the rain, a throttle cable freezes in a
 // frost (quirks.js, frozenCable.js), and getting on a frosted or soaked seat gets a toast and a word from a girl near. Tested on a stand-in game in
 // tests/faultFeatures.test.js.
 
@@ -33,7 +33,7 @@ export class SeatWatch {
 
   constructor(game: QuirksGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x5ea7); // which girl near says it, from the day's seed (it was Math.random in game.js)
+    this.random = createRandom(game.seed ^ 0x5ea7); // which girl near says it, from the day's seed (it was Math.random in game.ts)
   }
 
   update(dt: number, riding: object | null): void {
@@ -67,7 +67,7 @@ export class SeatWatch {
   }
 }
 
-// On the feature list (src/features.js): the quirks the weather works on.
+// On the feature list (src/features.ts): the quirks the weather works on.
 export const quirksFeature = defineFeature({
   name: 'updateQuirks',
   stage: 'farm features: faults',

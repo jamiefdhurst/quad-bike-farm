@@ -1,4 +1,4 @@
-// Your asking (#1890, from game.js): while you have asked the girls for a race, a drag run, the hill climb or the cones, a girl is sent for the
+// Your asking (#1890, from game.ts): while you have asked the girls for a race, a drag run, the hill climb or the cones, a girl is sent for the
 // climb or the cones, and the ask ends when they have set off, or after ASK_PATIENCE seconds with the reason (asking.js). Asking and what would
 // stop it stay on the game (askGirls, askNow, game.asking and game.lastAsk), as the wheel, the panel, the console and the contests reach them.
 // Tested on a stand-in game in tests/habitFeatures.test.js.
@@ -33,7 +33,7 @@ const isAskGame = (g: object): g is AskGame =>
 
 export class AskWatch {
   game: AskGame;
-  /** which offer the climb or the cones takes, from the game's seed (it was Math.random in game.js) */
+  /** which offer the climb or the cones takes, from the game's seed (it was Math.random in game.ts) */
   random: () => number;
 
   constructor(game: AskGame) {
@@ -73,7 +73,7 @@ export class AskWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const askFeature = defineFeature({
   name: 'updateAsk',
   stage: 'farm features: lane',

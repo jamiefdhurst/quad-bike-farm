@@ -68,7 +68,7 @@ describe('the barn on the new farm', () => {
       const local = built.group.worldToLocal(p.clone());
       expect(Math.min(...frames.map((z) => Math.abs(local.z - z)))).toBeGreaterThan(0.8); // the batten's half-length plus a little
     }
-    // game.js gives each light barnLampShare(BARN_BULB, lights): all of them together give what two bulbs did, on either layout.
+    // game.ts gives each light barnLampShare(BARN_BULB, lights): all of them together give what two bulbs did, on either layout.
     expect(barnLampShare(30, built.lights.length) * built.lights.length).toBeCloseTo(60, 9);
     expect(barnLampShare(30, 2) * 2).toBe(60);
     expect(barnLampShare(30, 2)).toBe(30); // today's two lights each give what one did
@@ -86,7 +86,7 @@ describe('the barn on the new farm', () => {
       expect(built.bulbs.some((b) => Math.hypot(b.position.x - spot.position.x, b.position.z - spot.position.z) < 0.01)).toBe(true); // under a batten
       expect(spot.target.position.x).toBeCloseTo(spot.position.x, 6); // straight down
       expect(spot.target.position.z).toBeCloseTo(spot.position.z, 6);
-      expect(spot.shadow.autoUpdate).toBe(false); // until game.js finds the lamps lit and you near
+      expect(spot.shadow.autoUpdate).toBe(false); // until game.ts finds the lamps lit and you near
     }
     // Each thing's top, in the barn's own frame (the group's), inside the full-light part of a cone (past it the penumbra dims the light and its shadow).
     const floor = built.floorY;
@@ -106,7 +106,7 @@ describe('the barn on the new farm', () => {
     expect(lampShadowLive(true, reach + 1)).toBe(false);
     expect(lampShadowLive(false, 0)).toBe(false);
     expect(lampShadowLive(true, 50, { lampShadowReach: 60 })).toBe(true);
-    // game.js lights the lamps through lightBarn: the spots take their share of the light and the points the rest; the shadows follow the lamps on and
+    // game.ts lights the lamps through lightBarn: the spots take their share of the light and the points the rest; the shadows follow the lamps on and
     // off, and stop being redrawn out of reach.
     const shadow = { autoUpdate: false };
     const points = [{ intensity: 0 }, { intensity: 0 }];

@@ -1,4 +1,4 @@
-// Finds names used in code that nothing declares: the mistake that stopped the girls choosing when #725 moved code out of game.js and left a constant
+// Finds names used in code that nothing declares: the mistake that stopped the girls choosing when #725 moved code out of game.ts and left a constant
 // behind (#764). It throws only when that line runs, and the frame guard catches it, so nothing else notices. TypeScript's checker, for this one error
 // only: no types are asked of the game, and each file is read alone, as nothing here needs to follow an import.
 import ts from 'typescript';

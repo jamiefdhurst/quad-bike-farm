@@ -22,7 +22,7 @@ import {
 } from '../tools/issueLint.mjs';
 
 const bullets = (n) => Array.from({ length: n }, (_, i) => `- do thing ${i + 1}`).join('\n');
-const READY = `Something happens.\n\n## What to do\n\n- Build it in \`src/game.js\`\n\n## Done when\n\n- \`npm test\` passes\n- a look by eye\n`;
+const READY = `Something happens.\n\n## What to do\n\n- Build it in \`src/game.ts\`\n\n## Done when\n\n- \`npm test\` passes\n- a look by eye\n`;
 
 describe('sections', () => {
   const body = '## A\n\none\n\n### Sub\n\ntwo\n\n## B\n\nthree\n\n```\n## not a heading\n```\n';
@@ -132,10 +132,10 @@ describe('cost', () => {
 });
 
 describe('paths', () => {
-  const here = new Set(['src/game.js', 'tools/issueCheck.mjs']);
+  const here = new Set(['src/game.ts', 'tools/issueCheck.mjs']);
   const exists = (p) => here.has(p);
   it('passes paths that are there, with a line number or section on them', () => {
-    expect(missingPaths('Edit `src/game.js` and `tools/issueCheck.mjs#L5`, and run `tools/issueCheck.mjs start 3`.', exists)).toEqual([]);
+    expect(missingPaths('Edit `src/game.ts` and `tools/issueCheck.mjs#L5`, and run `tools/issueCheck.mjs start 3`.', exists)).toEqual([]);
   });
   it('fails one that is not there', () => {
     expect(missingPaths('Edit `src/world/stockYear.js`.', exists)).toEqual(["names src/world/stockYear.js, which isn't there: fix the path, or say on its line that it is new"]);
@@ -147,7 +147,7 @@ describe('paths', () => {
 });
 
 describe('console lines', () => {
-  const body = 'Run `tp me to barn`, then `tp me to 105 -17`. See `src/game.js` and `npm test` and `tp me <x> <z>`.';
+  const body = 'Run `tp me to barn`, then `tp me to 105 -17`. See `src/game.ts` and `npm test` and `tp me <x> <z>`.';
   it('finds the backticked phrases that could be console lines', () => {
     expect(consoleLines(body)).toEqual(['tp me to barn', 'tp me to 105 -17', 'npm test']);
   });

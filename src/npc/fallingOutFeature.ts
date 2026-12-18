@@ -1,4 +1,4 @@
-// Falling out (#1890, from game.js's updateFallingOut): while the girls are fallen out each tells you her side the first time you come close,
+// Falling out (#1890, from game.ts's updateFallingOut): while the girls are fallen out each tells you her side the first time you come close,
 // they keep their distance, and stood about together near you it runs down faster; they make up on their own in the end (fallingOut.js,
 // makeUp.js). What starts and ends it is acted on by the game (handleFallingOut), which the wheel and the debug panel reach too. Run while the
 // girls act on their own or are fallen out. Tested on a stand-in game in tests/feelingsFeatures.test.js.
@@ -100,7 +100,7 @@ export class FallingOutWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or are fallen out.
+// On the feature list (src/features.ts): while the girls act on their own, or are fallen out.
 export const fallingOutFeature = defineFeature({
   name: 'updateFallingOut',
   stage: 'farm features: air',

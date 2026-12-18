@@ -1,4 +1,4 @@
-// What the weather's features (#1890, from game.js) read of the girls and the vehicles: the weather on you and the girls, the air in the yard,
+// What the weather's features (#1890, from game.ts) read of the girls and the vehicles: the weather on you and the girls, the air in the yard,
 // the barn and the hollow, the glass and the lens, and the places' sounds. One set of shapes for them all, each only what those features read,
 // so the stand-in games in tests/weatherFeatures.test.js need no more. Here, the lowest folder of those features, so each can import it.
 

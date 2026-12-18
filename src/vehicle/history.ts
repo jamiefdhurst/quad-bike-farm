@@ -108,7 +108,7 @@ export function girlKnows(history: QuadHistory, accuracy: number, random: () => 
 export interface GirlKnows { rider: 'amy' | 'jess' | null; faults: string[]; tinker: boolean }
 
 /** Whether the tinkering is still there: any toolbox setting still off stock, in the way the history left it. */
-export function stillTinkered(history: { tinker: Tinker | null }, settings: Tinker | null | undefined): { limiter: boolean; mixture: boolean } {
+export function stillTinkered(history: { tinker: Tinker | null }, settings: Readonly<Record<string, number>> | null | undefined): { limiter: boolean; mixture: boolean } {
   if (!history.tinker || !settings) return { limiter: false, mixture: false };
   return { limiter: history.tinker.limiter > 0 && settings.limiter > 0, mixture: history.tinker.mixture > 0 && settings.mixture > 0 };
 }
@@ -116,7 +116,7 @@ export function stillTinkered(history: { tinker: Tinker | null }, settings: Tink
 /** Which topics a girl could bring up about a quad right now, in the order she'd mention them. Each is a line kind. */
 export function historyTopics(
   knows: GirlKnows, history: { tinker: Tinker | null },
-  { faultsNow, settingsNow }: { faultsNow: (kind: string) => unknown; settingsNow: Tinker | null | undefined }, said: { has(topic: string): boolean },
+  { faultsNow, settingsNow }: { faultsNow: (kind: string) => unknown; settingsNow: Readonly<Record<string, number>> | null | undefined }, said: { has(topic: string): boolean },
 ): string[] {
   const topics: string[] = [];
   if (knows.rider) topics.push(knows.rider === 'amy' ? 'histRiderAmy' : 'histRiderJess');

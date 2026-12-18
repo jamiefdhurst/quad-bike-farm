@@ -1,5 +1,5 @@
 // The girls at the village pub (#358): what the game says to the banter (banter.js) while you are stopped in its car park with them, and when you
-// pull away. Pure: game.js hands in where everyone is. The lines are pubLines.js.
+// pull away. Pure: game.ts hands in where everyone is. The lines are pubLines.js.
 
 export const DEFAULT_PUB_PARAMS = {
   pubNear: 14, // metres from where you pull up at the pub that count as being at it, for you and for each girl

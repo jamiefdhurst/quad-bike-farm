@@ -1,4 +1,4 @@
-// Steam off the tea on the racks, in the girl's hands and at the flask, thinner as it cools and bent by the wind (#1890, from game.js;
+// Steam off the tea on the racks, in the girl's hands and at the flask, thinner as it cools and bent by the wind (#1890, from game.ts;
 // npc/steam.ts). Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -17,7 +17,7 @@ interface SteamGame {
 }
 const isSteamGame = (g: object): g is SteamGame => hasAll(g, ['weather', 'teaMugs', 'tea', 'flaskSet', 'mugs', 'wind']);
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const steamFeature = defineFeature({
   name: 'updateSteam',
   stage: 'farm features: practising',

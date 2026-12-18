@@ -1,4 +1,4 @@
-// The bell on the post beside the barn doors: ring it and the girls come back to the barn (game.js ringBell). Pure: the swing
+// The bell on the post beside the barn doors: ring it and the girls come back to the barn (game.ts ringBell). Pure: the swing
 // and when the clapper strikes (BellSwing), and the sound of one strike as samples (bellStrike). The model is in bellBuild.ts,
 // the sound's playback in audio/bellAudio.ts.
 

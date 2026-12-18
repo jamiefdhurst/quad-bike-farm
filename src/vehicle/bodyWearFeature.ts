@@ -1,4 +1,4 @@
-// Every vehicle's body ages (bodyAge.js, #123; moved from game.js in #1890): with the hours its engine runs, and rain and sun on it out in the
+// Every vehicle's body ages (bodyAge.js, #123; moved from game.ts in #1890): with the hours its engine runs, and rain and sun on it out in the
 // open; the wear layer draws what it has come to. Barn finds keep the look their restoration gives them. Once a second is plenty for a change
 // that takes days. The tuning, game.bodyAgeParams, stays where the load makes it, as the farm's overnight wear reads it before this is set up.
 
@@ -43,7 +43,7 @@ export class BodyWear {
   }
 }
 
-// On the feature list (src/features.js): the bodies' wear, after the weather.
+// On the feature list (src/features.ts): the bodies' wear, after the weather.
 export const bodyWearFeature = defineFeature({
   name: 'updateBodyWear',
   stage: 'world, weather and effects: weather',

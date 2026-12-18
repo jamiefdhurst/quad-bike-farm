@@ -296,7 +296,7 @@ export function formatEntry(e: Pick<LogEntry, 'time' | 'quad' | 'text' | 'by'> &
  */
 export function startingCandidates({ name, history, quirks = [] }: {
   name: string,
-  history?: { faults?: { kind: string }[], tinker?: { limiter?: number, mixture?: number }, lastRider?: string | null } | null,
+  history?: { faults?: { kind: string }[], tinker?: { limiter?: number, mixture?: number } | null, lastRider?: string | null } | null,
   quirks?: readonly string[],
 }): LogCandidate[] {
   const quad = shortName(name);

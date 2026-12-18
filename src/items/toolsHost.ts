@@ -1,15 +1,15 @@
 // The hand tools and bottles in the running game: putting each down in front of you, the jump leads, the bench's places for what you
 // carry, the oil dipstick and the tank dip by eye (dipCheck.js, dipView.ts), and pouring coolant or anti-gel (items/jerryCan.ts, toolbox.ts, jumpLeads.ts, oilBottle.ts,
-// coolantBottle.ts, antiGelBottle.ts, feedBucket.ts). game.js builds this as `this.tools` and keeps the items themselves on itself;
+// coolantBottle.ts, antiGelBottle.ts, feedBucket.ts). game.ts builds this as `this.tools` and keeps the items themselves on itself;
 // updateDip() and updateOilChecks() are run each frame by their features (items/dipFeature.ts, items/oilChecksFeature.ts).
 
 import * as THREE from 'three';
 import { BOOSTER_ID } from './boosterPack.ts';
-import { pourStep, type PouredEngine } from './coolantBottle.ts';
-import { doseStep, type DosedFuel } from './antiGelBottle.ts';
+import { pourStep } from './coolantBottle.ts';
+import { doseStep } from './antiGelBottle.ts';
 import { levelText } from '../engine/coolant.ts';
 import { bowlNeedsDraining } from '../npc/girlControls.ts';
-import { walkRound, type DEFAULT_WALK_PARAMS, type QuadCondition } from '../npc/walkRound.ts';
+import { walkRound, type DEFAULT_WALK_PARAMS } from '../npc/walkRound.ts';
 import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.ts';
 import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.ts';
 import { WONT_LINE } from '../npc/wontRide.ts';
@@ -34,6 +34,9 @@ import type { AntiGelBottle } from './antiGelBottle.ts';
 import type { Toolbox } from './toolbox.ts';
 import type { JumpLeads } from './jumpLeads.ts';
 import type { FeedBucket } from './feedBucket.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { Quad } from '../vehicle/quad.ts';
+import { needs } from '../core/needs.ts';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
 const ROCKS = [0.5, -1, 1, -0.5];
@@ -56,40 +59,10 @@ interface Sump {
 }
 
 /** A quad, as the tools read it. */
-export interface ToolQuad {
-  model: THREE.Object3D;
-  position: THREE.Vector3;
-  sump?: Sump | null;
-  engine?: { params?: { tickler?: boolean, runsOnDiesel?: boolean } };
-  fuel: DosedFuel & { params: { tankCapacity: number, noTap?: boolean, reserveLitres: number }, sediment: number, drainSediment(): void };
-  pod?: unknown;
-  shownFuel: number;
-  quirks: Set<string>;
-  tyres: QuadCondition['tyres'];
-  faults: QuadCondition['faults'];
-  bonnet?: Bonnet | null; // a bonnet, a lifting seat or a tipping bed (vehicle/bonnet.ts, vehicle/utvBed.ts)
-  liftSeat?: Seat | null;
-  tipBed?: UtvBed | null;
-  physics?: { rollTorque?: (torque: number, seconds: number) => void };
-  tractor?: unknown;
-  bike?: unknown;
-  isTipped?: boolean;
-  driver?: unknown;
-  rider?: unknown;
-  passenger?: unknown;
-  crank?: unknown;
-  atCrank?: unknown;
-}
+export type ToolQuad = Quad; // the real one the game hands in (#1891)
 
 /** A vehicle, as the tools read it: its quad, its engine and what kind of vehicle it is. */
-export interface ToolUnit {
-  id: string;
-  name: string; // what the logbook files a note under (workshop/notebook.ts)
-  label?: string;
-  spec: { car?: unknown, utv?: unknown, landRover?: unknown, threeWheeler?: unknown, crag?: unknown };
-  quad: ToolQuad;
-  engine: PouredEngine & { params: { compressionIgnition?: boolean }, wear?: number };
-}
+export type ToolUnit = QuadUnit; // the real one the game hands in (#1891)
 
 /** A girl, as the walk-round, the tank dip and the rocks read her. */
 interface ToolGirl {
@@ -98,10 +71,10 @@ interface ToolGirl {
   quad?: ToolQuad | null;
   oilChecked?: ToolQuad | null;
   walkAhead?: { quad: ToolQuad, walks: boolean, found: string[] } | null;
-  walkFound: string[];
+  walkFound?: string[];
   forceWalkRound?: boolean;
   mucky?: unknown;
-  knows: { learn(id: string, found: string[]): void };
+  knows?: { learn(id: string, found: string[]): void }; // given her at load
   voice: { say(key: string, how?: { urgent?: boolean, chance?: number }): void, knowsQuirk(unit: ToolUnit, quirk: string): boolean };
   root: { position: { x: number, z: number } };
   wontRide(quad: ToolQuad): string | null;
@@ -353,7 +326,7 @@ export class ToolsHost {
    * the vehicle, getting on anything or a close-up screen puts it back: only on foot looking at a vehicle does dipKeys run and say which.
    */
   updateDip(dt: number): void {
-    this.watchBonnet(); // (here, as it runs every frame and game.js only gets smaller)
+    this.watchBonnet(); // (here, as it runs every frame and game.ts only gets smaller)
     if (this.dip?.kind === 'oil' && this.dip.unit.quad.bonnet && !this.dip.unit.quad.bonnet.open) return this.putDipBack(); // the bonnet dropped on it
     const focused = this.seen ?? null;
     this.seen = null;
@@ -385,28 +358,30 @@ export class ToolsHost {
    * The panel's and the console's `dip` (to look at it by eye): 'oil' pulls the vehicle's dipstick and holds it up read, 'look' takes the
    * tank's cap off to look in, 'tank' holds the stick up out of it, 'down' puts it back. It stays up wherever you look until put back.
    */
-  debugDip(unit: ToolUnit, what: string): string {
+  debugDip(unit: ToolUnit | null | undefined, what: string): string { // the console's `dip`: no unit to put it back
     if (what === 'down') {
       if (!this.dip) return 'Nothing is out';
       this.putDipBack();
       return 'Put back';
     }
-    if (what === 'oil') {
-      if (!unit.quad.sump) throw new Error(`the ${unit.label ?? unit.id} has no dipstick: a two-stroke's oil goes in with the petrol`);
+    const dipped = what === 'oil' ? needs(unit, 'a vehicle to dip') : null;
+    if (dipped) {
+      if (!dipped.quad.sump) throw new Error(`the ${dipped.label ?? dipped.id} has no dipstick: a two-stroke's oil goes in with the petrol`);
       if (this.dip) this.putDipBack(true);
-      this.stickStep(unit);
+      this.stickStep(dipped);
       const check = this.opened().check;
       check.press();
       check.press();
       check.update(this.g.dipParams.dipSeconds + 0.01);
     } else if (what === 'look' || what === 'tank') {
       if (this.dip) this.putDipBack(true);
-      this.dipTank(unit);
-      if (what === 'tank') this.dipTank(unit);
+      const tank = needs(unit, 'a vehicle to dip');
+      this.dipTank(tank);
+      if (what === 'tank') this.dipTank(tank);
     } else throw new Error('dip what? oil, look, tank or down');
     this.opened().pinned = true;
     this.showDip();
-    return what === 'oil' ? `Holding up the ${unit.label ?? unit.id}'s dipstick (dip down to put it back)` : what === 'look' ? 'Cap off, looking in (dip down to put it back)' : 'Holding up the stick out of the tank (dip down to put it back)';
+    return dipped ? `Holding up the ${dipped.label ?? dipped.id}'s dipstick (dip down to put it back)` : what === 'look' ? 'Cap off, looking in (dip down to put it back)' : 'Holding up the stick out of the tank (dip down to put it back)';
   }
 
   /**
@@ -435,7 +410,7 @@ export class ToolsHost {
       c.walkAhead = null;
       if (ahead ? ahead.walks : Math.random() < this.g.walkParams.amyWalks) {
         c.walkFound = ahead ? ahead.found : walkRound({ tyres: quad.tyres, faults: quad.faults }, this.g.walkParams);
-        if (driven) c.knows.learn(driven.id, c.walkFound);
+        if (driven) needs(c.knows, `what ${c.character.id} knows`).learn(driven.id, c.walkFound);
         const refused = driven ? c.wontRide(quad) : null;
         if (refused && !this.g.eventOn()) {
           // Not on that: she says why instead of the usual remark, pulls up and gets off.

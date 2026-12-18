@@ -1,4 +1,4 @@
-// Amy's walk-round: before she rides a quad she squeezes the tyres and looks it over (and checks the oil, in game.js), and
+// Amy's walk-round: before she rides a quad she squeezes the tyres and looks it over (and checks the oil, in game.ts), and
 // sometimes finds a slow puncture or another fault before you do, and says so. Jess goes straight to the starter.
 // Pure logic: what a walk-round turns up, given the quad's tyres and faults. Lines are in walkLines.js.
 
@@ -29,7 +29,7 @@ const FAULT_FINDING: Record<string, string> = { belt: 'walkBelt', cable: 'walkCa
 
 /** What she reads of a quad going round it: its tyres, its faults and the pressure its tyres should be. */
 export interface QuadCondition {
-  tyres: { psi: number[], wheels?: { i: number }[] },
+  tyres: { psi: number[], wheels?: { i: number }[] | null },
   faults: { started: Record<string, boolean | undefined>, levels: Record<string, number> },
   stockPsi?: number,
 }

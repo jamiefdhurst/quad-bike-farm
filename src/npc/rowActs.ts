@@ -1,4 +1,4 @@
-// The girls falling out, making up and keeping each other company (#1890, from game.js): friction noted and a row or an apology raised for
+// The girls falling out, making up and keeping each other company (#1890, from game.ts): friction noted and a row or an apology raised for
 // the banter (fallingOut.js), the first move towards making up with a mug of tea or her own quad (makeUp.js), the wheel's two extras while
 // they're fallen out, and one going over to stand with the other or tagging along after her (pair.js). The game keeps a one-line method for
 // each, as the chooser, the wheel, the panel and the console call them there. Tested on a stand-in game in tests/girlsActs.test.js.
@@ -19,7 +19,7 @@ export interface RowGame {
   fallingOut: {
     active: boolean,
     elapsed: number,
-    fault: string | null,
+    fault?: string | null,
     p: { sideFavour: number },
     add(kind: string, girl: string | null): RowEvent | null,
     wantsToTell(id: string): boolean,

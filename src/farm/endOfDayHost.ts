@@ -1,4 +1,4 @@
-// Calling it a day (#1890, from game.js; farm/endOfDay.ts): E on the wall calendar in the evening, with the girls in the barn, judges the show
+// Calling it a day (#1890, from game.ts; farm/endOfDay.ts): E on the wall calendar in the evening, with the girls in the barn, judges the show
 // if it is show day, writes the day's story, saves the farm and puts the recap card up over the dark; a press on the card fades to black and
 // loads the next day. Built in Game.load where setUpEndOfDay was, as `game.dayEnd`; the fade, the card's state, the day's events and the kept
 // stories stay on the game, where the save, the banter, the pause and the calendar's own view read them. Tested on a stand-in game in

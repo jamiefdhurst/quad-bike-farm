@@ -1,4 +1,4 @@
-// The farm's day and its places as the game reads them (#1890, from game.js): the line on the date for the panel and the console, loading
+// The farm's day and its places as the game reads them (#1890, from game.ts): the line on the date for the panel and the console, loading
 // it again as another season, how warm the sun is, the leaves falling round you and where you are at the gravel pit. The game keeps a
 // one-line delegate where a feature or a stand-in game calls it there. Tested on stand-ins in tests/worldLoadParts.test.js.
 

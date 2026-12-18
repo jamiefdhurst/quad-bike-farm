@@ -8,7 +8,7 @@ A worked example: one small feature followed through every place it touches, so 
 flowchart LR
   rules[npc/tea.ts<br/>the rules, pure] -->|offers| chooser[npc/chooser.ts<br/>weighed against her needs]
   minds[npc/mindsHost.ts<br/>every couple of seconds] --> chooser
-  chooser -->|she takes it| game[game.js<br/>handleTeaEvent]
+  chooser -->|she takes it| game[game.ts<br/>handleTeaEvent]
   rules -->|events: collect, fall| game
   game --> girl[npc/companion.ts<br/>walk, carry, put down]
   game --> mug[items/mug.ts<br/>the mug, steam, stain]
@@ -26,7 +26,7 @@ The feature's logic is one pure module, with no Three.js and no DOM, so it can b
 - `update(dt, ctx)` returns the events that happen on their own: her time to come back for it, or the quad moving off with the mug still on.
 - `placed`, `collected`, `shaken` and `cancel` are the game telling it what happened.
 
-The context it is handed is built in `src/game.js` by `teaContext`: each girl's id, whether she is free and where she is, and each of the girls' quads with its speed, its rider and whether it has a rack (`quad.mugAnchor`).
+The context it is handed is built in `src/game.ts` by `teaContext`: each girl's id, whether she is free and where she is, and each of the girls' quads with its speed, its rider and whether it has a rack (`quad.mugAnchor`).
 
 ## Choosing to: `src/npc/chooser.ts` and `src/npc/mindsHost.ts`
 
@@ -34,7 +34,7 @@ A girl doesn't roll a dice for tea. `OFFER_KINDS` in `src/npc/chooser.ts` says w
 
 `.claude/rules/girls-minds.md` is the rule behind this: anything a girl decides to do on her own is an offer with an `OFFER_KINDS` entry.
 
-## The wiring: `src/game.js`
+## The wiring: `src/game.ts`
 
 The game holds the tea's state and acts on its events:
 
@@ -42,7 +42,7 @@ The game holds the tea's state and acts on its events:
 - `handleTeaEvent(e)` does what each event means in the world. For `place`, she takes a mug in her hand (`startCarry`), says a `teaGo` line, walks to the back of the quad (`sneakTo`), puts it on the rack (`putDownCarry`, `Mugs.putMug`) and tells the rules it is there (`tea.placed`). For `collect`, she walks back, lifts it, sips and puts it down. For `fall`, the mug drops with the quad's speed and she says `teaFell` or `teaShaken`.
 - Elsewhere it touches other features: the rack can't take a load while a mug is on it (`src/items/rackHost.ts`).
 
-Each frame is three features on the list in `src/features.js` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.ts`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.ts`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
+Each frame is three features on the list in `src/features.ts` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.ts`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.ts`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
 
 ## What she says: `src/npc/teaLines.ts`
 
@@ -73,11 +73,11 @@ The player's FAQ mentions it where a player would look: the girls' section lists
 - `tests/steam.test.js` and `tests/looseThings.test.js`: the steam and the creep.
 - `tests/mindsHost.test.js`: the host weighing a girl's choices on a stand-in game.
 
-Nothing tests `handleTeaEvent` in `src/game.js` directly; the smoke test runs it when it makes the girls act (see [The checks](checks.md)). That is one reason features are moving into modules: a module's wiring can be tested with a stand-in game.
+Nothing tests `handleTeaEvent` in `src/game.ts` directly; the smoke test runs it when it makes the girls act (see [The checks](checks.md)). That is one reason features are moving into modules: a module's wiring can be tested with a stand-in game.
 
 ## Where to start reading
 
 - **To change how often or when she does it:** the params in `src/npc/tea.ts`, or her taste for it in `OFFER_KINDS` in `src/npc/chooser.ts`.
-- **To change what happens in the world:** `handleTeaEvent` in `src/game.js`.
+- **To change what happens in the world:** `handleTeaEvent` in `src/game.ts`.
 - **To change what she says:** `src/npc/teaLines.ts`, then re-record (`.claude/rules/voice-lines.md`).
-- **To add a feature like it:** copy this shape (pure rules with offers, an `OFFER_KINDS` entry, lines, tuning, a button and a scene, an FAQ answer, tests) as a module on the list in `src/features.js`.
+- **To add a feature like it:** copy this shape (pure rules with offers, an `OFFER_KINDS` entry, lines, tuning, a button and a scene, an FAQ answer, tests) as a module on the list in `src/features.ts`.

@@ -1,4 +1,4 @@
-// The colour the cold, the heat, the wind and a fast ride on an open vehicle bring to each girl's face, and her freckles (#1890, from game.js;
+// The colour the cold, the heat, the wind and a fast ride on an open vehicle bring to each girl's face, and her freckles (#1890, from game.ts;
 // complexion.js). The tuning, game.complexionParams, stays where the load makes it, as the faces' scene reads it too. Tested on a stand-in game
 // in tests/weatherFeatures.test.js.
 
@@ -31,7 +31,7 @@ export function colourFaces(game: ComplexionGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the girls getting wet.
+// On the feature list (src/features.ts): every frame, after the girls getting wet.
 export const complexionFeature = defineFeature({
   name: 'updateComplexion',
   stage: 'girls: village',

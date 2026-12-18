@@ -1,54 +1,28 @@
-// E on a vehicle (#1890, from game.js's addUnitPrompt): what looking at one says and what E, or holding E, does with it. Ride it, get on the
+// E on a vehicle (#1890, from game.ts's addUnitPrompt): what looking at one says and what E, or holding E, does with it. Ride it, get on the
 // back or the bench beside a girl driving, hook the winch, chain, rope or jump leads on, wash it, fill it from a can, top up its coolant,
 // treat its diesel, boost it, put the toolbox down by it, strap it down on the bale trailer, knock on a sulker's window or right it. Each
 // vehicle on the farm has one, a delivered one from when it is unloaded (#1347). The prompts and keys follow .claude/rules/controls.md and
 // are as they were. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
-import { washMud, type MudState } from '../effects/mudBuildUp.ts';
+import { washMud } from '../effects/mudBuildUp.ts';
 import { fuelText } from '../engine/diesel.ts';
 import { BOOSTER_ID } from '../items/boosterPack.ts';
 import { isHeavy } from '../items/winchAnchor.ts';
 import {
-  benchSeatFor, canRideBench, canSitOnBack, lookingAtBack, mount, mountBench, mountPillion, sitOnBack, type GetOnOffGame, type RideQuad,
-  type RideUnit,
+  benchSeatFor, canRideBench, canSitOnBack, lookingAtBack, mount, mountBench, mountPillion, sitOnBack, type GetOnOffGame,
 } from '../player/getOnOff.ts';
 import { hasChoke } from '../vehicle/controls.ts';
-import { loadedPrompt, strapDown, type LoadingGame, type LoadQuad } from '../vehicle/trailerLoads.ts';
+import { loadedPrompt, strapDown, type LoadingGame } from '../vehicle/trailerLoads.ts';
 import { nearerPassenger } from './seatLook.ts';
+import type { Quad } from '../vehicle/quad.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
 /** What a vehicle's own controls are, for the keys its prompt lists. */
-interface EngineParams { noStarter?: boolean; pullStart?: boolean; kickStart?: boolean; manualTiming?: boolean; tickler?: boolean }
-/** A vehicle, as E on it reads it. */
-export interface PromptQuad extends RideQuad, LoadQuad {
-  position: THREE.Vector3;
-  model: THREE.Object3D;
-  proxy: THREE.Object3D;
-  loadedOn?: unknown;
-  tractor?: unknown;
-  barLights?: unknown;
-  sump?: unknown;
-  reverseStyle?: string;
-  crank?: unknown;
-  atCrank?: boolean;
-  bog: { stuck: boolean };
-  engine: { isRunning: boolean, params: EngineParams };
-  fuel: { level: number, space: number, params: { noTap?: boolean }, add(litres: number, oil: number, diesel: number, water: number, additive: number): number };
-  cameraAnchor?: THREE.Object3D | null;
-  pillionCameraAnchor?: THREE.Object3D | null;
-  benchCameras?: { left?: THREE.Object3D | null };
-  rightItself(): void;
-}
-/** One of the farm's vehicles, as E on it reads it. */
-export interface PromptUnit extends RideUnit {
-  quad: PromptQuad;
-  label: string;
-  model?: string;
-  barnFind?: { tarpOff: boolean } | null;
-  spec: { utv?: boolean, landRover?: boolean, crag?: boolean, car?: boolean, tractor?: boolean, engine: { compressionIgnition?: boolean } };
-  mud: { state: MudState, params: { washRate: number } };
-  interaction?: unknown;
-}
+/** A vehicle, as E on it reads it: the real one the game hands in (#1891), as E hands it on to getting on, loading and the hooks. */
+export type PromptQuad = Quad;
+/** One of the farm's vehicles, as E on it reads it: the real one (#1891). */
+export type PromptUnit = QuadUnit;
 
 /** Something you hook on with E: the winch's cable, the tractor's chain, the tow rope. */
 interface Hook { state: string; target?: unknown; hookOn(q: PromptQuad): void; unhook(camera: THREE.Camera): void }
@@ -63,13 +37,13 @@ export interface UnitPromptGame extends GetOnOffGame, Omit<LoadingGame, 'compani
   interaction: GetOnOffGame['interaction'] & { add(thing: object): unknown };
   audioHub: { useCue(cue: string): void };
   leads: { held: boolean, ends: unknown[], unclamp(camera: THREE.Camera): void };
-  winch?: (Hook & { unit: PromptUnit }) | null;
+  winch?: (Hook & { unit: { label: string } }) | null; // its unit: the RB300 it is on
   towRope: Hook & { puller?: unknown };
   bigs: GetOnOffGame['bigs'] & { carriedChain(): (Hook & { tractor: unknown }) | null, chainOn(q: unknown): Hook | null };
   hose: { held: boolean, params: { washRange: number } };
   tools: {
     seatPrompt(u: PromptUnit): unknown, bonnetPrompt(u: PromptUnit): unknown, bedPrompt(u: PromptUnit): unknown, seatOffPrompt(u: PromptUnit): unknown,
-    stickKey(u: PromptUnit): string, tankKey(u: PromptUnit): string, clampLeads(q: PromptQuad): void,
+    stickKey(u: PromptUnit): string | undefined, tankKey(u: PromptUnit): string | undefined, clampLeads(q: PromptQuad): void,
     pressAtSeat(u: PromptUnit): unknown, pressAtBonnet(u: PromptUnit): unknown, pressAtBed(u: PromptUnit): unknown,
     engineBlocked(u: PromptUnit, what: string): unknown, coolantTopUp(u: PromptUnit, dt: number): boolean, antiGelDose(u: PromptUnit, dt: number): boolean,
   };
@@ -105,7 +79,7 @@ export function lookingAtPassengerSeat(game: GetOnOffGame, quad: PromptQuad): bo
 }
 
 /** The keys a vehicle's "Ride" prompt lists: its own controls, by what it is. */
-function rideKeys(game: UnitPromptGame, unit: PromptUnit): string[][] {
+function rideKeys(game: UnitPromptGame, unit: PromptUnit): (string | undefined)[][] { // undefined: a dip step with no key, as before
   const quad = unit.quad;
   const ep = quad.engine.params;
   const stick = () => game.tools.stickKey(unit);
@@ -115,6 +89,7 @@ function rideKeys(game: UnitPromptGame, unit: PromptUnit): string[][] {
     return [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', stick()], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])];
   }
   if (unit.spec.car) {
+    if (!unit.spec.engine) throw new TypeError(`${unit.id} is a car with no engine in its spec`); // every car's has one (quadSpecs.ts), as the JavaScript read it
     return [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', stick()]];
   }
   return [

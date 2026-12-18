@@ -27,7 +27,7 @@ import {
 //   bonnet, bonnetStay      the bonnet on its hinges at the scuttle with the spare on it, and its stay: poseBonnet lifts it (engineBay.ts)
 //   engineBay               what's under it, drawn only while it's up
 //   tailgate                a group hinged along the tub floor's rear edge: poseTorTailgate drops it, and stretches the two chains
-//   bedCargo0..5, bedProxy  where things stand in the tub and a box to look at to put something in (game.js addCabCargo)
+//   bedCargo0..5, bedProxy  where things stand in the tub and a box to look at to put something in (game.ts addCabCargo)
 
 const PLATE_BG = '#e8c51c';
 

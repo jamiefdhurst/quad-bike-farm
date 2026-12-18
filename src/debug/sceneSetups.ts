@@ -84,7 +84,7 @@ export type SceneGirl = GirlsCompanion & Pick<DrivingGirl, 'motoRide'>;
 export type Say = (line: string) => void;
 
 /** The transporter scene's rig as it stands in the yard: the group put in the scene, the mover's trailer, the pickup borrowed from the lane and the quad's copy. */
-interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: TrafficBody, quad: THREE.Object3D }
+export interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: TrafficBody, quad: THREE.Object3D }
 
 /** The barn's two painted bays, the small one for the quads and the big one in the second span, as the bench reads them. */
 interface SceneBays { bay: Bay, bay2: Bay }
@@ -127,6 +127,8 @@ interface SceneOwnGame {
   dayEvents: DayEvents;
   earlierParams: typeof DEFAULT_EARLIER_PARAMS;
   trafficHost: TrafficHost;
+  showBucketList(): void;
+  turnBucketPage(by: number): void;
   // What the scenes keep on the game between runs: which wardrobe look is next, the everyone-else line-up, the transporter's rig.
   sceneCounters?: { wardrobe?: number };
   roleLineup?: RoleLineup | null;
@@ -990,6 +992,13 @@ export function transporter(g: SceneGame, say: Say): string[] {
   return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with the neighbour's quad strapped on: walk round it (scene end takes it away)`];
 }
 
+/** The notebook (the bucket list, Tab) open at its second spread, as turning a page with the right arrow leaves it: the pages, what is crossed off, the tally. */
+export function notebook(g: SceneGame): string[] {
+  g.showBucketList();
+  g.turnBucketPage(1);
+  return ['the notebook is open at its second spread: the arrows turn its pages, Tab closes it'];
+}
+
 /** The bench menu (#394): the first free quad that isn't running, parked in the small bay in front of the workbench, and the bench opened on it. */
 export function benchMenu(g: SceneGame): string[] {
   const u = g.girlUnits.find((x) => !x.quad.driver && !x.quad.rider && !x.engine.isRunning);
@@ -1475,4 +1484,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, end: endScene };

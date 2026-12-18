@@ -1,4 +1,4 @@
-// The bale spike (#1890, from game.js's updateBaleSpike): items/tractorWorkHost.ts moves it to whichever tractor you drive and works it, while
+// The bale spike (#1890, from game.ts's updateBaleSpike): items/tractorWorkHost.ts moves it to whichever tractor you drive and works it, while
 // the farm has a tractor. The host is made after the feature list is set up (with the farm's jobs), so the
 // feature finds it on the game each frame. Tested on a stand-in game in tests/animalFeatures.test.js.
 
@@ -9,7 +9,7 @@ const isSpikeWork = (x: unknown): x is SpikeWork => typeof x === 'object' && x !
 interface Bigs { unitOf(kind: string): unknown }
 const isBigs = (x: unknown): x is Bigs => typeof x === 'object' && x !== null && 'unitOf' in x;
 
-// On the feature list (src/features.js): while there is a tractor.
+// On the feature list (src/features.ts): while there is a tractor.
 export const baleSpikeFeature = defineFeature({
   name: 'updateBaleSpike',
   stage: 'farm features: remarks and rides',

@@ -1,4 +1,4 @@
-// The HUD's frame as a feature (#1890, from game.js): the prompt for what you look at (or, on the back, getting off), the status line for what
+// The HUD's frame as a feature (#1890, from game.ts): the prompt for what you look at (or, on the back, getting off), the status line for what
 // you carry or are hitched to, a vehicle's notes to whoever is at it, the HUD's own update and the farm map when it is open. Much of what it
 // reads is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -172,7 +172,7 @@ function hudFrame(g: HudGame, dt: number): void {
   if (g.farmMap.isOpen) g.farmMap.draw(g.mapMarkers());
 }
 
-// On the feature list (src/features.js): every played frame, after the day's story and before the photos.
+// On the feature list (src/features.ts): every played frame, after the day's story and before the photos.
 export const hudFeature = defineFeature({
   name: 'updateHud',
   stage: 'hud: bucket list',

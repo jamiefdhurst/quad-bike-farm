@@ -44,7 +44,7 @@ export interface SeatedGirl {
   fsm: { is(state: string): boolean },
   quad?: unknown,
   trailer?: unknown,
-  traSlot?: { name: string } | null,
+  traSlot?: { name?: string } | null,
   rig: BeltRig,
   outfit: unknown,
 }
@@ -52,11 +52,13 @@ export interface SeatedGirl {
 /** A vehicle as its girls' belts read it: its model (whose belts are on it) and its belts' tuning, seats and which are done up. */
 export interface BeltQuad {
   model: THREE.Object3D,
-  belts: { p?: { layMs?: number, followTolerance?: number } | null, seats?: Record<string, unknown>, worn(): Record<string, unknown> },
+  belts: Belts,
 }
+/** A car's seat belts (vehicle/seatBelts.ts). */
+interface Belts { p?: { layMs?: number, followTolerance?: number } | null, seats?: Record<string, unknown>, worn(): Record<string, unknown> }
 
 /** A car as the start card hands it over (bigs.cabs()): its unit's vehicle and what its seats are in. */
-export interface BeltCab { unit?: { quad?: BeltQuad | null } | null, mount: unknown }
+export interface BeltCab { unit?: { quad?: { model: THREE.Object3D, belts: Belts | null } | null } | null, mount?: unknown } // a vehicle without belts has none
 
 /** A seat's belt pieces on the model: the worn webbing and the stowed one. */
 interface BeltPart { worn?: THREE.Object3D | null, stowed?: THREE.Object3D | null }
@@ -447,7 +449,7 @@ export function layBeltsAhead(cabs: Iterable<BeltCab>, companions: Iterable<Seat
     const q = l.unit?.quad;
     if (!q?.belts?.seats || !q.model) continue;
     const girlIn = girlsSeated(q, l.mount, companions, q.belts.seats);
-    if (Object.keys(girlIn).length) laying = fitGirlsBelts(q, girlIn, Math.max(0, until - now()), now) || laying;
+    if (Object.keys(girlIn).length) laying = fitGirlsBelts({ model: q.model, belts: q.belts }, girlIn, Math.max(0, until - now()), now) || laying; // the quad as it reads it
   }
   return laying;
 }

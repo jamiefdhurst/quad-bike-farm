@@ -11,7 +11,7 @@ import { TOOL_SHAPES } from '../items/toolShapes.ts';
 import { BOX_SLOTS, layFlat, type Toolbox } from '../items/toolbox.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardModel.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 
 /** A slice of the wheel: what it says and what it does. */
 export interface WheelOption {
@@ -49,7 +49,7 @@ interface ToolBoardGame {
   };
 }
 const NEEDS = ['audioHub', 'bench', 'camera', 'companions', 'grassCoverAt', 'handsFull', 'interaction', 'lost', 'openWheel', 'player', 'scene', 'toolbox', 'world'];
-/** What is on the game when the features are set up: the bench is built after them (game.js), so it is read as it may be missing. */
+/** What is on the game when the features are set up: the bench is built after them (game.ts), so it is read as it may be missing. */
 const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
 const isToolBoardGame = (g: object): g is ToolBoardGame => AT_SETUP.every((n) => n in g);
 
@@ -537,7 +537,7 @@ export class ToolBoard {
   }
 }
 
-// On the feature list (src/features.js, #1885): the tool kit, the board over the bench, the tools in the toolbox and in your hands.
+// On the feature list (src/features.ts, #1885): the tool kit, the board over the bench, the tools in the toolbox and in your hands.
 export const toolBoardFeature = defineFeature({
   name: 'updateToolBoard',
   stage: 'world, weather and effects: boards',

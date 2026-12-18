@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { swingStep, STILL, DEFAULT_PONYTAIL_PARAMS, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands } from './ponytail.ts';
 import type { Swing } from './ponytail.ts';
 
-/** The air her hair is in (game.js, through her rig): the day's wind, her soaking and whether she is out of the wind, any missing. */
+/** The air her hair is in (game.ts, through her rig): the day's wind, her soaking and whether she is out of the wind, any missing. */
 export interface HairAir {
   wind?: { heading: number, strength: number } | null,
   soaked?: { hair: number } | null,
@@ -27,7 +27,7 @@ export interface SwingParts {
 // turns or nods, plus the swing (ponytail.js, swingStep) from how the band is thrown about. Its root stays on her head: turning the
 // whole tail from the band swung the band and the root into her skull (#1243). Under a helmet the band drops to just below the rim at
 // the back. The wind and her own speed blow the tail and the loose strands, and the rain darkens them and weighs them down (#129):
-// `air()` gives the day's wind, her soaking and whether she is out of the wind (game.js, through the rig). Built by outfit.js; run by the rig after her head has been turned.
+// `air()` gives the day's wind, her soaking and whether she is out of the wind (game.ts, through the rig). Built by outfit.js; run by the rig after her head has been turned.
 
 const _q = new THREE.Quaternion();
 const _qp = new THREE.Quaternion();

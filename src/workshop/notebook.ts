@@ -7,6 +7,8 @@ import { buildNotebookModel } from './notebookModel.ts';
 import { createRandom } from '../core/random.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import type { Input } from '../core/input.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import { needs } from '../core/needs.ts';
 
 const FINDING_OF: Record<string, string | undefined> = FINDING_OF_FAULT;
 const FAULT_OF_FINDING: Record<string, string | undefined> = Object.fromEntries(Object.entries(FINDING_OF_FAULT).map(([fault, finding]) => [finding, fault]));
@@ -19,15 +21,11 @@ export interface NotebookGirl {
 }
 
 /** A vehicle, as the logbook reads it: its name, its faults and quirks. */
-export interface NotebookUnit {
-  id: string;
-  name: string;
-  quad: { faults: { has(kind: string): boolean }, quirks: { kinds: string[] } };
-}
+export type NotebookUnit = QuadUnit; // the real one the game hands in (#1891)
 
 /** The game, as the logbook reads it. */
 export interface NotebookGame {
-  farm?: { day?: number, continuing?: boolean, save: { logbook?: unknown } } | null;
+  farm?: { day?: number, continuing?: boolean, save: object | null } | null; // a continuing farm has its save
   companions: NotebookGirl[];
   units: NotebookUnit[];
   history: { quads: Record<string, Parameters<typeof startingCandidates>[0]['history']> };
@@ -62,7 +60,8 @@ export class Notebook {
     const amy = game.companions.find((c) => c.character.id === 'amy');
     if (game.farm?.continuing) {
       // The farm remembers: her page from earlier days, and the faults on it that are still there she still knows about.
-      this.book.restore(game.farm.save.logbook);
+      const save = needs(game.farm.save, 'the save a continuing farm was opened from');
+      this.book.restore('logbook' in save ? save.logbook : undefined); // undefined without one, as reading it gave
       for (const e of this.book.entries) {
         const fault = e.what?.kind === 'fault' ? e.what.fault : e.what?.kind === 'walk' ? FAULT_OF_FINDING[String(e.what.finding)] : null;
         const unit = fault && game.units.find((u) => shortName(u.name) === e.quad);

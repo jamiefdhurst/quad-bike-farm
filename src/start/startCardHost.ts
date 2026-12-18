@@ -7,6 +7,7 @@ import type { ShaderGame } from '../core/gameShaders.ts';
 import { layBeltsAhead } from '../npc/beltSurface.ts';
 import type { BeltCab, SeatedGirl } from '../npc/beltSurface.ts';
 import type { Object3D } from 'three';
+import { needs } from '../core/needs.ts';
 
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layGirlsBelts, #1818), as the wear's bake has
 const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.ts, #1801): a vehicle's look is built whole, then baked a piece at a time
@@ -28,12 +29,12 @@ export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & {
   guard: { run(name: string, fn: () => unknown): unknown };
   aheadDone?: boolean;
   aheadPrograms?: number;
-  groundPrimed?: boolean;
+  groundPrimed?: object | null; // what priming the ground did, once it has
   mergedAhead?: boolean;
   trafficHost: { view: { done?: boolean } };
   riddenUnit: { quad: { model: Object3D } } | null;
-  mirrorParams: { enabled: boolean, drawDistance: number };
-  mirrorViewOf(unit: { quad: { model: Object3D } }): MirrorView;
+  mirrorParams: { enabled: number, drawDistance: number }; // enabled: 0 or 1, a tunable
+  mirrorViewOf(unit: { quad: { model: Object3D } }): MirrorView | undefined;
   companions: { root: Object3D }[];
 };
 
@@ -50,7 +51,7 @@ export function layGirlsBelts(g: BeltsGame, ms: number): void {
 
 /**
  * The start card before "Ready" (#1429): each paused frame, which of its steps (finishing.ts) have finished, its line for them (`onStatus`,
- * set by main.js), and once all have, "Ready" and the click let through (`playable`). Clicking in the moment "Ready" showed used to start play
+ * set by main.ts), and once all have, "Ready" and the click let through (`playable`). Clicking in the moment "Ready" showed used to start play
  * with the shaders, the first view's ground, the wear, the still merge and the lane's traffic still to do. It is never stuck: past `CAP_MS`, or
  * if a step throws, it lets you play anyway and says so in the console.
  */
@@ -71,8 +72,8 @@ export class StartCardHost {
     this.done = new Set();
     this.line = FINISHING[0].say;
     this.playable = false;
-    this.coverBuilt = false; // the ground cover planted (main.js, after World.buildLater)
-    this.onStatus = null; // (line) => void: the card's line, from main.js
+    this.coverBuilt = false; // the ground cover planted (main.ts, after World.buildLater)
+    this.onStatus = null; // (line) => void: the card's line, from main.ts
     this.since = null;
     this.preparing = null; // what was built ahead, its programs being prepared (aheadPrepared)
     this.prepareAhead = prepareAheadShaders; // (g) => a promise, or null when nothing new is waiting
@@ -142,7 +143,7 @@ export class StartCardHost {
     const g = this.g;
     const unit = g.riddenUnit;
     if (!unit || !g.mirrorParams.enabled) return true;
-    const view = g.mirrorViewOf(unit);
+    const view = needs(g.mirrorViewOf(unit), 'the mirrors of the car you sit in');
     const far = g.mirrorParams.drawDistance;
     const hidden = mirrorHidden(unit.quad.model, g.companions, far > 0 ? far : Infinity);
     g.scene.updateMatrixWorld(); // a picture draws on the matrices the frame worked out (#1811), and behind the card this comes before the frame's own drawing

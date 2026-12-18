@@ -14,7 +14,7 @@ import { CONVERTED } from './tools/sourceFiles.mjs';
 
 /**
  * The folders of src, lowest first, as settled with Jamie on #1883. A folder imports only from its own layer or one below it; folders in one layer
- * may import each other. src/game.js and src/main.js sit above them all.
+ * may import each other. src/game.ts and src/main.ts sit above them all.
  */
 export const LAYERS = [
   ['core'],
@@ -41,12 +41,15 @@ export const KNOWN_CYCLES = [
   ['src/world/kits/stone.ts', 'src/world/kits/walls.ts', 'src/world/outbuildingProps.ts'],
 ];
 
-/** no-restricted-paths zones: each layer's folders may not import from any folder of a layer above, nor from game.js or main.js. */
+/** The files at src's top, above every layer: the game, its fields, its features and the page's start. */
+const TOP = ['./src/game.ts', './src/gameFields.ts', './src/features.ts', './src/main.ts'];
+
+/** no-restricted-paths zones: each layer's folders may not import from any folder of a layer above, nor from the files at src's top. */
 export function layerZones(layers = LAYERS) {
   return layers.slice(0, -1).flatMap((layer, i) => {
-    const above = [...layers.slice(i + 1).flat().map((f) => `./src/${f}`), './src/game.js', './src/main.js'];
+    const above = [...layers.slice(i + 1).flat().map((f) => `./src/${f}`), ...TOP];
     return layer.map((folder) => ({ target: `./src/${folder}`, from: above, message: `${folder} sits below these in the layers (eslint.config.js LAYERS)` }));
-  }).concat(layers.at(-1).map((folder) => ({ target: `./src/${folder}`, from: ['./src/game.js', './src/main.js'] })));
+  }).concat(layers.at(-1).map((folder) => ({ target: `./src/${folder}`, from: TOP })));
 }
 
 const correctness = {
@@ -101,7 +104,7 @@ export default [
   // `<T>x` or `x!`), which tells the compiler to trust what it could not check, and every exported function's parameters and result typed, so a
   // module's edge says what it takes and gives. `as const` is allowed: it only narrows. A type guard (`x is T`) checks what an assertion would trust.
   {
-    files: CONVERTED.map((folder) => `src/${folder}/**/*.ts`),
+    files: [...CONVERTED.map((folder) => `src/${folder}/**/*.ts`), 'src/*.ts'], // and the files at src's top: the game, its fields, its features and the page's start
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],

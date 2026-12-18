@@ -1,11 +1,14 @@
-// The debug panel's and console's buttons for what a vehicle carries and tows (#1890, from game.js): winching a quad onto the bale trailer and
+// The debug panel's and console's buttons for what a vehicle carries and tows (#1890, from game.ts): winching a quad onto the bale trailer and
 // paying it off again, folding the trailer on its hook or straightening it, and standing the can or the toolbox loose in a Tor's or Crag's back.
 // Each returns a note for the toast or the console. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import * as THREE from 'three';
+import type { Cargo, CargoHold } from '../vehicle/cargoHold.ts';
+import type { TrailerQuad } from '../vehicle/hayTrailer.ts';
+import type { TrailerPuller } from '../vehicle/tipTrailer.ts';
 
 /** A quad, as the buttons move it. */
-interface LoadQuad {
+interface LoadQuad extends TrailerQuad, TrailerPuller {
   yaw: number;
   model: THREE.Object3D;
   currPos: THREE.Vector3;
@@ -30,19 +33,15 @@ interface BaleTrailer {
 
 /** Whatever is hitched to a vehicle, as the jack-knife folds it. */
 interface Hitched {
-  motion: { p: { jackknifeAngle: number }, setHitchAngle(angle: number, yaw: number, pin: unknown): void };
+  motion: { p: { jackknifeAngle?: number }, setHitchAngle(angle: number, yaw: number, pin: unknown): void };
   pinOf(quad: LoadQuad): unknown;
   apply(): void;
 }
 
 /** Something you can carry that stands in a back. */
-interface Carried { held: boolean }
+interface Carried extends Cargo { held: boolean }
 /** A Tor's tub or a Crag's load space (vehicle/cargoHold.ts). */
-interface Back {
-  items: Carried[];
-  dropOut(item: Carried, dir: THREE.Vector3, speed: number): void;
-  load(item: Carried): boolean;
-}
+type Back = CargoHold;
 
 /** The game as these buttons read it. */
 export interface LoadDebugGame {
@@ -54,7 +53,7 @@ export interface LoadDebugGame {
   toolbox: Carried;
   petrolCan: Carried;
   rackLoads: { onRack(item: Carried): boolean };
-  loadName(item: Carried): string;
+  loadName(item: Cargo): string;
 }
 
 /** Ramps down at once, and the trailer's winch fetches this quad up (as holding X would). */
@@ -93,7 +92,7 @@ export function debugJackknife(game: LoadDebugGame, unit: LoadUnit, fold = true)
   const t = game.trailerOf(unit.quad);
   if (!t) return 'Nothing hitched to it';
   const q = unit.quad;
-  const limit = t.motion.p.jackknifeAngle;
+  const limit = t.motion.p.jackknifeAngle ?? NaN; // only the bale trailer has one: the others fold to NaN, as they did before (#1891)
   t.motion.setHitchAngle(fold ? limit + 0.05 : 0, q.yaw, t.pinOf(q));
   t.apply();
   return fold ? 'Trailer folded against it' : 'Trailer straightened';

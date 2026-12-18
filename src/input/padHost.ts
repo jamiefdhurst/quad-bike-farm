@@ -1,4 +1,4 @@
-// The gamepad's part in the frame (#1890, from game.js): what its buttons mean just now, read at the top of each frame, and Start playing or
+// The gamepad's part in the frame (#1890, from game.ts): what its buttons mean just now, read at the top of each frame, and Start playing or
 // pausing as a click on the start card or Escape would. The pad itself is input/gamepad.js; the game keeps startFromPad and pauseFromPad, which
 // the frame report and a test call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 

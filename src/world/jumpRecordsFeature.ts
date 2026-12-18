@@ -1,4 +1,4 @@
-// The longest jump (#1890, from game.js's updateJumpRecords): whoever is on a quad is measured from take-off to landing, and a good one goes to
+// The longest jump (#1890, from game.ts's updateJumpRecords): whoever is on a quad is measured from take-off to landing, and a good one goes to
 // the board (records.js). Tested on a stand-in game in tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -46,7 +46,7 @@ export class JumpRecords {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const jumpRecordsFeature = defineFeature({
   name: 'updateJumpRecords',
   stage: 'farm features: lane',

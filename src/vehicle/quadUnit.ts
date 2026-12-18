@@ -43,6 +43,10 @@ import { steamSource, type SteamSource, type SteamSpec } from './steamSource.ts'
 import { Radio, RADIO_PARAMS, hasRadio } from './radio.ts';
 import { BodyAge } from './bodyAge.ts';
 import type { StrengthSpec } from './strength.ts';
+import type { BarnFind } from './barnFind.ts';
+import type { RustyLook } from './rustyDamage.ts';
+import type { EngineOrigin } from './engineSwap.ts';
+import type { TuneSettings, TuneStock } from './tuneUp.ts';
 
 // What steam looks like: pale, quick and rising. Where it leaves is steamSource.ts's (each water-cooled spec's `radiatorAt`).
 const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4, startSize: 0.1, endSize: 1.0, exitSpeed: 1.6, drag: 1.4, buoyancy: 1.1 };
@@ -54,7 +58,7 @@ const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4
 export interface UnitSpec extends StrengthSpec, SteamSpec {
   id: string;
   name: string;
-  label?: string;
+  label: string; // every spec has one (quadSpecs.ts)
   engine?: Partial<EngineParams>;
   vehicle?: Partial<typeof DEFAULT_VEHICLE_PARAMS>;
   fuel?: Partial<FuelParams>;
@@ -80,26 +84,27 @@ export interface UnitSpec extends StrengthSpec, SteamSpec {
   steadyLights?: boolean;
   noHeadlight?: boolean;
   bodyWear?: number;
-  owner?: unknown;
-  chainDrive?: unknown;
-  driveSwitch?: unknown;
-  diffLock?: unknown;
-  manual?: unknown;
-  tractor?: unknown;
-  utv?: unknown;
-  landRover?: unknown;
-  crag?: unknown;
+  /** whose it is: 'amy', 'jess' or 'you' */
+  owner?: string;
+  chainDrive?: boolean;
+  driveSwitch?: boolean;
+  diffLock?: boolean;
+  manual?: boolean;
+  tractor?: boolean;
+  utv?: boolean;
+  landRover?: boolean;
+  crag?: boolean;
   /** Which of the girls' cars it is ('finch', 'griffin', 'vauclair'). */
-  car?: unknown;
-  miniMoto?: unknown;
-  classicBike?: unknown;
-  farmBike?: unknown;
-  mower?: unknown;
-  threeWheeler?: unknown;
+  car?: string;
+  miniMoto?: boolean;
+  classicBike?: boolean;
+  farmBike?: boolean;
+  mower?: boolean;
+  threeWheeler?: boolean;
 }
 
 /** A spec as its look, its smoke and its options are built from it: all of it but its name (an ad's spec, looksAhead.ts, has none). */
-export type LookableSpec = Omit<UnitSpec, 'name'>;
+export type LookableSpec = Omit<UnitSpec, 'name' | 'label'> & { label?: string }; // a look is made from a market spec too, which has no name or label
 
 /** The world as a unit reads it: what its quad drives on, where its mud and dust fall, and what its ride sounds hear. */
 export type UnitWorld = QuadWorld & MudWorld & RideWorld & { groundHeightAt(x: number, z: number): number; dustParams: DustParams };
@@ -297,7 +302,7 @@ export class QuadUnit {
   declare model: string;
   declare id: string;
   declare name: string;
-  declare label: string | undefined;
+  declare label: string;
   declare engine: EngineModel;
   declare quad: Quad;
   declare torqueRock: TorqueRock;
@@ -320,6 +325,22 @@ export class QuadUnit {
   declare ride: RideAudio;
   declare listenerOnBoard: boolean;
   declare viewport?: [number, number];
+  // What the deal, a delivery, the barn finds and the engine swap hang on a unit after it is built (farm/vehicleDeal.ts, farm/deliveryJoin.ts,
+  // vehicle/engineSwap.ts), so the game's units are typed as what they are.
+  declare where?: string;
+  declare idleRpm?: number;
+  declare dealtIdle?: number;
+  declare topRpm?: number;
+  declare variation?: { roughness: number; litres: number };
+  declare leftovers?: { stock: TuneStock, settings: TuneSettings } | null;
+  declare barnFind?: BarnFind | null;
+  declare tarp?: THREE.Mesh | null;
+  declare rustyLook?: RustyLook | null;
+  declare interaction?: unknown; // its E, once added (interaction/unitPrompt.ts)
+  declare engineOut?: boolean;
+  declare engineOrigin?: EngineOrigin | null;
+  declare delivering?: boolean;
+  declare collecting?: boolean;
 
   constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }: UnitOpts) {
     this.spec = spec;

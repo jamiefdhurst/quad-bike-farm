@@ -1,4 +1,4 @@
-// The glass you look through (#1890, from game.js): mud on the lens of your view riding an open vehicle (effects/lensMud.ts), rain on a
+// The glass you look through (#1890, from game.ts): mud on the lens of your view riding an open vehicle (effects/lensMud.ts), rain on a
 // vehicle's windscreen (effects/screenRain.ts) and mist inside a cab's (effects/cabMist.ts), set up as the game loads by
 // effects/glassHost.ts. Each screen is made the first time it is wanted, here, through the game's delegate, which the features and the
 // start call; the panel and the console soak, mist and splat them. Tested on stand-in vehicles in tests/worldLoadParts.test.js.

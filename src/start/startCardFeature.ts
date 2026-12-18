@@ -1,4 +1,4 @@
-// The start card finishing what it waits for, as a feature (#1890, from game.js): a paused frame at a time behind the card until "Ready"
+// The start card finishing what it waits for, as a feature (#1890, from game.ts): a paused frame at a time behind the card until "Ready"
 // (start/startCardHost.ts, #1429). If it throws, the card lets you play rather than stick, and the frame guard still counts the error.
 // Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -18,7 +18,7 @@ const finishCard = (g: CardGame, baked: boolean): void => {
   }
 };
 
-// On the feature list (src/features.js): behind the card, once the first frame is done, until it is playable.
+// On the feature list (src/features.ts): behind the card, once the first frame is done, until it is playable.
 export const startCardFeature = defineFeature({
   name: 'startCard',
   stage: 'building ahead: card',

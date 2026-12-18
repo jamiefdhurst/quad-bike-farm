@@ -1,4 +1,4 @@
-// A plastic held with cable ties (#144; moved from game.js in #1890): Amy says what she thinks of it each time she comes up to the quad
+// A plastic held with cable ties (#144; moved from game.ts in #1890): Amy says what she thinks of it each time she comes up to the quad
 // (bodgeWatch.js), and every quad's cracked or tied plastics are drawn on its model when they change. Tested on a stand-in game in
 // tests/faultFeatures.test.js.
 
@@ -37,7 +37,7 @@ export class BodgeSighting {
   }
 }
 
-// On the feature list (src/features.js): the bodged plastics, and Amy seeing them.
+// On the feature list (src/features.ts): the bodged plastics, and Amy seeing them.
 export const bodgeWatchFeature = defineFeature({
   name: 'updateBodges',
   stage: 'farm features: faults',

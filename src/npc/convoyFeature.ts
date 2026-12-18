@@ -1,4 +1,4 @@
-// Follow the leader (#1890, from game.js's updateConvoy): a girl who stops or drops out ends it for both, the follower overtaking swaps them
+// Follow the leader (#1890, from game.ts's updateConvoy): a girl who stops or drops out ends it for both, the follower overtaking swaps them
 // round, and the convoy's own events are acted on (convoy.js). Its offers and events stay on the game (convoyContext, handleConvoyEvent), as the
 // girls' chooser starts one too. Tested on a stand-in game in tests/contestFeatures.test.js.
 
@@ -96,7 +96,7 @@ export class ConvoyWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or a convoy is on or asked for, and the bell has not been rung.
+// On the feature list (src/features.ts): while the girls act on their own, or a convoy is on or asked for, and the bell has not been rung.
 export const convoyFeature = defineFeature({
   name: 'updateConvoy',
   stage: 'farm features: lane',

@@ -27,7 +27,7 @@ import {
 // seatBack_driver and seatBack_left that tip), plus:
 //
 //   doorLeft, doorRight     groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
-//   bedCargo0, bedCargo1, bedProxy  where things stand on the load floor and a box to look at to put something in (game.js addCabCargo)
+//   bedCargo0, bedCargo1, bedProxy  where things stand on the load floor and a box to look at to put something in (game.ts addCabCargo)
 //   backDoor                a group hinged on the offside edge of the back, carrying the spare: poseCragBackDoor swings it out on T
 
 /**

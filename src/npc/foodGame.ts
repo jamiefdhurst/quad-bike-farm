@@ -1,4 +1,4 @@
-// What the features of food, drink, the fire and what the girls wear (#1890, from game.js) read of the girls and the quads: tea on the rack, the
+// What the features of food, drink, the fire and what the girls wear (#1890, from game.ts) read of the girls and the quads: tea on the rack, the
 // flask, lunch, the bonfire, the bench, the phone, helmets and the red diesel. One set of shapes for them all, each only what those features
 // read, so the stand-in games in tests/foodFeatures.test.js need no more.
 
@@ -14,7 +14,7 @@ export interface FoodGirl {
   voice: { say(key: string, o?: object): unknown };
   availability(o?: object): { free: boolean, canRemark?: boolean };
   isResting?: boolean;
-  restPhase?: string;
+  restPhase?: string | null;
   restSpot?: unknown;
 }
 

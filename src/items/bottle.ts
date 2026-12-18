@@ -27,6 +27,8 @@ export type OwnBottleOptions<P> = Omit<BottleOptions<P>, 'name' | 'params'> & { 
 export class CarriedBottle<P = object> {
   declare params: P;
   declare model: THREE.Group;
+  declare carried?: boolean; // set while a girl carries it off (game.ts carryThing)
+  declare lostHidden?: boolean; // hidden in long grass where it was lost (items/lostThingsFeature.ts)
   declare scene: THREE.Object3D;
   declare world: ItemWorld;
   declare held: boolean;

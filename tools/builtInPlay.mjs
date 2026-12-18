@@ -3,7 +3,7 @@
 // maker not in KNOWN_MAKERS. It is the check behind the rethink's rule that nothing is built on the main thread in play
 // (docs/decisions/performance.md, "The rethink"), so a freeze is found by a PR's own check, not on a walk.
 //
-// The list is by file (by function for game.js), each line with what it makes and the issue that will take it off, and it only shrinks, as `KNOWN_BLOCKS` does: a new
+// The list is by file (by function for game.ts), each line with what it makes and the issue that will take it off, and it only shrinks, as `KNOWN_BLOCKS` does: a new
 // line goes in only on Jamie's word (.claude/rules/checking.md). A failure still names the function. Which vehicles the traffic and the visitors
 // build differs from run to run, so a single file can go unseen on a run of the same code: a line is stale, and fails the run until it is taken
 // out, when nothing under its issue built anything (Jamie, 10 December 2026: by file, stale by issue, "as recommended").
@@ -17,7 +17,7 @@
  * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off, or for
  * the three kept on purpose (Jamie, 14 December 2026, #1831), the issue that settled them.
  * No vehicle builder is listed: since #1801 everything a vehicle arriving in play needs is built behind a card, so one built in play is a failure.
- * `src/game.js` is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
+ * `src/game.ts` is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
   // Kept on purpose (#1831): what play is asked to build, which can't be known before it is asked for. Each is filed under the issue that settled it.
@@ -124,7 +124,7 @@ export function readBuilt() {
 /** The file a maker is in: `fitGirlsBelts src/npc/beltSurface.ts` is `src/npc/beltSurface.ts`; a build with no game function on its stack has none. */
 export const fileOf = (maker) => (maker.includes(' src/') ? maker.slice(maker.indexOf(' src/') + 1) : null);
 
-/** The list's line a maker comes under: its own (`Game.frame src/game.js`) if it has one, else its file's, else none. */
+/** The list's line a maker comes under: its own (`Game.frame src/game.ts`) if it has one, else its file's, else none. */
 export const lineFor = (maker, known = KNOWN_MAKERS) => (maker in known ? maker : fileOf(maker) in known ? fileOf(maker) : null);
 
 /**

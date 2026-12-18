@@ -78,14 +78,35 @@ function colliderOf(lead: object): number {
 }
 
 /** Her drive, as she runs it: HerDrive (herDriving.ts), or TowSteer on the end of a rope (towSteer.ts). */
+/** Her own go at the front (herDriving.ts), as the wheel and coaching reach into it: what a tow (towSteer.ts) or a wait in a bog has none of. */
+export type OwnDrive = GirlDrive & Pick<HerDrive, 'phase' | 'cruiseScale' | 'boost' | 'waveStop' | 'pullUp' | 'resume' | 'setCruiseScale' | 'coachable' | 'isMoment'>;
+const isOwnDrive = (d: GirlDrive): d is OwnDrive => 'pullUp' in d && typeof d.pullUp === 'function';
+
+/** Her drive as her own go at the front, or null for a tow or a wait in a bog: coaching and the ride's wheel treat those as no drive (#1891). */
+export function ownDriveOrNull(d: GirlDrive | null | undefined): OwnDrive | null {
+  return d && isOwnDrive(d) ? d : null;
+}
+
+/** Her drive as her own go at the front. Throws for a tow or a wait in a bog, as the JavaScript did calling what they haven't got. */
+export function ownDrive(d: GirlDrive): OwnDrive {
+  if (!isOwnDrive(d)) throw new TypeError('her drive is not her own go at the front (herDriving.ts)');
+  return d;
+}
+
 export interface GirlDrive {
+  // her own go at the front has these (herDriving.ts), for the wheel and coaching; a tow or a wait in a bog has none
+  isMoment?(skill: string): boolean;
+  boost?: number;
+  race?: unknown;
+  canWaveStop?(): boolean;
+  jump?: HerDrive['jump'];
   done: boolean;
   result: string | null;
   towing?: boolean;
   strandedInBog?: boolean;
   park: ParkPlan | null;
   follow: (() => Lead | null) | null;
-  trip?: { sight?: object | null } | null;
+  trip?: HerDrive['trip'];
   controls: { throttle: number, brake: number, steer: number, starter?: boolean, reverse?: boolean };
   armSignal?: { fresh: boolean, way: string | null, out: boolean, k: number, update(dt: number, at: null): unknown, force?(way: string, seconds?: number): void };
   /** HerDrive's: the lane's tarmac, where she gives arm signals, and backing up on demand (the debug panel) */
@@ -147,7 +168,7 @@ export interface DrivingMixin {
   refuseMoto(): void;
   stepMoto(dt: number): boolean;
   canDrive(q: GirlQuad): boolean;
-  wontRide(q: GirlQuad): unknown;
+  wontRide(q: GirlQuad): string | null; // the finding, or '' for a unit with an empty id, as `id &&` gives
   driveMountPoint(): WalkTarget;
   driveProbe(heading: number, distance: number): number;
   followWay(pos: Flat, point: Flat, lead: Flat): FollowWay;
@@ -267,7 +288,7 @@ export interface DrivingGirl extends DrivingMixin {
   seatedByChoice?: boolean;
   inStorm?: boolean;
   motMinds?: ((id: string) => string) | null;
-  knows?: { blocking(id: string, q: GirlQuad, p: unknown): unknown } | null;
+  knows?: { blocking(id: string, q: GirlQuad, p: unknown): string | null } | null;
   walkParams?: unknown;
   sightParams?: typeof DEFAULT_SIGHT_PARAMS | null;
   sightForced?: boolean;

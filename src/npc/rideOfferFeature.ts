@@ -1,4 +1,4 @@
-// Sat on the back waiting (#1890, from game.js's updateRideOffer): on the back of a parked quad with nobody at the front, after a while a free
+// Sat on the back waiting (#1890, from game.ts's updateRideOffer): on the back of a parked quad with nobody at the front, after a while a free
 // girl comes over and takes you for a ride (and gets off when she's bored, unasked); afterwards nobody offers again for a good while
 // (rideOffer.js). Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -63,7 +63,7 @@ export class RideOfferWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the physics.
+// On the feature list (src/features.ts): every frame, after the physics.
 export const rideOfferFeature = defineFeature({
   name: 'updateRideOffer',
   stage: 'vehicles: passenger',

@@ -1,4 +1,4 @@
-// Nicking your quad (#1890, from game.js's updateNicking): Jess takes the quad you left and tears about on it (nicking.js). Taking it is an
+// Nicking your quad (#1890, from game.ts's updateNicking): Jess takes the quad you left and tears about on it (nicking.js). Taking it is an
 // offer the chooser asks for, so what it reads stays on the game (nickContext, handleNickEvent); this is the per-frame part: while she has it,
 // the mud it comes back in, the fuel it burns and her laughing, and a job that has come to nothing dropped. Run while the girls act on their
 // own. Tested on a stand-in game in tests/feelingsFeatures.test.js.
@@ -51,7 +51,7 @@ export class NickWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const nickingFeature = defineFeature({
   name: 'updateNicking',
   stage: 'farm features: practising',

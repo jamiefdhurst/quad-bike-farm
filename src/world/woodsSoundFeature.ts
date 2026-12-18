@@ -1,4 +1,4 @@
-// Hollow Wood's birds, canopy, leaves, pond and owl where you are (#980; #1890, from game.js): the world says how much of each you hear, the
+// Hollow Wood's birds, canopy, leaves, pond and owl where you are (#980; #1890, from game.ts): the world says how much of each you hear, the
 // sound hub plays it. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -13,7 +13,7 @@ interface WoodsGame {
 }
 const isWoodsGame = (g: object): g is WoodsGame => ['audioHub', 'world', 'camera', 'date', 'weather'].every((n) => n in g);
 
-// On the feature list (src/features.js): every frame, after the gravel pit's sound.
+// On the feature list (src/features.ts): every frame, after the gravel pit's sound.
 export const woodsSoundFeature = defineFeature({
   name: 'updateWoodsSound',
   stage: 'world, weather and effects: weather',

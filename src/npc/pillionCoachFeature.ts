@@ -1,4 +1,4 @@
-// A girl coaching the other (#1890, from game.js's updatePillionCoach): one on the back of a quad the other is driving coaches her, and it
+// A girl coaching the other (#1890, from game.ts's updatePillionCoach): one on the back of a quad the other is driving coaches her, and it
 // teaches by the same rules as yours (pillionCoach.js, pillionCoachLines.js). What coaching does stays on the game (applyCoaching), as your
 // own coaching from the wheel uses it. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -35,7 +35,7 @@ export function updatePillionCoach(game: PillionCoachGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const pillionCoachFeature = defineFeature({
   name: 'updatePillionCoach',
   stage: 'farm features: remarks and rides',

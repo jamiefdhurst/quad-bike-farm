@@ -1,8 +1,9 @@
-// The girls' goes on the big vehicles and in their own cars, the L plates, Amy's driving test and the drive home (#1890, from game.js): whether
+// The girls' goes on the big vehicles and in their own cars, the L plates, Amy's driving test and the drive home (#1890, from game.ts): whether
 // a vehicle is free to take, what the girls' chooser is told to offer, and what is done about each of their events. The per-frame parts are
 // features (carsFeature.ts, tractorGoFeature.ts, lPlatesFeature.ts, drivingTestFeature.ts, goingHomeFeature.ts); the game keeps a line for each
 // of these that the chooser, the wheel, the panel and the console call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
+import type * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { CAR_KINDS, CarGo, Borrowing } from './carGo.ts';
 import { GO_KINDS, TractorGo } from './tractorGo.ts';
@@ -22,6 +23,7 @@ interface Point extends Spot { y: number; set(x: number, y: number, z: number): 
 
 /** A vehicle, as these goes see it. */
 interface GoQuad {
+  model: THREE.Object3D; // where a girl's lunch bag is in its boot (game.ts handleLunchEvent)
   position: Point;
   speed: number;
   rider?: unknown;
@@ -364,7 +366,7 @@ export class CarsHost {
   }
 
   /** The spot she brings it to, kept inside the field she's in (as a wander is), facing what she's lighting. */
-  clampedSpot(spot: Spot & { yaw?: number }, target: Spot): Spot & { yaw?: number } {
+  clampedSpot<S extends Spot & { yaw?: number }>(spot: S, target: Spot): S | (Spot & { yaw: number }) {
     const fields = this.need('world').world.fields;
     const area = fields?.areaOf(target.x, target.z);
     if (!fields || !area || area === 'out') return spot;

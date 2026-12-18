@@ -1,4 +1,4 @@
-// A leaking radiator leaves a damp patch under a parked water-cooled quad (engine/coolant.js; moved from game.js in #1890), where it first showed:
+// A leaking radiator leaves a damp patch under a parked water-cooled quad (engine/coolant.js; moved from game.ts in #1890), where it first showed:
 // it follows a parked quad while it is small and stays put once it has grown, and a boil-over's spill lands at once, full size. The girls' voices
 // read the patches (game.coolantLeak.patches). Tested on a stand-in game in tests/faultFeatures.test.js.
 
@@ -64,7 +64,7 @@ export class CoolantPatches {
   }
 }
 
-// On the feature list (src/features.js): the radiators' puddles. Kept as game.coolantLeak, whose patches the girls' voices read.
+// On the feature list (src/features.ts): the radiators' puddles. Kept as game.coolantLeak, whose patches the girls' voices read.
 export const coolantLeakFeature = defineFeature({
   name: 'updateCoolantLeak',
   stage: 'farm features: faults',

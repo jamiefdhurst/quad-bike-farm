@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { createHost } from '../src/console/gameHost.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
@@ -14,7 +14,7 @@ import { DEFAULT_SPIKE_PARAMS } from '../src/items/baleSpike.ts';
 import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.ts';
 
-// Two of one model on one farm (#1341): a stand-in game, since game.js is never built in a test, holding two tractors and two Tors as
+// Two of one model on one farm (#1341): a stand-in game, since game.ts is never built in a test, holding two tractors and two Tors as
 // `bigs` entries, with the game's own code run on it (Game.prototype). Each starts from the console by its own id, is driven with its
 // own bale spike, and tows on its own: the bale trailer goes on the one backed up to it, and each has its own tow chain.
 
@@ -76,7 +76,7 @@ function standIn() {
     companions: [],
   });
   for (const unit of tractors) h.bigs.push({ kind: 'tractor', spec: HARTLEY_SPEC, unit, mount: {}, chain: chain(unit.quad) });
-  for (const unit of tors) h.bigs.push({ kind: 'tor', spec: TOR_SPEC, unit, mount: { name: unit.id }, ride: {} });
+  for (const unit of tors) h.bigs.push({ kind: 'tor', spec: TOR_SPEC, unit, mount: { name: unit.id, slots: {}, rearSlots: [] }, ride: {} }); // a UTV mount's rows, as every real one has
   h.baleRig = new BaleSpikeRig({ physics: {}, RAPIER: {}, silage: [], groundAt: () => 0, tractor: tractors[0].quad, params: h.spikeParams });
   h.tractorWork = new TractorWorkHost(h);
   const ride = (unit) => Object.assign(h.player, { isRiding: !!unit, vehicle: unit?.quad ?? null });

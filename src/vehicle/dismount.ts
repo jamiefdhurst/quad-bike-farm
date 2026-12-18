@@ -1,4 +1,4 @@
-// Where you step off a vehicle: the game tries a few spots round it in turn (game.js findDismountSpot, which calls findStepOff). Those are
+// Where you step off a vehicle: the game tries a few spots round it in turn (game.ts findDismountSpot, which calls findStepOff). Those are
 // written for a quad; on something bigger (the Tor or Crag, built at 1.15 scale) they land inside its physics box and every one is refused,
 // so each is pushed out until a body of `radius` stands clear of the box, never pulled in. A quad standing on something raised (the
 // rolling road's deck, #1693) has that floor beside it rather than the ground, so a spot whose ground is taken is tried again on the floor

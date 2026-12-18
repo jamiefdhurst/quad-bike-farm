@@ -1,4 +1,4 @@
-// The hill climb (#1890, from game.js's updateClimb and finishClimb): you and the girl climbing timed through the gates, she is out if she stops
+// The hill climb (#1890, from game.ts's updateClimb and finishClimb): you and the girl climbing timed through the gates, she is out if she stops
 // doing anything about it, and a time goes to the board with whoever is near the top saying something (hillClimb.js, world/records.ts). Its
 // offers stay on the game (climbContext, startHillClimb), as the girls' chooser and your asking start one too. Tested on a stand-in game in
 // tests/contestFeatures.test.js.
@@ -100,7 +100,7 @@ export class ClimbWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const climbFeature = defineFeature({
   name: 'updateClimb',
   stage: 'farm features: lane',

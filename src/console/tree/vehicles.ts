@@ -31,7 +31,7 @@ import type { TreeContext } from './context.ts';
 /** A vehicle as its branch reads it: the unit, and what the game puts on it from outside the class. */
 export type TreeUnit = QuadUnit & {
   engineOut?: unknown;
-  engineOrigin?: { label: string } | null;
+  engineOrigin?: { label: unknown } | null;
   idleRpm?: number;
   topRpm?: number;
   barnFind?: unknown;

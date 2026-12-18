@@ -8,6 +8,7 @@ import { debugAnimals, type FeedingGame } from '../../items/feedingHost.ts';
 import { group, type GroupNode } from '../shell.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 import type { TreeContext } from './context.ts';
+import { needs } from '../../core/needs.ts';
 
 type Describes = { describe(): unknown };
 /** A field job that may not be on this farm: its line for the console, and whether it is done. */
@@ -20,7 +21,7 @@ interface Sellable { unit: { model: string }, why?: unknown }
 /** The game as the farm's branches read it. */
 export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   audioHub: RadiosGame['audioHub'] & FeedingGame['audioHub'];
-  radioUnits(): (ReturnType<RadiosGame['radioUnits']>[number] & { quad: { radio: { on: boolean } } })[];
+  radioUnits(): (ReturnType<RadiosGame['radioUnits']>[number] & { quad: { radio: { on: boolean } | null } })[]; // each has one
   muck: { load: number, laid: number, done: boolean };
   farmJobs: FeedingGame['farmJobs'] & {
     debugSetMuck(v: number): unknown, debugFinishMuck(): unknown, debugFinishSilage(): unknown, debugFinishLogs(): unknown, describeSnowJob(): unknown,
@@ -31,12 +32,12 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   bonfire: { state: unknown, piled: unknown, intensity: number, burning: boolean, putOut(): unknown };
   keyBoard: Describes;
   toolBoard: Describes & { debugOpen(open: boolean): unknown };
-  bench: { manual: Describes & { guide: boolean, setGuide(on: boolean): unknown }, hand: Describes };
+  bench: { manual: (Describes & { guide: boolean, setGuide(on: boolean): unknown }) | null, hand: Describes }; // the manual is made with the bench
   toolbox: { open: number };
   yardPick: Describes;
   hutHost: Describes & { stove: { burning: boolean }, debugLight(): unknown, debugPutOut(): unknown, door: { isOpen: boolean }, debugDoor(open: boolean): unknown };
   fireHost: { debugLight(): unknown };
-  hay?: (FieldJob & { stacked: number }) | null;
+  hay?: (Describes & { stacked: number }) | null;
   hayLoading: Describes;
   spray?: (FieldJob & { tank: number, boomWant: boolean }) | null;
   harrow?: (FieldJob & { downWant: boolean }) | null;
@@ -45,7 +46,7 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   };
   mowGrid?: { describe(day: number): unknown, done(day: number): boolean } | null;
   mow: { finishNow(): unknown, growBack(): unknown };
-  grassTracks?: (Describes & { live: boolean }) | null;
+  grassTracks?: (Describes & { live: number }) | null; // how many tracks are pressed in
   splitterFitted: boolean;
   logStack?: { count: number } | null;
   tractorWork: { fitSplitter(on: boolean): unknown };
@@ -95,11 +96,11 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     hensScatter: flag(() => false, (v) => v && debugAnimals(g, 'scatter'), 'set to true: the hens scatter'),
     muckDone: flag(() => g.muck.done, (v) => v && g.farmJobs.debugFinishMuck(), 'the muck job is done (ticks the board)'),
     bonfire: text(() => `${g.bonfire.state}, ${g.bonfire.piled} on the pile, ${Math.round(g.bonfire.intensity * 100)}% blaze`, 'the bonfire (world/bonfire.js)'),
-    radios: flag(() => g.radioUnits().some((u) => u.quad.radio.on), (v) => setAllRadios(g, v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
+    radios: flag(() => g.radioUnits().some((u) => needs(u.quad.radio, 'its radio').on), (v) => setAllRadios(g, v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
     keys: text(() => g.keyBoard.describe(), 'where each farm vehicle\'s key and spare is (workshop/keyBoard.ts); the key command moves them'),
     tools: text(() => g.toolBoard.describe(), 'where each tool in the kit is: the toolbox, the board over the bench, your hands, lying, or with Jess (workshop/toolBoard.ts, #517); the tool command moves them'),
-    manual: text(() => g.bench.manual.describe(), 'the workshop manual on the bench: the page it is open at, who turned it there, and the steps on the card (workshop/manualHost.ts, #221); the manual command turns it'),
-    manualSteps: flag(() => g.bench.manual.guide, (v) => g.bench.manual.setGuide(v), 'the steps on the bench card and on a job by hand: off, the workshop manual is the only place they are (#221)'),
+    manual: text(() => needs(g.bench.manual, 'the workshop manual').describe(), 'the workshop manual on the bench: the page it is open at, who turned it there, and the steps on the card (workshop/manualHost.ts, #221); the manual command turns it'),
+    manualSteps: flag(() => needs(g.bench.manual, 'the workshop manual').guide, (v) => needs(g.bench.manual, 'the workshop manual').setGuide(v), 'the steps on the bench card and on a job by hand: off, the workshop manual is the only place they are (#221)'),
     handJob: text(() => g.bench.hand.describe(), 'the job done by hand on the vehicle at the bench, and its step (workshop/handJobHost.ts, #220); the byhand command starts one'),
     toolboxOpen: flag(() => g.toolbox.open > 0.5, (v) => g.toolBoard.debugOpen(v), 'the toolbox stands open on its trays (setting it opens it where it stands)'),
     yardJobs: text(() => g.yardPick.describe(), "the vehicle by the open toolbox and the toolbox's jobs on each of its parts (workshop/yardPick.ts, #1616); scene yardToolbox sets one up"),

@@ -1,4 +1,4 @@
-// The radios in the Tor and the Crag and the girls' cars (#1890, from game.js): their sound and tuning made in Game.load, and what the panel and
+// The radios in the Tor and the Crag and the girls' cars (#1890, from game.ts): their sound and tuning made in Game.load, and what the panel and
 // the console do with them (every set on or off, what a set is playing, music added from a folder). What the girls do about the one they are
 // sat by is npc/radiosFeature.ts; the set itself is vehicle/radio.ts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 

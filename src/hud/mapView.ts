@@ -8,12 +8,12 @@ import { placeOutline, type JobPlace } from '../world/jobFields.ts';
 import type { DEFAULT_MAP_PARAMS, MapFeatures, MapLabel, MapTransform, Rect, XZ } from './farmMap.ts';
 
 /** Something on the map that moves: you, a girl (`short` her initial, `help` stuck and calling), a vehicle (`big` for the big ones), a trailer or an item. */
-export interface MapMarker {
-  kind: 'you' | 'girl' | 'vehicle' | 'trailer' | 'item';
+export type MapMarker = MarkerAt & ({ kind: 'you', colour?: undefined } | { kind: 'girl' | 'vehicle' | 'trailer' | 'item', colour: string }); // you are the arrow
+/** Where a marker is and what it says. */
+interface MarkerAt {
   x: number;
   z: number;
   yaw?: number;
-  colour: string;
   label?: string;
   short?: string;
   help?: boolean;
@@ -163,7 +163,7 @@ export class MapView {
     if (!ctx) throw new TypeError('the farm map has no 2D canvas');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = t.scale;
-    const P = (x: number, z: number): XZ => t.toMap(x, z);
+    const P = (x: number, z: number): [number, number] => t.toMap(x, z);
     const rect = (r: Rect, fill: string): void => {
       const [u0, v0] = P(r.minX, r.minZ);
       const [u1, v1] = P(r.maxX, r.maxZ);

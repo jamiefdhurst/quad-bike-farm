@@ -1,4 +1,4 @@
-// The race round the track (#1890, from game.js's updateRace): a racer who stops doing anything about it is out, and the race's own events are
+// The race round the track (#1890, from game.ts's updateRace): a racer who stops doing anything about it is out, and the race's own events are
 // acted on (race.js). Its offers and events stay on the game (raceContext, handleRaceEvent), as the girls' chooser starts one too. Tested on a
 // stand-in game in tests/contestFeatures.test.js.
 
@@ -49,7 +49,7 @@ export class RaceWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or a race is on or asked for, and the bell has not been rung.
+// On the feature list (src/features.ts): while the girls act on their own, or a race is on or asked for, and the bell has not been rung.
 export const raceFeature = defineFeature({
   name: 'updateRace',
   stage: 'farm features: lane',

@@ -147,7 +147,7 @@ describe('nobody else\'s deal moves', () => {
     for (const s of streams) expect(used.has(s), s.toString(16)).toBe(false);
   });
 
-  // The girls' clothes dealt as game.js deals them (with the cardigan and rugby shirt, #868, #869), pinned from main before roles existed
+  // The girls' clothes dealt as game.ts deals them (with the cardigan and rugby shirt, #868, #869), pinned from main before roles existed
   // (#867): the same on these farms and days after.
   it('leaves the girls\' clothes on a given seed and day as they were', () => {
     const PINNED = [

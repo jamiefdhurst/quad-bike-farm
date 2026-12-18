@@ -20,7 +20,7 @@ export const HUNG_FLAT_S = 30;
  * limit in real seconds, for a wait that is known to be slow (the first frames, #1182).
  */
 export function installGameClock({ factor, flat }) {
-  const cap = 0.1; // MAX_FRAME_DT in game.js
+  const cap = 0.1; // MAX_FRAME_DT in game.ts
   let now = 0;
   const getDelta = game.timer.getDelta.bind(game.timer);
   game.timer.getDelta = () => {
@@ -65,7 +65,7 @@ export const RIDE_MS = 1500;
 export async function doGirlActions({ wait, leftOut, vehicle }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -103,7 +103,7 @@ export async function doGirlActions({ wait, leftOut, vehicle }) {
 export async function doVehicleVerbs({ wait, leftOut }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -151,7 +151,7 @@ export async function doVehicleVerbs({ wait, leftOut }) {
 export async function pressPrompts({ wait, leftOut }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -216,7 +216,7 @@ export async function pressPrompts({ wait, leftOut }) {
   const items = [...g.interaction.items].filter((item) => !skip.has(item.target));
   const notYet = [];
   for (const item of items) if (!(await press(item))) notYet.push(item);
-  // The second try starts each with empty hands, as G puts things down in game.js's frame: what the first pass left you holding (a can picked up
+  // The second try starts each with empty hands, as G puts things down in game.ts's frame: what the first pass left you holding (a can picked up
   // late in it) would otherwise turn away everything that wants your hands free.
   const emptyHands = () => {
     if (g.hose.held) g.hose.putBack();
@@ -250,7 +250,7 @@ export async function pressPrompts({ wait, leftOut }) {
 export async function collectEach({ wait }) {
   const g = game;
   const host = g.trafficHost.collector;
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -310,7 +310,7 @@ export async function deliverEach({ wait }) {
     if (!done()) throw new Error(`it was still not built after ${limitMs / 1000} s behind the pause card`);
   };
   const host = g.trafficHost.mover;
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -385,7 +385,7 @@ export async function rideEach({ ms }) {
       if (g.boardUnit) await sleep(250);
     }
   };
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;
@@ -426,7 +426,7 @@ export async function rideEach({ ms }) {
 export async function runEveryScene({ wait }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
-  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
   const stuckWhy = () => {
     const u = g.boardUnit;
     const q = u?.quad;

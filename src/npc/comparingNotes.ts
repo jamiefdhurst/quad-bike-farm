@@ -40,7 +40,12 @@ interface CompareGirl { id: string, buzz: Buzz, x: number, z: number, free?: boo
 interface CompareCtx { girls: CompareGirl[], floorFree?: boolean, only?: Only }
 
 /** One step of the exchange: a line, Amy's note, or the swap. */
-export interface CompareStep { at: number, type: string, girl?: string, kind?: string, spec?: string, picks?: Record<string, string>, say?: string }
+/** A step of a comparison, due `at` seconds in: a girl says a line (about `spec`, if it names one), Amy notes the ranking, or they swap seats. */
+export type CompareStep = { at: number } & (
+  | { type: 'say', girl: string, kind: string, spec?: string }
+  | { type: 'note', girl: string }
+  | { type: 'swap', picks: Record<string, string>, say: string }
+);
 
 /** The plan under way or just done. */
 export interface ComparePlan { first: string, second: string, agree: boolean, swap: boolean, ranking: string[] }

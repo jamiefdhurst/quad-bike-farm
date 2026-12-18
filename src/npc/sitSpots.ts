@@ -147,7 +147,7 @@ export function depthIn(surface: { shapes: SitShape[] }, p: { x: number, y: numb
   return deepest;
 }
 
-/** The rock at the top of the hill as a rest spot (game.js, the flask), or null where the layout has none. */
+/** The rock at the top of the hill as a rest spot (game.ts, the flask), or null where the layout has none. */
 export function viewpointSpot(layout: { hill?: { viewpoint?: { x: number, z: number, yaw: number } } }):
   { id: string, kind: string, x: number, z: number, yaw: number, seat: number, surface: string } | null {
   const v = layout.hill?.viewpoint;
@@ -163,8 +163,8 @@ export interface RestLayout {
 }
 
 /**
- * The farm's rest spots that come from its layout (game.js `restSpots`): the layout's own (the fence, the Dutch barn's bales, the field
- * shed's places to stand), the bales in the barn, the straw bales out in the fields (all of them: game.js leaves out any by the track) and
+ * The farm's rest spots that come from its layout (game.ts `restSpots`): the layout's own (the fence, the Dutch barn's bales, the field
+ * shed's places to stand), the bales in the barn, the straw bales out in the fields (all of them: game.ts leaves out any by the track) and
  * the pub's benches. The bonfire's logs and the hut's bunk are made by their own hosts.
  */
 export function farmRestSpots(layout: RestLayout): RestSpot[] {

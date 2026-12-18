@@ -1,4 +1,4 @@
-// A girl seeing you back onto a trailer as a feature (#1890, from game.js): she comes over and waves you back (npc/trailerGuide.ts). What
+// A girl seeing you back onto a trailer as a feature (#1890, from game.ts): she comes over and waves you back (npc/trailerGuide.ts). What
 // she is asked and what she does stay on the game, as her chooser and the debug panel start the same job (npc/mindsHost.ts,
 // debug/girlActions.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -21,7 +21,7 @@ const trailerGuide = (g: TrailerGuideGame, dt: number): void => {
   for (const e of g.trailerGuide.update(dt, ctx)) g.handleTrailerGuide(e);
 };
 
-// On the feature list (src/features.js): every frame, after the work light.
+// On the feature list (src/features.ts): every frame, after the work light.
 export const trailerGuideFeature = defineFeature({
   name: 'updateTrailerGuide',
   stage: 'world, weather and effects: lights',

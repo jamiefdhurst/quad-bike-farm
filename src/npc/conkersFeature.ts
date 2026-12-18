@@ -1,4 +1,4 @@
-// Conkers (#1890, from game.js's updateConkers): in autumn Jess throws one at you from the woods, from her hand as it goes back, and the throw
+// Conkers (#1890, from game.ts's updateConkers): in autumn Jess throws one at you from the woods, from her hand as it goes back, and the throw
 // plays out (conkers.js). Its context and its events stay on the game (conkerContext, handleConkerEvent), as the chooser and the panel start a
 // throw too, and so does the conker's mesh, which the first throw makes. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -46,7 +46,7 @@ export class ConkerThrows {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, in autumn.
+// On the feature list (src/features.ts): while the girls act on their own, in autumn.
 export const conkersFeature = defineFeature({
   name: 'updateConkers',
   stage: 'farm features: remarks and rides',

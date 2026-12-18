@@ -11,7 +11,7 @@ describe('which pull requests need the tests', () => {
   });
 
   it('runs them as soon as anything else changes', () => {
-    expect(needsChecks(['docs/tidy.md', 'src/game.js'])).toBe(true);
+    expect(needsChecks(['docs/tidy.md', 'src/game.ts'])).toBe(true);
     expect(needsChecks(['.github/workflows/test.yml'])).toBe(true);
     expect(needsChecks(['public/audio/engine-bank.json'])).toBe(true);
     expect(needsChecks(['package-lock.json'])).toBe(true);
@@ -70,7 +70,7 @@ describe('which pull requests need the smoke test', () => {
   });
 
   it('runs it as soon as anything that can reach the game changes', () => {
-    expect(needsSmoke(['src/game.js'])).toBe(true);
+    expect(needsSmoke(['src/game.ts'])).toBe(true);
     expect(needsSmoke(['tests/ciChanges.test.js', 'tools/smoke.mjs'])).toBe(true);
     expect(needsSmoke(['.github/workflows/test.yml'])).toBe(true);
     expect(needsSmoke(['public/audio/engine-bank.json'])).toBe(true);
@@ -86,7 +86,7 @@ describe('which pull requests need the smoke test', () => {
   });
 
   it('never skips the unit tests where it runs the smoke test', () => {
-    const lists = [['src/game.js'], ['docs/tidy.md'], ['CLAUDE.md'], ['tests/a.test.js'], [], ['tools/x.mjs', 'README.md']];
+    const lists = [['src/game.ts'], ['docs/tidy.md'], ['CLAUDE.md'], ['tests/a.test.js'], [], ['tools/x.mjs', 'README.md']];
     for (const l of lists) if (needsSmoke(l)) expect(needsChecks(l), l.join(', ')).toBe(true);
   });
 
@@ -94,7 +94,7 @@ describe('which pull requests need the smoke test', () => {
     const run = (input) => execFileSync(process.execPath, [join(import.meta.dirname, '../tools/ciChanges.mjs')], { input, encoding: 'utf8' });
     expect(run('tests/ciChanges.test.js\n')).toBe('code=true\nsmoke=false\n');
     expect(run('docs/tidy.md\n')).toBe('code=false\nsmoke=false\n');
-    expect(run('src/game.js\ndocs/tidy.md\n')).toBe('code=true\nsmoke=true\n');
+    expect(run('src/game.ts\ndocs/tidy.md\n')).toBe('code=true\nsmoke=true\n');
     expect(run('')).toBe('code=true\nsmoke=true\n');
   });
 });

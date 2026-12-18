@@ -1,4 +1,4 @@
-// Warming their hands (#1890, from game.js's updateWarming): on a cold day a girl goes to an idling engine, puts her hands out over it and
+// Warming their hands (#1890, from game.ts's updateWarming): on a cold day a girl goes to an idling engine, puts her hands out over it and
 // leaves when it stops or she is warm (warming.js). Its context and its events stay on the game (warmingContext, handleWarmingEvent), as the
 // chooser sends her too. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -11,7 +11,7 @@ interface WarmingGame {
 }
 const isWarmingGame = (g: object): g is WarmingGame => ['warming', 'warmingContext', 'handleWarmingEvent'].every((n) => n in g);
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const warmingFeature = defineFeature({
   name: 'updateWarming',
   stage: 'farm features: practising',

@@ -1,4 +1,4 @@
-// How much of the game a smoke run reaches (#767). The smoke test only sees what it runs, so CI measures the share of `game.js`, of each host file and of
+// How much of the game a smoke run reaches (#767). The smoke test only sees what it runs, so CI measures the share of `game.ts`, of each host file and of
 // all of `src` that Chrome's coverage says ran, and fails if one falls below its floor here. Pure functions over Chrome's coverage entries, so a test can try them.
 //
 // Measured over the dev server (SMOKE_DEV=1), not the build: the built bundle is one file, so there is nothing to give a share per file, and Chrome's
@@ -15,7 +15,7 @@
  * again from five Smoke play runs when the shares began counting whole functions (#1212). */
 export const FLOORS = {
   all: 85,
-  'src/game.js': 79,
+  'src/game.ts': 79,
   hosts: {
     'src/console/gameHost.ts': 88,
     'src/items/feedingHost.ts': 64, // these three (#1890) from one local run, 5 under it, until five CI runs set them
@@ -23,7 +23,7 @@ export const FLOORS = {
     'src/world/animalsHost.ts': 87,
     'src/world/dayHost.ts': 90, // these two (#1890) run whole as every farm loads, so read near 100; set by reckoning until five CI runs set them
     'src/effects/glassHost.ts': 90,
-    'src/input/padHost.ts': 71, // these four out of game.js (#1890): one local smoke run read 83.0 (the frame reads the pad), 82.7, 54.4 and 74.2 (the
+    'src/input/padHost.ts': 71, // these four out of game.ts (#1890): one local smoke run read 83.0 (the frame reads the pad), 82.7, 54.4 and 74.2 (the
     'src/npc/carsHost.ts': 70, // panel's goes, races and timed runs); set from one run, so 12 under rather than 2
     'src/npc/racesHost.ts': 42,
     'src/npc/timedRunsHost.ts': 62,
@@ -42,12 +42,12 @@ export const FLOORS = {
     'src/workshop/manualHost.ts': 80, // new (#221): one local run read 87.9 (the manual and manualAmy scenes open it and start a job); set from one run, so 8 under rather than 2
     'src/workshop/handJobHost.ts': 30, // new (#220): one local run read 38.0 (the handPlug scene starts the job); set from one run, so 8 under rather than 2
     'src/workshop/pitHost.ts': 69, // one local smoke run read 81.4 (the inspectionpit scene and the panel's actions send each girl down, #329); set from one run, so 12 under rather than 2
-    'src/npc/tidyUpHost.ts': 38, // moved out of game.js (#517); a local run read 70.7 and CI's 42.5 (how far Amy gets with a tidy-up varies); set from CI's one run, so 4 under rather than 2
-    'src/npc/layersHost.ts': 71, // new (#186, the jumper and coat code out of game.js): one local smoke run read 83.7 (the panel's tie, sleeves and leave, and the wardrobe scene); set from one run, so 12 under rather than 2
+    'src/npc/tidyUpHost.ts': 38, // moved out of game.ts (#517); a local run read 70.7 and CI's 42.5 (how far Amy gets with a tidy-up varies); set from CI's one run, so 4 under rather than 2
+    'src/npc/layersHost.ts': 71, // new (#186, the jumper and coat code out of game.ts): one local smoke run read 83.7 (the panel's tie, sleeves and leave, and the wardrobe scene); set from one run, so 12 under rather than 2
     'src/npc/mindsHost.ts': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
-    'src/npc/fireHost.ts': 60, // out of game.js (#1890): one local smoke run read 72.9 (the panel's bonfire buttons and the girls' sit); set from one run, so 12 under rather than 2
-    'src/farm/endOfDayHost.ts': 50, // out of game.js (#1890): one local smoke run read 62.4 (the calendar's prompt and the panel's lines; calling it a day reloads the page, so the smoke never does); set from one run, so 12 under rather than 2
-    'src/farm/jobsHost.ts': 90, // these four set up what the load made (#1890, out of game.js): one local smoke run read 95.5, 96.2, 86.5 and
+    'src/npc/fireHost.ts': 60, // out of game.ts (#1890): one local smoke run read 72.9 (the panel's bonfire buttons and the girls' sit); set from one run, so 12 under rather than 2
+    'src/farm/endOfDayHost.ts': 50, // out of game.ts (#1890): one local smoke run read 62.4 (the calendar's prompt and the panel's lines; calling it a day reloads the page, so the smoke never does); set from one run, so 12 under rather than 2
+    'src/farm/jobsHost.ts': 90, // these four set up what the load made (#1890, out of game.ts): one local smoke run read 95.5, 96.2, 86.5 and
     'src/items/fuelHost.ts': 91, // 91.6 (the prompts' functions run when you look at each); set from one run, so 5 under, until five CI runs set them
     'src/items/towKitHost.ts': 81,
     'src/workshop/benchHost.ts': 86,
@@ -75,7 +75,7 @@ export const FLOORS = {
 
 const MAP_COMMENT = /\n?\/\/# sourceMappingURL=data:[^\n]*\s*$/;
 
-/** The source path a coverage entry is for ("src/game.js"), or null for anything that is not the game's own code (libraries, the page). */
+/** The source path a coverage entry is for ("src/game.ts"), or null for anything that is not the game's own code (libraries, the page). */
 export function sourcePath(url) {
   let path;
   try {
@@ -86,7 +86,7 @@ export function sourcePath(url) {
   return /^src\/.*\.(js|ts)$/.test(path) ? path : null;
 }
 
-/** { 'src/game.js': { covered, total } } from Chrome's coverage entries ({ url, text, ranges: [{ start, end }] }), source maps stripped. */
+/** { 'src/game.ts': { covered, total } } from Chrome's coverage entries ({ url, text, ranges: [{ start, end }] }), source maps stripped. */
 export function bytesByFile(entries) {
   const out = {};
   for (const e of entries) {
@@ -103,18 +103,18 @@ export function bytesByFile(entries) {
 
 const pct = (v) => (v.total ? (100 * v.covered) / v.total : 0);
 
-/** Every share as { name, share } in a fixed order: all of src, game.js, then each host file the floors list (or that was loaded). */
+/** Every share as { name, share } in a fixed order: all of src, game.ts, then each host file the floors list (or that was loaded). */
 export function sharesOf(bytes, floors = FLOORS) {
   const sum = Object.values(bytes).reduce((a, v) => ({ covered: a.covered + v.covered, total: a.total + v.total }), { covered: 0, total: 0 });
   const hostNames = [...new Set([...Object.keys(floors.hosts), ...Object.keys(bytes).filter((p) => /Host\.(js|ts)$/.test(p))])].sort();
   return [
     { name: 'all', label: 'all of src', share: pct(sum) },
-    { name: 'src/game.js', label: 'src/game.js', share: pct(bytes['src/game.js'] ?? { covered: 0, total: 0 }) },
+    { name: 'src/game.ts', label: 'src/game.ts', share: pct(bytes['src/game.ts'] ?? { covered: 0, total: 0 }) },
     ...hostNames.map((p) => ({ name: p, label: p, share: pct(bytes[p] ?? { covered: 0, total: 0 }), host: true })),
   ];
 }
 
-const floorOf = (name, floors) => (name === 'all' ? floors.all : name === 'src/game.js' ? floors['src/game.js'] : floors.hosts[name]);
+const floorOf = (name, floors) => (name === 'all' ? floors.all : name === 'src/game.ts' ? floors['src/game.ts'] : floors.hosts[name]);
 
 /** The shares with their floors, and a message for each that is below: what it is, what it was, and what to do. */
 export function checkShares(shares, floors = FLOORS) {

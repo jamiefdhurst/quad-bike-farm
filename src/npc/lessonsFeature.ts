@@ -1,4 +1,4 @@
-// Driving lessons (#1890, from game.js's updateLessons): a girl on the back of the manual quad you are driving teaching you, each drill judged on
+// Driving lessons (#1890, from game.ts's updateLessons): a girl on the back of the manual quad you are driving teaching you, each drill judged on
 // what the drivetrain is doing now (lessons.ts). Who can teach you and what each event means stay on the game (lessonGirls, handleLessonEvent),
 // as her wheel offers a lesson and the panel starts one. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -45,7 +45,7 @@ export function updateLessons(game: LessonsGame, dt: number, ridden: object | nu
   for (const e of game.lessons.update(dt, { girls: game.lessonGirls(ridden), sample: lessonSample(ridden) })) game.handleLessonEvent(e);
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const lessonsFeature = defineFeature({
   name: 'updateLessons',
   stage: 'farm features: remarks and rides',

@@ -1,5 +1,5 @@
 // What the girls say about the stream: streamUp (it has risen with the rain) and streamDown (it is back to its usual). Said by whoever is
-// stood about near you (game.js, updateWeather). Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
+// stood about near you (game.ts, updateWeather). Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown: number, lines: string[]) => ({ cooldown, lines });
 

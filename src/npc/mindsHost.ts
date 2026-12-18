@@ -1,6 +1,6 @@
 // The girls' minds in the running game: each girl's needs and mood moving with her day, and every couple of seconds weighing what she could
-// do against them and taking the best (needs.js, chooser.js). The offers come from the features that have moved out of game.js and are asked
-// here. It is a feature on the list (src/features.js), which builds it as game.mindsHost and runs updateMinds() each frame; .claude/rules/girls-minds.md
+// do against them and taking the best (needs.js, chooser.js). The offers come from the features that have moved out of game.ts and are asked
+// here. It is a feature on the list (src/features.ts), which builds it as game.mindsHost and runs updateMinds() each frame; .claude/rules/girls-minds.md
 // has the rules.
 
 import * as THREE from 'three';
@@ -624,7 +624,7 @@ interface NeedsContext {
   youWithFriend: boolean;
 }
 
-// On the feature list (src/features.js, #1890): every frame, first of the girls' stage. It registers its own tuning as it is made, as the
+// On the feature list (src/features.ts, #1890): every frame, first of the girls' stage. It registers its own tuning as it is made, as the
 // tests that make one alone expect.
 export const mindsFeature = defineFeature({
   name: 'updateMinds',

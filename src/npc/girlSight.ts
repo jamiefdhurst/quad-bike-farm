@@ -1,4 +1,4 @@
-// What the girls can see (#1890, from game.js): whether a girl can see you past the hedges, the buildings and the vehicles (npc/sight.ts), and
+// What the girls can see (#1890, from game.ts): whether a girl can see you past the hedges, the buildings and the vehicles (npc/sight.ts), and
 // what there is on the farm to take you to see (npc/sights.ts). The game keeps `girlSees` and `sightsFor`, as banter's feature and each
 // girl's mind ask it. Tested on a stand-in game in tests/worldLoadParts.test.js.
 

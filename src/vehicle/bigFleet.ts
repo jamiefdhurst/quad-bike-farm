@@ -1,9 +1,8 @@
 // The tractor, the UTV, the Tor and the Crag and the cars, as a list rather than a slot each (#1341). Each is an entry
-// { kind, spec, unit, ... } in game.js's `bigs`, holding what belongs to that one vehicle (its seats, its bed, its tow chain, its load), so a
+// { kind, spec, unit, ... } in game.ts's `bigs`, holding what belongs to that one vehicle (its seats, its bed, its tow chain, its load), so a
 // second tractor or a second Tor is another entry with its own. A kind is what the game asks for ('tractor', 'utv', 'tor', ...); a model
 // is a spec id ('hartley', 'yak', 'tor', ...). A girl's car left at home today has an entry with no unit.
 
-import { isObjectLike } from '../core/saveData.ts';
 
 /** The kind each big vehicle's model is. */
 export const KIND_OF_MODEL = { hartley: 'tractor', yak: 'utv', tor: 'tor', crag: 'crag', finch: 'finch', griffin: 'griffin', vauclair: 'vauclair' };
@@ -19,7 +18,7 @@ export interface BigEntry {
   unit?: BigUnit | null;
   mount?: unknown;
   ride?: unknown;
-  chain?: unknown;
+  chain?: TowChain | null;
 }
 
 /** An entry that is on the farm today: it has its unit. */
@@ -27,12 +26,18 @@ export type BigHere<E extends BigEntry> = E & { unit: NonNullable<E['unit']> };
 
 /** A tractor's tow chain, as the list asks it (items/chain.ts). */
 export interface TowChain { state?: unknown; target?: unknown }
-const isTowChain = (c: unknown): c is TowChain => isObjectLike(c);
 
 /** The kind of a unit or spec ({ model } or { id }), or null for a quad or anything not big. */
 export function kindOf(x: { model?: string; spec?: { id?: string } | null; id?: string } | null | undefined): string | null {
   const model = x?.model ?? x?.spec?.id ?? x?.id;
   return (model === undefined ? undefined : KIND_BY_MODEL[model]) ?? null;
+}
+
+/** The kind of a big vehicle's spec, which every big one has: a spec with none is a quad, and building a big entry from it is a mistake. */
+export function bigKindOf(spec: { model?: string; id?: string }): string {
+  const kind = kindOf(spec);
+  if (kind === null) throw new TypeError(`${spec.id ?? spec.model ?? 'a spec'} is not a big vehicle`);
+  return kind;
 }
 
 /** Every entry of a kind that is on the farm today (has its unit), in the order they were added. */
@@ -80,7 +85,7 @@ export function bigFor<E extends BigEntry>(bigs: readonly E[], x: unknown): E | 
 const CAB_KINDS = ['tor', 'crag', 'finch', 'griffin', 'vauclair']; // a cab with seats behind the wheel
 
 /**
- * The list as game.js holds it (`game.bigs`), with the lookups everything else asks: `first(kind)` the farm's own one, `all(kind)` each
+ * The list as game.ts holds it (`game.bigs`), with the lookups everything else asks: `first(kind)` the farm's own one, `all(kind)` each
  * here today, `of(unit, quad or mount)` the one it is, and what belongs to one (its seats, its riders, its tow chain).
  */
 export class BigFleet<E extends BigEntry = BigEntry> {
@@ -117,7 +122,7 @@ export class BigFleet<E extends BigEntry = BigEntry> {
   isTractor(quad: unknown): boolean { return this.of(quad)?.kind === 'tractor'; }
 
   /** Each tractor's tow chain (items/chain.ts); the one in your hand; the one hooked on this quad. */
-  chains(): TowChain[] { return this.all('tractor').map((b) => b.chain).filter(isTowChain); }
-  carriedChain(): TowChain | null { return this.chains().find((c) => c.state === 'carried') ?? null; }
-  chainOn(quad: unknown): TowChain | null { return this.chains().find((c) => c.state === 'hooked' && c.target === quad) ?? null; }
+  chains(): NonNullable<E['chain']>[] { return this.all('tractor').flatMap((b) => (b.chain ? [b.chain] : [])); }
+  carriedChain(): NonNullable<E['chain']> | null { return this.chains().find((c) => c.state === 'carried') ?? null; }
+  chainOn(quad: unknown): NonNullable<E['chain']> | null { return this.chains().find((c) => c.state === 'hooked' && c.target === quad) ?? null; }
 }

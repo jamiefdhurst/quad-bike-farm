@@ -162,7 +162,7 @@ export function captureVehicle(unit: KeptUnit, extra: UnitExtra = {}): SavedVehi
   if (extra.settings) out.settings = { ...extra.settings };
   if (extra.barnFind) out.barnFind = extra.barnFind;
   if (extra.rack) out.rack = extra.rack; // the strapped load on its rear rack (items/rackHost.ts setUpRackLoads puts it back)
-  if (prop(extra.cargo, 'length')) out.cargo = extra.cargo; // what stands in the tub or load space, by spot (game.js cabCargoSave)
+  if (prop(extra.cargo, 'length')) out.cargo = extra.cargo; // what stands in the tub or load space, by spot (game.ts cabCargoSave)
   return out;
 }
 
@@ -195,7 +195,7 @@ export function overnight(
   saved: SavedVehicle, P: Pick<FarmParams, 'flatOvernight' | 'overnightDrain' | 'mudKept'> = DEFAULT_FARM_PARAMS, bodyP: typeof DEFAULT_BODY_AGE_PARAMS = DEFAULT_BODY_AGE_PARAMS,
 ): SavedVehicle {
   const out = structuredClone(saved);
-  // A battery lifted out of the quad keeps its charge (the game finishes a charge on the bench charger overnight, game.js restoreDay).
+  // A battery lifted out of the quad keeps its charge (the game finishes a charge on the bench charger overnight, game.ts restoreDay).
   const engine = out.engine;
   if (engine && num(engine.battery) && !engine.batteryOut) {
     engine.battery = out.keyOn && !out.running ? Math.min(engine.battery, P.flatOvernight) : Math.max(0, engine.battery - P.overnightDrain);

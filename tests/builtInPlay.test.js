@@ -31,7 +31,7 @@ describe('what is built in a frame of play (#1787)', () => {
 
   it('names what each maker on the list makes and the issue that will take it off', () => {
     for (const [maker, v] of Object.entries(KNOWN_MAKERS)) {
-      expect(maker, maker).toMatch(/^(\S+ )?src\/\S+\.(js|ts)$/); // a file, or a function in game.js
+      expect(maker, maker).toMatch(/^(\S+ )?src\/\S+\.(js|ts)$/); // a file, or a function in game.ts
       expect(typeof v.makes, maker).toBe('string');
       expect(v.makes.length, maker).toBeGreaterThan(5);
       expect(Number.isInteger(v.issue), maker).toBe(true);
@@ -42,11 +42,11 @@ describe('what is built in a frame of play (#1787)', () => {
     expect(Object.keys(KNOWN_MAKERS)).not.toContain('src/npc/helmetModel.ts');
   });
 
-  it('holds game.js to the functions on the list, not the whole file', () => {
-    const known = { 'Game.frame src/game.js': { makes: 'programs as it draws', issue: 1805 } };
-    const r = checkBuilt({ records: [rec('Game.frame src/game.js', 'program'), rec('Game.updateThing src/game.js')] }, known);
-    expect(r.failures).toEqual(['built in play: Game.updateThing src/game.js made 1 geometry in 1 frames, while between the steps']);
-    expect(r.makers.find((m) => m.maker === 'Game.frame src/game.js').issue).toBe(1805);
+  it('holds game.ts to the functions on the list, not the whole file', () => {
+    const known = { 'Game.frame src/game.ts': { makes: 'programs as it draws', issue: 1805 } };
+    const r = checkBuilt({ records: [rec('Game.frame src/game.ts', 'program'), rec('Game.updateThing src/game.ts')] }, known);
+    expect(r.failures).toEqual(['built in play: Game.updateThing src/game.ts made 1 geometry in 1 frames, while between the steps']);
+    expect(r.makers.find((m) => m.maker === 'Game.frame src/game.ts').issue).toBe(1805);
   });
 
   it('fails a build with no game function on its stack', () => {
@@ -115,10 +115,10 @@ describe('what is built in a frame of play (#1787)', () => {
         '    at note (http://localhost:5180/tools/builtInPlay.mjs:40:19)',
         '    at new BufferGeometry (http://localhost:5180/node_modules/.vite/deps/three.module.js?v=1:4000:5)',
         '    at ribbonGeometry (http://localhost:5180/src/vehicle/detail/belts.js?t=17:27:10)',
-        '    at http://localhost:5180/src/game.js:11370:4',
+        '    at http://localhost:5180/src/game.ts:11370:4',
       ].join('\n');
       expect(window.__built.makerOf(stack)).toBe('ribbonGeometry src/vehicle/detail/belts.js');
-      expect(window.__built.makerOf('Error\n    at http://localhost:5180/src/game.js:11370:4')).toBe('(anon) src/game.js');
+      expect(window.__built.makerOf('Error\n    at http://localhost:5180/src/game.ts:11370:4')).toBe('(anon) src/game.ts');
       // An aliased method, a getter and a constructor are named too, not passed over for a caller further up.
       expect(window.__built.makerOf('Error\n    at Foo.bar [as baz] (http://localhost:5180/src/world/a.js:1:1)')).toBe('Foo.bar [as baz] src/world/a.js');
       expect(window.__built.makerOf('Error\n    at get mesh (http://localhost:5180/src/world/b.js?t=1:2:3)')).toBe('get mesh src/world/b.js');

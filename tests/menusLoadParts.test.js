@@ -8,8 +8,8 @@ import { DEFAULT_GOING_HOME_PARAMS, homeVia } from '../src/npc/goingHome.ts';
 import { DEFAULT_WAVE_PARAMS } from '../src/npc/playerWave.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 
-// Talking to the girls, out of game.js (#1890, the last line: menus): the wheels, asking, recalling and sending them, each on a stand-in game
-// of only what it reads. The wheel's options and their order are held here as game.js built them, so the move changes nothing you see.
+// Talking to the girls, out of game.ts (#1890, the last line: menus): the wheels, asking, recalling and sending them, each on a stand-in game
+// of only what it reads. The wheel's options and their order are held here as game.ts built them, so the move changes nothing you see.
 
 const at = (x, z = 0) => new THREE.Vector3(x, 0, z);
 /** A girl as the menus see her: `state` is what her fsm says she is doing. */
@@ -200,6 +200,11 @@ describe('the girl\'s wheel (interaction/girlWheel.ts)', () => {
     back.menu.open.mock.calls[0][1][0].run();
     expect(back.passengerPlan).toBe('off');
     expect(drive.pullUp).toHaveBeenCalled();
+    // On a tow or bogged she isn't driving herself (towSteer.ts, strandedWait.ts): the wheel opens and E gets you off (#1891).
+    const towed = girl('amy', { state: 'driving', drive: { phase: 'tow', done: false, isMoment: () => false, coachable: () => [] } });
+    const onTow = wheelGame(towed, { boardUnit: { quad: { hasBench: false } }, herAtTheFront: () => towed, herOn: () => null, coachHer: vi.fn() }).game;
+    wheel.openPassengerMenu(onTow);
+    expect(labels(onTow.menu.open.mock.calls[0][1])[0]).toBe('I\'ll get off here');
   });
 
   it('closes the wheel and lets you look about; Enter is held back by the day\'s end; you turn to look at her', () => {
@@ -444,7 +449,7 @@ describe('calling them back and sending them home (npc/callingBack.ts)', () => {
       goFree: () => true, boardCab: () => true, driveHome: vi.fn(),
     };
     expect(calling.sendGirlsHome(game)).toBe(true);
-    // As game.js dealt it: one stream of the seed, a roll for each driving girl in turn.
+    // As game.ts dealt it: one stream of the seed, a roll for each driving girl in turn.
     const deal = createRandom(1234 ^ 0xb4c1a);
     expect(game.homeVia).toEqual({ amy: homeVia(layout, 'amy', deal(), DEFAULT_GOING_HOME_PARAMS), jess: homeVia(layout, 'jess', deal(), DEFAULT_GOING_HOME_PARAMS) });
     expect(game.homeKinds).toEqual({ amy: 'finch', jess: 'griffin' });

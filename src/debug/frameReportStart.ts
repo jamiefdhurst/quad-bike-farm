@@ -1,4 +1,4 @@
-// Starting the frame report (#1780), kept out of game.js: with `?report` in the address, main.js arms it before play. The click past the start
+// Starting the frame report (#1780), kept out of game.ts: with `?report` in the address, main.ts arms it before play. The click past the start
 // card is taken here, first, so the card is put away without taking the mouse (the report moves you itself), and the report runs once.
 // It is loaded only then (frameReportRun.ts is a chunk of its own), and the page gets `window.game`, which `measureInPage` drives as the tools do.
 
@@ -24,7 +24,7 @@ export function armFrameReport(g: ArmGame): void {
   overlay.addEventListener(
     'click',
     (e) => {
-      e.stopImmediatePropagation(); // not game.js's own click, which takes the mouse
+      e.stopImmediatePropagation(); // not game.ts's own click, which takes the mouse
       if (!g.card.playable) return; // the card is still finishing: "Ready" says when it takes the click
       g.audioHub.unlock();
       overlay.classList.add('hidden'); // every time: a card brought back mid-report is put away again

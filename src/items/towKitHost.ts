@@ -1,4 +1,4 @@
-// The hose and the kit for getting a quad out of trouble (#1890, from Game.load and game.js's setUpKitSpots): the hosepipe, the green quad's
+// The hose and the kit for getting a quad out of trouble (#1890, from Game.load and game.ts's setUpKitSpots): the hosepipe, the green quad's
 // winch, each tractor's tow chain and the tow rope on the red and blue quads' racks, and where the hook, the chain and the rope are kept, each
 // a small box to look at: E takes it, G puts it back (the hook worked from the seat stays X, a vehicle control). What it makes goes on the
 // game, where the tow host (items/towHost.ts), the features and the save read it. Tested on a stand-in game in tests/jobsLoadParts.test.js.

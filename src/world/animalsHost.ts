@@ -1,4 +1,4 @@
-// The farm's animals made in Game.load (#1890, from game.js): the flocks, the rabbits and pheasants, the barn cat, the dog and the electric fence,
+// The farm's animals made in Game.load (#1890, from game.ts): the flocks, the rabbits and pheasants, the barn cat, the dog and the electric fence,
 // their looks and sounds, and shooing the cat; and the panel's and console's buttons for them. What each does every frame is its feature beside
 // this (flockFeature.ts and the rest), which reads what is made here off the game. Each deals from its own stream of the seed, so where it is
 // called in the load decides nothing about where an animal starts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
@@ -26,11 +26,12 @@ import { PhoneAudio } from '../audio/phoneAudio.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
 import { animalSay, type AnimalGirl, type AnimalPlayer, type Point } from './animalGame.ts';
 import type { DogContext, DogEvent } from './dogFeature.ts';
-import type { FenceEvent } from './fenceFeature.ts';
+import type { FenceEvent, FenceUnit } from './fenceFeature.ts';
+import type { CatUnit } from './catFeature.ts';
 
 type Allowed = (x: number, z: number) => boolean;
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
-interface Hill extends FlockHill { pasture: Rect; east?: Rect; sheepFieldOk: Allowed }
+interface Hill extends FlockHill { pasture: Rect; east?: Rect | null; sheepFieldOk: Allowed }
 
 /** The world, as the animals are put down in it. */
 interface AnimalWorld {
@@ -41,9 +42,9 @@ interface AnimalWorld {
   } & MoorFlockGame['world']['layout'];
   heights: MoorFlockGame['world']['heights'];
   fields: {
-    hill?: Hill;
-    hedges: readonly HedgeLine[];
-    inGap(h: HedgeLine, s: number): boolean;
+    hill?: Hill | null;
+    hedges: readonly (HedgeLine & { gaps: { at: number, half: number }[] })[];
+    inGap(h: HedgeLine & { gaps: { at: number, half: number }[] }, s: number): boolean;
     tarmacAt(x: number, z: number): number;
     hedgeDistance(x: number, z: number): number;
     hedgedAt(x: number, z: number, margin: number): boolean;
@@ -280,10 +281,9 @@ export function setUpFence(game: AnimalsSetUpGame): void {
 // The panel's and console's buttons ------------------------------------------------------------
 
 /** A vehicle, as the buttons read one. */
-interface ButtonUnit {
-  id: string;
-  quad: { position: Point & { x: number, y: number, z: number }, rider?: unknown, passenger?: unknown };
-  engine: { soak: number };
+interface ButtonUnit extends FenceUnit, CatUnit {
+  quad: FenceUnit['quad'] & CatUnit['quad'] & { position: Point & { x: number, y: number, z: number }, rider?: unknown, passenger?: unknown };
+  engine: FenceUnit['engine'] & CatUnit['engine'];
 }
 
 /** The game as the panel's and console's animal buttons read it, once the load has made the animals and their features. */

@@ -1,7 +1,7 @@
 // The weather in the running game: the console's and the panel's switches for it, the time of day moving on, the forecast turning the day,
 // the wind on the hedges, trees and the vane, and the snow laid over the farm and the vehicles. The behaviour is weather.ts, forecast.ts,
 // daylight.ts, wind.ts and snowCoat.ts; the state (`weather`, `wind`, `forecast`, `daylight`) stays on the game, which a lot of other
-// code reads. game.js builds this and calls updateDaylight(), updateWind() and updateSnowCoat() inside the frame guard.
+// code reads. game.ts builds this and calls updateDaylight(), updateWind() and updateSnowCoat() inside the frame guard.
 
 import { KIND_WARMTH, type Forecast, type Turn } from './forecast.ts';
 import { windUniforms, swayMetres } from '../effects/windSway.ts';

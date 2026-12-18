@@ -1,4 +1,4 @@
-// The flocks (#1890, from game.js's updateFlock): each keeps clear of every vehicle that comes close (faster ones from further off), the girls
+// The flocks (#1890, from game.ts's updateFlock): each keeps clear of every vehicle that comes close (faster ones from further off), the girls
 // and you, and bleats now and then from where it is (world/flock.js). The flocks themselves are made in Game.load (animalsHost.ts), as the girls'
 // view of the Moor and the flock scene read them. Tested on a stand-in game in tests/animalFeatures.test.js.
 
@@ -50,7 +50,7 @@ export class FlockWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame. The farm with no hill has no flock and no sheep to tune.
+// On the feature list (src/features.ts): every frame. The farm with no hill has no flock and no sheep to tune.
 export const flockFeature = defineFeature({
   name: 'updateFlock',
   stage: 'farm features: lane',

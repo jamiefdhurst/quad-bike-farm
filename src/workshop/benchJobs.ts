@@ -13,7 +13,7 @@ import { TUNE_JOBS } from './tuneSteps.ts';
 import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.ts';
 import { ENGINE_YARD_JOBS, finishEngineYardJob } from './engineYardSteps.ts';
 import { KIT_YARD_JOBS, finishKitYardJob } from './kitYardSteps.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import type { FinishedJob, Flaw, FitKit, JobDef, JobEngine, JobEvent, JobFaults, JobMotWear, JobTarget, JobTyres, StepDef, Turner, TyreJob } from './jobShapes.ts';
 
 export const DEFAULT_BENCH_PARAMS = {

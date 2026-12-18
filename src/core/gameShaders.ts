@@ -13,8 +13,8 @@ import { DrawAhead } from '../npc/drawAhead.ts';
 /** What a girl's rig is given for her changes of clothes. */
 interface GarmentRig {
   root: Object3D;
-  shadersAhead: ((meshes: Object3D[]) => void) | null;
-  drawAhead: DrawAhead | null;
+  shadersAhead?: ((meshes: Object3D[]) => void) | null;
+  drawAhead?: DrawAhead | null;
 }
 
 /** Something drawn as points or a mesh, made ahead (smoke, dust, spray, ruts). */
@@ -29,12 +29,12 @@ export interface ShaderGame extends RootsGame {
   scene: Scene;
   camera: Camera;
   companions: { rig: GarmentRig, phone?: unknown }[];
-  weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | void };
+  weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | null };
   drawAhead?: DrawAhead | null;
   shaderPrep?: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
   preparedAhead?: WeakSet<Object3D>;
   moverRig?: { group: Object3D } | null;
-  trafficHost: { road: { model: Object3D, smoke?: Drawn | null }, view: { masters: Map<string, { object: Object3D }> } };
+  trafficHost: { road: { model: Object3D | null, smoke?: Drawn | null }, view: { masters: Map<string, { object: Object3D }> } }; // the road's model: on a day it comes
   looksAhead?: { looks: Map<string, GlassAhead & { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
 }
 
@@ -57,7 +57,7 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted behind
   // the card (their shirts dealt) while it runs, and what they wear may be new.
   const before = (renderer.info.programs?.length ?? 0);
-  const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root);
+  const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root) ?? undefined; // null: nothing to take off
   await prepareShaders(renderer, scene, camera, { around: coat });
   await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat });
   const snow = (renderer.info.programs?.length ?? 0) - before;

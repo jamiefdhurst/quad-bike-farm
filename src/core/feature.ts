@@ -1,6 +1,6 @@
 // A feature is a part of the game that runs each frame, written as one module the game loops over rather than lines in Game.load and Game.frame
 // (#1885). It says its name, where in the frame it runs, when it runs, what it reads from the game, its tuning, how it is set up and how it
-// updates. src/features.js lists them in the order the frame runs them; Game.load sets each up in turn and Game.frame runs them through the frame
+// updates. src/features.ts lists them in the order the frame runs them; Game.load sets each up in turn and Game.frame runs them through the frame
 // guard. Pure: no Three.js or DOM, tested in tests/featureList.test.js.
 
 import type { TuningParams, TuningRange } from './tuning.ts';
@@ -38,7 +38,7 @@ export interface Feature<H = unknown> {
   /** what the frame guard times it under and names an error by */
   readonly name: string;
   /** the point in Game.frame where it runs, `'<breakdown stage>: <point>'`: a stage of the frame breakdown, then which point of it while there
-   * are still lines in frame() between its features (src/features.js, FRAME_POINTS) */
+   * are still lines in frame() between its features (src/features.ts, FRAME_POINTS) */
   readonly stage: string;
   /** the condition its line in frame() had, or null to run every frame */
   readonly when: ((game: FeatureGame, frame: FrameState) => boolean) | null;

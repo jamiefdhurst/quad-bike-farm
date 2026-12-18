@@ -34,6 +34,8 @@ import type { ShaderGame } from '../core/gameShaders.ts';
 import type { TreeUnit } from './tree/vehicles.ts';
 import type { TreeGirl } from './tree/girls.ts';
 import type { CommandHost, Perf, Place } from './commands.ts';
+import type { SnowBladeHost } from '../vehicle/snowBladeHost.ts';
+import { needs } from '../core/needs.ts';
 
 /** A spot on the plan that may not be on this farm. */
 type Maybe = Point | null | undefined;
@@ -54,11 +56,11 @@ function lengthOf(roads: Roads, id: string): number {
 interface Crossing { landing(side: number, back: number): Point }
 /** The river or the east brook, as its places read it (world/brook.js). */
 export interface Brook {
-  riffles?(): (Point & { side: number })[];
+  riffles?(): { x: number, side: number }[];
   zAt(x: number): number;
   halfAt(x: number): number;
   waterAt(x: number, z: number): number;
-  crossing(): Crossing;
+  crossing(): Crossing | null; // the river has one
   ford?(): Crossing | null | undefined;
 }
 /** The wood, as its places read it. */
@@ -72,20 +74,20 @@ export interface PlacesLayout {
   bench?: Point | null; // the barn's own things, in its frame when it is not turned (barnLocal)
   bottleShelf?: Point | null;
   barnLocal?: { bench?: Point | null, bottleShelf?: Point | null } | null;
-  farmstead?: { stackyard: Rect, orchard: Rect, garden: Rect & { gate: Point }, yard?: { wall: Point, gates: Point[], stack: Point } | null } | null;
+  farmstead?: { stackyard: Rect, orchard: Rect, garden: Rect & { gate: { x: number } }, yard?: { wall: Point, gates: Point[], stack: Point } | null } | null;
   dutchBarn: Point & { halfZ: number };
-  cars: { finch: Point };
+  cars: Record<string, Point | undefined>; // the girls' cars' spots, by model
   laneFittings?: { cottages: Rect, postbox: Point } | null;
   aRoadFittings: { layBy: Parameters<typeof layByOf>[1] };
   moor?: { grids: { near: number[] }[], gate: Point, flushes: (Point & { rx: number })[], trig: { at: XZ }, stile: { at: XZ } } | null;
   farmBridge?: Point | null;
   headlands: { fields: { field: string, ring: XZ[] }[] };
   fields: { name: string, points: XZ[] }[];
-  fieldLandmarks: { kind: string, at: XZ }[];
+  fieldLandmarks: { kind: string, at?: XZ }[]; // a built one has its spot
   yard: Maybe, bonfire: Maybe, bell: Maybe, jumpRamp: Maybe, dragStrip: Maybe, fieldShed: Maybe, muckHeap: Maybe, harrows: Maybe;
   generator?: { stand: Maybe } | null;
   farmAnimals?: { pen: Rect, sty: Rect } | null;
-  road?: { pad?: Point | null, fromX: number, toX: number, z: number, grid?: Point | null } | null;
+  road?: { pad?: Point | null, fromX: number, toX: number, z: number, grid?: { x: number } | null } | null;
   publicLane: { x: number, open: { minZ: number } };
   village?: { green: Maybe, pub?: { stop: Maybe } | null, approach?: { signs: { z: number }[], farm: { gateway: Point } } | null } | null;
   hill?: {
@@ -152,7 +154,7 @@ export function farmsteadPlaces(layout: Pick<PlacesLayout, 'farmstead' | 'dutchB
     stackyard: { x: mid(f.stackyard).x, z: layout.dutchBarn.z + layout.dutchBarn.halfZ + 10 }, // in front of the Dutch barn
     orchard: mid(f.orchard),
     garden: { x: f.garden.gate.x, z: f.garden.maxZ + 3 }, // at its gate, on the yard side
-    cars: { x: layout.cars.finch.x, z: layout.cars.finch.z + 5 }, // in front of the girls' cars
+    cars: (() => { const f = needs(layout.cars.finch, "the Finch's spot"); return { x: f.x, z: f.z + 5 }; })(), // in front of the girls' cars
     ...(f.yard && {
       barnwall: { x: f.yard.wall.x + 4, z: f.yard.wall.z + 3 }, // the hose reel, brush, shovel and bucket on the barn's east wall (#817)
       homegate: { x: f.yard.gates[0].x + 6, z: f.yard.gates[0].z + 3 }, // the steel gate at Home Ground's rail
@@ -284,7 +286,7 @@ interface HostOwnGame {
     heightAt(x: number, z: number): number;
     layout: PlacesLayout;
     roads: Roads | null | undefined;
-    heights: { brook: Brook };
+    heights: { brook: Brook | null }; // a farm with a river has one
     fields: {
       polygons: Record<string, XZ[]>;
       quarry?: Quarry | null;
@@ -299,7 +301,7 @@ interface HostOwnGame {
   scene?: THREE.Object3D | null;
   trafficHost: { places: { rig: { stand: Maybe } }, mover: { status: unknown, bring(): unknown }, collector: { status: unknown, collectNow(): unknown } };
   villageHost: { spots?: VillageSpots | null, mot?: { bay: Maybe, stand(): Maybe } | null };
-  pitGates: (Point & { tx: number, tz: number })[];
+  pitGates: (Point & { tx: number, tz: number })[] | null; // a farm with the quarry has them
   player: { isRiding: boolean, position: THREE.Vector3, yaw: number, flying?: boolean, moveTo(at: { x: number, y: number, z: number }): unknown };
   riddenUnit: TreeUnit | null | undefined;
   settleGirl(girl: TreeGirl): unknown;
@@ -309,14 +311,14 @@ interface HostOwnGame {
   keyBoard: Describes & { debugHangAll(): unknown, debugPut(id: string, at: string): unknown };
   toolBoard: Describes & { debugPut(id: string, where?: string): unknown, debugOpen(open: boolean): unknown };
   bench: {
-    manual: { debugOpen(id: string, kind: string, how: { read: boolean }): unknown };
+    manual: { debugOpen(id: string, kind: string, how: { read: boolean }): unknown } | null; // made with the bench
     hand: { debugStep(): unknown, debugShow(tool?: string): unknown, debugYard(id: string | null, job: string): unknown, debugStart(kind: string): unknown };
     debugHoldPart(part: string, kind?: string): unknown;
   };
   tools: { debugDip(unit: TreeUnit | null | undefined, what: string): unknown };
   weather: { name: unknown, temperature: number, band: unknown, rain: number, wet: number, cover: number };
   weatherHost: { setKind(kind: string): unknown, yardCleared(): number, clearYard(): unknown, fillCleared(): unknown };
-  snowBladeHost: { unit: TreeUnit | null | undefined, ploughBehind(unit: TreeUnit, metres: number): unknown };
+  snowBladeHost: Pick<SnowBladeHost, 'unit' | 'ploughBehind'>;
   farmBirdsHost?: { describe(): unknown, force(kind: string): unknown, describeFar(): unknown, forceFar(kind: string): unknown } | null;
   neighbourHost?: { describeDairy(): unknown, debugDairy(name: string): unknown } | null;
   farmText(): unknown;
@@ -459,14 +461,14 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       hollowrun: layout.woods ? { x: layout.woods.circuit.points[0][0], z: layout.woods.circuit.points[0][1] } : null,
       woodpile: layout.logYard?.scenery ? { x: layout.logYard.park.x, z: layout.logYard.park.z + 6 } : null, // the woodpile at the wood's gate, with its lean-to and block: the new farm's, #683
       veteranoak: layout.woods?.oak ? { x: layout.woods.oak.x, z: layout.woods.oak.z + 12 } : null, // the great oak in the glade by the pond, twelve metres south of it
-      river: layout.hill?.river ? g.world.heights.brook.crossing().landing(1, 8) : null, // on the crossing's south landing, 8 m back from the water: from its one anchor (#999)
-      riffle: layout.hill?.river?.steps ? riffleSpot(g.world.heights.brook) : null, // on the gravel bar beside the first riffle below the crossing (#1000)
+      river: layout.hill?.river ? needs(needs(g.world.heights.brook, 'the brook').crossing(), "the river's crossing").landing(1, 8) : null, // on the crossing's south landing, 8 m back from the water: from its one anchor (#999)
+      riffle: layout.hill?.river?.steps ? riffleSpot(needs(g.world.heights.brook, 'the brook')) : null, // on the gravel bar beside the first riffle below the crossing (#1000)
       brookford: g.world.heights?.brook?.ford?.()?.landing(-1, 6) ?? null, // on the boundary track 6 m north of its ford over the east brook (#1060)
       pit: quarry ? (() => { const r = quarry.roadPoints.find((p) => p.t > 0.02); return r ? { x: r.x, z: r.z } : null; })() : null,
       pitgate: quarry ? (() => { const w = quarry.way; return { x: w.x + w.inward[0] * 6, z: w.z + w.inward[1] * 6 }; })() : null, // just inside the gate you come in by: the farm gate on the new farm (#685)
       pitlane: quarry && quarry.gates.length > 1 ? (() => { const w = quarry.gate; return { x: w.x + w.inward[0] * 8, z: w.z + w.inward[1] * 8 }; })() : null, // inside the shut lane gate, looking out at it: the new farm only
       pitentrance: quarry && quarry.gates.length > 1 ? (() => { const w = quarry.gate; return { x: w.x - w.inward[0] * 13, z: w.z - w.inward[1] * 13 }; })() : null, // out on the lane gate's bellmouth by the lane, looking at the gate and the spoil bank (#1002)
-      pitwall: quarry ? { x: g.pitGates[0].x - g.pitGates[0].tx * 4, z: g.pitGates[0].z - g.pitGates[0].tz * 4 } : null,
+      pitwall: quarry ? (() => { const w = needs(g.pitGates, "the pit's gates")[0]; return { x: w.x - w.tx * 4, z: w.z - w.tz * 4 }; })() : null,
       plant: (() => { const q = quarry; const s = q && plantSite(q, ground); return s ? plantPoint(s, -5, 0) : null; })(), // the pit's screening plant, behind its hopper on the pad's line
       pitpond: quarry ? (() => { const q = quarry; const p = q.pond; const a = Math.atan2(q.pit.z - p.z, q.pit.x - p.x); return { x: p.x + Math.cos(a) * (p.rx + 3), z: p.z + Math.sin(a) * (p.rz + 3) }; })() : null, // on the pit's floor by its pond, at the gap in the reeds where the drums were dumped (#1003)
       pitcontainer: (() => { const c = g.scene?.getObjectByName('quarrySite')?.getObjectByName('container'); return c ? { x: c.position.x + Math.cos(c.rotation.y) * 4.5, z: c.position.z - Math.sin(c.rotation.y) * 4.5 } : null; })(), // on the hardstanding's apron, a metre and a half off the doors of the pit's old container (#1003)
@@ -487,7 +489,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     const inFields = Object.fromEntries(layout.fields.map((f) => [f.name, labelSpot(g.world.fields.polygons[f.name])]));
     // And the field landmarks (#815) by their kind in lower case (loneoak, oldgateposts, deadelm, farpond, castroller, loneash, brookalders, bigoaks), ten metres
     // south of each: the ones the game builds, so you stand where you can see them.
-    const landmarks = Object.fromEntries(layout.fieldLandmarks.filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => [l.kind.toLowerCase(), { x: l.at[0], z: l.at[1] + 10 }]));
+    const landmarks = Object.fromEntries(layout.fieldLandmarks.filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => { const at = needs(l.at, `the ${l.kind}'s spot`); return [l.kind.toLowerCase(), { x: at[0], z: at[1] + 10 }]; }));
     return Object.fromEntries(Object.entries({ ...landmarks, ...inFields, ...spots }).filter((e): e is [string, Point] => isPlace(e[1])).map(([k, p]) => [k, { x: p.x, z: p.z }]));
   };
 
@@ -633,7 +635,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     toolsNow: () => g.toolBoard.describe(),
     toolPut: (id, where) => g.toolBoard.debugPut(id, where),
     toolboxOpen: (open) => g.toolBoard.debugOpen(open),
-    manual: (id, kind, read) => g.bench.manual.debugOpen(id, kind, { read }),
+    manual: (id, kind, read) => needs(g.bench.manual, 'the workshop manual').debugOpen(id, kind, { read }),
     byHand: (what, tool, job) => (what === 'next' ? g.bench.hand.debugStep() : what === 'show' ? g.bench.hand.debugShow(tool) : what === 'yard' ? g.bench.hand.debugYard(tool ?? null, job ?? 'plug') : g.bench.hand.debugStart(what)),
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
     dip: (id, what) => g.tools.debugDip(id ? unitOf(id) : null, what),

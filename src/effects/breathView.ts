@@ -128,7 +128,7 @@ export class BreathView {
   }
 }
 
-// On the feature list (src/features.js, #1890): every frame, after the colour in the girls' faces. It is `game.breathView`, which the weather
+// On the feature list (src/features.ts, #1890): every frame, after the colour in the girls' faces. It is `game.breathView`, which the weather
 // dims with the daylight and a resize fits to the window.
 export const breathFeature = defineFeature({
   name: 'updateBreath',

@@ -77,7 +77,7 @@ describe('moving through the menu', () => {
   });
 });
 
-// The bench itself with a stand-in game (game.js is never built in tests), and a stand-in element for what the pointer is over.
+// The bench itself with a stand-in game (game.ts is never built in tests), and a stand-in element for what the pointer is over.
 function bench(kinds = ['plug', 'carb', 'tyre', 'tarp']) {
   const begun = [];
   const b = Object.assign(Object.create(Bench.prototype), {

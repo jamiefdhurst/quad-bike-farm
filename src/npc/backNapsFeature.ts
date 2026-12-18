@@ -1,4 +1,4 @@
-// Asleep on the back (#1890, from game.js's updateBackNaps): a girl on the pillion seat of the quad you ride drifts off on a smooth ride and
+// Asleep on the back (#1890, from game.ts's updateBackNaps): a girl on the pillion seat of the quad you ride drifts off on a smooth ride and
 // wakes with a start on a rough one (backNap.js). How she wakes stays on the game (napWoke), as the debug panel wakes her too. Every frame.
 // Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
@@ -25,7 +25,7 @@ const isNapGame = (g: object): g is NapGame => ['companions', 'menu', 'seed', 'n
 
 export class BackNaps {
   game: NapGame;
-  /** which way she leans when she drops off, from the day's seed (it was Math.random in game.js) */
+  /** which way she leans when she drops off, from the day's seed (it was Math.random in game.ts) */
   random: () => number;
 
   constructor(game: NapGame) {
@@ -60,7 +60,7 @@ export class BackNaps {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const backNapsFeature = defineFeature({
   name: 'updateBackNaps',
   stage: 'farm features: air',

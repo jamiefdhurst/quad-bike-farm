@@ -1,7 +1,7 @@
 // The girls working a vehicle's controls as you have to: indicators before a turn (an arm out on the lane where there are none), brakes pumped dry after water, a quad put back in 2WD when
 // she gets off, the lights off when she parks, Amy opening the sediment bowl's drain, the wipers in rain or mist, the fuel tap off when Amy
 // parks and to reserve when it runs low, and the hazards when she is stuck or stopped in the road. Pure logic, no Three.js: herDriving.js
-// and game.js ask, and do the pressing.
+// and game.ts ask, and do the pressing.
 
 import { girlWiperSetting } from '../vehicle/wipers.ts';
 
@@ -55,7 +55,7 @@ export const GIRL_CONTROLS_PARAM_RANGES = {
   youWithin: [3, 40, 1],
 };
 
-export const GIRL_CONTROLS_PARAMS = { ...DEFAULT_GIRL_CONTROLS_PARAMS }; // shared by the drivers and game.js, registered once
+export const GIRL_CONTROLS_PARAMS = { ...DEFAULT_GIRL_CONTROLS_PARAMS }; // shared by the drivers and game.ts, registered once
 
 /** The girls' controls tuning. */
 export type GirlControlsParams = typeof DEFAULT_GIRL_CONTROLS_PARAMS;

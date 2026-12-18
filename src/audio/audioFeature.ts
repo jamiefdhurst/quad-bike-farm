@@ -1,4 +1,4 @@
-// The sound's own frame as a feature (#1890, from game.js): the hub first, as it sets the listener where the camera is, then your steps and
+// The sound's own frame as a feature (#1890, from game.ts): the hub first, as it sets the listener where the camera is, then your steps and
 // the girls', heard from there (audio/footsteps.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -15,7 +15,7 @@ const audio = (g: AudioGame, dt: number): void => {
   g.footsteps.update(dt);
 };
 
-// On the feature list (src/features.js): every frame, after the pouring's sound is set.
+// On the feature list (src/features.ts): every frame, after the pouring's sound is set.
 export const audioFeature = defineFeature({
   name: 'updateAudio',
   stage: 'audio: hub',

@@ -1,4 +1,4 @@
-// What the cars' and riding features (#1890, from game.js) read of the girls, the cars and the game: the morning's arrival, going home, the girls'
+// What the cars' and riding features (#1890, from game.ts) read of the girls, the cars and the game: the morning's arrival, going home, the girls'
 // cars and yours, the L plates, Amy's driving test, a push start, sitting on the back and the girls teaching each other and you. One set of
 // shapes for them all, each only what those features read, so the stand-in games in tests/carFeatures.test.js need no more.
 

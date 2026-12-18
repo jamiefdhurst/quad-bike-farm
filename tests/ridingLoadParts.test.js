@@ -21,7 +21,7 @@ import {
 import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
-// What moved out of game.js for getting on, off and about, the loads, cabs and trailers (#1890, last line: riding), each on a stand-in game
+// What moved out of game.ts for getting on, off and about, the loads, cabs and trailers (#1890, last line: riding), each on a stand-in game
 // of only what it reads. The trailers' models paint decals on a canvas, so a stand-in page comes first.
 let buildRides, buildFieldTrailers, tipTrailerPrompt;
 beforeAll(async () => {
@@ -49,7 +49,7 @@ describe('building what you and the girls ride on (buildRides)', () => {
     };
   };
 
-  it('sets the trailers out where the layout says, hands the girls one set of moves, and gives game.js all it keeps', () => {
+  it('sets the trailers out where the layout says, hands the girls one set of moves, and gives game.ts all it keeps', () => {
     const g = game();
     const r = buildRides(g);
     expect([r.trailer.motion.x, r.trailer.motion.z, r.trailer.motion.yaw]).toEqual([10, 20, 0.5]);
@@ -65,7 +65,7 @@ describe('building what you and the girls ride on (buildRides)', () => {
     ]);
   });
 
-  it('deals each bench its own stream of the seed, as game.js did, and a second of a kind shares the first\'s numbers', () => {
+  it('deals each bench its own stream of the seed, as game.ts did, and a second of a kind shares the first\'s numbers', () => {
     const g = game();
     buildRides(g);
     const [tor, tor2, crag, finch] = g.bigs.list;

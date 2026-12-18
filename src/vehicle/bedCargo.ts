@@ -1,10 +1,10 @@
-// Somewhere to stand what you carry on a vehicle (#1890, from game.js): the Yak's bed, the Tor's tub and the Crag's load space, each a row of
+// Somewhere to stand what you carry on a vehicle (#1890, from game.ts): the Yak's bed, the Tor's tub and the Crag's load space, each a row of
 // spots you look into with a can, the toolbox, the leads or a bottle in your hands (vehicle/cargoHold.ts), and what the save keeps of the
 // tub and load space. Tested on a stand-in game in tests/ridingLoadParts.test.js.
 
 import type * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { CargoHold, CARGO_PARAM_RANGES } from './cargoHold.ts';
+import { CargoHold, CARGO_PARAM_RANGES, type Cargo } from './cargoHold.ts';
 import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './cragBody.ts';
 import { TOR_TUB_ROOM } from './torBody.ts';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './tailgate.ts';
@@ -15,7 +15,7 @@ export const CAB_LOADS = ['petrolCan', 'premixCan', 'dieselCan', 'toolbox', 'lea
 type CabLoad = typeof CAB_LOADS[number];
 
 /** Something you carry that can stand in a bed. */
-export interface Carried { held?: boolean; model: THREE.Object3D }
+export interface Carried extends Cargo { held?: boolean }
 
 /** A bed's row of spots, as these read it (vehicle/cargoHold.ts), with what a tub or load space adds. */
 export interface Hold {
@@ -34,8 +34,8 @@ interface CargoQuad { model: THREE.Object3D; tailgate?: { open: number, p: objec
 export interface CargoEntry {
   kind: string;
   unit?: { id: string, quad: CargoQuad } | null;
-  bed?: { tip: number };
-  cargo?: Hold;
+  bed?: { tip: number } | null;
+  cargo?: Hold | null;
 }
 
 /** What a bed's spots read of the game. */
@@ -57,11 +57,11 @@ export type CargoGame = BedGame & { bigs: { first(kind: string): CargoEntry | nu
 export function addBedCargo(
   game: BedGame, quad: CargoQuad,
   { name, blocked, yawFor, host = null }: { name: string, blocked: () => string | null, yawFor: (item: { model: { name: string } }) => number, host?: THREE.Object3D | null },
-): Hold {
+): CargoHold {
   const bed = host ?? quad.model.getObjectByName('bed');
   const anchors: THREE.Object3D[] = [];
   for (let i = 0, a = bed?.getObjectByName('bedCargo0'); a; a = bed?.getObjectByName(`bedCargo${++i}`)) anchors.push(a);
-  const hold: Hold = new CargoHold({ scene: game.scene, ground: (x: number, z: number) => game.world.heightAt(x, z), anchors, yawFor });
+  const hold = new CargoHold({ scene: game.scene, ground: (x: number, z: number) => game.world.heightAt(x, z), anchors, yawFor });
   game.interaction.add({
     target: bed?.getObjectByName('bedProxy'),
     priority: 1, // looking into the bed with something in your hands wins over the vehicle as a whole (and its tank)

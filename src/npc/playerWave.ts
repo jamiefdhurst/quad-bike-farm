@@ -2,6 +2,8 @@
 // as well); further off and free, it calls her over; driving, it makes her pull up and wait a while. Engines drown out shouting, so from
 // a running quad this is the way to call her. Pure: the game says where she is and whether she can be asked; this says what she does.
 
+/** Waving's tuning. */
+export type WaveParams = typeof DEFAULT_WAVE_PARAMS;
 export const DEFAULT_WAVE_PARAMS = {
   backRange: 30, // metres: closer than this she waves back
   callRange: 90, // metres: out to here a free girl comes over, a driving one pulls up (any further and she can't make you out)
@@ -23,7 +25,7 @@ export const WAVE_RANGES = {
  * canPullUp (she is driving and in a plain drive, not a race or a lesson), canRemark, since (seconds since she last answered) }.
  * `who`: her character id. Returns { kind: 'waveBack' | 'comeOver' | 'pullUp', face } or null.
  */
-export interface WaveSeen { distance: number, state: string, askable?: boolean, canPullUp?: boolean, canRemark?: boolean, since: number }
+export interface WaveSeen { distance: number, state: string | null, askable?: boolean, canPullUp?: boolean, canRemark?: boolean, since: number }
 
 export function answerWave(s: WaveSeen, p: typeof DEFAULT_WAVE_PARAMS, who: string, random: () => number = Math.random): { kind: 'waveBack' | 'comeOver' | 'pullUp', face: boolean } | null {
   if (s.since < p.gap || s.distance > p.callRange) return null;

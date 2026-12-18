@@ -225,7 +225,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
 
   // Fluorescent battens, which come on in the gloom: a twin-tube fitting 1.5 m long in every bay between the portal frames but the two end ones, in two
   // rows either side of the doors' line, running along the barn and hung on two wires each from the purlins, so none is behind a tie. They share three
-  // lights (the shaders count every light in the scene). The opal diffuser under each is what game.js lights (`bulbs`), in its `userData.lit` colour: two
+  // lights (the shaders count every light in the scene). The opal diffuser under each is what game.ts lights (`bulbs`), in its `userData.lit` colour: two
   // have had their tubes changed for newer, cooler white ones.
   const frames = [outer.minZ, ...barnFrameZs(outer), outer.maxZ];
   const bayMids = frames.slice(1).map((z, i) => (z + frames[i]) / 2).slice(1, -1); // not the end bays
@@ -254,7 +254,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   // Two spotlights cast the lamps' shadows (#465), each straight down from a batten, the bench end's over the bench and the doors' end's in from the
   // jumper rail, so between them the bench and its shelf and tool board, the bottle shelf, the desk, both bays, the pit, the parked vehicles, the
   // jumper rail and the helmet hooks all stand in the full light of a cone (`tests/barnOne.test.js`). A pass each, where a point light would take
-  // six. The three point lights stay, as a cone can't light the roof above it: game.js gives the spots a share of the light (`lampShadowShare`)
+  // six. The three point lights stay, as a cone can't light the roof above it: game.ts gives the spots a share of the light (`lampShadowShare`)
   // and the points the rest. The spots cast from the start (a light that starts casting later recompiles every shader) and their shadows are
   // redrawn only while the lamps are lit and you are near (`lampShadowLive`).
   const aims: Array<[number, { x: number, z: number } | null | undefined]> = [[0, layout.bench && { x: layout.bench.x, z: layout.bench.z + 4 }], [2, layout.jumperRail && { x: layout.jumperRail.x, z: layout.jumperRail.z - 3 }]];
@@ -274,7 +274,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     spot.shadow.camera.near = 0.3; // (its far is the light's distance)
     spot.shadow.bias = -0.0004;
     spot.shadow.normalBias = 0.02;
-    spot.shadow.autoUpdate = false; // game.js turns it on while the lamps are lit and you are near
+    spot.shadow.autoUpdate = false; // game.ts turns it on while the lamps are lit and you are near
     spot.shadow.needsUpdate = true; // drawn once, so the map exists from the start
     group.add(spot, spot.target);
     return spot;

@@ -1,6 +1,6 @@
-// The girls tidying up after you, in the running game (#517 moved it out of game.js): what is out of place and left, who is free to see to it, and
+// The girls tidying up after you, in the running game (#517 moved it out of game.ts): what is out of place and left, who is free to see to it, and
 // walking her there to shut the gate, carry the can home, hang the helmet on its hooks or put a tool back (npc/tidyUp.ts decides; this does it).
-// game.js builds this as `this.tidyUpHost` and calls update() inside the frame guard.
+// game.ts builds this as `this.tidyUpHost` and calls update() inside the frame guard.
 
 import { defineFeature } from '../core/feature.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
@@ -183,7 +183,7 @@ export class TidyUpHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): Amy going to shut a gate, put a can back, hang up a helmet or put a tool back.
+// On the feature list (src/features.ts, #1885): Amy going to shut a gate, put a can back, hang up a helmet or put a tool back.
 export const tidyUpFeature = defineFeature({
   name: 'updateTidyUp',
   stage: 'world, weather and effects: boards',

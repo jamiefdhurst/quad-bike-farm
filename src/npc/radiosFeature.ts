@@ -1,4 +1,4 @@
-// The radios (#1890, from game.js's updateRadios): the sound of every one that is on, and a girl sat beside one reaching for it, to turn it
+// The radios (#1890, from game.ts's updateRadios): the sound of every one that is on, and a girl sat beside one reaching for it, to turn it
 // up, down, off or over (radioTaste.js). The radios themselves and their sound stay on the game (radioUnits, radioAudio), as the console and
 // the vehicles' switches reach them. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -59,7 +59,7 @@ export class Radios {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const radiosFeature = defineFeature({
   name: 'updateRadios',
   stage: 'farm features: remarks and rides',

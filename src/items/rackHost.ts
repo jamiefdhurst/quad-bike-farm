@@ -1,5 +1,5 @@
 // The loads on the rear racks in the running game: a jerry can or the toolbox set on a farm quad's rack, the strap that holds it, what it
-// takes off the quad, and the slide-off when it is loose (vehicle/rackLoad.ts, items/rackStrap.ts). game.js builds this as `this.rackLoads`,
+// takes off the quad, and the slide-off when it is loose (vehicle/rackLoad.ts, items/rackStrap.ts). game.ts builds this as `this.rackLoads`,
 // keeps the cans and the toolbox themselves on itself; updateRackLoads() runs each frame as a feature on the list (items/rackLoadsFeature.ts).
 
 import * as THREE from 'three';
@@ -11,6 +11,8 @@ import { buildRackStrap, prepareRackStraps } from './rackStrap.ts';
 import { keysOf, type ItemInteraction, type ItemWorld } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
 import type { Toolbox } from './toolbox.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import { prop } from '../core/saveData.ts';
 
 /** What goes on a rack: a jerry can or the toolbox. */
 type RackItem = JerryCan | Toolbox;
@@ -21,7 +23,7 @@ const isRackKey = (k: unknown): k is RackKey => RACK_KEYS.some((r) => r === k);
 
 /** A farm quad, as its rack reads it. */
 interface RackQuad {
-  mugAnchor?: THREE.Object3D;
+  mugAnchor?: THREE.Object3D | null;
   isTipped: boolean;
   speed: number;
   position: THREE.Vector3;
@@ -30,12 +32,8 @@ interface RackQuad {
   unit?: { vibration?: { intensity: number } };
 }
 
-/** A vehicle, as the racks read it: its spec, to tell a farm quad from the rest. */
-interface RackUnit {
-  id: string;
-  spec: { tractor?: unknown, utv?: unknown, landRover?: unknown, car?: unknown };
-  quad: RackQuad;
-}
+/** A vehicle, as the racks read it: the real unit, its spec telling a farm quad from the rest. */
+type RackUnit = QuadUnit; // the real one the game hands in (#1891)
 
 /** One quad's rack: where the load stands, the hold that slides it, and the strap. */
 interface RackKit {
@@ -63,7 +61,7 @@ export interface RackGame {
   premixCan: JerryCan;
   dieselCan: JerryCan;
   teaMugs: Record<string, THREE.Object3D>;
-  farm: { save?: { vehicles?: Record<string, { rack?: unknown } | undefined> } | null };
+  farm: { save?: Record<string, unknown> | null }; // vehicles, each with its rack, read unchecked
   audioHub: { useCue(name: string): void };
   loose: { p: typeof DEFAULT_LOOSE_PARAMS };
   heldLoad(): object | null;
@@ -157,7 +155,7 @@ export class RackHost {
         },
       });
       // A strapped load kept in the save is back on its rack.
-      const key = this.g.farm.save?.vehicles?.[unit.id]?.rack;
+      const key = prop(prop(this.g.farm.save?.vehicles, unit.id), 'rack');
       const item = isRackKey(key) ? this.g[key] : null;
       if (item && !item.held && !this.onRack(item)) {
         this.rackPut(kit, item);

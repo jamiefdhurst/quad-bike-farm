@@ -1,4 +1,4 @@
-// Ready and waiting (#1890, from game.js's updateReady): a girl who said she'd get a quad going for you sits on the back of it, revving and
+// Ready and waiting (#1890, from game.ts's updateReady): a girl who said she'd get a quad going for you sits on the back of it, revving and
 // tooting until you come or she gives up (readyWaiting.js), minding a cold engine's choke as she waits, as she does sat on one warming for you.
 // Asking her to wait stays on the game (askToWait), with the wheel. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -95,7 +95,7 @@ export class ReadyAndWaiting {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const readyFeature = defineFeature({
   name: 'updateReady',
   stage: 'farm features: practising',

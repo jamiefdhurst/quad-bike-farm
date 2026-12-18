@@ -10,7 +10,7 @@ const PX_W = 1040; // 800 px a metre, so a 160 px shot is a print about 20 cm ac
 const PX_H = 800;
 const PRINT_W = 220; // pixels: white border included
 const PRINT_H = 176;
-/** What the close-up says with nothing pinned: the camera is 7 (game.js), as the controls list says. */
+/** What the close-up says with nothing pinned: the camera is 7 (game.ts), as the controls list says. */
 export const EMPTY_BOARD = 'Nothing pinned yet. Press 7 to take a photo.';
 
 export const HEADING = 'PHOTOS'; // lettered across the top of the cork

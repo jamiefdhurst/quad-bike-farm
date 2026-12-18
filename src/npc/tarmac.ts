@@ -1,5 +1,5 @@
 // The girls on the tarmac. On the farm road they ride faster, and say so: Jess egging you on, Amy telling you off for squealing the tyres.
-// Pure logic: whether a point is on the road, how much faster she'll go, and who says what (herDriving.js uses the first two, game.js the watch).
+// Pure logic: whether a point is on the road, how much faster she'll go, and who says what (herDriving.js uses the first two, game.ts the watch).
 
 export const DEFAULT_TARMAC_PARAMS = {
   speedBoost: 1.7, // times her cruising speed on the tarmac

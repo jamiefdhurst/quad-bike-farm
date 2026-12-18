@@ -82,7 +82,7 @@ export interface FinishedJob {
 export interface TyreJob {
   part: string;
   count: number;
-  axle: number;
+  axle: 'front' | 'rear'; // the worn end (tyreJobFor)
 }
 
 /** An engine's numbers a job reads (the plug's look, the service) and puts right. */
@@ -159,11 +159,11 @@ export interface JobTyres {
   psi: number[];
   tune: { stockPsi: number };
   wantsNew?: boolean;
-  worstAxle: number;
-  axleWheels(axle: number): number[];
+  worstAxle: 'front' | 'rear'; // the more worn end (vehicle/tyres.ts)
+  axleWheels(axle: string): { i: number }[]; // its wheels, each with its index
   topUp(wheel: number): void;
   level(psi: number): void;
-  replace(axle: number): void;
+  replace(axle: 'front' | 'rear'): void;
 }
 
 /** A vehicle's fuel, as the bench's jobs drain it and mix its oil. */
@@ -193,14 +193,6 @@ export interface PodHands {
   off(): string | null;
 }
 
-/**
- * `x`, which the code here takes as there: where JavaScript would have thrown reading a property of it, it throws a TypeError naming what is
- * missing (#1891), so nothing that worked before behaves differently.
- */
-export function needs<T>(x: T | null | undefined, what: string): T {
-  if (x === null || x === undefined) throw new TypeError(`${what} is missing`);
-  return x;
-}
 
 /** What a finished job works on: the vehicle's engine, faults and parts, and what the game does for the jobs that move things about. */
 export interface JobTarget {

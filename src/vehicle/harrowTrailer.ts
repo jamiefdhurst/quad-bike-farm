@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import { SprayerTrailer, DEFAULT_SPRAYER_PARAMS, SPRAYER_PARAM_RANGES } from './sprayerTrailer.ts';
 import type { TowedKit } from './sprayerTrailer.ts';
-import type { SmallTrailerWorld } from './tipTrailer.ts';
+import type { SmallTrailerWorld, TrailerPuller } from './tipTrailer.ts';
 import { buildHarrowModel, poseHarrow, HARROW_SPEC, HARROW_FOOTPRINT } from './harrowModel.ts';
 
 export const DEFAULT_HARROW_TRAILER_PARAMS = {
@@ -19,7 +19,7 @@ export const HARROW_KIT: TowedKit = { build: buildHarrowModel, spec: HARROW_SPEC
  * The chain harrows' carrier: the sprayer's hitch and motion (vehicle/sprayerTrailer.ts) with the harrow model, which lowers its mat of tines
  * to the ground or lifts it clear. The harrowing rules are in world/harrowing.js; this only moves, poses and hitches.
  */
-export class HarrowTrailer extends SprayerTrailer {
+export class HarrowTrailer<Q extends TrailerPuller = TrailerPuller> extends SprayerTrailer<Q> {
   constructor({ scene, world, params = { ...DEFAULT_HARROW_TRAILER_PARAMS } }: {
     scene: THREE.Object3D;
     world: SmallTrailerWorld;

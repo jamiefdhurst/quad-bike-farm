@@ -1,8 +1,10 @@
-// The girls' jobs around what you ride (#1890, from game.js): climbing into a cab out of the weather (npc/cabShelter.ts), putting a can or the
+// The girls' jobs around what you ride (#1890, from game.ts): climbing into a cab out of the weather (npc/cabShelter.ts), putting a can or the
 // toolbox into a Tor's or Crag's back or taking it out (npc/tidyLoad.ts), and walking round behind a trailer to guide you back
 // (npc/trailerGuide.ts). What each needs to know, and what she does when it decides. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
+import type { Quad } from '../vehicle/quad.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import { CAB_LOADS, type Carried } from '../vehicle/bedCargo.ts';
 import { trailerOf, type HitchGame } from '../vehicle/trailerLoads.ts';
 import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.ts';
@@ -10,31 +12,22 @@ import { CAR_KINDS } from './carGo.ts';
 import type { LoadContext } from './tidyLoad.ts';
 import { needsStartingHandle } from './crankAttempt.ts';
 import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.ts';
+import { needs } from '../core/needs.ts';
 
-/** The cab kinds, as game.js lists them: the Tor, the Crag and the cars with an owner, yours too, each a cab with seats behind the wheel. */
+/** The cab kinds, as game.ts lists them: the Tor, the Crag and the cars with an owner, yours too, each a cab with seats behind the wheel. */
 const CAB_KINDS = ['tor', 'crag', ...CAR_KINDS, 'vauclair'];
 
 interface Slot { girl?: unknown }
 /** A vehicle, as the girls' jobs read it. */
-interface JobQuad {
-  position: THREE.Vector3;
-  model: THREE.Object3D;
-  speed: number;
-  isTipped: boolean;
-  rider?: unknown;
-  driver?: unknown;
-  passenger?: unknown;
-  crank?: unknown;
-  engine: { isRunning: boolean, starterDead?: boolean, setIgnition(on: boolean): void };
-  tailgate?: { want: boolean, open: number };
-}
-interface JobUnit { id: string; quad: JobQuad }
+/** A vehicle and a farm vehicle, as these jobs read them: the real ones the game hands in (#1891), as the jobs hand them on to her. */
+type JobQuad = Quad;
+type JobUnit = QuadUnit;
 interface JobMount { slots: Record<string, Slot | undefined>; bedBusy?: boolean; freeSlot(from: THREE.Vector3): Slot | null }
 interface JobRide { ask(id: string): void; dismiss(id: string): void }
 /** A tub or load space (vehicle/cargoHold.ts), as loading it reads it. */
-interface JobHold { items: Carried[]; anchors: unknown[]; room: { z0: number }; freeSpot(): number | null; load(item: Carried): boolean; dropOut(item: Carried, back: THREE.Vector3, distance?: number): void }
+interface JobHold { items: Carried[]; anchors: unknown[]; room?: { z0: number }; freeSpot(): number | null; load(item: Carried): boolean; dropOut(item: Carried, back: THREE.Vector3, distance?: number): void }
 /** One of the big vehicles' entries. */
-interface JobEntry { kind: string; unit?: JobUnit | null; mount?: JobMount | null; bed?: { tip: number }; cargo?: JobHold }
+interface JobEntry { kind: string; unit?: JobUnit | null; mount?: JobMount | null; bed?: { tip: number } | null; cargo?: JobHold | null }
 
 /** A girl, as these jobs ask her. */
 export interface JobGirl {
@@ -62,9 +55,9 @@ interface JobBigs {
   allOf(kinds: string[]): JobEntry[];
   cabs(): JobEntry[];
   of(x: unknown): JobEntry | null | undefined;
-  mountOf(x: string): JobMount;
-  rideOf(x: string): JobRide;
-  unitOf(x: string): JobUnit;
+  mountOf(x: string): JobMount | null | undefined;
+  rideOf(x: string): JobRide | null | undefined;
+  unitOf(x: string): JobUnit | null | undefined;
 }
 
 const girlOf = (game: { companions: JobGirl[] }, id: string) => game.companions.find((o) => o.character.id === id);
@@ -93,10 +86,10 @@ export function cabContext(game: CabGame): { id: string, x: number, z: number, o
 
 /** She climbs into this cab (when she's stood about). Returns whether she set off. */
 export function boardCab(game: CabGame, c: JobGirl, kind: string, { passenger = false }: { passenger?: boolean } = {}): boolean {
-  const mount = game.bigs.mountOf(kind);
+  const mount = needs(game.bigs.mountOf(kind), `the ${kind}'s seats`); // every cab has them (npc/ridingKit.ts)
   const slot = passenger ? mount.slots.left : mount.freeSlot(c.root.position); // sulking, she takes the passenger's seat
   if (!slot || slot.girl || !c.boardTrailer(mount, slot)) return false;
-  game.bigs.rideOf(kind).ask(c.character.id); // she stays until the weather turns or she's bored
+  needs(game.bigs.rideOf(kind), `the ${kind}'s riders`).ask(c.character.id); // she stays until the weather turns or she's bored
   return true;
 }
 
@@ -105,7 +98,7 @@ export function handleCabEvent(game: CabGame, e: { type: string, girl: string, c
   const c = girlOf(game, e.girl);
   if (!c) return;
   if (e.type === 'go') {
-    const unit = game.bigs.unitOf(e.cab);
+    const quad = () => needs(game.bigs.unitOf(e.cab), `the ${e.cab}`).quad; // asked only when she starts it
     const passenger = e.reason === 'sulk';
     const drop = () => game.cabShelter.drop(e.girl, []);
     const go = () => {
@@ -113,17 +106,17 @@ export function handleCabEvent(game: CabGame, e: { type: string, girl: string, c
     };
     if (e.reason !== 'sulk') c.voice.say(e.reason === 'cold' ? 'cabColdGo' : 'cabRainGo', { urgent: true, chance: 0.9 });
     const settleAt = e.reason === 'sulk' ? 0.3 : 0.5;
-    if (e.start && needsStartingHandle(unit.quad)) {
-      c.requestStart(unit.quad, { settleAt, then: (ran: boolean) => (ran || unit.quad.engine.isRunning ? go() : drop()) });
+    if (e.start && needsStartingHandle(quad())) {
+      c.requestStart(quad(), { settleAt, then: (ran: boolean) => (ran || quad().engine.isRunning ? go() : drop()) });
     } else if (e.start) {
       // Climbs in first and starts it from the seat, choke and all, rather than standing out in the cold.
       if (boardCab(game, c, e.cab, { passenger })) {
-        c.startFromSeat(unit.quad, {
+        c.startFromSeat(quad(), {
           settleAt,
           then: (ran: boolean) => {
             if (ran) return;
             drop();
-            game.bigs.rideOf(e.cab).dismiss(e.girl);
+            needs(game.bigs.rideOf(e.cab), `the ${e.cab}'s riders`).dismiss(e.girl);
             c.leaveTrailer();
           },
         });
@@ -132,11 +125,11 @@ export function handleCabEvent(game: CabGame, e: { type: string, girl: string, c
   } else if (e.type === 'in') {
     if (e.reason !== 'sulk') c.voice.say('cabIn', { chance: 0.8 });
   } else if (e.type === 'out') {
-    game.bigs.rideOf(e.cab).dismiss(e.girl);
+    needs(game.bigs.rideOf(e.cab), `the ${e.cab}'s riders`).dismiss(e.girl);
     c.leaveTrailer();
     if (e.reason !== 'sulk') c.voice.say('cabOut', { chance: 0.6 });
   } else if (e.type === 'switchOff') {
-    const q = game.bigs.unitOf(e.cab).quad;
+    const q = needs(game.bigs.unitOf(e.cab), `the ${e.cab}`).quad;
     if (q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !game.companions.some((o) => o.onHayRide && o.trailer === game.bigs.mountOf(e.cab))) q.engine.setIgnition(false);
   }
 }
@@ -192,6 +185,7 @@ export function handleTidyLoad(game: TidyLoadGame, e: { girl: string, vehicle: s
   const gate = q?.tailgate;
   if (!c || !l || !q || !hold || !gate) return m.finished();
   const back = () => new THREE.Vector3(0, 0, -1).transformDirection(q.model.matrixWorld).setY(0).normalize();
+  if (!hold.room) throw new TypeError('a load space with no room (vehicle/bedCargo.ts)'); // every cab's hold is given one
   const stand = q.model.localToWorld(new THREE.Vector3(0, 0, hold.room.z0 - 1.4));
   const wasOpen = gate.want;
   const finish = () => {

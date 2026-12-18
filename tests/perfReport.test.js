@@ -56,7 +56,7 @@ describe('perf report', () => {
   const node = (functionName, url, selfSize, children = []) => ({ callFrame: { functionName, url, lineNumber: 9 }, selfSize, children });
   const profile = {
     head: node('(root)', '', 0, [
-      node('update', 'http://x/src/game.js', 0, [
+      node('update', 'http://x/src/game.ts', 0, [
         node('fitBelts', 'http://x/src/vehicle/belts.js', 600 * 1024, [node('BufferGeometry', 'http://x/node_modules/three/build/three.module.js', 2400 * 1024)]),
         node('setValueM4', 'http://x/node_modules/three/build/three.module.js', 1000 * 1024),
       ]),
@@ -69,8 +69,8 @@ describe('perf report', () => {
     expect(a.mbS).toBeCloseTo((4000 * 1024) / 1e6 / 2);
     expect(a.self[0]).toEqual({ name: 'BufferGeometry node_modules/three/build/three.module.js:10', kbFrame: 1200 });
     // Under the game's own: update has everything, fitBelts what it and three.js did for it; three.js itself is not listed.
-    expect(a.under.map((x) => [x.name, x.kbFrame])).toEqual([['update src/game.js:10', 2000], ['fitBelts src/vehicle/belts.js:10', 1500]]);
-    expect(allocLists('spawn', a)).toContain("UNDER THE GAME'S OWN\n  2000.0 KB/f  update src/game.js:10");
+    expect(a.under.map((x) => [x.name, x.kbFrame])).toEqual([['update src/game.ts:10', 2000], ['fitBelts src/vehicle/belts.js:10', 1500]]);
+    expect(allocLists('spawn', a)).toContain("UNDER THE GAME'S OWN\n  2000.0 KB/f  update src/game.ts:10");
   });
 
   it('keeps the allocation in the result, before and after, with an over-budget line', () => {

@@ -10,7 +10,7 @@ import { buildTyreRackModel } from './tyreRackModel.ts';
 import { barnShape, barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { engineName, familyWords } from '../vehicle/engineSwap.ts';
 import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount, rackPartFor, type SparesParams, type SpareEngine } from './spares.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { prop } from '../core/saveData.ts';
 
 /** The keys, as a card open on the screen reads them. */

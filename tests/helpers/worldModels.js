@@ -390,7 +390,7 @@ export async function buildWorldModels() {
   return { models: out, ran };
 }
 
-/** The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts, game.js). */
+/** The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts, game.ts). */
 async function addItemClasses(add, c, heightAt) {
   const world = { layout: LAYOUT, heights: c.heights, heightAt, groundHeightAt: heightAt };
   const stub = c.physics;

@@ -3,6 +3,7 @@
 // the panel cuts a button's text there (buttonText.ts) and the rest would be left as a tooltip.
 
 import { debugAnimals, type FeedingGame } from '../items/feedingHost.ts';
+import type { BedWoodTrailer, TipWoodTrailer, WoodOnTrailers } from '../items/woodOnTrailers.ts';
 
 /** Something you can do to a job. */
 export interface JobAction {
@@ -51,10 +52,10 @@ interface JobsOwnGame {
   splitterFitted: boolean;
   splitter: { ram: number, loaded: unknown };
   splitterParams: { capacity: number };
-  tipTrailer: Tractorish;
-  trailer: Tractorish;
+  tipTrailer: Tractorish & TipWoodTrailer;
+  trailer: Tractorish & BedWoodTrailer;
   tractorWork: { fitSplitter(on: boolean): unknown, debugResetLogs(): unknown };
-  woodOnTrailers: { debugFill(trailer: Tractorish): unknown, blocked(trailer: Tractorish): string | null | undefined };
+  woodOnTrailers: Pick<WoodOnTrailers, 'debugFill' | 'blocked'>;
   bonfire: { state: string, piled: number, intensity: number, damp: unknown, putOut(): unknown };
   bonfireParams: { heapsNeeded: number };
   fireHost: { debugLight(): unknown, debugReset(): unknown };

@@ -1,4 +1,4 @@
-// Rain on the windscreens of the vehicles near you (#1890, from game.js; screenRain.ts, drawn by screenRainView.ts): beading and running and
+// Rain on the windscreens of the vehicles near you (#1890, from game.ts; screenRain.ts, drawn by screenRainView.ts): beading and running and
 // blown up the glass, and the wipers clearing it where they sweep. A girl driving sets the wipers herself (npc/girlControlsHost.ts). Each
 // screen's drops, its tuning and its stream stay on the game, as the start makes the screens ahead and the console and the panel soak and dry
 // them. Tested on a stand-in game in tests/weatherFeatures.test.js.
@@ -52,7 +52,7 @@ export function rainOnScreens(game: ScreenRainGame, dt: number, ridden: object |
   }
 }
 
-// On the feature list (src/features.js): every frame, after the mud on your view.
+// On the feature list (src/features.ts): every frame, after the mud on your view.
 export const screenRainFeature = defineFeature({
   name: 'updateScreenRain',
   stage: 'girls: village',

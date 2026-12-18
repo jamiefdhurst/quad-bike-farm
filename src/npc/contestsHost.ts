@@ -1,4 +1,4 @@
-// The contests set up in the load (#1890, from game.js's load): the doughnuts and the jump, the race and the drag race with their start lines,
+// The contests set up in the load (#1890, from game.ts's load): the doughnuts and the jump, the race and the drag race with their start lines,
 // follow the leader, the hill climb, the pit climb, Amy's cone course, the records and the chalkboard's challenges, and the hosts that act on
 // them (racesHost.ts, timedRunsHost.ts). Each is called where its block of the load was, so nothing is built in a different order; each run is
 // dealt from a stream of its own. Tested on a stand-in game in tests/contestsLoadParts.test.js.

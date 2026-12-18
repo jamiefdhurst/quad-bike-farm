@@ -1,4 +1,4 @@
-// The river's water, willows and birds where you are (#999; #1890, from game.js): the world says how much of each you hear, the sound hub
+// The river's water, willows and birds where you are (#999; #1890, from game.ts): the world says how much of each you hear, the sound hub
 // plays it. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -12,7 +12,7 @@ interface RiverGame {
 }
 const isRiverGame = (g: object): g is RiverGame => ['audioHub', 'world', 'camera', 'weather'].every((n) => n in g);
 
-// On the feature list (src/features.js): every frame, after the weather.
+// On the feature list (src/features.ts): every frame, after the weather.
 export const riverSoundFeature = defineFeature({
   name: 'updateRiverSound',
   stage: 'world, weather and effects: weather',

@@ -1,4 +1,4 @@
-// What the girls say at the river (#1890, from game.js's updateRiverWatch): at the crossing, and when its deep water drowns your engine
+// What the girls say at the river (#1890, from game.ts's updateRiverWatch): at the crossing, and when its deep water drowns your engine
 // (riverWatch.js). Tested on a stand-in game in tests/talkFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -49,7 +49,7 @@ export class RiverRemarks {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const riverWatchFeature = defineFeature({
   name: 'updateRiverWatch',
   stage: 'farm features: remarks and rides',

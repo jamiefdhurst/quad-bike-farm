@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { BUDGETS, BUILT_IN_SPOTS, VIEW_SPOTS, VIEW_DISTANCES, KNOWN_OVER, MEASURE_ARGS, SPOTS, check, measureInPage, summary } from '../tools/frameBudget.mjs';
 import { LAYOUT } from '../src/world/layout.ts';
 
@@ -335,5 +336,14 @@ describe('the budgets (#692)', () => {
     const over = check({ hairpins: { calls: BUDGETS.hairpins.calls + 1, triangles: 1 } }, { hairpins: BUDGETS.hairpins }, []);
     expect(over.failures.length).toBe(1);
     expect(check({}, { junction: BUDGETS.junction }, []).missing).toEqual(['junction']);
+  });
+});
+
+describe("the frame budget's declarations for src (#1891)", () => {
+  it('declare every field of MEASURE_ARGS the tool gives, so src reads what is there', () => {
+    const text = readFileSync('tools/frameBudget.d.mts', 'utf8');
+    const declared = text.slice(text.indexOf('MEASURE_ARGS: {'), text.indexOf('};', text.indexOf('MEASURE_ARGS: {')));
+    for (const key of Object.keys(MEASURE_ARGS)) expect(declared).toContain(`  ${key}: `);
+    expect(declared.match(/^ {2}\w+: /gm)).toHaveLength(Object.keys(MEASURE_ARGS).length);
   });
 });

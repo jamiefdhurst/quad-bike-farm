@@ -4,7 +4,7 @@ import { MotWear, MOT_PARAMS } from '../src/farm/mot.ts';
 import { Market } from '../src/farm/classifieds.ts';
 
 // The garage's clipboard as the player meets it: what the prompt says, what the money does, what the sheet and the girls say when the test is
-// done, and what is refused and why. A stand-in game and a stand-in page, since game.js and the DOM are never built in tests.
+// done, and what is refused and why. A stand-in game and a stand-in page, since game.ts and the DOM are never built in tests.
 const fakeEl = () => {
   const el = { style: {}, children: [], className: '', textContent: '', innerHTML: '', append() {}, replaceChildren() {} };
   el.querySelector = () => fakeEl();

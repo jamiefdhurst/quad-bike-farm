@@ -5,7 +5,7 @@ import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 
-// The bench greys out a shed job whose part is not on the shelf (#327), with a stand-in game (game.js is never built in tests).
+// The bench greys out a shed job whose part is not on the shelf (#327), with a stand-in game (game.ts is never built in tests).
 function setup() {
   const spares = new Spares({ ...DEFAULT_SPARES_PARAMS });
   const game = {

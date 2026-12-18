@@ -1,4 +1,4 @@
-// The bench charger as a feature (#1890, from game.js): its needle and lamps follow the battery on it, off the generator (items/powerHost.ts).
+// The bench charger as a feature (#1890, from game.ts): its needle and lamps follow the battery on it, off the generator (items/powerHost.ts).
 // The power host is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
 // tests/kitFeatures.test.js.
 
@@ -12,7 +12,7 @@ const isChargerGame = (g: object): g is ChargerGame => 'power' in g;
 
 const charger = (g: ChargerGame, dt: number): void => g.power.updateCharger(dt);
 
-// On the feature list (src/features.js): every played frame, after the bench.
+// On the feature list (src/features.ts): every played frame, after the bench.
 export const chargerFeature = defineFeature({
   name: 'updateCharger',
   stage: 'player and items: power',

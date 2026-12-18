@@ -209,7 +209,7 @@ export class Faults {
   declare random: () => number;
   declare tyre: number;
   declare tyreWheels: number[];
-  declare wheelSides: ({ side: number; front: boolean } | undefined)[] | null;
+  declare wheelSides: { side: number; front: boolean }[] | null; // one for every wheel (Quad sets it from its layout)
   declare rodWheel: number;
   declare rimWheel: number;
   declare steerWheels: number[];

@@ -229,7 +229,7 @@ export class SeatMoveHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): E at a free seat from yours, and "You drive" on her wheel.
+// On the feature list (src/features.ts, #1885): E at a free seat from yours, and "You drive" on her wheel.
 export const seatMoveFeature = defineFeature({
   name: 'updateSeatMove',
   stage: 'farm features: remarks and rides',

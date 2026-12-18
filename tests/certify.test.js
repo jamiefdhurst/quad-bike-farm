@@ -18,7 +18,7 @@ const ME = 100;
  * fails. `queue` is the tickets already there (name to what the file holds), `dead` the processes among them that have gone, and `waiting` is
  * called each time the run sleeps for its turn, with how many times it has.
  */
-function standIn({ changed = ['src/game.js'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {} } = {}) {
+function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {} } = {}) {
   const tickets = new Map(Object.entries(queue));
   const io = {
     ran: [],
@@ -75,7 +75,7 @@ function standIn({ changed = ['src/game.js'], porcelain = '', fail = '', tree = 
 
 suite('which parts a change needs', () => {
   it('runs both for a change to the game', () => {
-    expect(partsNeeded(['src/game.js', 'docs/game.md'])).toEqual({ unit: true, smoke: true });
+    expect(partsNeeded(['src/game.ts', 'docs/game.md'])).toEqual({ unit: true, smoke: true });
   });
   it('runs the unit tests alone for a change that cannot reach the game', () => {
     expect(partsNeeded(['tests/certify.test.js'])).toEqual({ unit: true, smoke: false });
@@ -107,15 +107,15 @@ suite('which parts a change needs', () => {
 
 suite('a worktree that is not clean', () => {
   it('lists every uncommitted and untracked file', () => {
-    expect(dirty(' M src/game.js\n?? notes.txt\nA  tools/new.mjs\n')).toEqual(['src/game.js', 'notes.txt', 'tools/new.mjs']);
+    expect(dirty(' M src/game.ts\n?? notes.txt\nA  tools/new.mjs\n')).toEqual(['src/game.ts', 'notes.txt', 'tools/new.mjs']);
     expect(dirty('')).toEqual([]);
   });
   it('is refused before anything runs, naming the files', () => {
-    const io = standIn({ porcelain: '?? notes.txt\n M src/game.js\n' });
+    const io = standIn({ porcelain: '?? notes.txt\n M src/game.ts\n' });
     const result = certify(io);
     expect(result.ok).toBe(false);
     expect(result.message).toContain('notes.txt');
-    expect(result.message).toContain('src/game.js');
+    expect(result.message).toContain('src/game.ts');
     expect(io.ran).toEqual([]);
     expect(io.saved).toBe(null);
   });
@@ -160,10 +160,10 @@ suite('the run', () => {
     expect(io.saved).toBe(null);
   });
   it('records nothing if a file changed while it ran', () => {
-    const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.js\n') });
+    const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.ts\n') });
     const result = certify(io);
     expect(result.ok).toBe(false);
-    expect(result.message).toContain('src/game.js');
+    expect(result.message).toContain('src/game.ts');
     expect(io.saved).toBe(null);
   });
   it('records nothing if HEAD moved while it ran', () => {
@@ -282,13 +282,13 @@ suite('one run at a time', () => {
       queue: { [OTHER_RUN]: other() },
       waiting(run, times) {
         if (times < 2) return;
-        run.porcelain = ' M src/game.js';
+        run.porcelain = ' M src/game.ts';
         run.turn.tickets.delete(OTHER_RUN);
       },
     });
     const result = certify(io);
     expect(result.ok).toBe(false);
-    expect(result.message).toContain('src/game.js');
+    expect(result.message).toContain('src/game.ts');
     expect(io.ran).toEqual([]);
     expect(io.turn.list()).toEqual([]);
   });
@@ -388,10 +388,10 @@ const status = (context, { state = 'success', by = OWNER, tree = TREE, at = '202
   context, state, creator: { login: by }, created_at: at, description: `tree ${tree} 5210 tests in 31 s`,
 });
 const both = (opts) => [status(CONTEXTS.unit, opts), status(CONTEXTS.smoke, opts)];
-const judge = (statuses, files = ['src/game.js']) => verdict({ files, statuses, owner: OWNER, tree: TREE });
+const judge = (statuses, files = ['src/game.ts']) => verdict({ files, statuses, owner: OWNER, tree: TREE });
 
 /** A stand-in for gh and git in `check`: `arrive` is the statuses each look sees in turn, the last one kept for every look after. */
-function checkIo({ files = ['src/game.js'], action = 'synchronize', arrive = [[]] } = {}) {
+function checkIo({ files = ['src/game.ts'], action = 'synchronize', arrive = [[]] } = {}) {
   const io = {
     action,
     looks: 0,
@@ -454,7 +454,7 @@ suite('a full run, whatever the certificate says', () => {
   const forced = ['.github/workflows/test.yml', '.github/actions/audio/action.yml', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs'];
   for (const path of forced) {
     it(`for a PR that changes ${path}`, () => {
-      const v = judge(both(), ['src/game.js', path]);
+      const v = judge(both(), ['src/game.ts', path]);
       expect(v.unit.certified).toBe(false);
       expect(v.smoke.certified).toBe(false);
       expect(v.unit.why).toBe(`the PR changes ${path}, so it runs in full`);

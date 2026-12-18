@@ -1,4 +1,4 @@
-// What the day's story is told from, as a feature (#1890, from game.js): each quad seen seizing today goes in the story on the card, once
+// What the day's story is told from, as a feature (#1890, from game.ts): each quad seen seizing today goes in the story on the card, once
 // (farm/dayStory.ts). The day's events are made after the list is set up, so the game is checked on the first frame. Tested on a stand-in
 // game in tests/kitFeatures.test.js.
 
@@ -41,7 +41,7 @@ const dayStory = (g: DayStoryGame, w: SeizedWatch): void => {
   }
 };
 
-// On the feature list (src/features.js): every frame, after the bucket list.
+// On the feature list (src/features.ts): every frame, after the bucket list.
 export const dayStoryFeature = defineFeature({
   name: 'updateDayStory',
   stage: 'hud: bucket list',

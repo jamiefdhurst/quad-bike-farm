@@ -1,4 +1,4 @@
-// What the features of how the girls feel (#1890, from game.js) read of the girls and the quads: favour, sulking, falling out, the romance,
+// What the features of how the girls feel (#1890, from game.ts) read of the girls and the quads: favour, sulking, falling out, the romance,
 // the pranks, the dares, the banter, the two stood together and the girls on the back. One set of shapes for them all, each only what those
 // features read, so the stand-in games in tests/feelingsFeatures.test.js need no more.
 

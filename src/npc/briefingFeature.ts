@@ -1,4 +1,4 @@
-// The briefing (#1890, from game.js): soon after the game loads, Amy reads out the day, a part at a time as the girls are free (briefing.js).
+// The briefing (#1890, from game.ts): soon after the game loads, Amy reads out the day, a part at a time as the girls are free (briefing.js).
 // What they say here they don't say again unprompted. Planning and starting it stay on the game (briefingPlan, startBriefing), as the panel and
 // the console start it. Tested on a stand-in game in tests/habitFeatures.test.js.
 
@@ -58,7 +58,7 @@ export class BriefingWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const briefingFeature = defineFeature({
   name: 'updateBriefing',
   stage: 'girls: village',

@@ -1,19 +1,22 @@
 import './debug/reportAddress.ts'; // first, as in startScreen.ts: a frame report's farm in the address (#1780)
 // The standard build, whose wasm is a file the browser fetches and caches (the -compat one carries it as base64 inside the bundle).
 import * as RAPIER from '@dimforge/rapier3d';
-import { Game } from './game.js';
+import { Game } from './game.ts';
 import { reportAsked } from './debug/frameReport.ts';
 import { armFrameReport } from './debug/frameReportStart.ts';
+import { pageElement } from './core/pageElement.ts';
 
-const status = document.getElementById('overlay-status');
+const status = pageElement('overlay-status');
 
 try {
-  const game = new Game(RAPIER, document.getElementById('game'));
+  const canvas = document.getElementById('game');
+  if (!(canvas instanceof HTMLCanvasElement)) throw new TypeError('the page has no canvas #game');
+  const game = new Game(RAPIER, canvas);
   if (reportAsked(location.search)) armFrameReport(game); // the frame report (#1780) takes the click past the card
   await game.load((msg) => (status.textContent = msg));
   // "Ready" waits for what is finished behind the card (start/startCardHost.ts, #1429), and the hint to click with it.
   const hint = document.getElementById('overlay-play');
-  const say = (line) => {
+  const say = (line: string): void => {
     status.textContent = line;
     if (hint) hint.style.visibility = line === 'Ready' ? '' : 'hidden';
   };
@@ -29,6 +32,6 @@ try {
     .then(() => game.primeView())
     .catch((err) => console.error('Building behind the start screen failed', err));
 } catch (err) {
-  status.textContent = `Failed to start: ${err.message}`;
+  status.textContent = `Failed to start: ${err instanceof Error ? err.message : String(err)}`;
   throw err;
 }

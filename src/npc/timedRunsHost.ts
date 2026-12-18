@@ -1,4 +1,4 @@
-// The timed runs and the chalkboard (#1890, from game.js): the hill climb, the pit climb and Amy's cone course asked for and set off, the records
+// The timed runs and the chalkboard (#1890, from game.ts): the hill climb, the pit climb and Amy's cone course asked for and set off, the records
 // and challenges put on the board, and how a race or a run went remembered by the girl who ran it. The per-frame parts are features
 // (climbFeature.ts, conesFeature.ts, world/pitClimbFeature.ts, world/challengesFeature.ts); the game keeps a line for each of these that the
 // chooser, the wheel, the board, the panel and the console call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
@@ -85,7 +85,7 @@ const isTimedRunsGame = (g: object): g is TimedRunsGame => hasAll(g, READS);
 
 export class TimedRunsHost {
   late: LateGame<TimedRunsGame>;
-  /** whether she rides on after a climb or the cones, from a stream of the game's seed (Math.random in game.js before) */
+  /** whether she rides on after a climb or the cones, from a stream of the game's seed (Math.random in game.ts before) */
   random: () => number;
 
   constructor(game: object, seed: number) {

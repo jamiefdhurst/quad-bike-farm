@@ -1,7 +1,7 @@
 // Quirks: each game every quad gets one to three small, permanent oddities from a pool (a fuel gauge that lies, a stiff fuel tap, a
 // horn that works when it likes...). Nothing says which; you find out, or a girl who knows warns you. Unlike the faults that develop
 // (faults.js) they are the quad's character and nobody fixes them, apart from the stiff tap, which frees up with use. Pure logic, no
-// Three.js, so the effects are tested here and quad.js, game.js and rideAudio.js only ask for the numbers.
+// Three.js, so the effects are tested here and quad.js, game.ts and rideAudio.js only ask for the numbers.
 import { hasChoke } from './controls.ts';
 import { DASH_LAMPS, WARNING_LAMPS } from './dashState.ts';
 import type { GaugeReading } from './tempGauge.ts';

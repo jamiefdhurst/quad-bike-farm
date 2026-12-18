@@ -1,4 +1,4 @@
-// Reading the dash out (#1890, from game.js): the girl on your back reads out a lamp, the fuel or the temperature (dashReading.js). Tested on a
+// Reading the dash out (#1890, from game.ts): the girl on your back reads out a lamp, the fuel or the temperature (dashReading.js). Tested on a
 // stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -37,7 +37,7 @@ export class DashReading {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const dashReadingFeature = defineFeature({
   name: 'updateDashReading',
   stage: 'farm features: lane',

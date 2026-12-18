@@ -1,6 +1,6 @@
 // What she remembers about how things went (TODO 15). Each kind of thing she chooses to do has a multiplier on its weight, 1 when she
 // has no feeling about it: a bog or a tip makes her warier of driving (under 1), a win makes her keener on the race (over 1). The chooser
-// (game.js updateMinds) multiplies it into the offer's weight, so it nudges what she picks and nothing else. It drifts back to 1 with
+// (game.ts updateMinds) multiplies it into the offer's weight, so it nudges what she picks and nothing else. It drifts back to 1 with
 // time, quicker for the girl who forgets quicker, and half of it is kept in the farm's save (farm/farmState.ts). Pure.
 
 /**
