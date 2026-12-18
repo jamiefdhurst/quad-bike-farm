@@ -115,6 +115,8 @@ export async function doVehicleVerbs({ wait, leftOut }) {
   let ran = 0;
   const verbs = g.console.host.vehicleVerbs.map((v) => v.name).filter((v) => !leftOut.includes(v));
   for (const u of g.units) {
+    const q = u.quad;
+    const from = { ...q.physics.body.translation(), yaw: q.yaw };
     for (const v of verbs) {
       window.smokeDoing = `vehicle verb ${u.id} ${v}`;
       try {
@@ -124,6 +126,19 @@ export async function doVehicleVerbs({ wait, leftOut }) {
         problems.push(`vehicle verb ${u.id} ${v} threw: ${e.message}`);
       }
       await sleep(wait);
+    }
+    // `load` stands each vehicle at the foot of the bale trailer's ramp and `unload` pays it back out there, so with nothing more every one the trailer
+    // takes is left piled at its foot, hemming one in with no spot to step off and the rides after it stuck (#1912). Put each back where it stood.
+    if (g.trailer.loaded === q) {
+      g.trailer.endLoad();
+      g.loadForced = null;
+    }
+    const at = q.physics.body.translation();
+    if (Math.hypot(at.x - from.x, at.z - from.z) > 0.5) {
+      q.physics.reset(from.x, from.y, from.z, from.yaw);
+      q.recordTransform();
+      q.prevPos.copy(q.currPos);
+      q.prevQuat.copy(q.currQuat);
     }
   }
   return { ran, listed: verbs.length * g.units.length, problems };

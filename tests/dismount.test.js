@@ -51,3 +51,33 @@ describe('stepping off beside something low (#1693)', () => {
     expect(spot.y).toBeCloseTo(0.05, 3);
   });
 });
+
+describe('hemmed in on every side (#1912)', () => {
+  // The smoke test's `load` and `unload` verbs once left the fleet piled at the foot of the bale trailer's ramp: the t185 with a quad either side, one
+  // behind and one in front. There is nowhere to step off, so findStepOff says so rather than putting you inside one; the smoke test now puts each
+  // vehicle back where it stood after its verbs (tools/smokeActions.mjs doVehicleVerbs). Take one away and its side is the way off.
+  const T185_CHASSIS = { hx: 0.3, hz: 0.9 };
+  const QUAD_BOX = [0.58, 0.4, 1]; // a farm quad's chassis box, half sizes
+  const hemmed = async (gone) => {
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const ground = world.createCollider(RAPIER.ColliderDesc.cuboid(30, 0.5, 30).setTranslation(0, -0.5, 0));
+    const round = { left: [1.3, 0], right: [-1.3, 0], behind: [0, -2.3], front: [0, 2.4] };
+    for (const [side, [x, z]] of Object.entries(round)) {
+      if (side !== gone) world.createCollider(RAPIER.ColliderDesc.cuboid(...(z ? [QUAD_BOX[2], QUAD_BOX[1], QUAD_BOX[0]] : QUAD_BOX)).setTranslation(x, 0.4, z));
+    }
+    world.step();
+    const env = { physics: world, RAPIER, terrainHandle: ground.handle, heightAt: () => 0, capsule: { halfHeight: 0.55, radius: 0.3, feetToCentre: 0.85 } };
+    const vehicle = { chassis: T185_CHASSIS, scale: 1, toWorld: (lx, lz) => ({ x: lx, z: lz }), standY: 0.3, body: undefined };
+    return findStepOff(env, vehicle);
+  };
+
+  it('finds no spot with a quad on every side', async () => {
+    expect(await hemmed(null)).toBeNull();
+  });
+
+  it('steps off on the one side left free', async () => {
+    expect((await hemmed('right')).x).toBeLessThan(0);
+    expect((await hemmed('behind')).z).toBeLessThan(-1);
+  });
+});
