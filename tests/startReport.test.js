@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeVehicle } from '../src/debug/startReport.js';
+import { describeVehicle } from '../src/debug/startReport.ts';
 
 const base = {
   name: 'Blue quad', where: 'by the paddock', plate: 3, idle: 1090, top: 6810, redline: 6500, roughness: 0.073, litres: 8.34, tap: 'off',

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TUNE } from '../src/core/tuning.ts';
-import { tuneCategories, categoryOf, sortTuneGroups, OTHER_CATEGORY, CATEGORY_ORDER } from '../src/debug/tuneCategories.js';
+import { tuneCategories, categoryOf, sortTuneGroups, OTHER_CATEGORY, CATEGORY_ORDER } from '../src/debug/tuneCategories.ts';
 import { tuningCalls, categoryInSource } from './helpers/tuneSource.js';
 
 const calls = tuningCalls();

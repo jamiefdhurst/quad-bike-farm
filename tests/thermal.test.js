@@ -4,7 +4,7 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { warmth, metalForWarmth, heatLevel, celsiusForHeat, soakLevel, metalForSoak, fuelHeat, finCooling, metalTarget, thermostatOpen, fanState, stepThermal } from '../src/engine/thermal.ts';
 import * as heat from '../src/engine/heat.ts';
 import { radiatorEffect } from '../src/engine/coolant.ts';
-import { engineReadouts } from '../src/debug/vehicleDebug.js';
+import { engineReadouts } from '../src/debug/vehicleDebug.ts';
 
 const AIR = { ...DEFAULT_ENGINE_PARAMS };
 const WATER = { ...DEFAULT_ENGINE_PARAMS, waterCooled: true };

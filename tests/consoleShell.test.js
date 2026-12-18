@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Shell, group, value, resolve, tokenise, slug, tabStep, commonPrefix, pathCandidates, walk, hintChoices } from '../src/console/shell.ts';
 import { buildCommands } from '../src/console/commands.ts';
 import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
-import { SCENES, runScene } from '../src/debug/scenes.js';
+import { SCENES, runScene } from '../src/debug/scenes.ts';
 import { SETUPS } from '../src/debug/sceneSetups.js';
 
 function makeWorld() {

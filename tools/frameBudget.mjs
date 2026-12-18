@@ -71,10 +71,14 @@ export const SPOTS = Object.keys(BUDGETS).filter((k) => k !== 'movers');
 /** The spots (and what is measured at each) as the page sees them. Runs in the browser, so it is self-contained. Returns { [spot]: { calls, triangles } } or { error }.
  * With `dwell` (seconds, on a real GPU: tools/perf.mjs) each view is also held that long and timed: `ms` and `worstMs` from frameStats and the three
  * slowest features, the worst view's kept. The draws are counted with everything that moves held still and out of sight (#597), so the count is the
- * farm's and the same on every run; the timing, if asked for, is with it all moving as in play. */
+ * farm's and the same on every run; the timing, if asked for, is with it all moving as in play.
+ * @param {{ spots: string[], headings: number[], frames: number, dwell?: number, viewHeight?: number, movers?: boolean,
+ *   views?: Record<string, { from: string, yaw: number }>, viewDistances?: number[], onSpot?: ((name: string) => void) | null }} args
+ * @returns {Promise<{ error: string, spots?: undefined, notes?: undefined } | { error?: undefined, notes: string[], spots: Record<string,
+ *   { calls: number, triangles: number, ms?: number, worstMs?: number, p99Ms?: number, longFrames?: number, causes?: string[] }> }>} */
 export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null }) {
   const g = window.game;
-  // `onSpot(name)` as each spot is begun, for the frame report's card (src/debug/frameReportRun.js, #1780); a puppeteer caller can't pass one.
+  // `onSpot(name)` as each spot is begun, for the frame report's card (src/debug/frameReportRun.ts, #1780); a puppeteer caller can't pass one.
   const begin = (name) => onSpot?.(name);
   await g.world.buildLater?.(); // the ground cover built behind the start screen (#1107)
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));

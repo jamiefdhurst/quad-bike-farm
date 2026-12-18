@@ -7,9 +7,39 @@ import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessorie
 import { SOCK_COLOURS, DUNGAREE_COLOURS } from '../npc/bottoms.ts';
 import { GILET_COLOURS, NO_GILET } from '../npc/gilet.ts';
 import { RUGBY_COLOURS } from '../npc/outfits.ts';
+import type { AccessoryStyle } from '../npc/accessories.ts';
+
+/** A patch on her style: `kind` an OUTFIT_KINDS key, and whatever else the outfit sets. */
+export interface LookStyle { kind: string, dungarees?: boolean, [key: string]: unknown }
+/** An outfit the wardrobe shows. */
+export interface OutfitLook { name: string, style: LookStyle, only?: string[], rugbyPairs?: number[], dungareesCloths?: number[] }
+/** What goes over it from the rack. */
+export interface LayerLook {
+  name: string;
+  jumper: boolean;
+  coat: boolean;
+  hood: boolean;
+  gilet?: { quilt: string, giletChest: boolean };
+  overalls?: boolean;
+  sleevesUp?: boolean;
+  tied?: boolean;
+  leftCoat?: boolean;
+}
+/** Their bottoms and feet. */
+interface BottomPatch { bottoms: string, socks: string | null, trainers: boolean }
+/** A set of things for the weather, or of bottoms, each girl's by her index (0 Amy, 1 Jess). */
+export interface PatchLook<P> { name: string, patch: (i: number) => P }
+/** One look of the scene. */
+export interface WardrobeLook {
+  number: number;
+  outfit: OutfitLook;
+  layer: LayerLook;
+  accessories: PatchLook<AccessoryStyle>;
+  bottoms: PatchLook<BottomPatch>;
+}
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
-export const OUTFIT_LOOKS = [
+export const OUTFIT_LOOKS: OutfitLook[] = [
   { name: 'her polo', style: { kind: 'polo', popped: false } },
   { name: 'her polo, collar popped', style: { kind: 'polo', popped: true } },
   { name: 'a plaid shirt buttoned over her polo', style: { kind: 'plaid', plaidOpen: false, popped: false } },
@@ -36,7 +66,7 @@ export const OUTFIT_LOOKS = [
 ];
 
 /** What goes over it from the rack. */
-export const LAYERS = [
+export const LAYERS: LayerLook[] = [
   { name: 'nothing over it', jumper: false, coat: false, hood: false },
   { name: 'a jumper', jumper: true, coat: false, hood: false },
   { name: 'a wax jacket, hood down', jumper: false, coat: true, hood: false },
@@ -57,7 +87,7 @@ export const LAYERS = [
 ];
 
 /** What they wear for the weather, one set a look in turn: each girl a colour of her own, and Jess's hat with its bobble. */
-export const ACCESSORY_LOOKS = [
+export const ACCESSORY_LOOKS: PatchLook<AccessoryStyle>[] = [
   { name: 'a woolly hat and gloves (a frosty day)', patch: (i) => ({ hat: HAT_COLOURS[i + 1].colour, bobble: i === 1, gloves: GLOVE_COLOURS[i + 1].colour }) },
   { name: 'sunglasses pushed up (a bright day)', patch: () => ({ sunglasses: true }) },
   { name: 'a hair band (a windy day)', patch: (i) => ({ hairBand: HAIR_BAND_COLOURS[i + 1].colour }) },
@@ -65,7 +95,7 @@ export const ACCESSORY_LOOKS = [
 ];
 
 /** Their bottoms and feet, one a look in turn (#183): each girl her own sock colour. */
-export const BOTTOM_LOOKS = [
+export const BOTTOM_LOOKS: PatchLook<BottomPatch>[] = [
   { name: 'shorts and wellies', patch: () => ({ bottoms: 'shorts', socks: null, trainers: false }) },
   { name: 'jeans tucked into wellies', patch: () => ({ bottoms: 'jeans', socks: null, trainers: false }) },
   { name: 'leggings, socks over the wellies', patch: (i) => ({ bottoms: 'leggings', socks: SOCK_COLOURS[i].colour, trainers: false }) },
@@ -77,12 +107,12 @@ export const BOTTOM_LOOKS = [
 ];
 
 /** Every look's accessories off, so the next look's go on clean. */
-export const NO_WEATHER_THINGS = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
+export const NO_WEATHER_THINGS: AccessoryStyle = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
 
-export const LOOK_COUNT = OUTFIT_LOOKS.length * LAYERS.length;
+export const LOOK_COUNT: number = OUTFIT_LOOKS.length * LAYERS.length;
 
 /** Look number `n` (it wraps): every layer for an outfit, then the next outfit. */
-export function wardrobeLook(n) {
+export function wardrobeLook(n: number): WardrobeLook {
   const i = ((Math.floor(n) % LOOK_COUNT) + LOOK_COUNT) % LOOK_COUNT;
   return {
     number: i + 1,
@@ -97,7 +127,9 @@ export function wardrobeLook(n) {
  * The style patch a girl wears for a look: an outfit she can't wear (Amy's crop-top) falls back to her polo; with the look's things for
  * the weather (`girlIndex` 0 Amy, 1 Jess, for her own colours).
  */
-export function styleFor(look, girlId, canWear, girlIndex = 0) {
+export function styleFor(
+  look: Pick<WardrobeLook, 'outfit'> & Partial<Pick<WardrobeLook, 'layer' | 'accessories' | 'bottoms'>>, girlId: string, canWear: (kind: string) => boolean, girlIndex = 0,
+): Record<string, unknown> {
   const o = look.outfit;
   const ok = (!o.only || o.only.includes(girlId)) && canWear(o.style.kind);
   // A look with a gilet gives each girl her own colour of it.
@@ -111,6 +143,6 @@ export function styleFor(look, girlId, canWear, girlIndex = 0) {
 /** Out of dungarees for every look not in them, so the next look after one is in the bottoms it says. */
 const NO_DUNGAREES = { dungarees: false, strapDown: false, sideOpen: false };
 
-export function describeLook(look) {
+export function describeLook(look: Pick<WardrobeLook, 'number' | 'outfit' | 'layer'> & Partial<Pick<WardrobeLook, 'accessories' | 'bottoms'>>): string {
   return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}${look.accessories ? `, ${look.accessories.name}` : ''}${look.bottoms ? `, ${look.bottoms.name}` : ''}`;
 }

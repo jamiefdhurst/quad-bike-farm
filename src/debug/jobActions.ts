@@ -1,29 +1,77 @@
 // The farm's jobs and what you can do to each, shared by the debug panel's Jobs folder (a button each) and the console (`job hay cut`),
 // so both call the same game methods. A job is listed only when this farm has it. A label is a plain action: no ": " in it, because
-// the panel cuts a button's text there (buttonText.js) and the rest would be left as a tooltip.
+// the panel cuts a button's text there (buttonText.ts) and the rest would be left as a tooltip.
 
-import { debugAnimals } from '../items/feedingHost.ts';
+import { debugAnimals, type FeedingGame } from '../items/feedingHost.ts';
 
-/**
- * @typedef {object} JobAction
- * @property {string} verb    what the console calls it
- * @property {string} label   the panel's button text
- * @property {() => (string | void)} run   does it; may return a sentence saying what happened (or why it could not)
- */
-/**
- * @typedef {object} Job
- * @property {string} id      what the console calls it
- * @property {string} name    how the panel and `job` name it
- * @property {() => string} describe   its stage, as the panel's row shows it
- * @property {JobAction[]} actions
- */
+/** Something you can do to a job. */
+export interface JobAction {
+  verb: string; // what the console calls it
+  label: string; // the panel's button text
+  run: () => unknown; // does it; may return a sentence saying what happened (or why it could not)
+}
 
-/** @param {object} g  the game (the console's host hands it its own type of it) @returns {{ jobs: Job[], find: (id: string) => Job | undefined }} */
-export function jobActions(g) {
-  const a = (verb, label, run) => ({ verb, label, run });
-  /** @type {Job[]} */
-  const jobs = [];
-  const add = (id, name, describe, actions) => jobs.push({ id, name, describe, actions });
+/** A job on this farm. */
+export interface Job {
+  id: string; // what the console calls it
+  name: string; // how the panel and `job` name it
+  describe: () => string; // its stage, as the panel's row shows it
+  actions: JobAction[];
+}
+
+/** Something with a line saying where it has got to. */
+interface Describes { describe(): string }
+/** A field job's host, as its buttons work it. */
+interface Tractorish { wood: { count: number } }
+
+/** The game as the jobs' buttons read it, the animals' among them (items/feedingHost.ts). */
+export type JobsGame = FeedingGame & JobsOwnGame;
+
+/** What the jobs' buttons read past what the animals' do. */
+interface JobsOwnGame {
+  muck: { load: number, laid: number, done: boolean };
+  farmJobs: {
+    debugFillMuck(): unknown; debugFinishMuck(): unknown; debugResetMuck(): unknown; debugFinishSilage(): unknown; debugFinishLogs(): unknown;
+    describeSnowJob(): string; putUpSnowJob(): unknown; debugFinishSnow(): unknown; debugFinishService(): unknown;
+  };
+  hay?: Describes | null;
+  hayLoading: Describes;
+  fieldWork: {
+    debugHayStage(stage: string): unknown; debugHayRegrow(): unknown; debugHayTracksClear(): unknown; debugHayEmptyStack(): unknown;
+    debugSpray(verb: string): unknown; debugHarrow(verb: string): unknown;
+  };
+  mowGrid?: { describe(day: number): string } | null;
+  farm: { day: number };
+  mow: { cutAll(): unknown, growBack(): unknown, finishNow(): unknown };
+  spray?: Describes | null;
+  harrow?: Describes | null;
+  jobBoard: { finished: Set<string>, has(id: string): boolean };
+  baleRig: { held?: { id: string } | null, reset(): unknown };
+  logStack?: { count: number } | null;
+  splitterFitted: boolean;
+  splitter: { ram: number, loaded: unknown };
+  splitterParams: { capacity: number };
+  tipTrailer: Tractorish;
+  trailer: Tractorish;
+  tractorWork: { fitSplitter(on: boolean): unknown, debugResetLogs(): unknown };
+  woodOnTrailers: { debugFill(trailer: Tractorish): unknown, blocked(trailer: Tractorish): string | null | undefined };
+  bonfire: { state: string, piled: number, intensity: number, damp: unknown, putOut(): unknown };
+  bonfireParams: { heapsNeeded: number };
+  fireHost: { debugLight(): unknown, debugReset(): unknown };
+  hutHost?: (Describes & { debugLight(): unknown, debugPutOut(): unknown, debugDoor(open: boolean): unknown, door: { isOpen: boolean } }) | null;
+  farmAnimals: { hunger: { hens: number, pig: number } };
+  feedBucket: { feed: number };
+  snowClear?: unknown;
+  serviceJob?: { name: string, kinds: string[], left: { size: number } } | null;
+  villageHost?: { mot?: (Describes & { debugTest(): unknown, why(): string | null | undefined, debugForget(): unknown }) | null } | null;
+  photos: { modeActive: boolean, hudHidden: boolean, girlsPosing: boolean, press(): unknown, toggleMode(): unknown, clear(): unknown };
+}
+
+/** The farm's jobs, and finding one by its id. `g` is the game (the console's host hands it its own type of it). */
+export function jobActions(g: JobsGame): { jobs: Job[], find: (id: unknown) => Job | undefined } {
+  const a = (verb: string, label: string, run: () => unknown): JobAction => ({ verb, label, run });
+  const jobs: Job[] = [];
+  const add = (id: string, name: string, describe: () => string, actions: JobAction[]): number => jobs.push({ id, name, describe, actions });
 
   add('muck', 'Muck out', () => `${Math.round(g.muck.load * 100)}% in the tub, ${g.muck.laid} patches laid on the stubble${g.muck.done ? ', done' : ''}`, [
     a('fill', 'Fill the trailer with muck', () => g.farmJobs.debugFillMuck()),
@@ -32,8 +80,9 @@ export function jobActions(g) {
   ]);
 
   if (g.hay) {
+    const hay = g.hay;
     const stages = ['cut', 'bale', 'load', 'stack', 'done'].map((stage) => a(stage, `Jump the hay job to the ${stage} stage`, () => g.fieldWork.debugHayStage(stage)));
-    add('hay', 'Make hay', () => `${g.hay.describe()}; ${g.hayLoading.describe()}`, [
+    add('hay', 'Make hay', () => `${hay.describe()}; ${g.hayLoading.describe()}`, [
       ...stages,
       a('regrow', 'Let the cut hay patch grow back', () => g.fieldWork.debugHayRegrow()),
       a('lift-tracks', 'Lift the tracks in the long grass', () => g.fieldWork.debugHayTracksClear()),
@@ -41,17 +90,19 @@ export function jobActions(g) {
     ]);
   }
 
-  if (g.mowGrid) {
-    add('mow', 'Mow the lawns', () => g.mowGrid.describe(g.farm.day), [
+  const mowGrid = g.mowGrid;
+  if (mowGrid) {
+    add('mow', 'Mow the lawns', () => mowGrid.describe(g.farm.day), [
       a('cut', 'Cut both lawns now', () => g.mow.cutAll()),
       a('regrow', 'Let the lawns grow back', () => g.mow.growBack()),
       a('done', 'Mowing job done now', () => g.mow.finishNow()),
     ]);
   }
 
-  if (g.spray) {
-    const spray = (verb, label) => a(verb, label, () => g.fieldWork.debugSpray(verb));
-    add('spray', 'Spray the field', () => g.spray.describe(), [
+  const sprayer = g.spray;
+  if (sprayer) {
+    const spray = (verb: string, label: string): JobAction => a(verb, label, () => g.fieldWork.debugSpray(verb));
+    add('spray', 'Spray the field', () => sprayer.describe(), [
       a('boom-out', 'Fold the sprayer boom out', () => g.fieldWork.debugSpray('out')),
       a('boom-in', 'Fold the sprayer boom in', () => g.fieldWork.debugSpray('in')),
       spray('empty', 'Empty the sprayer tank'),
@@ -62,9 +113,10 @@ export function jobActions(g) {
     ]);
   }
 
-  if (g.harrow) {
-    const harrow = (verb, label) => a(verb, label, () => g.fieldWork.debugHarrow(verb));
-    add('harrow', 'Harrow the field', () => g.harrow.describe(), [
+  const harrows = g.harrow;
+  if (harrows) {
+    const harrow = (verb: string, label: string): JobAction => a(verb, label, () => g.fieldWork.debugHarrow(verb));
+    add('harrow', 'Harrow the field', () => harrows.describe(), [
       harrow('down', 'Lower the harrows\' tines'),
       harrow('up', 'Lift the harrows\' tines'),
       harrow('half', 'Harrow half of what the job needs'),
@@ -78,8 +130,9 @@ export function jobActions(g) {
     a('reset', 'Put the silage bales back', () => g.baleRig.reset()),
   ]);
 
-  if (g.logStack) {
-    add('logs', 'Split and stack logs', () => `${g.splitterFitted ? 'splitter fitted' : 'splitter not fitted'}, ram ${Math.round(g.splitter.ram * 100)}%, ${g.splitter.loaded ? 'a round on the beam' : 'beam empty'}, ${g.logStack.count} of ${g.splitterParams.capacity} logs stacked, ${g.tipTrailer.wood.count} in the tipping trailer, ${g.trailer.wood.count} on the bale trailer`, [
+  const logStack = g.logStack;
+  if (logStack) {
+    add('logs', 'Split and stack logs', () => `${g.splitterFitted ? 'splitter fitted' : 'splitter not fitted'}, ram ${Math.round(g.splitter.ram * 100)}%, ${g.splitter.loaded ? 'a round on the beam' : 'beam empty'}, ${logStack.count} of ${g.splitterParams.capacity} logs stacked, ${g.tipTrailer.wood.count} in the tipping trailer, ${g.trailer.wood.count} on the bale trailer`, [
       a('fit', 'Fit the log splitter on the tractor', () => g.tractorWork.fitSplitter(true)),
       a('unfit', 'Put the bale spike back on the tractor', () => g.tractorWork.fitSplitter(false)),
       a('done', 'Finish the log job now', () => g.farmJobs.debugFinishLogs()),
@@ -95,11 +148,12 @@ export function jobActions(g) {
     a('reset', 'Clear the bonfire (brushwood restored)', () => g.fireHost.debugReset()),
   ]);
 
-  if (g.hutHost) {
-    add('stove', 'The hut stove', () => g.hutHost.describe(), [
-      a('light', 'Light the hut stove (kettle boiled)', () => g.hutHost.debugLight()),
-      a('out', 'Put the hut stove out', () => g.hutHost.debugPutOut()),
-      a('door', 'Open or shut the hut door', () => g.hutHost.debugDoor(!g.hutHost.door.isOpen)),
+  const hut = g.hutHost;
+  if (hut) {
+    add('stove', 'The hut stove', () => hut.describe(), [
+      a('light', 'Light the hut stove (kettle boiled)', () => hut.debugLight()),
+      a('out', 'Put the hut stove out', () => hut.debugPutOut()),
+      a('door', 'Open or shut the hut door', () => hut.debugDoor(!hut.door.isOpen)),
     ]);
   }
 
@@ -118,8 +172,9 @@ export function jobActions(g) {
     ]);
   }
 
-  if (g.serviceJob) {
-    add('service', 'The service at the bench', () => `${g.serviceJob.name}: ${g.serviceJob.kinds.join(', ')} (${g.serviceJob.left.size} left)`, [
+  const service = g.serviceJob;
+  if (service) {
+    add('service', 'The service at the bench', () => `${service.name}: ${service.kinds.join(', ')} (${service.left.size} left)`, [
       a('done', 'Service job done now', () => g.farmJobs.debugFinishService()),
     ]);
   }
@@ -138,5 +193,5 @@ export function jobActions(g) {
     a('clear', 'Take all the photos down', () => g.photos.clear()),
   ]);
 
-  return { jobs, find: (id) => jobs.find((j) => j.id === String(id).toLowerCase()) };
+  return { jobs, find: (id: unknown) => jobs.find((j) => j.id === String(id).toLowerCase()) };
 }

@@ -2,36 +2,37 @@
 // leftover tinkering, quirks and anything else that's random per vehicle, so it can be checked at a glance. Pure: it reads a
 // plain description, so it's tested without the game.
 
-const n = (v, digits = 1) => Number(v).toFixed(digits);
+const n = (v: unknown, digits = 1): string => Number(v).toFixed(digits);
 
-/**
- * @param {object} v
- * @param {string} v.name
- * @param {string} [v.where]       where it starts
- * @param {number} [v.plate]       the front plate digit(s) it wears
- * @param {number} v.idle          warm idle rpm
- * @param {number} v.top           full-throttle rpm
- * @param {number} v.redline
- * @param {number} v.roughness
- * @param {number} v.litres
- * @param {string} v.tap           starting fuel tap position
- * @param {number} v.hours       the meters: hours,
- * @param {number} v.odo         miles
- * @param {number} v.trip        and the trip
- * @param {string|null} v.pod      'analogue' | 'digital' | null
- * @param {number} v.wear
- * @param {{kind: string, level: number}[]} v.faults
- * @param {{limiter: number, mixture: number}|null} v.tinker
- * @param {string|null} v.lastRider
- * @param {boolean} [v.parkBrake]  whether its parking brake starts on
- * @param {object} [v.tyres]       a TyreSet: pressures, brands and tread
- * @param {{level: number, burner: boolean}|null} [v.sump] a four-stroke's engine oil level, and whether it burns oil
- * @param {string[]} v.quirks
- * @param {{gear: number, wear: number}|null} v.wornGear
- * @param {number|null} v.hand    the tractor's hand throttle at the start
- * @param {boolean} [v.hasHistory] false for a vehicle that has no history dealt (the tractor)
- */
-export function describeVehicle(v) {
+/** A vehicle as it was dealt, as the console's start report describes it. */
+export interface DealtVehicle {
+  name: string;
+  where?: string; // where it starts
+  plate?: number; // the front plate digit(s) it wears
+  idle: number; // warm idle rpm
+  top: number; // full-throttle rpm
+  redline: number;
+  roughness: number;
+  litres: number;
+  tap: string; // starting fuel tap position
+  hours: number; // the meters: hours,
+  odo: number; // miles
+  trip: number; // and the trip
+  pod: string | null; // 'analogue' | 'digital' | null
+  wear: number;
+  faults: { kind: string, level: number }[];
+  tinker: { limiter: number, mixture: number } | null;
+  lastRider: string | null;
+  parkBrake?: boolean; // whether its parking brake starts on
+  tyres?: { gauge(): string, describe(): string } | null; // a TyreSet: pressures, brands and tread
+  sump?: { level: number, burner: boolean } | null; // a four-stroke's engine oil level, and whether it burns oil
+  quirks: string[];
+  wornGear: { gear: number, wear: number } | null;
+  hand: number | null; // the tractor's hand throttle at the start
+  hasHistory?: boolean; // false for a vehicle that has no history dealt (the tractor)
+}
+
+export function describeVehicle(v: DealtVehicle): string {
   const lines = [`${v.name}${v.where ? ` (${v.where})` : ''}`];
   lines.push(`  engine:   idle ${v.idle} rpm, top ${v.top} rpm (redline ${v.redline}), roughness ${n(v.roughness, 2)}, ${n(v.litres)} L, tap ${v.tap}`);
   lines.push(`  meters:   ${n(v.hours)} h, ${n(v.odo)} mi, trip ${n(v.trip)}, pod: ${v.pod ?? 'none'}${v.plate ? `, plate ${v.plate}` : ''}`);

@@ -4,7 +4,7 @@
 
 /**
  * The Tune tab's categories. A group says which it goes in where it is registered, so the list of groups is kept by the modules that own
- * them and not in one file every pull request edits (#1886). Their order on the tab is CATEGORY_ORDER in debug/tuneCategories.js. A
+ * them and not in one file every pull request edits (#1886). Their order on the tab is CATEGORY_ORDER in debug/tuneCategories.ts. A
  * vehicle's own groups ("Red quad/Engine") are `vehicle`: they live under the Vehicles tab, not the Tune tab.
  */
 export const TUNE = Object.freeze({

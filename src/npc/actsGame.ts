@@ -48,7 +48,7 @@ export interface ActGirl {
   availability(o?: object): { free: boolean, canRemark?: boolean, why?: string };
   others(): ActGirl[];
   standWith(friend: ActGirl, p: object): void;
-  tagAlong(friend: ActGirl, side: string, p: object): void;
+  tagAlong(friend: ActGirl, side: number, p: object): void;
   hold(why: string, words: string): void;
   release(why: string): void;
   startCarry(kind: string, thing: THREE.Object3D, weight: number, o: object): boolean;

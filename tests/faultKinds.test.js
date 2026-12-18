@@ -13,7 +13,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
-import { setFault } from '../src/debug/vehicleDebug.js';
+import { setFault } from '../src/debug/vehicleDebug.ts';
 
 // #258: a vehicle only gets the faults it has the part for, and each one it can get is put right somewhere on the farm.
 

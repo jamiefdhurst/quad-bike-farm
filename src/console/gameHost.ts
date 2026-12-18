@@ -2,10 +2,10 @@
 // and the weather. Everything calls the same methods the debug panel and the game itself use.
 import { loadSteps } from '../core/loadSteps.ts';
 import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
-import { girlActions } from '../debug/girlActions.js';
-import { jobActions } from '../debug/jobActions.js';
-import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
-import { SCENES, runScene } from '../debug/scenes.js';
+import { girlActions, type GirlActionsGame, type GirlsUnit } from '../debug/girlActions.ts';
+import { jobActions, type JobsGame } from '../debug/jobActions.ts';
+import { putRight, startWarm, switchOff, type PutRightGame } from '../debug/vehicleDebug.ts';
+import { SCENES, runScene } from '../debug/scenes.ts';
 import { WEATHER_KINDS } from '../world/weather.ts';
 import { describeFieldNames } from '../world/fieldNames.ts';
 import { plantSite, plantPoint } from '../world/plantSite.ts';
@@ -266,9 +266,14 @@ type Describes = { describe(): unknown };
 /** The village's sound spots (world/villageSound.js), to stand at each. */
 export interface VillageSpots { bridge?: Maybe, pub?: Maybe, shop?: Maybe, pumps?: Maybe, street: Point[] }
 
-/** The game as the console's host reads it. */
-export interface HostGame extends RadiosGame, LoadDebugGame, Pick<ShaderGame, 'shaderPrep'> {
-  units: TreeUnit[];
+/** The game as the console's host reads it: its own calls, and what the buttons it shares with the panel read (the radios, the loads, the shaders,
+ * "Put it right", the jobs), each merged with the rest where both read the same thing. */
+export type HostGame = HostOwnGame & RadiosGame & LoadDebugGame & Pick<ShaderGame, 'shaderPrep'> & PutRightGame & JobsGame & GirlActionsGame;
+
+/** What the console's host reads of the game for its own calls. */
+interface HostOwnGame {
+  units: (TreeUnit & GirlsUnit)[]; // as the tree and the girls' actions read them
+  trailerOf(quad: Parameters<LoadDebugGame['trailerOf']>[0]): (NonNullable<ReturnType<LoadDebugGame['trailerOf']>> & { motion: { jammed?: boolean } }) | null;
   companions: TreeGirl[];
   petrolCan: LoadDebugGame['petrolCan'] & HostItem;
   toolbox: LoadDebugGame['toolbox'] & HostItem;
@@ -611,7 +616,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     girlVerb(id, verb, vehicleId) {
       const action = girlActions(g).find(id, verb);
       if (!action) throw new Error(`${id} cannot "${verb}"`);
-      action.run(id, vehicleId ? unitOf(vehicleId) : undefined);
+      action.run(id, vehicleId ? g.units.find((u) => u.id === vehicleId) : undefined); // (the girls' actions read more of it than unitOf's tree reads)
     },
 
     jobs: () => jobActions(g).jobs.map((j) => ({ id: j.id, name: j.name, stage: j.describe(), verbs: j.actions.map((a) => ({ verb: a.verb, label: a.label })) })),
@@ -687,7 +692,11 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     },
 
     scenes: () => SCENES.map(({ id, label }) => ({ id, label })),
-    runScene: (id, shell) => runScene(SCENES.find((s) => s.id === id), shell, g),
+    runScene: (id, shell) => {
+      const scene = SCENES.find((s) => s.id === id);
+      if (!scene) throw new TypeError(`no scene "${id}"`); // the scene command names only scenes on the list
+      return runScene(scene, shell, g);
+    },
 
     playLog: () => g.playLog.record.notes,
     playLogText: () => g.playLog.record.text(),

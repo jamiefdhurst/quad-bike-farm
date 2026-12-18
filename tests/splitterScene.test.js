@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { SETUPS } from '../src/debug/sceneSetups.js';
-import { SCENES } from '../src/debug/scenes.js';
+import { SCENES } from '../src/debug/scenes.ts';
 import { TractorWorkHost } from '../src/items/tractorWorkHost.ts';
 import { LogSplitter, DEFAULT_SPLITTER_PARAMS } from '../src/items/logSplitter.ts';
 import { SPLITTER } from '../src/vehicle/tractorModel.ts';

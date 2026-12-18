@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { FLOORS, bytesByFile, checkShares, sharesOf, sourcePath, summaryMarkdown } from '../tools/smokeCoverage.mjs';
 import { GIRL_ACTIONS_LEFT_OUT, PROMPTS_LEFT_OUT, VEHICLE_VERBS_LEFT_OUT } from '../tools/smokeActions.mjs';
 import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
-import { girlActions } from '../src/debug/girlActions.js';
-import { SCENES } from '../src/debug/scenes.js';
+import { girlActions } from '../src/debug/girlActions.ts';
+import { SCENES } from '../src/debug/scenes.ts';
 import { sourceFiles } from '../tools/sourceFiles.mjs';
 
 const hostFiles = () => sourceFiles('src').filter((f) => /Host\.(js|ts)$/.test(f));

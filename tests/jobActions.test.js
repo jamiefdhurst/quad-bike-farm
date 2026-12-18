@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { jobActions } from '../src/debug/jobActions.js';
-import { buttonText, BUTTON_MAX } from '../src/debug/buttonText.js';
+import { jobActions } from '../src/debug/jobActions.ts';
+import { buttonText, BUTTON_MAX } from '../src/debug/buttonText.ts';
 
 /** A stand-in game: every method it is asked for is a spy that records its name, and every number reads as 0. */
 function standIn(missing = []) {
@@ -50,7 +50,7 @@ describe('the farm\'s jobs', () => {
     for (const job of jobActions(standIn().g).jobs) {
       for (const a of job.actions) {
         expect(a.verb).toMatch(/^[a-z-]+$/);
-        // The panel cuts a label at ": " (buttonText.js), so a colon inside would leave only the words before it on the button.
+        // The panel cuts a label at ": " (buttonText.ts), so a colon inside would leave only the words before it on the button.
         expect(a.label, `${job.id} ${a.verb}`).not.toContain(': ');
         expect(buttonText(a.label).text.length, `${job.id} ${a.verb}`).toBeLessThanOrEqual(BUTTON_MAX);
       }

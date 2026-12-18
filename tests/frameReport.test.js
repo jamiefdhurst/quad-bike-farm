@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUDGET_FARM, MEASURE_ARGS, SPOTS, VIEW_SPOTS } from '../tools/frameBudget.mjs';
-import { REPORT_TITLE, browserName, parseReport, reportArgs, reportAsked, reportSearch, reportText, viewCount } from '../src/debug/frameReport.js';
+import { REPORT_TITLE, browserName, parseReport, reportArgs, reportAsked, reportSearch, reportText, viewCount } from '../src/debug/frameReport.ts';
 import { fromReport, pastedReport } from '../tools/perfReport.mjs';
 import { openFarm } from '../src/farm/farmSave.ts';
 

@@ -5,7 +5,7 @@
 
 import { makePristine, isBrandNew } from '../vehicle/pristine.ts';
 import { pickProjectHistory, DEFAULT_PROJECT_PARAMS, type HistorySpec } from '../vehicle/history.ts';
-import { clearFaults } from '../debug/vehicleDebug.js';
+import { clearFaults } from '../debug/vehicleDebug.ts';
 import { createRandom } from '../core/random.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import type { Condition } from './classifieds.ts';
@@ -21,6 +21,7 @@ interface ProjectFaults {
   terminalCorrosion?: number;
   has(kind: string): boolean;
   leave(kind: string, level: number): void;
+  fix(kind: string): unknown; // every fault cleared first (debug/vehicleDebug.ts clearFaults)
 }
 interface ProjectEngine { startBlocked?: boolean, wear?: number, fouling?: number, seized?: boolean, params?: { terminalsClickAt?: number, [k: string]: unknown } }
 /** A bought unit, as its condition is dealt and read. */

@@ -1,7 +1,8 @@
-// Scenes for the barn and the workshop: the bench, the jobs by hand, the toolbox in the yard, the spares, keys and boards. A scene for this area goes here; scenes.js gathers every area's (#1886).
+// Scenes for the barn and the workshop: the bench, the jobs by hand, the toolbox in the yard, the spares, keys and boards. A scene for this area goes here; scenes.ts gathers every area's (#1886).
 
-/** @type {import('../scenes.js').Scene[]} */
-export const WORKSHOP_SCENES = [
+import type { Scene } from '../scenes.ts';
+
+export const WORKSHOP_SCENES: Scene[] = [
   { id: 'heldThings', label: 'Put you at the workbench in the barn in daylight, to pick up the toolbox and the jump leads and see only their far ends, the handles just out of sight, as your hands are never drawn (the jerry cans, the bottles, the hose gun and the rest are framed the same way)', lines: ['weather.kind fair', 'weather.time 12', 'tp me to bench'] },
   { id: 'bottleShelf', label: 'Put you in front of the bottle shelf in the barn at midday, to see the four bottles in their marked places, pick each up to see it in your hands, and put it back on the shelf with E (bring a jerry can to put it on its board below)', lines: ['weather.kind fair', 'weather.time 12', 'tp me to bottleshelf'] },
   { id: 'cableAndBelt', label: 'Put the Ursa by the workbench at midday with a sticking throttle cable and a slipping belt, and you there: ride it into the small painted bay, switch it off and open the bench for "Free and oil the throttle cable" and "Change the drive belt" (call a girl over with the bell to hear her lines)', lines: ['weather.time 12', 'tp ursa to bench', 'vehicle.ursa.faults.cable 0.6', 'vehicle.ursa.faults.belt 0.6', 'tp me to bench'] },

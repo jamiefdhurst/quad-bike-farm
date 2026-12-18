@@ -1,5 +1,5 @@
 // The Tune tab's groups for what Game.load builds (#1890), registered once everything they tune is made, in the order load() always
-// registered them. The panel sorts groups by category and name (debug/tuneCategories.js), so this order shows only in an exported
+// registered them. The panel sorts groups by category and name (debug/tuneCategories.ts), so this order shows only in an exported
 // session and the console's `ls tune`.
 
 import { registerTuning, TUNE, type TuningParams } from '../core/tuning.ts';

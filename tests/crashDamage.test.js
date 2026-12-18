@@ -3,7 +3,7 @@ import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS as C } from '../src/vehicle
 import { Faults, DEFAULT_FAULT_PARAMS, FAULT_KINDS } from '../src/vehicle/faults.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, crashLook, wheelWords, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
 import { pickHistory } from '../src/vehicle/history.ts';
-import { setFault, clearFaults } from '../src/debug/vehicleDebug.js';
+import { setFault, clearFaults } from '../src/debug/vehicleDebug.ts';
 
 const step = (w, vel, n = 1, dt = 1 / 60) => {
   let out = null;

@@ -2,13 +2,13 @@ import * as THREE from 'three';
 // The parts of the scenes that need the game itself rather than console lines: dressing the girls, putting the mini moto in the paddock
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
-import { girlActions } from './girlActions.js';
+import { girlActions } from './girlActions.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
 import { findFlockSpot } from '../world/flock.ts';
 import { completeStyle, outfitsFor } from '../npc/outfits.ts';
-import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.js';
-import { RoleLineup } from './roleLineup.js';
+import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.ts';
+import { RoleLineup } from './roleLineup.ts';
 import { suitColour } from '../npc/overalls.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.ts';
@@ -141,7 +141,7 @@ export function wardrobe(g, say) {
     c.setOveralls(look.layer.overalls ? suitColour(id) : null); // her own boiler suit (#185)
   });
   g.showRack();
-  // Behind them, one of everyone else in what her role is dealt today (#867, debug/roleLineup.js).
+  // Behind them, one of everyone else in what her role is dealt today (#867, debug/roleLineup.ts).
   const others = (g.roleLineup ??= new RoleLineup(g)).show(me);
   return [describeLook(look), ...left, ...others, ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];
 }

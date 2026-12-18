@@ -1,9 +1,9 @@
-import './debug/reportAddress.js'; // first, as in startScreen.ts: a frame report's farm in the address (#1780)
+import './debug/reportAddress.ts'; // first, as in startScreen.ts: a frame report's farm in the address (#1780)
 // The standard build, whose wasm is a file the browser fetches and caches (the -compat one carries it as base64 inside the bundle).
 import * as RAPIER from '@dimforge/rapier3d';
 import { Game } from './game.js';
-import { reportAsked } from './debug/frameReport.js';
-import { armFrameReport } from './debug/frameReportStart.js';
+import { reportAsked } from './debug/frameReport.ts';
+import { armFrameReport } from './debug/frameReportStart.ts';
 
 const status = document.getElementById('overlay-status');
 

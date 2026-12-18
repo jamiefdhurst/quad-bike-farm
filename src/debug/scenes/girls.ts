@@ -1,7 +1,8 @@
-// Scenes for the girls: what they do, wear and say, and how they move (and, last, letting them go about their day again). A scene for this area goes here; scenes.js gathers every area's (#1886).
+// Scenes for the girls: what they do, wear and say, and how they move (and, last, letting them go about their day again). A scene for this area goes here; scenes.ts gathers every area's (#1886).
 
-/** @type {import('../scenes.js').Scene[]} */
-export const GIRL_SCENES = [
+import type { Scene } from '../scenes.ts';
+
+export const GIRL_SCENES: Scene[] = [
   { id: 'lifthut', label: 'Put you at the foot of the shepherd\'s hut\'s steps in daylight and send Amy up to it on the nearest quad, to see her arrive, park, get off and go in', lines: ['weather.time 11', 'tp me to hut', 'girl amy lift'] },
   { id: 'grips', label: 'Put Amy and Jess in the yard at midday in front of you, Amy picking up the red jerry can by its handle and carrying it a few steps, Jess holding a mug of tea by its handle (#198): their hands round what they hold, fingers closed on it, the grooves between their fingers on the backs of their hands (#1674; girl amy wait-phone and girl amy wait-phone-call for her phone, scene flask for the mug and the flask in both hands)', lines: ['weather.kind fair', 'weather.time 12'], setup: 'grips' },
   { id: 'lookingLow', label: 'Put one of the girls\' quads in the yard at midday with Amy beside its left front wheel and Jess its right, to see Amy kneel by the wheel squeezing the tyre (#197; girl amy duck-under, girl amy crouch-low and girl jess the same show the rest)', lines: ['weather.kind fair', 'weather.time 12'], setup: 'lookingLow' },

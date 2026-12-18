@@ -6,7 +6,7 @@
 export const BUTTON_MAX = 40;
 
 /** Splits "action (explanation)" or "action: explanation" into the text for the button and the tooltip (the whole label). */
-export function buttonText(label) {
+export function buttonText(label: string): { text: string, hint: string } {
   const cut = label.search(/ \(|: /);
   return { text: cut > 0 ? label.slice(0, cut) : label, hint: label };
 }

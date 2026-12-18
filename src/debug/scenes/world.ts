@@ -1,7 +1,8 @@
-// Scenes for the farm and round it: the weather, the places, the animals and birds, the lane and its visitors. A scene for this area goes here; scenes.js gathers every area's (#1886).
+// Scenes for the farm and round it: the weather, the places, the animals and birds, the lane and its visitors. A scene for this area goes here; scenes.ts gathers every area's (#1886).
 
-/** @type {import('../scenes.js').Scene[]} */
-export const WORLD_SCENES = [
+import type { Scene } from '../scenes.ts';
+
+export const WORLD_SCENES: Scene[] = [
   {
     id: 'frozenpond',
     label: 'Put you by Far Field\'s pond on a hard frosty morning, frozen over with its margin open, and the river\'s edges iced (tp me to wet for the Wet Meadow pond, tp me to river for the river)',

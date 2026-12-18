@@ -3,11 +3,39 @@
 import { FRAME_STAGES, stageText } from '../core/frameBreakdown.ts';
 import { slowestStepsText } from '../core/loadSteps.ts';
 import { noteLine } from '../core/playLog.ts';
+import type GUI from 'lil-gui';
+import type { Controller } from 'lil-gui';
+import type * as THREE from 'three';
+import type { FrameStats } from '../core/frameStats.ts';
+import type { StutterWatch } from '../core/stutters.ts';
+import type { PlayLogWatch } from '../core/playLogWatch.ts';
+import type { FrameBreakdown } from '../core/frameBreakdown.ts';
+import type { FeatureGuard } from '../core/featureGuard.ts';
+import type { ShaderGame } from '../core/gameShaders.ts';
+import type { World } from '../world/world.ts';
 
-const show = (f, label, get) => f.add({ get v() { return get(); } }, 'v').name(label).listen().disable();
+/** The game as the "Frame time" folder reads it. */
+export interface FrameTimeGame {
+  frameStats: FrameStats;
+  renderer: Pick<THREE.WebGLRenderer, 'info'>;
+  stutters: StutterWatch;
+  playLog?: PlayLogWatch | null;
+  frameBreakdown: FrameBreakdown;
+  guard: FeatureGuard;
+  world: Pick<World, 'wear' | 'terrain' | 'farDetail' | 'groundFromWorkers'>;
+  shaderPrep?: ShaderGame['shaderPrep'];
+  groundPrimed?: { built: number, painted: number, ms: number } | null;
+}
 
-/** @param {import('./debugGui.js').DebugGui} d */
-export function buildFrameTime(d) {
+/** The panel, as the folder is added to it (debugGui.js). */
+export interface FrameTimePanel { game: FrameTimeGame, addFolder(tab: string, title: string): GUI }
+
+/** Chrome's heap size, which only it reports: whether this browser does. */
+const reportsMemory = (): boolean => 'memory' in performance && !!performance.memory;
+
+const show = (f: GUI, label: string, get: () => unknown): Controller => f.add({ get v() { return get(); } }, 'v').name(label).listen().disable();
+
+export function buildFrameTime(d: FrameTimePanel): GUI {
   const g = d.game;
   const f = d.addFolder('Tune', 'Frame time (what each part of a frame costs)');
   f.close();
@@ -18,7 +46,7 @@ export function buildFrameTime(d) {
   show(f, 'Slowest 1% of frames', () => `${stats().p99Ms.toFixed(1)} ms, ${stats().longFrames} over 33 ms in 10 s (${stats().longTotal} in all)`);
   for (let i = 0; i < 3; i++) show(f, `Long frame ${i + 1} (newest first)`, () => g.stutters.log.lines()[i] ?? '-');
   // Chrome only (performance.memory); a drop in the heap beside a long frame is named as a memory clean-up above.
-  show(f, 'Memory', () => (performance.memory ? `${(g.stutters.heap.used / 1048576).toFixed(0)} MB, allocating ${g.stutters.heap.allocMbPerSecond.toFixed(1)} MB a second` : 'not reported by this browser'));
+  show(f, 'Memory', () => (reportsMemory() ? `${(g.stutters.heap.used / 1048576).toFixed(0)} MB, allocating ${g.stutters.heap.allocMbPerSecond.toFixed(1)} MB a second` : 'not reported by this browser'));
   // The play log (core/playLogWatch.ts, #1786): the last whole minute played; `playlog` in the console lists more and copies the record.
   show(f, 'Last minute played', () => { const n = g.playLog?.record.last(1)[0]; return n ? noteLine(n) : 'none yet'; });
   show(f, 'Biggest part', () => g.frameBreakdown.biggest ?? '-');

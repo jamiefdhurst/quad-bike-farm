@@ -90,7 +90,7 @@ export class ComparingNotes {
    * Plans a comparison now between two girls (also the debug button). `girls` is [{ id, buzz }]; `only` limits the quads to those that exist.
    * Returns the plan's description, or null if one of them has nothing to say.
    */
-  plan(girls: CompareGirl[], only: Only = null, { force = false } = {}): ComparePlan | null {
+  plan(girls: Pick<CompareGirl, 'id' | 'buzz'>[], only: Only = null, { force = false } = {}): ComparePlan | null {
     const p = this.p;
     const [a, b] = this.random() < p.jessFirst ? [girls.find((g) => g.id === 'jess'), girls.find((g) => g.id === 'amy')] : [girls.find((g) => g.id === 'amy'), girls.find((g) => g.id === 'jess')];
     if (!a || !b) return null;

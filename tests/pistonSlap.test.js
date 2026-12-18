@@ -89,7 +89,7 @@ describe('piston slap', () => {
 
 describe('the Vehicles tab slap readout', () => {
   it('is the knock now: above 0 for a cold engine with a loose piston, 0 for the same engine warm', async () => {
-    const { engineReadouts } = await import('../src/debug/vehicleDebug.js');
+    const { engineReadouts } = await import('../src/debug/vehicleDebug.ts');
     const row = (e) => engineReadouts(e, { manual: false }).find((m) => m.key === 'slap');
     const cold = idle(0.9, 0).e;
     const warm = idle(0.9, 0.9).e;

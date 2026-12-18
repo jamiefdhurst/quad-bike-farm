@@ -2,15 +2,15 @@
 // doing now (four lines), "Why" (open), "Make her do", then closed folders for her other state, her clothes and mud, her favour and
 // romance and her skills, so both girls fit on the screen at once. The shared folder is a set of closed subfolders by subject
 // (the games, the day, the workshop, the jobs, the animals and the lane, the farm's memory, getting about), never a flat list.
-import { buttonText } from './buttonText.js';
+import { buttonText } from './buttonText.ts';
 import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { SEASONS } from '../world/seasons.ts';
 import { describeQuarry, reloadAsSeason, seasonText } from '../world/dayReads.ts';
 import { describeFieldNames } from '../world/fieldNames.ts';
-import { girlActions } from './girlActions.js';
-import { jobActions } from './jobActions.js';
-import { SCENES, runScene } from './scenes.js';
+import { girlActions } from './girlActions.ts';
+import { jobActions } from './jobActions.ts';
+import { SCENES, runScene } from './scenes.ts';
 import { LOSABLE } from '../items/lostThings.ts';
 import { NEEDS, NEED_LABELS } from '../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../npc/chooser.ts';
@@ -54,7 +54,7 @@ const show = (f, label, get) => {
 /** A slider that writes back. */
 const slider = (f, label, get, put, min, max, step = 0.01) => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v', min, max, step).name(label).listen();
 const tick = (f, label, get, put) => f.add({ get v() { return get(); }, set v(x) { put(x); } }, 'v').name(label).listen();
-/** A button; text past the first bracket or colon is its tooltip, so the label stays on one line (buttonText.js). */
+/** A button; text past the first bracket or colon is its tooltip, so the label stays on one line (buttonText.ts). */
 const button = (f, label, fn) => {
   const { text, hint } = buttonText(label);
   const c = f.add({ fn }, 'fn').name(text);
@@ -121,7 +121,7 @@ export function buildGirlsTab(d) {
     button(why, 'Stop her on her way (as if asked)', () => c.interrupt());
     button(why, 'Think now', () => (c.mind.thinkIn = 0));
 
-    // --- Things to make her do (girlActions.js, which the console uses too), folded away so her details stay in view.
+    // --- Things to make her do (girlActions.ts, which the console uses too), folded away so her details stay in view.
     const act = f.addFolder('Make her do');
     for (const a of actions.forGirl(id)) button(act, a.label.replace('%', name), () => a.run(id, a.vehicle ? d.unit() : undefined));
     act.close();
@@ -489,7 +489,7 @@ export function buildGirlsTab(d) {
   // The farm's jobs: the board, the muck, the bales and the bonfire.
   const jobs = sub('Jobs: the board, muck, bales and bonfire');
   show(jobs, 'the board', () => g.jobBoard.lines().map((l) => `${l.done ? '[x]' : '[ ]'} ${l.text}`).join('; ') || 'nothing on');
-  // One row and its buttons per job, from src/debug/jobActions.js (the console's `job` command uses the same list). The feeding job's
+  // One row and its buttons per job, from src/debug/jobActions.ts (the console's `job` command uses the same list). The feeding job's
   // buttons sit with the animals below.
   for (const job of jobActions(g).jobs) {
     if (job.id === 'feed') continue;
@@ -499,7 +499,7 @@ export function buildGirlsTab(d) {
   }
   button(jobs, 'Put the bale on the spike down', () => g.baleRig.putDown());
 
-  // Scenes: a feature set up in one go (src/debug/scenes.js; the console's `scene` runs the same lines).
+  // Scenes: a feature set up in one go (src/debug/scenes.ts; the console's `scene` runs the same lines).
   const scenes = sub('Scenes: set a feature up to look at it');
   for (const sc of SCENES) button(scenes, sc.label, () => { const out = runScene(sc, g.console.shell, g); toast(out.find((l) => l.includes('stopped')) ?? out[out.length - 1] ?? sc.label); });
 

@@ -1,7 +1,8 @@
-// Scenes for the vehicles: how they look, sound and drive, their bonnets, faults and wear, and buying and selling them. A scene for this area goes here; scenes.js gathers every area's (#1886).
+// Scenes for the vehicles: how they look, sound and drive, their bonnets, faults and wear, and buying and selling them. A scene for this area goes here; scenes.ts gathers every area's (#1886).
 
-/** @type {import('../scenes.js').Scene[]} */
-export const VEHICLE_SCENES = [
+import type { Scene } from '../scenes.ts';
+
+export const VEHICLE_SCENES: Scene[] = [
   { id: 'exhaustBlow', label: 'Put you in the yard at dawn with the Farm 300 stone cold and its exhaust joint blowing: start it and listen to the tick and chuff fade as it warms', lines: ['weather fair', 'weather.time 7', 'cool all', 'vehicle.farm300.faults.exhaustBlow 0.8', 'tp me to yard'] },
   { id: 'coldgauge', label: 'Put you beside the Finch in daylight with every engine stone cold, to get in, start it and watch the temperature needle rise from C to the middle and stay there idling (about six minutes)', lines: ['weather.time 11', 'cool all', 'tp me finch'] },
   { id: 'hotrev', label: 'Put you on the Adder in the yard on a sunny midday, warm and running with the parking brake on, to hold the revs up and feel the power go as it gets too hot within a minute or two (fit a pod to see the needle climb into the red) (Amy then says it is the revving)', lines: ['weather.kind sunny', 'weather.time 12', 'tp adder to yard', 'start adder', 'tp me adder'], setup: 'hotrev' },

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Trace } from '../src/debug/trace.js';
+import { Trace } from '../src/debug/trace.ts';
 
 const read = (n) => () => ({ rpm: n, speed: n, slip: 0, throttle: 1 });
 

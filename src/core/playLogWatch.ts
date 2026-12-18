@@ -6,7 +6,7 @@ import { PlayMinute, PlayRecord, makeNote, placeNameAt } from './playLog.ts';
 import type { PlaceNames, PlayNote } from './playLog.ts';
 import { gameVersion } from './gameVersion.ts';
 import { browserStorage } from '../farm/farmSave.ts';
-import { reportAsked } from '../debug/frameReport.js';
+import { reportAsked } from '../debug/frameReport.ts';
 
 /** Where the dev server's plugin takes a note (vite.config.js). */
 export const PLAY_LOG_POST = '/__play-log';

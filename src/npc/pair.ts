@@ -41,8 +41,10 @@ export interface PairGirl extends Flat {
   id: string, heading: number, free?: unknown, settled?: unknown, leaving?: string | null, pairWeight?: number, tagWeight?: number,
 }
 
-export type PairOffer = { key: 'pairUp', girl: string, friend: string, to: Flat & { facing: number }, weight: number }
-  | { key: 'tagAlong', girl: string, friend: string, side: number, weight: number };
+export type PairPick = { key: 'pairUp', girl: string, friend: string, to: Flat & { facing: number } }
+  | { key: 'tagAlong', girl: string, friend: string, side: number };
+/** A pick, weighed against the girls' other offers. */
+export type PairOffer = PairPick & { weight: number };
 
 const dist = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 const headingTo = (a: Flat, b: Flat) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -126,7 +128,7 @@ export class Pair {
   }
 
   /** She took one: the cooldown starts, and the event for the game ({ type: 'pairUp' | 'tagAlong', girl, friend, to?, side? }). */
-  take(o: PairOffer): { type: 'pairUp', girl: string, friend: string, to: Flat & { facing: number } } | { type: 'tagAlong', girl: string, friend: string, side: number } {
+  take(o: PairPick): { type: 'pairUp', girl: string, friend: string, to: Flat & { facing: number } } | { type: 'tagAlong', girl: string, friend: string, side: number } {
     this.coolUntil[o.girl] = this.clock + this.p.cooldown;
     return o.key === 'pairUp' ? { type: 'pairUp', girl: o.girl, friend: o.friend, to: o.to } : { type: 'tagAlong', girl: o.girl, friend: o.friend, side: o.side };
   }

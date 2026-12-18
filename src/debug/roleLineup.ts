@@ -2,14 +2,26 @@
 // she is dealt today, stood in a row behind the girls facing you. Built the first time the scene asks and kept for the session, so running
 // the scene again costs nothing; `scene end` takes them away. Only for looking at: nobody here moves, and the real ones are elsewhere.
 
-import { CharacterRig } from '../npc/characterRig.ts';
-import { applyOutfit } from '../npc/outfit.ts';
-import { ROLES } from '../npc/roles.ts';
+import type * as THREE from 'three';
+import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
+import { applyOutfit, isOutfit } from '../npc/outfit.ts';
+import { ROLES, type RolesToday } from '../npc/roles.ts';
 import { neighbourOutfit } from '../world/neighbourLook.ts';
 
 /** Each figure in the row, left to right as you face them: every role once, and each lane kid by her place in the line. */
-export function lineupOrder() {
-  const out = [];
+/** The game as the line-up reads it. */
+export interface LineupGame {
+  models?: { companion?: CharacterModel | null } | null;
+  roles?: Pick<RolesToday, 'dress'> | null;
+  world: { heightAt(x: number, z: number): number };
+  scene: THREE.Object3D;
+}
+
+/** One figure in the row. */
+interface Figure { id: string, slot: number, rig: CharacterRig, wears: string[] }
+
+export function lineupOrder(): { id: string, slot: number }[] {
+  const out: { id: string, slot: number }[] = [];
   for (const [id, role] of Object.entries(ROLES)) for (let slot = 0; slot < (role.slots ?? 1); slot++) out.push({ id, slot });
   return out;
 }
@@ -17,19 +29,25 @@ export function lineupOrder() {
 const GAP = 1.15; // m between them
 
 export class RoleLineup {
-  constructor(g) {
+  declare g: LineupGame;
+  declare figures: Figure[];
+
+  constructor(g: LineupGame) {
     this.g = g;
     this.figures = [];
   }
 
   /** Stands them in a row `ahead` metres in front of `at` (you, facing +z), each facing back towards you. Returns a line saying who is where. */
-  show(at, ahead = 6.5) {
+  show(at: { x: number, z: number }, ahead = 6.5): string[] {
     const g = this.g;
-    if (!g.models?.companion || !g.roles) return ['the girls\' model is not loaded yet, so nobody else is lined up: run it again in a moment'];
+    const model = g.models?.companion;
+    const roles = g.roles;
+    if (!model || !roles) return ['the girls\' model is not loaded yet, so nobody else is lined up: run it again in a moment'];
     if (!this.figures.length) {
       for (const { id, slot } of lineupOrder()) {
-        const rig = new CharacterRig(g.models.companion, ROLES[id].height);
-        const { outfit, wears } = g.roles.dress(id, { slot, base: id === 'neighbour' ? neighbourOutfit() : {} });
+        const rig = new CharacterRig(model, ROLES[id].height);
+        const { outfit, wears } = roles.dress(id, { slot, base: id === 'neighbour' ? neighbourOutfit() : {} });
+        if (!isOutfit(outfit)) throw new TypeError(`${ROLES[id].label}'s outfit has a colour that is not one`);
         applyOutfit(rig, outfit);
         rig.play('Idle', { fade: 0 });
         this.figures.push({ id, slot, rig, wears });
@@ -48,7 +66,7 @@ export class RoleLineup {
     return [`behind them, left to right: ${this.figures.map((f) => (ROLES[f.id].slots ? `${ROLES[f.id].label} ${f.slot + 1}` : ROLES[f.id].label)).join(', ')}`];
   }
 
-  hide() {
+  hide(): void {
     for (const f of this.figures) {
       f.rig.root.visible = false;
       f.rig.root.removeFromParent();

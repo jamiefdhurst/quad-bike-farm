@@ -67,6 +67,7 @@ import { GroundGait } from './groundGait.ts';
 import type { GirlGround } from './girlGround.ts';
 import type { Gesture } from './talkGestures.ts';
 import type { Stranded } from './stranded.ts';
+import type { RidingStance } from './ridingStance.ts';
 import type { GateClimb, ClimbGateway } from './gateClimb.ts';
 import type { CHARACTERS } from './characters.ts';
 import { blankData, type GirlData, type GirlLook, type GirlQuad, type GirlRestSpot, type GirlState, type RideMount, type RideSlot, type StandAt } from './girlState.ts';
@@ -340,6 +341,12 @@ export class Companion {
   declare stranded: Stranded | null;
   declare strandedParams: StrandedMixinParams | null;
   declare strandedHost: ((girl: Companion, e: unknown) => void) | null;
+  // Set by the debug panel's and console's buttons for her next one (debug/girlActions.ts), and cleared by the file that reads it.
+  declare forceClimbStyle?: string | null; // companionClimbing.ts
+  declare outingForced?: boolean; // companionDriving.ts
+  declare sightForced?: boolean; // companionDriving.ts
+  declare talkHandsForced?: boolean; // companionWaving.ts
+  declare ridingStance?: RidingStance | null; // her lean while she drives, made the first time (ridingPose.ts)
   declare throwing: Throwing | null;
   declare donning: Donning | null;
   declare helmetAnchor: THREE.Object3D | null;
