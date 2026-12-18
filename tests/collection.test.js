@@ -5,6 +5,7 @@ import { DEFAULT_DELIVERY_PARAMS } from '../src/farm/delivery.ts';
 import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES } from '../src/farm/collection.ts';
 import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.ts';
 import { CollectionHost } from '../src/world/collectionHost.ts';
+import { holdOn } from '../src/farm/collectionJoin.ts';
 import { wheelSpan } from '../src/world/deliveryHost.ts';
 import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
@@ -62,6 +63,14 @@ describe('when the mover collects what you sold (#1348)', () => {
     expect(collectHold({ loadedOn: true })).toBe('loaded');
     expect(collectHold({ speed: 2 })).toBe('moving');
     expect(collectHold({})).toBeNull();
+  });
+
+  it('holds for one rolling across the ground, never for one only dropping or settling on its springs (#1911)', () => {
+    const at = (velocity) => holdOn({ units: [] }, { id: 'hornet', quad: { model: new THREE.Object3D(), velocity } });
+    expect(at({ x: 0, y: -0.9, z: 0 })).toBeNull(); // let go off the bed a hand's breadth up, still dropping onto its wheels
+    expect(at({ x: 0.1, y: -0.9, z: 0.1 })).toBeNull();
+    expect(at({ x: 0.6, y: 0, z: 0.3 })).toBe('moving');
+    expect(at(undefined)).toBeNull();
   });
 
   it('brings it from wherever it was left to the circle\'s edge, then lines it up behind the trailer facing the ramp', () => {
