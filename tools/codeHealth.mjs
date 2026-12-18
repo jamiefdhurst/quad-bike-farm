@@ -280,12 +280,13 @@ export function median(values) {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** Each merged pull request's changed files, as lists: the median count, and the share that changed `watch`. */
-export function mergeStats(fileLists, watch = 'src/game.ts') {
+/** Each merged pull request's changed files, as lists: the median count, and the share that changed any of `watch` (the game's file under
+ * both its names, as merges before #1891 changed `src/game.js`). */
+export function mergeStats(fileLists, watch = ['src/game.ts', 'src/game.js']) {
   return {
     merges: fileLists.length,
     medianFiles: median(fileLists.map((l) => l.length)),
-    changedGame: fileLists.filter((l) => l.includes(watch)).length,
+    changedGame: fileLists.filter((l) => watch.some((w) => l.includes(w))).length,
   };
 }
 

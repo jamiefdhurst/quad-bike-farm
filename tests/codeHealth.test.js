@@ -133,6 +133,7 @@ describe('from git', () => {
   it("takes the merges' median and those that changed game.ts", () => {
     expect(median([3, 1, 2, 10])).toBe(2.5);
     expect(mergeStats([['src/game.ts', 'a'], ['b'], ['c', 'd', 'e']])).toEqual({ merges: 3, medianFiles: 2, changedGame: 1 });
+    expect(mergeStats([['src/game.js'], ['src/game.ts']]).changedGame).toBe(2); // the game's file before and after it became TypeScript
   });
 });
 
