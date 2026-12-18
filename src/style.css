@@ -895,7 +895,7 @@ body {
   opacity: 0.6;
 }
 
-/* The frame report (#1780, src/debug/frameReportRun.js): nothing of the HUD while it runs, one card counting through the spots at the top,
+/* The frame report (#1780, src/debug/frameReportRun.ts): nothing of the HUD while it runs, one card counting through the spots at the top,
    and at the end the report in the same card to copy. The start card's look, as interface.md asks until #413 lands. */
 body.reporting #hud {
   display: none;
