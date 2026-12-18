@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork, dashes } from '../src/world/roads.ts';
-import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.js';
+import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.ts';
 import { LANE_TARMAC_LIFT } from '../src/world/props.ts';
 
 const net = roadNetwork(LAYOUT);
@@ -132,7 +132,7 @@ describe('a worn single-track lane (#686)', () => {
 
 describe('mud and gravel washed out of a gateway (#686)', () => {
   it('is seeded, opaque in the middle and gone at its border', async () => {
-    const { washPixels } = await import('../src/world/roadMesh.js');
+    const { washPixels } = await import('../src/world/roadMesh.ts');
     const a = washPixels({ size: 32 });
     expect(Array.from(a)).toEqual(Array.from(washPixels({ size: 32 })));
     const alpha = (x, y) => a[(y * 32 + x) * 4 + 3];

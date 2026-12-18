@@ -290,7 +290,7 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('a gorse bush: textured spiny shoots round a dark heart, in flower here and there, a metre or so high', async () => {
-    const { gorseBushGeometry, GORSE_TRIANGLES } = await import('../src/world/woodPlants.js');
+    const { gorseBushGeometry, GORSE_TRIANGLES } = await import('../src/world/woodPlants.ts');
     const { seeded } = await import('../src/world/propStreams.ts');
     const geo = gorseBushGeometry(seeded(3));
     expect(tris(geo)).toBeLessThanOrEqual(GORSE_TRIANGLES);
@@ -306,7 +306,7 @@ describe('the rebuilt small things (#1004)', () => {
   it('a hawthorn and an ash standard at real sizes', async () => {
     const { hawthornModel, ashStandardModel } = await import('../src/world/landmarkProps.ts');
     const { seeded } = await import('../src/world/propStreams.ts');
-    const { farSprayTree } = await import('../src/world/treeFar.js');
+    const { farSprayTree } = await import('../src/world/treeFar.ts');
     const cards = new THREE.MeshLambertMaterial({ alphaTest: 0.5 });
     const model = hawthornModel(seeded(2), cards, { height: 5 });
     const haw = new THREE.Box3().setFromObject(model);

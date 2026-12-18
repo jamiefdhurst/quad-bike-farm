@@ -1,6 +1,6 @@
 // Traffic on the public lane just outside the farm's east hedge, and the visitors who come in up the drive. Pure: no Three.js, no
 // sound. `Drive` is a vehicle following waypoints (it brakes for anything ahead); `Traffic` deals the vehicles that go by and the
-// visits; `Visit` is one visitor's trip (the post van's parcel, a neighbour calling) as a list of steps. The game draws it (trafficView.js),
+// visits; `Visit` is one visitor's trip (the post van's parcel, a neighbour calling) as a list of steps. The game draws it (trafficView.ts),
 // owns the gate, and gets back events to sound and tell the girls about. The rolling road's tuner (farm/rollingRoad.ts) comes the same way but
 // stays all day (a `stay` step), as a visit of her own that the traffic does not deal.
 
@@ -37,7 +37,7 @@ export const DEFAULT_TRAFFIC_PARAMS = {
 };
 
 export type TrafficParams = typeof DEFAULT_TRAFFIC_PARAMS;
-type PostParams = typeof DEFAULT_POST_PARAMS;
+export type PostParams = typeof DEFAULT_POST_PARAMS;
 
 type XZ = { x: number, z: number };
 
@@ -166,7 +166,7 @@ export const LANE_KINDS: Record<string, TrafficKind> = {
 export const VISITOR_KINDS: Record<VisitorKind, VisitorSpec> = {
   post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.ts)
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
-  // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.js). Not dealt with the others.
+  // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.ts). Not dealt with the others.
   tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
   // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (world/deliveryHost.ts, its own route). Not dealt with the others.
   mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
@@ -712,7 +712,7 @@ export interface TrafficVehicle {
 /** What the traffic says happened, and the visit's own events. */
 export type TrafficEvent = VisitEvent | { type: 'pass' | 'gone', vehicle: TrafficVehicle } | { type: 'visit' | 'visitEnded', visit: Visit };
 
-/** What a body is asked for before it is dealt: whether it is built (trafficView.js). */
+/** What a body is asked for before it is dealt: whether it is built (trafficView.ts). */
 export interface BodyAsk { model: string; colour: number | undefined; reg?: string; visitor?: VisitorKind }
 
 /** The lane, which a farm with an A-road has. */
@@ -778,7 +778,7 @@ export class Traffic {
     this.nextVisit = params.firstVisit + exponential(random, Math.max(1, params.visitEvery) * 0.5);
     this.count = 0;
     this.forcedVisit = null;
-    this.ready = () => true; // ({ model, colour, reg, visitor }) => whether its body is built: what the timers deal waits for it (trafficView.js, #1783)
+    this.ready = () => true; // ({ model, colour, reg, visitor }) => whether its body is built: what the timers deal waits for it (trafficView.ts, #1783)
   }
 
   /**

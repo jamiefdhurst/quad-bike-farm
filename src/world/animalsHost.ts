@@ -8,7 +8,7 @@ import { createRandom } from '../core/random.ts';
 import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, type FlockHill } from './flock.ts';
 import { FlockView, setUpMoorFlock, type MoorFlockGame } from './flockView.ts';
 import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS, type HedgeLine } from './wildlife.ts';
-import { WildlifeView } from './wildlifeView.js';
+import { WildlifeView } from './wildlifeView.ts';
 import { Cat, DEFAULT_CAT_PARAMS } from './cat.ts';
 import { CatView } from './catView.ts';
 import { Dog, DEFAULT_DOG_PARAMS } from './dog.ts';

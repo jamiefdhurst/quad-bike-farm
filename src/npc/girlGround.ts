@@ -59,7 +59,7 @@ export function makeGirlGround(game: GroundGame): GirlGround {
       const grade = (height(x + Math.sin(heading) * AHEAD, z + Math.cos(heading) * AHEAD) - height(x, z)) / AHEAD;
       return { shares: surfaceAt(x, z), grade, wet: game.weather?.wet ?? 0, frost: game.weather?.frost ?? 0, covered: !!game.world.covered?.(x, z) };
     },
-    // The track's puddles, always there, and the yard's standing water once the ground is wet enough for it to show (world/yardKit.js).
+    // The track's puddles, always there, and the yard's standing water once the ground is wet enough for it to show (world/yardKit.ts).
     puddles() {
       const track = game.world.heights?.puddles ?? [];
       if ((game.weather?.wet ?? 0) < 0.35) return track;

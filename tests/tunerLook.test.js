@@ -58,7 +58,7 @@ describe('her look', () => {
     expect(tunerOutfit({ temperature: 5 }).outfit.logo.text).toBe('HARGREAVE'); // on the softshell's chest too (outfit.js `addSoftshell`)
   });
   it('takes the firm\'s colours from the trailer\'s signboard', async () => {
-    const src = readSource('src/world/rollingRoadModel.js');
+    const src = readSource('src/world/rollingRoadModel.ts');
     expect(src).toContain(HARGREAVE.slate);
     expect(src).toContain(HARGREAVE.cream);
   });
@@ -68,11 +68,11 @@ describe('her Crag', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
   it('is always the farm\'s Crag, with its own back door and tailpipe', async () => {
     expect(VISITOR_KINDS.tuner.model).toBe('crag');
-    const { MODELS } = await import('../src/world/trafficView.js');
+    const { MODELS } = await import('../src/world/trafficView.ts');
     const model = MODELS.crag.build(VISITOR_KINDS.tuner.colour, VISITOR_KINDS.tuner.regs[0]);
     expect(model.getObjectByName('backDoor')).toBeTruthy();
     expect(model.getObjectByName('exhaustTip')).toBeTruthy();
-    expect(MODELS.crag.build.toString()).toContain("variant: 'crag'");
+    expect(MODELS.crag.build.toString()).toMatch(/variant: ['"]crag['"]/); // either quote: the TypeScript is printed again by esbuild
   });
   it('steps her out with the girls\' climb by the driver\'s door, and back in before she starts it and goes', () => {
     const visit = new Visit({ kind: 'tuner', places: visitPlaces(LAYOUT), from: 1, to: -1, leaveOpen: false, params: { ...DEFAULT_TRAFFIC_PARAMS }, colour: 0 });

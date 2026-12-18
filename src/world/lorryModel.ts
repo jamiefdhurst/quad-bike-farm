@@ -1,4 +1,4 @@
-// A box-bodied rigid lorry for the A-road's traffic (#687): drawn only, never driven, so it has the four named wheels trafficView.js sets turning and a
+// A box-bodied rigid lorry for the A-road's traffic (#687): drawn only, never driven, so it has the four named wheels trafficView.ts sets turning and a
 // body built on the ground (y 0 is the road). A 7.5 tonne delivery lorry as the lane's farm traffic is not: a cab with a windscreen, grille, lamps and mirrors
 // on a chassis with a fuel tank and a side underrun bar, and a ribbed box body 2.5 m wide and 2.9 m tall with rear doors, handles and marker lamps.
 // +z is forward and +x the driver's left (the driver sits on the right, as in the farm's cabs).
@@ -86,7 +86,7 @@ function wheel(name: string, side: number): THREE.Group {
 
 /**
  * The lorry, standing on the ground at the origin: `bodyColor` is the box and the cab's paint. The wheels are named as the farm's vehicles' are, with
- * a `spin` child each, and set by trafficView.js from `LORRY_LAYOUT`; `userData.lensMaterial` and `tailMaterial` are the lamps it lights after dark.
+ * a `spin` child each, and set by trafficView.ts from `LORRY_LAYOUT`; `userData.lensMaterial` and `tailMaterial` are the lamps it lights after dark.
  */
 export function buildLorryModel({ bodyColor = 0xe8e8e4 }: { bodyColor?: THREE.ColorRepresentation } = {}): THREE.Group {
   const object = new THREE.Group();

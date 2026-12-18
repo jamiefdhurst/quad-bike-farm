@@ -330,7 +330,7 @@ export function farmPlacements(
   const v = villageShape(layout);
   if (v) {
     for (const w of v.walls ?? []) add(box('wall', 'a village wall', w.x, w.z, w.hx, w.hz, 0, true));
-    // The houses' garden hedges (`gardenHedges`, which villageHouses.js and villageBuildings.js draw and make solid), on the street and the lane (#1084).
+    // The houses' garden hedges (`gardenHedges`, which villageHouses.ts and villageBuildings.ts draw and make solid), on the street and the lane (#1084).
     for (const b of [...v.buildings.filter((h: { kind: string }) => h.kind === 'cottage'), ...v.laneBuildings.filter((h: { kind: string }) => h.kind !== 'barn')]) {
       for (const p of gardenHedges(b, v.gardenDepth(b))) {
         const c = houseToWorld(b, p.x, p.z);
@@ -365,7 +365,7 @@ export function farmPlacements(
     for (const [k, r] of [['hen pen', A.pen], ['sty', A.sty]] as const) add(rect('prop', `the ${k}`, r, true, { owner: layout.farmstead.orchard }));
   }
   if (layout.silage) add(disc('prop', 'the silage stack', at(layout.silage).x + 2, at(layout.silage).z + 2, 2.5, true, { owner: 'ley' }));
-  // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.js `buildLogs` makes solid).
+  // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.ts `buildLogs` makes solid).
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
 

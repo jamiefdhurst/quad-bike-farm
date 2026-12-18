@@ -734,7 +734,7 @@ export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autu
     const [kx0, kx1] = span(r.minX, r.maxX, ws, win.minX, win.maxX, 1);
     const [kz0, kz1] = span(r.minZ, r.maxZ, ws, win.minZ, win.maxZ, 1);
     // The new wood is its field's shape, not its bounding box (#985): its floor and drifts are clipped to the outline, so the litter stops at the
-    // hedge line. Each tile paints onto a canvas of its own (terrain.js), so the clip can stay set across the pauses; it comes off after the drifts.
+    // hedge line. Each tile paints onto a canvas of its own (terrain.ts), so the clip can stay set across the pauses; it comes off after the drifts.
     const outline = woods.outline ?? null;
     const clipped = !!outline;
     if (outline) {

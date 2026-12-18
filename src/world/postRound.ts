@@ -1,6 +1,6 @@
 // The post's driver and her round (#122): who she is and what she wears, the steps of her call at the barn (out of the cab, round to the back door, the
 // parcel out, to the barn door, back in), when she waves as she drives by, and the running joke she has with Jess, which the farm keeps from day to day.
-// Pure: no Three.js, no sound. traffic.ts plans the visit with `postSteps`; trafficView.js poses her from `driver.action`; trafficHost.js says the lines.
+// Pure: no Three.js, no sound. traffic.ts plans the visit with `postSteps`; trafficView.ts poses her from `driver.action`; trafficHost.ts says the lines.
 
 /**
  * The post's driver: a woman on the girls' model, a little older than them, with bright copper hair always tied back in a ponytail, so she is never

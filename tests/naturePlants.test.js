@@ -80,7 +80,7 @@ describe('Brook Meadow\'s grazing (#999)', () => {
   let places;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildRiverside } = await import('../src/world/riverProps.js');
+    const { buildRiverside } = await import('../src/world/riverProps.ts');
     c = { ...headlessContext(), drawDistance: { add: (g) => g } };
     places = riversidePlaces(LAYOUT, c.heights.brook);
     buildRiverside(c);

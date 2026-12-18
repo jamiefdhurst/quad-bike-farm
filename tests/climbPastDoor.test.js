@@ -15,9 +15,9 @@ const LIMB_R = 0.05; // m round a bone's line that her sleeve or leg fills
 let world;
 beforeAll(async () => {
   const gltf = await loadCompanionGltf();
-  const { buildVehicleBody } = await import('../src/world/trafficView.js');
+  const { buildVehicleBody } = await import('../src/world/trafficView.ts');
   const { PostieFigure } = await import('../src/world/postieView.ts');
-  const { TunerFigure } = await import('../src/world/tunerView.js');
+  const { TunerFigure } = await import('../src/world/tunerView.ts');
   const round = await import('../src/world/postRound.ts');
   const { DEF_DOOR } = await import('../src/vehicle/cragBody.ts');
   world = { gltf, DEF_DOOR, buildVehicleBody, PostieFigure, TunerFigure, ...round };

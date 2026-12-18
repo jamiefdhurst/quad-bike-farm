@@ -1,5 +1,5 @@
 // The inspection pit made solid (#329): Rapier boxes for its floor round the opening, its walls, its floor and steps (pitShape.ts), over ground
-// that terrain.js has lowered under it, and a plate for the cover that grows and shrinks as it winds. Until the pit is bought the plate fills the
+// that terrain.ts has lowered under it, and a plate for the cover that grows and shrinks as it winds. Until the pit is bought the plate fills the
 // whole opening, so the barn's floor is whole.
 
 import { pitBoxes, lidBox, coverLength, type Pit, type PitBox } from './pitShape.ts';

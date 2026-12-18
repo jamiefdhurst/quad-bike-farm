@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { cone, CONE_KINDS, buildStartLine, buildClimbCones, buildConeCourse } from '../src/world/startLine.js';
+import { cone, CONE_KINDS, buildStartLine, buildClimbCones, buildConeCourse } from '../src/world/startLine.ts';
 import { startPrompt, yourAsks } from '../src/npc/yourAsks.ts';
 import { climbGates } from '../src/npc/hillClimb.ts';
 import { LAYOUT } from '../src/world/layout.ts';

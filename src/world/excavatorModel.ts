@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts.ts';
 import { diggerTexture, rustTexture, crackedGlassTexture } from './quarryTextures.ts';
-import { addRustStreaks, brokenPaneGeometry, shardsGeometry, streakMaterial } from './relicKit.js';
+import { addRustStreaks, brokenPaneGeometry, shardsGeometry, streakMaterial } from './relicKit.ts';
 import { seeded } from './propStreams.ts';
 
 type Mat = THREE.MeshStandardMaterial;

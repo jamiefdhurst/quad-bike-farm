@@ -10,7 +10,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { towEffect, towLoad, type TowParams } from '../vehicle/towing.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.ts';
-import { SprayView } from './sprayView.js';
+import { SprayView } from './sprayView.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, HARROW_PHASE_TEXT, dealMolehills } from './harrowing.ts';
 import { HarrowView } from './harrowView.ts';
 import { Haymaking, DEFAULT_HAY_PARAMS, HAY_PARAM_RANGES, trailerSlots } from './haymaking.ts';
@@ -188,7 +188,7 @@ export class FieldWorkHost {
     return made(this.g.hayView, 'a hay meadow to draw');
   }
 
-  /** The field in the south wheat stubble, the sprayer's rules and how it looks (world/spraying.ts, world/sprayView.js). */
+  /** The field in the south wheat stubble, the sprayer's rules and how it looks (world/spraying.ts, world/sprayView.ts). */
   setUpSpraying(): void {
     const g = this.g;
     const rect = g.world.layout.sprayField;

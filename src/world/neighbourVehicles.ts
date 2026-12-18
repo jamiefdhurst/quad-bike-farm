@@ -6,13 +6,13 @@ import { rod } from '../vehicle/quadGeometry.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** How worn her trailer is (vehicle/tipTrailerFarm.ts reads it): rust and straw 0..1, the tarp's colour, the side dropped and its own seed. */
-interface TrailerLook { rust: number; straw: number; tarp: THREE.ColorRepresentation; dropSide?: number | null; seed: number }
+export interface TrailerLook { rust: number; straw: number; tarp: THREE.ColorRepresentation; dropSide?: number | null; seed: number }
 
 /** How the farm quad is worn, as the farm's seed dealt it: its paint's fade, the crate's colour, which blanket, how much mud and its own seed. */
 export interface QuadLook { fade: number; crate: number; blanket: number; mud: number; seed: number }
 
 // The neighbour's two working vehicles (#925), parked in her yard as scenery: the farm quad she moves the herd with, and the tipping trailer she carries feed and
-// bedding in. Both are the farm's own models (the Farm 300's body and the tipper) with what use does to them; trafficView.js `MODELS` builds them like any other,
+// bedding in. Both are the farm's own models (the Farm 300's body and the tipper) with what use does to them; trafficView.ts `MODELS` builds them like any other,
 // and `look` is what the farm's seed dealt (neighbourFarm.js `dealNeighbourVehicles`), so no two farms' are alike.
 
 export const FARM_QUAD_GROUND_OFFSET = -0.36; // chassis origin to the ground at rest, as vehicle/quad.ts has it
@@ -127,7 +127,7 @@ function crateParts(w: number, h: number, d: number, mat: THREE.Material): THREE
  * The farm quad: the Farm 300 body (front and rear racks) in the layout's green, worn: its paint chalked and thin (`look.fade`), a plastic crate bungeed to the
  * rear rack, a dog's blanket over the seat and dried mud in the footwells.
  */
-export function buildFarmQuad(colour: THREE.ColorRepresentation, look: QuadLook = DEFAULT_QUAD_LOOK): THREE.Group {
+export function buildFarmQuad(colour: THREE.ColorRepresentation | undefined, look: QuadLook = DEFAULT_QUAD_LOOK): THREE.Group {
   const object = buildQuadModel({ bodyColor: colour, dashStyle: 'farm300', style: 'utility' });
   const root = object.getObjectByName('bodyRoot');
   if (!root) throw new TypeError('The farm quad has no bodyRoot');

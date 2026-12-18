@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { VillageHost } from '../src/world/villageHost.js';
+import { VillageHost } from '../src/world/villageHost.ts';
 import { Spares } from '../src/workshop/spares.ts';
 import { Market } from '../src/farm/classifieds.ts';
 import { MotHost } from '../src/world/motHost.ts';

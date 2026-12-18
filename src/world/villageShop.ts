@@ -1,6 +1,6 @@
 // Buying in the village (layout.village): fuel at the garage's pumps by the litre into the jerry can you hold, parts from the garage's rack, and
 // sweets and a hot pasty at the shop.
-// Pure: prices, what each treat does, the till's cooldowns and the pump's billing. world/villageHost.js is the game side.
+// Pure: prices, what each treat does, the till's cooldowns and the pump's billing. world/villageHost.ts is the game side.
 
 export const DEFAULT_VILLAGE_PARAMS = {
   petrolPrice: 1.52, // £ a litre of unleaded at Hollis Motors

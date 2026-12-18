@@ -1,4 +1,4 @@
-// The ground in tiles (#665). Pure: no Three.js, no Rapier. `terrain.js` draws what this works out.
+// The ground in tiles (#665). Pure: no Three.js, no Rapier. `terrain.ts` draws what this works out.
 //
 // The ground is a rectangle (`layout.ground`), sampled once at 1 m from terrainHeight.ts into a GroundGrid. The same grid is the physics
 // heightfield, so a wheel is always on the ground the world says is there, and the drawn tiles read it instead of asking the world again.
@@ -416,7 +416,7 @@ export interface PendingTile { tile: Tile; want: TileLook; dist: number; fresh: 
 /**
  * Which tiles are drawn, and how finely. Works out each tile's step from where you are, and builds (through `build(tile, step, edges)`) what is
  * not drawn yet or is drawn wrongly, the nearest first, within a time budget a frame. `drop(tile)` is told when a tile is let go.
- * `canBuild(tile, step)`, if given, says whether a mesh for that step is to be had now (terrain.js's pool, #1803): after a jump the tiles
+ * `canBuild(tile, step)`, if given, says whether a mesh for that step is to be had now (terrain.ts's pool, #1803): after a jump the tiles
  * where you land want fine meshes before those you left have been made coarser and given theirs back, so one that can't be had waits while
  * the rest are built, and is built anyway only if nothing else could be.
  */
@@ -466,7 +466,7 @@ export class TileSet {
     this.worstBuildMs = 0;
     // The far tiles of each region drawn as one mesh (#753): `merge(region, tiles)` is told which of its tiles to draw as one, and draws the
     // rest by themselves; a region is merged again once one of those tiles is rebuilt, or one comes or goes. `canMerge(tile)` says whether a
-    // tile can join (terrain.js: not while it has a painting of its own).
+    // tile can join (terrain.ts: not while it has a painting of its own).
     this.merge = merge;
     this.canMerge = canMerge;
     this.regions = cutRegions(tiles);

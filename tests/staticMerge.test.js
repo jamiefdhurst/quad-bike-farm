@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
-import { StaticMerge, MERGED_LAYER, fits, mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable } from '../src/world/staticMerge.js';
+import { StaticMerge, MERGED_LAYER, fits, mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable } from '../src/world/staticMerge.ts';
 import { FarDetail, MERGED_NAMES, STILL_FIXTURES, BARN_PROP_NAMES } from '../src/world/farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { sourceFiles } from '../tools/sourceFiles.mjs';

@@ -55,7 +55,7 @@ export const SIT_SURFACES: Record<string, SitSurface> = {
   log: surface({ shapes: [{ cyl: [LOG.y, 0, LOG.r, LOG.half] }], feet: ON_GROUND }),
   // Sat on the top rail, facing out over the field, her legs down its far side.
   rail: surface({ shapes: FENCE_RAILS.map((y): SitShape => ({ box: [-1.5, 1.5, y - RAIL_HALF[1], y + RAIL_HALF[1], -RAIL_HALF[0], RAIL_HALF[0]] })) }),
-  // The pub's picnic tables (world/villageBuildings.js picnicTable): she sits 8 cm in from the middle of her bench, facing the table, whose top is
+  // The pub's picnic tables (world/villageBuildings.ts picnicTable): she sits 8 cm in from the middle of her bench, facing the table, whose top is
   // 0.62 m ahead of her and the far bench 1.32 m.
   bench: surface({
     shapes: [

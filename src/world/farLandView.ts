@@ -71,7 +71,7 @@ const geometryOf = ({ positions, index }: { positions: number[], index: number[]
 };
 
 /**
- * The far landscape for the new farm, a group to add to the scene: the ring of ground out to `reach` m from the skirt's edge (terrain.js's outer
+ * The far landscape for the new farm, a group to add to the scene: the ring of ground out to `reach` m from the skirt's edge (terrain.ts's outer
  * ring, `layout.outerMargin` m beyond the ground), its roads and river, and its farms. `heights.heightAt` is the ground's own, which the ring meets.
  */
 export function createFarLand({ layout, bounds, heights, renderer }: {

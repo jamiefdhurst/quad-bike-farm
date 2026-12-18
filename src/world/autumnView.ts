@@ -1,12 +1,12 @@
 // The drawing of autumn (autumn.js): the trees' leaves turned, conkers under the oaks, and leaves coming down round the camera.
 
 import * as THREE from 'three';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { AUTUMN_TINTS, LEAF_COLOURS, conkerSpots } from './autumn.ts';
 import { matrixAt } from './hillProps.ts';
 import { meshMaterials, hasMapAndColour, type LoadedModels } from './assets.ts';
 import type { BuildContext } from './buildContext.ts';
-import type { DrawDistance } from './tiledInstances.js';
+import type { DrawDistance } from './tiledInstances.ts';
 
 /** Turns the leaves of the oaks, bushes and hedges: the cut-out leaf materials (assets.ts) get an orange or gold tint, each model its own. */
 export function applyAutumnTint(models: LoadedModels, tints: Record<string, number[]> = AUTUMN_TINTS): void {

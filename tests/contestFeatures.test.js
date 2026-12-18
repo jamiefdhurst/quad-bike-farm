@@ -15,10 +15,10 @@ import { challengesFeature } from '../src/world/challengesFeature.ts';
 import { DEFAULT_RACE_PARAMS } from '../src/npc/race.ts';
 import { DEFAULT_DRAG_PARAMS } from '../src/npc/drag.ts';
 import { DEFAULT_RECORD_PARAMS } from '../src/world/records.ts';
-import { layCone } from '../src/world/startLine.js';
+import { layCone } from '../src/world/startLine.ts';
 
 // The cones are laid on their models, which these stand-ins haven't got: the laying is startLine's own.
-vi.mock('../src/world/startLine.js', async (original) => ({ ...(await original()), layCone: vi.fn() }));
+vi.mock('../src/world/startLine.ts', async (original) => ({ ...(await original()), layCone: vi.fn() }));
 
 // The contests as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic each drives (when a race starts,
 // how a run is timed) has its own tests; these check what the feature does with what that logic says.

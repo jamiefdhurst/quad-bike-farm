@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { WeatherHost } from '../src/world/weatherHost.ts';
-import { WorldSnow } from '../src/world/snowCoatView.js';
+import { WorldSnow } from '../src/world/snowCoatView.ts';
 import { DEFAULT_SNOW_COAT_PARAMS } from '../src/world/snowCoat.ts';
 
 // The snow's programs prepared behind the start card on a day without snow (#1805): the coat laid, every program asked for, the coat taken off.

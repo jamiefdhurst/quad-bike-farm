@@ -3,6 +3,7 @@
 // invisible walls that make a stretch of the lane ridable, and `Neighbour`, who stands about, turns to face whoever comes and greets them.
 
 import { createRandom } from '../core/random.ts';
+import type { QuadLook, TrailerLook } from './neighbourVehicles.ts';
 import { yardFootprints, yardPiece, type YardPiece, type YardSpot } from './neighbourYard.ts';
 
 type XZ = { x: number; z: number };
@@ -15,7 +16,7 @@ type Outlined<T> = T & { outer: Rect };
 /** A parked vehicle's collider sizes. */
 export interface ParkedSize { hl: number; hw: number; h: number; cz?: number }
 /** One of her parked vehicles as the layout has it. */
-export interface ParkedSpot extends XZ { kind: string; yaw?: number; look?: Record<string, number> }
+export interface ParkedSpot extends XZ { kind: string; yaw?: number; look?: QuadLook | TrailerLook }
 
 /** Her yard as the layout has it (`layout.neighbourFarm`): what the shape reads, the rest carried through. */
 export interface NeighbourFarmData {

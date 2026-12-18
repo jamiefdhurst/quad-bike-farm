@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { tileInstances, distanceToTile } from './tiles.ts';
-import { MODEL_TILE } from './tiledInstances.js';
+import { MODEL_TILE } from './tiledInstances.ts';
 import { meshMaterials, hasMapAndColour } from './assets.ts';
 import type { TileBounds } from './tiles.ts';
 
@@ -151,7 +151,7 @@ export function wallFarPieces(
 }
 
 /**
- * The far strips as a group of meshes, one a tile of ground in the same tiles the near blocks are in (`tiledInstances.js`, MODEL_TILE), each
+ * The far strips as a group of meshes, one a tile of ground in the same tiles the near blocks are in (`tiledInstances.ts`, MODEL_TILE), each
  * with its tile in `userData.tile`, so each can be swapped for its near tiles by `HedgeSwap`. `pieces` are as for `farHedgeTriangles`, all in
  * one list in order, each with its `kind`, and a `gap` where a stretch starts. `tint` is the near leaves' colour multiplier (autumn and
  * winter turn them), so the strip turns with them.

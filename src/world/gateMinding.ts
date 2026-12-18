@@ -1,6 +1,6 @@
 // The girls and the gate by the cattle grid. Pure: no Three.js, no game. A girl who is walking or driving up to a shut gate opens it as she
 // reaches it, and once she has been through and nobody is near any more she shuts it, so a gate she opened is not left swinging. A gate you
-// opened is yours to shut: she leaves it. The host (world/trafficHost.js) feeds this the girls and anyone else near, and does the swinging.
+// opened is yours to shut: she leaves it. The host (world/trafficHost.ts) feeds this the girls and anyone else near, and does the swinging.
 
 export const DEFAULT_GATE_MIND_PARAMS = {
   openWithin: 10, // m (a girl driving covers it in a second or two, and the gate takes 1.8 s to swing): a girl on the move this close to a shut gate opens it

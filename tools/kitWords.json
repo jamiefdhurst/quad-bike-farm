@@ -225,57 +225,57 @@
       "why": "where the brook's fence runs; builds nothing"
     },
     {
-      "file": "src/world/roadSigns.js",
+      "file": "src/world/roadSigns.ts",
       "name": "buildSignPost",
       "why": "a road sign's post, built with its sign"
     },
     {
-      "file": "src/world/roadSigns.js",
+      "file": "src/world/roadSigns.ts",
       "name": "buildChevronBoard",
       "why": "a road sign, the chevrons at a bend"
     },
     {
-      "file": "src/world/roadSigns.js",
+      "file": "src/world/roadSigns.ts",
       "name": "fingerpostTexture",
       "why": "the fingerpost's painted arms, a sign"
     },
     {
-      "file": "src/world/roadSigns.js",
+      "file": "src/world/roadSigns.ts",
       "name": "buildFingerpost",
       "why": "the fingerpost, a sign"
     },
     {
-      "file": "src/world/roadSigns.js",
+      "file": "src/world/roadSigns.ts",
       "name": "buildFingerpostArms",
       "why": "the fingerpost's arms, a sign"
     },
     {
-      "file": "src/world/rollingRoadModel.js",
+      "file": "src/world/rollingRoadModel.ts",
       "name": "packPost",
       "why": "where the rolling road's post stands, packed or set up"
     },
     {
-      "file": "src/world/siteCabinModel.js",
+      "file": "src/world/siteCabinModel.ts",
       "name": "cutWall",
       "why": "the cabin's wall cut for its door and window, the cabin's own"
     },
     {
-      "file": "src/world/villageBuildings.js",
+      "file": "src/world/villageBuildings.ts",
       "name": "signBoard",
       "why": "a shop's painted fascia board, a sign"
     },
     {
-      "file": "src/world/villageFurniture.js",
+      "file": "src/world/villageFurniture.ts",
       "name": "lampPost",
       "why": "a street lamp, street furniture"
     },
     {
-      "file": "src/world/villageFurniture.js",
+      "file": "src/world/villageFurniture.ts",
       "name": "signPost",
       "why": "a street sign's post, built with its sign"
     },
     {
-      "file": "src/world/villageFurniture.js",
+      "file": "src/world/villageFurniture.ts",
       "name": "limitPost",
       "why": "a speed limit sign's post, built with its sign"
     },
@@ -295,7 +295,7 @@
       "why": "the drive's reflector posts' face"
     },
     {
-      "file": "src/world/weatherStation.js",
+      "file": "src/world/weatherStation.ts",
       "name": "hangBarnBoards",
       "why": "hangs the barn's chalkboards, fixtures with lettering"
     },
@@ -305,12 +305,12 @@
       "why": "the yard's slab painted into the terrain's own canvas at the yard's marks, not a tiled texture"
     },
     {
-      "file": "src/world/yardKit.js",
+      "file": "src/world/yardKit.ts",
       "name": "gatePosts",
       "why": "where the yard's gate posts stand, as numbers; builds nothing"
     },
     {
-      "file": "src/world/yardKit.js",
+      "file": "src/world/yardKit.ts",
       "name": "buildYardGates",
       "why": "the yard's gates, a place: its posts and leaves are the gates kit's"
     },

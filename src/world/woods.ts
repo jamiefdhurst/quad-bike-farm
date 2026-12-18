@@ -1,6 +1,6 @@
 // The wood through the north gate (layout.woods) and its circuit, the Hollow Run: the lie of the ground, the track's bed and berms, the humps,
 // the pond, the mud, and where the trees, logs and bogs go. Pure: used by the terrain, the fields, the props, the map and the girls.
-// Nothing here is drawn; the meshes are in woodsProps.js.
+// Nothing here is drawn; the meshes are in woodsProps.ts.
 
 import { Track } from './track.ts';
 import type { RoadDef } from './roads.ts';
@@ -68,6 +68,9 @@ export function createWoods(layout: WoodsLayout): Woods | null {
 
 /** The wood's answers: see `createWoods`. */
 export type Woods = ReturnType<typeof buildWoods>;
+
+/** The wood's oaks before the props deal them each load (woodsProps.ts `buildTrees`), for the map: none yet. */
+const notDealtYet = (): { x: number, z: number, s: number }[] | null => null;
 
 function buildWoods(layout: WoodsLayout, w: WoodsData) {
   const rect = { minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ };
@@ -365,7 +368,7 @@ function buildWoods(layout: WoodsLayout, w: WoodsData) {
   }
 
   return {
-    rect, name: w.name, circuitName: c.name, trailName: tr?.name ?? null, trailTrack, trailHalf, trailDepth: tr?.depth ?? 0, track, leadIn: w.leadIn, halfWidth: half, pond, bogs, logs, deadwood, whoops, gate: w.gate, waitSpot,
+    oaks: notDealtYet(), rect, name: w.name, circuitName: c.name, trailName: tr?.name ?? null, trailTrack, trailHalf, trailDepth: tr?.depth ?? 0, track, leadIn: w.leadIn, halfWidth: half, pond, bogs, logs, deadwood, whoops, gate: w.gate, waitSpot,
     trail: tr ? { name: tr.name, entrance: tr.entrance, hop, dips, roots, posts } : null, trailAt, trailNearest, trailMetres,
     at, nearest, trackDistance, lineDistance, profile, weight, waterAt, pondCut, mudAt, inWoods, pastGate, treeOk,
     outline, outside: (x: number, z: number): number => (outline ? outsidePolygon(outline, x, z, outlineEdges) : outside(rect, x, z)),

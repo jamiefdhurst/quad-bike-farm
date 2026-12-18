@@ -1,7 +1,7 @@
 // The physics ground under drawn hard standing (#392). Pure: no Three.js, no DOM.
 //
 // The lane, the A-road, Back Lane, the village street, its pavements, the car park and the garage's forecourt are drawn a few centimetres over the
-// ground (roadMesh.js, villageProps.js, villageBuildings.js), so they never flicker against it, while the heightfield the wheels stand on is the ground
+// ground (roadMesh.ts, villageProps.ts, villageBuildings.ts), so they never flicker against it, while the heightfield the wheels stand on is the ground
 // itself. A parked car's tyres went 7 cm into the tarmac, and 16 cm into a pavement. So the heightfield is raised under them by as much as they are
 // drawn over it, at each of its 1 m points: on the surface by its own lift, and out `HARD_REACH` m past its edge by the edge's, so a wheel at the edge
 // of the road is on the road's height and the slope down to the grass is beyond it. The drawn ground keeps its own heights. A pavement is a step a
@@ -122,7 +122,7 @@ function quatFromBasis(ex: Vec3, ey: Vec3, ez: Vec3): Quat {
   return { w: (m10 - m01) / s, x: (m02 + m20) / s, y: (m12 + m21) / s, z: 0.25 * s };
 }
 
-/** The village's pavements as fixed boxes in the physics world, with the ground's friction: what terrain.js adds beside the heightfield. */
+/** The village's pavements as fixed boxes in the physics world, with the ground's friction: what terrain.ts adds beside the heightfield. */
 interface ColliderDesc {
   setTranslation(x: number, y: number, z: number): ColliderDesc;
   setRotation(q: Quat): ColliderDesc;

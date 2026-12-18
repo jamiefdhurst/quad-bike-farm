@@ -49,11 +49,11 @@ describe('nothing describes the first farm as if it were there', () => {
 
   it('finds a planted word with its file and line, and leaves an allowed line alone', () => {
     const planted = {
-      'src/world/terrain.js': "const a = 1;\n// Today's farm has no Moor.",
+      'src/world/terrain.ts': "const a = 1;\n// Today's farm has no Moor.",
       'src/faq/sections/farm.ts': 'Home Ground, the old grass field, is west of the yard.',
     };
-    expect(oldFarmLines(Object.keys(planted), LIST, (f) => planted[f])).toEqual([{ file: 'src/world/terrain.js', line: 2, word: "today's farm" }]);
-    expect(againstToGo([{ file: 'src/world/terrain.js', line: 2, word: "today's farm" }], []).extra).toEqual(['src/world/terrain.js:2 "today\'s farm"']);
+    expect(oldFarmLines(Object.keys(planted), LIST, (f) => planted[f])).toEqual([{ file: 'src/world/terrain.ts', line: 2, word: "today's farm" }]);
+    expect(againstToGo([{ file: 'src/world/terrain.ts', line: 2, word: "today's farm" }], []).extra).toEqual(['src/world/terrain.ts:2 "today\'s farm"']);
     expect(againstToGo([], [{ file: 'src/x.js', word: 'grass field', count: 1 }]).stale).toEqual(['src/x.js "grass field": listed 1, found 0']);
   });
 

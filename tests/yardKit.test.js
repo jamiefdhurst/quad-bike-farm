@@ -5,7 +5,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.ts';
 import { wallBoxes } from '../src/world/barn.ts';
-import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.js';
+import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { puddleSpots } from '../src/world/yardGround.ts';

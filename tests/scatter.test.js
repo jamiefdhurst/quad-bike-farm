@@ -2,9 +2,9 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Scatter } from '../src/world/scatter.js';
+import { Scatter } from '../src/world/scatter.ts';
 import { FarInstances } from '../src/world/farBatch.ts';
-import { farBush, thinClumps, FAR_CLUMP_KEEP } from '../src/world/treeFar.js';
+import { farBush, thinClumps, FAR_CLUMP_KEEP } from '../src/world/treeFar.ts';
 
 // Every builder's oaks and bushes scattered once, with their far versions beyond treeFullDistance (#837), on the farm's real models.
 const tris = (geo) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;

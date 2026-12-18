@@ -12,10 +12,10 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { carParkBays, BAY } from '../src/world/villageTextures.ts';
-import { HOUSE_DESIGNS } from '../src/world/villageHouses.js';
-import { lampPost, phoneBox, streetBench, villageSignAt, signPost } from '../src/world/villageFurniture.js';
-import { picnicTable, pillarBox } from '../src/world/villageBuildings.js';
-import { Frame } from '../src/world/villageKit.js';
+import { HOUSE_DESIGNS } from '../src/world/villageHouses.ts';
+import { lampPost, phoneBox, streetBench, villageSignAt, signPost } from '../src/world/villageFurniture.ts';
+import { picnicTable, pillarBox } from '../src/world/villageBuildings.ts';
+import { Frame } from '../src/world/villageKit.ts';
 
 // The village's approach on the new farm (#819): the lane's three houses, the small farm, the signs on the lane and the street, and the fixes folded in with them (#536, #537, #539,
 // #542, #543): the pavements, the signs, the street furniture, the pub's car park and the houses' designs.
@@ -205,7 +205,7 @@ describe('the new buildings, built', () => {
   let carsFor;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildVillage } = await import('../src/world/villageProps.js');
+    const { buildVillage } = await import('../src/world/villageProps.ts');
     const make = (seed) => {
       boxes = [];
       const scene = new THREE.Scene();

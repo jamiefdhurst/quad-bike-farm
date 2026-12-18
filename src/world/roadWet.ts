@@ -1,6 +1,6 @@
 // How wet the tarmac is. It takes the rain up at once and holds the water on its sealed surface long after the grass has soaked its share
 // away, then dries as the sun and the wind get at it: quickly on a bright breezy day, barely at all under cloud, not at all in a freeze.
-// The terrain shader makes the tarmac dark and glossy by this, and lets it dry in patches (world/terrain.js). Pure logic.
+// The terrain shader makes the tarmac dark and glossy by this, and lets it dry in patches (world/terrain.ts). Pure logic.
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 

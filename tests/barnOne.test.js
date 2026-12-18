@@ -228,7 +228,7 @@ describe('the seats and the desk in the barn', async () => {
 });
 
 describe('the weather, the clock and the calendar in the barn', async () => {
-  const { WeatherStation, WallClock, hangBarnBoards } = await import('../src/world/weatherStation.js');
+  const { WeatherStation, WallClock, hangBarnBoards } = await import('../src/world/weatherStation.ts');
   it('has the thermometer, barometer and forecast as one board by the doors and the clock hung apart, on the bench\'s wall', () => {
     expect(L.weatherStation.x).toBeCloseTo(shape.inner.maxX, 6); // on the doors' wall
     expect(Math.abs(L.weatherStation.z - shape.z)).toBeGreaterThan(shape.door.maxZ - shape.z); // beside the doorway, not over it

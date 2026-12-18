@@ -219,7 +219,7 @@
         "src/world/kits/gates.js",
         "src/world/kits/timber.js",
         "src/world/laneVerge.js",
-        "src/world/riverProps.js"
+        "src/world/riverProps.ts"
       ],
       [
         "src/world/farmPlacement.js",
@@ -248,8 +248,8 @@
       "src/vehicle/ploverDetail.js#CREAM",
       "src/vehicle/seatFrost.js#FROST_PARAM_RANGES",
       "src/world/neighbourLand.js#gapAt",
-      "src/world/terrain.js#patchAt",
-      "src/world/wildlifeView.js#blob"
+      "src/world/terrain.ts#patchAt",
+      "src/world/wildlifeView.ts#blob"
     ]
   },
   "folders": {
@@ -449,7 +449,7 @@
         "commits": 43
       },
       {
-        "file": "src/world/world.js",
+        "file": "src/world/world.ts",
         "commits": 41
       },
       {

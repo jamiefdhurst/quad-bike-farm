@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { fur, stalk } from './wildlifeView.js';
+import { fur, stalk } from './wildlifeView.ts';
 import type { Cat } from './cat.ts';
 
 const TABBY = 0x8b6a47;

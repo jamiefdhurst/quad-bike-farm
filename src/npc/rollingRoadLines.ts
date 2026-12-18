@@ -1,4 +1,4 @@
-// What the girls say about the tuner's rolling road (world/rollingRoadHost.js): her trailer turning up, and what the figures show. Merged into the
+// What the girls say about the tuner's rolling road (world/rollingRoadHost.ts): her trailer turning up, and what the figures show. Merged into the
 // main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest. No quad's name is spoken: the lines are recorded once, so they say
 // "that one" and "yours" and the sheet on the barn wall does the naming.
 

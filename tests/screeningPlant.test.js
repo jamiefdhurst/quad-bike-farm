@@ -19,7 +19,7 @@ const coneGround = (headX, h, r) => (x, z) => {
 };
 const build = async (h = 5, r = 8, slope = 19, side = -1) => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildScreeningPlant, plantMaterials } = await import('../src/world/screeningPlantModel.js');
+  const { buildScreeningPlant, plantMaterials } = await import('../src/world/screeningPlantModel.ts');
   const headY = h - 0.06 + PLANT.headLift;
   const headX = PLANT.tailX + (headY - PLANT.tailY) / Math.tan((slope * Math.PI) / 180);
   return { headX, headY, h, r, ...buildScreeningPlant(plantMaterials(random), { headX, headY, ground: coneGround(headX, h, r), side }) };

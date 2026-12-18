@@ -162,7 +162,7 @@ export class Hose {
     this.scene = scene;
     this.world = world;
     this.params = params;
-    // A reel of its own on a stand, or (`position.onWall`) the reel the barn's wall already carries (world/yardKit.js), so only the place to pick it up is here.
+    // A reel of its own on a stand, or (`position.onWall`) the reel the barn's wall already carries (world/yardKit.ts), so only the place to pick it up is here.
     const onWall = !!position.onWall;
     this.reel = onWall ? Object.assign(new THREE.Group(), { name: 'hoseReel' }) : buildReel();
     this.reel.position.set(position.x, world.heightAt(position.x, position.z), position.z);

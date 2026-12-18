@@ -8,8 +8,8 @@ import type { TerrainHeight } from './terrainHeight.ts';
 import type { Fields } from './fields.ts';
 import type { Track } from './track.ts';
 import type { RoadNetwork } from './roads.ts';
-import type { Scatter } from './scatter.js';
-import type { DrawDistance } from './tiledInstances.js';
+import type { Scatter } from './scatter.ts';
+import type { DrawDistance } from './tiledInstances.ts';
 
 /** The farm's layout as `layout.ts` builds it. */
 export type FarmLayout = typeof LAYOUT;

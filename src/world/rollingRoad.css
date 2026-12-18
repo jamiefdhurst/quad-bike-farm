@@ -1,4 +1,4 @@
-/* The slip the tuner hands you after a run (rollingRoadView.js): a small paper card low on the screen, like the logbook page, that fades by itself. */
+/* The slip the tuner hands you after a run (rollingRoadView.ts): a small paper card low on the screen, like the logbook page, that fades by itself. */
 .road-slip {
   position: fixed;
   left: 0;

@@ -4,7 +4,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { YouRun, youOnGrid, type RaceParams } from './race.ts';
-import { nearestTrackFraction } from '../world/startLine.js';
+import { nearestTrackFraction } from '../world/startLine.ts';
 import type { ContestQuad, Hud } from './contestGame.ts';
 
 interface TrackPoint { x: number; z: number; tx: number; tz: number }

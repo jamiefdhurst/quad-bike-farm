@@ -8,13 +8,13 @@
 // crown or its water, which goes in the scene on its own and is drawn like the farm's other trees, so a tree stays in sight from the gate.
 
 import * as THREE from 'three';
-import { frostReeds } from './waterIceView.js';
+import { frostReeds } from './waterIceView.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { enableShadows } from './assets.ts';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { willowGeometry } from './riverProps.js';
+import { willowGeometry } from './riverProps.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
@@ -182,8 +182,8 @@ export function sticks(random: () => number, n: number, spread: number, [shortes
 
 /**
  * A crown of leafy sprays (#1004): at each of `centres` three cards about `size` m across, crossed at random, with one half of the spray texture
- * (woodPlants.js `sprayTexture`: `half` 0 the hawthorn's, 1 the ash's), each clump its own shade of green. Two triangles a card, in order, so the far
- * version can thin them (treeFar.js `thinCards`); the normals face up, so a crown is lit as a whole and not card by card.
+ * (woodPlants.ts `sprayTexture`: `half` 0 the hawthorn's, 1 the ash's), each clump its own shade of green. Two triangles a card, in order, so the far
+ * version can thin them (treeFar.ts `thinCards`); the normals face up, so a crown is lit as a whole and not card by card.
  */
 export function crownCards(random: () => number, centres: THREE.Vector3[], size: number, half = 0): THREE.BufferGeometry {
   const pos: number[] = [];
@@ -220,7 +220,7 @@ export function crownCards(random: () => number, centres: THREE.Vector3[], size:
  * A field hawthorn for a tree line or scrub (#1004), about `height` m tall and as wide: two or three crooked stems from the foot, forking into a tangle
  * of branches, a rounded crown of leafy sprays right down to the ground on its outside, with red haws in it. A group of one mesh, `hawthornCrown`, in
  * `cards` (the spray texture's material; the stems, a hand's width and mostly inside the crown, take its bark patch), its foot at the origin, for
- * scatter.js to place with the farm's trees.
+ * scatter.ts to place with the farm's trees.
  */
 export function hawthornModel(random: () => number, cards: THREE.Material, { height = 5 }: { height?: number } = {}): THREE.Group {
   const k = height / 5;
@@ -241,7 +241,7 @@ export function hawthornModel(random: () => number, cards: THREE.Material, { hei
     centres.push(new THREE.Vector3(Math.cos(a) * r, (0.8 + random() * 1.6) * k, Math.sin(a) * r));
   }
   // One mesh in the sprays' material, so a tile of hawthorns is one draw: the stems on the texture's bark patch, the crown's cards after them
-  // (`userData.solid` says how many triangles the stems are, for the far version: treeFar.js `farSprayTree`).
+  // (`userData.solid` says how many triangles the stems are, for the far version: treeFar.ts `farSprayTree`).
   const bark = paint(bough(segs, 4).toNonIndexed(), '#ddd2c4', random, 0.2);
   const uv = bark.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.012, 0.98);
@@ -475,7 +475,7 @@ export function buildLoneOak(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
  * Hollow Wood's veteran oak (#683): a field oak with a hollow in its bole, in the glade north of the pond, so one tree stands over the wood from the gate.
  * Its crown is about 20 m across and 12 m high, more than twice the size of the wood's oaks (4 to 8 m across), and the ground beneath it is bare.
  */
-export function buildVeteranOak(c: LandmarkContext, spot: LandmarkSpot): THREE.Group {
+export function buildVeteranOak(c: LandmarkContext, spot: Pick<LandmarkSpot, 'at'>): THREE.Group {
   const group = new THREE.Group();
   group.name = 'veteranOak';
   const body = new THREE.Group();
@@ -843,7 +843,7 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   return group;
 }
 
-/** The crown and hanging curtains of a riverside willow, without its trunk (riverProps.js), in vertex colours. */
+/** The crown and hanging curtains of a riverside willow, without its trunk (riverProps.ts), in vertex colours. */
 function foliageFromWillow(random: () => number): THREE.BufferGeometry {
   return willowGeometry(random, { trunk: false });
 }

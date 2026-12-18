@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { simplifyGeometry, thinCards, farTree, FAR_BARK_TRIANGLES, FAR_LEAF_KEEP } from '../src/world/treeFar.js';
+import { simplifyGeometry, thinCards, farTree, FAR_BARK_TRIANGLES, FAR_LEAF_KEEP } from '../src/world/treeFar.ts';
 import { instanceModel } from '../src/world/assets.ts';
 import { HedgeSwap } from '../src/world/hedgeFar.ts';
 

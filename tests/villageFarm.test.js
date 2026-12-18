@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { Frame, dormer, porch, bayWindow, crossGable } from '../src/world/villageKit.js';
+import { Frame, dormer, porch, bayWindow, crossGable } from '../src/world/villageKit.ts';
 
 // The small farm on the lane's approach (#819), as built: what testing #1204 found flickering.
 describe('the small farm\'s yard wall', () => {
@@ -15,7 +15,7 @@ describe('the small farm\'s yard wall', () => {
   let ground;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildVillage } = await import('../src/world/villageProps.js');
+    const { buildVillage } = await import('../src/world/villageProps.ts');
     const scene = new THREE.Scene();
     const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
     buildVillage({ ...headlessContext(), scene, layout: LAYOUT, heights, fixedBox: () => {} });

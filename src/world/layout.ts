@@ -1685,7 +1685,7 @@ export const VILLAGE_PLAN = {
     name: 'Hollis Motors', at: [943, 592.5], halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
     pumps: [[922, 606], [930, 606], [938, 606]], forecourt: [907.4, 596.7, 953, 612], board: [910.6, 610.6],
   },
-  // `design` is the house's shape (villageHouses.js: 'cottage' the plain pair of storeys, 'thatched', 'gabled' a larger house with a cross-gable, 'bungalow', 'terrace' three
+  // `design` is the house's shape (villageHouses.ts: 'cottage' the plain pair of storeys, 'thatched', 'gabled' a larger house with a cross-gable, 'bungalow', 'terrace' three
   // houses in a row); the others of the issue's "different designs" (#543) are on the lane's approach. n7 and the bench at the far end fill the bare end opposite the pub.
   cottages: [
     { id: 'n1', at: [1057, 698.5], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
@@ -1937,7 +1937,7 @@ function buildLayout(raw: typeof SOURCE) {
  * the plan's anchors (`FARMSTEAD_PLAN`, `WOOD_PLAN.logYard`).
  */
 const SOURCE = {
-  outerMargin: 290, // a coarser visual ring extends this far beyond the ground's edge for the horizon (world/terrain.js)
+  outerMargin: 290, // a coarser visual ring extends this far beyond the ground's edge for the horizon (world/terrain.ts)
   outerSize: 1000, // the size the distant trees scatter over
   hedgeThickness: 1.8,
   hedgeHeight: 2.4,

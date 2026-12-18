@@ -18,7 +18,8 @@ import { TimedRunsHost } from './timedRunsHost.ts';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.ts';
 import { PitClimb, PIT_PARAM_RANGES } from '../world/pitClimb.ts';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES } from '../world/challenges.ts';
-import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.js';
+import { nearestTrackFraction, buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse } from '../world/startLine.ts';
+import type { Track } from '../world/track.ts';
 import { buildDragStrip, type DragStrip } from '../world/dragStrip.ts';
 import { buildLineUpBays } from '../world/lineUpBays.ts';
 
@@ -60,7 +61,7 @@ interface ContestsGame {
   seed: number;
   farm: { day: number };
   world: {
-    track: object;
+    track: Pick<Track, 'sample'>;
     layout: {
       yard: Spot;
       trackHalfWidth: number;

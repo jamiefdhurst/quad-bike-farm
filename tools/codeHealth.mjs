@@ -74,16 +74,22 @@ export function moduleInfo(file, text, ast = parseModule(text)) {
   const target = (source) => toRepo(relative('.', join(dirname(file), source.replace(/\?.*$/, ''))));
   // `?url` and new URL(...) only load the module (into a worker or worklet, a copy of its own), so they mark it used but make no ring.
   const loadsOnly = (source) => /\?(url|worker)/.test(source);
+  // `import type` (or every name marked `type`) is erased when TypeScript is stripped, so it marks the names used but makes no ring, as the lint's
+  // import-x reads it.
+  const typeOnly = (node) => node.importKind === 'type' || node.exportKind === 'type'
+    || (node.specifiers?.length > 0 && node.specifiers.every((s) => s.importKind === 'type' || s.exportKind === 'type'));
   for (const node of ast.body) {
     if (node.type === 'ImportDeclaration' && node.source.value.startsWith('.')) {
       const names = node.specifiers.some((s) => s.type === 'ImportNamespaceSpecifier') ? '*'
         : node.specifiers.map((s) => (s.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(s.imported)));
-      imports.push({ to: target(node.source.value), names, ...(loadsOnly(node.source.value) ? { loads: true } : {}) });
+      imports.push({ to: target(node.source.value), names, ...(loadsOnly(node.source.value) || typeOnly(node) ? { loads: true } : {}) });
     } else if (node.type === 'ExportAllDeclaration') {
       if (node.source.value.startsWith('.')) imports.push({ to: target(node.source.value), names: '*' });
       if (node.exported) exports.push(nameOf(node.exported));
     } else if (node.type === 'ExportNamedDeclaration') {
-      if (node.source?.value?.startsWith('.')) imports.push({ to: target(node.source.value), names: node.specifiers.map((s) => nameOf(s.local)) });
+      if (node.source?.value?.startsWith('.')) {
+        imports.push({ to: target(node.source.value), names: node.specifiers.map((s) => nameOf(s.local)), ...(typeOnly(node) ? { loads: true } : {}) });
+      }
       if (node.declaration?.type === 'VariableDeclaration') {
         for (const d of node.declaration.declarations) boundNames(d.id, (n) => exports.push(n.name));
       } else if (node.declaration) exports.push(node.declaration.id.name);

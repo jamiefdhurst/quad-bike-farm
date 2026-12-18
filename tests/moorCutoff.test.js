@@ -5,7 +5,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
-import { DrawDistance } from '../src/world/tiledInstances.js';
+import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { distanceToTile } from '../src/world/tiles.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 

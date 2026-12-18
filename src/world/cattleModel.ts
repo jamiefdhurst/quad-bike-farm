@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 
 type Rgb = number[];
 
@@ -114,7 +114,7 @@ export function buildCow(variant = 0): THREE.Group {
 
 /**
  * A herd as instanced meshes: `cows` is [{ x, z, yaw }], each standing on `groundAt(x, z)`. One instanced mesh a tile of ground for each of
- * the `COW_VARIANTS` patterns, so a tile out of view is not drawn (tiledInstances.js). The cows differ a little in size (up to 6%).
+ * the `COW_VARIANTS` patterns, so a tile out of view is not drawn (tiledInstances.ts). The cows differ a little in size (up to 6%).
  */
 export function buildHerd(cows: Array<{ x: number, z: number, yaw: number }>, groundAt: (x: number, z: number) => number, name = 'herd'): THREE.Group {
   const group = new THREE.Group();

@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { squareBaleGeometry, squareBaleMaterials } from './squareBale.js';
+import { squareBaleGeometry, squareBaleMaterials } from './squareBale.ts';
 import { STACK_CAPACITY, stackSpots } from './haymaking.ts';
 import { createRandom } from '../core/random.ts';
 import { maskLayout, fillMask, fillState, paintCells, presence } from './hayMask.ts';
-import { tiledInstances, type DrawDistance } from './tiledInstances.js';
+import { tiledInstances, type DrawDistance } from './tiledInstances.ts';
 import type { MaskHay, MaskLayout } from './hayMask.ts';
 import type { Bale } from './haymaking.ts';
 import type { GrassTracks } from './grassTracks.ts';
 
 type Rect = MaskHay['rect'];
 type Uniform<T> = { value: T };
-/** The terrain's uniforms for the meadow (terrain.js's `hayPatch`), which the ground's shader and the grass read. */
+/** The terrain's uniforms for the meadow (terrain.ts's `hayPatch`), which the ground's shader and the grass read. */
 export interface HayPatch {
   map: Uniform<THREE.Texture>; origin: Uniform<THREE.Vector2>; size: Uniform<THREE.Vector2>;
   trackMap: Uniform<THREE.Texture>; trackOrigin: Uniform<THREE.Vector2>; trackSize: Uniform<THREE.Vector2>;

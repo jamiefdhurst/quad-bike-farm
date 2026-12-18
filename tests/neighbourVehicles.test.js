@@ -13,7 +13,7 @@ let buildVehicleBody;
 let buildTipTrailerModel;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  ({ buildVehicleBody } = await import('../src/world/trafficView.js'));
+  ({ buildVehicleBody } = await import('../src/world/trafficView.ts'));
   ({ buildTipTrailerModel } = await import('../src/vehicle/tipTrailerModel.ts'));
 });
 

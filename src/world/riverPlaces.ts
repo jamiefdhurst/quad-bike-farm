@@ -1,5 +1,5 @@
 // Where the river's and the brook's small things stand (#999), as numbers, so the farm's list of placed things (farmPlacement.js) has the same ones the
-// props draw (riverProps.js): the rushes and sedge at the wet edges, the reeds along the brook past the meadow, the loose stones and the ruts at the
+// props draw (riverProps.ts): the rushes and sedge at the wet edges, the reeds along the brook past the meadow, the loose stones and the ruts at the
 // crossing, the tussocks, thistles, docks and cowpats over Brook Meadow, and the stock fence along the brook to the lane's verge. Pure: no Three.js.
 // Everything comes from its own random stream (`streamFor('riverside')`), so it is the same however the other builders draw.
 

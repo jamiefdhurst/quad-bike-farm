@@ -20,8 +20,8 @@ import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../wor
 import { MowView } from '../world/mowView.ts';
 import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../world/classifiedsView.ts';
 import { MoneyTinView } from '../world/moneyTinView.ts';
-import { TrophyShelf } from '../world/trophyShelf.js';
-import { WallCalendar } from '../world/wallCalendar.js';
+import { TrophyShelf } from '../world/trophyShelf.ts';
+import { WallCalendar } from '../world/wallCalendar.ts';
 import { createSurfaceSampler, type SurfaceWorld } from '../audio/rideEvents.ts';
 import { CoinAudio } from '../audio/coinAudio.ts';
 import type { SoundHub, Where } from '../audio/soundHub.ts';
@@ -34,6 +34,7 @@ import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './ma
 import { dealAds, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { DayEndHost } from './endOfDayHost.ts';
 import type { Shed } from './shed.ts';
+import type { FarmDate } from '../world/seasons.ts';
 import type { Object3D } from 'three';
 
 /** A board you look at and press E on. */
@@ -64,7 +65,7 @@ interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'playe
   marketParams: typeof DEFAULT_MARKET_PARAMS;
   specsById: Record<string, MarketSpec>;
   shed: Shed;
-  date: Date;
+  date: FarmDate;
   hud: { toast(text: string, seconds?: number): void };
   feedBucket: { params: object };
   interaction: { add(o: object): void };

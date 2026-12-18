@@ -1,5 +1,5 @@
 // The far hedge strips, far oaks and far bushes drawn in big tiles (#1076). Each builder's far strips (hedgeFar.ts) and the scattered far oaks and
-// bushes (scatter.js) are one mesh a 60 m tile, so that `HedgeSwap` can swap a tile for its near version on its own; on the new map that was up to
+// bushes (scatter.ts) are one mesh a 60 m tile, so that `HedgeSwap` can swap a tile for its near version on its own; on the new map that was up to
 // 174 calls a view for the strips alone. Here every far 60 m mesh is taken out of the drawing and gathered by its parent, its look (material,
 // geometry and shadow settings) and the big tile it is in (300 m for the strips, 240 m for the trees): one mesh a big tile draws the 60 m tiles of it that the swaps have made far. The
 // swaps still decide each 60 m tile by writing `visible` on its far mesh; `sync` reads those flags and rebuilds only a big tile where one changed.
@@ -170,7 +170,7 @@ export class FarStrips {
 }
 
 /**
- * The same for far trees (`HedgeSwap`s whose far side is InstancedMeshes: scatter.js and the quarry's scrub): one InstancedMesh a parent, big tile,
+ * The same for far trees (`HedgeSwap`s whose far side is InstancedMeshes: scatter.ts and the quarry's scrub): one InstancedMesh a parent, big tile,
  * geometry, material and shadow setting, holding the instances of its far 60 m tiles. The batches go in the far group's own parent, so the quarry's
  * stay inside its set piece and are hidden with it.
  */

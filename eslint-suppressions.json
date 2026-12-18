@@ -1352,17 +1352,12 @@
       "count": 11
     }
   },
-  "src/world/roadMesh.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/world/rollingRoadHost.js": {
+  "src/world/rollingRoadHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/world/rollingRoadModel.js": {
+  "src/world/rollingRoadModel.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -1370,12 +1365,12 @@
       "count": 9
     }
   },
-  "src/world/rollingRoadView.js": {
+  "src/world/rollingRoadView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/sprayView.js": {
+  "src/world/sprayView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1383,7 +1378,7 @@
       "count": 5
     }
   },
-  "src/world/terrain.js": {
+  "src/world/terrain.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
@@ -1398,23 +1393,20 @@
       "count": 1
     }
   },
-  "src/world/trafficHost.js": {
+  "src/world/trafficHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
     "no-restricted-properties": {
       "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
-  "src/world/trafficView.js": {
+  "src/world/trafficView.ts": {
     "import-x/no-restricted-paths": {
       "count": 11
     }
   },
-  "src/world/tunerView.js": {
+  "src/world/tunerView.ts": {
     "import-x/no-restricted-paths": {
       "count": 5
     }
@@ -1424,21 +1416,13 @@
       "count": 1
     }
   },
-  "src/world/villageBuildings.js": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/world/villageHost.js": {
+  "src/world/villageBuildings.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/villageProps.js": {
-    "no-unused-vars": {
+  "src/world/villageHost.ts": {
+    "import-x/no-restricted-paths": {
       "count": 1
     }
   },
@@ -1470,7 +1454,7 @@
       "count": 2
     }
   },
-  "src/world/world.js": {
+  "src/world/world.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -1478,7 +1462,7 @@
       "count": 1
     }
   },
-  "src/world/yardKit.js": {
+  "src/world/yardKit.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }

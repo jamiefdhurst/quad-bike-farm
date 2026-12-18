@@ -18,7 +18,7 @@ import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './fore
 import { Wind, pickHeading, DEFAULT_WIND_PARAMS, WIND_PARAM_RANGES } from './wind.ts';
 import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './thunder.ts';
 import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './snowCoat.ts';
-import { WorldSnow } from './snowCoatView.js';
+import { WorldSnow } from './snowCoatView.ts';
 import { WeatherHost, type WeatherHostGame } from './weatherHost.ts';
 import { DEFAULT_AUTUMN_PARAMS, AUTUMN_PARAM_RANGES } from './autumn.ts';
 import { LeafFall } from './autumnView.ts';

@@ -4,7 +4,7 @@
 // `layout.roads`: a centreline through points (smoothed), a width, a surface, markings, verges, and whether hedges line it. A road that
 // ends on another is joined to it end to side (`junction`). This module answers what the rest of the world asks of a road: how far it is,
 // whether (x, z) is hard standing and of what surface, how to level the ground across it, the points along it for traffic and the map,
-// and where the passing places are on single track. world/roadMesh.js draws them, one builder for all.
+// and where the passing places are on single track. world/roadMesh.ts draws them, one builder for all.
 //
 // A road is:
 //   id, name           what to call it
@@ -77,8 +77,8 @@ export interface RoadDef {
   bellmouth?: { width: number; length: number } | null;
   hairpins?: number[][];
   ford?: { at: number[]; reach: number } | null;
-  texture?: { patches?: number; bands?: number; crumble?: number } | null; // how its own tarmac is drawn (roadMesh.js `roadTexture`)
-  strip?: { half: number; rects: number[][] } | null; // the grass down its middle (roadMesh.js)
+  texture?: { patches?: number; bands?: number; crumble?: number } | null; // how its own tarmac is drawn (roadMesh.ts `roadTexture`)
+  strip?: { half: number; rects: number[][] } | null; // the grass down its middle (roadMesh.ts)
   footpath?: { at: number[]; to: number[] } | null;
   moor?: { grids: Array<{ id: string; near: number[] }> } | null;
 }
@@ -837,7 +837,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
   }
 
   /**
-   * Metres the drawn tarmac of a road laid over the ground (`draw: 'mesh'`) stands over the ground at (x, z), as roadMesh.js draws it: its `lift`
+   * Metres the drawn tarmac of a road laid over the ground (`draw: 'mesh'`) stands over the ground at (x, z), as roadMesh.ts draws it: its `lift`
    * and the crown of its camber, across its carriageway, a bellmouth's flare and a passing place. { on, near }: `on` where (x, z) is on one, and
    * `near` the lift at the edge of one within `reach` m of it (the physics ground eases up to the drawn road there, so a tyre at the edge isn't on a
    * slope down to the grass); 0 for none.

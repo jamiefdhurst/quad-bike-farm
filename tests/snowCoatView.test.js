@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { coatTree, WorldSnow } from '../src/world/snowCoatView.js';
+import { coatTree, WorldSnow } from '../src/world/snowCoatView.ts';
 import { snowUniforms } from '../src/world/snowCoat.ts';
 
 const mesh = (y, material = new THREE.MeshStandardMaterial(), size = 2) => {

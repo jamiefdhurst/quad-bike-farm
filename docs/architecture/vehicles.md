@@ -65,7 +65,7 @@ flowchart TD
 
 ## The model
 
-Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.ts`, `src/vehicle/quadGeometry.ts`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.ts`, `src/vehicle/utvModel.ts` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.ts`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.js`), and small parts are left out far away (`src/world/farDetail.ts`).
+Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.ts`, `src/vehicle/quadGeometry.ts`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.ts`, `src/vehicle/utvModel.ts` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.ts`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.ts`), and small parts are left out far away (`src/world/farDetail.ts`).
 
 ## Where the vehicles are kept
 
@@ -75,7 +75,7 @@ Riding them is in modules of its own, which `Game` calls or keeps a one-line del
 
 ## The rolling road
 
-A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.ts` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.ts` is where the trailer stands, `src/world/rollingRoadModel.js` the trailer, `src/world/rollingRoadHost.js` the visit, the run and the girls, and `src/world/rollingRoadView.js` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.ts`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
+A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.ts` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.ts` is where the trailer stands, `src/world/rollingRoadModel.ts` the trailer, `src/world/rollingRoadHost.ts` the visit, the run and the girls, and `src/world/rollingRoadView.ts` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.ts`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
 
 ## Where to start reading
 

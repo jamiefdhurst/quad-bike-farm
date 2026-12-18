@@ -8,7 +8,7 @@ import { PART_READINGS, PLUG_GAP, CHAIN_HANG } from '../src/workshop/heldPart.ts
 import { DipView } from '../src/items/dipView.ts';
 import { buildRackStrap, prepareRackStraps } from '../src/items/rackStrap.ts';
 import { Mugs, MUG_COLOURS } from '../src/items/mug.ts';
-import { SnowClearView } from '../src/world/snowClearView.js';
+import { SnowClearView } from '../src/world/snowClearView.ts';
 
 // Effects, items and props made once, not in a frame of play (#1806): each is made with its host or behind the card, and using it builds nothing.
 

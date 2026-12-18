@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { enableShadows } from './assets.ts';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.ts';

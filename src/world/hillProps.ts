@@ -3,12 +3,12 @@
 // farm's own models.
 
 import * as THREE from 'three';
-import { frostReeds } from './waterIceView.js';
+import { frostReeds } from './waterIceView.ts';
 import { modelBounds, modelScene } from './assets.ts';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.ts';
 import { buildElectricFence } from './electricFenceBuild.ts';
-import { buildRiverside } from './riverProps.js';
+import { buildRiverside } from './riverProps.ts';
 import { buildHut, type BuiltHut } from './hutBuild.ts';
 import { woodTries } from './hill.ts';
 import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';

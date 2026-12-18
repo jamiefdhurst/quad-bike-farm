@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS as P, pushLoad, packAfter, RIDGE_MAX } from '../src/world/snowClear.ts';
-import { World } from '../src/world/world.js';
+import { World } from '../src/world/world.ts';
 import { DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.ts';
 
 // Snow the blade clears (#1344): the strip under the blade, the ridge it throws up, and fresh snow filling it back in.

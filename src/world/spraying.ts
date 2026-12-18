@@ -1,6 +1,6 @@
 // Spraying the field: a sprayer on a trailer behind the green quad, a boom that folds out, and a stubble field to go over in straight, slightly
 // overlapping lines. Pure logic, no Three.js: the game feeds it where the boom is and how fast it is going, and draws what it says
-// (world/sprayView.js, the farm map). The field is a grid of cells, each carrying a dose; one pass of the boom puts about 1 on every cell it
+// (world/sprayView.ts, the farm map). The field is a grid of cells, each carrying a dose; one pass of the boom puts about 1 on every cell it
 // crosses, so a strip two passes cover shows as doubled. A field that has been sprayed stays sprayed for a few days and is not on the board
 // until then. Tested in tests/spraying.test.js.
 

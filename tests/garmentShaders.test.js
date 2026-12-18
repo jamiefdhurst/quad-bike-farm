@@ -4,7 +4,7 @@ import { ownShadowMaterial, readyGarmentShaders } from '../src/npc/outfit.ts';
 import { CharacterRig } from '../src/npc/characterRig.ts';
 import { Fitter } from '../src/npc/fitter.ts';
 import { WeatherHost } from '../src/world/weatherHost.ts';
-import { WorldSnow } from '../src/world/snowCoatView.js';
+import { WorldSnow } from '../src/world/snowCoatView.ts';
 import { DEFAULT_SNOW_COAT_PARAMS } from '../src/world/snowCoat.ts';
 import { loadCompanionGltf } from './helpers/girlModels.js';
 

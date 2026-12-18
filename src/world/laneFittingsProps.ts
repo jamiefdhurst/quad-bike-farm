@@ -1,17 +1,17 @@
 // What makes the lane one other people use (#687): the pair of cottages on its east side with their gardens and front wall, one more field
 // gateway in her hedge, a grit bin on the outside of the northern bend, and at the end of our drive a postbox on its post and a bin stand. Where each goes is
-// `layout.laneFittings` (layout.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.js `buildCottage`, villageKit.js) turned to face the lane.
+// `layout.laneFittings` (layout.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.ts `buildCottage`, villageKit.ts) turned to face the lane.
 
 import * as THREE from 'three';
 import { roadNetwork } from './roads.ts';
 import { bendBins } from './aRoadFittings.ts';
-import { makeVillageMaterials } from './villageMaterials.js';
-import { buildCottage } from './villageBuildings.js';
+import { makeVillageMaterials } from './villageMaterials.ts';
+import { buildCottage } from './villageBuildings.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { timberTexture } from './kits/timber.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
-import * as furniture from './roadFurniture.js';
+import * as furniture from './roadFurniture.ts';
 import type { BuildContext } from './buildContext.ts';
 
 /** A cottage's plan, as the village's cottage record: where, its size, its walls, its door's colour and any paint. */

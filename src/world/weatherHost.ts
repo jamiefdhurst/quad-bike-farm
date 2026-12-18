@@ -5,13 +5,13 @@
 
 import { KIND_WARMTH, type Forecast, type Turn } from './forecast.ts';
 import { windUniforms, swayMetres } from '../effects/windSway.ts';
-import { vaneHeading } from './weatherVane.js';
-import { yardLightLevel } from './yardLights.js';
+import { vaneHeading } from './weatherVane.ts';
+import { yardLightLevel } from './yardLights.ts';
 import { lightsWanted } from '../npc/girlControls.ts';
 import { snowUniforms, topsCover, vehicleSnowAfter, type SnowCoatParams, type SnowUniforms } from './snowCoat.ts';
-import { coatTree, putBack } from './snowCoatView.js';
+import { coatTree, putBack, type StandIn } from './snowCoatView.ts';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES, type SnowClearParams } from './snowClear.ts';
-import { SnowClearView } from './snowClearView.js';
+import { SnowClearView, type SnowClearUniforms } from './snowClearView.ts';
 import { groundBounds } from './groundTiles.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import type { Weather } from './weather.ts';
@@ -43,7 +43,7 @@ interface OwnCoat { userData: Record<string, unknown> }
 export interface WeatherHostGame {
   world: {
     layout: { yard: XZ & { radius: number }, ground: Parameters<typeof groundBounds>[0]['ground'] };
-    terrain?: { snowClear: unknown, mesh: OwnCoat } | null;
+    terrain?: { snowClear: SnowClearUniforms, mesh: OwnCoat } | null;
     snowCoverAt?: (x: number, z: number) => number;
     setWeather(w: Weather): void;
     covered: Covered;
@@ -301,7 +301,7 @@ export class WeatherHost {
     const p = g.snowCoatParams;
     const own = [g.world.terrain?.mesh, ...g.units.map((u) => u.quad.model)].filter((o): o is OwnCoat => !!o); // left out of the world's coat, as coatSnow does
     const marks = own.map((o) => o.userData.snowOwn);
-    const swaps: unknown[] = [];
+    const swaps: StandIn[] = [];
     try {
       for (const o of own) o.userData.snowOwn = true;
       for (const unit of g.units) if (under(unit.quad.model, root)) coatTree(unit.quad.model, snowUniforms(p), { covered: () => false, p, standIns: swaps });

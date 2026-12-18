@@ -16,7 +16,7 @@ export interface KidDrive extends XZ {
   update(dt: number, blockers: unknown[]): unknown;
 }
 /** Where the kids ride: the lane's stretch and the end of the drive. */
-export interface KidsPlaces { lane: { x: number; halfWidth: number; minZ: number; maxZ: number }; gate: XZ }
+export interface KidsPlaces { lane: { x: number; halfWidth: number; minZ?: number; maxZ?: number }; gate: XZ }
 /** One rider of a group. */
 export interface KidRider { id: number; drive: KidDrive; bike: number; stopAt: XZ }
 /** What a group does this step. */
@@ -97,8 +97,9 @@ export class KidsGroup {
     this.lastSeen = 0; // s since a watcher was last in range
     const lane = places.lane;
     const x = laneX(lane, dir);
-    const z0 = dir > 0 ? lane.minZ - 12 : lane.maxZ + 12;
-    this.endZ = dir > 0 ? lane.maxZ + 30 : lane.minZ - 30;
+    // (a lane without its ends sends them nowhere, as it always did)
+    const z0 = dir > 0 ? (lane.minZ ?? NaN) - 12 : (lane.maxZ ?? NaN) + 12;
+    this.endZ = dir > 0 ? (lane.maxZ ?? NaN) + 30 : (lane.minZ ?? NaN) - 30;
     this.riders = [];
     for (let i = 0; i < count; i++) {
       const drive = kidDrive(new Drive({ x, z: z0 - dir * i * 3.5, yaw: dir > 0 ? 0 : Math.PI, speed: params.kidsSpeed, cruise: params.kidsSpeed, radius: 2, accel: 3, brake: 4 }));
@@ -108,7 +109,7 @@ export class KidsGroup {
         drive,
         bike: KIDS_BIKES[Math.floor(random() * KIDS_BIKES.length)],
         // A rider's place in the line (`id`) has her clothes for the day, dealt from the lane kid's role (npc/roles.ts), so each of the three is
-        // dressed once, ahead (trafficView.js).
+        // dressed once, ahead (trafficView.ts).
         stopAt: { x, z: places.gate.z - dir * i * 2.2 },
       });
     }
@@ -201,7 +202,7 @@ export class Kids {
     this.clock = 0;
     this.group = null;
     this.nextIn = params.firstKids + nextKids(params.kidsEvery || 1, random) * 0.5;
-    this.ready = () => true; // ({ model, colour, kid }) => whether a rider's bike and rig are built: a group the timer deals waits for them (trafficView.js, #1783)
+    this.ready = () => true; // ({ model, colour, kid }) => whether a rider's bike and rig are built: a group the timer deals waits for them (trafficView.ts, #1783)
   }
 
   /** Sets a group off now if there is not one. `count` riders (1 to `kidsMax`), or dealt. */

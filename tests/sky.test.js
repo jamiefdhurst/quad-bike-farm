@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { Sky } from '../src/world/sky.js';
+import { Sky } from '../src/world/sky.ts';
 
 // The environment map is baked with a real renderer only in the browser; here the cube camera and the filter are stood in for, and
 // what matters is that a second bake makes nothing: the same target, written into again (#1802).

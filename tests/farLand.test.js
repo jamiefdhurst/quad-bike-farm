@@ -4,7 +4,7 @@ import { fromPlan } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { groundBounds } from '../src/world/groundTiles.ts';
-import { World } from '../src/world/world.js';
+import { World } from '../src/world/world.ts';
 import { roadNetwork, describeRoad } from '../src/world/roads.ts';
 import { WEATHER_KINDS } from '../src/world/weather.ts';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.ts';

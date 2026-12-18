@@ -10,7 +10,7 @@ import { parseSource } from '../tools/sourceFiles.mjs';
 // The code health check (#1884): its parts on small made-up sources, then the ceilings that only fall, on the real src.
 
 const mod = (file, text) => {
-  const ast = parseModule(text);
+  const ast = file.endsWith('.ts') ? parseSource(file, text) : parseModule(text);
   return [file, { ...moduleInfo(file, text, ast), used: namesUsedInside(ast) }];
 };
 
@@ -35,6 +35,15 @@ describe('the import graph', () => {
 
   it('finds a file nothing in src imports, even one a test does', () => {
     expect(graph.orphans).toEqual(['src/b/alone.js']);
+  });
+
+  it('makes no ring of a type-only import, which stripping erases, but counts its names as used', () => {
+    const [, a] = mod('src/d/a.ts', "import type { B } from './b.ts';\nimport { type C } from './c.ts';\nexport type { B } from './b.ts';\nexport const a = 1;");
+    expect(a.imports).toEqual([
+      { to: 'src/d/b.ts', names: ['B'], loads: true }, { to: 'src/d/c.ts', names: ['C'], loads: true }, { to: 'src/d/b.ts', names: ['B'], loads: true },
+    ]);
+    const g = importGraph(Object.fromEntries([['src/d/a.ts', a], mod('src/d/b.ts', "import { a } from './a.ts';\nexport type B = number;")]), { entries: ['src/d/a.ts'] });
+    expect(g.cycles).toEqual([]);
   });
 
   it('counts a worker, a worklet and a page as loading their modules', () => {
