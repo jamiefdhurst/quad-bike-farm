@@ -245,7 +245,7 @@ function buildWheel(w: { x: number; front: boolean }) {
 
 // The UTV ----------------------------------------------------------------------
 
-export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' }: { bodyColor?: number; dashStyle?: string } = {}): THREE.Group {
+export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.42, side: THREE.DoubleSide });
   const seatMat = new THREE.MeshStandardMaterial({ color: 0x191a1b, roughness: 0.55 }); // black vinyl, as in the photos
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });

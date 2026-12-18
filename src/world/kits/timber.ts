@@ -22,7 +22,7 @@ type Board = [THREE.Material, THREE.BufferGeometry, number, number, number, numb
 /** A boarded window's boards, the screws or nails through them and the way its face looks, in the window's own frame (`boardedWindow`). */
 export interface BoardedWindow { list: Board[]; screws: number[][]; normal: number[] }
 
-/** What a boarded window is made of: the sheet, the planks and the screws or nails (relicKit.js `relicMaterials`). */
+/** What a boarded window is made of: the sheet, the planks and the screws or nails (relicKit.ts `relicMaterials`). */
 export interface BoardMaterials { ply: THREE.Material; plank: THREE.Material; fixing: THREE.Material }
 
 export const TIMBER_KINDS = ['bare', 'painted', 'boards'];
@@ -116,7 +116,7 @@ export function plank(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeo
 /**
  * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
  * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` has
- * `ply`, `plank` and `fixing` (relicKit.js `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
+ * `ply`, `plank` and `fixing` (relicKit.ts `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
  * geometry, x, y, z, rx, ry, rz] each), for `addBoards` to place.
  */
 export function boardedWindow(

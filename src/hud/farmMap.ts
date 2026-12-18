@@ -8,7 +8,7 @@ import { dutchBarnShape, fieldShedShape, type OutbuildingsLayout } from '../worl
 import { neighbourFarmShape, type NeighbourFarmData } from '../world/neighbourFarm.ts';
 import { stripPoint } from '../world/layout.ts';
 import { barnFrame } from '../world/barn.ts';
-import { nearestTrackFraction } from '../world/startLine.js';
+import { nearestTrackFraction } from '../world/startLine.ts';
 import { roadNetwork, type RoadDef } from '../world/roads.ts';
 import { villageShape, type VillageData } from '../world/village.ts';
 /** A point in metres, as [x, z]. */

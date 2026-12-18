@@ -1,7 +1,7 @@
 // Where the signs along Back Lane stand (#686). Pure: no Three.js. Each is { kind, s, side, facing }: `s` m along the road, `side` 1 or -1 the verge it
 // stands on (as laneHedges.js's), and `facing` +1 or -1 the way of travel that reads it (+1 is the road's own direction, in increasing s), or 0 for a sign
 // that faces across the road and is read from either way. A sign for
-// traffic both ways is two entries. roadSigns.js draws them.
+// traffic both ways is two entries. roadSigns.ts draws them.
 
 import { pointAt, type Road } from './roads.ts';
 

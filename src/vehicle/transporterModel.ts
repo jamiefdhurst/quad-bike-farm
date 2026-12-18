@@ -199,7 +199,7 @@ export function winchRope(trailer: THREE.Object3D, front: number, height: number
 }
 
 /**
- * Stands `vehicle` (a model whose tyres are at y = `offset` in its own frame, as trafficView.js's bodies are) on the trailer's deck facing forward with its
+ * Stands `vehicle` (a model whose tyres are at y = `offset` in its own frame, as trafficView.ts's bodies are) on the trailer's deck facing forward with its
  * middle at `z` along the deck, puts a ratchet strap over each of its `layout.wheels` to the rings ahead and behind it, and runs the winch's rope to its front.
  * Everything goes in the bed's deck group, so it tips with the bed. Returns { straps: [{ wheel, points, front, rear }], hook }.
  */

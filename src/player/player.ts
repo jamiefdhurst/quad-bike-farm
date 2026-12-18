@@ -12,7 +12,7 @@ export interface PlayerInput {
   takeMouseDelta(): { x: number, y: number };
   padMove?: { x: number, y: number, mag: number } | null;
 }
-/** The ground you stand on and where you start (world/world.js). */
+/** The ground you stand on and where you start (world/world.ts). */
 export interface PlayerWorld {
   spawn: { player: { x: number, z: number, yaw: number } };
   heightAt(x: number, z: number): number;

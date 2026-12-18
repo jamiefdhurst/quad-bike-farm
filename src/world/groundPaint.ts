@@ -1,4 +1,4 @@
-// The ground's painting, a tile at a time (#759). Pure: no Three.js, no canvas. `terrain.js` makes the canvases and textures.
+// The ground's painting, a tile at a time (#759). Pure: no Three.js, no canvas. `terrain.ts` makes the canvases and textures.
 //
 // The ground is painted at 10 pixels a metre, which over a farm as big as the new map is far more than one texture can hold (or the load can
 // afford). So the tiles of the ground (groundTiles.js) are painted as you come near them and let go as you leave, a few milliseconds a frame, and

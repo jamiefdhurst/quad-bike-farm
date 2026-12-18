@@ -70,7 +70,7 @@ export interface SilencerModel {
 /**
  * Shows or hides the silencer on a vehicle's model (#1615): it comes off in your hands, and stays off the model while it is off the
  * engine. Where the model only marks the place (a car's under its floor) there is nothing to hide. A parked vehicle's still parts are drawn
- * merged (world/staticMerge.js), so `farDetail` is woken first to put them back, or the can would stay drawn until the next merge.
+ * merged (world/staticMerge.ts), so `farDetail` is woken first to put them back, or the can would stay drawn until the next merge.
  */
 export function showSilencer(model: SilencerModel | null | undefined, shown: boolean, farDetail: { wake?(root: SilencerModel): void } | null = null): void {
   const parts = silencerParts(model);
@@ -82,7 +82,7 @@ export function showSilencer(model: SilencerModel | null | undefined, shown: boo
   }
 }
 
-/** The scene's child a model is merged under (world/staticMerge.js merges by the scene's children): the model, or the group it stands in. */
+/** The scene's child a model is merged under (world/staticMerge.ts merges by the scene's children): the model, or the group it stands in. */
 function mergeRoot(model: SilencerModel): SilencerModel {
   let root = model;
   while (root.parent?.parent) root = root.parent;

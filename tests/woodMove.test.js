@@ -230,7 +230,7 @@ describe('the woodpile at the gate', () => {
 
 describe('the thorn and bramble edge', () => {
   it('lines every hedge of the wood a metre or three in, leaves the gates open and keeps off the track and the pond', async () => {
-    const { edgeScrubSpots } = await import('../src/world/woodsProps.js');
+    const { edgeScrubSpots } = await import('../src/world/woodsProps.ts');
     const spots = edgeScrubSpots(woods, [W.gate, W.backLane], createRandom(11));
     expect(spots.length).toBeGreaterThan(200);
     for (const { x, z } of spots) {

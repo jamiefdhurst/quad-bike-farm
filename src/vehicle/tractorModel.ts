@@ -186,7 +186,7 @@ const panelY0 = (z: number) => MF_PANEL.at[1] + Math.tan(Math.PI / 2 - MF_PANEL.
 
 // The tractor ------------------------------------------------------------------
 
-export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' }: { bodyColor?: number; dashStyle?: string } = {}): THREE.Group {
+export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.5, side: THREE.DoubleSide });
   const grey = new THREE.MeshStandardMaterial({ color: 0xa9aaa4, roughness: 0.55, side: THREE.DoubleSide }); // the faded grey of the wheels and the body
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });

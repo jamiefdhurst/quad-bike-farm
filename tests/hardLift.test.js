@@ -6,8 +6,8 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.ts';
 import { BAY } from '../src/world/villageTextures.ts';
-import { buildRoadMesh } from '../src/world/roadMesh.js';
-import { buildVillage } from '../src/world/villageProps.js';
+import { buildRoadMesh } from '../src/world/roadMesh.ts';
+import { buildVillage } from '../src/world/villageProps.ts';
 import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.ts';
 
@@ -46,7 +46,7 @@ beforeAll(async () => {
   pavements = addPavementColliders(world, RAPIER, c.layout, c.heights.heightAt);
 });
 
-/** The physics ground round (x, z), as terrain.js builds it, over a window of the farm's grid (the same points, as both start on whole metres). */
+/** The physics ground round (x, z), as terrain.ts builds it, over a window of the farm's grid (the same points, as both start on whole metres). */
 function heightfieldAround(x, z, r = 8) {
   const b = { minX: Math.max(bounds.minX, Math.floor(x - r)), maxX: Math.min(bounds.maxX, Math.ceil(x + r)), minZ: Math.max(bounds.minZ, Math.floor(z - r)), maxZ: Math.min(bounds.maxZ, Math.ceil(z + r)) };
   const grid = new GroundGrid(b, c.heights.heightAt);

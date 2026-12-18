@@ -26,10 +26,10 @@ let POST_PACKED;
 beforeAll(async () => {
   const el = () => ({ style: {}, className: '', innerHTML: '', children: [], appendChild() {}, replaceChildren(...c) { this.children = c; }, querySelector: () => el() });
   vi.stubGlobal('document', { createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : el()), body: { appendChild() {} } });
-  ({ RollingRoadHost } = await import('../src/world/rollingRoadHost.js'));
-  ({ TrafficHost } = await import('../src/world/trafficHost.js'));
+  ({ RollingRoadHost } = await import('../src/world/rollingRoadHost.ts'));
+  ({ TrafficHost } = await import('../src/world/trafficHost.ts'));
   ({ PLAYER_CAPSULE } = await import('../src/player/player.ts'));
-  ({ POST_PACKED } = await import('../src/world/rollingRoadModel.js'));
+  ({ POST_PACKED } = await import('../src/world/rollingRoadModel.ts'));
   await RAPIER.init();
 });
 

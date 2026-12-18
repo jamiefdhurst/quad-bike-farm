@@ -1,4 +1,4 @@
-// The night sky's stars and moon, for a time of day and a phase. Pure; sky.js draws them and daylight.js's skyAt lends them to the
+// The night sky's stars and moon, for a time of day and a phase. Pure; sky.ts draws them and daylight.js's skyAt lends them to the
 // light. The moon keeps the sun's arc in miniature: it rises in the east, crosses the south and sets in the west, twelve hours up, but
 // its rise slips later with its phase, so a full moon comes up at sunset (right for riding home by), a half one near midnight and a
 // new one is up with the sun and not seen at all.

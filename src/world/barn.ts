@@ -163,6 +163,14 @@ export const barnBaleSeats = <S>(layout: { barnBaleSpots?: Array<readonly number
 // Typed as the layout it is given: the barn's own things are the same names in the same shape, only turned.
 export const barnLocal = <L extends object>(layout: L & { barnLocal?: Omit<L, 'barnLocal'> | null }): Omit<L, 'barnLocal'> => layout.barnLocal ?? layout;
 
+/** The layout with the barn's own things laid over it (`{ ...layout, ...layout.barnLocal }`), for `barnShape` in the barn's own frame; a TypeError if its barn is not one. */
+export function barnInOwnFrame(layout: object): BarnLayout {
+  const local = 'barnLocal' in layout && typeof layout.barnLocal === 'object' ? layout.barnLocal : null;
+  const both = { ...layout, ...local };
+  if (!isBarnLayout(both)) throw new TypeError('the barn in its own frame is not a barn');
+  return both;
+}
+
 /** The barn's outline, rooms and doorway: see `barnShape`. */
 export interface BarnShape {
   x: number;

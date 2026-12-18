@@ -27,7 +27,7 @@ describe('what an interactable gives back', () => {
   });
 
   it('is declared by every interactable registered in the source', () => {
-    for (const path of ['src/game.js', 'src/workshop/sparesShelf.ts', 'src/world/villageHost.js', 'src/world/trafficHost.js']) {
+    for (const path of ['src/game.js', 'src/workshop/sparesShelf.ts', 'src/world/villageHost.ts', 'src/world/trafficHost.ts']) {
       const src = readFileSync(path, 'utf8');
       const interacts = src.match(/\binteract: /g)?.length ?? 0;
       const declared = src.match(/\bfeedback: /g)?.length ?? 0;

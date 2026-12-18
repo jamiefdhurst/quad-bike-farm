@@ -5,7 +5,7 @@
 // the snow has all melted the grid is wiped. Nothing of it is saved.
 //
 // Pure: no Three.js. The cells are held in one RGBA byte array, a texel a cell (red how far it is cleared, green the ridge on it), so the view
-// (snowClearView.js) hands it to the ground's shader as it is and uploads only the rows that changed. It is made the first time the blade
+// (snowClearView.ts) hands it to the ground's shader as it is and uploads only the rows that changed. It is made the first time the blade
 // touches snow, so a farm that never ploughs keeps no grid at all.
 
 /** Metres a side of each cell of the grid (fixed: the texture's size follows it). */

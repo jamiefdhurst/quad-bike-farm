@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 
 // Every external model. Sources and licences are listed in ASSETS.md.
 export const MODEL_FILES = {
@@ -72,7 +72,7 @@ export function enableShadows(root: THREE.Object3D, cast = true, receive = true)
 }
 
 /**
- * Turns a static model into instanced meshes, one per sub-mesh and tile of ground (tiledInstances.js), placed by the given matrices. Far
+ * Turns a static model into instanced meshes, one per sub-mesh and tile of ground (tiledInstances.ts), placed by the given matrices. Far
  * cheaper than cloning for hedges and trees, and the tiles out of view are left out.
  */
 export function instanceModel(

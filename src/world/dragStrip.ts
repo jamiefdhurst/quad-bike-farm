@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { stripPoint } from './layout.ts';
-import { cone, LAP_SCALE } from './startLine.js';
+import { cone, LAP_SCALE, type ConeKind } from './startLine.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** The drag strip as the layout has it (`layout.dragStrip`): where it starts and which way it runs, how long and wide, and whether it is on the drive. */
@@ -33,9 +33,9 @@ function gravelTexture(): THREE.CanvasTexture {
 }
 
 /** The cones: a pair at the start (green) and a pair at the finish (blue), just outside the edges (on the drive, on its verges). */
-export function conePlaces(strip: DragStrip): Array<{ kind: string, x: number, z: number }> {
-  const out: Array<{ kind: string, x: number, z: number }> = [];
-  const ends: Array<[number, string]> = [[0, 'start'], [strip.length, 'finish']];
+export function conePlaces(strip: DragStrip): Array<{ kind: ConeKind, x: number, z: number }> {
+  const out: Array<{ kind: ConeKind, x: number, z: number }> = [];
+  const ends: Array<[number, ConeKind]> = [[0, 'start'], [strip.length, 'finish']];
   for (const [at, kind] of ends) {
     for (const side of [-1, 1]) out.push({ kind, ...stripPoint(strip, at, side * (strip.coneOut ?? strip.width / 2 + 0.4)) });
   }

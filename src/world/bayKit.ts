@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
-import { bag, put } from './yardKit.js';
+import { bag, put } from './yardKit.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { oilStainTexture } from './kits/ground.ts';

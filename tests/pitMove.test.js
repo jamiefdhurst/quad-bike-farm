@@ -13,7 +13,7 @@ import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
-import { buildClimbFlags, buildClimbCones, FLAG, CONE_KINDS } from '../src/world/startLine.js';
+import { buildClimbFlags, buildClimbCones, FLAG, CONE_KINDS } from '../src/world/startLine.ts';
 
 // The gravel pit on the new farm (#685): its field, its two gates (the lane gate shut for good, the farm gate the way in), the haul road from the lane
 // gate, the girls waiting inside the farm gate, the post-and-wire boundary and the lip fence as solid things, and the climb still timed.

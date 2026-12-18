@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { fur, stalk } from './wildlifeView.js';
+import { fur, stalk } from './wildlifeView.ts';
 import type { Dog } from './dog.ts';
 
 const BLACK = 0x1b1b1e;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { fernGeometry, brambleGeometry, leafColour, plantMaterial, fernTexture, brambleLeafTexture, FERN_TRIANGLES, BRAMBLE_TRIANGLES } from '../src/world/woodPlants.js';
+import { fernGeometry, brambleGeometry, leafColour, plantMaterial, fernTexture, brambleLeafTexture, FERN_TRIANGLES, BRAMBLE_TRIANGLES } from '../src/world/woodPlants.ts';
 import { createRandom } from '../src/core/random.ts';
 import { vi } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';

@@ -85,7 +85,7 @@ export function carLayout(kind: string): {
   const wheelY = c.R + REST + CAR_GROUND_OFFSET;
   const zF = c.wheelbase / 2;
   return {
-    spawnSag: CAR_REST_SAG, // it starts already sunk on its springs, and passing and parked ones are drawn sunk as far (trafficView.js)
+    spawnSag: CAR_REST_SAG, // it starts already sunk on its springs, and passing and parked ones are drawn sunk as far (trafficView.ts)
     restSag: CAR_REST_SAG, // so the proportion check measures its height standing on its springs (realSizes.js measureModel)
     wheels: [
       { name: 'wheel_fl', x: c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },

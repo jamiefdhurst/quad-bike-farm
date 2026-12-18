@@ -22,7 +22,7 @@
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
 //   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.ts; #1799,
-//   and each still-merged root merged again in play, when, why, and which of its parts took it apart, src/world/staticMerge.js; #1824)
+//   and each still-merged root merged again in play, when, why, and which of its parts took it apart, src/world/staticMerge.ts; #1824)
 //   --drive (with --play: the play is spent driving the lane rather than sat at the spawn: the car you sit in is put on it and carried along it
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)

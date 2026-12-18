@@ -57,8 +57,11 @@ function blot(): THREE.CanvasTexture {
 }
 
 /** An oil stain of `kind` (STAIN_KINDS), drawn from `random` (which `blot` doesn't need), on a transparent ground. */
-export function oilStainTexture(random: Random, kind = 'pool'): THREE.CanvasTexture {
-  if (kind === 'pool') return pool(random);
+export function oilStainTexture(random: Random | null, kind = 'pool'): THREE.CanvasTexture {
+  if (kind === 'pool') {
+    if (!random) throw new TypeError('a pool of oil is drawn from a random stream'); // drawing it threw
+    return pool(random);
+  }
   if (kind === 'blot') return blot();
   throw new Error(`no oil stain of kind "${kind}": the kinds are ${STAIN_KINDS.join(', ')}`);
 }

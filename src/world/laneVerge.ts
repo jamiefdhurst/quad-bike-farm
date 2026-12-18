@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 import { canvasTexture } from './outbuildingProps.ts';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { matrixAt } from './hillProps.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Road } from './roads.ts';
@@ -27,7 +27,7 @@ type Point3 = readonly [number, number, number];
 export const VERGE_KINDS = { parsley: 0.45, nettle: 0.3, dock: 0.25 }; // the share of the verge each takes
 export const VERGE_STEP = 1.5; // m along the road between plants on a side, on average
 
-/** m a passing place's tarmac widens `road` by on `side` at `s` m along: the bay's full width over its length (roadMesh.js lays it square), else 0. */
+/** m a passing place's tarmac widens `road` by on `side` at `s` m along: the bay's full width over its length (roadMesh.ts lays it square), else 0. */
 function bayAt(road: Pick<Road, 'bays'>, s: number, side: number): number {
   let w = 0;
   for (const b of road.bays ?? []) if (b.side === side && Math.abs(s - b.s) <= b.length / 2 + 0.5) w = Math.max(w, b.bay);

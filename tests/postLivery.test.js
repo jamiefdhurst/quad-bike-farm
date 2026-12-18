@@ -10,7 +10,7 @@ let view;
 let livery;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  view = await import('../src/world/trafficView.js');
+  view = await import('../src/world/trafficView.ts');
   livery = await import('../src/world/postLivery.ts');
 });
 

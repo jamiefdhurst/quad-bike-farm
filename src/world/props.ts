@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.ts';
 import { inPlace, isJobPlace } from './jobFields.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { scatterStubble, stubbleShares } from './stubbleScatter.ts';
 import { buildBarnShed, isBarnBuildLayout } from './barnBuild.ts';
 import { underRoof, isBarnLayout } from './barn.ts';
 import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
-import { buildYardGates, buildYardFurniture, buildStackyardKit } from './yardKit.js';
-import { buildYardLights } from './yardLights.js';
-import { buildWeatherVane } from './weatherVane.js';
+import { buildYardGates, buildYardFurniture, buildStackyardKit } from './yardKit.ts';
+import { buildYardLights } from './yardLights.ts';
+import { buildWeatherVane } from './weatherVane.ts';
 import { buildJumpRamp } from './jumpRamp.ts';
 import { buildHill } from './hillProps.ts';
-import { buildWoods } from './woodsProps.js';
+import { buildWoods } from './woodsProps.ts';
 import { buildQuarry, buildPitEntrance } from './quarryProps.ts';
 import { buildFieldLandmarks } from './landmarkProps.ts';
 import { buildOutbuildings } from './outbuildingProps.ts';
@@ -22,10 +22,10 @@ import { buildNeighbourLand } from './neighbourLandProps.ts';
 import { buildBackLaneProps } from './backLaneProps.ts';
 import { buildMoorProps } from './moorProps.ts';
 import { buildUpperThornby } from './upperThornby.ts';
-import { buildVillage } from './villageProps.js';
+import { buildVillage } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
-import { Scatter } from './scatter.js';
+import { Scatter } from './scatter.ts';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
@@ -37,7 +37,7 @@ import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
-import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.js';
+import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
@@ -70,7 +70,7 @@ export interface PropBale { mesh: THREE.Mesh; collider: ReturnType<FixedBox>; x:
 /** What `buildProps` hands back to the world. */
 export interface BuiltProps {
   hedgeSwaps: HedgeSwap[]; treeSwaps: HedgeSwap[]; barn: ReturnType<typeof buildBarnShed>; yardLights: ReturnType<typeof buildYardLights>;
-  vane: ReturnType<typeof buildWeatherVane>; jumpRamp: ReturnType<typeof buildJumpRamp> | null; silage: Array<PropBale & { id: string }>; puddles: THREE.Mesh[];
+  vane: ReturnType<typeof buildWeatherVane>; jumpRamp: ReturnType<typeof buildJumpRamp> | null; silage: Array<PropBale & { id: string }>; puddles: PuddleMesh[];
   yard: ReturnType<typeof buildYardFurniture>; pitEntrance: THREE.Group | null; gates: Gate[]; neighbourFarm: ReturnType<typeof buildNeighbourFarm>;
   neighbourLand: ReturnType<typeof buildNeighbourLand>; village: ReturnType<typeof buildVillage>; gateParams: GateParams | undefined; moor: ReturnType<typeof buildMoorProps>;
   stream: ReturnType<typeof buildHill>['stream'] | null; hut: ReturnType<typeof buildHill>['hut']; anchors: BuildContext['anchors']; later: BuildContext['later'];
@@ -102,7 +102,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
     },
     streamFor,
     later: [],
-    scatter: new Scatter(), // the oaks and bushes every builder places, scattered once at the end (scatter.js, #837)
+    scatter: new Scatter(), // the oaks and bushes every builder places, scattered once at the end (scatter.ts, #837)
     anchors: [], // every trunk the green's winch can hook (items/winchAnchor.ts): { x, y, z, r }
     fixedBox: (x, y, z, hx, hy, hz, rotY = 0) => {
       const q = new THREE.Quaternion().setFromAxisAngle(UP, rotY);
@@ -405,7 +405,7 @@ export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the g
 
 /**
  * The public lane (layout.publicLane) outside the farm's east hedge: its road (world/roads.ts) laid over the ground by the one road mesh builder
- * (world/roadMesh.js), a worn dashed line down its middle. The only solid things are the invisible walls that shut it in: the ground under it is the terrain's.
+ * (world/roadMesh.ts), a worn dashed line down its middle. The only solid things are the invisible walls that shut it in: the ground under it is the terrain's.
  */
 function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): void {
   const lane = layout.publicLane;
@@ -426,7 +426,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
     const texture = new THREE.CanvasTexture(roadTexture({ seed: 421, ...a.texture }));
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter(Boolean) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
+    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
   }
   const stub = net.road('streetEnd');
   if (stub) buildRoadMesh({ scene, road: stub, points: net.pointsAlong('streetEnd', { step: 1 }), heights, texture: tarmac });
@@ -446,7 +446,7 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
   buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass } }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
 }
 
-/** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.js). */
+/** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */
 export function laneTexture(): HTMLCanvasElement {
   return roadTexture();
 }
@@ -838,8 +838,11 @@ function buildBogs({ scene, heights }: Pick<BuildContext, 'scene' | 'heights'>):
   }
 }
 
-function buildPuddles({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): THREE.Mesh[] {
-  const meshes: THREE.Mesh[] = [];
+/** A puddle's disc of water, with a material of its own (the ice on it, puddleIceView.ts). */
+type PuddleMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+
+function buildPuddles({ scene, layout, heights }: Pick<BuildContext, 'scene' | 'layout' | 'heights'>): PuddleMesh[] {
+  const meshes: PuddleMesh[] = [];
   for (const p of heights.puddles) {
     // Each has its own material: the ice on one is cracked or gone while the next is sound.
     const mat = new THREE.MeshStandardMaterial({ color: 0x4a4236, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.88 });

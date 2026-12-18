@@ -10,10 +10,10 @@ import { layHedges } from './backLaneProps.ts';
 import { buildVerge } from './laneVerge.ts';
 import { HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
-import { tiledInstances } from './tiledInstances.js';
+import { tiledInstances } from './tiledInstances.ts';
 import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.ts';
-import * as signs from './roadSigns.js';
-import * as furniture from './roadFurniture.js';
+import * as signs from './roadSigns.ts';
+import * as furniture from './roadFurniture.ts';
 import type { BuildContext } from './buildContext.ts';
 
 export const A_ROAD_HEDGE_HEIGHT = 2.0; // m: a trimmed roadside hedge, lower than a single-track lane's

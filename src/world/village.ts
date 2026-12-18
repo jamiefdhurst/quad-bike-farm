@@ -1,5 +1,5 @@
 // The village (layout.village): the shape of it, from the layout. Pure: the side road's curve, the buildings' footprints, the ground levelled
-// under them, the walls that shut the village in and the spot the girls ask to be taken to at the pub. world/villageProps.js draws it.
+// under them, the walls that shut the village in and the spot the girls ask to be taken to at the pub. world/villageProps.ts draws it.
 
 import { roadNetwork, smoothRoad, dashes, type Road, type RoadDef, type RoadNetwork, type RoadSample } from './roads.ts';
 import type { VillageLayout } from './layout.ts';
@@ -20,12 +20,12 @@ interface Heading { x: number; z: number; tx: number; tz: number }
 
 const rect = (x: number, z: number, hx: number, hz: number): Bounds => ({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
 const inRect = (r: Bounds, x: number, z: number, margin = 0): boolean => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-export const OAK_CROWN = 5.2; // m a crown spreads from its trunk, a unit of scale (the oak in villageProps.js)
+export const OAK_CROWN = 5.2; // m a crown spreads from its trunk, a unit of scale (the oak in villageProps.ts)
 const outside = (r: Bounds, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// How far over the ground the village's hard standing is drawn (villageProps.js, villageBuildings.js), and the physics ground is raised to under it (`drawnLiftAt`).
+// How far over the ground the village's hard standing is drawn (villageProps.ts, villageBuildings.ts), and the physics ground is raised to under it (`drawnLiftAt`).
 export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane's (0.07), with a polygon offset on top
 export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
 export const PAVEMENT_FROM = 16; // samples (about metres) along the street from the lane before the pavements start: the mouth is wider
@@ -38,12 +38,12 @@ export const APRON_LIFT = 0.07; // m: the car park's way in, as the road
 /**
  * Which of the street's samples have no pavement on `side` (the sign of an offset across it, positive the right of the way it is drawn: the north side
  * heading west, the south heading east): the car park's mouth (a dropped kerb), and the garage's where its forecourt opens onto the street. A `skip(p, i)`
- * for roadMesh.js's strips, from the village's shape (`villageShape`).
+ * for roadMesh.ts's strips, from the village's shape (`villageShape`).
  */
 export function pavementSkip(
   { eastward, v, garage, carPark }: { eastward: boolean, v: { garage: { forecourt?: Bounds | null } }, garage: { outer: Bounds }, carPark: { entry: { minX: number, maxX: number } } },
   side: number,
-): (p: { x: number }, i: number) => boolean {
+): (p: { x: number }, i?: number) => boolean {
   const gap = (x0: number, x1: number) => (p: { x: number }): boolean => p.x > x0 && p.x < x1;
   const northSign = eastward ? -1 : 1;
   if (side === northSign) return gap(carPark.entry.minX - 0.5, carPark.entry.maxX + 0.5);
@@ -53,7 +53,7 @@ export function pavementSkip(
 /**
  * The pavements as solid blocks (#392): one for each metre of each, its top on the drawn paving's four corners there, so a tyre meets the kerb as a
  * step and stands on the paving (the ground's 1 m heightfield could only ramp up across it). [{ corners: [[x, y, z] x4] }] in the order inner start,
- * outer start, inner end, outer end; terrain.js makes the colliders.
+ * outer start, inner end, outer end; terrain.ts makes the colliders.
  */
 export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
   const S = villageShape(layout);
@@ -105,7 +105,7 @@ export function forecourtMarkings(garage: { yaw: number }, pumps: { z: number, x
 }
 
 /**
- * The rectangles of the village's ground that carry road mud (one grid each, world.js): the street's own bounds, the car park and the forecourt, as the
+ * The rectangles of the village's ground that carry road mud (one grid each, world.ts): the street's own bounds, the car park and the forecourt, as the
  * village is a 325 m street with those off it (a grid over the whole 325 by 226 m of it was 294,000 cells looped every frame, almost all grass, #1031). `roads` is the road network.
  */
 export function villageMudBounds(layout: VillageShapeLayout, roads: RoadNetwork, margin: number): Bounds[] {
@@ -178,7 +178,7 @@ export function roadLeadIn(first: Heading, count: number, step: number): Heading
 
 export const frontOf = (b: { yaw: number, z: number, halfZ: number }): { z: number, face: number } => (Math.cos(b.yaw) > 0 ? { z: b.z + b.halfZ, face: 1 } : { z: b.z - b.halfZ, face: -1 });
 
-/** Where a house's front door is along its front (its own x), by design: what the front garden's gate and path line up with (villageHouses.js draws the door there). */
+/** Where a house's front door is along its front (its own x), by design: what the front garden's gate and path line up with (villageHouses.ts draws the door there). */
 export function frontDoorX(b: { design?: string, halfX: number }): number {
   if (b.design === 'gabled') return b.halfX * 0.48;
   if (b.design === 'bungalow') return b.halfX * 0.4 - 0.5;
@@ -264,6 +264,11 @@ export interface GardenHouse { x: number; z: number; halfX: number; halfZ: numbe
 /** A garden hedge box in its house's own frame. */
 export interface GardenHedge { part: string; x: number; z: number; w: number; d: number; h: number }
 
+/** The first of `list` of the kind `kind`, typed as that kind. */
+function ofKind<B extends { kind: string }, K extends B['kind']>(list: readonly B[], kind: K): Extract<B, { kind: K }> | undefined {
+  return list.find((b): b is Extract<B, { kind: K }> => b.kind === kind);
+}
+
 function buildShape(layout: VillageShapeLayout) {
   const village = layout.village;
   if (!village) return null;
@@ -274,16 +279,16 @@ function buildShape(layout: VillageShapeLayout) {
   const road = street.samples;
   const curb = street.halfWidth + v.road.pavement;
   const buildings = [
-    { id: 'pub', kind: 'pub', ...v.pub },
-    { id: 'shop', kind: 'shop', ...v.shop },
-    { id: 'garage', kind: 'garage', ...v.garage },
-    ...v.cottages.map((c) => ({ kind: 'cottage', ...c })),
+    { id: 'pub', kind: 'pub' as const, ...v.pub },
+    { id: 'shop', kind: 'shop' as const, ...v.shop },
+    { id: 'garage', kind: 'garage' as const, ...v.garage },
+    ...v.cottages.map((c) => ({ kind: 'cottage' as const, ...c })),
   ].map((b) => ({ ...b, outer: rect(b.x, b.z, b.halfX, b.halfZ) }));
   // The lane's approach (#819): three houses facing the lane (a quarter turn, so their frontage is along z) and a small farm's house and barn. Apart from `buildings`,
   // which are along the street, but as much a part of what is built on and levelled.
   const laneBuildings = [
-    ...(v.approach?.houses ?? []).map((c) => ({ kind: 'cottage', approach: true, ...c })),
-    ...(v.approach ? [{ kind: 'farmhouse', approach: true, ...v.approach.farm.house }, { kind: 'barn', approach: true, ...v.approach.farm.barn }] : []),
+    ...(v.approach?.houses ?? []).map((c) => ({ kind: 'cottage' as const, approach: true, ...c })),
+    ...(v.approach ? [{ kind: 'farmhouse' as const, approach: true, ...v.approach.farm.house }, { kind: 'barn' as const, approach: true, ...v.approach.farm.barn }] : []),
   ].map((b) => ({ ...b, outer: Math.abs(Math.sin(b.yaw ?? 0)) > 0.5 ? rect(b.x, b.z, b.halfZ, b.halfX) : rect(b.x, b.z, b.halfX, b.halfZ) }));
   const carPark = v.pub.carPark;
   // Where the side road meets the lane: it starts at the lane's west edge (the lane's own tarmac is under the rest), and the give-way line sits
@@ -299,7 +304,7 @@ function buildShape(layout: VillageShapeLayout) {
   const end = v.end ?? null;
   const closed = !!end; // a road shut by a gate, with the village's walls round it
   // The garage's forecourt: from its front to the road's pavement.
-  const garageFound = buildings.find((b) => b.kind === 'garage');
+  const garageFound = ofKind(buildings, 'garage');
   if (!garageFound) throw new TypeError('the village has no garage'); // reading its yaw threw
   const garage = garageFound;
   const forecourt = v.garage.forecourt ?? { minX: garage.outer.minX, maxX: garage.outer.maxX, minZ: garage.outer.minZ - 9.2, maxZ: garage.outer.minZ };
@@ -380,7 +385,7 @@ function buildShape(layout: VillageShapeLayout) {
       const xs = pts.map((q) => q.x);
       const zs = pts.map((q) => q.z);
       // A front garden runs along the lane to its plot's ends (gardenHedges), which can be wider than the house.
-      if (b.plot) zs.push(b.plot.minZ, b.plot.maxZ);
+      if ('plot' in b && b.plot) zs.push(b.plot.minZ, b.plot.maxZ);
       return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
     }),
     { minX: yard.minX - v.approach.farm.wall, maxX: yard.maxX + v.approach.farm.wall, minZ: yard.minZ - v.approach.farm.wall, maxZ: yard.maxZ + v.approach.farm.wall },
@@ -506,8 +511,8 @@ function buildShape(layout: VillageShapeLayout) {
     forecourt,
     walls,
     footprints,
-    pub: buildings.find((b) => b.kind === 'pub'),
-    shop: buildings.find((b) => b.kind === 'shop'),
+    pub: ofKind(buildings, 'pub'),
+    shop: ofKind(buildings, 'shop'),
     garage,
     /** Where the girls ask to be taken: pulled up in the pub's car park. */
     pubStop: { ...v.pub.stop },

@@ -687,7 +687,7 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
   let APPROACH_SIGN_REACH;
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const props = await import('../src/world/villageProps.js');
+    const props = await import('../src/world/villageProps.ts');
     const { buildVillage } = props;
     APPROACH_SIGN_REACH = props.APPROACH_SIGN_REACH;
     scene = new THREE.Scene();

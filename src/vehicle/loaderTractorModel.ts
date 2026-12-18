@@ -14,7 +14,7 @@ import { paintSurface as surface } from './detail/paintSurface.ts';
 
 // After a 100 hp four-wheel-drive tractor of the 2000s with a front loader (no real make: the Dene 100 is Calder's).
 // The neighbour's newer tractor (#926), parked in her yard as scenery: a blue and pale grey body with a sloped bonnet and a glazed cab, a front loader on two arms with
-// a bucket, and a linkage and a PTO at the back. Nobody drives it and it is not in the fleet, so it has no spec, only a model; trafficView.js `MODELS` builds it
+// a bucket, and a linkage and a PTO at the back. Nobody drives it and it is not in the fleet, so it has no spec, only a model; trafficView.ts `MODELS` builds it
 // (`loaderTractor`) and `setLoader(model, height)` lifts its bucket. +Z is forward and +X is the driver's left; y = 0 is the ground at rest.
 //
 //   quad

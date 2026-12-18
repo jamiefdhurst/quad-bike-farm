@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createNeighbourFarm } from './neighbourFarm.ts';
 import { canvasTexture, corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
-import { buildVehicleBody } from './trafficView.js';
+import { buildVehicleBody } from './trafficView.ts';
 import { enableShadows } from './assets.ts';
 import { buildFarVersion } from './farVersion.ts';
 import { createRandom } from '../core/random.ts';
@@ -644,7 +644,7 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
     fixedBox(gx, y0 + 1, z, 0.4, 1, 0.4);
   }
   // The gate: two five-bar leaves hung from the gateposts' inner faces that meet in the middle when shut and swing in to the yard, opened
-  // from either side with E like the farm's own (trafficHost.js). A shut gate is a collider across the gateway; an open one leaves it clear.
+  // from either side with E like the farm's own (trafficHost.ts). A shut gate is a collider across the gateway; an open one leaves it clear.
   const gap = s.gateway.maxZ - s.gateway.minZ - 0.2; // between the posts' inner faces
   const leafLen = pairLeafLength(gap);
   const leaves: Array<{ pivot: THREE.Group, side: number }> = [];

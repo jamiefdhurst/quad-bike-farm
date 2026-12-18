@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { enableShadows } from './assets.ts';
-import { mergeInto } from './villageProps.js';
+import { mergeInto } from './villageProps.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Brook } from './brook.ts';
 

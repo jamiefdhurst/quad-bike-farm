@@ -93,8 +93,8 @@ vi.mock('../src/world/classifiedsView.ts', withStubs(['ClassifiedsView']));
 vi.mock('../src/world/moneyTinView.ts', withStubs(['MoneyTinView']));
 vi.mock('../src/audio/coinAudio.ts', withStubs(['CoinAudio']));
 vi.mock('../src/workshop/shedView.ts', withStubs(['ShedView']));
-vi.mock('../src/world/trophyShelf.js', withStubs(['TrophyShelf']));
-vi.mock('../src/world/wallCalendar.js', withStubs(['WallCalendar']));
+vi.mock('../src/world/trophyShelf.ts', withStubs(['TrophyShelf']));
+vi.mock('../src/world/wallCalendar.ts', withStubs(['WallCalendar']));
 vi.mock('../src/photos/photoHost.ts', withStubs(['PhotoHost']));
 
 const names = () => built.map((b) => b.constructor.name);

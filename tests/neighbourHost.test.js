@@ -103,7 +103,7 @@ describe('one woman, in her yard and at the farm', () => {
     expect(neighbourOutfit()).toEqual(neighbourOutfit());
     expect(NEIGHBOUR_HEIGHT).toBeGreaterThan(1.5);
     // Both rigs are made where the game has the model, so the check is that each takes its outfit and height from neighbourLook.js and not its own.
-    for (const file of ['src/world/neighbourHost.ts', 'src/world/trafficView.js']) {
+    for (const file of ['src/world/neighbourHost.ts', 'src/world/trafficView.ts']) {
       const src = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
       expect(src, file).toMatch(/neighbourOutfit\(\)/);
       expect(src, file).toMatch(/NEIGHBOUR_HEIGHT/);

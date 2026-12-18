@@ -9,7 +9,7 @@ import { stoneTexture } from './kits/stone.ts';
 import { timberTexture } from './kits/timber.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { enableShadows } from './assets.ts';
-import { mergeInto } from './villageProps.js';
+import { mergeInto } from './villageProps.ts';
 import type { BuildContext } from './buildContext.ts';
 
 /** The bridge's real sizes in metres: a farm bridge takes a tractor and a trailer, so about 3.6 m across and 7 m long. */

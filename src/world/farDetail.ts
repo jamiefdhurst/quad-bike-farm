@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import { distanceToTile, type TileBounds } from './tiles.ts';
 import { drawFull } from './farVersion.ts';
-import { StaticMerge } from './staticMerge.js';
+import { StaticMerge } from './staticMerge.ts';
 import { FarStrips, FarInstances, type FarSwap } from './farBatch.ts';
 import { meshMaterials } from './assets.ts';
 import type { GraphicsParams } from '../core/graphics.ts';
 
 /** Where you are, as the far detail measures from it. */
 interface Here { x: number, y?: number, z: number }
-/** A swap of far versions by distance (hedgeFar.ts, treeFar.js), which the far batches draw. */
+/** A swap of far versions by distance (hedgeFar.ts, treeFar.ts), which the far batches draw. */
 export interface DistanceSwap extends FarSwap { update(position: Here, distance: number, fresh?: boolean): void }
 /** A vehicle's state: its level, and the parts it hid and the shadows it stopped at that level. */
 interface VehicleState { level: number, small: THREE.Object3D[], shadows: THREE.Object3D[] }
@@ -72,7 +72,7 @@ export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'nei
  * 350 shadows. Never anything you pick up and carry (a jerry can, the notebook, the toolbox), which leaves the scene while it is held.
  */
 export const STILL_FIXTURES = [...BARN_PROP_NAMES, 'fuelTank', 'generator', 'hoseReel', 'bell', 'yardLights', 'yardFurniture', 'tin-set', 'weatherVane', 'job-board'];
-/** Scene children whose still meshes are merged by material (`staticMerge.js`, #816): the vehicles, the barn, the farm animals' pens and huts and the fixtures. */
+/** Scene children whose still meshes are merged by material (`staticMerge.ts`, #816): the vehicles, the barn, the farm animals' pens and huts and the fixtures. */
 export const MERGED_NAMES = [...VEHICLE_NAMES, 'barn', 'farmAnimals', 'inspection-pit', ...STILL_FIXTURES]; // the pit's cover ('pit-cover', #329) is left out on purpose: it moves as it winds, and is small and inside the barn // the pit never moves, and is not hidden by distance: with its plug gone and the ground cut it would leave a hole in the floor
 const MERGE_NEAR = 15; // m: a vehicle or the barn this close to you is looked at for changes every quarter second
 const MERGE_FAR_EVERY = 2; // s between looks at one further off, about
@@ -220,7 +220,7 @@ export class FarDetail {
     this.inside = new WeakMap(); // set piece -> the vehicles standing in it
     this.centre = new THREE.Vector3();
     this.hedgeSwaps = []; // the swaps of the hedges' blocks and the wall's stones for far strips (hedgeFar.ts), set by the world once the props are built
-    this.treeSwaps = []; // the swap of every oak and bush for its far version (scatter.js, treeFar.js), set the same way
+    this.treeSwaps = []; // the swap of every oak and bush for its far version (scatter.ts, treeFar.ts), set the same way
     this.farBatches = []; // the far strips drawn a 300 m tile at a time and the far oaks and bushes a 240 m one (farBatch.ts, #1076), made by `batchFar` once the swaps are set
     this.batchSync = { ms: 0, worst: 0, rebuilt: 0 }; // the last sync's time, the worst since load, and how many big tiles it rebuilt (`perf`, the panel)
     this.merge = new StaticMerge(); // the still meshes of the vehicles, the barn and the farm animals, drawn as a few (and their shadows as one, once `drawShadowsWith` is called)
@@ -400,7 +400,7 @@ export class FarDetail {
       if (!e || fresh || ++e.age > REFIND) e = this.findSpecks(o, e);
       for (const p of e.parts) {
         const m = p.mesh;
-        if (m.userData.mergedAway) continue; // drawn as part of a merged mesh, on a layer of its own (staticMerge.js)
+        if (m.userData.mergedAway) continue; // drawn as part of a merged mesh, on a layer of its own (staticMerge.ts)
         let points = Infinity;
         if (threshold > 0 && scale > 0) {
           const geo = m.geometry; // swapped or changed since it was found: its sphere is worked out again

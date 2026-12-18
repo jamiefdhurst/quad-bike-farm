@@ -35,7 +35,7 @@ export const KNOWN_CYCLES = [
   ['src/vehicle/cabModel.ts', 'src/vehicle/cragModel.ts', 'src/vehicle/torModel.ts'],
   [
     'src/world/entranceKit.ts', 'src/world/hillProps.ts', 'src/world/hutBuild.ts', 'src/world/kits/fencing.ts', 'src/world/kits/gates.ts',
-    'src/world/kits/timber.ts', 'src/world/laneVerge.ts', 'src/world/riverProps.js',
+    'src/world/kits/timber.ts', 'src/world/laneVerge.ts', 'src/world/riverProps.ts',
   ],
   ['src/world/farmPlacement.ts', 'src/world/treeSpots.ts'],
   ['src/world/kits/stone.ts', 'src/world/kits/walls.ts', 'src/world/outbuildingProps.ts'],

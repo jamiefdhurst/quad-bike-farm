@@ -6,7 +6,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { formatValue } from '../world/records.ts';
-import { layCone } from '../world/startLine.js';
+import { layCone } from '../world/startLine.ts';
 import { aboutIt, byIdOf, nearestRemarking, youAt, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later, type Point } from './contestGame.ts';
 
 interface ConeEvent { type: string; id: string; time?: number; gatesLeft?: number; cones?: number; misses?: number }
@@ -29,7 +29,7 @@ interface ConeGame {
     update(dt: number): boolean;
     tidySoon(): void;
   };
-  coneView: { cones: unknown[] };
+  coneView: { cones: Parameters<typeof layCone>[0][] };
   /** the girl running it means to knock the cones (set by startConeCourse) */
   coneKnocking: boolean;
   coneGates: { x: number, z: number }[];

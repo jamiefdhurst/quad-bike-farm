@@ -8,11 +8,11 @@ flowchart TD
   layout --> heights[terrainHeight.ts<br/>the ground's height]
   layout --> fields[fieldPlan.ts, fields.ts<br/>fields, hedges, tarmac]
   layout --> roads[roads.js<br/>every road]
-  heights --> ground[groundTiles.ts, terrain.js<br/>the drawn ground]
+  heights --> ground[groundTiles.ts, terrain.ts<br/>the drawn ground]
   fields --> paint[groundPaint.ts, groundTexture.ts<br/>the ground's paint]
   layout --> props[props.ts buildProps<br/>every builder]
-  props --> far[farDetail.ts, tiledInstances.js<br/>what is left out far off]
-  world[world/world.js World] --> heights & fields & roads & ground & props
+  props --> far[farDetail.ts, tiledInstances.ts<br/>what is left out far off]
+  world[world/world.ts World] --> heights & fields & roads & ground & props
 ```
 
 ## The layout: `src/world/layout.ts`
@@ -23,14 +23,14 @@ What belongs to a building (the barn's bench, the yard's tank) is written as an 
 
 `src/world/layout.ts` also holds the stewardship strips on the arable and the places kept for the footpaths, troughs and power line, and `layout.budgetSpots` names extra places for the frame budget. Each field's name is dealt to its farm from the seed (`namedLayout` in `src/world/fieldNames.ts`) and kept in the save. `tests/layoutSame.test.js` holds the whole layout to a fixture, so a change that moves something says so.
 
-## How `World` builds the farm: `src/world/world.js`
+## How `World` builds the farm: `src/world/world.ts`
 
 `new World({ layout, ... })` in `Game.load` builds the farm in this order, each part timed (`timed` in `src/core/loadSteps.ts`):
 
 1. **Heights** (`createTerrainHeight`, `src/world/terrainHeight.ts`): the ground's height anywhere, from the layout's hills, banks, cuttings and the road levels.
 2. **Fields** (`createFields`, `src/world/fields.ts`): each field is a clockwise polygon with a kind, each hedge a line with gaps given as metres along it, and a gateway the two points either side of a gap. `src/world/fieldPlan.ts` builds the plan from the layout, `src/world/fieldMap.ts` answers where a point is and how far the hedge is, and `src/world/fields.ts` adds the tarmac, stubble and the rest.
-3. **The river and the roads** (`src/world/river.ts`, `roadNetwork` in `src/world/roads.ts`): every road is one entry in `layout.roads`, a centreline, a width, a surface, markings, verges and junctions. `src/world/roads.ts` is the pure part and answers where the tarmac is, the nearest road, how to level the ground across one, and the points along one for traffic and the map. `src/world/roadMesh.js` draws the lane and the village street; the farm road is painted into the ground instead, so mud and weather lie on it.
-4. **The buildings' shapes**, the sky (`src/world/sky.js`), the ground's wear (`src/world/wearTiles.ts`) and the mud carried onto the roads (`src/world/roadMud.ts`).
+3. **The river and the roads** (`src/world/river.ts`, `roadNetwork` in `src/world/roads.ts`): every road is one entry in `layout.roads`, a centreline, a width, a surface, markings, verges and junctions. `src/world/roads.ts` is the pure part and answers where the tarmac is, the nearest road, how to level the ground across one, and the points along one for traffic and the map. `src/world/roadMesh.ts` draws the lane and the village street; the farm road is painted into the ground instead, so mud and weather lie on it.
+4. **The buildings' shapes**, the sky (`src/world/sky.ts`), the ground's wear (`src/world/wearTiles.ts`) and the mud carried onto the roads (`src/world/roadMud.ts`).
 5. **The ground** (`createTerrain`, below) and **the props** (`buildProps`, below).
 6. **Ice** on the puddles, ponds and river (`src/world/puddleIce.ts`, `src/world/pondIce.ts`).
 
@@ -42,7 +42,7 @@ After that, `World` is what the rest of the game asks about the farm: `heightAt`
 
 ## The ground: tiles and paint
 
-`src/world/groundTiles.ts` is the pure part; `src/world/terrain.js` draws it.
+`src/world/groundTiles.ts` is the pure part; `src/world/terrain.ts` draws it.
 
 - **The grid.** `layout.ground` is a rectangle of whole metres, sampled once at 1 m into a `GroundGrid` that is both the one Rapier heightfield and what every drawn tile reads. The grid is worked out in Web Workers while the models load (`src/world/groundSampler.ts` shares the columns out, `src/world/groundWorker.ts` is each worker, running the same `src/world/terrainHeight.ts` on a copy of the layout), and on the page if workers can't run.
 - **The tiles.** The drawn ground is tiles of about 64 m at 1, 2, 4 or 8 m by distance, built nearest first as you move (`World.update` runs `terrain.update` in the frame guard), each tile's edge laid on its coarser neighbour's line so they meet. The coarse tiles of each 256 m region are merged into one mesh, as a draw call costs more than their triangles. The ring of coarse ground beyond is `layout.outerMargin`.
@@ -54,7 +54,7 @@ Tests: `tests/groundTiles.test.js`, `tests/groundPaint.test.js`, `tests/groundPa
 
 ## The props: `src/world/props.ts`
 
-`buildProps(ctx)` runs every builder in turn: the barn, the hedges, the gates, the lanes, the yard's furniture, the bales, the outbuildings, the neighbour's farm, the Moor, the A-road, the village and the rest. Each is timed by name, and each draws its random numbers from its own stream (`streamFor` in `src/world/propStreams.ts`, from the builder's name), so adding a builder doesn't move anything another builder placed. The trees and bushes every builder asks for are scattered once at the end (`src/world/scatter.js`).
+`buildProps(ctx)` runs every builder in turn: the barn, the hedges, the gates, the lanes, the yard's furniture, the bales, the outbuildings, the neighbour's farm, the Moor, the A-road, the village and the rest. Each is timed by name, and each draws its random numbers from its own stream (`streamFor` in `src/world/propStreams.ts`, from the builder's name), so adding a builder doesn't move anything another builder placed. The trees and bushes every builder asks for are scattered once at the end (`src/world/scatter.ts`).
 
 The shared pieces a builder is made from are the kits in `src/world/kits/` (fencing, gates, timber, stone, walls), so a new prop reuses them rather than starting from boxes (`.claude/rules/looks.md`).
 
@@ -64,9 +64,9 @@ What is only drawn near you and not needed for the first view (the grass, the st
 
 The farm is too big to draw all of it every frame, so five things decide what is drawn, each run in `World.update`:
 
-- **Ground cover by tile** (`src/world/tiledInstances.js`, `DrawDistance`): anything scattered in numbers is an instanced mesh per tile of 30 m (hedges and trees 60 m), so the renderer leaves out a tile out of view, and the draw distance hides far tiles of grass, stubble, tussocks and bracken. `.claude/rules/world.md` says anything new scattered over the farm goes through it.
+- **Ground cover by tile** (`src/world/tiledInstances.ts`, `DrawDistance`): anything scattered in numbers is an instanced mesh per tile of 30 m (hedges and trees 60 m), so the renderer leaves out a tile out of view, and the draw distance hides far tiles of grass, stubble, tussocks and bracken. `.claude/rules/world.md` says anything new scattered over the farm goes through it.
 - **Far detail** (`src/world/farDetail.ts`, `FarDetail`): whole set pieces beyond a distance from their nearest edge (`SET_PIECE_NAMES`), the barn's loose props beyond a short one (`BARN_PROP_NAMES`), and for each vehicle its small parts and then its shadow. The village and the neighbour's farm have a cheap far version (`src/world/farVersion.ts`) swapped for the full one close up. The distances are in the graphics params (`src/core/graphics.ts`).
-- **Merging what stands still** (`src/world/staticMerge.js`): a parked vehicle, the barn or the animals' pens is hundreds of small meshes, so the ones that have held still for a couple of seconds are merged by material into one mesh each, and one that moves (a wheel, a door) drops out of the merge. The first merges are made behind the start card (`mergeAhead`).
+- **Merging what stands still** (`src/world/staticMerge.ts`): a parked vehicle, the barn or the animals' pens is hundreds of small meshes, so the ones that have held still for a couple of seconds are merged by material into one mesh each, and one that moves (a wheel, a door) drops out of the merge. The first merges are made behind the start card (`mergeAhead`).
 - **Far hedges and trees in big tiles** (`src/world/farBatch.ts`): the far hedge strips, oaks and bushes of many 60 m tiles are drawn as one mesh a big tile, rebuilt only where a tile has swapped between near and far.
 - **The ground's tiles**, coarser with distance, above.
 
@@ -82,5 +82,5 @@ The farm is too big to draw all of it every frame, so five things decide what is
 - **To put something new on the farm:** its place on `docs/farm-plan.md`, then its entry in `src/world/layout.ts`, then a builder in `src/world/props.ts` made from the kits in `src/world/kits/`, and `.claude/rules/looks.md` and `.claude/rules/world.md`.
 - **To move something:** its anchor or `*_PLAN` in `src/world/layout.ts`; `tests/layoutSame.test.js` will say what moved, and `tests/farmPlacement.test.js` whether it now stands somewhere it shouldn't.
 - **To change how the ground looks:** `src/world/groundTexture.ts`; how it is built, `src/world/groundTiles.ts`.
-- **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.ts`.
+- **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.ts` and `src/world/surfaces.ts`.
 - **To find why something far off is missing:** `src/world/farDetail.ts` and the distances in `src/core/graphics.ts`.

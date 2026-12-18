@@ -1,4 +1,4 @@
-// The village's canvas textures (world/villageProps.js): brick and clay tiles for the houses, paving and the car park's painted bays, signwriting for
+// The village's canvas textures (world/villageProps.ts): brick and clay tiles for the houses, paving and the car park's painted bays, signwriting for
 // the fascias and hanging signs, the road signs, the pumps' faces and price board, the shop's shelves and awning, the garage's roller door. All drawn
 // in code; nothing is a real maker's or shop's name.
 
@@ -457,7 +457,7 @@ export function villageSignTexture(random: () => number, name = 'Nether Thornby'
 }
 
 /** A round speed limit sign, red ring, white face, black number. */
-export function limitSignTexture(mph = 20): Texture {
+export function limitSignTexture(mph: number | string = 20): Texture {
   return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#9a9ea0'; // the back, showing round the edge if the face is a little small
     ctx.fillRect(0, 0, w, h);

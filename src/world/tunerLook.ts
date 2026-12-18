@@ -1,5 +1,5 @@
 // What the rolling road's tuner looks like, in one place (#1507), as the neighbour's is (neighbourLook.js): her height, her hair and her uniform, the
-// Hargreave Rolling Road's in the slate and cream of the signboard on the trailer (rollingRoadModel.js `signMaterial`). Her hair is a colour and a
+// Hargreave Rolling Road's in the slate and cream of the signboard on the trailer (rollingRoadModel.ts `signMaterial`). Her hair is a colour and a
 // style no other woman on the farm has (Amy fair, Jess black, Bev copper in a high ponytail, the neighbour grey and loose), and she stands taller than
 // any of them, so she is never taken for Amy.
 

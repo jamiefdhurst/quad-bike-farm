@@ -1,4 +1,4 @@
-// Where the inspection pit's opening is in the world, for cutting it out of the drawn ground (world/terrain.js). Pure: no Three.js.
+// Where the inspection pit's opening is in the world, for cutting it out of the drawn ground (world/terrain.ts). Pure: no Three.js.
 
 import type { Pit } from './pitShape.ts';
 

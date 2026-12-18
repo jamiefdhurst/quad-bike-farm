@@ -27,7 +27,7 @@ describe('the container', () => {
 describe('the site cabin', () => {
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildCabin, cabinMaterials } = await import('../src/world/siteCabinModel.js');
+    const { buildCabin, cabinMaterials } = await import('../src/world/siteCabinModel.ts');
     const { group } = buildCabin(cabinMaterials(random));
     expect(fights(group)).toEqual([]);
   });
@@ -97,7 +97,7 @@ describe('the container', () => {
 describe('the cabin walls', () => {
   it('are cut round their openings, leaving no wall across one and none missing beside it', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { cutWall } = await import('../src/world/siteCabinModel.js');
+    const { cutWall } = await import('../src/world/siteCabinModel.ts');
     const openings = [[-1.45, -0.35, 1.35, 2.2], [0.55, 1.45, 0.47, 2.5]];
     const pieces = [];
     cutWall(3.6, 0.47, 2.65, openings, (a, b, ya, yb) => pieces.push([a, b, ya, yb]));

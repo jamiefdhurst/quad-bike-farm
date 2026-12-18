@@ -35,7 +35,7 @@ export interface MarketUnit extends BoughtUnit {
 /** A vehicle a buyer would take, with its offer and why not if it can't go. */
 export interface SaleItem { unit: MarketUnit, specId: string, offer: { price: number, notes: string[] } | null, why: string | null }
 
-/** A van that comes for a deal (world/trafficHost.js): when it is due, and what it promises. */
+/** A van that comes for a deal (world/trafficHost.ts): when it is due, and what it promises. */
 interface Van { dealDue(): unknown, promise(due: unknown): string }
 
 /** What buying and selling read and set on the game. */

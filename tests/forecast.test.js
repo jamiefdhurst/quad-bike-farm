@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Forecast, dealShift, SHIFTS, SYMBOLS, SKY_RANK, KIND_WARMTH, DEFAULT_FORECAST_PARAMS, isWorse } from '../src/world/forecast.ts';
 import { Weather, WEATHER_KINDS } from '../src/world/weather.ts';
-import { baroReading } from '../src/world/weatherStation.js';
+import { baroReading } from '../src/world/weatherStation.ts';
 
 function seeded(seed = 7) {
   return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;

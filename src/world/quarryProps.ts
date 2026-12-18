@@ -14,19 +14,19 @@ import { instanceModel, modelBounds, enableShadows } from './assets.ts';
 import { matrixAt, buildPond } from './hillProps.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { quarryPlants } from './quarry.ts';
 import { Parts } from './parts.ts';
 import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.ts';
-import { farKitTree, farTree, farSprayTree } from './treeFar.js';
-import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, sprayTexture, plantMaterial as leafCardMaterial } from './woodPlants.js';
+import { farKitTree, farTree, farSprayTree } from './treeFar.ts';
+import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, sprayTexture, plantMaterial as leafCardMaterial } from './woodPlants.ts';
 import { roadNetwork } from './roads.ts';
-import { crownAt } from './roadMesh.js';
+import { crownAt } from './roadMesh.ts';
 import { leafReach } from './hedgeSolid.ts';
-import { standingWater } from './yardKit.js';
+import { standingWater } from './yardKit.ts';
 import { gatePostPieces, gateLeafPieces, addPieces, type GateMaterials } from './kits/gates.ts';
 import { vergeMakers } from './laneVerge.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
@@ -38,8 +38,8 @@ import {
 } from './entranceKit.ts';
 import { buildExcavator, excavatorMaterials } from './excavatorModel.ts';
 import { buildContainer, containerMaterials } from './containerModel.ts';
-import { buildCabin, cabinMaterials } from './siteCabinModel.js';
-import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.js';
+import { buildCabin, cabinMaterials } from './siteCabinModel.ts';
+import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.ts';
 import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.ts';
 import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, addPallet, DRUM, TYRE, type ClearSpot } from './quarryDebris.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
@@ -767,8 +767,8 @@ function buildLip(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THRE
 
 /**
  * The tree line between the arable and the pit (#1004, pitScrub.js `pitTreeLine`): hawthorns inside the fence along the sides that face arable, with
- * ash and oak standards among them. Handed to the farm's scatter (scatter.js) with the other builders' trees, so each tile is one batch a model and
- * the far ones are the far versions (treeFar.js `farTree`: the bark simplified, a quarter of the leaf cards grown to fill): the line is what you see of the pit from across the arable. The standards'
+ * ash and oak standards among them. Handed to the farm's scatter (scatter.ts) with the other builders' trees, so each tile is one batch a model and
+ * the far ones are the far versions (treeFar.ts `farTree`: the bark simplified, a quarter of the leaf cards grown to fill): the line is what you see of the pit from across the arable. The standards'
  * trunks are solid.
  */
 function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnType<typeof pitTreeLine> {

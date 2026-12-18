@@ -28,7 +28,7 @@ describe('roundBaleGeometry', () => {
 
 describe('squareBaleGeometry', () => {
   it('keeps the bale\'s size and bulges only a little', async () => {
-    const { squareBaleGeometry } = await import('../src/world/squareBale.js');
+    const { squareBaleGeometry } = await import('../src/world/squareBale.ts');
     const geo = squareBaleGeometry(0.9, 0.36, 0.46);
     geo.computeBoundingBox();
     expect(geo.boundingBox.max.x).toBeCloseTo(0.45, 5);

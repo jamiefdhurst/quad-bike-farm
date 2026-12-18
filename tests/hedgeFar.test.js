@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { farHedgeTriangles, buildFarHedges, wallFarPieces, HedgeSwap, leafTint } from '../src/world/hedgeFar.ts';
-import { tiledInstances, MODEL_TILE } from '../src/world/tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from '../src/world/tiledInstances.ts';
 import { FarStrips, STRIP_BATCH_TILE } from '../src/world/farBatch.ts';
 
 const piece = (x, over = {}) => ({ x, z: 0, along: [1, 0], length: 1.2, width: 1.6, top: 3, groundA: 0, groundB: 0, kind: 'hedge', gap: false, ...over });

@@ -6,7 +6,7 @@ import { inPlace } from '../src/world/jobFields.ts';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_CELL, UNSPRAYED, SPRAYED, DOUBLED, sprayRuns, sprayWanted } from '../src/world/spraying.ts';
 import { DEFAULT_HOSE_PARAMS } from '../src/items/hose.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';
-import { SprayView } from '../src/world/sprayView.js';
+import { SprayView } from '../src/world/sprayView.ts';
 
 const RECT = { minX: 0, maxX: 24, minZ: 0, maxZ: 20 };
 const mk = (over = {}) => new Spraying({ rect: RECT, params: { ...DEFAULT_SPRAY_PARAMS, ...over } });

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
-import { bag, put, ironTexture } from './yardKit.js';
+import { bag, put, ironTexture } from './yardKit.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import type { BarnShape } from './barn.ts';
 

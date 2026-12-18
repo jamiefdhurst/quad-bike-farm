@@ -1,6 +1,6 @@
 // The river (layout.hill.river, world/brook.js) and the riverside meadow it runs through (layout.hill.riverside): where the crossing's posts
 // stand, the hurdle that shuts the river in at the meadow's east end, where reeds and trees grow, and which part of the river a point is in.
-// Pure: the props (riverProps.js) and the girls (what they say as you come to the crossing) both read it.
+// Pure: the props (riverProps.ts) and the girls (what they say as you come to the crossing) both read it.
 
 import type { Brook, CrossingPlace } from './brook.ts';
 

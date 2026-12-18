@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { canvasTexture, worldBox } from '../world/outbuildingProps.ts';
-import { rubberTexture } from '../world/yardKit.js';
+import { rubberTexture } from '../world/yardKit.ts';
 import { concreteTexture } from '../world/kits/concrete.ts';
 import { galvanisedTexture } from '../world/kits/metal.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';

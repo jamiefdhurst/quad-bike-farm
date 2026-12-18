@@ -19,7 +19,7 @@ import { barnFrame, barnLocal, outsideDoor, type BarnData } from '../world/barn.
 import { sAlong } from '../world/laneSigns.ts';
 import { layByOf } from '../world/aRoadFittings.ts';
 import { gridPlace } from '../world/moor.ts';
-import { faceYaw } from '../world/trailProps.js';
+import { faceYaw } from '../world/trailProps.ts';
 import { waterEdge } from '../world/riverPlaces.ts';
 import { addRadioMusic, type RadiosGame } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload, type LoadDebugGame } from '../debug/loadDebug.ts';

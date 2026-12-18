@@ -65,10 +65,10 @@ export const FLOORS = {
     'src/world/motHost.ts': 66,
     'src/world/mowHost.ts': 72, // #1891: as TypeScript its comments are stripped before Chrome counts it, so the same reach reads lower (74.7 locally); 2 under that
     'src/world/neighbourHost.ts': 82,
-    'src/world/rollingRoadHost.js': 57,
-    'src/world/trafficHost.js': 83,
+    'src/world/rollingRoadHost.ts': 57,
+    'src/world/trafficHost.ts': 83,
     'src/world/turnRoundHost.ts': 65,
-    'src/world/villageHost.js': 78,
+    'src/world/villageHost.ts': 78,
     'src/world/weatherHost.ts': 83,
   },
 };

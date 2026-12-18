@@ -31,7 +31,7 @@ describe('what is painted on the forecourt', () => {
 describe('the canopy\'s lit panels', () => {
   async function canopy() {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildVillage } = await import('../src/world/villageProps.js');
+    const { buildVillage } = await import('../src/world/villageProps.ts');
     const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
     const built = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
     return built.group;

@@ -16,22 +16,22 @@ import { poseCragBackDoor } from '../vehicle/cragModel.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** What the driver is doing this moment: its kind and how far through it. */
-interface DriverAction { kind: string; k: number }
+export interface DriverAction { kind: string | undefined; k: number }
 
 /** The driver as the visit has her: where she is and which way she faces, in the seat or on foot, and what she is doing. */
-interface Driver { mode: string; action?: DriverAction | null; x: number; z: number; heading: number; walking?: boolean; carrying?: boolean }
+export interface Driver { mode: string; action?: DriverAction | null; x: number; z: number; heading: number; walking?: boolean; carrying?: boolean }
 
 /** The visit, as her figure reads it: the driver, the van's heading, its doors and her wave. */
 interface PostVisit {
   driver: Driver;
   drive: { yaw: number };
-  doors: { driver: number, back: number };
+  doors: Record<string, number>;
   waving: number;
   postParams: { waveSeconds: number };
 }
 
 /** The van's body as her figure reads it: its model and the seat she sits in. */
-interface VanBody { object: THREE.Object3D; seat: THREE.Object3D }
+export interface VanBody { object: THREE.Object3D; seat: THREE.Object3D }
 
 /** The rig as `climbPose` moves it. */
 type ClimbRig = Pick<CharacterRig, 'root' | 'mix'> & { poseSeat: THREE.Object3D | null };
@@ -140,7 +140,7 @@ export function satchelModel(): THREE.Group {
 /**
  * Stepping down out of a cab or up into it (`act` climbOut or climbIn, `k` 0..1), with the girls' own step into a cab by its door from the seat's right,
  * played backwards to get out: her root moved from where she stands (`d`) to `sat` (her root in the seat), turned from facing the cab to the van's `yaw`,
- * and her legs mixed from standing to sitting. Returns the move's pose for her hands. Bev's and the tuner's (tunerView.js).
+ * and her legs mixed from standing to sitting. Returns the move's pose for her hands. Bev's and the tuner's (tunerView.ts).
  */
 export function climbPose(
   rig: ClimbRig, act: DriverAction, body: Pick<VanBody, 'seat'>, sat: THREE.Vector3, d: Pick<Driver, 'x' | 'z' | 'heading'>,

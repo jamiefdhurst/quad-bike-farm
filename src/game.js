@@ -9,7 +9,7 @@ import { registerTuning, TUNE } from './core/tuning.ts';
 import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.ts';
-import { World } from './world/world.js';
+import { World } from './world/world.ts';
 import { Player } from './player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from './player/playerParams.ts';
 import { QuadUnit } from './vehicle/quadUnit.ts';
@@ -41,7 +41,7 @@ import * as helmetActs from './npc/helmetActs.ts';
 import { CHARACTERS } from './npc/characters.ts';
 import { Pair } from './npc/pair.ts';
 import { AskAlong } from './npc/askAlong.ts';
-import { hangBarnBoards } from './world/weatherStation.js';
+import { hangBarnBoards } from './world/weatherStation.ts';
 import { FAULT_KINDS } from './vehicle/faults.ts';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.ts';
 import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
@@ -318,7 +318,7 @@ export class Game {
     lap('game · weather and effects');
     // The companions (src/npc/characters.ts), each starting beside her own quad in the yard, and her favour, rows, skills and places (npc/girlsHost.ts).
     buildGirls(this, spawns, home, location.search, () => lap('game · the girls'));
-    // The clock and weather station on the barn wall (world/weatherStation.js).
+    // The clock and weather station on the barn wall (world/weatherStation.ts).
     ({ station: this.station, wallClock: this.wallClock } = hangBarnBoards(this.scene, this.world.layout, this.world.props.barn.floorY));
     this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.ts)
     settleGirls(this); // where she sits and dozes, and the favours, pranks, rev-offs and horns (npc/girlsHost.ts)
@@ -590,7 +590,7 @@ export class Game {
   startFromPad() { this.padHost.start(); }
   pauseFromPad() { this.padHost.pause(); }
 
-  /** Where you are at the river and how the crossing stands, and what it sounds like where you listen (world.js), for the panel and the console. */
+  /** Where you are at the river and how the crossing stands, and what it sounds like where you listen (world.ts), for the panel and the console. */
   describeRiver() { return this.world.describeRiver(this.boardUnit ? this.boardUnit.quad.position : this.camera.position); }
   describeRiverSound() { return this.world.describeRiverSound(this.camera.position, this.daylight?.darkness ?? 0, this.weather.wind); }
 

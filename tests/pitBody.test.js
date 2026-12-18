@@ -19,7 +19,7 @@ const DT = 1 / 60;
 const PIT = { x: 0, z: 0, yaw: 0, halfX: 1.9, halfZ: 0.45 };
 const TURNED = { x: 0, z: 0, yaw: -Math.PI / 2, halfX: 1.9, halfZ: 0.45 }; // as the barn stands on the farm
 
-/** A world with flat ground at y 0 as a heightfield (lowered under the pit as terrain.js does it) and the pit's colliders, the cover `covered` over. */
+/** A world with flat ground at y 0 as a heightfield (lowered under the pit as terrain.ts does it) and the pit's colliders, the cover `covered` over. */
 function barnFloor(pit, covered) {
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const grid = { minX: -60, minZ: -60, nx: 120, nz: 120 };
@@ -296,7 +296,7 @@ describe('a girl walking into the pit and out, with her own walking (#329)', () 
   /** A stand-in world with the real World's detour and standAt, and a girl with the real walkToward and nothing in her way. */
   async function setUp() {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { World } = await import('../src/world/world.js');
+    const { World } = await import('../src/world/world.ts');
     const { Companion } = await import('../src/npc/companion.ts');
     const { PitHost } = await import('../src/workshop/pitHost.ts');
     const world = { heightAt: () => 0, detourBuildings: [], detourParams: { ...DEFAULT_DETOUR_PARAMS }, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } };

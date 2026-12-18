@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createRandom } from '../src/core/random.ts';
 import { Drive, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, planVisit, laneX, LANE_KINDS, VISITOR_KINDS } from '../src/world/traffic.ts';
-import { wantedBodies } from '../src/world/trafficView.js';
+import { wantedBodies } from '../src/world/trafficView.ts';
 
 const places = visitPlaces(LAYOUT);
 const P = { ...DEFAULT_TRAFFIC_PARAMS, backEvery: 0, aRoadEvery: 0 }; // Back Lane's and the A-road's traffic have their own tests (backLane, aRoadTraffic)

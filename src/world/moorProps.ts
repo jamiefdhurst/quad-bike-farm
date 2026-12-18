@@ -6,7 +6,7 @@ import { timed } from '../core/loadSteps.ts';
 // their own, in tiles, the plants with the draw distance, the wall with a plain far strip swapped in by distance (hedgeFar.ts).
 
 import * as THREE from 'three';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
+import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
 import { roadNetwork } from './roads.ts';
@@ -19,7 +19,7 @@ import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { buildBridleGate } from './kits/gates.ts';
-import * as kit from './roadSigns.js';
+import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
 import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { Moor } from './moor.ts';

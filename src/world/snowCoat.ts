@@ -1,5 +1,5 @@
 // Snow on everything that faces up, not only the ground (#95): roofs, the tops of walls, rails and posts, hedges, branches, props, the
-// outer ring and a parked vehicle. The ground has its own in the terrain shader (terrain.js); this is the same white laid over the
+// outer ring and a parked vehicle. The ground has its own in the terrain shader (terrain.ts); this is the same white laid over the
 // world's other lit materials by a patch to their shader, so one weather value (`cover`, weather.ts) whitens all of it.
 //
 // Pure apart from the shader strings: `SnowLook` and `vehicleSnowAfter` take numbers, `coatable` takes a plain description of a mesh,
@@ -188,7 +188,7 @@ export function coatMaterial(material: Material, uniforms: SnowUniforms, _p: Sno
   return true;
 }
 
-// The ground's snow where the snow blade has been (#1344, snowClear.ts). The grid comes to the terrain's shader (terrain.js) as a texture, a
+// The ground's snow where the snow blade has been (#1344, snowClear.ts). The grid comes to the terrain's shader (terrain.ts) as a texture, a
 // texel a cell: red how far the cell is cleared, green the ridge of pushed snow on it. These are the GLSL pieces that read it: the snow lying at
 // a point (`snowHere`, which takes the place of the farm's one cover), ragged at the strip's edges, and the slope of its surface, which tilts
 // the ground's normal so the ridge and the strip's edge are shaded as a bank of snow rather than drawn flat.

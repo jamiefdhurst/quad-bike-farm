@@ -1,7 +1,7 @@
 // The day running on. Each game starts at its own time, morning or afternoon, and the clock runs on faster than real time: the sun
 // climbs and crosses the south, goes low and orange in the west, sets, and the dusk fades into a blue night that then stays (no
 // second morning). The temperature follows: coldest at dawn, warmest mid-afternoon, falling by the day's own amount into the night.
-// This works out the sun, the light, the sky's colours and the temperature for a time of day; world.js and game.js apply them. Pure.
+// This works out the sun, the light, the sky's colours and the temperature for a time of day; world.ts and game.js apply them. Pure.
 //
 // Directions: north is -z, east +x (the barn's workbench is on its north wall), so the sun rises in the east (+x), is in the south (+z)
 // at noon and sets in the west (-x).
@@ -128,7 +128,7 @@ export function skyAt<B extends SkyBase>(base: B, sun: Pick<Sun, 'glow' | 'night
     hemiColor: mixHex(DAY_HEMI, NIGHT_HEMI, n),
     envLevel: p.nightLight + (1 - p.nightLight) * sun.light, // how bright the baked reflections are
     exposure: (base.exposure ?? 1) * (1 + 0.1 * n),
-    // The stars and the moon the sky draws (sky.js): how many stars, the moon's direction, phase and brightness.
+    // The stars and the moon the sky draws (sky.ts): how many stars, the moon's direction, phase and brightness.
     starLevel: starLevel(n, base.cloudCover, moon),
     moonDir: moon.dir,
     moonPhase: p.moonPhase,

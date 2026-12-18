@@ -9,13 +9,13 @@ const EAVE = 0.3; // m the roof overhangs the wall at the eaves and the gable
 const SINK = 0.3; // m the walls go into the ground, so no gap shows where it isn't quite level
 
 /** A building of a far version: where its floor is, its size, the ridge running along x, and its wall's and roof's colours. */
-export interface FarHouse { x: number; z: number; y: number; halfX: number; halfZ: number; wallHeight: number; ridge: number; wall: THREE.ColorRepresentation; roof: THREE.ColorRepresentation }
+export interface FarHouse { x: number; z: number; y: number; halfX: number; halfZ: number; wallHeight: number; ridge: number; wall: THREE.ColorRepresentation | undefined; roof: THREE.ColorRepresentation }
 /** A plain block of a far version (a wall, a row of trees): its middle, half sizes, foot and height, and colour. */
 export interface FarWall { x: number; z: number; hx: number; hz: number; y: number; height: number; color: THREE.ColorRepresentation }
 /** What a far version is made of. */
 export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[] }
 
-const rgb = (hex: THREE.ColorRepresentation) => {
+const rgb = (hex: THREE.ColorRepresentation | undefined) => {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
 };

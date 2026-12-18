@@ -26,7 +26,7 @@ let gates;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   moor = await import('../src/world/moorProps.ts');
-  kit = await import('../src/world/roadSigns.js');
+  kit = await import('../src/world/roadSigns.ts');
   gates = await import('../src/world/kits/gates.ts');
 });
 

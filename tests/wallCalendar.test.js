@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calendarPage } from '../src/world/wallCalendar.js';
+import { calendarPage } from '../src/world/wallCalendar.ts';
 import { farmDate, MONTH_DAYS } from '../src/world/seasons.ts';
 
 describe('calendarPage', () => {

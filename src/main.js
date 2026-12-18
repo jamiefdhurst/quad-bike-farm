@@ -20,7 +20,7 @@ try {
   game.card.onStatus = say;
   say(game.card.line);
   game.start();
-  // Behind the start screen: the ground cover (world.js buildLater, #1107), then every shader, its own among them, then the ground the first
+  // Behind the start screen: the ground cover (world.ts buildLater, #1107), then every shader, its own among them, then the ground the first
   // view wants (#1817), whose few tiles' programs are prepared by then. The shaders first, as theirs is the longer hitch.
   game.world
     .buildLater()

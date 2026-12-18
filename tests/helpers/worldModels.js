@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Scatter } from '../../src/world/scatter.js';
+import { Scatter } from '../../src/world/scatter.ts';
 import fs from 'node:fs';
 import { vi } from 'vitest';
 import { fakeCanvas } from './vehicleModels.js';
@@ -85,7 +85,7 @@ export async function buildWorldModels() {
   };
   const heightAt = c.heights.heightAt;
 
-  const { buildVillage } = await import('../../src/world/villageProps.js');
+  const { buildVillage } = await import('../../src/world/villageProps.ts');
   add('setPiece', 'village', buildVillage, (b) => {
     const built = b(c);
     return found('village') ?? built?.root;
@@ -105,13 +105,13 @@ export async function buildWorldModels() {
   const { buildFarmhouse } = await import('../../src/world/neighbourFarmProps.ts');
   const { neighbourFarmShape: houseShape } = await import('../../src/world/neighbourFarm.ts');
   add('world', 'farmhouse', buildFarmhouse, (b) => b(houseShape(c.layout), 0, { fixedBox: c.fixedBox, random: c.random }).group);
-  const { buildRiverside } = await import('../../src/world/riverProps.js');
+  const { buildRiverside } = await import('../../src/world/riverProps.ts');
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
-  const { buildWoods } = await import('../../src/world/woodsProps.js');
+  const { buildWoods } = await import('../../src/world/woodsProps.ts');
   add('setPiece', 'logs', buildWoods, (b) => (b(c), found('logs')));
   add('setPiece', 'trailMarkers', buildWoods, () => found('trailMarkers')); // made by the same call
-  const { buildTrailSign } = await import('../../src/world/trailProps.js');
+  const { buildTrailSign } = await import('../../src/world/trailProps.ts');
   const { createWoods } = await import('../../src/world/woods.ts');
   add('world', 'trailSign', buildTrailSign, (b) => {
     const group = new THREE.Group();
@@ -126,9 +126,9 @@ export async function buildWorldModels() {
   add('world', 'excavator', buildExcavator, (b) => b(excavatorMaterials(c.random, wear)).group);
   const { buildContainer, containerMaterials } = await import('../../src/world/containerModel.ts');
   add('world', 'container', buildContainer, (b) => b(containerMaterials(c.random, wear), c.random).group);
-  const { buildCabin, cabinMaterials } = await import('../../src/world/siteCabinModel.js');
+  const { buildCabin, cabinMaterials } = await import('../../src/world/siteCabinModel.ts');
   add('world', 'siteCabin', buildCabin, (b) => b(cabinMaterials(c.random, wear)).group);
-  const { buildScreeningPlant, plantMaterials } = await import('../../src/world/screeningPlantModel.js');
+  const { buildScreeningPlant, plantMaterials } = await import('../../src/world/screeningPlantModel.ts');
   add('world', 'screeningPlant', buildScreeningPlant, (b) => b(plantMaterials(c.random, wear), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).group);
   const { buildPitBoundary } = await import('../../src/world/quarryProps.ts');
   const two = LAYOUT;
@@ -141,7 +141,7 @@ export async function buildWorldModels() {
   add('setPiece', 'shepherdsHut', buildHut, (b) => b(c).group);
   const { buildLineUpBays } = await import('../../src/world/lineUpBays.ts');
   add('setPiece', 'lineUpSleepers', buildLineUpBays, (b) => b(c.scene, heightAt, LAYOUT.lineUp ?? { x: 0, z: 0, yaw: 0, length: 6, bays: 3 }).group);
-  const { buildClimbCones, buildClimbFlags, buildConeCourse } = await import('../../src/world/startLine.js');
+  const { buildClimbCones, buildClimbFlags, buildConeCourse } = await import('../../src/world/startLine.ts');
   const gates = [0, 1, 2].map((i) => ({ x: i * 6, z: 0, tx: 1, tz: 0, half: 2 }));
   add('setPiece', 'climbCones', buildClimbCones, (b) => b(c.scene, heightAt, gates));
   add('setPiece', 'pitFlags', buildClimbFlags, (b) => b(c.scene, heightAt, gates));
@@ -155,7 +155,7 @@ export async function buildWorldModels() {
   add('world', 'loaderTractor', buildLoaderTractorModel, (b) => b({ bodyColor: 0x23548f })); // the neighbour's newer tractor with its front loader (#926)
   const { buildTransporter } = await import('../../src/vehicle/transporterModel.ts');
   add('world', 'transporter', buildTransporter); // the vehicle mover's pickup and tilt-bed trailer (#1345)
-  const { buildRollingRoadModel } = await import('../../src/world/rollingRoadModel.js');
+  const { buildRollingRoadModel } = await import('../../src/world/rollingRoadModel.ts');
   add('setPiece', 'rolling-road-trailer', buildRollingRoadModel);
   const { buildBundle } = await import('../../src/items/brushwood.ts');
   add('setPiece', 'brushwood', buildBundle, (b) => b(c.random));
@@ -179,7 +179,7 @@ export async function buildWorldModels() {
   add('world', 'cairn', moor.buildCairn, (b) => b(c.random));
   add('world', 'moorGrid', moor.buildMoorGrid, (b) => b(c2, 1.6));
   add('world', 'bridleGate', (await import('../../src/world/kits/gates.ts')).buildBridleGate, (b) => b(c.random));
-  const signKit = await import('../../src/world/roadSigns.js');
+  const signKit = await import('../../src/world/roadSigns.ts');
   add('world', 'ladderStile', signKit.buildLadderStile, (b) => b(c.random));
   // Hollow Wood's veteran oak and the woodpile's scenery (#683), on the new farm.
   add('setPiece', 'veteranOak', land.buildVeteranOak, (b) => b(c2, { at: [two.woods.oak.x, two.woods.oak.z] }));
@@ -190,13 +190,13 @@ export async function buildWorldModels() {
   const farmstead = await import('../../src/world/farmsteadProps.ts');
   add('setPiece', 'gardenWall', farmstead.buildGardenWall, (b) => b(c2));
   add('setPiece', 'homeRails', farmstead.buildHomeRails, (b) => b(c2));
-  const yardKit = await import('../../src/world/yardKit.js');
+  const yardKit = await import('../../src/world/yardKit.ts');
   add('setPiece', 'yardGates', yardKit.buildYardGates, (b) => b(c2));
   add('setPiece', 'yardFurniture', yardKit.buildYardFurniture, (b) => b(c2));
   add('setPiece', 'stackyardKit', yardKit.buildStackyardKit, (b) => b(c2));
-  const yardLights = await import('../../src/world/yardLights.js');
+  const yardLights = await import('../../src/world/yardLights.ts');
   add('setPiece', 'yardLights', yardLights.buildYardLights, (b) => b(c2));
-  const vane = await import('../../src/world/weatherVane.js');
+  const vane = await import('../../src/world/weatherVane.ts');
   add('setPiece', 'weatherVane', vane.buildWeatherVane, (b) => b(c2));
   const trim = await import('../../src/world/barnTrim.ts');
   const { barnShape } = await import('../../src/world/barn.ts');
@@ -235,7 +235,7 @@ export async function buildWorldModels() {
     for (const x of b({ ...c2, scene: new THREE.Group() }, roadNetwork(two).road('backLane'), () => false)) g.add(x);
     return g;
   });
-  const signs = await import('../../src/world/roadSigns.js');
+  const signs = await import('../../src/world/roadSigns.ts');
   add('world', 'passingPlaceSign', signs.buildPassingPlaceSign);
   add('world', 'singleTrackSign', signs.buildSingleTrackSign);
   add('world', 'nationalLimitSign', signs.buildNationalLimitSign);
@@ -248,7 +248,7 @@ export async function buildWorldModels() {
   // The A-road's junctions and the lane's fittings (#687).
   add('world', 'giveWaySign', signs.buildGiveWaySign);
   add('world', 'fingerpostArms', signs.buildFingerpostArms, (b) => b(c.random, [{ lines: ['Kelby 4'], yaw: 0 }, { lines: ['Ashwell 3'], yaw: Math.PI }]));
-  const furniture = await import('../../src/world/roadFurniture.js');
+  const furniture = await import('../../src/world/roadFurniture.ts');
   add('world', 'gritBin', furniture.buildGritBin);
   add('world', 'gritHeap', furniture.buildGritHeap);
   add('world', 'postbox', furniture.buildPostbox, (b) => b(c.random));
@@ -310,7 +310,7 @@ export async function buildWorldModels() {
   add('barnProp', 'helmetHooks', HelmetHooks, (Hooks, scene) => new Hooks(scene, LAYOUT, heightAt));
   const { buildDesk } = await import('../../src/workshop/deskModel.ts');
   add('barnProp', 'barn-desk', buildDesk);
-  const { WallClock } = await import('../../src/world/weatherStation.js');
+  const { WallClock } = await import('../../src/world/weatherStation.ts');
   add('barnProp', 'wallClock', WallClock, (Clock, scene) => (new Clock(scene), scene));
   const { BiscuitTinView } = await import('../../src/world/biscuitTinView.ts');
   add('barnProp', 'snackTin', BiscuitTinView, (View, scene) => (new View({ scene, world: { layout: LAYOUT, heightAt } }), scene));
@@ -337,14 +337,14 @@ export async function buildWorldModels() {
   add('world', 'jumpRamp', buildJumpRamp, (b, scene) => into(b, scene));
   const { buildDragStrip } = await import('../../src/world/dragStrip.ts');
   add('world', 'dragStrip', buildDragStrip, (b, scene) => (b(scene, heightAt, LAYOUT.dragStrip), scene));
-  const { buildStartLine } = await import('../../src/world/startLine.js');
+  const { buildStartLine } = await import('../../src/world/startLine.ts');
   add('world', 'startLine', buildStartLine, (b, scene) => b(scene, heightAt, c.track ?? new Track(LAYOUT.trackPoints), 0.5, 4));
   const { buildTin } = await import('../../src/world/moneyTin.ts');
   add('world', 'moneyTin', buildTin);
   const { buildBiscuitTin, buildPlankShelf } = await import('../../src/world/biscuitTin.ts');
   add('world', 'biscuitTin', buildBiscuitTin);
   add('world', 'biscuitShelf', buildPlankShelf);
-  const { buildRosette } = await import('../../src/world/trophyShelf.js');
+  const { buildRosette } = await import('../../src/world/trophyShelf.ts');
   add('world', 'rosette', buildRosette, (b) => b(0xc03030));
 
   // Carried items and the workshop's fixtures: the builders that need no scene or physics world, then the classes that put their own model in the scene.
