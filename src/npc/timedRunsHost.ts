@@ -138,7 +138,7 @@ export class TimedRunsHost {
   }
 
   /** How the quads stand in the bays now, without putting it on the board. */
-  lineUpNow(): { ok: boolean, why?: string, score?: number } {
+  lineUpNow(): ReturnType<typeof judgeLineUp> {
     const g = this.game;
     const parked = g.girlUnits.map((u) => ({
       id: u.id, x: u.quad.position.x, z: u.quad.position.z, yaw: u.quad.yaw, speed: Math.abs(u.quad.speed),
@@ -148,7 +148,7 @@ export class TimedRunsHost {
   }
 
   /** The chalkboard's 2: judges the quads parked in the yard's bays. */
-  judgeLineUp(): { ok: boolean, why?: string, score?: number } {
+  judgeLineUp(): ReturnType<typeof judgeLineUp> {
     const r = this.lineUpNow();
     if (!r.ok) {
       this.game.hud.toast(`Line-up: ${r.why}`, 5);

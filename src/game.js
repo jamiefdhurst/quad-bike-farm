@@ -174,7 +174,7 @@ import * as wheel from './interaction/girlWheel.ts';
 import * as asking from './npc/askingHer.ts';
 import * as calling from './npc/callingBack.ts';
 import { Hud } from './hud/hud.ts';
-import { DebugGui } from './debug/debugGui.js';
+import { DebugGui } from './debug/debugGui.ts';
 import { GameConsole } from './console/gameConsole.ts';
 import { tuneTheFarm } from './debug/farmTuning.ts';
 

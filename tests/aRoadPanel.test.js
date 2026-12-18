@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readSource } from '../tools/sourceFiles.mjs';
 
-// The panel's lane folder (src/debug/girlsTab.js) never builds in node (it makes DOM), so this reads its source: the A-road's buttons and the turn-round
+// The panel's lane folder (src/debug/girlsTab.ts) never builds in node (it makes DOM), so this reads its source: the A-road's buttons and the turn-round
 // line are there beside Back Lane's, and call the methods the console's `lane.aRoad`, `lane.turnYouRound` and `lane.turnRound` call (#1022).
-const panel = readSource('src/debug/girlsTab.js');
+const panel = readSource('src/debug/girlsTab.ts');
 const tree = readSource('src/console/tree/places.ts'); // the lane's branch (#1886)
 
 describe('the A-road in the panel and the console (#687, #1022)', () => {

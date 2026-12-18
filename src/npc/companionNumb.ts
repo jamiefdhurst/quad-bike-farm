@@ -23,7 +23,7 @@ export interface NumbMixin {
 }
 
 /** The girl the methods are mixed into, as they read her. */
-interface NumbGirl extends NumbMixin {
+export interface NumbGirl extends NumbMixin {
   numbShared?: NumbParams | null;
   _numbness?: Numbness | null;
   quad: Quad;
