@@ -120,7 +120,7 @@ describe('the mover collecting in the game (#1348)', () => {
       model: 'bruin',
       label: 'Bruin',
       spec: { id: 'bruin' },
-      quad: { model, scale: 1, groundOffset: -0.45, yaw: 0, speed: 0, position: new THREE.Vector3(cx - 30, 0, cz - 20), layout: { wheels: [{ name: 'fl', x: 0.45, z: 0.62, radius: 0.29 }, { name: 'fr', x: -0.45, z: 0.62, radius: 0.29 }, { name: 'rl', x: 0.45, z: -0.6, radius: 0.29 }, { name: 'rr', x: -0.45, z: -0.6, radius: 0.29 }] }, pinned: null, physics: { pin: () => {} } },
+      quad: { model, scale: 1, groundOffset: -0.45, yaw: 0, velocity: { x: 0, y: 0, z: 0 }, position: new THREE.Vector3(cx - 30, 0, cz - 20), layout: { wheels: [{ name: 'fl', x: 0.45, z: 0.62, radius: 0.29 }, { name: 'fr', x: -0.45, z: 0.62, radius: 0.29 }, { name: 'rl', x: 0.45, z: -0.6, radius: 0.29 }, { name: 'rr', x: -0.45, z: -0.6, radius: 0.29 }] }, pinned: null, physics: { pin: () => {} } },
     };
     const state = { youOn: false, released: [], dropped: [], captions: [] };
     const g = {
