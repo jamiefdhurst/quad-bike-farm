@@ -120,11 +120,11 @@ type PanelGirl = ConsoleGame['companions'][number] & SceneGirl & Pick<NumbGirl, 
 type PanelStyle = CompleteStyle & { hat?: string | null, gloves?: string | null, hairBand?: string | null, sunglasses?: boolean, bobble?: boolean };
 
 /**
- * What a debug call says, as the toast shows it. The HUD sets it as the element's text (hud.ts), which shows null as nothing and anything
- * else as its string ("undefined" for a call that says nothing), as the JavaScript did.
+ * What a debug call says, as the toast shows it. The HUD sets it as the element's text (hud.ts), which shows null or undefined as nothing
+ * and anything else as its string, as the JavaScript did.
  */
 export function toastText(m: unknown): string {
-  return m === null ? '' : String(m);
+  return m == null ? '' : String(m);
 }
 
 /** The entry for a key of one of the game's tables; one it doesn't have throws, naming it, where the JavaScript threw reading it. */
