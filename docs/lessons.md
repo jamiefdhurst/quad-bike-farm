@@ -10,7 +10,7 @@ Add to it when something is learnt the hard way. A lesson is only worth keeping 
 
 **A kill line before the work.** The yard as one compiled cell (#1775) had to cut drawing by a third or stop. It measured 8.7 ms against 8.6, and was closed the same day with its reason written down. Why it worked: the number was agreed before anyone was attached to the idea. The rule: any change made for speed, or any rebuild of structure, states the number that would stop it.
 
-**Ceilings that only fall.** `tests/gameSize.test.js` stopped `src/game.ts` growing on 8 November while the rest of `src` grew by half. Why it worked: a test refuses what an instruction only discourages. Its limit is below, under "Structure added afterwards": a ceiling holds a number, and the number has to be the right one.
+**Ceilings that only fall.** `tests/gameSize.test.js` stopped `src/game.js` growing on 8 November while the rest of `src` grew by half. Why it worked: a test refuses what an instruction only discourages. Its limit is below, under "Structure added afterwards": a ceiling holds a number, and the number has to be the right one.
 
 **An issue has to be ready, and all of it is the job.** `tools/issueLint.mjs` refuses an issue with a question in it, no **Done when**, or more work than one session holds, and `tools/issueCheck.mjs` refuses a pull request that closes an issue with a line unanswered. Why it worked: sessions stalled or finished short on what an issue left to be guessed, and the fix was a tool on every path (`tools/fileIssue.mjs`, with a hook that refuses the other way in), not a reminder.
 
@@ -38,7 +38,7 @@ The game has been played in Chrome on one Apple M4 Max. The "ordinary laptop" ta
 
 ### Structure was added afterwards
 
-`src/game.ts` is 12,395 lines, 598 methods and 545 fields; its `load()` is 1,417 lines and its `frame()` calls 166 features by hand. It is not one tangle: 356 of the 545 fields are read by at most two methods besides `load()` and `frame()`, so it is about 130 small features sharing a class. Why: the first feature was added to the main file because it was there, and so was the hundredth. Hosts (#126) moved code out but each still needs its lines in `load()` and `frame()` and is handed the whole game. The ceiling held the line count, so lines got longer (681 over 140 columns) rather than fewer.
+`src/game.js` is 12,395 lines, 598 methods and 545 fields; its `load()` is 1,417 lines and its `frame()` calls 166 features by hand. It is not one tangle: 356 of the 545 fields are read by at most two methods besides `load()` and `frame()`, so it is about 130 small features sharing a class. Why: the first feature was added to the main file because it was there, and so was the hundredth. Hosts (#126) moved code out but each still needs its lines in `load()` and `frame()` and is handed the whole game. The ceiling held the line count, so lines got longer (681 over 140 columns) rather than fewer.
 
 - Here: a feature becomes one module on a list (#1885), the 137 update methods move out a group at a time (#1890), and the lists every feature edits are split by area (#1886).
 - Next game: the feature list and its shape exist before the second feature. A feature says what it reads, and is handed only that.
@@ -80,7 +80,7 @@ There are 311 toasts and 462 prompt texts written where they are used, and a key
 
 ### Nothing checked what a tool could have
 
-No file is type-checked and there was no linter, by rule. The code is tidy anyway (45 unused imports, 26 unused exports, five import cycles, 1.6% repeated lines) because sessions were careful, and nothing would have said when that stopped. `src/game.ts`, the file changed most, has no unit test and no types, so a renamed field is found by the smoke test or on a walk.
+No file is type-checked and there was no linter, by rule. The code is tidy anyway (45 unused imports, 26 unused exports, five import cycles, 1.6% repeated lines) because sessions were careful, and nothing would have said when that stopped. `src/game.js`, the file changed most, has no unit test and no types, so a renamed field is found by the smoke test or on a walk.
 
 - Here: ESLint and a copy-paste check (#1883), TypeScript a folder at a time (#1889, #1891).
 - Next game: types, the linter and the copy-paste check are in the first commit, strict, and never loosened for a deadline.

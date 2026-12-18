@@ -11,7 +11,7 @@ import { COACHING } from './skills.ts';
 import { DRILLS } from './lessons.ts';
 import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
-import { ownDrive } from './companionDriving.ts';
+import { ownDriveOrNull } from './companionDriving.ts';
 
 /** A sitting spot (sitSpots.js). */
 interface Spot { id?: string, kind?: string }
@@ -157,7 +157,7 @@ export function applyCoaching(game: TalkActGame, c: ActGirl, key: string, byYou:
   const skill = fieldOf(COACHING, key, 'skill');
   if (!skill) return;
   const id = c.character.id;
-  const drive = c.drive ? ownDrive(c.drive) : null;
+  const drive = ownDriveOrNull(c.drive); // a tow or a wait in a bog has no moment to fit and nothing to boost
   const fitting = !!drive?.isMoment(skill);
   const result = game.skills.coach(id, skill, fitting);
   const say = (situation: string): unknown => (byYou ? c.voice.say(situation, { force: true }) : game.later.add(2.5, () => c.voice.say(situation, { force: true })));

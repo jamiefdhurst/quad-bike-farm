@@ -426,10 +426,10 @@ export class Market {
    */
   sell(id: string, offer: { price: number } | null, ctx: SellContext, day: number | null = null, due: number | null = null): { price: number, due: number | null } | null {
     if (this.sellWhyNot(id, ctx)) return null;
+    const { price } = needs(offer, `an offer for ${id}`); // a sale the board allows has one (farm/farmMarket.ts): checked before the lists change
     const at = this.bought.findIndex((b) => unitIdOf(b) === id);
     if (at >= 0) this.bought.splice(at, 1);
     else this.sold.push(id);
-    const { price } = needs(offer, `an offer for ${id}`); // a sale the board allows has one (farm/farmMarket.ts)
     this.purse += price;
     this.today.sold += price;
     this.note(day, 'sold', modelOf(id), price);

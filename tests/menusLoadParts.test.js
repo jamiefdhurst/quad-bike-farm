@@ -200,6 +200,11 @@ describe('the girl\'s wheel (interaction/girlWheel.ts)', () => {
     back.menu.open.mock.calls[0][1][0].run();
     expect(back.passengerPlan).toBe('off');
     expect(drive.pullUp).toHaveBeenCalled();
+    // On a tow or bogged she isn't driving herself (towSteer.ts, strandedWait.ts): the wheel opens and E gets you off (#1891).
+    const towed = girl('amy', { state: 'driving', drive: { phase: 'tow', done: false, isMoment: () => false, coachable: () => [] } });
+    const onTow = wheelGame(towed, { boardUnit: { quad: { hasBench: false } }, herAtTheFront: () => towed, herOn: () => null, coachHer: vi.fn() }).game;
+    wheel.openPassengerMenu(onTow);
+    expect(labels(onTow.menu.open.mock.calls[0][1])[0]).toBe('I\'ll get off here');
   });
 
   it('closes the wheel and lets you look about; Enter is held back by the day\'s end; you turn to look at her', () => {

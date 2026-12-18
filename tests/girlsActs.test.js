@@ -329,6 +329,15 @@ describe('places, favours, coaching, lessons and the quads', () => {
     expect(g.jess.voice.said).toEqual(['taught_choke']);
   });
 
+  it('coaches a girl on a tow or waiting in a bog as one with no moment to fit, not a fault (#1891)', () => {
+    const g = talkGame();
+    const tow = { done: false, isMoment: () => false, coachable: () => [] }; // towSteer.ts and strandedWait.ts: no pullUp, no boost
+    g.amy.quad = { choke: 1 };
+    g.amy.drive = tow;
+    expect(() => talk.applyCoaching(g, g.amy, 'keepGoing', true)).not.toThrow();
+    expect(tow.boost).toBeUndefined();
+  });
+
   it('only teaches you from the back of a manual, and pays a drill passed', () => {
     const g = talkGame();
     const q = { manual: true };

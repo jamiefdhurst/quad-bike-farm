@@ -82,6 +82,11 @@ function colliderOf(lead: object): number {
 export type OwnDrive = GirlDrive & Pick<HerDrive, 'phase' | 'cruiseScale' | 'boost' | 'waveStop' | 'pullUp' | 'resume' | 'setCruiseScale' | 'coachable' | 'isMoment'>;
 const isOwnDrive = (d: GirlDrive): d is OwnDrive => 'pullUp' in d && typeof d.pullUp === 'function';
 
+/** Her drive as her own go at the front, or null for a tow or a wait in a bog: coaching and the ride's wheel treat those as no drive (#1891). */
+export function ownDriveOrNull(d: GirlDrive | null | undefined): OwnDrive | null {
+  return d && isOwnDrive(d) ? d : null;
+}
+
 /** Her drive as her own go at the front. Throws for a tow or a wait in a bog, as the JavaScript did calling what they haven't got. */
 export function ownDrive(d: GirlDrive): OwnDrive {
   if (!isOwnDrive(d)) throw new TypeError('her drive is not her own go at the front (herDriving.ts)');

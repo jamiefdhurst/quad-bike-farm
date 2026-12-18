@@ -18,7 +18,7 @@ import { outfitRemark } from '../npc/outfits.ts';
 import { askable, askAlongWheelOptions, askDriveVehicle, askNear, askToWait, busyWhy, canAskStart } from '../npc/askingHer.ts';
 import type { AlongGame, AskGame, GoGame, WaitGame } from '../npc/askingHer.ts';
 import { streamOf } from '../npc/menuGame.ts';
-import { ownDrive } from '../npc/companionDriving.ts';
+import { ownDriveOrNull } from '../npc/companionDriving.ts';
 import type { Hud, Later, MenuAction, MenuGirl, MenuPlayer, MenuQuad, MenuUnit } from '../npc/menuGame.ts';
 import { needs } from '../core/needs.ts';
 
@@ -417,7 +417,7 @@ export function openPassengerMenu(game: WheelGame): void {
   const c = game.herAtTheFront(quad0) ?? game.herOn(quad0);
   if (!c) return void openYourWheel(game); // sat on the back by yourself: nobody to talk to, E gets you off
   game.passengerHer = c; // who any plan below is with, even once she's off the front
-  const drive = c.fsm.is('driving') && c.drive ? ownDrive(c.drive) : null;
+  const drive = c.fsm.is('driving') ? ownDriveOrNull(c.drive) : null; // on a tow or bogged she isn't driving herself: you get off
   const stopped = !drive || drive.phase === 'parked' || drive.done;
   const actions: WheelOption[] = [];
   const ask = (kind: string, label: string, run: () => void): void => void actions.push({ kind, label, run: () => (run(), c.voice.onRequest(kind)) });
