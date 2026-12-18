@@ -48,7 +48,7 @@ export function makeGirlGround(game: GroundGame): GirlGround {
   let wetList: Puddle[] | null = null; // the track's and the yard's together, made once
   const height = (x: number, z: number) => game.world.heightAt(x, z);
   const climb = makeClimbParams(); // going over a shut gate on foot, shared the same way (companionClimbing.js, #191)
-  const controls = { ...DEFAULT_CONTROL_HANDS_PARAMS }; // her hands and feet on a quad's controls, kept here so game.js needn't grow (#193)
+  const controls = { ...DEFAULT_CONTROL_HANDS_PARAMS }; // her hands and feet on a quad's controls, kept here so game.ts needn't grow (#193)
   registerTuning(TUNE.girlsMoving, 'Hands on the controls', controls, CONTROL_HANDS_PARAM_RANGES);
   return {
     params,

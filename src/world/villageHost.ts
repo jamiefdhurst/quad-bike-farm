@@ -1,5 +1,5 @@
 // The village in the running game: what you can buy there, the glow after dark and its sound (#1027). The shapes are world/village.ts's, the drawing
-// villageProps.ts's and the buying world/villageShop.ts's; game.js builds this and calls update() inside the frame guard. The debug panel and the
+// villageProps.ts's and the buying world/villageShop.ts's; game.ts builds this and calls update() inside the frame guard. The debug panel and the
 // console use the debug* methods.
 
 import * as THREE from 'three';
@@ -254,7 +254,7 @@ export class VillageHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): the village down the lane, its pumps, its shop, its draw distance and its glow after dark.
+// On the feature list (src/features.ts, #1885): the village down the lane, its pumps, its shop, its draw distance and its glow after dark.
 export const villageFeature = defineFeature({
   name: 'updateVillage',
   stage: 'girls: village',

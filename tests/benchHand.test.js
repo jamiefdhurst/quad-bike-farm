@@ -10,7 +10,7 @@ import { ManualBook, chapter, factsOf } from '../src/workshop/manual.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 
-// A job done by hand, begun from the bench menu (#220), with a stand-in game (game.js is never built in tests) and the Farm 300's real
+// A job done by hand, begun from the bench menu (#220), with a stand-in game (game.ts is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.
 let farm300Model;
 let liftSeat;

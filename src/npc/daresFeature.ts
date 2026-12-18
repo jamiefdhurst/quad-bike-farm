@@ -1,4 +1,4 @@
-// Jess's dares (#1890, from game.js's updateDares): what you are doing on the quad you sit on (how fast, in the air, tipped, near the ramp's
+// Jess's dares (#1890, from game.ts's updateDares): what you are doing on the quad you sit on (how fast, in the air, tipped, near the ramp's
 // lip, at the ford) is handed to the dares each frame, and what they say is acted on by the game (dares.js, handleDare), which the wheel and
 // the chooser start them through too. Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
@@ -50,7 +50,7 @@ export class DareWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const daresFeature = defineFeature({
   name: 'updateDares',
   stage: 'farm features: practising',

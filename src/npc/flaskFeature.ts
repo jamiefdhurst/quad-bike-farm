@@ -1,4 +1,4 @@
-// Tea from the flask at the top of the hill, each frame (#1890, from game.js; npc/flask.ts): whether she is free and sat on the rock, how far you
+// Tea from the flask at the top of the hill, each frame (#1890, from game.ts; npc/flask.ts): whether she is free and sat on the rock, how far you
 // are, and whether she is sweet on you. Asking, offering and acting on the flask stay on the game (game.flask, flaskSpot, flaskWeather,
 // handleFlaskEvent), as the rock's prompt and the girls' chooser start it too. Tested on a stand-in game in tests/foodFeatures.test.js.
 
@@ -18,7 +18,7 @@ interface FlaskGame {
 }
 const isFlaskGame = (g: object): g is FlaskGame => hasAll(g, ['flask', 'flaskSpot', 'companions', 'player', 'favour', 'flaskWeather', 'handleFlaskEvent']);
 
-// On the feature list (src/features.js): while the girls act on their own, or while a flask is on.
+// On the feature list (src/features.ts): while the girls act on their own, or while a flask is on.
 export const flaskFeature = defineFeature({
   name: 'updateFlask',
   stage: 'farm features: practising',

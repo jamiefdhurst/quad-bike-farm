@@ -1,4 +1,4 @@
-// What stalling the vehicle you're on has taught you (#1890, from game.js's updateDiscoveries): each stall that is a lesson goes in the
+// What stalling the vehicle you're on has taught you (#1890, from game.ts's updateDiscoveries): each stall that is a lesson goes in the
 // notebook's "Things I've learnt" (discoveries.ts); one that isn't, like the key coming off, teaches nothing. Tested on a stand-in game in
 // tests/talkFeatures.test.js.
 
@@ -24,7 +24,7 @@ export function updateDiscoveries(game: DiscoveriesGame): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const discoveriesFeature = defineFeature({
   name: 'updateDiscoveries',
   stage: 'farm features: practising',

@@ -33,6 +33,8 @@ export class CargoHold {
   yawFor: (item: Cargo) => number;
   p: typeof DEFAULT_CARGO_PARAMS;
   flying: Flying[];
+  declare room?: { x0: number; x1: number; z0: number; z1: number }; // a cab's tub or load space: where its floor starts (vehicle/bedCargo.ts)
+  declare backOpen?: () => boolean; // a cab's: whether its back is open to load through
 
   constructor({ scene, ground, anchors, yawFor = () => 0, params = { ...DEFAULT_CARGO_PARAMS } }: {
     scene: THREE.Object3D; ground: (x: number, z: number) => number; anchors: THREE.Object3D[]; yawFor?: (item: Cargo) => number; params?: typeof DEFAULT_CARGO_PARAMS;

@@ -21,9 +21,9 @@ export interface PlayerWorld {
 /** What you ride, as the seat's camera reads it. */
 export interface PlayerVehicle {
   model: THREE.Object3D;
-  cameraAnchor: THREE.Object3D;
-  pillionCameraAnchor: THREE.Object3D;
-  benchCameras: Record<string, THREE.Object3D | undefined>;
+  cameraAnchor: THREE.Object3D | undefined; // every model has its anchors (vehicle/quad.ts finds them by name)
+  pillionCameraAnchor: THREE.Object3D | undefined;
+  benchCameras: Record<string, THREE.Object3D | null | undefined>;
   bike?: { lean: number } | null;
   pod?: { group: THREE.Object3D } | null;
   scale?: number;
@@ -59,7 +59,7 @@ const NO_CONTACT_FORCES = 0xffff0000; // in every group, pushes against none
  * controller; when riding it hands movement to the vehicle and only looks
  * around from the seat.
  */
-export class Player {
+export class Player<V extends PlayerVehicle = PlayerVehicle> { // V: what it rides, the game's Quad
   declare physics: R.World;
   declare RAPIER: typeof R;
   declare camera: THREE.PerspectiveCamera;
@@ -90,7 +90,7 @@ export class Player {
   declare currPos: THREE.Vector3;
   declare renderPos?: THREE.Vector3;
   declare mode: 'foot' | 'riding';
-  declare vehicle: PlayerVehicle | null;
+  declare vehicle: V | null;
   declare seat: Seat;
   declare benchSeat: string | null;
   declare rideYaw: number;
@@ -395,6 +395,7 @@ export class Player {
     const v = this.vehicle;
     if (!v) return;
     const anchor = this.seat === 'pillion' ? (this.benchSeat && v.benchCameras[this.benchSeat]) || v.pillionCameraAnchor : v.cameraAnchor;
+    if (!anchor) throw new TypeError(`the ${this.seat} seat has no camera anchor`); // (the JavaScript threw here too)
     anchor.updateWorldMatrix(true, false);
     anchor.getWorldPosition(this.camera.position);
     anchor.getWorldQuaternion(this.tmpQuat);
@@ -481,7 +482,7 @@ export class Player {
   // Riding -----------------------------------------------------------------
 
   /** Gets on: at the controls ('rider') or on the back ('pillion'). */
-  mount(vehicle: PlayerVehicle, seat: Seat = 'rider', benchSeat: string | null = null): void {
+  mount(vehicle: V, seat: Seat = 'rider', benchSeat: string | null = null): void {
     this.mode = 'riding';
     this.seat = seat;
     this.benchSeat = benchSeat;

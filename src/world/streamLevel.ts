@@ -1,6 +1,6 @@
 // How high the stream stands: it rises with rain (the hill's water comes off the pasture over a few minutes, so it lags the shower) and
 // drops back slowly over a dry spell. Pure, no Three.js or DOM: world.ts steps it with the weather and gives the hill (world/hill.js) its
-// `rise`, the stream view its colour and flow, and game.js the 'up' and 'down' events for the girls to remark on.
+// `rise`, the stream view its colour and flow, and game.ts the 'up' and 'down' events for the girls to remark on.
 
 export const DEFAULT_STREAM_PARAMS = {
   riseSeconds: 360, // steady rain (1.0) takes this long to take the stream from low to full

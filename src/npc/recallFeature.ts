@@ -1,4 +1,4 @@
-// The bell's recall (#1890, from game.js): once you have rung it, the girls are kept at it until each is stood by the barn doors (a girl mid-
+// The bell's recall (#1890, from game.ts): once you have rung it, the girls are kept at it until each is stood by the barn doors (a girl mid-
 // change gets another nudge), or two minutes have gone. Ringing it and where they stand stay on the game (ringBell, recallGirls, recallArrived),
 // as the bell, the panel and the console do it, and so does the recall itself (game.recalling), which the contests and the chooser read. Tested
 // on a stand-in game in tests/habitFeatures.test.js.
@@ -7,7 +7,7 @@ import { defineFeature } from '../core/feature.ts';
 import type { HabitGirl, Point } from './habitGame.ts';
 
 interface Spot { point: Point; facing: number }
-interface Recall { left: number; spots: Spot[]; said: boolean; nudge?: number }
+export interface Recall { left: number; spots: Spot[]; said: boolean; nudge?: number }
 interface RecallGirl extends HabitGirl {
   recall(point: Point, facing: number): void;
 }
@@ -54,7 +54,7 @@ export class RecallWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const recallFeature = defineFeature({
   name: 'updateRecall',
   stage: 'farm features: lane',

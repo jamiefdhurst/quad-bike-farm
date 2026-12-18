@@ -37,7 +37,7 @@ import type { SceneGame } from './sceneSetups.ts';
 import type { CompleteStyle } from '../npc/outfits.ts';
 import type { NamedColour } from '../npc/accessories.ts';
 import { buttonText } from './buttonText.ts';
-import { needs } from '../workshop/jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { SEASONS } from '../world/seasons.ts';
@@ -114,7 +114,7 @@ interface PanelOwnGame {
 }
 
 /** A girl as the tab reads her: as the console and the scenes do, and how numb she is walking it off (npc/companionNumb.ts). */
-type PanelGirl = ConsoleGame['companions'][number] & SceneGirl & Pick<NumbGirl, 'numbPlan'> & { drive: Pick<HerDrive, 'trip' | 'jump'> | null }; // her drive is a HerDrive
+type PanelGirl = ConsoleGame['companions'][number] & SceneGirl & Partial<Pick<NumbGirl, 'numbPlan'>> & { drive: Partial<Pick<HerDrive, 'trip' | 'jump'>> | null }; // her own go at the front has both
 
 /** Her style as the tab sets it: every field filled in (npc/outfits.ts), and what she has on for the weather (npc/accessories.ts). */
 type PanelStyle = CompleteStyle & { hat?: string | null, gloves?: string | null, hairBand?: string | null, sunglasses?: boolean, bobble?: boolean };
@@ -485,10 +485,11 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(shop, 'Put every tool back where it lives', () => toast(g.toolBoard.debugPut('all')));
   button(shop, 'Stand the toolbox open where it is', () => toast(g.toolBoard.debugOpen(true)));
   show(shop, "the toolbox's jobs on the parts", () => g.yardPick.describe());
-  show(shop, 'the workshop manual', () => g.bench.manual.describe());
-  button(shop, 'Turn the workshop manual to the plug change on the vehicle at the bench, as Amy does', () => toast(g.bench.manual.debugOpen('bench', 'plug', { by: 'amy' })));
-  button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(g.bench.manual.debugOpen('plover', 'points', { read: true })));
-  button(shop, 'Turn the steps on the bench card off, or on again', () => (g.bench.manual.setGuide(!g.bench.manual.guide), toast(`Steps on the card ${g.bench.manual.guide ? 'on' : 'off'}`)));
+  const manual = () => needs(g.bench.manual, 'the workshop manual'); // made with the bench
+  show(shop, 'the workshop manual', () => manual().describe());
+  button(shop, 'Turn the workshop manual to the plug change on the vehicle at the bench, as Amy does', () => toast(manual().debugOpen('bench', 'plug', { by: 'amy' })));
+  button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(manual().debugOpen('plover', 'points', { read: true })));
+  button(shop, 'Turn the steps on the bench card off, or on again', () => (manual().setGuide(!manual().guide), toast(`Steps on the card ${manual().guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
   button(shop, 'Start the plug job by hand on the vehicle at the bench (any with a spark plug)', () => toast(g.bench.hand.debugStart('plug')));
   button(shop, "Start the points job by hand on the old bike at the bench (while it is a barn find)", () => toast(g.bench.hand.debugStart('points')));

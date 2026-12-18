@@ -1,7 +1,7 @@
 // The features the game loops over each frame (#1885), in the order Game.frame runs them: the one place a new feature is added. Each is a module
 // that says its name, where in the frame it runs, what it reads from the game, its tuning, its setup and its update (core/feature.ts); Game.load
 // sets each up in turn and Game.frame runs them through the frame guard. A new per-frame feature goes here, never as a `guard.run` line in
-// game.js. docs/architecture/README.md, "Features and hosts".
+// game.ts. docs/architecture/README.md, "Features and hosts".
 import { stockTrafficFeature } from './world/stockTrafficFeature.ts';
 import { mergeAheadFeature } from './world/mergeAheadFeature.ts';
 import { startCardFeature } from './start/startCardFeature.ts';

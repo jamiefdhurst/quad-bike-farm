@@ -1,6 +1,6 @@
 // The farm jobs on the barn door's board in the running game: ticking one off (and the toast, the board's redraw and the achievement that go
 // with it), the muck job's fork, spread and debug buttons, the log and silage jobs' finishes, the service job and the girls' remarks about a
-// job (world/farmJobs.js, workshop/service.ts, npc/farmJobLines.ts). game.js builds this as `this.farmJobs`; the board, the muck and the
+// job (world/farmJobs.js, workshop/service.ts, npc/farmJobLines.ts). game.ts builds this as `this.farmJobs`; the board, the muck and the
 // service job themselves stay on the game for the rest of the code to read.
 
 import { createRandom } from '../core/random.ts';

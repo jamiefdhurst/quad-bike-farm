@@ -1,4 +1,4 @@
-// Trailers and what rides on them (#1890, from game.js): hooking a trailer on from the seat (J) or at its drawbar on foot (E), what each
+// Trailers and what rides on them (#1890, from game.ts): hooking a trailer on from the seat (J) or at its drawbar on foot (E), what each
 // hitch is busy with, the bale trailer's weight on the tractor, winching, pushing and strapping a quad onto it, and the cans and the
 // toolbox shaking and sliding about in a bed, tub or load space. Tested on stand-in games in tests/ridingLoadParts.test.js, and through
 // the game's one-line delegates in tests/twoOfAModel.test.js and tests/onFootHooking.test.js.
@@ -9,33 +9,13 @@ import { slideLimits } from './cargoHold.ts';
 import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.ts';
 import { mayLoad } from './quadLoad.ts';
+import type { Quad } from './quad.ts';
 import { canTow } from './tipTrailer.ts';
 import { type DEFAULT_TOW_PARAMS, baleTrailerKg, towEffect } from './towing.ts';
 
-/** A vehicle, as hooking on and loading read it. */
-export interface LoadQuad {
-  params: { mass?: number }; // what it weighs on the bale trailer (towing.ts baleTrailerKg)
-  position: THREE.Vector3;
-  model: THREE.Object3D;
-  speed: number;
-  isTipped: boolean;
-  // What makes it one that can tow: the tractor, or a quad with a hitch (tipTrailer.ts canTow).
-  tractor?: unknown;
-  mugAnchor?: unknown;
-  towHitch?: unknown;
-  rider?: unknown;
-  driver?: unknown;
-  passenger?: unknown;
-  input?: unknown;
-  ghost?: unknown;
-  towed?: unknown;
-  pinned?: unknown;
-  pushDir: number;
-  engine: { isRunning: boolean };
-  tow: { driveFactor: number, brakeFactor: number };
-  unit?: { vibration?: { intensity: number } };
-}
-interface LoadUnit { quad: LoadQuad; label?: string; barnFind?: unknown; spec: { tractor?: boolean, utv?: boolean, landRover?: boolean, car?: boolean } }
+/** A vehicle, as hooking on and loading read it: the real one the game hands in (#1891), as loading hands it on to the trailers. */
+export type LoadQuad = Quad;
+interface LoadUnit { quad: LoadQuad; label?: string; barnFind?: unknown; spec: { tractor?: boolean, utv?: boolean, landRover?: boolean, car?: string } }
 
 /** Any trailer that hooks on: the bale trailer (pulled by a tractor), the tipping trailer, the sprayer, the harrows. */
 export interface Hitchable {
@@ -74,8 +54,8 @@ export interface HitchGame {
   tipTrailer: Hitchable;
   sprayer: Hitchable;
   harrows: Hitchable;
-  bigs: { isTractor(q: unknown): boolean, of(q: unknown): { kind: string, chain?: { state: string } } | null | undefined, chainOn(q: unknown): unknown };
-  baleRig: { held: boolean, tractor: unknown };
+  bigs: { isTractor(q: unknown): boolean, of(q: unknown): { kind: string, chain?: { state: string } | null } | null | undefined, chainOn(q: unknown): unknown };
+  baleRig: { held: unknown, tractor: unknown }; // the bale on the spike, if any
   towRope: { state: string, puller?: unknown, target?: unknown };
   hud: Hud;
   achievements: { note(what: string): void };
@@ -83,7 +63,7 @@ export interface HitchGame {
 }
 
 /** The trailer a vehicle has on its hook, if any. */
-export function trailerOf(game: HitchGame, quad: unknown): Hitchable | null {
+export function trailerOf<G extends HitchGame>(game: G, quad: unknown): G['trailer'] | G['tipTrailer'] | G['sprayer'] | G['harrows'] | null { // the game's own trailers
   return [game.trailer, game.tipTrailer, game.sprayer, game.harrows].find((t) => t.hitched && (t.tractor ?? t.puller) === quad) ?? null;
 }
 

@@ -1,4 +1,4 @@
-// A kickstart kicking back as a feature (#1890, from game.js): when the old bike's kickstart kicks back on you, the girl nearest says so
+// A kickstart kicking back as a feature (#1890, from game.ts): when the old bike's kickstart kicks back on you, the girl nearest says so
 // (oldBikeLines.js), once a kick. A girl's own kick-back is hers to say (startingAttempt.js). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import type { Vector3 } from 'three';
@@ -35,7 +35,7 @@ const kickBack = (g: KickBackGame): void => {
   }
 };
 
-// On the feature list (src/features.js): every frame, after the barn finds.
+// On the feature list (src/features.ts): every frame, after the barn finds.
 export const kickBackFeature = defineFeature({
   name: 'updateKickBack',
   stage: 'player and items: power',

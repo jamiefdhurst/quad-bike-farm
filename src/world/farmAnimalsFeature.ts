@@ -1,4 +1,4 @@
-// The hens and the pig (#1890, from game.js's updateFarmAnimals; world/farmAnimals.js has their rules): what is running near the hens, where you
+// The hens and the pig (#1890, from game.ts's updateFarmAnimals; world/farmAnimals.js has their rules): what is running near the hens, where you
 // are, and what they did, heard and remarked on. The animals, the feed bin and bucket and feeding them are made in Game.load (items/feedingHost.ts),
 // as the job board, the console and the panel reach them. Tested on a stand-in game in tests/animalFeatures.test.js.
 
@@ -58,7 +58,7 @@ export class FarmAnimalsWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const farmAnimalsFeature = defineFeature({
   name: 'updateFarmAnimals',
   stage: 'farm features: lane',

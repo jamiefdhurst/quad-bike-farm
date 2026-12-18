@@ -17,7 +17,7 @@ import { RIG } from '../src/world/rollingRoadSite.ts';
 import { findStepOff } from '../src/vehicle/dismount.ts';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
-// costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.js is never built in tests.
+// costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.ts is never built in tests.
 
 let RollingRoadHost;
 let TrafficHost;

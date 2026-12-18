@@ -1,4 +1,4 @@
-/** Marks a bench seat as yours, in a mount's slots where a girl would be (game.js, seatMoveHost.js). */
+/** Marks a bench seat as yours, in a mount's slots where a girl would be (game.ts, seatMoveHost.js). */
 export const YOU_ABOARD = { you: true };
 
 /** The bench seats you can take beside a girl who is driving the UTV or the Tor or Crag, nearest the door first. */

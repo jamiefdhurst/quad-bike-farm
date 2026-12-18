@@ -1,4 +1,4 @@
-// Two-stroke smoke on the wind (#1890, from game.js): Amy coughs at it, turns away and waves it off; Jess loves it (smokeSense.js). Tested on
+// Two-stroke smoke on the wind (#1890, from game.ts): Amy coughs at it, turns away and waves it off; Jess loves it (smokeSense.js). Tested on
 // a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -41,7 +41,7 @@ export class SmokeNoses {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the help on the grid.
+// On the feature list (src/features.ts): every frame, after the help on the grid.
 export const smokeSenseFeature = defineFeature({
   name: 'updateSmokeSense',
   stage: 'farm features: air',

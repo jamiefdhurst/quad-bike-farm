@@ -210,7 +210,7 @@ export class UtvMount {
   }
 
   /** Where she stands on the ground to climb in or out, and the way she faces (toward the UTV). `side` is unused: the seat decides. */
-  standPoint(_side: unknown, slot?: UtvSlot | null): { position: THREE.Vector3; facing: number } {
+  standPoint(_side: unknown, slot?: Pick<UtvSlot, 'rear' | 'door'> & { name?: string } | null): { position: THREE.Vector3; facing: number } {
     const key = slot?.rear ? (this.doorOf(slot) === 'driver' ? 'rearRight' : 'rearLeft') : slot?.name ?? 'left';
     const l = this.stand[key];
     // Every seat has its stand point (the stands are written for the seats); the JavaScript threw at the next line without one, as this does.

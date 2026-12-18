@@ -1,4 +1,4 @@
-// The vehicles dealt at the top of Game.load (#1890, from game.js): which are here, the purse and what was bought and sold, where each starts,
+// The vehicles dealt at the top of Game.load (#1890, from game.ts): which are here, the purse and what was bought and sold, where each starts,
 // its idle, roughness, revs, meters, history, tyres, brakes, fuel, quirks, the farm's one-offs (a blown bulb, a bodge, a sticky starter, a
 // burner), the big fleet, the barn find, the dripping carb, the coolant, the worn gearbox and the frost. Each is a step the load calls at its old
 // place, as the world's set-up comes between them. A seed deals as it did: every stream is made where it was and drawn in the same order, and
@@ -19,7 +19,7 @@ import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, F
 import { pickFleet } from '../vehicle/fleet.ts';
 import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../vehicle/quadVariation.ts';
 import { pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from '../vehicle/dashState.ts';
-import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.ts';
+import { pickHistory, pickFaultChance, type QuadHistory, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.ts';
 import { PodRack } from '../vehicle/pods.ts';
 import { buildPod } from '../vehicle/dashPod.ts';
 import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet } from '../vehicle/tyres.ts';
@@ -46,7 +46,7 @@ import { BODGE_PARAMS, BODGE_PARAM_RANGES, dealBodges, BODGE_KINDS } from '../ve
 import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, dealSticky, canStick } from '../vehicle/stickyStarter.ts';
 import { DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, Sump, startLevel } from '../vehicle/sump.ts';
 import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from '../vehicle/tankDip.ts';
-import { BigFleet, kindOf, type BigEntry } from '../vehicle/bigFleet.ts';
+import { BigFleet, bigKindOf, type BigEntry } from '../vehicle/bigFleet.ts';
 import { type DEFAULT_BODY_AGE_PARAMS } from '../vehicle/bodyAge.ts';
 import { DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, pickBarnFind, RUSTY_ID, BarnFind } from '../vehicle/barnFind.ts';
 import { planDamage } from '../vehicle/rustyDamage.ts';
@@ -66,13 +66,13 @@ import { dealBoughtCondition } from './boughtCondition.ts';
 import { unitStream } from './secondBigs.ts';
 
 type Random = () => number;
-type Params = Record<string, number>;
 
 /** A spec, as the deal reads it (vehicle/quadSpecs.ts). */
 interface Spec {
   id: string;
   unitId?: string;
   name: string;
+  label: string;
   plateNumbers?: string[];
   idleRange?: number[];
   roughnessRange?: number[];
@@ -80,9 +80,11 @@ interface Spec {
   topRpmRange?: number[];
   hoursRange?: number[];
   odoRange?: number[];
+  wearRange?: number[];
   handStartRange?: number[];
   dashStyle?: string;
-  car?: unknown;
+  car?: string;
+  owner?: string; // a girl's own car
   project?: unknown;
   projectNonRunner?: unknown;
 }
@@ -97,14 +99,14 @@ function gearboxOf(u: { id: string, quad: { gearbox: { gears: number } | null } 
 }
 
 /** A range a big vehicle's spec always has: the deal stops on one without, as the JavaScript did reading it. */
-function rangeOf(range: number[] | undefined, what: string): number[] {
+export function rangeOf(range: number[] | undefined, what: string): number[] {
   if (!range) throw new TypeError(`a big vehicle's spec has no ${what}`);
   return range;
 }
 
 /** A big vehicle's entry in `bigs` (vehicle/bigFleet.ts), as the deal and a delivery (farm/deliveryJoin.ts) make it. */
 export interface DealBig extends BigEntry {
-  kind: string | null;
+  kind: string;
   spec: Spec;
   unit: DealUnit | null;
   car?: boolean;
@@ -196,7 +198,7 @@ interface DealQuad extends TowedQuad {
 }
 
 /** One vehicle's past, as `pickHistory` deals it (vehicle/history.ts). */
-interface History { wear: number, faults: { kind: string, level: number }[], tinker: Params | null }
+export type History = QuadHistory;
 
 /** What the load's deal reads and sets on the game. */
 export interface DealGame {
@@ -222,8 +224,8 @@ export interface DealGame {
   audioHub: UnitOpts['audioHub'];
   input: { padParams: object };
   weather?: { frost: number, seatFrost: number, temperature: number };
-  workshop?: { settingsFor(unit: DealUnit): unknown } | null;
-  history?: { quads: Record<string, History>, settingsFor(unit: DealUnit): unknown };
+  workshop?: { settingsFor(unit: DealUnit): TuneSettings | null } | null;
+  history?: { quads: Record<string, History>, settingsFor(unit: DealUnit): TuneSettings | null };
   bigs?: BigFleet<DealBig>;
   bigSpecs?: Record<string, Spec>;
   pendingLooks?: { unit: DealUnit, damage: unknown }[];
@@ -512,9 +514,9 @@ export class VehicleDeal {
     g.girlUnits = g.units;
     const bigs = new BigFleet<DealBig>();
     g.bigs = bigs;
-    if (specs.hartley) bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(specs.hartley)), mount: null, chain: null });
+    if (specs.hartley) bigs.push({ kind: bigKindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(specs.hartley)), mount: null, chain: null });
     // The diesel UTV (vehicle/quadSpecs.ts YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
-    if (specs.yak) bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(specs.yak)), mount: null, ride: null, bed: null, cargo: null });
+    if (specs.yak) bigs.push({ kind: bigKindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(specs.yak)), mount: null, ride: null, bed: null, cargo: null });
     // The Tor and the Crag, the old pick-up and the station wagon (TOR_SPEC, CRAG_SPEC), either, both or neither: units like the UTV with a
     // petrol or diesel quad's quirks, that the girls ride in and take for a go.
     const cabs: [string, Spec][] = [['tor', TOR_SPEC], ['crag', CRAG_SPEC]];
@@ -531,7 +533,7 @@ export class VehicleDeal {
   secondBigs(seconds: Spec[], spawnOf: (spec: Spec) => Spawn): void {
     const g = this.game;
     for (const spec of seconds) {
-      const kind = kindOf(spec);
+      const kind = bigKindOf(spec); // every second is a big one (fleetShape)
       const spawn = spawnOf(spec);
       const id = spec.unitId ?? spec.id;
       const unit = kind === 'tractor' ? this.addTractor(spawn, spec, id) : kind === 'utv' ? this.addUtv(spawn, spec, id) : g.addCab(spawn, spec, id);

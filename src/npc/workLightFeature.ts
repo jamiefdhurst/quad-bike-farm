@@ -1,4 +1,4 @@
-// The work light as a feature (#1890, from game.js): after dark, a girl brings a light to the vehicle being worked on (npc/workLight.ts), and
+// The work light as a feature (#1890, from game.ts): after dark, a girl brings a light to the vehicle being worked on (npc/workLight.ts), and
 // what it lights is kept for the vehicles' lights (world/weatherHost.ts). What she is asked and what she does stay on the game, as her
 // chooser offers the same job (npc/mindsHost.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -35,7 +35,7 @@ export class WorkLightWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame, first of the world's.
+// On the feature list (src/features.ts): every frame, first of the world's.
 export const workLightFeature = defineFeature({
   name: 'updateWorkLight',
   stage: 'world, weather and effects: lights',

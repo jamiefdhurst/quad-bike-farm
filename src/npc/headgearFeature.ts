@@ -1,4 +1,4 @@
-// Helmets and goggles, each frame (#1890, from game.js; npc/headgear.ts): the girls fetching, hanging up and dropping theirs, each drawn where
+// Helmets and goggles, each frame (#1890, from game.ts; npc/headgear.ts): the girls fetching, hanging up and dropping theirs, each drawn where
 // it is, Amy minding your bare head and liking it when you wear one, and the goggles over your view. What helmets offer, acting on them, drawing
 // them and which ride a girl is on stay on the game (game.headgear, headgearContext, handleHeadgearEvent, syncHelmets, girlRide), as the chooser,
 // her dressing and the panel reach them too; the goggles' overlay is the HUD's (game.gogglesOverlay). Tested on a stand-in game in
@@ -33,7 +33,7 @@ const ASKS = ['headgear', 'companions', 'player', 'favour', 'gogglesOverlay', 'm
 const isHeadgearGame = (g: object): g is HeadgearGame => hasAll(g, ASKS);
 const isRidden = (x: object | null): x is Ridden | null => x === null || ('model' in x && 'quad' in x);
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const headgearFeature = defineFeature({
   name: 'updateHeadgear',
   stage: 'farm features: practising',

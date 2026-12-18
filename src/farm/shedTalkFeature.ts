@@ -1,4 +1,4 @@
-// The shed's arrivals (#1890, from game.js): ten seconds into a morning when a piece of the shed kit has turned up overnight, a girl nearby
+// The shed's arrivals (#1890, from game.ts): ten seconds into a morning when a piece of the shed kit has turned up overnight, a girl nearby
 // remarks on it, once (shed.ts, npc/shedLines.ts). Who says it stays on the game (saySomethingAboutShed), as buying a piece says it too. Tested
 // on a stand-in game in tests/habitFeatures.test.js.
 
@@ -34,7 +34,7 @@ export class ShedTalk {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const shedTalkFeature = defineFeature({
   name: 'updateShedTalk',
   stage: 'girls: village',

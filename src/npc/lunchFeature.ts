@@ -1,4 +1,4 @@
-// Lunch from the car and a biscuit from the tin, each frame (#1890, from game.js; npc/lunch.ts): the tin's lid, a girl sat down with her bag
+// Lunch from the car and a biscuit from the tin, each frame (#1890, from game.ts; npc/lunch.ts): the tin's lid, a girl sat down with her bag
 // starting to eat, and the module's own events by the hour, the day, how far you are and how hungry each is. Starting lunch and acting on it stay
 // on the game (game.lunch, lunchWhere, eatLunch, handleLunchEvent), as the girls' chooser and the panel start it too. Tested on a stand-in game
 // in tests/foodFeatures.test.js.
@@ -23,7 +23,7 @@ interface LunchGame {
 const isLunchGame = (g: object): g is LunchGame =>
   hasAll(g, ['biscuitTin', 'companions', 'lunchWhere', 'lunch', 'camera', 'daylight', 'farm', 'eatLunch', 'handleLunchEvent']);
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const lunchFeature = defineFeature({
   name: 'updateLunch',
   stage: 'farm features: practising',

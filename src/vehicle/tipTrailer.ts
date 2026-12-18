@@ -95,7 +95,8 @@ type TipBedParams = typeof DEFAULT_TIP_BED_PARAMS;
  * what's in it. Not a physics body: it follows the hitch, so it can't flip a quad or be driven into. The same face as the bale trailer
  * and the UTV's seats (`model`, `motion`, `slots`, `standPoint`, `freeSlot`) so a girl can climb in and sit (npc/companionHayRide.ts).
  */
-export class TipTrailer {
+/** Typed by what pulls it, so the game reads its puller as its own quad. */
+export class TipTrailer<Q extends TrailerPuller = TrailerPuller> {
   declare scene: THREE.Object3D;
   declare world: SmallTrailerWorld;
   declare p: TipTrailerParams;
@@ -105,7 +106,7 @@ export class TipTrailer {
   declare motion: TrailerMotion;
   declare bed: UtvBed;
   declare hitched: boolean;
-  declare puller: TrailerPuller | null;
+  declare puller: Q | null;
   declare signedSpeed: number;
   declare slots: { tub: TubSlot };
   declare anchors: THREE.Object3D[];
@@ -184,7 +185,7 @@ export class TipTrailer {
     return !this.hitched && canTow(quad) && this.gap(quad) <= this.p.hitchRange;
   }
 
-  hitch(quad: TrailerPuller): void {
+  hitch(quad: Q): void {
     this.hitched = true;
     this.puller = quad;
   }
@@ -259,7 +260,7 @@ export class TipTrailer {
   }
 
   /** The puller while it is hitched, which it always has then. */
-  hooked(): TrailerPuller {
+  hooked(): Q {
     if (!this.puller) throw new TypeError('the tipping trailer is hitched to nothing');
     return this.puller;
   }

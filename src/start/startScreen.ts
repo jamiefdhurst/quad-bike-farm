@@ -1,5 +1,5 @@
 // The start screen over the game: the logo, Continue and New farm when there's a saved farm, a tip from the FAQ that changes every
-// few seconds, and a link to the FAQ page in a new tab. Loaded on its own ahead of main.js, so it shows while the game is still loading.
+// few seconds, and a link to the FAQ page in a new tab. Loaded on its own ahead of main.ts, so it shows while the game is still loading.
 
 import '../debug/reportAddress.ts'; // first: a frame report's farm is in the address before anything reads it (#1780)
 import './keyEditor.ts';

@@ -1,4 +1,4 @@
-// Asking you along (#1890, from game.js's updateAskAlong): her ask running out, a girl who sulked going alone after all, and an ask dropped when
+// Asking you along (#1890, from game.ts's updateAskAlong): her ask running out, a girl who sulked going alone after all, and an ask dropped when
 // someone gave her something else to do while she waited for your answer (askAlong.js). Asking and answering stay on the game (askBeforeGoing,
 // answerAsk, startAsked, game.askGo), as the girls' chooser and the wheel start them. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -43,7 +43,7 @@ export function updateAskAlong(game: AskAlongGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the physics.
+// On the feature list (src/features.ts): every frame, after the physics.
 export const askAlongFeature = defineFeature({
   name: 'updateAskAlong',
   stage: 'vehicles: passenger',

@@ -1,8 +1,8 @@
-import { DEFAULT_STRANDED_PARAMS, Stranded } from './stranded.ts';
+import { DEFAULT_STRANDED_PARAMS, Stranded, type StrandedEvent } from './stranded.ts';
 import { StrandedWait, type BoggedQuad } from './strandedWait.ts';
 
 // A girl stuck out in the field waving for you (stranded.js says when she shouts and what the help was worth). Bogged, she stays up on her quad,
-// stood on the footboards; tipped, she has climbed out and stands beside it. As Companion methods, mixed in by companion.js. game.js hears what
+// stood on the footboards; tipped, she has climbed out and stands beside it. As Companion methods, mixed in by companion.js. game.ts hears what
 // happens through `strandedHost(girl, event)`.
 
 type StrandedParams = typeof DEFAULT_STRANDED_PARAMS;
@@ -28,7 +28,7 @@ interface StrandedGirl extends StrandedMixin {
   quad: BoggedQuad & { position: Pos, isTipped?: boolean, setDriver(driver: unknown): void };
   stranded: Stranded | null;
   drive: unknown;
-  strandedHost?: ((girl: StrandedGirl, e: unknown) => void) | null;
+  strandedHost?: ((girl: StrandedGirl, e: StrandedEvent) => void) | null;
   rig: { play(clip: string, opts: { fade: number }): void, legSpread: number };
   startCalling(): void;
   hold(key: string, why: string): void;
@@ -55,7 +55,7 @@ export const strandedMethods: StrandedMixin & ThisType<StrandedGirl> = {
     const q = this.quad;
     const params = this.strandedP;
     this.stranded = new Stranded('bog', q.position, params);
-    this.drive = new StrandedWait(q, { params, model: this.stranded, you: () => this.strandedYouDist(), onEvent: (e: unknown) => this.strandedHost?.(this, e) });
+    this.drive = new StrandedWait(q, { params, model: this.stranded, you: () => this.strandedYouDist(), onEvent: (e: StrandedEvent) => this.strandedHost?.(this, e) });
     q.setDriver(this.drive);
     this.rig.play('Idle', { fade: 0.4 });
     this.rig.legSpread = 0;

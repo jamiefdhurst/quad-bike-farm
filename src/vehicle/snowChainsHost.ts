@@ -182,7 +182,7 @@ function wheelAt(q: ChainQuad, i: number): Where {
   return w?.point ?? q.position ?? { x: 0, y: 0, z: 0 };
 }
 
-// On the feature list (src/features.js, #1885): hold E at a Tor's or Crag's wheel on foot to fit a chain or take one off.
+// On the feature list (src/features.ts, #1885): hold E at a Tor's or Crag's wheel on foot to fit a chain or take one off.
 export const snowChainsFeature = defineFeature({
   name: 'updateSnowChains',
   stage: 'farm features: remarks and rides',

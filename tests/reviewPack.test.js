@@ -42,9 +42,9 @@ describe('the review pack', () => {
   it('takes the areas from the labels and the changed paths', () => {
     expect(areasFor(['⚡ enhancement', '🌾 world'])).toEqual(['world']);
     expect(areasFor(['🔨 task'])).toEqual(['process']);
-    expect(areasFor(['🐛 bug', '👭 girls'], ['src/vehicle/quad.js', 'src/game.js'])).toEqual(['girls', 'vehicles']);
+    expect(areasFor(['🐛 bug', '👭 girls'], ['src/vehicle/quad.js', 'src/game.ts'])).toEqual(['girls', 'vehicles']);
     expect(areasFor(['🔨 task'], ['tools/reviewPack.mjs', `docs/decisions/${'sound'}.md`])).toEqual(['process', 'sound']);
-    expect(areasFor(['🔨 task'], ['src/game.js'])).toEqual(['process']);
+    expect(areasFor(['🔨 task'], ['src/game.ts'])).toEqual(['process']);
   });
 
   it('writes the issue, the list, the branch, the rules and the summaries, with the issue\'s headings nested', () => {

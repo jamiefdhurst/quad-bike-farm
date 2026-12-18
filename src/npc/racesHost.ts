@@ -1,4 +1,4 @@
-// The lap race, the drag race, follow the leader and the jump's clear line (#1890, from game.js): where you are for each, what the girls' chooser
+// The lap race, the drag race, follow the leader and the jump's clear line (#1890, from game.ts): where you are for each, what the girls' chooser
 // is told to offer one, and what is done about each of its events. The per-frame parts are features (raceFeature.ts, dragFeature.ts,
 // convoyFeature.ts); the game keeps a line for each of these that the chooser, the wheel, the panel and the console call. Tested on a stand-in
 // game in tests/contestsLoadParts.test.js.
@@ -130,7 +130,7 @@ const isRacesGame = (g: object): g is RacesGame => hasAll(g, READS);
 
 export class RacesHost {
   late: LateGame<RacesGame>;
-  /** how fast each girl cruises the lap and whether she rides on after it, from a stream of the game's seed (Math.random in game.js before) */
+  /** how fast each girl cruises the lap and whether she rides on after it, from a stream of the game's seed (Math.random in game.ts before) */
   random: () => number;
 
   constructor(game: object, seed: number) {

@@ -1,4 +1,4 @@
-// A parked quad with a sticky float and the tap on drips petrol (carbDrip.js; moved from game.js in #1890), leaving a dark patch where it started
+// A parked quad with a sticky float and the tap on drips petrol (carbDrip.js; moved from game.ts in #1890), leaving a dark patch where it started
 // and a flooded carb. Which quads have the float is dealt by the load from the farm's seed (game.carbDrip). Tested on a stand-in game in
 // tests/faultFeatures.test.js.
 
@@ -60,7 +60,7 @@ export class CarbDripPatches {
   }
 }
 
-// On the feature list (src/features.js): the dripping carbs and their patches.
+// On the feature list (src/features.ts): the dripping carbs and their patches.
 export const carbDripFeature = defineFeature({
   name: 'updateCarbDrip',
   stage: 'farm features: faults',

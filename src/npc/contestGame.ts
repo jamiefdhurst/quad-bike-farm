@@ -1,4 +1,4 @@
-// What the contests' features (#1890, from game.js) read of the girls, the quads and the game: the race, the drag race, follow the leader, the
+// What the contests' features (#1890, from game.ts) read of the girls, the quads and the game: the race, the drag race, follow the leader, the
 // hill climb, the cone course, the jump and the doughnuts. One set of shapes for them all, each only what those features read, so the stand-in
 // games in tests/contestFeatures.test.js need no more.
 

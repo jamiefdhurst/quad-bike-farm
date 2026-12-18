@@ -59,9 +59,9 @@ describe('what you hold, framed with your hand out of shot', () => {
   });
 
   it('is checked against the game\'s own camera: its field of view and near plane', () => {
-    const src = readSource('src/game.js');
+    const src = readSource('src/game.ts');
     const m = src.match(/new THREE\.PerspectiveCamera\(([\d.]+), [^,]+, ([\d.]+),/);
-    expect(m, 'the camera in game.js').toBeTruthy();
+    expect(m, 'the camera in game.ts').toBeTruthy();
     expect([Number(m[1]), Number(m[2])]).toEqual([VIEW.fov, VIEW.near]);
   });
 

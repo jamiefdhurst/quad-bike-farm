@@ -1,4 +1,4 @@
-// How muddy and dusty each girl is (#1890, from game.js; muddiness.js): what her quad throws at her, the stubble dust, drying, brushing off and
+// How muddy and dusty each girl is (#1890, from game.ts; muddiness.js): what her quad throws at her, the stubble dust, drying, brushing off and
 // the hose; black hands wiped down her shorts; and her remark when she sees it. The tuning, game.muddyParams, stays where the load makes it, as
 // the toolbox reads it too. Tested on a stand-in game in tests/weatherFeatures.test.js and tests/greaseHands.test.js.
 
@@ -50,7 +50,7 @@ export function muddyGirls(game: MuddyGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the girls' minds.
+// On the feature list (src/features.ts): every frame, after the girls' minds.
 export const muddinessFeature = defineFeature({
   name: 'updateMuddiness',
   stage: 'girls: village',

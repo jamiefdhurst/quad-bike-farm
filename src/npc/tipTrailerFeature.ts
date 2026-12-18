@@ -1,4 +1,4 @@
-// The little tipping trailer (#1890, from game.js): its tub, the muck in it, its weight on whatever pulls it, T to tip it, and the girl who rides
+// The little tipping trailer (#1890, from game.ts): its tub, the muck in it, its weight on whatever pulls it, T to tip it, and the girl who rides
 // in it (vehicle/tipTrailer.ts, vehicle/towing.ts, trailerRide.js). Kept as game.tipRide, for the wheel's ask and for whatever takes her out to
 // dismiss her. Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
@@ -117,7 +117,7 @@ export class TipTrailerWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const tipTrailerFeature = defineFeature({
   name: 'updateTipTrailer',
   stage: 'farm features: remarks and rides',

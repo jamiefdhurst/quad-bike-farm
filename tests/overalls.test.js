@@ -6,7 +6,7 @@ import { suitColour, suitsUp, SUIT_COLOURS } from '../src/npc/overalls.ts';
 import { createMuddiness, updateMuddiness, addGrease, cleanUp, DEFAULT_MUDDY_PARAMS as MP } from '../src/npc/muddiness.ts';
 import { withOveralls, bodyColours } from '../src/npc/outfit.ts';
 import { mudKindOfPart } from '../src/effects/girlMud.ts';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { Companion } from '../src/npc/companion.ts';
 
 // Overalls for the bench (#185): Amy pulls her boiler suit on before a job at the bench and takes it off after; Jess doesn't, and gets

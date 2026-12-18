@@ -1,4 +1,4 @@
-// Sitting on it while it warms (#1890, from game.js's updateWarmSit): a girl who started your usual vehicle for you sits on the back of it,
+// Sitting on it while it warms (#1890, from game.ts's updateWarmSit): a girl who started your usual vehicle for you sits on the back of it,
 // or in a cab's passenger seat, until it is warm and you come, or she gives up (warmSit.js). Her starting it and the asking stay on the game
 // (warmUpFor, warmSitGo), as the head start sends her. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -67,7 +67,7 @@ export function updateWarmSit(game: WarmSitGame, dt: number, ridden: TalkUnit | 
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const warmSitFeature = defineFeature({
   name: 'updateWarmSit',
   stage: 'farm features: practising',

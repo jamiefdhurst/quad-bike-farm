@@ -4,7 +4,7 @@ import { Bench } from '../src/workshop/bench.ts';
 import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 
-// The bench's choice of vehicle, with a stand-in game (game.js is never built in tests): what it opens on, and the row that swaps to the other one.
+// The bench's choice of vehicle, with a stand-in game (game.ts is never built in tests): what it opens on, and the row that swaps to the other one.
 const unit = (id, p, extra = {}) => ({
   id,
   label: id,

@@ -7,7 +7,7 @@ import { pitHoleRect, NO_HOLE } from './pitHole.ts';
 import { PitHost, type PitGame } from './pitHost.ts';
 import { makePictures } from './shedPictures.ts';
 import type { Pit } from './pitShape.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { Shed } from '../farm/shed.ts';
@@ -121,7 +121,7 @@ export class ShedView {
     this.game.world.terrain?.pitHole?.set(...(on ? pitHoleRect(this.game.world.layout.shed.pit) : NO_HOLE));
   }
 
-  /** The pit's lamps burn off the generator, like the barn's bulbs (game.js). */
+  /** The pit's lamps burn off the generator, like the barn's bulbs (game.ts). */
   setLamps(lit: boolean): void {
     const lamp = this.pieces.pit?.lamp;
     if (lamp) lamp.emissiveIntensity = lit ? PIT_LAMP_GLOW : 0;

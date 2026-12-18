@@ -64,7 +64,7 @@ import type { FeatureGuard } from '../core/featureGuard.ts';
 import type { LoadedModels } from './assets.ts';
 
 /** The farm's layout as the World reads it: the plan's, and the barn the plan's anchors give it (untyped by key, `isBarnLayout`). */
-export type WorldLayout = FarmLayout & BarnLayout;
+export type WorldLayout = FarmLayout & BarnLayout & { dealtFieldNames?: Record<string, string> }; // the names this farm's fields were dealt (world/fieldNames.ts)
 
 /** What the World is built from: the scene and the physics, the renderer and the models, and the farm's layout. */
 export interface WorldInput {

@@ -1,4 +1,4 @@
-// The barn finds as a feature (#1890, from game.js): the rusty quad and the old bike as you bring them back (vehicle/barnFind.ts). Their
+// The barn finds as a feature (#1890, from game.ts): the rusty quad and the old bike as you bring them back (vehicle/barnFind.ts). Their
 // look follows the jobs, a seized brake or kickstart holds, cranking one before it is ready says why, and the first start smokes and the
 // girls cheer. The logbook is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
 // tests/kitFeatures.test.js.
@@ -82,7 +82,7 @@ const barnFinds = (g: BarnFindGame, dt: number): void => {
   for (const unit of [g.rustyUnit, g.ploverUnit]) if (unit?.barnFind) stepFind(g, unit, unit.barnFind, dt);
 };
 
-// On the feature list (src/features.js): every frame, after the generator.
+// On the feature list (src/features.ts): every frame, after the generator.
 export const barnFindFeature = defineFeature({
   name: 'updateBarnFind',
   stage: 'player and items: power',

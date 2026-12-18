@@ -1,4 +1,4 @@
-// The four bottles and the bottle shelf in the barn (#246): game.js builds this as `this.bottlesHost`, which makes the oil, coolant, anti-gel and
+// The four bottles and the bottle shelf in the barn (#246): game.ts builds this as `this.bottlesHost`, which makes the oil, coolant, anti-gel and
 // plug-saver bottles (kept on the game as `oilBottle` and the rest, where the rest of the game reads them), their prompts and the jerry cans', and the
 // shelf with its prompt. Putting a thing on the shelf is the tools host's (`shelfItem`, `putOnShelf`), as putting one on the bench is.
 

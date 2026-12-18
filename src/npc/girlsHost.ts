@@ -56,20 +56,30 @@ import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS } from './accessories.ts';
 import { DEFAULT_BODY_SHAKE_PARAMS } from './bodyShake.ts';
 import { RolesToday } from './roles.ts';
 import { dealPoloOpen } from './polo.ts';
+import type { DEFAULT_WALK_PARAMS } from './walkRound.ts';
+import type { FaultKnowledge } from './wontRide.ts';
+import type { DEFAULT_SOAK_PARAMS } from './soaking.ts';
 
 type Character = (typeof CHARACTERS)[number];
 
 /** A quad as the girls are built round it. */
 type LoadQuad = GirlQuad;
 /** A unit (a quad the girls know), as building them reads it. */
-interface LoadUnit { id: string, model: string, quad: LoadQuad, spec: { bodyColor: number } }
+interface LoadUnit { id: string, model: string, quad: LoadQuad, spec: { bodyColor?: number } }
 /** Where each vehicle started: its yard or field. */
-interface Spawn { where: string }
+interface Spawn { where?: string }
 /** A sitting spot from the layout (sitSpots.js). */
 interface Spot { id: string, kind: string, x: number, z: number }
 
 /** A girl as she is once built: the Companion and what the farm wires onto her. */
-export type Girl = Omit<Companion, 'voice'> & { voice: CompanionVoice, character: Character, claimedSpec?: string | null };
+export type Girl = Omit<Companion, 'voice'> & {
+  voice: CompanionVoice, character: Character, claimedSpec?: string | null,
+  sounds: CompanionSounds, // her sighs and hums, put on her here
+  // What the game gives each girl once she is built (game.ts load): the walk-round's and the shiver's tuning, what she knows of each quad's faults
+  // (npc/wontRide.ts), and what she makes of a Tor or Crag that failed its MOT. `walkFound`: what her last walk round found (items/toolsHost.ts).
+  walkParams?: typeof DEFAULT_WALK_PARAMS, knows?: FaultKnowledge, motMinds?: (specId: string) => string, soakParams?: typeof DEFAULT_SOAK_PARAMS,
+  walkFound?: string[],
+};
 
 /** What building the girls reads of the game, and what it puts on it. */
 export interface GirlsLoadGame {
@@ -78,13 +88,13 @@ export interface GirlsLoadGame {
   RAPIER: unknown;
   world: {
     layout: OutingLayout & RestLayout & {
-      strawBaleSpots: [number, number][], trackHalfWidth: number, jumperRail: LayersGame['world']['layout']['jumperRail'], helmetHooks: HooksLayout, [k: string]: unknown,
+      strawBaleSpots: number[][], trackHalfWidth: number, jumperRail: LayersGame['world']['layout']['jumperRail'], helmetHooks: HooksLayout,
     };
     track: { distanceTo(x: number, z: number, step: number): number };
-    fields: { hill?: { waitSpot?: { x: number, z: number } | null } };
+    fields: { hill?: { waitSpot?: { x: number, z: number } | null } | null };
     heightAt(x: number, z: number): number;
   };
-  models: { companion: unknown };
+  models: { companion?: unknown }; // the girls' model, by its name (world/assets.ts loadModels)
   audioHub: VoiceHub & { params: unknown };
   hud: unknown;
   interaction: { add(item: object): void };
@@ -221,6 +231,13 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   // The layout's spots (sitSpots.js farmRestSpots), less the straw bales by the track.
   const L0 = game.world.layout;
   game.restSpots = farmRestSpots(L0).filter((s: Spot) => s.kind !== 'bale' || game.world.track.distanceTo(s.x, s.z, 10) >= L0.trackHalfWidth + 3);
+}
+
+
+/** A quad's colour, which every spec gives (vehicle/quadSpecs.ts). */
+function colourOf(unit: LoadUnit): number {
+  if (unit.spec.bodyColor === undefined) throw new TypeError(`${unit.id} has no colour in its spec`);
+  return unit.spec.bodyColor;
 }
 
 /**
@@ -459,7 +476,7 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
     c.claimedSpec = claimed;
     c.voice.favourite = claimed; // the one she likes best is the one she says is hers
     const mine = game.girlUnits.find((u) => u.id === c.claimedSpec);
-    if (mine) c.setShirt(mine.spec.bodyColor); // and her shirt is its colour, so you can see why
+    if (mine) c.setShirt(colourOf(mine)); // and her shirt is its colour, so you can see why
     else c.dress(); // no favourite quad, so no shirt colour to wait for: her clothes are fitted as they are
     c.voice.names = game.quadNames;
     Object.assign(c, { borrowPick: (specs: string[]) => game.ownership.borrowPick(id, specs) });

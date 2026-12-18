@@ -1,5 +1,5 @@
 // The shepherd's hut in the running game: the stove you light and keep going, the kettle you pour a mug of tea from, and the girls' stays in it.
-// The behaviour is hut.js's `Stove` and npc/hutStay.ts's `HutStay`; the look is hutBuild.ts and hutView.ts. game.js builds this and calls
+// The behaviour is hut.js's `Stove` and npc/hutStay.ts's `HutStay`; the look is hutBuild.ts and hutView.ts. game.ts builds this and calls
 // update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
@@ -15,6 +15,7 @@ import { hasAll } from '../core/lateGame.ts';
 import type { HutShape, HutParams } from './hut.ts';
 import type { BuiltHut } from './hutBuild.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
+import { needs } from '../core/needs.ts';
 
 /** A girl, as the hut sees her. */
 interface HutGirl {
@@ -24,11 +25,11 @@ interface HutGirl {
   voice: { say(key: string, o?: object): unknown };
   availability(o?: object): { free: boolean };
   isResting?: boolean;
-  restPhase?: string;
+  restPhase?: string | null;
   restSpot?: unknown;
   hold(why: string, what: string): void;
   release(why: string): void;
-  goRest(spot: HutSpot | undefined, o: { stay: number }): boolean;
+  goRest(spot: HutSpot, o: { stay: number }): boolean;
   leaveRest(): void;
 }
 /** A place on the bunk, a girl's rest spot: kept as one object, as her rest spot is compared by identity. */
@@ -282,7 +283,7 @@ export class HutHost {
     };
   }
 
-  /** Offers for the chooser (game.js adds them to the girls' choices). */
+  /** Offers for the chooser (game.ts adds them to the girls' choices). */
   offers(): ReturnType<HutStay['offers']> {
     return this.active ? this.stay.offers(this.stayContext()) : [];
   }
@@ -301,7 +302,7 @@ export class HutHost {
       this.operateDoor(true, 'her');
       c.hold('hut', "sitting in the shepherd's hut");
       c.voice.say(e.how === 'offer' ? 'hutOffer' : 'hutYes', { force: true });
-      if (!c.goRest(e.seat === undefined ? undefined : this.spots[e.seat], { stay: Infinity })) {
+      if (!c.goRest(needs(e.seat === undefined ? undefined : this.spots[e.seat], 'her seat in the hut'), { stay: Infinity })) { // a go always has one (npc/hutStay.ts begin)
         c.release('hut');
         this.stay.cancel(e.girl);
       }
@@ -422,7 +423,7 @@ function askable(girl: HutGirl | null): HutGirl {
   return girl;
 }
 
-// On the feature list (src/features.js, #1885): the shepherd's hut on the hill, its stove, its kettle and the girls' stays.
+// On the feature list (src/features.ts, #1885): the shepherd's hut on the hill, its stove, its kettle and the girls' stays.
 export const hutFeature = defineFeature({
   name: 'updateHut',
   stage: 'farm features: practising',

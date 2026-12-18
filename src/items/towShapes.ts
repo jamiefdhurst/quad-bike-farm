@@ -20,4 +20,8 @@ export interface TowedQuad {
   localToWorld(x: number, y: number, z: number): THREE.Vector3;
   towed?: boolean;
   physics: { body: PulledBody };
+  // Who is on it and how fast it goes, for the girl steering what it pulls (npc/towSteer.ts).
+  rider?: unknown;
+  driver?: unknown;
+  speed?: number;
 }

@@ -1,4 +1,4 @@
-// The girls' talk about the quads (#1890, from game.js's updateQuadTalk): Jess naming one and Amy refusing to use the name (quadNames.js), whose
+// The girls' talk about the quads (#1890, from game.ts's updateQuadTalk): Jess naming one and Amy refusing to use the name (quadNames.js), whose
 // quad is whose (ownership.js), caring for her own (quadCare.js) and placing a quad out of sight by its sound (earing.js). The names, the
 // claims and the care stay on the game, as the panel and the console read them; the hearing is the feature's own. Tested on a stand-in game in
 // tests/talkFeatures.test.js.
@@ -46,7 +46,7 @@ const isQuadTalkGame = (g: object): g is QuadTalkGame =>
 export class QuadTalk {
   game: QuadTalkGame;
   hearing: Hearing;
-  /** whether Jess teases after an upset, from the day's seed (it was Math.random in game.js) */
+  /** whether Jess teases after an upset, from the day's seed (it was Math.random in game.ts) */
   random: () => number;
 
   constructor(game: QuadTalkGame) {
@@ -123,7 +123,7 @@ export class QuadTalk {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const quadTalkFeature = defineFeature({
   name: 'updateQuadTalk',
   stage: 'farm features: practising',

@@ -1,4 +1,4 @@
-// Sulking in the cab (#1890, from game.js's updateSulking): after a row or a slight she goes and sits alone in a Tor or Crag, engine on, and
+// Sulking in the cab (#1890, from game.ts's updateSulking): after a row or a slight she goes and sits alone in a Tor or Crag, engine on, and
 // comes out when she's over it or you've come round (sulking.js); while she sits there she keeps a cold engine alive, and Jess blips it when you
 // knock. Knocking, and Jess's blip (game.sulkRev), stay on the game with the wheel that starts them. It runs while the girls act on their own or
 // one is sulking. Tested on a stand-in game in tests/feelingsFeatures.test.js.
@@ -101,7 +101,7 @@ export class SulkWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or one is sulking.
+// On the feature list (src/features.ts): while the girls act on their own, or one is sulking.
 export const sulkingFeature = defineFeature({
   name: 'updateSulking',
   stage: 'farm features: practising',

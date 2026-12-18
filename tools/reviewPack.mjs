@@ -19,7 +19,7 @@ const LABEL_AREAS = {
   '🧰 items': 'items', '🖥️ interface': 'interface', '🚀 performance': 'performance',
 };
 
-// The area a changed file is in, first match wins. game.js wires everything, so it names none.
+// The area a changed file is in, first match wins. game.ts wires everything, so it names none.
 const PATH_AREAS = [
   [/^src\/npc\//, 'girls'], [/^src\/vehicle\//, 'vehicles'], [/^src\/engine\//, 'engine'], [/^src\/(world|effects|farm)\//, 'world'],
   [/^src\/audio\//, 'sound'], [/^src\/(items|workshop)\//, 'items'], [/^src\/(hud|start|faq|debug|console)\//, 'interface'],

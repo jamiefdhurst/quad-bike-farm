@@ -105,7 +105,7 @@ export type GirlsUnit = Omit<QuadUnit, 'quad'> & { quad: GirlsQuad }
 export type GirlsQuad = GirlQuad & Parameters<typeof prankActs.startNick>[2];
 
 /** One of the girls as the game has made her: her voice, and what she knows of the vehicles' faults (both given her at the load). */
-export type GirlsCompanion = Companion & { voice: CompanionVoice, knows: FaultKnowledge, fsm: { name: string } } // in a state from the load on
+export type GirlsCompanion = Companion & { voice: CompanionVoice, knows?: FaultKnowledge, fsm: { name: string | null } } // in a state from the load on
   // and as the game's own acts and hosts that these hand her to take her (checked against her class once the game is typed)
   & Parameters<typeof romanceActs.startTryst>[1] & Parameters<typeof warmActs.practiseNow>[1] & Parameters<typeof asking.askToWait>[1]
   & Parameters<typeof asking.canAskStart>[1] & Parameters<typeof asking.sendToRamp>[1] & Parameters<typeof prankActs.startNick>[1]

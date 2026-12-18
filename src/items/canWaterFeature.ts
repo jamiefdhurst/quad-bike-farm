@@ -1,4 +1,4 @@
-// Water in the fuel cans as a feature (#1890, from game.js): a can left out in the rain, not in your hand or on a rack and not under cover,
+// Water in the fuel cans as a feature (#1890, from game.ts): a can left out in the rain, not in your hand or on a rack and not under cover,
 // collects water (vehicle/fuelWater.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -29,7 +29,7 @@ const canWater = (g: CanWaterGame, dt: number): void => {
   }
 };
 
-// On the feature list (src/features.js): every frame, after the cans pour.
+// On the feature list (src/features.ts): every frame, after the cans pour.
 export const canWaterFeature = defineFeature({
   name: 'updateCanWater',
   stage: 'player and items: tow',

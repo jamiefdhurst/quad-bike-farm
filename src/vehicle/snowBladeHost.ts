@@ -180,7 +180,7 @@ export class SnowBladeHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): T from the seat, and E on foot at the blade moves its angle pin.
+// On the feature list (src/features.ts, #1885): T from the seat, and E on foot at the blade moves its angle pin.
 export const snowBladeFeature = defineFeature({
   name: 'updateSnowBlade',
   stage: 'farm features: remarks and rides',

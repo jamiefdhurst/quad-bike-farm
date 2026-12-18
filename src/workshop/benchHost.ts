@@ -21,6 +21,7 @@ import { Workshop, type WorkshopGame } from './workshop.ts';
 import { Bench, type BenchGame as BenchAtGame } from './bench.ts';
 import { Notebook, type NotebookGame } from './notebook.ts';
 import { SparesShelf, type SparesGame } from './sparesShelf.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
 interface Spot { x: number; z: number; yaw: number; lift?: number }
 
@@ -31,7 +32,7 @@ interface Held extends Proxied { held: boolean; pickUp(camera: object): void }
 interface ToolboxLike extends Held { carried?: boolean; model: { position: { y: number } } }
 
 /** A quad's tyres and physics, which the workshop's psi tuning is handed to. */
-interface TunedUnit { quad: { tyres: { tune?: object }, physics: { tyres?: object, applyParams(): void } } }
+type TunedUnit = QuadUnit; // the real one the game hands in (#1891)
 
 interface GirlAtBench {
   p: { helpRange: number };
@@ -76,7 +77,7 @@ function assertBenchGame(game: object): asserts game is BenchGame {
 }
 /**
  * The game as everything set up here reads it: the bench's own reads above, and each host's interface (the toolbox's workshop, the bench, the
- * logbook, the parts rack, the tools and the power). game.js hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs the
+ * logbook, the parts rack, the tools and the power). game.ts hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs the
  * hosts, so it has only what the bench itself reads, which is all `assertBenchGame` checks.
  */
 export type BenchKitGame = BenchGame & WorkshopGame & BenchAtGame & NotebookGame & SparesGame & ToolsGame & PowerGame;

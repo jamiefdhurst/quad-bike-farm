@@ -8,9 +8,9 @@ const n = (v: unknown, digits = 1): string => Number(v).toFixed(digits);
 export interface DealtVehicle {
   name: string;
   where?: string; // where it starts
-  plate?: number; // the front plate digit(s) it wears
-  idle: number; // warm idle rpm
-  top: number; // full-throttle rpm
+  plate?: string; // the front plate digit(s) it wears
+  idle?: number; // warm idle rpm
+  top?: number; // full-throttle rpm
   redline: number;
   roughness: number;
   litres: number;

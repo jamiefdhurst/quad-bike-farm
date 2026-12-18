@@ -1,6 +1,6 @@
 // The tractor's work: the bale spike that carries the standing silage bales, and the log splitter that takes its place on the lift arms
 // (items/baleSpike.ts, items/logSplitter.ts). Setting both up, their prompts and levers, what a split makes and where the logs are stacked.
-// game.js builds this as `this.tractorWork`; what the rest of the code reads (`baleRig`, `spikeParams`, `siloRect`, `splitter`, `splitterParams`,
+// game.ts builds this as `this.tractorWork`; what the rest of the code reads (`baleRig`, `spikeParams`, `siloRect`, `splitter`, `splitterParams`,
 // `splitterFitted`, `logStack`, `stackView`, `woodPieces`, `heldWood`) stays on the game. With two tractors (#1341) each has its own spike and
 // the one rig of bales moves to the one you drive; the one log splitter is fitted to whichever tractor you fit it to (the first, from a save).
 
@@ -17,12 +17,13 @@ import { BaleSpikeRig, type Silage, type SpikePhysics, type SpikeRapier, type Sp
 import { keysOf, type ItemWorld } from './itemShapes.ts';
 import { underRoof, type BarnData } from '../world/barn.ts';
 import { dutchBarnShape, type OutbuildingsLayout } from '../world/outbuildings.ts';
+import { prop } from '../core/saveData.ts';
 
 /** A tractor's Quad, as its work reads it: the engine, brake and gear for the splitter's hydraulics, its tow and its PTO. */
-interface WorkTractor extends SpikeTractor {
+export interface WorkTractor extends SpikeTractor {
   engine: { isRunning: boolean };
   parkBrake: unknown;
-  drivetrain: { gear: number };
+  drivetrain: { gear?: number }; // a CVT has none
   forwardSpeed: number;
   tow: object;
   pto: { throttle: number, load: number };
@@ -40,8 +41,8 @@ export interface TractorWorkGame extends WoodTrailersGame {
   towParams: typeof DEFAULT_TOW_PARAMS;
   physics: SpikePhysics;
   RAPIER: SpikeRapier;
-  world: ItemWorld & { props: { silage: Silage[] }, layout: { barn: BarnData, logYard?: { piles: [number, number, number][], stack: StackSite } } & Pick<OutbuildingsLayout, 'dutchBarn' | 'restSpots'> };
-  farm: { save?: { bales?: unknown, logs?: { fitted?: unknown } } | null, day: number };
+  world: ItemWorld & { props: { silage: Silage[] }, layout: { barn: BarnData, logYard?: { piles: number[][], stack: StackSite } } & Pick<OutbuildingsLayout, 'dutchBarn' | 'restSpots'> };
+  farm: { save?: Record<string, unknown> | null, day: number }; // bales and logs, each checked by its restore
   seed: number;
   scene: THREE.Object3D;
   handsFull: boolean;
@@ -227,7 +228,7 @@ export class TractorWorkHost {
     const stack = new LogStack(p);
     g.logStack = stack;
     stack.restore(g.farm.save?.logs, g.farm.day);
-    g.splitterFitted = !!g.farm.save?.logs?.fitted;
+    g.splitterFitted = !!prop(g.farm.save?.logs, 'fitted');
     this.splitterOn = g.splitterFitted ? this.tractors()[0] : null; // the save says only whether, so it goes back on the first
     this.splitterPush = false;
     const random = createRandom(g.seed ^ 0x10c5);

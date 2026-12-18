@@ -1,6 +1,6 @@
 // A girl loading the hay: while the bales lie in the field and the trailer is by them, a free girl may pick one up and throw it onto the
 // trailer, and then another. Going is an offer (the chooser, chooser.js); only the debug panel's forced one starts here. Pure logic: the game
-// says whether there is a bale to carry and where the girls are, and does the walking, carrying and throwing (game.js handleHayLoad).
+// says whether there is a bale to carry and where the girls are, and does the walking, carrying and throwing (game.ts handleHayLoad).
 
 export const DEFAULT_HAY_LOADING_PARAMS = {
   range: 90, // metres: she is this close to the bale to think of it

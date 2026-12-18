@@ -1,4 +1,4 @@
-// Practising the clutch (#1890, from game.js): a girl sat on a parked manual working at the bite point, and what her hands do to it
+// Practising the clutch (#1890, from game.ts): a girl sat on a parked manual working at the bite point, and what her hands do to it
 // (practising.js). Sending her to one stays on the game (sendToPractise, handlePractiseGo), as the girls' chooser and the panel do it too, and so
 // do the quads being practised on (game.practiseQuads), which they fill. Tested on a stand-in game in tests/habitFeatures.test.js.
 
@@ -101,7 +101,7 @@ export class PractiseWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const practisingFeature = defineFeature({
   name: 'updatePractising',
   stage: 'farm features: practising',

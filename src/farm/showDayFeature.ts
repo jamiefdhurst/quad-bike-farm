@@ -1,4 +1,4 @@
-// The show (#1890, from game.js): which quad you rode last, which the show judges (game.lastRiddenUnit), and a girl saying the show is today or
+// The show (#1890, from game.ts): which quad you rode last, which the show judges (game.lastRiddenUnit), and a girl saying the show is today or
 // tomorrow, once (showDay.ts). Judging it and the rosettes stay on the game, as calling it a day, the panel and the console reach them. Tested on
 // a stand-in game in tests/habitFeatures.test.js.
 
@@ -50,7 +50,7 @@ export class ShowTalk {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const showDayFeature = defineFeature({
   name: 'updateShowDay',
   stage: 'girls: village',

@@ -20,11 +20,11 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // typescript-eslint loads the whole compiler (half a second), so it is loaded the first time a TypeScript file is parsed, not by every test that lists files.
 const require = createRequire(import.meta.url);
 
-/** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules. Only grows (#1891 adds the rest). */
+/** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules: every one, since #1891. */
 export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop', 'audio', 'effects', 'vehicle', 'npc', 'world', 'debug'];
 
-/** The JavaScript files left in src. Only shrinks: a new one fails, and one converted fails until this is lowered to the count. */
-export const JS_FILES_AT_MOST = 3;
+/** The JavaScript files allowed in src: none, since #1891 converted the last. A new one fails. */
+export const JS_FILES_AT_MOST = 0;
 
 /** Whether a path is a source file: JavaScript or TypeScript, not a declarations file. */
 export const isSource = (path) => /\.(js|ts)$/.test(path) && !path.endsWith('.d.ts');

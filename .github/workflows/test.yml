@@ -165,7 +165,7 @@ jobs:
           [ -f budget-pr.json ] || { echo "No frame budget numbers: the smoke test stopped before measuring." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           tools/fetchBudgetHistory.sh history.json
           node tools/budget.mjs --summary budget-pr.json --history history.json >> "$GITHUB_STEP_SUMMARY"
-      # How much of game.js, of each host file and of all of src the run reached, beside its floor (tools/smokeCoverage.mjs).
+      # How much of game.ts, of each host file and of all of src the run reached, beside its floor (tools/smokeCoverage.mjs).
       - name: What the smoke run reached
         if: always() && matrix.part == 'play'
         run: '[ -f smoke-coverage.md ] && { echo; cat smoke-coverage.md; } >> "$GITHUB_STEP_SUMMARY" || true'

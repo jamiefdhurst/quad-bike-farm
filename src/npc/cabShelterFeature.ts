@@ -1,4 +1,4 @@
-// Shelter in a cab (#1890, from game.js's updateCabShelter): a girl gets into a Tor or Crag out of the rain or the cold, and out again when it
+// Shelter in a cab (#1890, from game.ts's updateCabShelter): a girl gets into a Tor or Crag out of the rain or the cold, and out again when it
 // clears, and the sulker sits in one (cabShelter.js). Sending her there is an offer the chooser asks for, and the sulking acts on her cab too,
 // so what it reads and how an event is acted on stay on the game (cabShelterContext, handleCabEvent). It runs while the girls act on their own
 // or one is sulking; with their autonomy off only the sulk carries on, so no weather sends anyone. Tested on a stand-in game in
@@ -30,7 +30,7 @@ export class CabShelterWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own, or one is sulking.
+// On the feature list (src/features.ts): while the girls act on their own, or one is sulking.
 export const cabShelterFeature = defineFeature({
   name: 'updateCabShelter',
   stage: 'farm features: practising',

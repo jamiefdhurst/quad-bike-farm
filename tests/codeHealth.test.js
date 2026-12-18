@@ -16,14 +16,14 @@ const mod = (file, text) => {
 
 describe('the import graph', () => {
   const modules = Object.fromEntries([
-    mod('src/main.js', "import { a } from './a/one.js';\nimport('./b/lazy.js');"),
+    mod('src/main.ts', "import { a } from './a/one.js';\nimport('./b/lazy.js');"),
     mod('src/a/one.js', "import { two } from './two.js';\nexport const a = 1;\nexport function spare() {}\nexport const kept = 2;\nconsole.log(kept);"),
     mod('src/a/two.js', "import { a } from './one.js';\nexport const two = a;"),
     mod('src/b/lazy.js', 'export const anything = 1;'),
     mod('src/b/alone.js', 'export const nobody = 1;'),
     mod('tests/one.test.js', "import { nobody } from '../src/b/alone.js';"),
   ]);
-  const graph = importGraph(modules, { entries: ['src/main.js'] });
+  const graph = importGraph(modules, { entries: ['src/main.ts'] });
 
   it('finds a cycle', () => {
     expect(graph.cycles).toEqual([['src/a/one.js', 'src/a/two.js']]);
@@ -52,7 +52,7 @@ describe('the import graph', () => {
     // Loaded, so not an orphan, but a copy of its own, so no ring with the host.
     const g = importGraph(Object.fromEntries([['src/c/host.js', info], mod('src/c/worker.js', "import './host.js';")]), { entries: ['src/c/host.js'] });
     expect(g).toMatchObject({ orphans: [], cycles: [] });
-    expect(htmlEntries('<script type="module" src="/src/main.js"></script>\n<script src="other.js"></script>')).toEqual(['src/main.js']);
+    expect(htmlEntries('<script type="module" src="/src/main.ts"></script>\n<script src="other.js"></script>')).toEqual(['src/main.ts']);
   });
 
   it('reads re-exports and default exports', () => {
@@ -74,17 +74,17 @@ describe('the import graph', () => {
 
 describe('the folders', () => {
   it('counts files and lines by folder', () => {
-    expect(sizeByFolder({ 'src/game.js': 10, 'src/npc/a.js': 3, 'src/npc/b.js': 4 })).toEqual([
+    expect(sizeByFolder({ 'src/game.ts': 10, 'src/npc/a.js': 3, 'src/npc/b.js': 4 })).toEqual([
       { folder: '.', files: 1, lines: 10 }, { folder: 'npc', files: 2, lines: 7 },
     ]);
   });
 
   it('counts imports between folders, and those that go up the layers', () => {
-    const edges = [['src/npc/a.js', 'src/core/b.js'], ['src/core/b.js', 'src/npc/a.js'], ['src/core/b.js', 'src/game.js'], ['src/npc/a.js', 'src/npc/c.js']];
+    const edges = [['src/npc/a.js', 'src/core/b.js'], ['src/core/b.js', 'src/npc/a.js'], ['src/core/b.js', 'src/game.ts'], ['src/npc/a.js', 'src/npc/c.js']];
     const out = folderImports(edges, [['core'], ['npc']]);
     expect(out.between).toBe(3);
     expect(out.table).toEqual({ 'npc>core': 1, 'core>npc': 1, 'core>(top)': 1 });
-    expect(out.against).toEqual([['src/core/b.js', 'src/npc/a.js'], ['src/core/b.js', 'src/game.js']]);
+    expect(out.against).toEqual([['src/core/b.js', 'src/npc/a.js'], ['src/core/b.js', 'src/game.ts']]);
   });
 });
 
@@ -130,9 +130,9 @@ describe('from git', () => {
     expect(churn('src/a.js\ndocs/x.md\n\nsrc/a.js\nsrc/b.js\n', 1)).toEqual([{ file: 'src/a.js', commits: 2 }]);
   });
 
-  it("takes the merges' median and those that changed game.js", () => {
+  it("takes the merges' median and those that changed game.ts", () => {
     expect(median([3, 1, 2, 10])).toBe(2.5);
-    expect(mergeStats([['src/game.js', 'a'], ['b'], ['c', 'd', 'e']])).toEqual({ merges: 3, medianFiles: 2, changedGame: 1 });
+    expect(mergeStats([['src/game.ts', 'a'], ['b'], ['c', 'd', 'e']])).toEqual({ merges: 3, medianFiles: 2, changedGame: 1 });
   });
 });
 

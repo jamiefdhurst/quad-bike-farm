@@ -1,6 +1,6 @@
 /**
  * What your own wheel ("You ask for", Enter looking at nobody) offers: the thing the start you are at is for, named for what it does, and
- * "A race" (the lap) always. Pure, so the labels and the order are tested; game.js says where you are and what each one runs.
+ * "A race" (the lap) always. Pure, so the labels and the order are tested; game.ts says where you are and what each one runs.
  */
 export interface YourAsk { id: string, label: string, disabled?: boolean, hint?: string }
 

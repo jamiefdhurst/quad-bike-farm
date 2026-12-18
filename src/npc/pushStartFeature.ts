@@ -1,4 +1,4 @@
-// A push start (#1890, from game.js's updatePushStart): what a girl says as she pushes your vehicle for a bump-start (pushStart.js,
+// A push start (#1890, from game.ts's updatePushStart): what a girl says as she pushes your vehicle for a bump-start (pushStart.js,
 // pushLines.js), and one that catches noted for the bucket list and the discoveries. Tested on a stand-in game in tests/carFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -29,7 +29,7 @@ export function updatePushStart(game: PushStartGame): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const pushStartFeature = defineFeature({
   name: 'updatePushStart',
   stage: 'farm features: remarks and rides',

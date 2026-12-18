@@ -1,4 +1,4 @@
-// What you and the girls ride on and pull, built as the farm loads (#1890, from game.js's load): the bale trailer, how the girls get on and off
+// What you and the girls ride on and pull, built as the farm loads (#1890, from game.ts's load): the bale trailer, how the girls get on and off
 // things, the tractor's wheel arch, each UTV's bed and seats, the Tor's, Crag's and cars' benches, the tipping trailer, the field sprayer and the
 // chain harrows, with their tuning in the order the Tune tab has always listed it. Each girl's ride draws from its own stream of the game's seed,
 // so nothing here moves another deal. Tested on a stand-in game in tests/ridingLoadParts.test.js.
@@ -27,6 +27,7 @@ import { DEFAULT_MOVE_PARAMS } from './companionMoves.ts';
 import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.ts';
 import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './utvRide.ts';
 import { DEFAULT_WAITING_PARAMS } from './waiting.ts';
+import type { Quad } from '../vehicle/quad.ts';
 
 interface Spot { x: number; z: number; yaw: number }
 /** A trailer as it is set out in the yard: its box for the physics, where it stands, its wear and mud, its own numbers. */
@@ -45,7 +46,7 @@ interface KitQuad {
 interface KitEntry extends CargoEntry {
   car?: boolean;
   unit?: { id: string, quad: KitQuad } | null;
-  bed?: { tip: number };
+  bed?: { tip: number } | null;
   ride?: { p: typeof DEFAULT_UTV_RIDE_PARAMS } | null;
   mount?: unknown;
   petrolSaid?: boolean;
@@ -61,19 +62,19 @@ export interface RidingKitGame extends CargoGame {
   bigs: { list: KitEntry[], all(kind: string): KitEntry[], cabs(): KitEntry[], first(kind: string): KitEntry | null | undefined };
 }
 
-/** What the riding kit makes, for game.js to keep: each is a field of the game that the rest of it reads. */
+/** What the riding kit makes, for game.ts to keep: each is a field of the game that the rest of it reads. */
 export interface Rides {
-  trailer: Trailer;
-  haySeat: object;
-  moveParams: object;
-  idlePoseParams: object;
-  waitingParams: object;
-  utvBedParams: object;
-  utvRideParams: object;
-  rearAccess: object;
-  tipTrailer: Trailer & { bed: { p: object } };
-  towParams: object;
-  woodLoadParams: object;
+  trailer: HayTrailer<Quad>;
+  haySeat: typeof DEFAULT_HAYSEAT_PARAMS;
+  moveParams: typeof DEFAULT_MOVE_PARAMS;
+  idlePoseParams: typeof DEFAULT_IDLE_POSE_PARAMS;
+  waitingParams: typeof DEFAULT_WAITING_PARAMS;
+  utvBedParams: typeof DEFAULT_UTV_BED_PARAMS;
+  utvRideParams: typeof DEFAULT_UTV_RIDE_PARAMS;
+  rearAccess: typeof DEFAULT_REAR_ACCESS_PARAMS;
+  tipTrailer: TipTrailer<Quad>;
+  towParams: typeof DEFAULT_TOW_PARAMS;
+  woodLoadParams: typeof DEFAULT_WOOD_LOAD_PARAMS;
 }
 
 const set = (t: Trailer, game: RidingKitGame, at: Spot) => {
@@ -115,12 +116,12 @@ function buildBenches(game: RidingKitGame): void {
 
 /**
  * The bale trailer, how the girls get on and off things, the tractor's arch, each UTV's bed and seats, the cabs' benches and the tipping
- * trailer, with their tuning: built in the load where they always were, before the mirrors. Returned for game.js to keep.
+ * trailer, with their tuning: built in the load where they always were, before the mirrors. Returned for game.ts to keep.
  */
 export function buildRides(game: RidingKitGame): Rides {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
   // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.ts, npc/companionHayRide.ts).
-  const trailer: Trailer = new HayTrailer({ scene: game.scene, world: game.world });
+  const trailer = new HayTrailer<Quad>({ scene: game.scene, world: game.world });
   set(trailer, game, game.world.layout.trailer);
   const haySeat = { ...DEFAULT_HAYSEAT_PARAMS };
   for (const c of game.companions) Object.assign(c, { hay: haySeat });
@@ -147,7 +148,7 @@ export function buildRides(game: RidingKitGame): Rides {
   const rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
   registerTuning(TUNE.driving, 'Crag back seats', rearAccess, REAR_ACCESS_PARAM_RANGES);
   // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.ts, npc/trailerRide.ts).
-  const tipTrailer: Trailer & { bed: { p: object } } = new TipTrailer({ scene: game.scene, world: game.world });
+  const tipTrailer = new TipTrailer<Quad>({ scene: game.scene, world: game.world });
   // The trailers' wear and the mud on them, settable like a vehicle's.
   registerTuning(TUNE.driving, 'Bale trailer wear', trailer.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Bale trailer mud', trailer.coat.state, MUD_STATE_RANGES);
@@ -199,19 +200,19 @@ export interface FieldTrailersGame extends TipTrailerGame {
 }
 
 /** The field sprayer and the chain harrows set out in the yard with their tuning, after the mirrors, and E at the tipping trailer. */
-export function buildFieldTrailers(game: FieldTrailersGame): { sprayer: Trailer, harrows: Trailer } {
+export function buildFieldTrailers(game: FieldTrailersGame): { sprayer: SprayerTrailer<Quad>, harrows: HarrowTrailer<Quad> } {
   const place = (t: Trailer, at: Spot) => {
     t.addObstacle(game.physics, game.RAPIER);
     t.place(at.x, at.z, at.yaw);
   };
   // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.ts; the job is world/spraying.ts).
-  const sprayer: Trailer = new SprayerTrailer({ scene: game.scene, world: game.world });
+  const sprayer = new SprayerTrailer<Quad>({ scene: game.scene, world: game.world });
   registerTuning(TUNE.driving, 'Sprayer trailer wear', sprayer.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Sprayer trailer mud', sprayer.coat.state, MUD_STATE_RANGES);
   place(sprayer, game.world.layout.sprayer);
   registerTuning(TUNE.driving, 'Sprayer trailer', sprayer.p, SPRAYER_PARAM_RANGES);
   // The chain harrows behind a tractor or a quad with a rack (vehicle/harrowTrailer.ts; the job is world/harrowing.js).
-  const harrows: Trailer = new HarrowTrailer({ scene: game.scene, world: game.world, params: { ...DEFAULT_HARROW_TRAILER_PARAMS } });
+  const harrows = new HarrowTrailer<Quad>({ scene: game.scene, world: game.world, params: { ...DEFAULT_HARROW_TRAILER_PARAMS } });
   registerTuning(TUNE.driving, 'Harrows wear', harrows.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Harrows mud', harrows.coat.state, MUD_STATE_RANGES);
   place(harrows, game.world.layout.harrows);

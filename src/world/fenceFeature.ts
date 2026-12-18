@@ -1,4 +1,4 @@
-// The electric fence across the hill pasture (#1890, from game.js's updateFence; world/electricFence.js has its rules): it ticks, its energiser's
+// The electric fence across the hill pasture (#1890, from game.ts's updateFence; world/electricFence.js has its rules): it ticks, its energiser's
 // light blinks with it, and a quad's nose or tail or your feet on the wire get a jolt, which you feel, hear and are told about. The fence and its
 // sound are made in Game.load (animalsHost.ts), as the console switches it and zaps you. Tested on a stand-in game in tests/animalFeatures.test.js.
 
@@ -13,7 +13,7 @@ interface FenceQuad extends AnimalQuad {
   passenger?: unknown;
   physics: { body: { linvel(): Vec, setLinvel(v: Vec, wake: boolean): void } };
 }
-interface FenceUnit extends AnimalUnit<FenceQuad> { vibration: { zap(kick: number): void } }
+export interface FenceUnit extends AnimalUnit<FenceQuad> { vibration: { zap(kick: number): void } }
 interface FenceGirl extends AnimalGirl { react(kind: string, o: object): void }
 interface Toucher { id: string; kind: string; unit?: FenceUnit; points: { x: number, z: number }[] }
 /** A zap of `id` at (x, z). */
@@ -125,7 +125,7 @@ export class FenceWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const fenceFeature = defineFeature({
   name: 'updateFence',
   stage: 'farm features: lane',

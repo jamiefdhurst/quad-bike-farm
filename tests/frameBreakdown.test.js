@@ -43,7 +43,7 @@ describe('the frame breakdown', () => {
 describe('the stage list', () => {
   it('has a name for every stage the game laps, and a readable line', async () => {
     const { FRAME_STAGES, stageText } = await import('../src/core/frameBreakdown.ts');
-    const game = readSource('src/game.js');
+    const game = readSource('src/game.ts');
     const lapped = [...game.matchAll(/fb\.lap\('([^']+)'/g)].map((m) => m[1]);
     expect(FRAME_STAGES.map((s) => s[0])).toEqual(lapped);
     expect(stageText({ ms: 2.314, share: 0.236, worst: 6.12 })).toBe('2.31 ms (24%), worst 6.1');

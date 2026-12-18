@@ -1,4 +1,4 @@
-// What stands still, merged behind the start card, as a feature (#1890, from game.js): once the wear is baked, as a bake gives a vehicle's
+// What stands still, merged behind the start card, as a feature (#1890, from game.ts): once the wear is baked, as a bake gives a vehicle's
 // parts new geometry that a merge of them would have to begin again (world/farDetail.ts, #1819). Whether it is done is `game.mergedAhead`,
 // which the start card waits for. Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -26,7 +26,7 @@ export class MergeAhead {
   }
 }
 
-// On the feature list (src/features.js): behind the card, on a frame the wear bake has run.
+// On the feature list (src/features.ts): behind the card, on a frame the wear bake has run.
 export const mergeAheadFeature = defineFeature({
   name: 'mergeAhead',
   stage: 'building ahead: card',

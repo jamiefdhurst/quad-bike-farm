@@ -1,4 +1,4 @@
-// Mist on the inside of the glass of the cabs near you (#1890, from game.js; cabMist.ts, drawn by cabMistView.ts): people aboard fog it on a
+// Mist on the inside of the glass of the cabs near you (#1890, from game.ts; cabMist.ts, drawn by cabMistView.ts): people aboard fog it on a
 // cold wet day, the heater clears it once the engine is warm (from the demister slots up), the wipers clear what they sweep, and a girl who
 // has said so wipes her side or draws on it. Each cab's mist and the tuning stay on the game, as the start makes them ahead and the console and
 // the panel mist and clear them. Tested on a stand-in game in tests/weatherFeatures.test.js.
@@ -110,7 +110,7 @@ export class CabMistHost {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the rain on the screens.
+// On the feature list (src/features.ts): every frame, after the rain on the screens.
 export const cabMistFeature = defineFeature({
   name: 'updateCabMist',
   stage: 'girls: village',

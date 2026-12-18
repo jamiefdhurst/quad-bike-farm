@@ -17,7 +17,7 @@ const PIN_BACK = 1.5; // the tractor's drawbar pin, metres behind its origin
 interface TrailerWorld extends TrailerGround { groundHeightAt(x: number, z: number): number }
 
 /** A quad (vehicle/quad.ts), as the trailer pulls with it or carries it. */
-interface TrailerQuad {
+export interface TrailerQuad {
   position: THREE.Vector3;
   yaw: number;
   scale?: number;
@@ -55,14 +55,15 @@ function need(parent: THREE.Object3D, name: string): THREE.Object3D {
  * It also has two ramps (`ramp` 0 stowed to 1 down) and carries one dead quad at a time (`load`, vehicle/quadLoad.ts): the quad's body is
  * pinned to a pose this works out every frame (`quad.pinned`) and let go again when it comes off.
  */
-export class HayTrailer {
+/** Typed by the quads it carries and is towed by, so the game reads its load as its own quads. */
+export class HayTrailer<Q extends TrailerQuad = TrailerQuad> {
   declare world: TrailerWorld;
   declare p: TrailerParams;
   declare lp: LoadParams;
   declare ramp: number;
   declare rampWant: boolean;
   declare load: QuadLoad | null;
-  declare loaded: TrailerQuad | null;
+  declare loaded: Q | null;
   declare events: string[];
   declare accel: number;
   declare prevSigned: number;
@@ -71,7 +72,7 @@ export class HayTrailer {
   declare body: THREE.Object3D;
   declare motion: TrailerMotion;
   declare hitched: boolean;
-  declare tractor: TrailerQuad | null;
+  declare tractor: Q | null;
   declare signedSpeed: number;
   declare slots: Record<string, TrailerSlot>;
   declare straps: THREE.Object3D;
@@ -128,13 +129,13 @@ export class HayTrailer {
   ground = (x: number, z: number): number => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
   /** The tractor it is hitched to (it has one while it is hitched). */
-  towing(): TrailerQuad {
+  towing(): Q {
     if (!this.tractor) throw new TypeError('the bale trailer is hitched to no tractor');
     return this.tractor;
   }
 
   /** The quad on it (there is one while there is a load). */
-  carried(): TrailerQuad {
+  carried(): Q {
     if (!this.loaded) throw new TypeError('the bale trailer has a load but no quad');
     return this.loaded;
   }
@@ -168,7 +169,7 @@ export class HayTrailer {
     return !this.hitched && this.gap(quad) <= this.p.hitchRange;
   }
 
-  hitch(quad: TrailerQuad): void {
+  hitch(quad: Q): void {
     this.hitched = true;
     this.tractor = quad;
   }
@@ -258,7 +259,7 @@ export class HayTrailer {
   }
 
   /** Takes a quad onto the ramps. `winch`: the winch has it (it fetches it across the ground first); otherwise it was pushed to the foot. */
-  startLoad(quad: TrailerQuad, { winch, facing = 1 }: { winch: boolean; facing?: number }): void {
+  startLoad(quad: Q, { winch, facing = 1 }: { winch: boolean; facing?: number }): void {
     const half = 0.9 * (quad.scale ?? 1);
     this.load = new QuadLoad(this.geometry, this.localOf(quad), { mode: winch ? 'approach' : 'ramp', facing, halfLen: half, held: winch }, this.lp);
     this.loaded = quad;

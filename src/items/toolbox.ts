@@ -233,7 +233,7 @@ export class Toolbox {
   declare opening: boolean;
   declare toolModels: Record<string, THREE.Object3D> | undefined;
   declare inBox: Set<string> | undefined;
-  declare carried?: boolean; // set while a girl carries it off (game.js carryThing)
+  declare carried?: boolean; // set while a girl carries it off (game.ts carryThing)
 
   constructor({ scene, world, position, yaw = 0 }: { scene: THREE.Object3D, world: ItemWorld, position: GroundSpot, yaw?: number }) {
     this.scene = scene;

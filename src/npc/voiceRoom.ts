@@ -1,4 +1,4 @@
-import { reverbSend, type DEFAULT_BARN_PARAMS } from '../world/barn.ts';
+import { reverbSend } from '../world/barn.ts';
 
 /** What a girl's voice is lowpassed to when nothing is over her head (above hearing, so it does nothing). */
 export const VOICE_OPEN_CUTOFF = 20000;
@@ -11,6 +11,6 @@ export const VOICE_OPEN_CUTOFF = 20000;
  * @returns {{cutoff: number, send: number}} lowpass in Hz, and the level sent into the barn's echo
  */
 export function voiceRoom({ helmet, listenerIn, sourceIn }: { helmet: unknown, listenerIn: boolean, sourceIn: boolean }, p: { voiceHelmetCutoff: number },
-  barn?: typeof DEFAULT_BARN_PARAMS): { cutoff: number, send: number } {
+  barn?: Parameters<typeof reverbSend>[2]): { cutoff: number, send: number } {
   return { cutoff: helmet ? p.voiceHelmetCutoff : VOICE_OPEN_CUTOFF, send: reverbSend(listenerIn, sourceIn, barn) };
 }

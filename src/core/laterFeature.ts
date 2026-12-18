@@ -1,4 +1,4 @@
-// What happens a moment later, as a feature (#1890, from game.js): the game's clock moved on and what is due run (core/later.ts), first of
+// What happens a moment later, as a feature (#1890, from game.ts): the game's clock moved on and what is due run (core/later.ts), first of
 // the frame's play, so it waits while the game is paused or held still in photo mode. Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from './feature.ts';
@@ -12,7 +12,7 @@ const later = (g: LaterGame, dt: number): void => {
   g.later.update(dt);
 };
 
-// On the feature list (src/features.js): every played frame, after the farm's save and the end of the day.
+// On the feature list (src/features.ts): every played frame, after the farm's save and the end of the day.
 export const laterFeature = defineFeature({
   name: 'updateLater',
   stage: 'input and prompts: later',

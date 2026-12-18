@@ -130,7 +130,7 @@ export class FarmBirdsHost {
   }
 }
 
-// On the feature list (src/features.js, #1890): every frame, after the wildlife.
+// On the feature list (src/features.ts, #1890): every frame, after the wildlife.
 export const farmBirdsFeature = defineFeature({
   name: 'updateFarmBirds',
   stage: 'farm features: lane',

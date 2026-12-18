@@ -1,6 +1,6 @@
 // Nicking your quad. Get off with it still running and, now and then, Jess hops on and rides off with it, laughing, and brings it
 // back eventually, muddier and with less fuel. Pure logic: when she could (this file: an offer the chooser weighs, chooser.js), what she does with it is Companion.nickQuad
-// (a long drive, then HerDrive's park mode back to where you left it) and game.js's updateNicking.
+// (a long drive, then HerDrive's park mode back to where you left it) and game.ts's updateNicking.
 
 export const DEFAULT_NICK_PARAMS = {
   startAfter: 120, // seconds into the game before anyone does it

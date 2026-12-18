@@ -12,7 +12,7 @@ import { nearestTrackFraction } from '../world/startLine.ts';
 import { roadNetwork, type RoadDef } from '../world/roads.ts';
 import { villageShape, type VillageData } from '../world/village.ts';
 /** A point in metres, as [x, z]. */
-export type XZ = [number, number];
+export type XZ = readonly number[]; // x and z, as the plan and the world give them
 /** A point in metres. */
 export interface Point { x: number, z: number }
 /** A round thing: its middle and radius in metres. */
@@ -32,7 +32,7 @@ export interface MapLayout extends BrookLayout {
   neighbourFarm?: NeighbourFarmData | null;
   stubbleFields?: Record<string, { crop?: string } | undefined> | null;
   hedgeThickness?: number;
-  bogs?: { track?: number, x: number, z: number, radius: number }[];
+  bogs?: ({ track: number, radius: number, x?: undefined, z?: undefined } | { track?: undefined, x: number, z: number, radius: number })[]; // on the track by how far along it, or at a place
   dragStrip?: { x: number; z: number; yaw: number; length: number } | null;
   jumpRamp?: { x: number, z: number, yaw: number, length: number, width: number } | null;
   yard?: { x: number, z: number, radius: number } | null;
@@ -44,7 +44,7 @@ export interface MapLayout extends BrookLayout {
   dieselBowser?: Point | null;
   muckHeap?: Footprint | null;
   paddock?: { x: number, z: number, half: number } | null;
-  logYard?: { stack?: { x: number, z: number, yaw?: number }, piles?: XZ[] } | null;
+  logYard?: { stack?: { x: number, z: number, yaw?: number }, piles?: number[][] } | null;
   road: { fromX: number, toX: number, hedgeTo?: number, z: number };
   dutchBarn: NonNullable<OutbuildingsLayout['dutchBarn']>;
   fieldShed: NonNullable<OutbuildingsLayout['fieldShed']>;
@@ -57,9 +57,9 @@ export interface MapLayout extends BrookLayout {
 /** The hill's pasture and its stream and ford (world/hill.js). */
 interface MapHill { pasture: Rect, lane: { x: number, toZ: number }, top: number, pond?: MapPond | null, streamZ(x: number): number, halfAt(x: number): number }
 /** The wood, its circuit and its trail (world/woods.ts). */
-interface MapWoods {
-  rect: Rect, track: Along, leadIn: XZ[], halfWidth: number, trail?: { name: string } | null, trailTrack: Along, trailHalf: number, circuitName: string,
-  oaks?: { x: number, z: number, s: number }[], bogs: { x: number, z: number, radius: number }[], pond?: MapPond | null, at(d: number): Point, trailAt(d: number): Point,
+export interface MapWoods {
+  rect: Rect, track: Along, leadIn: XZ[], halfWidth: number, trail?: { name: string } | null, trailTrack: Along | null, trailHalf: number, circuitName: string,
+  oaks?: { x: number, z: number, s: number }[] | null, bogs: { x: number, z: number, radius: number }[], pond?: MapPond | null, at(d: number): Point, trailAt(d: number): Point,
 }
 /** The gravel pit (world/quarry.ts). */
 export interface MapQuarry {
@@ -330,7 +330,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   const woods = fields.woods;
   const quarry = fields.quarry;
   const woodsTrack = woods ? { points: woods.track.points, leadIn: woods.leadIn, half: woods.halfWidth } : null;
-  const woodsTrail = woods?.trail ? { points: woods.trailTrack.points, half: woods.trailHalf } : null;
+  const woodsTrail = woods?.trail ? { points: trailOf(woods).points, half: woods.trailHalf } : null;
   const woodsOaks = woods?.oaks ? woods.oaks.map((o) => ({ x: o.x, z: o.z, s: o.s })) : []; // one dot each, where the wood dealt them
   const woodsBogs = woods ? woods.bogs.map((b) => ({ x: b.x, z: b.z, r: b.radius })) : [];
 
@@ -453,7 +453,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
     // On the way back to the junction, in the open by the gate, or further round where that is taken.
     placeAlong(woods.circuitName, [0.97, 0.9, 0.85, 0.8, 0.75, 0.7].map((f) => { const p = woods.at(woods.track.totalLength * f); return [p.x + 6, p.z - 10]; }));
     if (woods.trail) {
-      placeAlong(woods.trail.name, [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.1].map((f) => { const t = woods.trailAt(woods.trailTrack.totalLength * f); return [t.x, t.z - 9]; }));
+      placeAlong(woods.trail.name, [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.1].map((f) => { const t = woods.trailAt(trailOf(woods).totalLength * f); return [t.x, t.z - 9]; }));
     }
     if (woods.pond) place('Pond', woods.pond.x, woods.pond.z, woods.pond.rz + 4);
   }
@@ -529,6 +529,12 @@ export function nameBox(l: Pick<MapLabel, 'text' | 'kind' | 'x' | 'z' | 'reserve
   const hw = ((l.reserve ?? l.text).length * (l.kind === 'field' ? 8 : 6)) / 2 / sheet;
   const hh = 7 / sheet;
   return { minX: l.x - hw, maxX: l.x + hw, minZ: l.z - hh, maxZ: l.z + hh };
+}
+
+/** The woods' trail as a line, which woods with a trail always has (world/woods.ts): the JavaScript threw without it. */
+function trailOf(woods: MapWoods): Along {
+  if (!woods.trailTrack) throw new TypeError('woods with a trail but no line for it');
+  return woods.trailTrack;
 }
 
 /**

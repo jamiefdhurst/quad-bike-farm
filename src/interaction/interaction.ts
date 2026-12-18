@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { validFeedback } from './feedback.ts';
 import type { Feedback } from './feedback.ts';
 import type { RawPrompt } from './prompt.ts';
+import type { Companion } from '../npc/companion.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
 /** Something you can look at and use (the shape below). */
 export interface Interactable {
@@ -13,6 +15,8 @@ export interface Interactable {
   hold?: (dt: number) => boolean;
   range?: () => number;
   priority?: number;
+  unit?: QuadUnit; // the vehicle it is, for E on one (interaction/unitPrompt.ts)
+  person?: Companion; // the girl it is, for her own (npc/girlsHost.ts), so the wheel can find who you're looking at
 }
 
 /** The player as the interaction reads them: where they look from. */

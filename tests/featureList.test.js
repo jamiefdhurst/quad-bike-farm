@@ -4,12 +4,12 @@ import { resolve } from 'node:path';
 import { defineFeature, FeatureList, tuningGroup, breakdownStage } from '../src/core/feature.ts';
 import { TUNE } from '../src/core/tuning.ts';
 import { FeatureGuard } from '../src/core/featureGuard.ts';
-import { FEATURES, FRAME_POINTS } from '../src/features.js';
+import { FEATURES, FRAME_POINTS } from '../src/features.ts';
 import { standInGame } from './helpers/standInGame.js';
 import { namesFeatureReads } from './helpers/featureNeeds.js';
 import { readSource } from '../tools/sourceFiles.mjs';
 
-// The features the game loops over (#1885): core/feature.ts runs them, src/features.js lists them in frame order.
+// The features the game loops over (#1885): core/feature.ts runs them, src/features.ts lists them in frame order.
 
 const POINTS = ['farm features: a', 'farm features: b', 'girls: c'];
 const quietGuard = () => new FeatureGuard(() => {}, () => 0);
@@ -145,10 +145,10 @@ describe('the stand-in game', () => {
   });
 });
 
-describe('the game\'s list (src/features.js)', () => {
-  const game = readSource('src/game.js');
-  const frameBody = game.slice(game.indexOf('\n  frame() {'), game.indexOf('\n  }\n', game.indexOf('\n  frame() {')));
-  const listFile = readSource('src/features.js');
+describe('the game\'s list (src/features.ts)', () => {
+  const game = readSource('src/game.ts');
+  const frameBody = game.slice(game.indexOf('\n  frame(): void {'), game.indexOf('\n  }\n', game.indexOf('\n  frame(): void {')));
+  const listFile = readSource('src/features.ts');
 
   it('is a valid list: one name each, every stage a point of the frame, in frame order', () => {
     expect(() => new FeatureList(FEATURES, FRAME_POINTS)).not.toThrow();
@@ -164,7 +164,7 @@ describe('the game\'s list (src/features.js)', () => {
     }
   });
 
-  it('leaves no line of its own in frame() or game.js for a feature on it', () => {
+  it('leaves no line of its own in frame() or game.ts for a feature on it', () => {
     for (const f of FEATURES) expect(game.includes(`'${f.name}'`), f.name).toBe(false);
   });
 

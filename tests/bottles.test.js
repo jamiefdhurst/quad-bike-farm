@@ -194,7 +194,7 @@ describe('the console knows the bottles and the shelf', () => {
 });
 
 describe('the bottles in a stand-in game (bottlesHost.ts)', () => {
-  // The game's side: the prompts on the cans, the bottles and the shelf, as game.js builds them, with a stand-in game rather than game.js.
+  // The game's side: the prompts on the cans, the bottles and the shelf, as game.ts builds them, with a stand-in game rather than game.ts.
   const standIn = async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { BottlesHost } = await import('../src/items/bottlesHost.ts');

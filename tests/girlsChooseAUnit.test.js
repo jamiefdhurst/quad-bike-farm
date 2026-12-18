@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
@@ -16,7 +16,7 @@ import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 
-// The girls choose between two of one model (#1342): a stand-in game (game.js is never built in a test) with two tractors and two Tors as
+// The girls choose between two of one model (#1342): a stand-in game (game.ts is never built in a test) with two tractors and two Tors as
 // `bigs` entries, run through the game's own code (Game.prototype), and the girls' opinions and lines about two the same.
 
 function unitFor(spec, n, x) {

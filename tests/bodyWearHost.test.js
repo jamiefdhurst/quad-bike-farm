@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { FarmMarket } from '../src/farm/farmMarket.ts'; // the game's sellable is a call to it (#1890)
 import { bodyWearFeature } from '../src/vehicle/bodyWearFeature.ts';
 import { standInGame } from './helpers/standInGame.js';

@@ -1,20 +1,23 @@
-// One readable block per vehicle in the browser's console of everything dealt out at random at the start (#1890, from game.js's logStart): the
+// One readable block per vehicle in the browser's console of everything dealt out at random at the start (#1890, from game.ts's logStart): the
 // lines are written by debug/startReport.ts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import { describeVehicle, type DealtVehicle } from './startReport.ts';
+import { needs } from '../core/needs.ts';
+import type { Drivetrain } from '../vehicle/drivetrain.ts';
+import type { ManualDrivetrain } from '../vehicle/manualDrivetrain.ts';
 
 /** A vehicle, as the start's report reads it. */
 interface StartUnit {
   id: string;
   name: string;
   where?: string;
-  spec: { plateNumber?: number, tractor?: boolean };
-  idleRpm: number;
-  topRpm: number;
+  spec: { plateNumber?: string, tractor?: boolean };
+  idleRpm?: number;
+  topRpm?: number;
   engine: { params: { redlineRpm: number }, wear: number };
-  variation: { roughness: number, litres: number };
+  variation?: { roughness: number, litres: number }; // dealt with the unit
   quad: {
-    drivetrain: { worn: { gear: number, wear: number } | null };
+    drivetrain: Drivetrain | ManualDrivetrain; // a CVT has no gears to wear
     fuel: { tap: string };
     usage: { hours: number, odoMiles: number };
     tripMiles: number;
@@ -41,7 +44,7 @@ export function logStart(game: StartLogGame): void {
   for (const unit of game.units) {
     const h = game.history.quads[unit.id];
     const q = unit.quad;
-    const worn = q.drivetrain.worn;
+    const worn = 'worn' in q.drivetrain ? q.drivetrain.worn : undefined; // undefined on a CVT, as reading it gave
     console.info(
       describeVehicle({
         name: unit.name,
@@ -50,8 +53,8 @@ export function logStart(game: StartLogGame): void {
         idle: unit.idleRpm,
         top: unit.topRpm,
         redline: unit.engine.params.redlineRpm,
-        roughness: unit.variation.roughness,
-        litres: unit.variation.litres,
+        roughness: needs(unit.variation, `${unit.id}'s variation`).roughness,
+        litres: needs(unit.variation, `${unit.id}'s variation`).litres,
         tap: q.fuel.tap,
         hours: q.usage.hours,
         odo: q.usage.odoMiles,

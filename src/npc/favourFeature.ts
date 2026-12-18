@@ -1,4 +1,4 @@
-// The girls' favour (#1890, from game.js's updateFavour): each girl's score with you fades, and the girl giving you a ride earns it while her
+// The girls' favour (#1890, from game.ts's updateFavour): each girl's score with you fades, and the girl giving you a ride earns it while her
 // friend, left on foot, notices (favour.js). It runs first of the farm's features, before the faults. Tested on a stand-in game in
 // tests/feelingsFeatures.test.js.
 
@@ -30,7 +30,7 @@ export class FavourRide {
   }
 }
 
-// On the feature list (src/features.js): every frame, first of the farm's features.
+// On the feature list (src/features.ts): every frame, first of the farm's features.
 export const favourFeature = defineFeature({
   name: 'updateFavour',
   stage: 'farm features: faults',

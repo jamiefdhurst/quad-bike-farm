@@ -194,7 +194,7 @@ export class JerryCan {
   declare held: boolean;
   declare tilt: number;
   declare pouring: boolean;
-  declare carried?: boolean; // set while a girl carries it off (game.js carryThing)
+  declare carried?: boolean; // set while a girl carries it off (game.ts carryThing)
 
   constructor({ scene, world, position, yaw = 0, params = { ...DEFAULT_JERRY_CAN_PARAMS }, colours, name = 'jerryCan' }: CanOptions) {
     this.scene = scene;

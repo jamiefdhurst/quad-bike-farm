@@ -1,4 +1,4 @@
-// What each quad is good at, as the girls learn it (#1890, from game.js's updateStrengthOpinions): a girl riding a quad (driving it, or sat
+// What each quad is good at, as the girls learn it (#1890, from game.ts's updateStrengthOpinions): a girl riding a quad (driving it, or sat
 // behind) up a hill, through mud or along tarmac learns a little of what that one is good at (quadOpinion.js, vehicle/strength.ts). Every
 // frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
@@ -35,7 +35,7 @@ export class StrengthOpinions {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const strengthOpinionsFeature = defineFeature({
   name: 'updateStrengthOpinions',
   stage: 'farm features: practising',

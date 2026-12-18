@@ -1,4 +1,4 @@
-// Red diesel by mistake, each frame (#1890, from game.js; npc/dieselMistake.ts): Jess going to pour, and the pour itself, a litre at a time into
+// Red diesel by mistake, each frame (#1890, from game.ts; npc/dieselMistake.ts): Jess going to pour, and the pour itself, a litre at a time into
 // the quad's tank while she is still beside it and nobody has taken it. What the mistake offers, acting on it and the pour under way stay on the
 // game (game.dieselMistake, dieselContext, handleDieselEvent, game.dieselJob), as the chooser starts it and the pour holds both girls (worldHold).
 // Tested on a stand-in game in tests/foodFeatures.test.js.
@@ -12,7 +12,7 @@ interface DieselUnit {
   id: string;
   quad: { position: Point, rider?: unknown, driver?: unknown, speed: number, fuel: { add(litres: number, a: number, b: number): void } };
 }
-interface DieselJob { spec: string; left: number; rate: number; girl: string }
+export interface DieselJob { spec: string; left: number; rate: number; girl: string }
 interface DieselGame {
   companions: FoodGirl[];
   dieselMistake: { forced: boolean, p: object, update(dt: number, ctx: object): object[], finished(): void };
@@ -23,7 +23,7 @@ interface DieselGame {
 }
 const isDieselGame = (g: object): g is DieselGame => hasAll(g, ['companions', 'dieselMistake', 'girlUnits', 'dieselJob', 'dieselContext', 'handleDieselEvent']);
 
-// On the feature list (src/features.js): while the girls act on their own, or when the panel has forced it.
+// On the feature list (src/features.ts): while the girls act on their own, or when the panel has forced it.
 export const dieselMistakeFeature = defineFeature({
   name: 'updateDieselMistake',
   stage: 'farm features: practising',

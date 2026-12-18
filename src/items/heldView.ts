@@ -30,7 +30,7 @@ interface Placeable {
   rotation: { set(x: number, y: number, z: number): unknown };
 }
 
-/** The camera the table is checked against: game.js makes it with a 75 degree vertical field and a 0.05 m near plane, so change both together. */
+/** The camera the table is checked against: game.ts makes it with a 75 degree vertical field and a 0.05 m near plane, so change both together. */
 export const VIEW = { fov: 75, near: 0.05, aspects: [4 / 3, 21 / 9] };
 
 const hand = 0.045; // half a gloved hand's width: the grip points run this far either side of where the hand would close

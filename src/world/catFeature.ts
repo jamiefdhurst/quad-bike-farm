@@ -1,4 +1,4 @@
-// The barn cat (#1890, from game.js's updateCat; world/cat.js has its rules): it prowls the yard, sleeps on a warm engine or in the sun on a seat
+// The barn cat (#1890, from game.ts's updateCat; world/cat.js has its rules): it prowls the yard, sleeps on a warm engine or in the sun on a seat
 // until you shoo it off, rubs round a girl stood about, goes into the barn when it is wet, frosty or dark, and runs from a revving or fast
 // vehicle. The cat, its look, its sound and shooing it are made in Game.load (animalsHost.ts), as the console and the panel reach them. Tested on a
 // stand-in game in tests/animalFeatures.test.js.
@@ -10,7 +10,7 @@ import { perchWarmth, catShelter, CAT_PARAM_RANGES, type DEFAULT_CAT_PARAMS } fr
 import { animalSay, type AnimalGirl, type AnimalPlayer, type AnimalQuad, type AnimalUnit } from './animalGame.ts';
 
 interface CatQuad extends AnimalQuad { model: THREE.Object3D }
-interface CatUnit extends AnimalUnit<CatQuad> {
+export interface CatUnit extends AnimalUnit<CatQuad> {
   idleRpm?: number;
   topRpm?: number;
   engine: { isRunning: boolean, rpm: number, soak: number, params: { idleRpmWarm?: number, maxRpm?: number } };
@@ -125,7 +125,7 @@ export class CatWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const catFeature = defineFeature({
   name: 'updateCat',
   stage: 'farm features: lane',

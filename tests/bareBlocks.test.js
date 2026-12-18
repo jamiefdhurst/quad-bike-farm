@@ -44,6 +44,7 @@ const KNOWN_PLAIN = {
  * (tests/helpers/worldModels.js) instead; this is only for what has none, and a name here must still exist and must not be built there.
  */
 const NOT_MODELS = {
+  'items/lostThingsFeature.ts: LostLook': 'not a model: the feature\'s look at what lies out in the grass, exported so the game\'s fields can name its type (#1891)',
   'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
   'world/villageHouses.ts: buildHouse': 'the village\'s houses in their other designs (a thatched cottage, a larger house, a bungalow, a terrace, the farmhouse), made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.ts: buildBarn': 'the small farm\'s barn, made inside buildVillage on the new farm ("villageNew")',
@@ -79,19 +80,19 @@ const NOT_MODELS = {
   'items/logSplitter.ts: LogStack': 'logic only; the stack\'s model is StackView ("woodStack")',
   'items/lostThings.ts: LostThings': 'logic only: which things turn up where',
   'items/keys.ts: Keys': 'logic only: where each vehicle\'s key is (#210)',
-  'items/bottlesHost.ts: BottlesHost': 'a host that wires the four bottles and the bottle shelf into game.js; their models are built above',
-  'items/powerHost.ts: PowerHost': 'a host that wires the generator and the charger into game.js; no model',
-  'items/rackHost.ts: RackHost': 'a host that wires the racks into game.js; their models are in the catalogue',
-  'items/toolsHost.ts: ToolsHost': 'a host that wires the tools into game.js; no model',
-  'items/towHost.ts: TowHost': 'a host that wires the tow rope and chain into game.js; their models are in the catalogue',
-  'items/tractorWorkHost.ts: TractorWorkHost': 'a host that wires the tractor\'s work into game.js; no model',
+  'items/bottlesHost.ts: BottlesHost': 'a host that wires the four bottles and the bottle shelf into game.ts; their models are built above',
+  'items/powerHost.ts: PowerHost': 'a host that wires the generator and the charger into game.ts; no model',
+  'items/rackHost.ts: RackHost': 'a host that wires the racks into game.ts; their models are in the catalogue',
+  'items/toolsHost.ts: ToolsHost': 'a host that wires the tools into game.ts; no model',
+  'items/towHost.ts: TowHost': 'a host that wires the tow rope and chain into game.ts; their models are in the catalogue',
+  'items/tractorWorkHost.ts: TractorWorkHost': 'a host that wires the tractor\'s work into game.ts; no model',
   'workshop/bench.ts: Bench': 'the bench\'s panel and an invisible box to look at; imports its stylesheet, so it cannot be built here. The bench itself is part of the barn',
   'workshop/benchJobs.ts: BenchJob': 'logic only: the steps of a job',
   'workshop/handJob.ts: HandJob': 'logic only: a bench job done by hand, step by step on the vehicle (#220)',
   'workshop/handJobHost.ts: HandJobHost': 'a job by hand in the running game: proxies on the vehicle and the plug model from partModels.ts (buildPlugPart, built here already); no model of its own (#220)',
   'workshop/charger.ts: Charger': 'logic only; its model is buildChargerModel ("batteryCharger")',
   'workshop/logbook.ts: Logbook': 'logic only: what Amy has written down',
-  'workshop/notebook.ts: Notebook': 'wires Amy\'s notebook into game.js; its model is buildNotebookModel ("notebook")',
+  'workshop/notebook.ts: Notebook': 'wires Amy\'s notebook into game.ts; its model is buildNotebookModel ("notebook")',
   'workshop/manualHost.ts: WorkshopManual': 'puts the workshop manual on the bench and its close-up on screen; its model is buildManualModel ("workshop manual")',
   'workshop/manual.ts: ManualBook': 'which page the workshop manual is open at: no model',
   'workshop/pitBody.ts: PitBody': 'the pit\'s colliders, no model',
@@ -105,7 +106,7 @@ const NOT_MODELS = {
   'workshop/toolBoard.ts: ToolBoard': 'places the tool board over the bench and the tools on it, in the box and lying about; the board is built ("toolBoard") and so is each tool ("toolKit")',
   'workshop/keyBoard.ts: KeyBoard': 'places the key board in the barn and the keys left in the grass; the board is built ("keyBoard") and so is a lying key ("lyingKey")',
   'workshop/sparesShelf.ts: SparesShelf': 'places the spares rack and the tyre rack in the barn; both are built ("sparesRack", "tyreRack") and the rest is invisible boxes',
-  'workshop/workshop.ts: Workshop': 'a host that wires the bench, the shelf and the notebook into game.js; no model',
+  'workshop/workshop.ts: Workshop': 'a host that wires the bench, the shelf and the notebook into game.ts; no model',
   'workshop/yardPick.ts: YardPick': 'puts invisible targets on a vehicle\'s own parts for the toolbox\'s jobs (#1616); no model',
 };
 

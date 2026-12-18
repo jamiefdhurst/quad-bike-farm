@@ -1,4 +1,4 @@
-// Your part in a race (#1890, from game.js's updateRaceYou): lined up on the grid, then your lap judged (race.js). It ran at the start of
+// Your part in a race (#1890, from game.ts's updateRaceYou): lined up on the grid, then your lap judged (race.js). It ran at the start of
 // updateConvoy and under its condition, so it is listed just before follow the leader with the same one. Tested on a stand-in game in
 // tests/contestFeatures.test.js.
 
@@ -70,7 +70,7 @@ export class RaceYou {
   }
 }
 
-// On the feature list (src/features.js): when follow the leader runs.
+// On the feature list (src/features.ts): when follow the leader runs.
 export const raceYouFeature = defineFeature({
   name: 'updateRaceYou',
   stage: 'farm features: lane',

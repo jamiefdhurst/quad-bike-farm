@@ -1,4 +1,4 @@
-// Each UTV (#1890, from game.js): its tip lever and tailgate, what stands in its bed, the seat belts, the girls in its seats and bed and what
+// Each UTV (#1890, from game.ts): its tip lever and tailgate, what stands in its bed, the seat belts, the girls in its seats and bed and what
 // they say, and petrol in its diesel (utvRide.js, vehicle/utvBed.ts, vehicle/seatBelts.ts). Tested on a stand-in game in
 // tests/bigVehicleFeatures.test.js.
 
@@ -132,7 +132,7 @@ export class UtvWatch {
   }
 }
 
-// On the feature list (src/features.js): every UTV on the farm, each frame.
+// On the feature list (src/features.ts): every UTV on the farm, each frame.
 export const utvFeature = defineFeature({
   name: 'updateUtv',
   stage: 'farm features: remarks and rides',

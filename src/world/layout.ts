@@ -31,7 +31,7 @@ export interface PlacedGateway { a: string; b: string; boundary: number; at: num
 export const PLAN_ORIGIN = [520, 365];
 
 /** A plan position as a game position. */
-export const fromPlan = (p: readonly number[]): Pt => [p[0] - PLAN_ORIGIN[0], p[1] - PLAN_ORIGIN[1]];
+export const fromPlan = (p: readonly number[]): [number, number] => [p[0] - PLAN_ORIGIN[0], p[1] - PLAN_ORIGIN[1]];
 
 /** The rectangle of ground with physics, drawn in tiles (#665): the farm, Back Lane round it, the far side of the lane and the Moor up to its ridge wall, in plan metres. */
 const GROUND_PLAN = { minX: -345, maxX: 1350, minZ: -70, maxZ: 970 };
@@ -1275,7 +1275,10 @@ function placeFarmstead(raw: typeof SOURCE) {
     strawBaleSpots: [...again.homeBales, ...again.dutchBales],
     cars,
     harrows: { x: pt(P.harrows.at)[0], z: pt(P.harrows.at)[1], yaw: P.harrows.yaw },
-    ...Object.fromEntries(Object.entries(P.trailers).map(([k, t]) => [k, { x: pt(t.at)[0], z: pt(t.at)[1], yaw: t.yaw }])),
+    ...(() => { // each trailer's spot, by name, so the names stay in the layout's type
+      const spot = (t: { at: number[], yaw: number }) => ({ x: pt(t.at)[0], z: pt(t.at)[1], yaw: t.yaw });
+      return { trailer: spot(P.trailers.trailer), tipTrailer: spot(P.trailers.tipTrailer), sprayer: spot(P.trailers.sprayer) };
+    })(),
     silage: { x: pt(P.silage)[0], z: pt(P.silage)[1] },
     muckHeap: { x: pt(P.muck.at)[0], z: pt(P.muck.at)[1], halfX: P.muck.halfX, halfZ: P.muck.halfZ, height: P.muck.height },
     paddock: undefined, // the paddock's fences are Home Ground's rails now
@@ -1608,7 +1611,7 @@ function riverLayout(hill: unknown, meadow: ReturnType<typeof boundsRect> & { po
  */
 function hillLayout(P: typeof HILL_PLAN = HILL_PLAN) {
   const fields: Record<string, Pt[] | undefined> = Object.fromEntries(clippedFields().map((f) => [f.name, movePoints(f.points)]));
-  const pt = (p: Pt): Pt => fromPlan(p);
+  const pt = (p: Pt): [number, number] => fromPlan(p);
   const here = (name: string): ReturnType<typeof boundsRect> & { points: Pt[] } => {
     const points = fields[name];
     if (!points) throw new TypeError(`the plan has no field '${name}'`); // its bounds threw

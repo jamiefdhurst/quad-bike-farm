@@ -6,7 +6,7 @@ import { VOICE_LINES } from './voiceLines.ts';
 import { band } from './skills.ts';
 import { Speech, type CompanionSounds } from '../audio/companionAudio.ts';
 import { FAULT_KINDS } from '../vehicle/faults.ts';
-import { girlKnows, historyTopics, type GirlKnows, type QuadHistory, type Tinker } from '../vehicle/history.ts';
+import { girlKnows, historyTopics, type GirlKnows, type QuadHistory } from '../vehicle/history.ts';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.ts';
 import { engineCondition, guessCondition } from './diagnosis.ts';
 import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.ts';
@@ -96,12 +96,12 @@ export interface VoiceView {
     sheepAhead(x: number, z: number, vx: number, vz: number): boolean,
   } | null;
   weather?: VoiceWeather | null;
-  drivers?: Map<GirlUnit, string> | null;
+  drivers?: { get(unit: GirlUnit): string | undefined } | null;
   ledger?: { culprit(id: string): { who: string } | null } | null;
   drip?: { smells(id: string): boolean } | null;
   left?: { culprit(id: string): string | null, times(who: string): number, p: typeof DEFAULT_LEFT_PARAMS } | null;
   coolantPatches?: Map<string, { visible: boolean }> | null;
-  history?: { quads: Record<string, QuadHistory | undefined>, settingsFor(unit: GirlUnit): Tinker | null | undefined } | null;
+  history?: { quads: Record<string, QuadHistory | undefined>, settingsFor(unit: GirlUnit): Readonly<Record<string, number>> | null | undefined } | null; // its tune now (vehicle/tuneUp.ts)
 }
 
 /** What she keeps on each quad she watches: its engine's last state, how long it has cranked, and what she has said of it and when. */

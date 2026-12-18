@@ -1,4 +1,4 @@
-// Fumes under the barn roof from engines run indoors (#1890, from game.js; barnFumes.js): free girls inside cough and walk out, and Amy
+// Fumes under the barn roof from engines run indoors (#1890, from game.ts; barnFumes.js): free girls inside cough and walk out, and Amy
 // switches it off from the doorway. The same blobs as the yard's haze, smaller and higher; its layer, which the weather dims with the daylight,
 // is `game.barnFumesHost.layer`. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
@@ -82,7 +82,7 @@ export class BarnFumesHost {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the mist.
+// On the feature list (src/features.ts): every frame, after the mist.
 export const barnFumesFeature = defineFeature({
   name: 'updateBarnFumes',
   stage: 'farm features: air',

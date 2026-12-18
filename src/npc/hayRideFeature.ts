@@ -1,4 +1,4 @@
-// The hay ride (#1890, from game.js): the bale trailer follows the tractor, a quad is loaded onto it, and the girls climb on, bounce about, lie
+// The hay ride (#1890, from game.ts): the bale trailer follows the tractor, a quad is loaded onto it, and the girls climb on, bounce about, lie
 // back, fall off and climb down (hayRide.js, companionHayRide.js, vehicle/hayTrailer.ts). It also says the lines the rides left for a moment
 // later (game.hayLater), as it always has. Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
@@ -112,7 +112,7 @@ export class HayRideWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const hayRideFeature = defineFeature({
   name: 'updateHayRide',
   stage: 'farm features: remarks and rides',

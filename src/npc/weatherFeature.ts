@@ -1,4 +1,4 @@
-// The weather on the farm each frame (#1890, from game.js): the snow laid over it, the girls' remark when the stream comes up or goes down or
+// The weather on the farm each frame (#1890, from game.ts): the snow laid over it, the girls' remark when the stream comes up or goes down or
 // you come by a frozen pond (waterRemarks.js, #248), the wind, the rain and the snow falling, leaves coming down, the storm, the rain heard on
 // the barn's tin, its bulb, and the smoke, steam, dust, mud and haze that are drawn in their own fixed light dimmed with the daylight, or they
 // would glow at night. Here in npc, as the remark is the girls'. Tested on a stand-in game in tests/weatherFeatures.test.js.
@@ -174,7 +174,7 @@ export class WeatherFrame {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the world's own update.
+// On the feature list (src/features.ts): every frame, after the world's own update.
 export const weatherFeature = defineFeature({
   name: 'updateWeather',
   stage: 'world, weather and effects: weather',

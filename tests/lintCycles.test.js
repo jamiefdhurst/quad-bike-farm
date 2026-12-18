@@ -42,7 +42,7 @@ describe('the import cycle list (#1883)', () => {
       "export { b } from '../b.js';",
       "export * from './kits/c.js';",
       "import 'three';",
-      "/** @param {import('../game.js').Game} game */",
+      "/** @param {import('../game.ts').Game} game */",
       "const later = () => import('./d.js');",
     ].join('\n');
     expect(importsIn('src/world/x.js', text, espree)).toEqual(['src/world/a.js', 'src/b.js', 'src/world/kits/c.js', 'src/world/d.js']);
@@ -63,11 +63,11 @@ describe('the layers (#1883)', () => {
     expect(LAYERS.flat().sort()).toEqual(folders.sort());
   });
 
-  it('stops a folder importing from a layer above it, and from game.js, but not from its own layer or below', () => {
+  it('stops a folder importing from a layer above it, and from game.ts, but not from its own layer or below', () => {
     const zones = layerZones();
     const world = zones.find((z) => z.target === './src/world');
     expect(world.from).toContain('./src/vehicle');
-    expect(world.from).toContain('./src/game.js');
+    expect(world.from).toContain('./src/game.ts');
     expect(world.from).not.toContain('./src/effects');
     expect(world.from).not.toContain('./src/world');
     const engine = zones.find((z) => z.target === './src/engine');

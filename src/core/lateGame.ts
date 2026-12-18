@@ -1,5 +1,5 @@
 // The game as a feature reads it, checked the first time the feature runs rather than when it is set up (#1890). The list is set up partway
-// through Game.load (src/features.js), and some of what a feature reads is built after that point (the tools, the bench, the start of the day),
+// through Game.load (src/features.ts), and some of what a feature reads is built after that point (the tools, the bench, the start of the day),
 // so it cannot be checked then. Checked once, on the first frame, then handed back as it is. Pure.
 
 export class LateGame<G extends object> {

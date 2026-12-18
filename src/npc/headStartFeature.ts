@@ -1,4 +1,4 @@
-// The head start (#1890, from game.js): which quad you ride most is counted, and the favoured girl may start it for you, or the neglected one
+// The head start (#1890, from game.ts): which quad you ride most is counted, and the favoured girl may start it for you, or the neglected one
 // start her own (headStart.js). What it is told and what it does stay on the game (headStartContext, handleHeadStartEvent), as the girls'
 // chooser starts one too. Tested on a stand-in game in tests/habitFeatures.test.js.
 
@@ -27,7 +27,7 @@ export class HeadStartWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const headStartFeature = defineFeature({
   name: 'updateHeadStart',
   stage: 'farm features: practising',

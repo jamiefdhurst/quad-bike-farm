@@ -1,4 +1,4 @@
-// What the farm keeps between loads, and when (#1890, from game.js): the save written as you play and when you leave, a save from the console put
+// What the farm keeps between loads, and when (#1890, from game.ts): the save written as you play and when you leave, a save from the console put
 // in for the next load, the farm forgotten, and the rest of the day put back once everything is built (the vehicles are put back as they are
 // dealt, farm/vehicleDeal.ts). farm/farmSave.ts reads and writes the browser's storage, and farm/farmState.ts each vehicle and the girls.
 // The game makes one (`game.farmKeeper`); what it sets on the game (when the farm started, was saved or was wiped) the panel and console read.
@@ -9,6 +9,7 @@ import { LAYOUT_RESET_TOAST, writeSave, wipeSave, validSave, type DEFAULT_FARM_P
 import { captureFleet, captureGirls, restoreGirls, type GirlsGame, type KeptUnit } from './farmState.ts';
 import { keepAway } from './arrival.ts';
 import { BOOSTER_ID } from '../items/boosterPack.ts';
+import { needs } from '../core/needs.ts';
 
 /** Something the farm keeps: it writes itself out as plain data. */
 interface Keeps { toJSON(): unknown }
@@ -27,6 +28,7 @@ interface Battery { out?: boolean, where?: string }
 
 /** The save as the rest of the day is put back from it (farm/farmSave.ts). */
 interface Saved {
+  [part: string]: unknown; // the rest of the save, read and checked where it is put back
   vehicles?: unknown;
   girls?: unknown;
   bucket?: unknown;
@@ -68,7 +70,7 @@ export interface KeeperGame extends GirlsGame { // the girls' part of the save r
   market: Keeps;
   shed: Keeps;
   carsAway: string[];
-  bigs: { first(kind: string): { spec: { id: string } } }; // a car away today is always on the list (farm/arrival.ts)
+  bigs: { first(kind: string): { spec: { id: string } } | null }; // a car away today is always on the list (farm/arrival.ts)
   podRack: { at: Record<string, string> };
   achievements: KeptThing;
   discoveries: KeptThing;
@@ -83,7 +85,7 @@ export interface KeeperGame extends GirlsGame { // the girls' part of the save r
   spares: KeptThing;
   generator: KeptThing;
   lost: KeptThing & { lying: Record<string, { x: number, z: number, yaw: number }> };
-  lostItems(): Record<string, { item: LyingThing }>;
+  lostItems(): Record<string, { item: LyingThing } | undefined>;
   keyBoard: KeptThing;
   toolBoard: KeptThing;
   headgear: Restores & { capture(): unknown, onHooks(): unknown };
@@ -105,6 +107,14 @@ export interface KeeperGame extends GirlsGame { // the girls' part of the save r
 }
 
 /** The farm's save: when it is written, what goes in it, and the rest of the day put back from it. */
+
+/** The model id of a car away today, which is always on the list (farm/arrival.ts): the JavaScript threw on one that wasn't. */
+function carAway(g: KeeperGame, kind: string): string {
+  const big = g.bigs.first(kind);
+  if (!big) throw new TypeError(`no ${kind} on the list to be away`);
+  return big.spec.id;
+}
+
 export class FarmKeeper {
   game: KeeperGame;
   clock: () => number;
@@ -176,7 +186,7 @@ export class FarmKeeper {
       fieldNames: g.world.layout.dealtFieldNames, // what the farm's fields are called, kept so a change to the list never renames them (world/fieldNames.js)
       market: g.market.toJSON(),
       shed: g.shed.toJSON(),
-      vehicles: keepAway(vehicles, g.farm.save?.vehicles, g.carsAway.map((k) => g.bigs.first(k).spec.id)), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.ts)
+      vehicles: keepAway(vehicles, g.farm.save?.vehicles, g.carsAway.map((k) => carAway(g, k))), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.ts)
       pods: { ...g.podRack.at },
       girls: captureGirls(g),
       bucket: g.achievements.toJSON(),
@@ -244,6 +254,6 @@ export class FarmKeeper {
     const g = this.game;
     g.lost.restore(data);
     const items = g.lostItems();
-    for (const [kind, at] of Object.entries(g.lost.lying)) items[kind].item.putDown(new Vector3(at.x, 0, at.z), at.yaw);
+    for (const [kind, at] of Object.entries(g.lost.lying)) needs(items[kind], `the lost ${kind}`).item.putDown(new Vector3(at.x, 0, at.z), at.yaw);
   }
 }

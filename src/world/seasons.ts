@@ -1,7 +1,7 @@
 // The farm's calendar and the seasons that follow from it. The farm has its own year (not today's date): a new farm starts on a date dealt
 // from its farm seed and every game after is the next day, with the real months' lengths (365 days, no leap years). The date gives the
 // season, and the season gives the day its weather pool, its warmth, how long the daylight is, how wet or dusty the ground is and how
-// the trees look. Pure, tested (tests/seasons.test.js); game.js applies it.
+// the trees look. Pure, tested (tests/seasons.test.js); game.ts applies it.
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 

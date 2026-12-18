@@ -22,8 +22,8 @@ describe("the girls' minds pattern", () => {
     for (const name of Object.keys(STATES)) expect(name in STATE_WHY, `state "${name}" needs a STATE_WHY entry (availability.js)`).toBe(true);
   });
 
-  it("no feature in game.js decides she's free from her state and flags rather than availability()", () => {
-    const src = readSource('src/game.js');
+  it("no feature in game.ts decides she's free from her state and flags rather than availability()", () => {
+    const src = readSource('src/game.ts');
     const own = [...src.matchAll(/\b\w+\.fsm\.is\('idle'\)\s*&&\s*!(this\.menu\.isOpen|this\.dieselJob|\w+\.(warmingAt|pendingSpot|nickJob|hayFell|carrying|numbPlan|lineUpJob))/g)];
     expect(own.map((m) => m[0]), 'use c.availability() (npc/availability.ts)').toEqual([]);
   });

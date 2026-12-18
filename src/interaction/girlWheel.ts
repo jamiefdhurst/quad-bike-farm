@@ -1,9 +1,10 @@
-// Talking to the girls (#1890, from game.js): her wheel and what is on it, your own wheel, her wheel when you ride on her back, asking her
+// Talking to the girls (#1890, from game.ts): her wheel and what is on it, your own wheel, her wheel when you ride on her back, asking her
 // something (and her friend taking it when she won't), Enter, who you are looking at, and opening and closing the wheel. Its options and their
 // order are as they were (.claude/rules/controls.md). It sits in `interaction` beside the wheel because it folds the vehicles' slices with
 // wheelGroups.js; what it asks of the girls is src/npc/askingHer.ts. The game keeps a one-line delegate for each that something other than
 // the game calls. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
+import type * as THREE from 'three';
 import { groupWheelOptions } from './wheelGroups.ts';
 import { handOverAction } from '../npc/handOver.ts';
 import { generalRequests } from '../npc/generalRequests.ts';
@@ -17,7 +18,9 @@ import { outfitRemark } from '../npc/outfits.ts';
 import { askable, askAlongWheelOptions, askDriveVehicle, askNear, askToWait, busyWhy, canAskStart } from '../npc/askingHer.ts';
 import type { AlongGame, AskGame, GoGame, WaitGame } from '../npc/askingHer.ts';
 import { streamOf } from '../npc/menuGame.ts';
+import { ownDrive } from '../npc/companionDriving.ts';
 import type { Hud, Later, MenuAction, MenuGirl, MenuPlayer, MenuQuad, MenuUnit } from '../npc/menuGame.ts';
+import { needs } from '../core/needs.ts';
 
 /** One slice of the wheel, or a ring of them (interaction/wheel.js). */
 export interface WheelOption {
@@ -32,11 +35,28 @@ export interface WheelOption {
   kind?: string;
 }
 
-interface Mount { freeSlot(at?: unknown): unknown; freeRearSlot(at: unknown): unknown; rearSlots: unknown[]; bedBusy?: boolean }
+/** A big vehicle's seats (vehicle/tractorMount.ts has only these); a UTV's or a cab's have a back row too (vehicle/utvMount.ts). */
+interface Seats { freeSlot(at: THREE.Vector3): unknown }
+interface Mount extends Seats { freeRearSlot(at: THREE.Vector3): unknown; rearSlots: unknown[]; bedBusy?: boolean }
 interface Ride { dismiss(id: string): void; p: { stopSpeed: number } }
-/** One of the big vehicles' entries (vehicle/bigVehicles.js), as the wheel reads it. */
-interface Big { kind: string; unit: MenuUnit; mount: Mount; ride: Ride; bed: { tip: number }; spec: { name: string, bodyColor: number, owner?: string | null } }
-interface Cab extends Big { unit: MenuUnit }
+/** One of the big vehicles' entries (vehicle/bigFleet.ts), as the wheel reads it: its kit is hung on it as the farm loads (npc/ridingKit.ts). */
+interface Big { kind: string; unit: MenuUnit | null; mount?: Seats | null; ride?: Ride | null; bed?: { tip: number } | null; spec: { name: string, bodyColor?: number, owner?: string | null } }
+type Cab = Big;
+
+/** What the wheel needs that the kit always gives a big one on the farm, as the JavaScript read it: a slice is never offered for one without. */
+function kit<T>(x: T | null | undefined, what: string): T {
+  if (x === null || x === undefined) throw new TypeError(`a big vehicle with no ${what} (npc/ridingKit.ts)`);
+  return x;
+}
+/** Whether she is riding on this, whatever the wheel knows of it. */
+const ridesOn = (c: MenuGirl, on: object | null | undefined): boolean => c.trailer === on;
+const backRow = (m: Seats): m is Mount => 'freeRearSlot' in m;
+/** The seats of a UTV or a cab, which have a back row. */
+function rowSeats(m: Seats | null | undefined): Mount {
+  const seats = kit(m, 'seats');
+  if (!backRow(seats)) throw new TypeError('a UTV or cab whose seats have no back row (vehicle/utvMount.ts)');
+  return seats;
+}
 
 /** What the wheel reads of the game. */
 export interface WheelGame extends GoGame, WaitGame, AlongGame, AskGame {
@@ -51,12 +71,12 @@ export interface WheelGame extends GoGame, WaitGame, AlongGame, AskGame {
   talkingTo: MenuGirl | null;
   passengerHer: MenuGirl | null;
   passengerPlan: string | null;
-  boardUnit: MenuUnit;
+  boardUnit: MenuUnit | null; // set while you ride on the back
   trailer: { tractor: unknown };
-  tipTrailer: Mount;
+  tipTrailer: { freeSlot(): unknown };
   bigs: GoGame['bigs'] & {
     of(x: unknown): Big | null | undefined;
-    nearest(kind: string, at: unknown): Big;
+    nearest(kind: string, at: THREE.Vector3): Big | null;
     cabs(): Cab[];
   };
   banterWatch?: { noteTalk(her: MenuGirl, girls: MenuGirl[]): void, talked?: { jealous?: MenuGirl | null } | null } | null;
@@ -72,7 +92,7 @@ export interface WheelGame extends GoGame, WaitGame, AlongGame, AskGame {
   mudguard: { dismiss(id: string): void };
   tipRide: { dismiss(id: string): void };
   mindsHost: { callThem(): void };
-  interaction: { update(player: MenuPlayer, range: number, only: (i: { person?: MenuGirl }) => unknown): { person?: MenuGirl } | null, clear(): void };
+  interaction: { update(player: MenuPlayer, range: number, only: (i: { person?: MenuGirl }) => boolean): { person?: MenuGirl } | null, clear(): void };
   dayRecap: { active: boolean };
   dayFade: { active: boolean };
   remindOfFavour(her: MenuGirl): void;
@@ -113,7 +133,7 @@ export const talkPressed = (game: WheelGame, input: { wasPressed(code: string): 
 
 /** The girl in the middle of your view, near enough to talk to, whatever you are on (the ground's interactables are cleared on a quad). */
 export function lookedGirl(game: WheelGame): MenuGirl | null {
-  const it = game.interaction.update(game.player, game.player.params.interactRange, (i) => i.person);
+  const it = game.interaction.update(game.player, game.player.params.interactRange, (i) => !!i.person);
   game.interaction.clear();
   return it?.person ?? null;
 }
@@ -184,7 +204,7 @@ export function askHer(game: WheelGame, c: MenuGirl, action: { kind: string, qua
   const handOver = (o: MenuGirl): { run(): void } | null => handOverAction(o, action, game.girlUnits.map((u) => u.quad), game.riddenUnit?.quad);
   const friend = c.others().find(handOver);
   const refusable = ['giveRide', 'follow', 'drive', 'start', 'mount', 'mountRack'].includes(action.kind);
-  const chance = streamOf(game, 0xa5e7); // whether she refuses, and whether her friend gloats: Math.random in game.js
+  const chance = streamOf(game, 0xa5e7); // whether she refuses, and whether her friend gloats: Math.random in game.ts
   if (friend && refusable && chance() < Math.max(game.favour.refuseChance(c.character.id), game.requests.refuseChance(c.character.id))) {
     c.voice.say('refuseRequest', { force: true });
     game.later.add(2.2, () => {
@@ -203,9 +223,11 @@ export function askHer(game: WheelGame, c: MenuGirl, action: { kind: string, qua
 /** The wheel's "Tractor" slice for a girl: up on the mudguard (or down again), or a go at driving it. */
 export function tractorWheelOption(game: WheelGame, c: MenuGirl): WheelOption & { children: WheelOption[] } {
   const on = game.bigs.of(c.trailer);
-  const { unit, mount } = on?.kind === 'tractor' ? on : game.bigs.nearest('tractor', c.root.position); // the one she's on or by (#1342)
+  const big = kit(on?.kind === 'tractor' ? on : game.bigs.nearest('tractor', c.root.position), 'tractor'); // the one she's on or by (#1342)
+  const unit = kit(big.unit, 'unit');
+  const mount = kit(big.mount, 'seats');
   const children: WheelOption[] = [];
-  if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get down off the tractor', run: () => (game.mudguard.dismiss(c.character.id), c.leaveTrailer()) });
+  if (c.fsm.is('onTrailer') && ridesOn(c, mount)) children.push({ label: 'Get down off the tractor', run: () => (game.mudguard.dismiss(c.character.id), c.leaveTrailer()) });
   else if (c.fsm.is('idle')) {
     if (game.trailer.tractor !== unit.quad && mount.freeSlot(c.root.position)) children.push({ label: 'Climb up on the mudguard', run: () => game.askOntoTractor(c, unit.id) });
     if (game.tractorFree(unit) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => askDriveVehicle(game, c, unit.id) });
@@ -218,7 +240,7 @@ export function tractorWheelOption(game: WheelGame, c: MenuGirl): WheelOption & 
 export function tipTrailerWheelOption(game: WheelGame, c: MenuGirl): WheelOption & { children: WheelOption[] } {
   const t = game.tipTrailer;
   const children: WheelOption[] = [];
-  if (c.fsm.is('onTrailer') && c.trailer === t) children.push({ label: 'Get out of the trailer', run: () => (game.tipRide.dismiss(c.character.id), c.leaveTrailer()) });
+  if (c.fsm.is('onTrailer') && ridesOn(c, t)) children.push({ label: 'Get out of the trailer', run: () => (game.tipRide.dismiss(c.character.id), c.leaveTrailer()) });
   else if (c.fsm.is('idle') && t.freeSlot()) children.push({ label: 'Get in the trailer', run: () => game.askIntoTipTrailer(c) });
   return { label: 'Trailer', color: 0x9aa3a6, children };
 }
@@ -226,27 +248,32 @@ export function tipTrailerWheelOption(game: WheelGame, c: MenuGirl): WheelOption
 /** The wheel's "UTV" slice for a girl: get in (she picks her own seat), ride in the bed, or get out again. */
 export function utvWheelOption(game: WheelGame, c: MenuGirl): WheelOption & { children: WheelOption[] } {
   const on = game.bigs.of(c.trailer);
-  const { unit, mount, ride, bed } = on?.kind === 'utv' ? on : game.bigs.nearest('utv', c.root.position); // the one she's in or by (#1342)
+  const big = kit(on?.kind === 'utv' ? on : game.bigs.nearest('utv', c.root.position), 'UTV'); // the one she's in or by (#1342)
+  const unit = kit(big.unit, 'unit');
+  const mount = rowSeats(big.mount);
+  const { ride, bed } = big;
   const children: WheelOption[] = [];
-  if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get out of the Yak', run: () => (ride.dismiss(c.character.id), c.leaveTrailer()) });
+  if (c.fsm.is('onTrailer') && ridesOn(c, mount)) children.push({ label: 'Get out of the Yak', run: () => (kit(ride, 'riders').dismiss(c.character.id), c.leaveTrailer()) });
   else if (c.fsm.is('idle') && game.utvFree(unit.id)) {
     if (mount.freeSlot(c.root.position)) children.push({ label: 'Get in the Yak', run: () => game.askIntoUtv(c, false, unit.id) });
     if (game.goFree(unit.id) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => askDriveVehicle(game, c, unit.id) });
     if (canAskStart(game, c, unit.id)) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
-    if (!mount.bedBusy && bed.tip < 0.02) children.push({ label: 'Ride in the bed', run: () => game.askIntoUtv(c, true, unit.id) });
+    if (!mount.bedBusy && kit(bed, 'bed').tip < 0.02) children.push({ label: 'Ride in the bed', run: () => game.askIntoUtv(c, true, unit.id) });
   }
   return { label: 'Yak', color: unit.spec.bodyColor, children };
 }
 
 /** The wheel's slice for a Tor, Crag or a car (`l`, from `bigs.cabs()`) for a girl: get in (she picks her own seat), or get out again; drive it if she may. */
 export function cabWheelOption(game: WheelGame, c: MenuGirl, l: Cab): WheelOption & { children: WheelOption[] } {
-  const { mount, ride } = l;
-  const q = l.unit.quad;
+  const mount = rowSeats(l.mount);
+  const ride = kit(l.ride, 'riders');
+  const unit = kit(l.unit, 'unit');
+  const q = unit.quad;
   const from = c.root.position;
   const owner = l.spec.owner ? game.companions.find((o) => o.character.id === l.spec.owner)?.name ?? l.spec.owner : '';
   const options = vehicleOptions({
     name: l.spec.name,
-    inside: c.fsm.is('onTrailer') && c.trailer === mount,
+    inside: c.fsm.is('onTrailer') && ridesOn(c, mount),
     idle: c.fsm.is('idle'),
     busy: busyWhy(c),
     moving: q.speed >= ride.p.stopSpeed,
@@ -258,15 +285,15 @@ export function cabWheelOption(game: WheelGame, c: MenuGirl, l: Cab): WheelOptio
     mayDrive: mayDriveCar(c.character.id, l.spec) || l.spec.owner === 'you', // asked to drive yours, she says it's yours (refuseCarLine)
     ownerName: owner,
     canDrive: c.canDrive(q),
-    driveFree: game.driveFree(l.unit.id),
+    driveFree: game.driveFree(unit.id),
     running: q.engine.isRunning,
-    untouched: game.goFree(l.unit.id),
+    untouched: game.goFree(unit.id),
   });
   const children: WheelOption[] = wheelChildren(options, (key: string) => {
     if (key === 'out') (ride.dismiss(c.character.id), c.leaveTrailer());
     else if (key === 'in') game.askIntoCab(c, l);
     else if (key === 'back') game.askIntoCab(c, l, { back: true });
-    else if (key === 'drive') askDriveVehicle(game, c, l.unit.id);
+    else if (key === 'drive') askDriveVehicle(game, c, unit.id);
     else if (key === 'start') c.requestStart(q);
   });
   return { label: l.spec.name, color: l.spec.bodyColor, children };
@@ -315,8 +342,8 @@ export function openCompanionMenu(game: WheelGame, c: MenuGirl): void {
   const title = `Ask ${c.name} to`;
   // Up on the tractor's wheel arch already: the one thing to ask is to come down.
   if (c.fsm.is('onTrailer') && game.bigs.of(c.trailer)?.kind === 'tractor') return void (openWheel(game, title, [tractorWheelOption(game, c)], c), holdStill(game));
-  if (c.fsm.is('onTrailer') && c.trailer === game.tipTrailer) return void (openWheel(game, title, [tipTrailerWheelOption(game, c)], c), holdStill(game));
-  const ridingCab = c.fsm.is('onTrailer') ? game.bigs.cabs().find((l) => l.mount && l.mount === c.trailer) : undefined;
+  if (c.fsm.is('onTrailer') && ridesOn(c, game.tipTrailer)) return void (openWheel(game, title, [tipTrailerWheelOption(game, c)], c), holdStill(game));
+  const ridingCab = c.fsm.is('onTrailer') ? game.bigs.cabs().find((l) => l.mount && ridesOn(c, l.mount)) : undefined;
   const inUtv = game.bigs.of(c.trailer)?.kind === 'utv'; // either of two
   if (c.fsm.is('onTrailer') && c.trailer && (inUtv || ridingCab)) {
     const slice = ridingCab && !inUtv ? cabWheelOption(game, c, ridingCab) : utvWheelOption(game, c);
@@ -386,11 +413,11 @@ export function openYourWheel(game: WheelGame): void {
 
 /** Your menu riding on the back: talk to her about the ride. */
 export function openPassengerMenu(game: WheelGame): void {
-  const quad0 = game.boardUnit.quad;
+  const quad0 = needs(game.boardUnit, 'the vehicle you ride on the back of').quad;
   const c = game.herAtTheFront(quad0) ?? game.herOn(quad0);
   if (!c) return void openYourWheel(game); // sat on the back by yourself: nobody to talk to, E gets you off
   game.passengerHer = c; // who any plan below is with, even once she's off the front
-  const drive = c.fsm.is('driving') ? c.drive : null;
+  const drive = c.fsm.is('driving') && c.drive ? ownDrive(c.drive) : null;
   const stopped = !drive || drive.phase === 'parked' || drive.done;
   const actions: WheelOption[] = [];
   const ask = (kind: string, label: string, run: () => void): void => void actions.push({ kind, label, run: () => (run(), c.voice.onRequest(kind)) });

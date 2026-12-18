@@ -1,5 +1,5 @@
 // A girl who has bogged her quad (or tipped it) out in the field and can't get it going: she calls you to help. Pure: this keeps her
-// waiting, her shouts, how long she has been left and what the help was worth; game.js feeds it the world and acts on what comes back.
+// waiting, her shouts, how long she has been left and what the help was worth; game.ts feeds it the world and acts on what comes back.
 // Bogged she stays up on the quad's footboards, waving; tipped she has climbed out and stands beside it, waving.
 
 export const DEFAULT_STRANDED_PARAMS = {

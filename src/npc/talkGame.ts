@@ -1,4 +1,4 @@
-// What the talk's features (#1890, from game.js) read of the girls, the quads and the game: the favours she asks, the places she goes, the
+// What the talk's features (#1890, from game.ts) read of the girls, the quads and the game: the favours she asks, the places she goes, the
 // conkers, rev-offs and horns, the river's and the gravel pit's remarks, the radios, watching you, the quads' names and keeping, warming her
 // hands, and sitting on a quad for you. One set of shapes for them all, each only what those features read, so the stand-in games in
 // tests/talkFeatures.test.js need no more.

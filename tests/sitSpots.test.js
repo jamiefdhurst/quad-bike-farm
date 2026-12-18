@@ -21,7 +21,7 @@ const { hutShape } = await import('../src/world/hut.ts');
 const { buildTrailerModel } = await import('../src/vehicle/trailerModel.ts');
 const { placeFeet, footMarksFor } = await import('../src/npc/carFeet.ts');
 
-/** Every rest spot she sits on, one of each place (the farm has many straw bales alike), as game.js and the hosts make them. */
+/** Every rest spot she sits on, one of each place (the farm has many straw bales alike), as game.ts and the hosts make them. */
 function restSpots() {
   const hut = hutShape(LAYOUT);
   const all = [

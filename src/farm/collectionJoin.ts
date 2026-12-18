@@ -82,7 +82,7 @@ function winchOn(winch: CollectGame['winch'], unit: CollectUnit): boolean {
   return winch.unit === unit || winch.target === unit.quad;
 }
 
-/** A tow rope or a tractor's chain on it, or its own rope or chain on another: towing or being towed (as game.js loadBlock reads it), or the physics would pull at a body that has gone. */
+/** A tow rope or a tractor's chain on it, or its own rope or chain on another: towing or being towed (as game.ts loadBlock reads it), or the physics would pull at a body that has gone. */
 function roped(game: CollectGame, unit: CollectUnit): boolean {
   const q = unit.quad;
   const rope = game.towRope;
@@ -158,7 +158,7 @@ export function releaseCollected(game: CollectGame, unit: CollectUnit): { spille
   const other = girlUnits[0] ?? game.units.find((u) => u !== unit && !u.collecting && !u.delivering) ?? null;
   for (const c of game.companions ?? []) {
     if (c.quad === q && other) c.quad = other.quad; // her quad to go back to is another now
-    if (c.quads) c.quads = c.quads.filter((x) => x !== q); // and it is not hers to choose (game.js gives each girl her own copy of the list)
+    if (c.quads) c.quads = c.quads.filter((x) => x !== q); // and it is not hers to choose (game.ts gives each girl her own copy of the list)
   }
   if (game.lastUnit === unit) game.lastUnit = other;
   if (game.homeUnit === unit) game.homeUnit = other;

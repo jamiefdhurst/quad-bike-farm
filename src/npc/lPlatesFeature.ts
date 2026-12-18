@@ -1,4 +1,4 @@
-// The L plates (#1890, from game.js's updateLPlates): Jess tapes them to Amy's quad, Amy peels them off, and once she's confident she tapes them
+// The L plates (#1890, from game.ts's updateLPlates): Jess tapes them to Amy's quad, Amy peels them off, and once she's confident she tapes them
 // to the tractor (lPlates.js); the plate itself shown on whichever has them (vehicle/lPlateModel.ts). What the plates need to know and what
 // each event means stay on the game (lPlatesContext, handleLPlateEvent), as the girls' chooser asks them too. Tested on a stand-in game in
 // tests/carFeatures.test.js.
@@ -45,7 +45,7 @@ export class LPlateWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const lPlatesFeature = defineFeature({
   name: 'updateLPlates',
   stage: 'farm features: remarks and rides',

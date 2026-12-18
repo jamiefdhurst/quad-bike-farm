@@ -1,4 +1,4 @@
-// What the girls say at the gravel pit (#1890, from game.js's updateQuarryWatch): when you come to its lip, and when your engine stops down in
+// What the girls say at the gravel pit (#1890, from game.ts's updateQuarryWatch): when you come to its lip, and when your engine stops down in
 // it (quarryWatch.js). Tested on a stand-in game in tests/talkFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -48,7 +48,7 @@ export class QuarryRemarks {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const quarryWatchFeature = defineFeature({
   name: 'updateQuarryWatch',
   stage: 'farm features: remarks and rides',

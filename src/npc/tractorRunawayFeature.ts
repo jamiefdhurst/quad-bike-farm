@@ -1,4 +1,4 @@
-// The tractor walking off on its own (#1890, from game.js): the girls remark on it, one runs after it and stops it, or it reaches the hedge
+// The tractor walking off on its own (#1890, from game.ts): the girls remark on it, one runs after it and stops it, or it reaches the hedge
 // (tractorRunaway.js, vehicle/creep.ts). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -89,7 +89,7 @@ export class RunawayWatch {
   }
 }
 
-// On the feature list (src/features.js): while there is a tractor on the farm.
+// On the feature list (src/features.ts): while there is a tractor on the farm.
 export const tractorRunawayFeature = defineFeature({
   name: 'updateTractorRunaway',
   stage: 'farm features: remarks and rides',

@@ -20,7 +20,7 @@ import { rings } from './lintCycles.mjs';
 
 /**
  * Numbers that only fall. A pull request that lowers one lowers it here to match; one that would raise it belongs in a module of its own
- * instead. tests/codeHealth.test.js holds each, beside tests/gameSize.test.js's ceiling on game.js's lines.
+ * instead. tests/codeHealth.test.js holds each, beside tests/gameSize.test.js's ceiling on game.ts's lines.
  */
 export const CEILINGS = {
   loadLines: 254, // the lines of Game.load()
@@ -176,12 +176,12 @@ export function sizeByFolder(files) {
   return [...out.values()].sort((a, b) => b.lines - a.lines || a.folder.localeCompare(b.folder));
 }
 
-/** The folder of src a path is in, or '(top)' for src/game.js and src/main.js. */
+/** The folder of src a path is in, or '(top)' for src/game.ts and src/main.ts. */
 export const folderOf = (path) => (path.split('/').length > 2 ? path.split('/')[1] : '(top)');
 
 /**
  * The folders' imports of each other: `table` maps 'from>to' to the count of file imports from one folder to another, and `against` lists
- * the ones that go up the layers (a folder importing a higher layer's, or game.js and main.js, which sit above them all), as the lint's
+ * the ones that go up the layers (a folder importing a higher layer's, or game.ts and main.ts, which sit above them all), as the lint's
  * import-x/no-restricted-paths zones hold them. A folder on no layer is not judged.
  */
 export function folderImports(edges, layers = LAYERS) {
@@ -243,14 +243,14 @@ export function classStats(ast, { minLines = BIG_CLASS_LINES, wiring = WIRING_ME
   return out.sort((a, b) => b.lines - a.lines);
 }
 
-/** Game's wiring: the lines of load(), its registerTuning calls, the lines in frame() that call guard.run, and the files game.js imports. */
+/** Game's wiring: the lines of load(), its registerTuning calls, the lines in frame() that call guard.run, and the files game.ts imports. */
 export function gameWiring(text, ast = parseModule(text)) {
   const lines = text.split('\n');
   const game = ast.body.map((n) => n.declaration ?? n).find((n) => n.type === 'ClassDeclaration' && n.id?.name === 'Game');
   const method = (name) => game?.body.body.find((m) => m.type === 'MethodDefinition' && nameOf(m.key) === name);
   const body = (m) => (m ? lines.slice(m.loc.start.line - 1, m.loc.end.line) : []);
   const load = method('load'), frame = method('frame');
-  const { imports } = moduleInfo('src/game.js', text, ast);
+  const { imports } = moduleInfo('src/game.ts', text, ast);
   return {
     loadLines: load ? load.loc.end.line - load.loc.start.line + 1 : 0,
     loadTunings: body(load).filter((l) => /\bregisterTuning\(/.test(l)).length,
@@ -281,7 +281,7 @@ export function median(values) {
 }
 
 /** Each merged pull request's changed files, as lists: the median count, and the share that changed `watch`. */
-export function mergeStats(fileLists, watch = 'src/game.js') {
+export function mergeStats(fileLists, watch = 'src/game.ts') {
   return {
     merges: fileLists.length,
     medianFiles: median(fileLists.map((l) => l.length)),
@@ -351,7 +351,7 @@ export function formatReport(report) {
   out.push(pad([['', ...folders.map(short)], ...folders.map((a) => [a, ...folders.map((b) => report.folders.table[`${a}>${b}`] ?? (a === b ? '.' : ''))])]));
   if (report.git) {
     out.push('', `Changed most since ${report.git.since}:`, pad(report.git.churn.map((c) => [`  ${c.file}`, n(c.commits)])));
-    out.push(`The last ${report.git.merges} merges: median ${n(report.git.medianFiles)} files, ${report.git.changedGame} changed src/game.js`);
+    out.push(`The last ${report.git.merges} merges: median ${n(report.git.medianFiles)} files, ${report.git.changedGame} changed src/game.ts`);
   }
   return out.join('\n');
 }
@@ -418,7 +418,7 @@ export function measure(root, { withGit = true, others: withOthers = true } = {}
     if (!file.startsWith('src/')) continue;
     lines[file] = lineCount(text);
     for (const c of classStats(ast)) classes.push({ file, ...c });
-    if (file === 'src/game.js') game = { lines: lineCount(text), ...gameWiring(text, ast) };
+    if (file === 'src/game.ts') game = { lines: lineCount(text), ...gameWiring(text, ast) };
   }
   const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
   const entries = pages.flatMap((f) => htmlEntries(readFileSync(join(root, f), 'utf8')));

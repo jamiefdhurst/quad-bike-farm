@@ -1,4 +1,4 @@
-// Each Tor, Crag and car (#1890, from game.js): its tailgate or back door, the Tor's starting handle and its kick-back, the seat belts and the
+// Each Tor, Crag and car (#1890, from game.ts): its tailgate or back door, the Tor's starting handle and its kick-back, the seat belts and the
 // girls' worn belts, the back seats tipping for whoever climbs past, and the girls on its benches (utvRide.js, beltSurface.js,
 // vehicle/rearAccess.ts). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
@@ -157,7 +157,7 @@ export class CabWatch {
   }
 }
 
-// On the feature list (src/features.js): every Tor, Crag and car on the farm, each frame.
+// On the feature list (src/features.ts): every Tor, Crag and car on the farm, each frame.
 export const cabFeature = defineFeature({
   name: 'updateCab',
   stage: 'farm features: remarks and rides',

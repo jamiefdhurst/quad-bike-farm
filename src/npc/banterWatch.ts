@@ -2,10 +2,11 @@
 // who's where, who's riding with you, who's driving or stuck. Keeps a little
 // memory so moments (back from a ride, just got stuck) only count once.
 
+import type * as THREE from 'three';
 import type { Trigger } from './banter.ts';
 
 /** A point in the world, as three's vectors give it. */
-interface Pos { distanceTo(p: Pos): number }
+type Pos = THREE.Vector3;
 
 /** A quad as the watch reads it. */
 interface WatchQuad { speed: number, passenger?: unknown, position: Pos, bog?: { stuck?: boolean } | null }
@@ -14,7 +15,7 @@ interface WatchQuad { speed: number, passenger?: unknown, position: Pos, bog?: {
 export interface WatchGirl {
   character: { id: string },
   root: { getWorldPosition(target: Pos): Pos },
-  tmpV: { clone(): Pos },
+  tmpV: Pos,
   fsm: { is(...states: string[]): boolean },
   isSeated?: boolean,
   quad: WatchQuad,
@@ -30,10 +31,11 @@ function placeOf(at: Map<WatchGirl, Pos>, c: WatchGirl): Pos {
   return p;
 }
 
-export class BanterWatch {
-  declare rideTime: Map<WatchGirl, number>;
-  declare stuckSeen: Map<WatchGirl, boolean>;
-  declare talked: { chosen: WatchGirl, jealous: WatchGirl } | null;
+/** Typed by the girl it is handed, so the one it says talked or is jealous is read as the game's own girl. */
+export class BanterWatch<G extends WatchGirl = WatchGirl> {
+  declare rideTime: Map<G, number>;
+  declare stuckSeen: Map<G, boolean>;
+  declare talked: { chosen: G, jealous: G } | null;
 
   constructor() {
     this.rideTime = new Map(); // companion -> seconds riding with you this time
@@ -42,7 +44,7 @@ export class BanterWatch {
   }
 
   /** You've opened one girl's wheel; the other may have something to say when it closes. */
-  noteTalk(chosen: WatchGirl, others: WatchGirl[]): void {
+  noteTalk(chosen: G, others: G[]): void {
     const here = chosen.root.getWorldPosition(chosen.tmpV.clone());
     const jealous = others.find((o) => o !== chosen && near(o.root.getWorldPosition(o.tmpV.clone()), here, 12) && !o.fsm.is('driving'));
     this.talked = jealous ? { chosen, jealous } : null;
@@ -58,7 +60,7 @@ export class BanterWatch {
    * @param {{favoured: string, other: string}|null} [s.rivalry]  Who you clearly favour (favour.js)
    */
   triggers(dt: number, { companions, ridden, you, wheelOpen, rivalry = null }: {
-    companions: WatchGirl[], ridden: { quad: WatchQuad } | null, you: Pos, wheelOpen: boolean, rivalry?: { favoured: string, other: string } | null,
+    companions: G[], ridden: { quad: WatchQuad } | null, you: Pos, wheelOpen: boolean, rivalry?: { favoured: string, other: string } | null,
   }): Trigger[] {
     const out: Trigger[] = [];
     if (companions.length < 2) return out;

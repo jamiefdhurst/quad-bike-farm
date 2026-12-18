@@ -1,4 +1,4 @@
-// What the girls say about a quad going onto the bale trailer (game.js updateTrailerLoad).
+// What the girls say about a quad going onto the bale trailer (game.ts updateTrailerLoad).
 //   loadAboard   it has been winched or pushed all the way up
 //   loadStrap    you strapped it down
 //   loadSlid     it was not strapped and it slid about or went off the back

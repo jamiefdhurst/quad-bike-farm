@@ -1,14 +1,18 @@
-// Helmets and goggles (#1890, from game.js): what headgear.js reads, the girls going to the hooks for theirs, each helmet put where headgear.js
+// Helmets and goggles (#1890, from game.ts): what headgear.js reads, the girls going to the hooks for theirs, each helmet put where headgear.js
 // says it is (on her head, on a seat or on the ground), and yours on or off at the hooks. The game keeps a one-line method for each, as the
 // helmets feature, the hooks' prompt, the panel and the console call them there. Tested on a stand-in game in tests/girlsActs.test.js.
 
 import * as THREE from 'three';
 import { girlOf, type ActGirl } from './actsGame.ts';
+import type { DonParams, DonPose } from './helmetDon.ts';
+
+/** A point on the ground. */
+interface Flat { x: number, z: number }
 
 /** A girl, as the helmets also reach her. */
 export interface HelmetGirl extends ActGirl {
-  helmetOnHead(worn: boolean, p: object): number;
-  sneakTo(at: { x: number, z: number }, arrived: () => void, stay?: number, way?: { via: unknown, out: unknown }): boolean;
+  helmetOnHead(worn: boolean, p: DonParams): DonPose | null;
+  sneakTo(at: { x: number, z: number }, arrived: () => void, stay?: number, way?: { via?: Flat[], out?: Flat | null }): boolean;
 }
 
 /** Where headgear.js has one girl's helmet. */
@@ -22,9 +26,9 @@ export interface HelmetGame {
   companions: HelmetGirl[];
   units: { id: string, quad: { speed: number, position: THREE.Vector3, model: THREE.Object3D, riderAnchor?: THREE.Object3D | null } }[];
   player: { position: THREE.Vector3 };
-  world: { layout: { helmetHooks: { stand: { x: number, z: number }, door: { in: unknown, out: unknown } } } };
+  world: { layout: { helmetHooks: { stand: { x: number, z: number }, door: { in: Flat[], out: Flat } } } };
   headgear: {
-    p: { helmetFit: number, helmetLift: number };
+    p: DonParams & { helmetFit: number, helmetLift: number };
     girl(id: string): HelmetPlace;
     put(id: string): void;
     leave(id: string, where: string): void;
@@ -34,9 +38,9 @@ export interface HelmetGame {
     toggleGoggles(): boolean;
   };
   helmetHooks: { show(on: unknown): void };
-  helmetView: { setWorn(id: string, worn: boolean, goggles: boolean, fit: number, lift: number, on: number): void, setLoose(id: string, where: Loose): void };
+  helmetView: { setWorn(id: string, worn: boolean, goggles: boolean, fit: number, lift: number, don: DonPose | null): void, setLoose(id: string, where: Loose): void };
   helmetCarried?: { owner: string } | null;
-  helmetSeen: Record<string, string>;
+  helmetSeen: Record<string, string | undefined>;
   hud: { toast(text: string, seconds?: number): void };
   girlRide(c: HelmetGirl): { id: string } | null;
 }

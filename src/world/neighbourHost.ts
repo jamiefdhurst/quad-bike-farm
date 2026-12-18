@@ -1,6 +1,6 @@
 // The neighbour in the running game: her rig stood in her yard (the girls' model, older and greyer, dressed each day from her role: npc/roles.ts), her own recorded voice,
 // the house's windows glowing after dark, and what the girls make of her farm. The behaviour is world/neighbourFarm.ts's `Neighbour`;
-// game.js builds this and calls update() inside the frame guard. The debug panel and the console use the debug* methods.
+// game.ts builds this and calls update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
@@ -326,7 +326,7 @@ export class NeighbourHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): the neighbour in her yard over the lane, and her dairy's sounds when her farm is there.
+// On the feature list (src/features.ts, #1885): the neighbour in her yard over the lane, and her dairy's sounds when her farm is there.
 export const neighbourFeature = defineFeature({
   name: 'updateNeighbour',
   stage: 'farm features: lane',

@@ -1,4 +1,4 @@
-// Your car (#1890, from game.js's updateYourCar, #229): a girl sat in it while you drive it has a view on it now and then, the bottles, the smell
+// Your car (#1890, from game.ts's updateYourCar, #229): a girl sat in it while you drive it has a view on it now and then, the bottles, the smell
 // of diesel, the CDs. When she first says so, and how long after, now come from a stream of the game's seed rather than Math.random, which a new
 // file may not use. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -41,7 +41,7 @@ export class YourCar {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const yourCarFeature = defineFeature({
   name: 'updateYourCar',
   stage: 'farm features: remarks and rides',

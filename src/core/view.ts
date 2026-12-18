@@ -1,4 +1,4 @@
-// The view onto the farm (#1890, from game.js): the camera placed from the URL for screenshots, the window changing size, and the smoke and
+// The view onto the farm (#1890, from game.ts): the camera placed from the URL for screenshots, the window changing size, and the smoke and
 // breath sized for the screen, which a puff's size on screen depends on. The game keeps `updateSmokeScale`, as the lane's hosts call it when
 // they make smoke of their own. Tested on a stand-in game in tests/worldLoadParts.test.js.
 

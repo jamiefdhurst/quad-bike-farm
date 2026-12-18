@@ -1,4 +1,4 @@
-// What the girls' habits and the day's talk (#1890, from game.js) read of the girls: practising the clutch, minding a fix, a seat slamming,
+// What the girls' habits and the day's talk (#1890, from game.ts) read of the girls: practising the clutch, minding a fix, a seat slamming,
 // keeping a sick one alive, the head start, the tarmac, the bell's recall, reading the dash, shouting a fault, the money, the show, the briefing
 // and the shed. One shape for them all, each feature adding only what it reads, so the stand-in games in tests/habitFeatures.test.js need no more.
 

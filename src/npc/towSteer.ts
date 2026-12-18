@@ -44,7 +44,7 @@ export interface TowedQuad { yaw: number, position: Flat }
 export interface TowLine {
   state: string;
   target: unknown;
-  puller: { rider?: unknown, driver?: unknown, speed?: number };
+  puller: { rider?: unknown, driver?: unknown, speed?: number } | null; // null once it is unhooked
   length: number;
   gap(): number;
   pin(): Flat;
@@ -153,6 +153,7 @@ export class TowSteer {
       out.push('towStart');
     }
     const lead = rope.puller;
+    if (!lead) throw new TypeError('a hooked tow rope with nothing pulling it'); // (the JavaScript threw reading its rider)
     this.alone = lead.rider || lead.driver ? 0 : this.alone + dt;
     if (this.alone > this.p.giveUpAfter) {
       this.finish('bored');

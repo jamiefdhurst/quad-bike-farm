@@ -84,7 +84,7 @@ export type SceneGirl = GirlsCompanion & Pick<DrivingGirl, 'motoRide'>;
 export type Say = (line: string) => void;
 
 /** The transporter scene's rig as it stands in the yard: the group put in the scene, the mover's trailer, the pickup borrowed from the lane and the quad's copy. */
-interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: TrafficBody, quad: THREE.Object3D }
+export interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: TrafficBody, quad: THREE.Object3D }
 
 /** The barn's two painted bays, the small one for the quads and the big one in the second span, as the bench reads them. */
 interface SceneBays { bay: Bay, bay2: Bay }

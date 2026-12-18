@@ -4,7 +4,7 @@ import { MowGrid, DEFAULT_MOW_PARAMS as P } from '../src/world/mowing.ts';
 import { JobBoard, FARM_JOBS } from '../src/world/farmJobs.ts';
 
 // The mower as the player meets it: T on the seat, the refusal with the engine off, the lever's click, what the blade does to the engine and
-// the stripes, the seat switch, the grit, and the board ticked off. A stand-in game, since game.js is never built in tests.
+// the stripes, the seat switch, the grit, and the board ticked off. A stand-in game, since game.ts is never built in tests.
 const lawn = { id: 'yard', rect: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 } };
 
 function setup({ running = true, onBoard = true, surface = { grass: 1 } } = {}) {

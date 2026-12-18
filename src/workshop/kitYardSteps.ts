@@ -143,7 +143,7 @@ export function kitWhyNot(kind: string, { id, engine, quad }: KitUnit, rack: Pod
 
 /**
  * What a finished job left (benchJobs.js finishJob), on `target` ({ engine, pod }), in words. `pod` fits a pod by kind or takes the one
- * on off (game.js: the rack and the model). A silencer bolt stripped doing it up leaves it rattling, so it blows as a holed one does; a
+ * on off (game.ts: the rack and the model). A silencer bolt stripped doing it up leaves it rattling, so it blows as a holed one does; a
  * pod's clamp cracked leaves it on, but turning on the bars.
  */
 export function finishKitYardJob(job: FinishedJob, { engine, pod }: Partial<Pick<JobTarget, 'engine' | 'pod'>>, P: { silencerStrippedBlown: number }): string {

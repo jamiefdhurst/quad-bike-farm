@@ -1,4 +1,4 @@
-// What the girls say about the tractor (#1890, from game.js): the key that doesn't stop it, waiting for the glow plugs, it catching
+// What the girls say about the tractor (#1890, from game.ts): the key that doesn't stop it, waiting for the glow plugs, it catching
 // (tractorWatch.js), about the one you're on or else the farm's own. Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -51,7 +51,7 @@ export class TractorRemarks {
   }
 }
 
-// On the feature list (src/features.js): while there is a tractor on the farm.
+// On the feature list (src/features.ts): while there is a tractor on the farm.
 export const tractorWatchFeature = defineFeature({
   name: 'updateTractorWatch',
   stage: 'farm features: remarks and rides',

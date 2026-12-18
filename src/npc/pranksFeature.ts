@@ -1,4 +1,4 @@
-// Pranks (#1890, from game.js's updatePranks): Jess meddling with a quad's tap or choke, Amy hiding the can or the toolbox, and being found
+// Pranks (#1890, from game.ts's updatePranks): Jess meddling with a quad's tap or choke, Amy hiding the can or the toolbox, and being found
 // out (pranks.js). Starting one is an offer the girls' chooser asks for, so what it reads and how an event is acted on stay on the game
 // (prankContext, handlePrankEvent); this is the per-frame part, run while the girls act on their own. Tested on a stand-in game in
 // tests/feelingsFeatures.test.js.
@@ -25,7 +25,7 @@ export class PrankWatch {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const pranksFeature = defineFeature({
   name: 'updatePranks',
   stage: 'farm features: remarks and rides',

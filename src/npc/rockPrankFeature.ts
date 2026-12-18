@@ -1,4 +1,4 @@
-// The rock prank (#1890, from game.js's updateRockPrank): a girl free beside a quad her friend is sat on, running, reaches over and blips it
+// The rock prank (#1890, from game.ts's updateRockPrank): a girl free beside a quad her friend is sat on, running, reaches over and blips it
 // so it rocks (Jess does; Amy doesn't). Doing it is an offer the chooser asks for (game.rockPrankOffers), and Jess drowning Amy out leaves her
 // friend's quad alone while it rocks, so the prank's state stays on the game (game.rockPrank, made the first time this runs, as it was); this
 // counts down to the next one and lets go of the throttle once the blip is over. Run while the girls act on their own. Tested on a stand-in
@@ -6,7 +6,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 
-interface RockPrank { until: number; quad: { helperThrottle: number } | null; next: number }
+export interface RockPrank { until: number; quad: { helperThrottle: number } | null; next: number }
 interface RockPrankGame {
   rockPrank?: RockPrank;
   revOff: { clock: number };
@@ -33,7 +33,7 @@ export class RockPrankClock {
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const rockPrankFeature = defineFeature({
   name: 'updateRockPrank',
   stage: 'farm features: air',

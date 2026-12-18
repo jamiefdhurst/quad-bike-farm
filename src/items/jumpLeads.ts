@@ -89,6 +89,8 @@ export class JumpLeads {
   declare world: ItemWorld;
   declare params: JumpLeadParams;
   declare model: THREE.Group;
+  declare carried?: boolean; // set while a girl carries it off (game.ts carryThing)
+  declare lostHidden?: boolean; // hidden in long grass where it was lost (items/lostThingsFeature.ts)
   declare proxy: THREE.Mesh;
   declare held: boolean;
   declare ends: ClampedQuad[];

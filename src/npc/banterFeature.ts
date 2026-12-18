@@ -1,4 +1,4 @@
-// The girls bickering (#1890, from game.js's updateBanter and updateGossip): what has just happened and what is going on round them become
+// The girls bickering (#1890, from game.ts's updateBanter and updateGossip): what has just happened and what is going on round them become
 // banter's triggers (banterWatch.js, pubVisit.js, race.js, quadOpinion.js, earlier.js, fallingOut.js), banter picks an exchange when the floor
 // is free (banter.js), and they talk about you while they think you can't hear (gossip.js). Banter's own state stays on the game, made the
 // first time this runs as it was (game.banter, game.banterWatch), as what you say to them and the falling out read it too. Every frame.
@@ -175,7 +175,7 @@ export class BanterHost {
   }
 }
 
-// On the feature list (src/features.js): every frame, last of the farm's features.
+// On the feature list (src/features.ts): every frame, last of the farm's features.
 export const banterFeature = defineFeature({
   name: 'updateBanter',
   stage: 'farm features: air',

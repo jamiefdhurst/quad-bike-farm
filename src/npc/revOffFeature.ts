@@ -1,4 +1,4 @@
-// Rev-offs (#1890, from game.js's updateRevOff): blip the throttle near a girl sat on a running quad and she may blip back, louder each round,
+// Rev-offs (#1890, from game.ts's updateRevOff): blip the throttle near a girl sat on a running quad and she may blip back, louder each round,
 // until Amy complains or Jess stalls it (revOff.js). The rev-off itself stays on the game (game.revOff, revOffQuad), as the rock prank and Jess
 // drowning Amy out read it too. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -46,7 +46,7 @@ export function updateRevOff(game: RevOffGame, dt: number, ridden: TalkUnit | nu
   }
 }
 
-// On the feature list (src/features.js): while the girls act on their own.
+// On the feature list (src/features.ts): while the girls act on their own.
 export const revOffFeature = defineFeature({
   name: 'updateRevOff',
   stage: 'farm features: remarks and rides',

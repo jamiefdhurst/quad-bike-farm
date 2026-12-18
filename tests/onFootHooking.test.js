@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Game } from '../src/game.js';
+import { Game } from '../src/game.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { ToolsHost } from '../src/items/toolsHost.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';

@@ -1,4 +1,4 @@
-// The tarmac (#1890, from game.js): Jess egging you on and Amy telling you off for squealing the tyres while you ride the farm road (tarmac.js).
+// The tarmac (#1890, from game.ts): Jess egging you on and Amy telling you off for squealing the tyres while you ride the farm road (tarmac.js).
 // The girls' own faster riding on it reads the same numbers, which each girl is handed here. Tested on a stand-in game in
 // tests/habitFeatures.test.js.
 
@@ -59,7 +59,7 @@ export class TarmacTalk {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const tarmacFeature = defineFeature({
   name: 'updateTarmac',
   stage: 'farm features: practising',

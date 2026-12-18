@@ -1,4 +1,4 @@
-// The gamepad's rumble as a feature (#1890, from game.js): the seat's shake under you, sent to the pad's two motors each frame (input/rumble.js
+// The gamepad's rumble as a feature (#1890, from game.ts): the seat's shake under you, sent to the pad's two motors each frame (input/rumble.js
 // says what the motors should do). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -28,7 +28,7 @@ export class RumbleHost {
   }
 }
 
-// On the feature list (src/features.js): every frame, once you have moved.
+// On the feature list (src/features.ts): every frame, once you have moved.
 export const rumbleFeature = defineFeature({
   name: 'updateRumble',
   stage: 'player and items: rumble',

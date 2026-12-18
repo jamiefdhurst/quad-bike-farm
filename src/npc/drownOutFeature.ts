@@ -1,4 +1,4 @@
-// Drowning her out (#1890, from game.js's updateDrownOut): Jess sat on a running quad blips it over Amy mid-sentence; Amy cuts off and tells
+// Drowning her out (#1890, from game.ts's updateDrownOut): Jess sat on a running quad blips it over Amy mid-sentence; Amy cuts off and tells
 // her to stop, and Jess does; the engine keeps running (drownOut.js). Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -55,7 +55,7 @@ export class DrownOutWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const drownOutFeature = defineFeature({
   name: 'updateDrownOut',
   stage: 'farm features: air',

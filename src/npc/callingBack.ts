@@ -1,4 +1,4 @@
-// Calling the girls back and sending them off (#1890, from game.js): the bell and the recall to the barn doors, settling one girl, the girls'
+// Calling the girls back and sending them off (#1890, from game.ts): the bell and the recall to the barn doors, settling one girl, the girls'
 // autonomy, what catches their eye (notice, watchNotices) and sending them home at the end of the day. The game keeps a one-line delegate for
 // each that the bell, the console, the panel and the features call. Tested on a stand-in game in tests/menusLoadParts.test.js.
 
@@ -13,10 +13,11 @@ import { GO_KINDS } from './tractorGo.ts';
 import { createRandom } from '../core/random.ts';
 import { girlOf, streamOf } from './menuGame.ts';
 import type { Hud, MenuGirl, MenuUnit, Vec } from './menuGame.ts';
+import { needs } from '../core/needs.ts';
 
 /** Where a girl stands when called back, and which way she faces. */
 export interface Spot { point: Vec; facing: number }
-interface Recall { left: number; spots: Spot[]; said: boolean }
+export interface Recall { left: number; spots: Spot[]; said: boolean; nudge?: number } // nudge: set by the recall's feature
 interface Stands { stand(): void }
 
 /** Who stands where when called back, and the contests the recall ends. */
@@ -77,7 +78,7 @@ interface NoticeGame {
   weather: { rain: number };
   noticeWatch?: NoticeWatch;
   attentionHeads?: Map<MenuGirl, Vec>;
-  attentionWorld?: object;
+  attentionWorld?: object | null;
 }
 
 /** What the girls can see and hear this frame (attention.js): the people and moving vehicles about, and what the vehicles just did. */
@@ -166,12 +167,12 @@ export interface HomeGame {
   arrivalDeal: { lift: string[] };
   goingHome: { p: typeof DEFAULT_GOING_HOME_PARAMS, girls: Record<string, { state: string, how: string } | undefined>, begin(girls: object[]): GoingHomeGirl[], gone(id: string): void };
   bigs: {
-    first(kind: string): HomeEntry | undefined;
+    first(kind: string): HomeEntry | null | undefined;
     unitOf(kind: string): MenuUnit | null | undefined;
     mountOf(kind: string): unknown;
-    rideOf(kind: string): { dismiss(id: string): void };
+    rideOf(kind: string): { dismiss(id: string): void } | null | undefined; // a vehicle with seats has one
   };
-  trafficHost: { gate(which: string): { set(open: boolean, by: unknown[]): void } | null | undefined };
+  trafficHost: { gate(which: string): { set(open: boolean, by: Iterable<never>): unknown } | null | undefined }; // opened with nothing in the way
   homeKinds: Record<string, string>;
   homeVia: Record<string, string>;
   goFree(kind: string): boolean;
@@ -211,7 +212,7 @@ export function sendHome(game: HomeGame, ev: GoingHomeGirl): void {
   c.interrupt();
   const seatedIn = c.onHayRide ? GO_KINDS.find((k) => k !== 'tractor' && game.bigs.mountOf(k) && c.trailer === game.bigs.mountOf(k)) : null; // sat in a cab or a car: she gets out first
   if (seatedIn) {
-    game.bigs.rideOf(seatedIn).dismiss(ev.girl);
+    needs(game.bigs.rideOf(seatedIn), `the ${seatedIn}'s seats`).dismiss(ev.girl);
     c.leaveTrailer();
   }
   if (ev.how === 'lift') {

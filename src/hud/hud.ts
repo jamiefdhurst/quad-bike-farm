@@ -12,7 +12,7 @@ import type { Bindings } from '../input/keyMap.ts';
 /** The bucket list's tally (Achievements.score) and the things learnt's (Discoveries). */
 interface Score { count: number, totalCount: number, points: number, total: number }
 interface Learnt { count: number, totalCount: number }
-/** A page of the notebook with the title of the list it is in (game.js notebookPages). */
+/** A page of the notebook with the title of the list it is in (game.ts notebookPages). */
 type TitledPage = Page & { title?: string };
 
 // The pad's section names buttons, not keys, so a moved key doesn't rename them.

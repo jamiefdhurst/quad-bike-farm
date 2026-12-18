@@ -69,7 +69,7 @@ export class SwapQueue {
 
 let shared: SwapQueue | null = null;
 
-/** The one queue both girls' changes of clothes share (companion.js gives it to each girl's fitter; game.js runs it once a frame). */
+/** The one queue both girls' changes of clothes share (companion.js gives it to each girl's fitter; game.ts runs it once a frame). */
 export function sharedSwapQueue(): SwapQueue {
   if (shared) return shared;
   shared = new SwapQueue();

@@ -4,6 +4,8 @@ import { stationById } from '../audio/radioStation.ts';
 import { idealAdvance } from '../engine/ignitionTiming.ts';
 import { lampSupply } from '../engine/charging.ts';
 import type { EngineModel, EngineControls } from '../engine/engineModel.ts';
+import type { QuadUnit } from './quadUnit.ts';
+import type { HayTrailer } from './hayTrailer.ts';
 import type { VibrationModel } from '../vibration/vibrationModel.ts';
 import type { UtvBed } from './utvBed.ts';
 import {
@@ -93,6 +95,7 @@ import { strengthEffects, bonusFor } from './strength.ts';
 import { reverseAllowed, chokeReach, hasChoke, DEFAULT_CONTROLS_PARAMS, type ControlsParams } from './controls.ts';
 import { MotWear } from '../farm/mot.ts';
 import { advanceUsage, isNeutral, dashClock, lampStates, keyOnClock } from './dashState.ts';
+import type { MowBlade } from '../world/mowing.ts';
 
 const REAR_SEATS = Object.keys(CRAG_REAR_SEATS); // a back bench's seats, where a model has one (the 200TDi)
 
@@ -291,6 +294,13 @@ interface Ghost { steer: number; stuckTime: number; hold?: number }
 /** Something to tell whoever's at the controls (say), for `left` seconds (a refusal's `why`, which can be missing, as it was). */
 interface Note { text: string | undefined; left: number; shown?: boolean }
 
+/** You on its front seat (player/player.ts), as the vehicle keeps you and the girl on the back reads you (npc/pillionPose.ts). */
+export interface QuadRider {
+  lookBack?: number;
+  vehicle?: { cameraAnchor?: THREE.Object3D | null } | null;
+  lookBackOffset(out: THREE.Vector3): THREE.Vector3;
+}
+
 /** What `Quad` is built with: its look's options (buildQuadLook), its controls and fittings (QuadUnit's `quadOptions`), and where it is. */
 export interface QuadOpts extends QuadLookOpts {
   scene: THREE.Object3D;
@@ -467,8 +477,8 @@ export class Quad {
   declare sinceKeyOn: number;
   declare note: Note | null;
   declare bog: Bog;
-  declare pinned: { pos: { x: number; y: number; z: number }; quat: { x: number; y: number; z: number; w: number } } | null;
-  declare loadedOn: unknown;
+  declare pinned: { pos: THREE.Vector3; quat: THREE.Quaternion } | null;
+  declare loadedOn: HayTrailer | null;
   declare towed: boolean;
   declare engineLoad: EngineLoad;
   declare cruise: CruiseControl;
@@ -476,7 +486,7 @@ export class Quad {
   declare creeping: boolean;
   declare creepLimit: number;
   declare creepStalled: boolean;
-  declare rider: unknown;
+  declare rider: QuadRider | null;
   declare input: QuadInput | null;
   declare remoteInput: QuadKeys | null;
   declare helperStarter: boolean;
@@ -495,7 +505,7 @@ export class Quad {
   declare wheelieShown: number;
   declare handThrottle: number;
   declare pullHeld: number;
-  declare blade: { engaged?: boolean } | null;
+  declare blade: MowBlade | null;
   declare bladeDrive: number;
   declare passenger: unknown;
   declare backRider: boolean;
@@ -517,7 +527,7 @@ export class Quad {
   declare prevQuat: THREE.Quaternion;
   declare currQuat: THREE.Quaternion;
   // Set by the unit that owns it (quadUnit.ts), and in play.
-  declare unit: unknown;
+  declare unit: QuadUnit;
   declare doorBoarding: BySide | undefined;
   // Made the first time each is wanted.
   declare tyreGeos: THREE.BufferGeometry[] | undefined;
@@ -534,6 +544,7 @@ export class Quad {
   declare headlightReach: number;
   declare doorSwing: DoorSwing | undefined;
   declare tailgate: Tailgate | undefined;
+  declare tipHold?: Record<string, number>; // a cab's: seconds each front backrest stays tipped after you climb past it (npc/ridingKit.ts)
   declare doorSounds: DoorSounds | undefined;
   declare advanceShown: number | undefined;
 
@@ -947,7 +958,7 @@ export class Quad {
     return this.crash({ type: 'hit', strength, dir: { x: dir.x, z: dir.z } });
   }
 
-  setRider(rider: unknown, input: QuadInput | null): void {
+  setRider(rider: QuadRider | null, input: QuadInput | null): void {
     this.rider = rider;
     this.input = input;
     // Every model has the rider's hands on its bars; the JavaScript threw here without them, as this does, naming them.

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 // grey rather than black), which Jamie chose over a second material for each thing's back faces.
 //
 // three sets `forceSinglePass = false` in every material's constructor and in `copy`, so it is made a property on Material's prototype that
-// always reads true. This module is imported first by game.js, before any material is made.
+// always reads true. This module is imported first by game.ts, before any material is made.
 Object.defineProperty(THREE.Material.prototype, 'forceSinglePass', {
   configurable: true,
   get() {

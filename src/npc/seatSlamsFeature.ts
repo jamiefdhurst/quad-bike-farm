@@ -1,4 +1,4 @@
-// Seats that slam (#1890, from game.js): a seat's spring bottoms out, or a trailer's bed throws her up, and whoever is sat there reacts, now and
+// Seats that slam (#1890, from game.ts): a seat's spring bottoms out, or a trailer's bed throws her up, and whoever is sat there reacts, now and
 // then. Tested on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -42,7 +42,7 @@ export class SeatSlams {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const seatSlamsFeature = defineFeature({
   name: 'updateSeatSlams',
   stage: 'farm features: practising',

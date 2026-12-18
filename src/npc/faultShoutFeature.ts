@@ -1,4 +1,4 @@
-// Shouting a fault (#1890, from game.js): a girl behind or beside you sees smoke, steam, a soft tyre or a loose silencer on your quad and shouts
+// Shouting a fault (#1890, from game.ts): a girl behind or beside you sees smoke, steam, a soft tyre or a loose silencer on your quad and shouts
 // it (shoutFault.js). Tested on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -51,7 +51,7 @@ export class FaultShouts {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const faultShoutFeature = defineFeature({
   name: 'updateFaultShout',
   stage: 'farm features: air',

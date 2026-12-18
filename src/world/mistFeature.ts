@@ -1,4 +1,4 @@
-// Mist lying in the north field's barley hollow on a damp cool morning, and a rainbow after a shower with the sun out (#1890, from game.js;
+// Mist lying in the north field's barley hollow on a damp cool morning, and a rainbow after a shower with the sun out (#1890, from game.ts;
 // mist.js, effects/hazeLayer.ts, effects/rainbowView.ts). `game.mistHost` is what the console holds them at; its layer, which the weather dims
 // with the daylight, is `game.mistHost.layer`. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
@@ -66,7 +66,7 @@ export class HollowMist {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the yard's haze.
+// On the feature list (src/features.ts): every frame, after the yard's haze.
 export const mistFeature = defineFeature({
   name: 'updateMist',
   stage: 'farm features: air',

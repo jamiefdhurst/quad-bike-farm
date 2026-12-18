@@ -11,6 +11,7 @@ import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.ts';
 import { coolantLook } from '../vehicle/coolantLeakFeature.ts';
 import type { Chain, ChainParams } from '../items/chain.ts';
 import type { Object3D } from 'three';
+import { needs } from '../core/needs.ts';
 
 /** A lunch bag (items/lunchBag.ts). */
 type LunchBag = ReturnType<typeof buildLunchBag>;
@@ -34,8 +35,8 @@ export interface RootsGame {
   batteries?: Map<string, { model: unknown }>;
   units?: GlassAhead[];
   looksAhead?: { looks: Map<string, GlassAhead> } | null;
-  tools?: { view: { built: Record<string, unknown[]> } } | null;
-  bench?: { parts: { models: Map<unknown, unknown> }, hand: { plug: unknown } } | null;
+  tools?: { view: { built: Record<string, unknown> } } | null; // each a model or a list of them
+  bench?: { parts?: { models: Map<unknown, unknown> }, hand: { plug: unknown } } | null; // the parts shelf is made with the bench
   mugs?: { spareWisps: unknown[] } | null;
 }
 
@@ -57,7 +58,7 @@ export interface PropsGame extends LunchGame {
   looksAhead?: { looks: Map<string, Look>, ready(key: string): boolean } | null;
 }
 
-/** A girl's lunch bag, made once and brought out each lunchtime (game.js handleLunchEvent); `fresh` stands it upright, as it is fetched. */
+/** A girl's lunch bag, made once and brought out each lunchtime (game.ts handleLunchEvent); `fresh` stands it upright, as it is fetched. */
 export function lunchBag(g: LunchGame, id: string, fresh = false): LunchBag {
   const bag = ((g.lunchBags ??= {})[id] ??= buildLunchBag(id === 'amy' ? 0xd9cfae : 0xb9c6d4));
   if (fresh) bag.rotation.set(0, 0, 0);
@@ -103,7 +104,7 @@ export function propsAheadRoots(g: RootsGame): unknown[] {
     ...[...(g.batteries?.values() ?? [])].map((b) => b.model),
     ...[...(g.units ?? []), ...(g.looksAhead?.looks.values() ?? [])].flatMap((u) => [u.cabMist?.view.screen, u.screenRain?.view.drops, u.screenRain?.view.streaks]),
     ...Object.values(g.tools?.view.built ?? {}).flat(),
-    ...(g.bench?.parts.models.values() ?? []),
+    ...(g.bench ? needs(g.bench.parts, "the bench's parts shelf").models.values() : []),
     g.bench?.hand.plug,
     ...(g.mugs?.spareWisps ?? []),
     ...straps,

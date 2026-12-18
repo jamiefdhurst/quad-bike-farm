@@ -130,7 +130,7 @@ export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true, 
  * means something else in them (they still count for what they give); `root` is taken off the front of each path; `paramsAreGame(file)` says where a parameter
  * called `g` or `game` is the game; `gameFile` is the one with `class Game`.
  */
-export function namesAskedOfGame(paths, { leftOut = {}, root = '', paramsAreGame = () => true, gameFile = 'game.js' } = {}) {
+export function namesAskedOfGame(paths, { leftOut = {}, root = '', paramsAreGame = () => true, gameFile = 'game.ts' } = {}) {
   const provides = new Set();
   const asked = [];
   for (const path of paths) {

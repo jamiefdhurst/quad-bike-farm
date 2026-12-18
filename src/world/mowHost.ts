@@ -9,7 +9,7 @@ const DECK_AHEAD = 0.1; // metres from the chassis' origin to the middle of the 
 type XZ = { x: number; z: number };
 /** The mower's chassis as the blade's work reads and sets it. */
 export interface MowQuad {
-  blade?: MowBlade;
+  blade?: MowBlade | null; // null until the game gives the mower one
   engine: { isRunning: boolean };
   isTipped: boolean;
   yaw: number;

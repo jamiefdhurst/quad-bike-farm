@@ -1,55 +1,27 @@
-// Getting on and off (#1890, from game.js): onto the seat (E), onto the back behind a girl driving, onto a bench beside her or into the
+// Getting on and off (#1890, from game.ts): onto the seat (E), onto the back behind a girl driving, onto a bench beside her or into the
 // 200TDi's back, off again where there is room to stand, jumping clear at speed, and thrown off a bike that goes down. Tested on stand-in
 // games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
 import type * as R from '@dimforge/rapier3d';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from '../vehicle/benchSeat.ts';
-import { STEP_OFF_SPOTS, findStepOff, type ChassisBox } from '../vehicle/dismount.ts';
+import { STEP_OFF_SPOTS, findStepOff } from '../vehicle/dismount.ts';
 import { pickRearSeat, rearDoor } from '../vehicle/rearAccess.ts';
 import { PLAYER_CAPSULE } from './player.ts';
+import type { Quad, QuadInput, QuadRider } from '../vehicle/quad.ts';
 
 /** A seat on a bench, with who is in it. */
 interface BenchSlot { name: string; girl?: unknown }
 /** The seats of a UTV, Tor, Crag or car (vehicle/utvMount.ts), as you take one. */
 export interface BenchMount { slots: Record<string, BenchSlot | undefined>; rearSlots: BenchSlot[] }
 
-/** A vehicle, as getting on and off it reads it. */
-export interface RideQuad {
-  position: THREE.Vector3;
-  model: THREE.Object3D;
-  yaw: number;
-  speed: number;
-  forwardSpeed: number;
-  steer: number;
-  throttle: number;
-  velocity: THREE.Vector3;
-  scale: number;
-  parkBrake: boolean;
-  isTipped: boolean;
-  hasPillion?: boolean;
-  hasBench?: boolean;
-  rider?: unknown;
-  driver?: unknown;
-  passenger?: unknown;
-  lastLeft?: { who: string, braked: boolean };
-  liftSeat?: { seated: boolean } | null;
-  rearSeats?: string[] | null;
-  tipHold: Record<string, number>;
-  driverStand?: { x: number, z: number };
-  benchStand?: { x: number, z: number };
-  bike?: { fallSide: number } | null;
-  physics: { layout?: { chassis?: ChassisBox | null }, body: R.RigidBody, collider: unknown }; // (the body, left out of the step-off's ray)
-  localToWorld(x: number, y: number, z: number): THREE.Vector3;
-  setRider(rider: unknown, input: unknown): void;
-  holdRev(throttle: number): void;
-  carryOn(throttle: number): void;
-}
+/** A vehicle you get on or off: the real one the game hands in (#1891), as getting on hands it on to you. */
+export type RideQuad = Quad;
 /** One of the farm's vehicles: its quad and what to call it. */
 export interface RideUnit { quad: RideQuad; label?: string }
 
 /** You, as getting on and off moves you. */
-interface You {
+interface You extends QuadRider {
   isRiding: boolean;
   position: THREE.Vector3;
   benchSeat?: string | null;
@@ -64,7 +36,7 @@ interface Girl { name: string; quad?: unknown; seatKind?: string; root: { positi
 /** What getting on and off reads of the game. */
 export interface GetOnOffGame {
   player: You;
-  input: { takeWheelSteps(): void };
+  input: QuadInput & { takeWheelSteps(): void };
   hud: { toast(text: string, seconds?: number): void };
   camera: THREE.Camera;
   physics: R.World;
@@ -72,7 +44,7 @@ export interface GetOnOffGame {
   world: { heightAt(x: number, z: number): number, terrain: { collider: { handle: number } } };
   interaction: { focusPoint?: THREE.Vector3 | null, focused?: { unit?: { quad?: unknown } } | null };
   companions: Girl[];
-  bigs: { of(q: unknown): { kind: string, mount?: BenchMount } | null | undefined, cabs(): { unit?: unknown, mount?: { slots: { driver?: { girl?: Girl | null } } } | null }[] };
+  bigs: { of(q: unknown): { kind: string, mount?: object | null } | null | undefined, cabs(): { unit?: unknown, mount?: { slots: { driver?: { girl?: Girl | null } } } | null }[] };
   favour: { p: { favouriteQuad: number } };
   rearAccess: { holdSeconds: number, backHalfZ: number };
   achievements: { note(what: string): void };
@@ -85,6 +57,12 @@ export interface GetOnOffGame {
   tooFastToMount(quad: RideQuad): boolean;
   herAtTheFront(quad: unknown): Girl | null;
   herOn(quad: unknown): Girl | null;
+}
+
+/** A cab's backrest timers, which the kit gives every one with a back row (npc/ridingKit.ts): the JavaScript threw without them. */
+function tipHoldOf(q: RideQuad): Record<string, number> {
+  if (!q.tipHold) throw new TypeError('a back row with no backrests to tip (npc/ridingKit.ts)');
+  return q.tipHold;
 }
 
 /** Space from the seat: the parking brake on or off. */
@@ -202,10 +180,14 @@ export function throwOff(game: GetOnOffGame, unit: RideUnit): void {
   near?.voice.say('youCameOff', { urgent: true });
 }
 
+const isBench = (m: object): m is BenchMount => 'rearSlots' in m && 'slots' in m;
+
 /** The UTV's, Tor's or Crag's seats as somewhere to ride (vehicle/utvMount.ts), or null for anything else. */
 export function benchMountOf(game: GetOnOffGame, quad: unknown): BenchMount | null {
   const b = game.bigs.of(quad);
-  return b && b.kind !== 'tractor' ? b.mount ?? null : null;
+  if (!b || b.kind === 'tractor' || !b.mount) return null;
+  if (!isBench(b.mount)) throw new TypeError(`a ${b.kind}'s seats with no bench (vehicle/utvMount.ts)`); // every one but the tractor's has its rows
+  return b.mount;
 }
 
 /** Looking at the back half of a car with a back bench (the 200TDi), so E is for the back seats rather than the front. */
@@ -262,7 +244,7 @@ export function mountBench(game: GetOnOffGame, unit: RideUnit): void {
   if (!seat || !slot) return;
   game.player.mount(q, 'pillion', seat);
   slot.girl = YOU_ABOARD;
-  if (back) q.tipHold[rearDoor(seat, !!(q.driver || q.rider))] = game.rearAccess.holdSeconds; // the front seat tips as you climb past
+  if (back) tipHoldOf(q)[rearDoor(seat, !!(q.driver || q.rider))] = game.rearAccess.holdSeconds; // the front seat tips as you climb past
   q.passenger = game.player;
   game.lastUnit = unit;
   game.input.takeWheelSteps();
@@ -286,7 +268,7 @@ export function getOffBack(game: GetOnOffGame): boolean {
   // Out of the 200TDi's back by the door you'd have come in by, its front seat tipping as you go.
   const seat = game.player.benchSeat;
   const backDoor = seat && quad.rearSeats?.includes(seat) ? rearDoor(seat, !!(quad.driver || quad.rider)) : null;
-  if (backDoor) quad.tipHold[backDoor] = game.rearAccess.holdSeconds;
+  if (backDoor) tipHoldOf(quad)[backDoor] = game.rearAccess.holdSeconds;
   const stand = backDoor === 'driver' && quad.driverStand ? quad.driverStand : quad.benchStand;
   const spot = findDismountSpot(game, quad, quad.hasBench && stand ? benchDismountSpots(stand) : [[1.05, -0.6], [-1.05, -0.6], [0, -1.9]]);
   if (!spot) {

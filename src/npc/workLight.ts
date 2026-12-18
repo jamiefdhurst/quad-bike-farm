@@ -56,6 +56,10 @@ export interface LightPlan { vehicle: string, cab: boolean, spot: LightSpot, tar
 
 interface LightJob { girl: string, vehicle: string, spot: LightSpot, target: Flat, phase: 'bringing' | 'lighting', since: number, passenger: boolean }
 
+/** She sets off to bring a vehicle round (take). */
+export interface LightBring { type: 'bring', girl: string, vehicle: string, cab: boolean, spot: LightSpot, target: Flat, passenger: boolean }
+/** What the game acts on: her bringing it, or the job over. */
+export type LightEvent = LightBring | LightDone;
 export interface LightDone { type: 'done', girl: string | undefined, vehicle: string | undefined, why: string }
 
 const dist = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -174,8 +178,7 @@ export class WorkLight {
   }
 
   /** She's taking it on (her own offer, or you asked): the job starts. Returns { type: 'bring', girl, vehicle, cab, spot, target, passenger }. */
-  take(o: { girl: string, vehicle: string, cab?: unknown, spot: LightSpot, target: Flat }):
-    { type: 'bring', girl: string, vehicle: string, cab: boolean, spot: LightSpot, target: Flat, passenger: boolean } {
+  take(o: { girl: string, vehicle: string, cab?: unknown, spot: LightSpot, target: Flat }): LightBring {
     const passenger = this.random() < this.p.passengerChance;
     this.job = { girl: o.girl, vehicle: o.vehicle, spot: o.spot, target: o.target, phase: 'bringing', since: 0, passenger };
     return { type: 'bring', girl: o.girl, vehicle: o.vehicle, cab: !!o.cab, spot: o.spot, target: o.target, passenger };

@@ -1,4 +1,4 @@
-// Things left lying about as a feature (#1890, from game.js): a lost one a girl brings back is handed over, and a few times a second each
+// Things left lying about as a feature (#1890, from game.ts): a lost one a girl brings back is handed over, and a few times a second each
 // that lies out in long grass away from its home sinks into it, out of sight from far off (items/lostThings.ts). Its look is
 // `game.lostLook`, so the console's `lose` can have it looked at at once. Tested on a stand-in game in tests/kitFeatures.test.js.
 
@@ -26,7 +26,7 @@ interface LostGame {
 const NEEDS = ['giveLostBack', 'grassCoverAt', 'lost', 'lostItems', 'onTheGround', 'player', 'world'];
 const isLostGame = (g: object): g is LostGame => NEEDS.every((n) => n in g);
 
-class LostLook {
+export class LostLook {
   game: LostGame;
   /** seconds to the next look at what is lying out: set to 0 to look on the next frame */
   wait: number;
@@ -64,7 +64,7 @@ class LostLook {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the tidy-up and before the boards.
+// On the feature list (src/features.ts): every frame, after the tidy-up and before the boards.
 export const lostThingsFeature = defineFeature({
   name: 'updateLostThings',
   stage: 'world, weather and effects: boards',

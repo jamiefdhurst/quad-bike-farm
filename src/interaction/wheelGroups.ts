@@ -1,5 +1,5 @@
 // Tidies the top ring of the girls' wheel. Every quad, car and truck is its own slice, which is a dozen slices on a busy farm and too many to read,
-// so the vehicle slices are folded into two: the quads, and the other vehicles. Pure (no DOM): game.js tags each vehicle slice with a `group`.
+// so the vehicle slices are folded into two: the quads, and the other vehicles. Pure (no DOM): game.ts tags each vehicle slice with a `group`.
 
 /** A slice of the wheel that may be tagged with the group it folds into. */
 export interface GroupedOption {

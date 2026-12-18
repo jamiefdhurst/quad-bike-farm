@@ -24,7 +24,7 @@ import { warmingMethods, type WarmingMixin } from './companionWarming.ts';
 import { lowLookMethods, type LowLookMixin, type LowLooking } from './companionLowLook.ts';
 import { cuppingMethods, type CuppingMixin, type Cup, type Pat } from './companionCupping.ts';
 import { keepAliveMethods, type KeepAliveMixin } from './companionKeepAlive.ts';
-import { numbMethods, type NumbMixin } from './companionNumb.ts';
+import { numbMethods, type NumbMixin, type NumbPlan } from './companionNumb.ts';
 import { carryingMethods, type CarryingMixin, type Carrying } from './companionCarrying.ts';
 import { carryParams } from './carrying.ts';
 import { Contentment } from './contentment.ts';
@@ -66,13 +66,14 @@ import { climbMethods, type ClimbMixin } from './companionClimbing.ts';
 import { GroundGait } from './groundGait.ts';
 import type { GirlGround } from './girlGround.ts';
 import type { Gesture } from './talkGestures.ts';
-import type { Stranded } from './stranded.ts';
+import type { Stranded, StrandedEvent } from './stranded.ts';
 import type { RidingStance } from './ridingStance.ts';
 import type { GateClimb, ClimbGateway } from './gateClimb.ts';
 import type { CHARACTERS } from './characters.ts';
 import { blankData, type GirlData, type GirlLook, type GirlQuad, type GirlRestSpot, type GirlState, type RideMount, type RideSlot, type StandAt } from './girlState.ts';
+import type { CompanionVoice } from './companionVoice.ts';
 
-export { makeGirlGround } from './girlGround.ts'; // for game.js, which builds it once for both girls
+export { makeGirlGround } from './girlGround.ts'; // for game.ts, which builds it once for both girls
 import { availabilityOf, JOBS, type Availability, type AvailabilityAsk } from './availability.ts';
 import { Needs } from './needs.ts';
 import { BackNap } from './backNap.ts';
@@ -93,6 +94,7 @@ import { Agenda } from './agenda.ts';
 import { Intent, walkPace } from './intent.ts';
 import { Mood } from './mood.ts';
 import { standBy, tagPoint } from './pair.ts';
+import type { StandingIdles } from './poseMoves.ts';
 
 const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
 const CAPSULE_HALF_HEIGHT = 0.55;
@@ -147,16 +149,6 @@ type CompanionRig = CharacterRig & { bodyShake: BodyShake, clothWind: ClothWind 
 type Figure = Pick<CompanionParams, 'bust' | 'waist' | 'hips'>;
 const FIGURE_KEYS = ['bust', 'waist', 'hips'] as const;
 
-/** Her voice (companionVoice.ts, put on her by the game), as she and the files mixed into her read it. */
-export interface CompanionVoiceLike {
-  say(situation: string, opts?: { force?: boolean, urgent?: boolean, chance?: number, waitTurn?: boolean }): unknown;
-  loudness(): number;
-  level?: number | null;
-  dark?: number;
-  listener?: Pt | null;
-  onDarkStartle?(type: string): void;
-}
-
 /** You, as she watches: where your eyes are and which way they point, whether you're talking to her, and who and what is about. */
 interface Viewer {
   position: THREE.Vector3;
@@ -166,7 +158,7 @@ interface Viewer {
 }
 
 /** Who and what is about, as the game hands it to her attention (attention.ts): people, vehicles, the rain and the engines going. */
-interface AttentionWorld {
+export interface AttentionWorld {
   people: NonNullable<AttentionView['people']>;
   vehicles: NonNullable<AttentionView['vehicles']>;
   rain?: number;
@@ -340,7 +332,7 @@ export class Companion {
   declare gesture: Gesture | null;
   declare stranded: Stranded | null;
   declare strandedParams: StrandedMixinParams | null;
-  declare strandedHost: ((girl: Companion, e: unknown) => void) | null;
+  declare strandedHost: ((girl: Companion, e: StrandedEvent) => void) | null;
   // Set by the debug panel's and console's buttons for her next one (debug/girlActions.ts), and cleared by the file that reads it.
   declare forceClimbStyle?: string | null; // companionClimbing.ts
   declare outingForced?: boolean; // companionDriving.ts
@@ -356,7 +348,7 @@ export class Companion {
 
   // Set as she goes, or by the game and the features that use her.
   declare character: Character;
-  declare voice: CompanionVoiceLike;
+  declare voice: CompanionVoice; // put on her by the game as it loads (girlsHost.ts)
   declare viewer?: Viewer | null;
   declare driveConfidence?: number;
   declare driveMood?: number;
@@ -369,6 +361,9 @@ export class Companion {
   declare tractorStartParams?: typeof DEFAULT_TRACTOR_START_PARAMS | null;
   declare restSpotsNear?: ((here: THREE.Vector3) => GirlRestSpot[]) | null;
   declare restSpot?: GirlRestSpot | null; // where she sits or lies (companionResting.ts)
+  declare numbPlan?: NumbPlan | null; // walking off a numb bum, from the first time she does (companionNumb.ts)
+  declare standingIdles?: StandingIdles; // her idles while she stands, made the first time she does (companionMoves.ts)
+  declare outfitRemarkedOn?: number; // the farm day you last said something about her outfit, so it is said once a day (interaction/girlWheel.ts)
   declare coveredNow?: boolean; // under a roof or in a cab, out of the rain (soakingFeature.ts sets it)
   // What her mind (mindsHost.ts) puts on her each frame or as she chooses: how warm and chilled she is, the weather for her waiting about,
   // a lift the far way and where she is driving herself to.
@@ -636,7 +631,7 @@ export class Companion {
     // Stuck out in the field, waving for you (companionStranded.js).
     this.stranded = null;
     this.strandedParams = null; // the game swaps in its tunable copy
-    this.strandedHost = null; // game.js: (girl, event) => the shout, the thanks, the favour
+    this.strandedHost = null; // game.ts: (girl, event) => the shout, the thanks, the favour
     // Throwing a conker at you (companionThrowing.js).
     this.throwing = null;
     this.rig.posers.push((dt) => this.poseThrowing(dt));
@@ -1096,7 +1091,7 @@ export class Companion {
 
   /**
    * Nicking a quad you left running (nicking.js): she takes it for `seconds`, then brings it back to where it stood (`from`:
-   * { x, z, yaw }) at `returnSpeed`. `nickJob.phase` is 'away' and then 'back'; game.js watches it for the mud and the fuel.
+   * { x, z, yaw }) at `returnSpeed`. `nickJob.phase` is 'away' and then 'back'; game.ts watches it for the mud and the fuel.
    */
   nickQuad(quad: GirlQuad, { seconds, returnSpeed }: { seconds: number, returnSpeed: number }): void {
     this.nickJob = { quad, phase: 'away', seconds, returnSpeed, slot: { x: quad.position.x, z: quad.position.z, yaw: quad.yaw }, laughed: 0 };
@@ -1259,7 +1254,7 @@ export class Companion {
    * Tags along with her friend on foot (pair.js): a step behind and to `side` while her friend walks, then stood by her facing her
    * once she gets there (or after `p.tagFor` seconds, whatever her friend is doing).
    */
-  tagAlong(friend: Companion, side: number, p: Parameters<typeof standBy>[2] & Parameters<typeof tagPoint>[2] & { tagFor: number }): void {
+  tagAlong(friend: { name: string, fsm: { is(...states: string[]): boolean }, root: THREE.Object3D, heading: number }, side: number, p: Parameters<typeof standBy>[2] & Parameters<typeof tagPoint>[2] & { tagFor: number }): void {
     this.warmingAt = null;
     this.waving = null;
     this.throwing = null;

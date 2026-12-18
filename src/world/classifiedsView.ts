@@ -9,7 +9,7 @@ import { context2d } from '../core/pageElement.ts';
 import type { BarnLayout } from './barn.ts';
 
 /** An ad on the board (farm/classifieds.ts), as the board shows it. */
-export interface BoardAd { id: string, specId: string, colour: number, wear: number, bodyWear?: number, text: string }
+export interface BoardAd { id: string, specId: string, colour: number, price: number, wear: number, bodyWear?: number, text: string }
 /** A vehicle of yours a buyer wants (farm/farmMarket.ts), as the Wanted page shows it. */
 export interface BoardSaleItem {
   unit: { id: string, name: string, spec: PictureSpec & { bodyColor?: number }, bodyAge?: { wear: number } | null };

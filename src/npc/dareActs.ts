@@ -1,4 +1,4 @@
-// Jess's dares (#1890, from game.js): what can be dared on this farm, what the chooser reads to offer one (dares.js), the debug panel's and
+// Jess's dares (#1890, from game.ts): what can be dared on this farm, what the chooser reads to offer one (dares.js), the debug panel's and
 // console's dare, and what each step of one does: Jess says it, cheers or teases, and Amy says what she thinks or is worried after a tumble.
 // The per-frame part is daresFeature.ts; the game keeps a one-line method for each of these, as the chooser, the panel, the console and the
 // feature call them there. Tested on a stand-in game in tests/girlsActs.test.js.
@@ -30,7 +30,7 @@ export interface DareGame {
   achievements: { note(id: string): void };
 }
 
-/** Which dare the panel's picks when none is named: a stream of the game's seed for each game (it was Math.random in game.js). */
+/** Which dare the panel's picks when none is named: a stream of the game's seed for each game (it was Math.random in game.ts). */
 const picking = new WeakMap<object, () => number>();
 const pickRandom = (game: DareGame): (() => number) => {
   let r = picking.get(game);

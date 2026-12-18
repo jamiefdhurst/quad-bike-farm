@@ -1,4 +1,4 @@
-// The bonfire's site, the brushwood carried to it and the girls' sit by it (#1890, from game.js; world/bonfire.js, npc/fireSit.ts). Built
+// The bonfire's site, the brushwood carried to it and the girls' sit by it (#1890, from game.ts; world/bonfire.js, npc/fireSit.ts). Built
 // in Game.load where setUpBonfire was, as `game.fireHost`; the fire, its view, its seats, the heaps and the sit stay on the game, where the
 // fire's feature (npc/bonfireFeature.ts), the chooser, the HUD and the save read them. What it does each frame is the feature's. Tested on a
 // stand-in game in tests/jobsLoadParts.test.js.

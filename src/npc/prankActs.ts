@@ -1,4 +1,4 @@
-// The girls' mischief (#1890, from game.js): what the pranks read and her going to do one (pranks.js), Jess nicking a quad you left running
+// The girls' mischief (#1890, from game.ts): what the pranks read and her going to do one (pranks.js), Jess nicking a quad you left running
 // (nicking.js) and her conkers in the autumn wood (conkers.js). What each reads and what its events do; the per-frame parts are their
 // features, and the game keeps a one-line method for each of these, as the chooser, the panel and the features call them there. A prank
 // found out stays on the game (handlePrankEvent), as the discovery it notes is in achievements, above npc. Tested on a stand-in game in
@@ -7,14 +7,11 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { hasChoke } from '../vehicle/controls.ts';
-import type { ConkerCtx } from './conkers.ts';
+import type { ConkerCtx, ConkerEvent } from './conkers.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later } from './actsGame.ts';
 
 /** A quad as the pranks read it: its tap, choke and heat too. */
-export interface PrankQuad extends ActQuad {
-  fuel: { tap: string, params: { noTap?: boolean } };
-  engine: ActQuad['engine'] & { temperature: number, params: object };
-}
+export type PrankQuad = ActQuad;
 
 /** The can or the toolbox, as the pranks move it. */
 export interface PrankThing { model: THREE.Object3D, held?: boolean, carried?: unknown, putDown(at: Home, yaw: number): void }
@@ -24,20 +21,15 @@ export interface Home { x: number, z: number, yaw: number, y?: number }
 
 /** A girl, as the mischief also reads her. */
 export interface PrankGirl extends ActGirl {
-  throwing?: boolean;
+  throwing?: object | null;
   nickQuad(q: ActQuad, o: { seconds: number, returnSpeed: number }): void;
   throwConker(facing: number, seconds: number): boolean;
   attend(at: THREE.Vector3, o: { weight: number, seconds: number }): void;
 }
 
 /** A prank as pranks.js picks it. */
-export interface Prank { girl: string, kind: string, quad?: string, item?: string, spot: { x: number, z: number } }
+export interface Prank { girl: string, kind: string, quad?: string, item?: string, spot?: { x: number, z: number } }
 
-/** A step of a conker's throw (conkers.js). */
-export interface ConkerEvent {
-  type: string, girl: string, kind?: string, facing: number, seconds: number, hit?: boolean,
-  from: { x: number, y: number, z: number }, at: { x: number, y: number, z: number },
-}
 
 /** What these acts read of the game. */
 export interface PrankGame {
@@ -64,7 +56,7 @@ export interface PrankGame {
   carryThing(girl: PrankGirl, thing: PrankThing, kind: string, home: Home, done: (() => void) | null): boolean;
 }
 
-/** Which way she sets a hidden thing down: a stream of the game's seed for each game (it was Math.random in game.js). */
+/** Which way she sets a hidden thing down: a stream of the game's seed for each game (it was Math.random in game.ts). */
 const hiding = new WeakMap<object, () => number>();
 const hideRandom = (game: PrankGame): (() => number) => {
   let r = hiding.get(game);
@@ -140,7 +132,9 @@ export function startPrank(game: PrankGame, a: Prank, girl: PrankGirl | undefine
     if (!thing || !item || thing.held || thing.carried) return game.pranks.cancel(a);
     game.itemHome[item] = { x: thing.model.position.x, z: thing.model.position.z, yaw: thing.model.rotation.y, y: thing.model.position.y };
     // She picks it up, carries it to where she's hiding it and sets it down there.
-    const ok = game.carryThing(girl, thing, item, { x: a.spot.x, z: a.spot.z, yaw: hideRandom(game)() * Math.PI * 2 }, () => {
+    const spot = a.spot;
+    if (!spot) throw new TypeError(`a ${a.kind} prank with nowhere to hide the ${item}`); // a hiding prank is always dealt one, as the JavaScript read it
+    const ok = game.carryThing(girl, thing, item, { x: spot.x, z: spot.z, yaw: hideRandom(game)() * Math.PI * 2 }, () => {
       if (game.pranks.active.includes(a)) game.pranks.apply(a);
       else delete game.itemHome[item];
     });
@@ -212,26 +206,34 @@ export function conkerOffers(game: PrankGame, c: ActGirl, ridden: unknown): obje
   return game.conkers.offers(ctx).filter((o) => o.girl === c.character.id).map((o) => ({ ...o, take: () => handleConkerEvent(game, game.conkers.take(o, ctx)) }));
 }
 
+/** What a step of a throw always carries for its kind (npc/conkers.ts sends each): one without it is a mistake. */
+function step<T>(x: T | undefined, what: string, e: ConkerEvent): T {
+  if (x === undefined) throw new TypeError(`a conker's ${e.type} with no ${what}`);
+  return x;
+}
+
 /** The throw and what follows it: her arm goes back, the conker flies, it lands with a thock and a line (npc/conkers.ts). */
 export function handleConkerEvent(game: PrankGame, e: ConkerEvent): void {
-  const c = girlOf(game.companions, e.girl);
+  const c = e.girl === undefined ? undefined : girlOf(game.companions, e.girl);
   if (e.type === 'windup') {
-    if (!c?.throwConker(e.facing, e.seconds)) {
+    const seconds = step(e.seconds, 'seconds', e);
+    if (!c?.throwConker(step(e.facing, 'facing', e), seconds)) {
       game.conkers.windup = null;
       return;
     }
-    c.attend(game.camera.position, { weight: 1, seconds: e.seconds + 1 });
+    c.attend(game.camera.position, { weight: 1, seconds: seconds + 1 });
     c.voice.say('conkerGo', { force: true });
   } else if (e.type === 'release') {
     if (!game.conkerMesh) {
       game.conkerMesh = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshStandardMaterial({ color: 0x4a2a12, roughness: 0.35 }));
       game.scene.add(game.conkerMesh);
     }
-    game.conkerMesh.position.set(e.from.x, e.from.y, e.from.z);
+    const from = step(e.from, 'start', e);
+    game.conkerMesh.position.set(from.x, from.y, from.z);
     game.conkerMesh.visible = true;
   } else if (e.type === 'land') {
     if (game.conkerMesh) game.conkerMesh.visible = false;
-    game.conkerAudio.thock(e.at, e.hit ? 1 : 0.5);
+    game.conkerAudio.thock(step(e.at, 'landing', e), e.hit ? 1 : 0.5);
     c?.voice.say(e.hit ? 'conkerHit' : 'conkerMiss', { force: true });
     const amy = girlOf(game.companions, 'amy');
     if (amy && amy !== c && amy.root.position.distanceTo(game.camera.position) < 40 && amy.availability().canRemark) amy.voice.say('conkerAmy', { chance: 0.7 });

@@ -1,4 +1,4 @@
-// The hens and the pig made in Game.load, with the feed bin and bucket and feeding them (#1890, from game.js): the prompts at the run and the
+// The hens and the pig made in Game.load, with the feed bin and bucket and feeding them (#1890, from game.ts): the prompts at the run and the
 // sty, holding E to feed them, ticking the job off the board, and the panel's and console's buttons. What the animals do every frame is
 // world/farmAnimalsFeature.ts, which reads what is made here off the game. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 

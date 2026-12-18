@@ -87,7 +87,7 @@ describe('a quad with its seat off and the girls (#922)', () => {
 
 describe('getting on a quad with its seat off yourself (#922)', () => {
   it('won\'t put you on it until the seat is back on', async () => {
-    const { Game } = await import('../src/game.js');
+    const { Game } = await import('../src/game.ts');
     const liftSeat = new Seat();
     liftSeat.set(true);
     const playerMount = vi.fn();

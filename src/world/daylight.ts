@@ -1,7 +1,7 @@
 // The day running on. Each game starts at its own time, morning or afternoon, and the clock runs on faster than real time: the sun
 // climbs and crosses the south, goes low and orange in the west, sets, and the dusk fades into a blue night that then stays (no
 // second morning). The temperature follows: coldest at dawn, warmest mid-afternoon, falling by the day's own amount into the night.
-// This works out the sun, the light, the sky's colours and the temperature for a time of day; world.ts and game.js apply them. Pure.
+// This works out the sun, the light, the sky's colours and the temperature for a time of day; world.ts and game.ts apply them. Pure.
 //
 // Directions: north is -z, east +x (the barn's workbench is on its north wall), so the sun rises in the east (+x), is in the south (+z)
 // at noon and sets in the west (-x).

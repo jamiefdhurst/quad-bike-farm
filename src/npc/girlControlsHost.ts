@@ -1,5 +1,5 @@
 // The wipers, the fuel tap and the hazards on the vehicles the girls drive, in the running game: what is going on round each vehicle goes to
-// its `GirlHands` (girlControls.js, pure and tested), and what that says to press and say is done here. game.js builds this and calls
+// its `GirlHands` (girlControls.js, pure and tested), and what that says to press and say is done here. game.ts builds this and calls
 // update() inside the frame guard.
 
 import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES, type TapFuel } from './girlControls.ts';
@@ -114,7 +114,7 @@ export class GirlControlsHost {
   }
 }
 
-// On the feature list (src/features.js, #1885): run straight after the four-wheel drive's line in Game.frame.
+// On the feature list (src/features.ts, #1885): run straight after the four-wheel drive's line in Game.frame.
 export const girlControlsFeature = defineFeature({
   name: 'updateGirlControls',
   stage: 'farm features: faults',

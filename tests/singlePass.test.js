@@ -15,8 +15,8 @@ describe('single pass', () => {
     expect(Object.prototype.hasOwnProperty.call(m, 'forceSinglePass')).toBe(false);
   });
 
-  it('is imported by game.js before anything else of the game', async () => {
-    const imports = readSource('src/game.js').split('\n').filter((l) => l.startsWith('import '));
+  it('is imported by game.ts before anything else of the game', async () => {
+    const imports = readSource('src/game.ts').split('\n').filter((l) => l.startsWith('import '));
     expect(imports[1]).toContain("'./core/singlePass.ts'");
   });
 });

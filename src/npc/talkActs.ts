@@ -1,4 +1,4 @@
-// What the girls ask of you and teach each other (#1890, from game.js): places to be (places.js), the favours she asks and holds against you
+// What the girls ask of you and teach each other (#1890, from game.ts): places to be (places.js), the favours she asks and holds against you
 // (requests.js), her liking for a quad you ride, coaching her from the back (skills.js), your driving lessons (lessons.js) and comparing
 // notes on the quads (comparingNotes.js). What each reads and what each of its events does; the per-frame parts are their features, and
 // the game keeps a one-line method for each of these, as the chooser, the wheel, the panel and the console call them there. Tested on a
@@ -11,17 +11,18 @@ import { COACHING } from './skills.ts';
 import { DRILLS } from './lessons.ts';
 import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
+import { ownDrive } from './companionDriving.ts';
 
 /** A sitting spot (sitSpots.js). */
-interface Spot { id: string, kind: string }
+interface Spot { id?: string, kind?: string }
 
 /** A girl, as these acts also read her: where she rests, her drive and her buzz. */
 export interface TalkActGirl extends ActGirl {
   isResting?: boolean;
-  restPhase?: string;
+  restPhase?: string | null;
   pendingSpot?: Spot | null;
   selfEvents: string[];
-  content: { buzz: number };
+  content: { buzz: Record<string, number> }; // spec id -> how much of each seat's shake she has enjoyed (contentment.ts)
   currentSpot(): Spot | null;
   goRest(spot: Spot, o?: object): boolean;
   leaveRest(then?: () => void): void;
@@ -60,7 +61,7 @@ export interface TalkActGame {
   sunWarmth(): number;
 }
 
-/** Whether the favoured one crows: a stream of the game's seed for each game (it was Math.random in game.js). */
+/** Whether the favoured one crows: a stream of the game's seed for each game (it was Math.random in game.ts). */
 const crowing = new WeakMap<object, () => number>();
 const crowRandom = (game: TalkActGame): (() => number) => {
   let r = crowing.get(game);
@@ -156,14 +157,15 @@ export function applyCoaching(game: TalkActGame, c: ActGirl, key: string, byYou:
   const skill = fieldOf(COACHING, key, 'skill');
   if (!skill) return;
   const id = c.character.id;
-  const fitting = !!c.drive?.isMoment(skill);
+  const drive = c.drive ? ownDrive(c.drive) : null;
+  const fitting = !!drive?.isMoment(skill);
   const result = game.skills.coach(id, skill, fitting);
   const say = (situation: string): unknown => (byYou ? c.voice.say(situation, { force: true }) : game.later.add(2.5, () => c.voice.say(situation, { force: true })));
   if (result === 'taught') {
     if (byYou) game.favour.add(id, game.skills.p.taughtFavour);
     // She does it right away where she can.
     if (skill === 'choke' && c.quad.choke > 0) c.quad.choke = 0;
-    if (skill === 'mud' && c.drive) c.drive.boost = 2;
+    if (skill === 'mud' && drive) drive.boost = 2;
     say(`taught_${skill}`);
   } else if (result === 'nagged') {
     if (byYou) game.favour.add(id, game.skills.p.nagFavour);

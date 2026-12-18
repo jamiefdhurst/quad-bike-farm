@@ -5,7 +5,7 @@ import { YOU_ABOARD } from '../src/vehicle/benchSeat.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
 // Moving seats without getting out (#917), as the player meets it: the prompt at a free seat, the move itself (the engine and the
-// handbrake left alone, the handbrake hint as getting out gives it), and "You drive" on a quad. A stand-in game, since game.js is never
+// handbrake left alone, the handbrake hint as getting out gives it), and "You drive" on a quad. A stand-in game, since game.ts is never
 // built in tests.
 
 const at = (x, y, z) => {

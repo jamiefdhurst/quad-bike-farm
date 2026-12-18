@@ -8,10 +8,11 @@ import { buildPitCover } from './shedModels.ts';
 import { PitBody, type PitPhysics, type PitRapier } from './pitBody.ts';
 import { PitCover, DEFAULT_PIT_COVER_PARAMS, PIT_COVER_PARAM_RANGES } from './pitCover.ts';
 import { PIT_KERB, pitDrop, pitLocal, pitWorld, pitWalk, openBox, coverLength, downInPit, inOpening, stepAt, vehicleDown, onCoverToOpen } from './pitShape.ts';
-import type { Pit, FlatPoint, WheelContact } from './pitShape.ts';
+import type { Pit, FlatPoint } from './pitShape.ts';
 import { inBay, type Bay } from './benchJobs.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
 const OPEN_MARGIN = 0.3; // m the girls keep from the open part's edge when walking round it
 const NEAR = 0.4; // m from a stop on the way in or out at which she makes for the next
@@ -27,12 +28,7 @@ export interface PitGirl {
 }
 
 /** A vehicle, as the pit sees it over the opening or down in it. */
-export interface PitUnit {
-  label: string;
-  quad?: { position: THREE.Vector3, driver: unknown, rider: unknown, physics?: { wheelInfo?: WheelContact[] } | null } | null;
-  barnFind?: { ready: boolean } | null;
-  engine: { isRunning: boolean, state: string };
-}
+export type PitUnit = QuadUnit; // the real one the game hands in (#1891)
 
 /** The game, as the pit reads it, and what it tells the world about the hole in the floor for the girls' walking. */
 export interface PitGame {
@@ -50,7 +46,7 @@ export interface PitGame {
   companions: PitGirl[];
   units: PitUnit[];
   bench?: { params: { bayMargin: number }, isOpen: boolean, openFromPit(unit: PitUnit): void };
-  herOn?: (quad: object) => boolean;
+  herOn?(quad: object): object | null; // the girl on it, if any
   audioHub?: { useCue(name: string): void } | null;
   interaction?: ItemInteraction;
 }

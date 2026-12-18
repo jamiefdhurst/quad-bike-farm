@@ -1,4 +1,4 @@
-// Doughnuts (#1890, from game.js): a girl watching the other spin one says so, and now and then has a go herself (doughnuts.js); and ground a
+// Doughnuts (#1890, from game.ts): a girl watching the other spin one says so, and now and then has a go herself (doughnuts.js); and ground a
 // quad has torn up stays marked for a good while. Tested on a stand-in game in tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -65,7 +65,7 @@ export class DoughnutJoin {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const doughnutsFeature = defineFeature({
   name: 'updateDoughnuts',
   stage: 'farm features: practising',

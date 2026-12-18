@@ -36,6 +36,7 @@ import { DayEndHost } from './endOfDayHost.ts';
 import type { Shed } from './shed.ts';
 import type { FarmDate } from '../world/seasons.ts';
 import type { Object3D } from 'three';
+import { prop } from '../core/saveData.ts';
 
 /** A board you look at and press E on. */
 interface Board { proxy: object; prompt(): unknown; open(): void }
@@ -52,7 +53,7 @@ interface Jobs {
 interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'player'> { // the photos are set up here too (photos/photoHost.ts)
   seed: number;
   farmSeed: number;
-  farm: { day: number, save?: { hay?: { stacked?: number }, spray?: unknown, harrow?: unknown, mowing?: unknown } | null };
+  farm: { day: number, save?: Record<string, unknown> | null }; // hay, spray, harrow and mowing, read unchecked
   tipTrailer: { tub: Object3D };
   bigs: { unitOf(kind: string): unknown };
   siloRect?: unknown;
@@ -112,7 +113,7 @@ function assertJobsGame(game: object): asserts game is JobsGame {
 }
 /**
  * The game as everything set up here reads it: the jobs' own reads above, and the tractor's work's, the field work's and the catalogue's
- * interfaces (items/tractorWorkHost.ts, world/fieldWorkHost.ts, workshop/shedView.ts). game.js hands over the whole game; the stand-in in
+ * interfaces (items/tractorWorkHost.ts, world/fieldWorkHost.ts, workshop/shedView.ts). game.ts hands over the whole game; the stand-in in
  * tests/jobsLoadParts.test.js stubs the tractor's work and the catalogue and lays out no field to work, so it has only what the jobs themselves
  * read, which is all `assertJobsGame` checks.
  */
@@ -144,7 +145,7 @@ export function setUpFarmJobs(game: JobsKitGame): void {
   g.jobBoardParams = params;
   // The silage job needs the tractor, and enough bales still out of the barn for it to be worth asking.
   const save = g.farm.save;
-  const hayStacked = Math.max(0, save?.hay?.stacked ?? 0);
+  const hayStacked = Math.max(0, Number(prop(save?.hay, 'stacked') ?? 0)); // Number: what Math.max did to it
   const jobIds: string[] = availableJobs(g.world.layout)
     .filter((id: string) => id !== 'feed') // not drawn from the pool: it is dealt on its own chance below, and goes on top of the day's two
     .filter((id: string) => id !== 'clearSnow') // nor this: it goes on top on a morning under snow (farmJobsHost.setUpSnowJob)

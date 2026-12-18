@@ -8,7 +8,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { villageShape } from '../src/world/village.ts';
 
 // The village's counters as the player meets them: what the prompt says (an E action carries the key, a refusal is plain text), what the toast
-// says after a purchase, and that a purchase makes its noise and a refusal does not. A stand-in game, since game.js is never built in tests.
+// says after a purchase, and that a purchase makes its noise and a refusal does not. A stand-in game, since game.ts is never built in tests.
 function setup({ purse = 100 } = {}) {
   const items = [];
   const market = new Market();

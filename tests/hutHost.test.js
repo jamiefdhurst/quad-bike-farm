@@ -7,7 +7,7 @@ import { DEFAULT_HUT_PARAMS as P } from '../src/world/hut.ts';
 import { validFeedback } from '../src/interaction/feedback.ts';
 
 // The hut as the player meets it: what each prompt says (an E action is a string so the HUD puts the key on it, a refusal is plain text), what
-// happens after the hold at the kettle, and what a girl does when she is asked up. A stand-in game, since game.js is never built in tests.
+// happens after the hold at the kettle, and what a girl does when she is asked up. A stand-in game, since game.ts is never built in tests.
 const HUT = hutShape(LAYOUT);
 function girl(id, { free = true, near = true } = {}) {
   const log = { goRest: vi.fn(() => true), said: [], held: [], released: [], left: 0 };

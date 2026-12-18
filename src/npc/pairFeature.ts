@@ -1,4 +1,4 @@
-// The two stood together (#1890, from game.js's updatePair): each faces the other, and opens up to you when you come over on foot; fallen out,
+// The two stood together (#1890, from game.ts's updatePair): each faces the other, and opens up to you when you come over on foot; fallen out,
 // or with either busy, neither is turned (pair.js). Going over to her friend and tagging along are offers the chooser asks for, so the pair
 // stays on the game (game.pair). Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
@@ -41,7 +41,7 @@ export class PairWatch {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const pairFeature = defineFeature({
   name: 'updatePair',
   stage: 'girls: village',

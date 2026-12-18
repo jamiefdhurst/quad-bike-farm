@@ -6,6 +6,7 @@ import { group, type GroupNode } from '../shell.ts';
 import { PARTS, ALL_PART_IDS } from '../../workshop/spares.ts';
 import { num, ro, flag, text } from './values.ts';
 import type { TreeContext } from './context.ts';
+import { needs } from '../../core/needs.ts';
 
 const PART: Record<string, { many: string }> = PARTS;
 
@@ -28,7 +29,8 @@ export interface BarnTreeGame {
     describe(): unknown, wall: { photos: unknown[] }, press(): unknown, clear(): unknown, modeActive: boolean, enterMode(): unknown, exitMode(): unknown,
     hudHidden: boolean, setHudHidden(hidden: boolean): unknown, girlsPosing: boolean, setGirlsPosing(posing: boolean): unknown,
   };
-  towRope: { state: string, puller: RopeEnd, target: RopeEnd, tight: boolean, force: number, length: number, stow(): unknown };
+  towRope: { state: string, puller: RopeEnd | null, target: RopeEnd | null, // both set while it is hooked
+    tight: boolean, force: number, length: number, stow(): unknown };
 }
 
 type BarnBranches = { generator: GroupNode, lying: GroupNode, boosterPack: GroupNode, spares: GroupNode, photos: GroupNode, towRope: GroupNode };
@@ -63,7 +65,7 @@ export function barnBranches({ g }: Pick<TreeContext<BarnTreeGame>, 'g'>): BarnB
     pose: flag(() => g.photos.girlsPosing, (v) => g.photos.modeActive && g.photos.setGirlsPosing(!!v), 'in photo mode: true has the girls in the shot pose'),
   }), 'the camera and the barn cork board');
   const towRope = group(() => ({
-    now: text(() => { const r = g.towRope; return r.state === 'hooked' ? `${r.puller.unit?.label} to ${r.target.unit?.label}: ${r.tight ? `tight, ${Math.round(r.force)} N` : 'slack'}, ${r.length.toFixed(1)} m long` : r.state; }, 'where the tow rope is and how tight'),
+    now: text(() => { const r = g.towRope; return r.state === 'hooked' ? `${needs(r.puller, 'its puller').unit?.label} to ${needs(r.target, 'what it tows').unit?.label}: ${r.tight ? `tight, ${Math.round(r.force)} N` : 'slack'}, ${r.length.toFixed(1)} m long` : r.state; }, 'where the tow rope is and how tight'),
     off: flag(() => false, (v) => v && g.towRope.stow(), 'set to true: take the rope off and put it back'),
   }), 'the tow rope on the utility quads');
 

@@ -1,26 +1,17 @@
-// What the girls' acts (#1890, from game.js) read of the girls and the quads: falling out and making up, the two as a pair, the romance,
+// What the girls' acts (#1890, from game.ts) read of the girls and the quads: falling out and making up, the two as a pair, the romance,
 // Jess's dares, warming hands, a head start, sitting on it while it warms and practising. Each act is a function of the game, which keeps a
 // one-line method for it, as the chooser, the wheel, the panel and the console call them there. One set of shapes for them all, each only
 // what those acts read, so the stand-in games in tests/girlsActs.test.js need no more.
 
 import type * as THREE from 'three';
+import type { CompanionParams } from './companionParams.ts';
+import type { GirlDrive } from './companionDriving.ts';
+import type { Companion } from './companion.ts';
+import type { GirlQuad } from './girlState.ts';
 
-/** A quad (or any vehicle she gets on), as the acts read it. */
-export interface ActQuad {
-  position: THREE.Vector3;
-  speed: number;
-  isTipped: boolean;
-  rider: unknown;
-  driver: unknown;
-  passenger: unknown;
-  isGhostRiding?: boolean;
-  hasPillion?: boolean;
-  tractor?: boolean;
-  choke: number;
-  unit: { id: string };
-  engine: { isRunning: boolean };
-  faults: { hasClutch: boolean };
-}
+/** A quad (or any vehicle she gets on), as the acts read it: the real one the game hands them (#1891), as each act reads several girls' and the
+ * vehicles' fields and passes it on to her. */
+export type ActQuad = GirlQuad;
 
 /** A vehicle the farm keeps: its id, its model's spec and its quad. */
 export interface ActUnit { id: string, quad: ActQuad }
@@ -33,9 +24,9 @@ export interface ActGirl {
   character: { id: string };
   name: string;
   fsm: { is(...states: string[]): boolean, data?: { goal?: string, friend?: { name: string } } | null };
-  root: { position: THREE.Vector3, localToWorld(v: THREE.Vector3): THREE.Vector3 };
-  voice: { say(key: string, o?: object): unknown, favourite: string | null };
-  params: Record<string, number>;
+  root: THREE.Object3D;
+  voice: { say(key: string, o?: object): unknown, favourite?: string | null };
+  params: CompanionParams;
   intent: { current?: { key: string } | null };
   heading: number;
   quad: ActQuad;
@@ -44,29 +35,29 @@ export interface ActGirl {
   warmingAt?: { unit: { id: string } } | null;
   claimedSpec?: string | null;
   seatedByChoice?: boolean;
-  drive?: { isMoment(skill: string): boolean, boost: number } | null;
+  drive?: GirlDrive | null;
   availability(o?: object): { free: boolean, canRemark?: boolean, why?: string };
   others(): ActGirl[];
-  standWith(friend: ActGirl, p: object): void;
-  tagAlong(friend: ActGirl, side: number, p: object): void;
+  standWith(friend: ActGirl, p: Parameters<Companion['standWith']>[1]): void;
+  tagAlong(friend: ActGirl, side: number, p: Parameters<Companion['tagAlong']>[2]): void;
   hold(why: string, words: string): void;
   release(why: string): void;
   startCarry(kind: string, thing: THREE.Object3D, weight: number, o: object): boolean;
   endCarry(): void;
   putDownCarry(at: THREE.Vector3, y: number, done: () => void): void;
   sneakTo(at: { x: number, z: number }, arrived: () => void, stay?: number): boolean;
-  canDrive(q: ActQuad): boolean;
-  takenByOther(q: ActQuad, role?: string): boolean;
-  mayRide(q: ActQuad): boolean;
-  canRidePillion(q: ActQuad): boolean;
-  requestDrive(q: ActQuad): void;
-  requestMount(q: ActQuad): void;
-  requestStart(q: ActQuad, o?: StartWay): void;
-  startFromSeat(q: ActQuad, o: StartWay): void;
+  canDrive(q: GirlQuad): boolean;
+  takenByOther(q: GirlQuad, role?: string): boolean;
+  mayRide(q: GirlQuad): boolean;
+  canRidePillion(q: GirlQuad): boolean;
+  requestDrive(q: GirlQuad): void;
+  requestMount(q: GirlQuad): void;
+  requestStart(q: GirlQuad, o?: StartWay): void;
+  startFromSeat(q: GirlQuad, o: StartWay): void;
   requestStandBeside(): void;
   interrupt(): void;
   leaveTrailer(): void;
-  goWarm(q: ActQuad): boolean;
+  goWarm(q: GirlQuad): boolean;
   stopWarming(): void;
 }
 

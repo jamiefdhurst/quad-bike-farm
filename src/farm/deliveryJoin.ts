@@ -31,6 +31,7 @@ import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import { dealBoughtCondition } from './boughtCondition.ts';
 import { unitStream } from './secondBigs.ts';
 import { VehicleDeal, type DealGame, type DealUnit, type DealSpec, type DealSpawn, type DealBig } from './vehicleDeal.ts';
+import type { TuneSettings } from '../vehicle/tuneUp.ts';
 
 /** A big vehicle's entry in `bigs` (vehicle/bigFleet.ts), as the delivery fits it out. */
 export interface Big {
@@ -40,7 +41,7 @@ export interface Big {
   car?: boolean;
   mount: unknown;
   ride: unknown;
-  chain: unknown;
+  chain: Chain | null;
   bed: unknown;
   cargo: unknown;
   petrolSaid?: boolean;
@@ -50,7 +51,7 @@ export interface Big {
 export interface DeliveryGame extends DealGame {
   specsById: Record<string, DealSpec>;
   looksAhead?: { take(key: string): UnitLook | null } | null; // (vehicle/looksAhead.ts's buildLookAhead makes each)
-  workshop: { params: TyreSet['tune'], settingsFor(unit: DealUnit): unknown };
+  workshop: { params: TyreSet['tune'], settingsFor(unit: DealUnit): TuneSettings | null };
   weather: { frost: number, seatFrost: number, temperature: number };
   history: NonNullable<DealGame['history']>;
   quirkParams: NonNullable<DealGame['quirkParams']>;

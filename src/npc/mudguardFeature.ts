@@ -1,4 +1,4 @@
-// A girl up on a tractor's wheel arch (#1890, from game.js): the one she's up on, else the one you're on, else the first (#1342). She climbs up
+// A girl up on a tractor's wheel arch (#1890, from game.ts): the one she's up on, else the one you're on, else the first (#1342). She climbs up
 // when you stop with it running, or when you ask, and down when you get off (mudguardRide.js, vehicle/tractorMount.ts). Kept as game.mudguard,
 // for the wheel's ask and for whatever takes her off it to dismiss her. Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
@@ -87,7 +87,7 @@ export class MudguardWatch {
   }
 }
 
-// On the feature list (src/features.js): while there is a tractor on the farm.
+// On the feature list (src/features.ts): while there is a tractor on the farm.
 export const mudguardFeature = defineFeature({
   name: 'updateMudguard',
   stage: 'farm features: remarks and rides',

@@ -1,59 +1,27 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.ts';
-import type { HandJobParams, HandJobSpec, HandPart, LayoutWheel } from './handJob.ts';
+import type { HandJobParams, HandJobSpec, HandPart } from './handJob.ts';
 import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
-import { needs, type JobEvent, type JobFaults, type JobTyres, type StepDef, type Turner } from './jobShapes.ts';
+import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { buildPlugPart } from './partModels.ts';
 import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.ts';
 import { fittingSpotlamps } from '../vehicle/spotlampModel.ts';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.ts';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.ts';
-import { bleedTurner, type BleedQuad } from './fuelAirSteps.ts';
+import { bleedTurner } from './fuelAirSteps.ts';
 import { MaterialPool } from '../core/materialPool.ts';
 import { isRecord } from '../core/saveData.ts';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot, type PodRackLike } from './kitYardSteps.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
-
-/** A seat that lifts off (#1468), as a battery job's cover step reads and works it. */
-interface LiftSeat {
-  isOff: boolean;
-  seated: boolean;
-  off: boolean;
-  toggle(): void;
-}
-
-/** A bonnet that lifts (#1468), as a battery job's cover step reads and works it. */
-interface Bonnet {
-  up: boolean;
-  open: boolean;
-  lift: number;
-  toggle(): void;
-}
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { QuadPod } from '../vehicle/quad.ts';
 
 /** A vehicle, as a job by hand finds its parts on its model and watches it while the job is on. */
-export interface HandUnit {
-  id: string;
-  model: string;
-  label: string;
-  engine: { isRunning: boolean, silencerOff?: boolean, heat?: number, soak?: number, params: { runsOnDiesel?: boolean } };
-  quad: BleedQuad & {
-    model: THREE.Object3D;
-    position: THREE.Vector3;
-    speed: number;
-    layout?: { wheels?: LayoutWheel[] } | null;
-    faults: Partial<Pick<JobFaults, 'tyre' | 'tyreWheels' | 'wheelOf' | 'rodWheel' | 'rimWheel' | 'steerWheels'>> & { plasticPiece: number };
-    tyres?: (Pick<JobTyres, 'axleWheels' | 'worstAxle'> & { realWheels?: { i: number }[] }) | null;
-    plasticMarks?: { sites?: { point: THREE.Vector3, normal: THREE.Vector3 }[] } | null;
-    liftSeat?: LiftSeat | null;
-    bonnet?: Bonnet | null;
-    pod?: unknown;
-    fitPod(pod: unknown): boolean;
-    removePod(): void;
-  };
-}
+export type HandUnit = QuadUnit; // the real one the game hands in (#1891)
 
 /** The bench, as a job by hand works through it: its menu's job, the old part held up, and what it says. */
 export interface HandBench {
@@ -89,7 +57,7 @@ export interface HandJobGame {
     turnerFor(unit: HandUnit, kind: string): Turner | null;
     resetOne(unit: HandUnit | null, key: string): void;
   } | null;
-  pods?: Record<string, unknown> | null;
+  pods?: Record<string, QuadPod> | null;
   podRack?: PodRackLike | null;
   power?: { batteryIn?: (unit: HandUnit) => unknown } | null;
   coolantBottle?: { params: { capSafeHeat: number } } | null;

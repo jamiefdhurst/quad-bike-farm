@@ -27,7 +27,15 @@ const WAY_IN = [{ x: 11.3, z: 0 }, { x: 7.6, z: 0 }, { x: 7.6, z: 8 }];
  * The barn's things as `at('barn', ...)` entries, resolved with the rest of the layout's anchored pieces (layout.js `farmsteadLayout`): the shed's pit, the
  * barn find, the plover and the bench's bottles are all here because they stand in this room.
  */
-export function barnRaw(): Record<string, Anchored> {
+/** The barn's places, each by its key, so the layout is typed with them (#1891). */
+export type BarnRaw = ReturnType<typeof barnPlan>;
+
+/** The barn's places, anchored to the barn or the yard, for the layout to resolve. */
+export function barnRaw(): BarnRaw {
+  return barnPlan();
+}
+
+function barnPlan() {
   const bench = { x: -3.5, z: -12.3, length: 4.2 }; // along the north wall, the vice at its +x end as it was
   // The bottle shelf (#246) on the bench's wall too, between the parts washer and the doors' wall: its back against the wall, a place on it for
   // each bottle and can. The bottles start the game in theirs.
@@ -82,5 +90,5 @@ export function barnRaw(): Record<string, Anchored> {
     // The rack for the two jumpers and the helmets' hooks, on the south side wall (z 12.8), each reached from the doors by the way along the side.
     jumperRail: at('barn', { x: 3.2, z: 11.7, yaw: 0, y: 1.7, length: 1.3, stand: { x: 4.6, z: 11.7 }, door: { in: [...WAY_IN, { x: 4.6, z: 10.7 }], out: { ...WAY_IN[0] } } }),
     helmetHooks: at('barn', { x: 7.6, z: INNER_Z - 0.02, yaw: 0, y: 1.5, length: 1.6, stand: { x: 7.6, z: 11.8 }, door: { in: [...WAY_IN, { x: 7.6, z: 10.8 }], out: { ...WAY_IN[0] } } }),
-  };
+  } satisfies Record<string, Anchored>;
 }

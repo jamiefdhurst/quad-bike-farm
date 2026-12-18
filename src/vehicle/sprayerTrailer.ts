@@ -48,7 +48,8 @@ function need(parent: THREE.Object3D, name: string): THREE.Object3D {
  * physics body: it follows the hitch. The spraying rules are in world/spraying.ts; this only moves, poses and hitches. The chain harrows
  * (vehicle/harrowTrailer.ts) are the same carrier with another `kit`.
  */
-export class SprayerTrailer {
+/** Typed by what pulls it, so the game reads its puller as its own quad. */
+export class SprayerTrailer<Q extends TrailerPuller = TrailerPuller> {
   declare scene: THREE.Object3D;
   declare world: SmallTrailerWorld;
   declare p: SprayerParams;
@@ -57,7 +58,7 @@ export class SprayerTrailer {
   declare body: THREE.Object3D;
   declare motion: TrailerMotion;
   declare hitched: boolean;
-  declare puller: TrailerPuller | null;
+  declare puller: Q | null;
   declare signedSpeed: number;
   declare wheels: THREE.Object3D[];
   declare coat: TrailerCoat;
@@ -126,7 +127,7 @@ export class SprayerTrailer {
     return !this.hitched && canTow(quad) && this.gap(quad) <= this.p.hitchRange;
   }
 
-  hitch(quad: TrailerPuller): void {
+  hitch(quad: Q): void {
     this.hitched = true;
     this.puller = quad;
   }
@@ -140,7 +141,7 @@ export class SprayerTrailer {
   }
 
   /** The puller while it is hitched, which it always has then. */
-  hooked(): TrailerPuller {
+  hooked(): Q {
     if (!this.puller) throw new TypeError('the towed carrier is hitched to nothing');
     return this.puller;
   }

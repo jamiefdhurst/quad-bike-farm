@@ -1,4 +1,4 @@
-// How soaked and cold the rain, the hose and the weather make each girl (#1890, from game.js; soaking.js), and what she says about it. The
+// How soaked and cold the rain, the hose and the weather make each girl (#1890, from game.ts; soaking.js), and what she says about it. The
 // tuning, game.soakParams, stays where the load makes it, as each girl's shiver reads it too. Tested on a stand-in game in
 // tests/weatherFeatures.test.js.
 
@@ -44,7 +44,7 @@ export function soakGirls(game: SoakingGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the girls' mud.
+// On the feature list (src/features.ts): every frame, after the girls' mud.
 export const soakingFeature = defineFeature({
   name: 'updateSoaking',
   stage: 'girls: village',

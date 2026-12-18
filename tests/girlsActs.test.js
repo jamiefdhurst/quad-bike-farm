@@ -1,4 +1,4 @@
-// The girls' acts moved out of game.js (#1890): falling out and making up, the pair, the romance, the dares, warming hands, the head start,
+// The girls' acts moved out of game.ts (#1890): falling out and making up, the pair, the romance, the dares, warming hands, the head start,
 // sitting on it while it warms, practising, places, requests and lessons, pranks, nicking a quad, conkers and helmets (npc/rowActs.ts,
 // romanceActs.ts, dareActs.ts, warmActs.ts, talkActs.ts, prankActs.ts, helmetActs.ts), each on a stand-in game.
 

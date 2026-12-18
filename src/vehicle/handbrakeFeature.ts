@@ -1,4 +1,4 @@
-// An empty quad rolling off with its brake off (#1890, from game.js): the girls near it say whose fault it was, from a real tally of who last
+// An empty quad rolling off with its brake off (#1890, from game.ts): the girls near it say whose fault it was, from a real tally of who last
 // got off it and whether they set the brake (handbrake.js). Tested on a stand-in game in tests/faultFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -43,7 +43,7 @@ export class HandbrakeWatch {
   }
 }
 
-// On the feature list (src/features.js): the quads rolling away with nobody on them and the brake off.
+// On the feature list (src/features.ts): the quads rolling away with nobody on them and the brake off.
 export const handbrakeFeature = defineFeature({
   name: 'updateHandbrake',
   stage: 'farm features: faults',

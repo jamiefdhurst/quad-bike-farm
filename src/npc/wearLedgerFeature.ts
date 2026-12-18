@@ -1,4 +1,4 @@
-// Who is at the controls of each of the girls' quads (#1890, from game.js): you, or a girl's id, and the wear that lands on them (engine/
+// Who is at the controls of each of the girls' quads (#1890, from game.ts): you, or a girl's id, and the wear that lands on them (engine/
 // wearLedger.js), and who left one running with nobody on it (leftRunning.js). The girls' voices, their sights and keeping a sick quad going read
 // it, as game.wearWatch. Tested on a stand-in game in tests/faultFeatures.test.js.
 
@@ -50,7 +50,7 @@ export class WearWatch {
   }
 }
 
-// On the feature list (src/features.js): the first of the faults, so the rest of the frame sees who is driving what.
+// On the feature list (src/features.ts): the first of the faults, so the rest of the frame sees who is driving what.
 export const wearLedgerFeature = defineFeature({
   name: 'updateWearLedger',
   stage: 'farm features: faults',

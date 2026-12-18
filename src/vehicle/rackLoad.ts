@@ -1,5 +1,5 @@
 // A load on a quad's rear rack: a jerry can or the toolbox stood on it, and the ratchet strap that holds it there. Pure logic, no
-// Three.js: game.js poses the models and the strap from what this says, and it is tested in tests/rackLoad.test.js.
+// Three.js: game.ts poses the models and the strap from what this says, and it is tested in tests/rackLoad.test.js.
 //
 //   loose      stood on the rack; it shuffles with the quad's shake (looseThings.js) and, if the quad is braked hard or jolted over a
 //              bump, slides off the back

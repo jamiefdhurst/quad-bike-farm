@@ -147,7 +147,7 @@ export class LogSplitter {
 }
 
 /** Whether the tractor can run the splitter: engine running, and held (parking brake on or in neutral), and not being driven off. */
-export function splitterPowered({ running, parkBrake, gear, speed }: { running: unknown, parkBrake: unknown, gear: number, speed: number }): boolean {
+export function splitterPowered({ running, parkBrake, gear, speed }: { running: unknown, parkBrake: unknown, gear: number | undefined, speed: number }): boolean {
   return !!running && (!!parkBrake || gear === 0) && Math.abs(speed) < 0.3;
 }
 

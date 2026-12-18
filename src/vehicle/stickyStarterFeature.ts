@@ -1,4 +1,4 @@
-// The sticky starter as the girls meet it (#1890, from game.js): a girl starting a vehicle whose starter is stuck says what is wrong, and Jess,
+// The sticky starter as the girls meet it (#1890, from game.ts): a girl starting a vehicle whose starter is stuck says what is wrong, and Jess,
 // once she has learnt it, taps it free after a moment (stickyStarter.js). Tapping it is also the toolbox's and the bench's job, by `tap`, and a
 // girl watching you do it learns it. Which vehicle has it, and what Jess knows, are dealt and kept by the load (game.stickyParams, game.trick).
 // Tested on a stand-in game in tests/faultFeatures.test.js.
@@ -6,7 +6,7 @@
 import { defineFeature } from '../core/feature.ts';
 import { StuckHelp, DEFAULT_STICKY_PARAMS } from './stickyStarter.ts';
 
-interface Point { x: number; z: number; distanceTo(p: Point): number }
+interface Point { x: number; y: number; z: number; distanceTo(p: Point): number }
 interface StickyQuad {
   sticky: { stuck: boolean, tap(): boolean } | null;
   stuckHelp?: StuckHelp;
@@ -75,7 +75,7 @@ export class StickyStarterWatch {
   }
 }
 
-// On the feature list (src/features.js): the girls and a stuck starter. Kept as game.stickyStarter for the toolbox and the bench to tap with.
+// On the feature list (src/features.ts): the girls and a stuck starter. Kept as game.stickyStarter for the toolbox and the bench to tap with.
 export const stickyStarterFeature = defineFeature({
   name: 'updateStickyStarter',
   stage: 'farm features: faults',

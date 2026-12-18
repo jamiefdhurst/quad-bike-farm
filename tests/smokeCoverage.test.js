@@ -13,7 +13,7 @@ describe('what the smoke run reaches', () => {
   const entry = (path, text, ranges) => ({ url: `http://localhost:5173/${path}?t=1`, text: text + MAP, ranges });
 
   it('counts the game\'s own files by their paths and leaves out everything else', () => {
-    expect(sourcePath('http://localhost:5173/src/game.js?t=12')).toBe('src/game.js');
+    expect(sourcePath('http://localhost:5173/src/game.ts?t=12')).toBe('src/game.ts');
     expect(sourcePath('http://localhost:5173/node_modules/.vite/deps/three.js')).toBeNull();
     expect(sourcePath('http://localhost:5173/')).toBeNull();
     expect(sourcePath('not a url')).toBeNull();
@@ -21,27 +21,27 @@ describe('what the smoke run reaches', () => {
 
   it('measures the code, not the inline source map after it', () => {
     const text = 'x'.repeat(100);
-    const bytes = bytesByFile([entry('src/game.js', text, [{ start: 0, end: 40 }, { start: 90, end: 500 }])]);
-    expect(bytes['src/game.js']).toEqual({ covered: 50, total: 100 });
+    const bytes = bytesByFile([entry('src/game.ts', text, [{ start: 0, end: 40 }, { start: 90, end: 500 }])]);
+    expect(bytes['src/game.ts']).toEqual({ covered: 50, total: 100 });
   });
 
-  it('gives the share of all of src, of game.js and of each host file', () => {
+  it('gives the share of all of src, of game.ts and of each host file', () => {
     const bytes = bytesByFile([
-      entry('src/game.js', 'x'.repeat(100), [{ start: 0, end: 50 }]),
+      entry('src/game.ts', 'x'.repeat(100), [{ start: 0, end: 50 }]),
       entry('src/npc/mindsHost.ts', 'x'.repeat(100), [{ start: 0, end: 100 }]),
       entry('src/npc/other.js', 'x'.repeat(200), []),
     ]);
-    const shares = Object.fromEntries(sharesOf(bytes, { all: 0, 'src/game.js': 0, hosts: {} }).map((s) => [s.name, s.share]));
-    expect(shares).toEqual({ all: 37.5, 'src/game.js': 50, 'src/npc/mindsHost.ts': 100 });
+    const shares = Object.fromEntries(sharesOf(bytes, { all: 0, 'src/game.ts': 0, hosts: {} }).map((s) => [s.name, s.share]));
+    expect(shares).toEqual({ all: 37.5, 'src/game.ts': 50, 'src/npc/mindsHost.ts': 100 });
   });
 
   it('fails a share under its floor and says which, what it was and what to do', () => {
     const shares = [
       { name: 'all', label: 'all of src', share: 79.6 },
-      { name: 'src/game.js', label: 'src/game.js', share: 55 },
+      { name: 'src/game.ts', label: 'src/game.ts', share: 55 },
       { name: 'src/npc/mindsHost.ts', label: 'src/npc/mindsHost.ts', share: 40, host: true },
     ];
-    const floors = { all: 80, 'src/game.js': 50, hosts: { 'src/npc/mindsHost.ts': 70 } };
+    const floors = { all: 80, 'src/game.ts': 50, hosts: { 'src/npc/mindsHost.ts': 70 } };
     const { failures } = checkShares(shares, floors);
     expect(failures).toHaveLength(2);
     expect(failures[0]).toMatch(/all of src: the smoke run reached 79\.6% of it, under its floor of 80%/);
@@ -52,18 +52,18 @@ describe('what the smoke run reaches', () => {
 
   it('fails a host file that has no floor', () => {
     const shares = [{ name: 'src/world/newHost.js', label: 'src/world/newHost.js', share: 90, host: true }];
-    expect(checkShares(shares, { all: 0, 'src/game.js': 0, hosts: {} }).failures[0]).toMatch(/newHost\.js has no floor/);
+    expect(checkShares(shares, { all: 0, 'src/game.ts': 0, hosts: {} }).failures[0]).toMatch(/newHost\.js has no floor/);
   });
 
   it('prints each share beside its floor', () => {
-    const { rows } = checkShares([{ name: 'all', label: 'all of src', share: 80.04 }], { all: 78, 'src/game.js': 0, hosts: {} });
+    const { rows } = checkShares([{ name: 'all', label: 'all of src', share: 80.04 }], { all: 78, 'src/game.ts': 0, hosts: {} });
     expect(summaryMarkdown(rows)).toContain('| all of src | 80.0% | 78% |');
   });
 
   it('has a floor for every host file in src, and none for a file that is gone', () => {
     expect(Object.keys(FLOORS.hosts).sort()).toEqual(hostFiles());
     expect(FLOORS.all).toBeGreaterThan(0);
-    expect(FLOORS['src/game.js']).toBeGreaterThan(0);
+    expect(FLOORS['src/game.ts']).toBeGreaterThan(0);
     for (const [file, floor] of Object.entries(FLOORS.hosts)) expect(floor, file).toBeGreaterThan(0);
   });
 });

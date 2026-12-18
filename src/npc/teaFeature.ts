@@ -1,4 +1,4 @@
-// Tea on the rack (#1890, from game.js): the rules' own events (npc/tea.ts), and the mugs. What tea offers and how its events are acted on stay
+// Tea on the rack (#1890, from game.ts): the rules' own events (npc/tea.ts), and the mugs. What tea offers and how its events are acted on stay
 // on the game (game.tea, teaContext, handleTeaEvent), as the girls' chooser asks them too. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
@@ -14,7 +14,7 @@ interface TeaGame {
 }
 const isTeaGame = (g: object): g is TeaGame => hasAll(g, ['tea', 'mugs', 'teaContext', 'handleTeaEvent']);
 
-// On the feature list (src/features.js): while the girls act on their own, or when the panel has forced a mug.
+// On the feature list (src/features.ts): while the girls act on their own, or when the panel has forced a mug.
 export const teaFeature = defineFeature({
   name: 'updateTea',
   stage: 'farm features: practising',

@@ -1,4 +1,4 @@
-// A quad in another's dust cloud breathes it (#1890, from game.js): how thick, for its air filter (dust.js). Tested on a stand-in game in
+// A quad in another's dust cloud breathes it (#1890, from game.ts): how thick, for its air filter (dust.js). Tested on a stand-in game in
 // tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -25,7 +25,7 @@ export function breatheDust(game: DustGame): void {
   });
 }
 
-// On the feature list (src/features.js): every frame, after the girls' noses for two-stroke smoke.
+// On the feature list (src/features.ts): every frame, after the girls' noses for two-stroke smoke.
 export const dustCloudsFeature = defineFeature({
   name: 'updateDustClouds',
   stage: 'farm features: air',

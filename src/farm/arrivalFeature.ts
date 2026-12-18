@@ -1,4 +1,4 @@
-// The morning's arrival (#1890, from game.js's updateArrival): each girl let out of the car she arrived in when her time comes (arrival.ts), and
+// The morning's arrival (#1890, from game.ts's updateArrival): each girl let out of the car she arrived in when her time comes (arrival.ts), and
 // her own switched off as she gets out, most days. The arrival itself is dealt and set up on the game (game.arrival, arriveInCar), as the
 // Girls tab and the console describe it. Tested on a stand-in game in tests/carFeatures.test.js.
 
@@ -36,7 +36,7 @@ export function updateArrival(game: ArrivalGame, dt: number): void {
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const arrivalFeature = defineFeature({
   name: 'updateArrival',
   stage: 'farm features: remarks and rides',

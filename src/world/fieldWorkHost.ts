@@ -1,7 +1,7 @@
 // The three field jobs and what goes with them, as the running game meets them: spraying the south stubble, harrowing the field inside the
 // Home Loop and making hay in the north field (world/spraying.ts, world/harrowing.ts, world/haymaking.ts). Setting each up, the sprayer's
 // and harrows' drag and levers, the bales and the girls who carry them, the status lines and the debug panel's and console's buttons.
-// game.js builds this as `this.fieldWork`; the jobs themselves (`spray`, `harrow`, `hay`, `hayLoading`, `grassTracks` and their views) stay
+// game.ts builds this as `this.fieldWork`; the jobs themselves (`spray`, `harrow`, `hay`, `hayLoading`, `grassTracks` and their views) stay
 // on the game for the rest of the code to read.
 
 import * as THREE from 'three';
@@ -64,7 +64,7 @@ export interface FieldWorkGame {
     terrain: { hayPatch?: HayOptions['patch'] };
     drawDistance?: HayOptions['drawDistance'];
   };
-  farm: { day: number, save?: { spray?: unknown, harrow?: unknown, hay?: unknown } | null };
+  farm: { day: number, save?: Record<string, unknown> | null }; // spray, harrow and hay, each checked by its restore
   scene: THREE.Object3D;
   farmSeed: number;
 
@@ -84,8 +84,8 @@ export interface FieldWorkGame {
   bigs: { all(kind: string): { unit: { quad: Tractor } }[], unitOf(kind: string): { quad: Tractor } | null | undefined };
   siloRect?: Parameters<Haymaking['deliver']>[0];
   achievements: { note(id: string): void };
-  // Made by game.js before the jobs, which a stand-in for the jobs' kit (tests/jobsLoadParts.test.js) leaves out: read where each is used.
-  farmMap?: { spray?: Spraying, sprayWanted?: () => boolean, harrow?: Harrowing, harrowWanted?: () => boolean };
+  // Made by game.ts before the jobs, which a stand-in for the jobs' kit (tests/jobsLoadParts.test.js) leaves out: read where each is used.
+  farmMap?: { spray?: object | null, sprayWanted?: () => boolean, harrow?: object | null, harrowWanted?: () => boolean }; // set here, drawn by the map
   sprayer?: Sprayer;
   harrows?: Harrows;
   hose?: { held: boolean };
@@ -148,7 +148,7 @@ export class FieldWorkHost {
     return made(this.g.hose, 'hose');
   }
 
-  /** Notes an implement folded or unfolded for the girls (game.js `noteFolded`). */
+  /** Notes an implement folded or unfolded for the girls (game.ts `noteFolded`). */
   noteFolded(t: Implement, ridden: Ridden): void {
     if (!this.g.noteFolded) throw new TypeError('the farm has no note of what is folded'); // (calling it threw)
     this.g.noteFolded(t, ridden);

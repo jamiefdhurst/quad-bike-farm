@@ -11,7 +11,7 @@ import { BottlesHost, type BottlesGame } from './bottlesHost.ts';
 import type { ItemPhysics, ItemRapier } from './itemShapes.ts';
 
 /** A spot a can starts at (world/spawns.ts). */
-interface CanSpot { x: number; y?: number; z: number; yaw: number }
+export interface CanSpot { x: number; y?: number; z: number; yaw: number }
 
 /**
  * The game, as refuelling reads it: what the bottles' host reads too, as it is made here. The fields it makes are optional, as they are not

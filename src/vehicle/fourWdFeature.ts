@@ -1,4 +1,4 @@
-// A girl taking the wheel of a quad with a 2WD / 4WD switch (#1890, from game.js): she may remember to put it in 4WD (a chance of her own); if she
+// A girl taking the wheel of a quad with a 2WD / 4WD switch (#1890, from game.ts): she may remember to put it in 4WD (a chance of her own); if she
 // doesn't and it bogs her down in 2WD, she works out why, flips it, and her friend (if near) says so (driveMode.js). Getting off one she put in
 // 4WD, she may put it back to 2WD as she'd want to find it. Tested on a stand-in game in tests/faultFeatures.test.js.
 
@@ -40,7 +40,7 @@ export class FourWdHabit {
 
   constructor(game: FourWdGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x4d4d); // whether she remembers, from the day's seed (it was Math.random in game.js)
+    this.random = createRandom(game.seed ^ 0x4d4d); // whether she remembers, from the day's seed (it was Math.random in game.ts)
   }
 
   update(dt: number): void {
@@ -68,7 +68,7 @@ export class FourWdHabit {
   }
 }
 
-// On the feature list (src/features.js): the girls and the 2WD / 4WD switch.
+// On the feature list (src/features.ts): the girls and the 2WD / 4WD switch.
 export const fourWdFeature = defineFeature({
   name: 'updateFourWd',
   stage: 'farm features: faults',

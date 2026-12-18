@@ -11,7 +11,7 @@ import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { buildKeyBoardModel, buildHungKey } from './keyBoardModel.ts';
-import { needs } from './jobShapes.ts';
+import { needs } from '../core/needs.ts';
 
 /** A farm vehicle, as the key board finds its hook and its key. */
 export interface BoardUnit {
@@ -408,7 +408,7 @@ export class KeyBoard {
   }
 }
 
-// On the feature list (src/features.js, #1885): the key board by the barn doors, where every farm vehicle's key is.
+// On the feature list (src/features.ts, #1885): the key board by the barn doors, where every farm vehicle's key is.
 export const keyBoardFeature = defineFeature({
   name: 'updateKeyBoard',
   stage: 'world, weather and effects: boards',

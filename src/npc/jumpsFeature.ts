@@ -1,4 +1,4 @@
-// The girls at the jump (#1890, from game.js): each landing said by the girl who made it and rated by the other a moment later, and turns at the
+// The girls at the jump (#1890, from game.ts): each landing said by the girl who made it and rated by the other a moment later, and turns at the
 // ramp taken (jumps.js). Tested on a stand-in game in tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
@@ -59,7 +59,7 @@ export class JumpTurns {
   }
 }
 
-// On the feature list (src/features.js): every frame, while the farm has a jump.
+// On the feature list (src/features.ts): every frame, while the farm has a jump.
 export const jumpsFeature = defineFeature({
   name: 'updateJumps',
   stage: 'farm features: practising',

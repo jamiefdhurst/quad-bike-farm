@@ -1,4 +1,4 @@
-// On the back (#1890, from game.js's updatePassenger): what you asked her for from the back that waits until she has stopped, letting you off or
+// On the back (#1890, from game.ts's updatePassenger): what you asked her for from the back that waits until she has stopped, letting you off or
 // swapping so you drive. The asking stays on the game (openPassengerMenu sets game.passengerPlan and game.passengerHer). Tested on a stand-in
 // game in tests/carFeatures.test.js.
 
@@ -47,7 +47,7 @@ export function updatePassenger(game: PassengerGame): void {
   }
 }
 
-// On the feature list (src/features.js): every frame, after the physics.
+// On the feature list (src/features.ts): every frame, after the physics.
 export const passengerFeature = defineFeature({
   name: 'updatePassenger',
   stage: 'vehicles: passenger',

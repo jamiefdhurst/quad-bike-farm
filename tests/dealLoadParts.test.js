@@ -39,8 +39,8 @@ vi.mock('../src/vehicle/quadUnit.ts', () => ({
   },
 }));
 
-// The load's deal (#1890, farm/vehicleDeal.ts, from game.js's load) on a stand-in game: each step draws the streams the load drew, in its order,
-// so a seed deals what it did. The expected values are worked out here the way game.js's load worked them out before the move; the whole deal
+// The load's deal (#1890, farm/vehicleDeal.ts, from game.ts's load) on a stand-in game: each step draws the streams the load drew, in its order,
+// so a seed deals what it did. The expected values are worked out here the way game.ts's load worked them out before the move; the whole deal
 // was also compared, seed by seed, with main's in the running game (docs/decisions/process.md, "#1890, last line: deal").
 
 /** A stand-in vehicle: only what the deal's steps read and set. */
@@ -70,7 +70,7 @@ describe('the load\'s deal (#1890)', () => {
     const units = [unit('a', { sump: true }), unit('b'), unit('c', { sump: true }), unit('d', { sump: true })];
     const g = game(units, { sumpParams: { ...DEFAULT_SUMP_PARAMS } });
     new VehicleDeal(g).sumps();
-    // game.js's load before the move: one stream, the burner first, then each sump's level in turn
+    // game.ts's load before the move: one stream, the burner first, then each sump's level in turn
     const r = createRandom(1234 ^ 0x0115);
     const burner = pickBurner(['a', 'c', 'd'], r);
     for (const id of ['a', 'c', 'd']) {

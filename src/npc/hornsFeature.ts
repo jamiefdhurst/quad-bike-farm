@@ -1,4 +1,4 @@
-// Horns (#1890, from game.js's updateHorns): your beep (L), the girls' answers and Jess's creep-up (horns.js), every vehicle's horn sounding
+// Horns (#1890, from game.ts's updateHorns): your beep (L), the girls' answers and Jess's creep-up (horns.js), every vehicle's horn sounding
 // as it is held, and the clicks of its indicator relay and wiper stalk. The horns stay on the game (game.horns), as a girl sat waiting for you
 // toots one too. Tested on a stand-in game in tests/talkFeatures.test.js.
 
@@ -65,7 +65,7 @@ export function updateHorns(game: HornsGame, dt: number, ridden: HornUnit | null
   }
 }
 
-// On the feature list (src/features.js): every frame.
+// On the feature list (src/features.ts): every frame.
 export const hornsFeature = defineFeature({
   name: 'updateHorns',
   stage: 'farm features: remarks and rides',

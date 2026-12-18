@@ -1,4 +1,4 @@
-// You arriving in your car (#229; #1890, from game.js): today's arrival dealt and the cars built in the load (`addCars`), and once everything
+// You arriving in your car (#229; #1890, from game.ts): today's arrival dealt and the cars built in the load (`addCars`), and once everything
 // is on its wheels, you and the girls sat in them with the engines running (`arriveInCar`). What follows is the arrival's feature
 // (arrivalFeature.ts), and the dealing and the morning itself are arrival.ts. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
@@ -10,13 +10,14 @@ import { CHARACTERS } from '../npc/characters.ts';
 import { CAR_KINDS } from '../npc/carGo.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { placesAt, type PlacesLayout } from '../achievements/snapshot.ts';
+import type { RideMount, RideSlot } from '../npc/girlState.ts';
 
 interface Spot { x: number; z: number }
 type Deal = ReturnType<typeof dealArrival>;
 
 /** A seat in a car, and the seats (vehicle/utvMount.ts). */
-interface Slot { name: string }
-interface Seats { slots: Record<string, Slot | undefined> }
+type Slot = RideSlot & { name: string };
+interface Seats extends RideMount { slots: Record<string, Slot | undefined> }
 interface CarUnit { quad: { position: Spot, engine: { runWarm(): void }, belts?: { buckledIn(seat: string): void } | null } }
 interface CarEntry { kind?: string; car?: boolean; spec: { owner?: string | null }; unit?: CarUnit | null; mount?: Seats | null; ride?: { ask(id: string): void } | null }
 

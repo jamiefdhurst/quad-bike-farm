@@ -1,4 +1,4 @@
-// What each played frame is timed into, kept out of game.js (#126): the frame rate and 1% low for `perf` (frameStats.js), the cause of each
+// What each played frame is timed into, kept out of game.ts (#126): the frame rate and 1% low for `perf` (frameStats.js), the cause of each
 // long frame (stutters.js) and the play log's note a minute of how play ran where you were (playLogWatch.js, #1786). The game keeps the
 // three as `frameStats`, `stutters` and `playLog`, which the console, the panel and the frame report read.
 import { FrameStats } from './frameStats.ts';

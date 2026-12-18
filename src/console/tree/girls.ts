@@ -3,7 +3,7 @@
 
 import type { Companion } from '../../npc/companion.ts';
 import { describeGait } from '../../npc/groundGait.ts';
-import { NEEDS, NEED_LABELS } from '../../npc/needs.ts';
+import { NEEDS, NEED_LABELS, type NeedName } from '../../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../../npc/chooser.ts';
 import { describeLift } from '../../npc/farWalk.ts';
 import { REMEMBERED_KINDS } from '../../npc/memory.ts';
@@ -26,6 +26,7 @@ import { GILET_COLOURS, QUILTS } from '../../npc/gilet.ts';
 import { suitColour } from '../../npc/overalls.ts';
 import { clothWindText } from '../../npc/clothWind.ts';
 import { num, ro, flag, text, choice } from './values.ts';
+import { needs } from '../../core/needs.ts';
 
 type Describes = { describe(): unknown };
 type DescribesGirl = { describe(id: string): unknown };
@@ -33,16 +34,16 @@ type DescribesGirl = { describe(id: string): unknown };
 /** A girl as her branch reads her: the companion, and what the game and her hosts put on her from outside the class. */
 export type TreeGirl = Companion & {
   character: { id: string, outfitOdds?: object };
-  needs: Record<string, number>;
+  needs: Record<NeedName, number>;
   memory: { feel: Record<string, number> };
-  lift: unknown;
+  lift?: unknown;
   reactingText: unknown;
   controlsText(): unknown;
   gestureText(): unknown;
   lowLookText(): unknown;
   donText(): unknown;
   waitingText(): unknown;
-  ridingStance: RidingStance | null | undefined;
+  ridingStance?: RidingStance | null;
   shoulderLook?: ShoulderLook;
   shiverNow?: number;
   rig: { bodyShake: { bustCm: number }, clothWind: unknown };
@@ -75,7 +76,7 @@ export interface GirlsTreeGame {
   skills: { levels: Record<string, object>, level(id: string, skill: string): number, set(id: string, skill: string, v: number): unknown };
   drivingTest: { describe(day: number): unknown };
   farm: { day: number };
-  lessons: { passed: Record<string, Iterable<string>> };
+  lessons: { passed: Record<string, Iterable<string> | undefined> }; // one for each girl
   girlsAuto: boolean;
   setGirlsAuto(on: boolean): unknown;
   dares: Describes;
@@ -199,7 +200,7 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       }),
       skills: group(() => Object.fromEntries(Object.keys(g.skills.levels[id]).map((s) => [s, num(() => g.skills.level(id, s), (v) => g.skills.set(id, s, v), 0, 1)]))),
       ...(id === 'amy' && { drivingTest: text(() => g.drivingTest.describe(g.farm.day), 'where she is with her driving test') }),
-      lessonsPassed: text(() => [...g.lessons.passed[id]].join(', ') || 'none', 'the driving lessons she has passed you on'),
+      lessonsPassed: text(() => [...needs(g.lessons.passed[id], `${id}'s lessons`)].join(', ') || 'none', 'the driving lessons she has passed you on'),
       tune: girlTune(c().name),
     }), id);
   };

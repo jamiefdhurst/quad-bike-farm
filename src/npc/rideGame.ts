@@ -1,4 +1,4 @@
-// What the big vehicles' features (#1890, from game.js) read of the girls, the vehicles and the keys: the girls riding on the bale trailer, the
+// What the big vehicles' features (#1890, from game.ts) read of the girls, the vehicles and the keys: the girls riding on the bale trailer, the
 // tractor's wheel arch, the tipping trailer and the seats of a UTV, a Tor, a Crag or a car, and the lines they say a moment later. One set of
 // shapes for them all, each only what those features read, so the stand-in games in tests/bigVehicleFeatures.test.js need no more.
 

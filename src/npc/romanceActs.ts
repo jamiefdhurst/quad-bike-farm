@@ -1,4 +1,4 @@
-// Round the back of the barn, and her quad (#1890, from game.js): what the romance reads (romance.js), an invitation and a lapsed one, her
+// Round the back of the barn, and her quad (#1890, from game.ts): what the romance reads (romance.js), an invitation and a lapsed one, her
 // getting on her favourite quad to wait, her wheel's yes or not now, and the scene starting and ending (tryst.js). The per-frame part is
 // romanceFeature.ts; the game keeps a one-line method for each of these, as the chooser, the wheel and the feature call them there. Tested
 // on a stand-in game in tests/girlsActs.test.js.
@@ -35,7 +35,7 @@ export interface RomanceGame {
   closeMenu(): void;
 }
 
-/** Whether the friend teases after a scene: a stream of the game's seed for each game (it was Math.random in game.js). */
+/** Whether the friend teases after a scene: a stream of the game's seed for each game (it was Math.random in game.ts). */
 const teasing = new WeakMap<object, () => number>();
 const teaseRandom = (game: RomanceGame): (() => number) => {
   let r = teasing.get(game);

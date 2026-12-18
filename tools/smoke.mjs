@@ -1,5 +1,5 @@
 // A smoke test: run the real game in headless Chrome and fail if it throws. `npm run smoke` locally; CI runs it in the Smoke job, which the Test check waits for (#262, #284).
-// Unit tests never build game.js, so a frame that throws (#260) is invisible to them. This clears the "Click to play" overlay so frames run,
+// Unit tests never build game.ts, so a frame that throws (#260) is invisible to them. This clears the "Click to play" overlay so frames run,
 // plays one farm through a few phases (weather and time changed in the page, so the game loads once), and fails on a page error, a console.error, a feature the frame guard caught (core/featureGuard.ts),
 // a girl or vehicle with a NaN position, a girl stood or walking more than 0.6 m off the ground, or a vehicle more than 2 m under it,
 // or a spot on the farm over its frame budget (draw calls and triangles; tools/frameBudget.mjs).
@@ -15,7 +15,7 @@
 // maker not on the list there, or one on it that built nothing. Like the coverage, it needs the dev server for names (SMOKE_DEV=1).
 // And sat still in the car at the start, mirrors on, it fails on any material whose program three.js works out again frame after frame
 // (tools/programWork.mjs, #1784): a frame where nothing changes should do none of that.
-// And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.js, of each host file and of all of src, against a floor for each
+// And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.ts, of each host file and of all of src, against a floor for each
 // in that file. Chrome's coverage needs a file per module, so this needs the dev server (SMOKE_DEV=1, which CI sets); on the build it says so and skips it.
 // A share under its floor fails the run and says which. To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
 // under the lowest. A new host file needs a line there (a test fails until it has one).
