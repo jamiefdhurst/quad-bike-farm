@@ -343,6 +343,12 @@ export async function deliverEach({ wait }) {
       if (!Number.isFinite(record.deliveredDay)) throw new Error('the market does not know it came');
       const p = unit.quad.physics.body.translation();
       if (Math.hypot(p.x - host.circle.x, p.z - host.circle.z) > 15) throw new Error(`it was let go at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, away from the turning circle`);
+      // Let go off the tipped bed, it drops onto its wheels in the frames that follow. Its visit ran without the physics stepping, so it is still in the air
+      // here: let it come to rest before what follows uses it, as the collection runs its own visit with the physics stopped again (#1911).
+      const at = unit.quad.physics.body;
+      const still = () => Math.hypot(at.linvel().x, at.linvel().y, at.linvel().z) < 0.3; // a vehicle at rest reads under a step of gravity, 0.16 m/s
+      await smokeWait(5, () => still());
+      if (!still()) throw new Error(`it was still moving at ${unit.quad.speed.toFixed(2)} m/s 5 s after it was let go`);
       await smokeWait(wait / 1000);
       ran++;
     } catch (e) {
