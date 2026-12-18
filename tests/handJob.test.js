@@ -524,7 +524,10 @@ describe('tyres by hand on every vehicle (#1459)', () => {
     expect(jobWheel('plugTyre', { tyre: -1, tyreWheels: [1, 2] })).toBe(1);
     expect(jobWheel('bead', { wheelOf: { tyreLeak: 3 } })).toBe(3);
     expect(jobWheel('valveCore', { wheelOf: { valveCore: 1 } })).toBe(1);
-    expect(jobWheel('newTyres', {}, { worstAxle: 'rear', axleWheels: () => [2, 3] })).toBe(2);
+    // The tyres give each wheel of an axle as { i, name, front, side } (vehicle/tyres.ts axleWheels): the job is on the first one's index.
+    const rear = [{ i: 2, name: 'wheel_rl', front: false, side: 1 }, { i: 3, name: 'wheel_rr', front: false, side: -1 }];
+    expect(jobWheel('newTyres', {}, { worstAxle: 'rear', axleWheels: () => rear })).toBe(2);
+    expect(jobWheel('newTyres', { tyreWheels: [1] }, { worstAxle: 'rear', axleWheels: () => [] })).toBe(1); // none on it: the first tyre's wheel
     const quad = [{ name: 'wheel_fl', x: 0.5, front: true }, { name: 'wheel_fr', x: -0.5, front: true }, { name: 'wheel_rl', x: 0.5, front: false }, { name: 'wheel_rr', x: -0.5, front: false }];
     expect(wheelWords(quad, 3)).toBe('rear right');
     expect(wheelWords([{ name: 'wheel_fl', x: 0, front: true }, { name: 'wheel_rl', x: 0, front: false }], 1)).toBe('rear');
