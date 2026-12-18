@@ -3,7 +3,7 @@ import { Shell, group, value, resolve, tokenise, slug, tabStep, commonPrefix, pa
 import { buildCommands } from '../src/console/commands.ts';
 import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
 import { SCENES, runScene } from '../src/debug/scenes.ts';
-import { SETUPS } from '../src/debug/sceneSetups.js';
+import { SETUPS } from '../src/debug/sceneSetups.ts';
 
 function makeWorld() {
   const state = { temp: 0.2, brake: false, kind: 'sunny', fuel: 3, x: 10, z: 20, heading: 0, busy: false };

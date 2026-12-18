@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.ts';
 import { OUTFIT_KINDS } from '../src/npc/outfits.ts';
-import { wardrobe, cardigans, rugbyShirts } from '../src/debug/sceneSetups.js';
+import { wardrobe, cardigans, rugbyShirts } from '../src/debug/sceneSetups.ts';
 import { suitColour } from '../src/npc/overalls.ts';
 
 describe('the wardrobe looks', () => {

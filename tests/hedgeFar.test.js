@@ -267,7 +267,7 @@ describe('the far strips for a tiled wall', () => {
 
 describe('the farhedges scene', () => {
   it('brings the swap in to 25 m and scene end puts it back', async () => {
-    const { SETUPS } = await import('../src/debug/sceneSetups.js');
+    const { SETUPS } = await import('../src/debug/sceneSetups.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const g = { graphics: { ...DEFAULT_GRAPHICS_PARAMS }, companions: [] };
     SETUPS.farHedges(g);

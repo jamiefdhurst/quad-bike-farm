@@ -3,6 +3,48 @@ import * as THREE from 'three';
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
 import { girlActions } from './girlActions.ts';
+import type { GirlActionsGame, GirlsCompanion, GirlsUnit, GameCall } from './girlActions.ts';
+import type { RestSpot } from '../npc/sitSpots.ts';
+import type { DrivingGirl } from '../npc/companionDriving.ts';
+import type { Line } from '../npc/chatter.ts';
+import type { RailSpot } from '../npc/jumpers.ts';
+import { isObjectLike } from '../core/saveData.ts';
+import type { RideMount, RideSlot } from '../npc/girlState.ts';
+import type * as calling from '../npc/callingBack.ts';
+import type * as getOnOff from '../player/getOnOff.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { Player } from '../player/player.ts';
+import type { World } from '../world/world.ts';
+import type { Bench } from '../workshop/bench.ts';
+import type { Bay } from '../workshop/benchJobs.ts';
+import type { WorkshopUnit } from '../workshop/workshop.ts';
+import type { Workshop } from '../workshop/workshop.ts';
+import type { Spares } from '../workshop/spares.ts';
+import type { PowerHost } from '../items/powerHost.ts';
+import type { PodRack } from '../vehicle/pods.ts';
+import type { Toolbox } from '../items/toolbox.ts';
+import type { JerryCan } from '../items/jerryCan.ts';
+import type { RackHost } from '../items/rackHost.ts';
+import type { TractorWorkHost } from '../items/tractorWorkHost.ts';
+import type { LogStack } from '../items/logSplitter.ts';
+import type { WoodOnTrailers } from '../items/woodOnTrailers.ts';
+import type { TipTrailer } from '../vehicle/tipTrailer.ts';
+import type { MuckLoad } from '../world/farmJobs.ts';
+import type { ClassifiedsView } from '../world/classifiedsView.ts';
+import type { Mugs } from '../items/mug.ts';
+import type { Flock } from '../world/flock.ts';
+import type { FarmBirdsHost } from '../world/farmBirdsHost.ts';
+import type { Daylight } from '../world/daylight.ts';
+import type { Weather } from '../world/weather.ts';
+import type { DayEvents } from '../farm/dayStory.ts';
+import type { TrafficHost } from '../world/trafficHost.ts';
+import type { TrafficBody } from '../world/trafficView.ts';
+import type { HandJobSpec } from '../workshop/handJob.ts';
+import type { GraphicsParams } from '../core/graphics.ts';
+import type { DEFAULT_COMPLEXION_PARAMS } from '../npc/complexion.ts';
+import type { DEFAULT_EARLIER_PARAMS } from '../npc/earlier.ts';
+import type { Pod } from '../vehicle/dashPod.ts';
+import type { BarnFind } from '../vehicle/barnFind.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
 import { findFlockSpot } from '../world/flock.ts';
@@ -25,18 +67,106 @@ import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.ts';
 import { complexionTarget, freckleAmount } from '../npc/complexion.ts';
 import { ridesAstride } from '../npc/ridingPose.ts';
 
+/** A vehicle as the setups move, start and strip it: the unit's class, as the girls' actions take it, and what the farm gives it. */
+export type SceneUnit = QuadUnit & GirlsUnit & WorkshopUnit & getOnOff.RideUnit & {
+  engineOut?: boolean;
+  barnFind?: BarnFind | null;
+  tarp?: THREE.Object3D | null;
+};
+
+/** The game as the scenes' setups read it: the girls' actions' view of it, and what the setups move and set themselves. */
+export type SceneGame = Omit<GirlActionsGame, 'units' | 'girlUnits' | 'world' | 'player' | 'riddenUnit' | 'companions'> & SceneOwnGame;
+
+/** A girl as the setups read her: as the girls' actions take her, and whether she is on the mini moto (npc/companionDriving.ts). */
+export type SceneGirl = GirlsCompanion & Pick<DrivingGirl, 'motoRide'>;
+
+/** What a setup runs a console line with: it throws if the line fails. */
+export type Say = (line: string) => void;
+
+/** The transporter scene's rig as it stands in the yard: the group put in the scene, the mover's trailer, the pickup borrowed from the lane and the quad's copy. */
+interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: TrafficBody, quad: THREE.Object3D }
+
+/** The barn's two painted bays, the small one for the quads and the big one in the second span, as the bench reads them. */
+interface SceneBays { bay: Bay, bay2: Bay }
+
+interface SceneOwnGame {
+  companions: SceneGirl[];
+  units: SceneUnit[];
+  girlUnits: SceneUnit[];
+  riddenUnit: SceneUnit | null;
+  boardUnit: SceneUnit | null;
+  ploverUnit: SceneUnit | null;
+  player: GirlActionsGame['player'] & Pick<Player, 'moveTo' | 'yaw'>;
+  world: Pick<World, 'fields' | 'heightAt' | 'props'> & { layout: World['layout'] & SceneBays };
+  scene: THREE.Object3D;
+  bench: Bench;
+  workshop: Workshop;
+  spares: Spares;
+  power: PowerHost;
+  podRack: PodRack;
+  pods: Record<string, Pod>;
+  toolbox: Toolbox;
+  petrolCan: JerryCan | null;
+  rackLoads: RackHost;
+  tractorWork: TractorWorkHost;
+  logStack: LogStack | null;
+  woodOnTrailers: WoodOnTrailers;
+  tipTrailer: TipTrailer;
+  muck: MuckLoad;
+  classifiedsView: ClassifiedsView;
+  mugs: Mugs;
+  flock: Flock | null;
+  hillFlockAllowed: ((x: number, z: number) => boolean) | null;
+  flaskSpot: { x: number, z: number } | null;
+  farmBirdsHost: FarmBirdsHost | null;
+  daylight: Daylight;
+  weather: Weather;
+  season: string;
+  graphics: GraphicsParams;
+  complexionParams: typeof DEFAULT_COMPLEXION_PARAMS;
+  dayEvents: DayEvents;
+  earlierParams: typeof DEFAULT_EARLIER_PARAMS;
+  trafficHost: TrafficHost;
+  // What the scenes keep on the game between runs: which wardrobe look is next, the everyone-else line-up, the transporter's rig.
+  sceneCounters?: { wardrobe?: number };
+  roleLineup?: RoleLineup | null;
+  moverRig?: MoverRig;
+  sceneTransporter?: Transporter | null;
+  // The game's own methods, as play calls them.
+  settleGirl: GameCall<typeof calling.settleGirl>;
+  mount: GameCall<typeof getOnOff.mount>;
+  tryDismount: GameCall<typeof getOnOff.tryDismount>;
+  getOffBack: GameCall<typeof getOnOff.getOffBack>;
+  canSitOnBack: GameCall<typeof getOnOff.canSitOnBack>;
+  sitOnBack: GameCall<typeof getOnOff.sitOnBack>;
+  showRack(): void;
+  debugEngineOut(unit: SceneUnit, out: boolean): void;
+  carryThing(girl: SceneGirl, thing: JerryCan, kind: string, dest: { x: number, z: number, yaw: number }, onDown?: () => void): boolean;
+}
+
 const HOLD = 'scene';
-const ground = (g, x, z) => g.world.heightAt(x, z);
+
+/** A girl's action by its verb (girlActions.ts), run for her; one she doesn't have throws, naming it, where the JavaScript threw. */
+function runAction(g: SceneGame, id: string, verb: string): void {
+  const a = girlActions(g).find(id, verb);
+  if (!a) throw new TypeError(`no action "${verb}" for ${id}`);
+  a.run(id);
+}
+
+/** Those of these girls the farm has, in that order. */
+const girlsOf = (g: SceneGame, ids: string[]): SceneGirl[] => ids.map((id) => g.companions.find((c) => c.character.id === id)).filter((c): c is SceneGirl => !!c);
+const ground = (g: SceneGame, x: number, z: number): number => g.world.heightAt(x, z);
 
 /** Whether a girl is on her feet and free to be put somewhere: not still on a vehicle or getting down from one (the opening's hay trailer). */
-const onFeet = (c) => c.fsm.is('idle', 'walking');
-const stillDown = (g) => {
+const onFeet = (c: SceneGirl): boolean => c.fsm.is('idle', 'walking');
+const stillDown = (g: SceneGame): string[] => {
   const slow = g.companions.filter((c) => !onFeet(c)).map((c) => c.name);
   return slow.length ? [`${slow.join(' and ')} not on foot yet (still getting down from something): run it again in a few seconds`] : [];
 };
 
 /** Stands a girl at a spot facing a point, held there until `scene end`. */
-function stand(g, c, x, z, facing) {
+function stand(g: SceneGame, c: SceneGirl | undefined, x: number, z: number, facing: { x: number, z: number }): void {
+  if (!c) throw new TypeError('no girl to stand there on this farm'); // where settling her threw
   g.settleGirl(c);
   const h = Math.atan2(facing.x - x, facing.z - z);
   c.root.position.set(x, ground(g, x, z), z);
@@ -46,13 +176,13 @@ function stand(g, c, x, z, facing) {
 }
 
 /** Before any scene: off whatever you are on, driving it or riding on the back (the console's tp refuses while you are on one). */
-export function getOff(g) {
+export function getOff(g: SceneGame): void {
   if (g.riddenUnit) g.tryDismount();
   else if (g.boardUnit) g.getOffBack();
 }
 
 /** Lets the girls go about their day again. */
-export function endScene(g) {
+export function endScene(g: SceneGame): string[] {
   for (const c of g.companions) c.release(HOLD);
   dropTransporter(g);
   g.roleLineup?.hide(); // the wardrobe scene's line-up of everyone else (#867)
@@ -65,7 +195,7 @@ export function endScene(g) {
  * Both girls stood close in front of you in the yard, facing you, the colour in their faces brought straight to what the weather now gives
  * rather than over a minute (#180): the cold's pink and pallor, or the heat's flush, and Jess's freckles.
  */
-export function faces(g, say) {
+export function faces(g: SceneGame, say: Say): string[] {
   const me = g.world.layout.yard;
   say(`tp me ${me.x} ${me.z} 0`); // facing south
   g.companions.forEach((c, i) => {
@@ -77,24 +207,24 @@ export function faces(g, say) {
 }
 
 /** The wardrobe from its first cardigan look (#868): buttoned over her polo with nothing over it; `scene wardrobe` again for each next layer. */
-export function cardigans(g, say) {
+export function cardigans(g: SceneGame, say: Say): string[] {
   g.sceneCounters = { ...g.sceneCounters, wardrobe: OUTFIT_LOOKS.findIndex((o) => o.style.kind === 'cardigan') * LAYERS.length };
   return wardrobe(g, say);
 }
 
 /** The wardrobe from its first rugby shirt look (#869): done up with nothing over it; `scene wardrobe` again for each next layer. */
-export function rugbyShirts(g, say) {
+export function rugbyShirts(g: SceneGame, say: Say): string[] {
   g.sceneCounters = { ...g.sceneCounters, wardrobe: OUTFIT_LOOKS.findIndex((o) => o.style.kind === 'rugby') * LAYERS.length };
   return wardrobe(g, say);
 }
 
 /** The wardrobe scene from its first dungarees look (#870). */
-export function dungareesOn(g, say) {
+export function dungareesOn(g: SceneGame, say: Say): string[] {
   g.sceneCounters = { ...g.sceneCounters, wardrobe: OUTFIT_LOOKS.findIndex((o) => o.style.dungarees) * LAYERS.length };
   return wardrobe(g, say);
 }
 
-export function wardrobe(g, say) {
+export function wardrobe(g: SceneGame, say: Say): string[] {
   const me = g.world.layout.yard; // not the player's position: that only catches up with `tp` on the next physics step
   say(`tp me ${me.x} ${me.z} 0`); // facing south, the girls stood in front of you
   const look = wardrobeLook(g.sceneCounters?.wardrobe ?? 0);
@@ -107,9 +237,9 @@ export function wardrobe(g, say) {
   }
   g.coats.restoreLeft?.([]);
   // The look's coats left out (#186): Amy's over the front rack of the quad nearest you, Jess's over the nearest gate.
-  const near = (kind) => (g.layers?.spots() ?? []).filter((s) => s.kind === kind).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
+  const near = (kind: string): RailSpot | undefined => (g.layers?.spots() ?? []).filter((s) => s.kind === kind).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
   const spots = look.layer.leftCoat ? [near('quad'), near('gate')] : [];
-  const left = [];
+  const left: string[] = [];
   g.companions.forEach((c, i) => {
     const id = c.character.id;
     stand(g, c, me.x + (i === 0 ? -1.3 : 1.3), me.z + 4, me);
@@ -147,7 +277,7 @@ export function wardrobe(g, say) {
 }
 
 /** Amy in her boiler suit and Jess greasy from the bench (#185), stood in front of you in the yard. */
-export function benchClothes(g, say) {
+export function benchClothes(g: SceneGame, say: Say): string[] {
   const me = g.world.layout.yard;
   say(`tp me ${me.x} ${me.z} 0`); // facing south, the girls stood in front of you
   g.companions.forEach((c, i) => {
@@ -162,7 +292,7 @@ export function benchClothes(g, say) {
  * Both girls with black hands and a smear down the fronts of their thighs (#187), in shorts and their own clothes, stood in front of you
  * in the yard. Not wiping again for a while, so they hold still to be looked at.
  */
-export function greaseHands(g, say) {
+export function greaseHands(g: SceneGame, say: Say): string[] {
   const me = g.world.layout.yard;
   say(`tp me ${me.x} ${me.z} 0`);
   g.companions.forEach((c, i) => {
@@ -174,23 +304,29 @@ export function greaseHands(g, say) {
   return [...stillDown(g), 'black hands and a smear on their shorts; girl.<name>.hands and girl.<name>.smear set them, girl <name> wipe-hands has her wipe them; scene end lets them go'];
 }
 
-export function moto(g, say) {
+/** The old farm's paddock, where the mini moto was put: none since Home Ground's rails took its fences. */
+function paddockOf(g: SceneGame): { x: number, z: number, half: number } | undefined {
+  return g.world.layout.paddock;
+}
+
+export function moto(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.spec.miniMoto);
   if (!u) return ['this farm has no mini moto (one is bought from the barn\'s ads and turns up the next morning), so there is nothing to put in the paddock'];
-  const p = g.world.layout.paddock;
+  const p = paddockOf(g);
   if (!p) return ['this farm has no paddock (the new farm\'s is Home Ground, so ride the mini moto there with tp me home)'];
   const jess = g.companions.find((c) => c.character.id === 'jess');
   if (u.quad.rider || u.quad.driver) return ['the mini moto has someone on it already: scene end, then reset it'];
   u.quad.placeAt(p.x, p.z, Math.PI / 2); // along the paddock, nose to the yard
   say(`tp me ${p.x + p.half + 6} ${p.z} 270`);
+  if (!jess) throw new TypeError('no girl "jess" on this farm'); // where settling her threw
   g.settleGirl(jess);
   jess.root.position.set(p.x + 3, ground(g, p.x + 3, p.z + 2), p.z + 2);
-  girlActions(g).find('jess', 'tz65').run('jess');
+  runAction(g, 'jess', 'tz65');
   return ['the mini moto is in the paddock and Jess is going for it', 'she may refuse it or come off, as she would in play'];
 }
 
 /** On the back of the Farm 300 by itself, so a girl comes and drives you about: hold V to look closer from the back (#620). */
-export function zoomBack(g) {
+export function zoomBack(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['this farm has no Farm 300'];
   if (!g.canSitOnBack(u.quad)) return ['the Farm 300 has someone on it, is moving or tipped, or your hands are full: scene end, then reset it'];
@@ -199,7 +335,7 @@ export function zoomBack(g) {
 }
 
 /** At the wheel of the Crag (or the Tor, the Yak or a car), the handbrake on, to look across and move seats with E (#917). */
-export function seatMove(g) {
+export function seatMove(g: SceneGame): string[] {
   const u = ['crag', 'tor', 'yak', 'finch', 'griffin', 'vauclair'].map((model) => g.units.find((x) => x.model === model)).find((x) => x?.quad.hasBench);
   if (!u) return ['this farm has no Crag, Tor, Yak or car'];
   if (u.quad.rider || u.quad.driver || u.quad.passenger) return [`the ${u.label} has someone in it already: scene end, then reset it`];
@@ -212,10 +348,10 @@ export function seatMove(g) {
  * Amy in the Finch's passenger seat and Jess behind her (the Griffin's if there is no Finch), sat there as the morning sits them and
  * belted up a couple of seconds later, so their belts can be looked at from beside the car and from the driver's seat (#305).
  */
-export function beltsWorn(g) {
-  const car = ['finch', 'griffin'].map((kind) => g.bigs.cabs().find((l) => l.kind === kind && l.unit && l.mount)).find(Boolean);
+export function beltsWorn(g: SceneGame): string[] {
+  const car = carToSit(g);
   if (!car) return ['this farm has no Finch or Griffin here today'];
-  const out = [];
+  const out: string[] = [];
   for (const [id, seat] of [['amy', 'left'], ['jess', 'rearLeft']]) {
     const c = g.companions.find((x) => x.character.id === id);
     const slot = car.mount.slots[seat];
@@ -225,15 +361,34 @@ export function beltsWorn(g) {
     }
     car.ride.ask(id); // she stays sat until you ask her out
   }
-  out.push(`they're in the ${car.unit.label}: their belts go on after a couple of seconds. Look from beside it, then get in at the wheel (tp me ${car.kind} puts you by it) and look across and back`);
+  out.push(`they're in the ${car.label}: their belts go on after a couple of seconds. Look from beside it, then get in at the wheel (tp me ${car.kind} puts you by it) and look across and back`);
   return out;
 }
 
+/** A car's seats as the scene sits the girls in them (vehicle/utvMount.ts): it reads the seats by name, and the girl takes the rest. */
+type CarSeats = RideMount & { slots: Partial<Record<string, RideSlot>> };
+const isCarSeats = (m: unknown): m is CarSeats => isObjectLike(m) && isObjectLike(m.slots);
+/** Who sits in a car (npc/utvRide.ts), as the scene asks a girl to stay. */
+interface CarRide { ask(id: string): void }
+const isCarRide = (r: unknown): r is CarRide => isObjectLike(r) && typeof r.ask === 'function';
+
+/** The Finch here today (or else the Griffin), with its seats and who sits in them. */
+function carToSit(g: SceneGame): { kind: string, label: string | undefined, mount: CarSeats, ride: CarRide } | undefined {
+  for (const kind of ['finch', 'griffin']) {
+    const l = g.bigs.cabs().find((x) => x.kind === kind && x.unit && x.mount);
+    if (!l?.unit) continue;
+    const { unit, mount, ride } = l;
+    if (!isCarSeats(mount) || !isCarRide(ride)) throw new TypeError(`the ${kind} has no seats to sit the girls in`); // a car's are always these
+    return { kind, label: 'label' in unit && typeof unit.label === 'string' ? unit.label : undefined, mount, ride };
+  }
+  return undefined;
+}
+
 /** Jess at the wheel of the Finch (or the Griffin) and Amy beside her, for their feet on the pedals and the floor (#610). */
-export function carFeet(g) {
-  const car = ['finch', 'griffin'].map((kind) => g.bigs.cabs().find((l) => l.kind === kind && l.unit && l.mount)).find(Boolean);
+export function carFeet(g: SceneGame): string[] {
+  const car = carToSit(g);
   if (!car) return ['this farm has no Finch or Griffin here today'];
-  const out = [];
+  const out: string[] = [];
   for (const [id, seat] of [['jess', 'driver'], ['amy', 'left']]) {
     const c = g.companions.find((x) => x.character.id === id);
     const slot = car.mount.slots[seat];
@@ -243,12 +398,22 @@ export function carFeet(g) {
     }
     car.ride.ask(id); // she stays sat until you ask her out
   }
-  out.push(`they're in the ${car.unit.label}: open the doors and look in at their feet, Jess's on the clutch and the accelerator, Amy's on the floor (tp me ${car.kind} puts you by it)`);
+  out.push(`they're in the ${car.label}: open the doors and look in at their feet, Jess's on the clutch and the accelerator, Amy's on the floor (tp me ${car.kind} puts you by it)`);
   return out;
 }
 
+/**
+ * Starts a job by hand on a vehicle, as its bench row does. A job with no steps for that vehicle throws, naming both, where the JavaScript threw
+ * starting it with none.
+ */
+function startByHand(g: SceneGame, u: SceneUnit, kind: string, spec: HandJobSpec | null): void {
+  const job = new BenchJob(kind, g.bench.params, g.spares);
+  if (!spec) throw new TypeError(`no "${kind}" job by hand for the ${u.model}`);
+  g.bench.hand.start(u, job, spec);
+}
+
 /** Puts a girl at the foot of a rest spot and sends her up to sit on it until `scene end` (#611). */
-function sitOn(g, c, spot) {
+function sitOn(g: SceneGame, c: SceneGirl, spot: RestSpot): boolean {
   g.settleGirl(c);
   const at = c.restStandPoint(spot);
   c.root.position.copy(at);
@@ -258,26 +423,29 @@ function sitOn(g, c, spot) {
 }
 
 /** Amy on the straw bale nearest Home Ground's rail and Jess on the rail, for their legs where they sit (#611). */
-export function sitBales(g, say) {
+export function sitBales(g: SceneGame, say: Say): string[] {
   const missing = stillDown(g);
   if (missing.length) return missing;
   const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));
   if (!amy || !jess) return ['this farm needs both girls'];
   const rail = g.restSpots.find((s) => s.surface === 'rail');
-  const near = (s) => Math.hypot(s.x - rail.x, s.z - rail.z);
+  if (!rail) throw new TypeError('no rail to sit on on this farm');
+  const near = (s: RestSpot): number => Math.hypot(s.x - rail.x, s.z - rail.z);
   const bale = g.restSpots.filter((s) => s.kind === 'bale').sort((a, b) => near(a) - near(b))[0];
-  const out = [];
-  for (const [c, spot] of [[amy, bale], [jess, rail]]) if (!spot || !sitOn(g, c, spot)) out.push(`${c.name} isn't free to sit down just now: try again in a moment`);
+  const out: string[] = [];
+  const seats: [SceneGirl, RestSpot | undefined][] = [[amy, bale], [jess, rail]];
+  for (const [c, spot] of seats) if (!spot || !sitOn(g, c, spot)) out.push(`${c.name} isn't free to sit down just now: try again in a moment`);
+  if (!bale) throw new TypeError('no straw bale to sit on on this farm');
   // You, in front of the bale and to its side, looking at it.
-  const fx = Math.sin(bale.yaw);
-  const fz = Math.cos(bale.yaw);
+  const fx = Math.sin(bale.yaw ?? NaN);
+  const fz = Math.cos(bale.yaw ?? NaN);
   say(`tp me ${(bale.x + fx * 3 + fz * 1.5).toFixed(1)} ${(bale.z + fz * 3 - fx * 1.5).toFixed(1)}`);
   out.push(`Amy climbs onto the straw bale in front of you, and Jess onto the rail ${Math.round(near(bale))} m away: their thighs on top, their lower legs clear of the bale's face and the rails (girl amy fire and girl amy hut for the log and the bunk)`);
   return out;
 }
 
 /** Amy on the back of the Farm 300 side-saddle and Jess on its front rack, for their legs and feet on it (#611). */
-export function sitQuads(g) {
+export function sitQuads(g: SceneGame): string[] {
   const missing = stillDown(g);
   if (missing.length) return missing;
   const u = g.units.find((x) => x.model === 'farm300');
@@ -299,7 +467,7 @@ export function sitQuads(g) {
 }
 
 /** Jess in her polo with its neck open all the way, off to ride the RB300 by you, to watch her open neck as the quad shakes her (#1687). */
-export function poloShake(g) {
+export function poloShake(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'rb300');
   if (!u) return ['this farm has no RB300 today'];
   if (u.quad.rider || u.quad.driver) return ['the RB300 has someone on it already: scene end, then reset it'];
@@ -314,7 +482,7 @@ export function poloShake(g) {
 }
 
 /** You on the RB300 and Jess getting on behind you in her polo open two buttons, to look back and down her open neck (#1726). */
-export function poloLookDown(g) {
+export function poloLookDown(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'rb300');
   if (!u) return ['this farm has no RB300 today'];
   if (u.quad.rider || u.quad.driver) return ['the RB300 has someone on it already: scene end, then reset it'];
@@ -325,14 +493,15 @@ export function poloLookDown(g) {
   jess.setPoloOpen(2);
   g.settleGirl(jess);
   g.mount(u);
-  if (u.quad.rider !== g.player) return ["you couldn't get on the RB300 just now (already riding, or it's moving or has its seat off): get off, then try again"];
+  const rider: unknown = u.quad.rider; // you, once you are on
+  if (rider !== g.player) return ["you couldn't get on the RB300 just now (already riding, or it's moving or has its seat off): get off, then try again"];
   jess.root.position.set(u.quad.position.x + 1.2, ground(g, u.quad.position.x + 1.2, u.quad.position.z + 0.5), u.quad.position.z + 0.5);
   jess.requestMount(u.quad, { seat: 'pillion' });
   return ['You are on the RB300 and Jess is getting on behind you in her polo, open two buttons: look round and down her open neck for her skin in it (girl.jess.poloOpen 1 to 5 for more or fewer undone)'];
 }
 
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
-export function hotrev(g) {
+export function hotrev(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'adder');
   if (!u) return ['this farm has no Adder, so there is nothing to rev'];
   if (u.quad.rider || u.quad.driver) return ['the Adder has someone on it already: scene end, then reset it'];
@@ -342,8 +511,8 @@ export function hotrev(g) {
 }
 
 /** On a hot air-cooled quad in the yard, running: the Hornet if the farm has it, else another that pinks (#861). */
-export function hotpink(g, say) {
-  const prone = (u) => !u.engine.params.waterCooled && !u.engine.params.compressionIgnition && u.engine.params.pinkProne > 0 && !u.spec.miniMoto;
+export function hotpink(g: SceneGame, say: Say): string[] {
+  const prone = (u: SceneUnit): boolean => !u.engine.params.waterCooled && !u.engine.params.compressionIgnition && u.engine.params.pinkProne > 0 && !u.spec.miniMoto;
   const u = g.units.find((x) => x.model === 'hornet') ?? g.units.find((x) => prone(x) && !x.engineOut);
   if (!u) return ['this farm has no air-cooled quad that pinks'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
@@ -355,7 +524,7 @@ export function hotpink(g, say) {
 }
 
 /** The Finch (or another car, the Tor or the Crag) running where it is parked, low on coolant and hot enough to boil over, you stood looking at its nose (#916). */
-export function carboil(g, say) {
+export function carboil(g: SceneGame, say: Say): string[] {
   const u = ['finch', 'griffin', 'vauclair', 'tor', 'crag'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut);
   if (!u) return ['this farm has no car, Tor or Crag to boil over'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
@@ -372,12 +541,12 @@ export function carboil(g, say) {
 }
 
 /** Two vehicles side by side in the yard, one with a fortnight's use on a new body and one as new (#123): the Adder and the Hornet if the farm has them. */
-export function bodyWear(g, say) {
-  const free = (u) => u.bodyAge && !u.barnFind && !u.engineOut && !u.quad.rider && !u.quad.driver;
+export function bodyWear(g: SceneGame, say: Say): string[] {
+  const free = (u: SceneUnit): boolean => !!u.bodyAge && !u.barnFind && !u.engineOut && !u.quad.rider && !u.quad.driver;
   const order = ['adder', 'hornet', 'farm300', 'rb300', 'tz65', 'bruin', 'ursa', 'shepherd'];
-  const [aged, fresh] = [...order.map((model) => g.units.find((x) => x.model === model)).filter((u) => u && free(u)), ...g.units.filter(free)]
+  const [aged, fresh] = [...order.map((model) => g.units.find((x) => x.model === model)).filter((u): u is SceneUnit => !!u && free(u)), ...g.units.filter(free)]
     .filter((u, i, all) => all.indexOf(u) === i);
-  if (!fresh) return ['this farm has not two vehicles free to stand side by side'];
+  if (!aged || !fresh) return ['this farm has not two vehicles free to stand side by side'];
   // Placed by coordinates, as a vehicle sent somewhere only gets there on the next physics step: the second can't be sent to the first.
   say('tp me to yard'); // you move at once, so where you land is the yard's spot on this farm's layout
   const y = { x: g.player.position.x, z: g.player.position.z };
@@ -391,7 +560,7 @@ export function bodyWear(g, say) {
   return [`the ${aged.label} has a fortnight of use on a new body and the ${fresh.label} beside it is as new: look at the edges, the seat and footboards, the folds and the plastics`];
 }
 
-export function flock(g, say) {
+export function flock(g: SceneGame, say: Say): string[] {
   const [cx, cz] = g.world.layout.hill.climb.points[0];
   if (!g.flock) return ['there is no flock on this farm'];
   // By the climb's first cones if the flock's half of the hill is there, else on the nearest ground it has (the fence leaves it one half, and the day may rest the other).
@@ -406,21 +575,22 @@ export function flock(g, say) {
   return ['the flock is grazing on its half of the hill, just past the stream where the ground allows; walk on and they will look up'];
 }
 
-export function flask(g, say) {
+export function flask(g: SceneGame, say: Say): string[] {
   const v = g.flaskSpot;
   if (!v) return ['there is no rock for the flask on this farm'];
   const amy = g.companions.find((c) => c.character.id === 'amy');
   say('weather fair');
   say('weather.time 15');
+  if (!amy) throw new TypeError('no girl "amy" on this farm'); // where settling her threw
   g.settleGirl(amy);
   amy.root.position.set(v.x + 3, ground(g, v.x + 3, v.z), v.z);
   say(`tp me ${v.x - 3} ${v.z - 3} 0`);
-  girlActions(g).find('amy', 'flask').run('amy');
+  runAction(g, 'amy', 'flask');
   return ['Amy is a few steps from the rock with the flask, and you are beside it'];
 }
 
 /** Two things in today's log and the wait before the girls bring them up cut to a few seconds, with you stood by them. */
-export function earlier(g) {
+export function earlier(g: SceneGame): string[] {
   g.dayEvents.add('race', { winner: 'jess', loser: 'amy' });
   g.dayEvents.add('stranded', { girl: 'amy', how: 'tip', quad: 'Finch' });
   g.earlierParams.earlierAfter = 30;
@@ -431,7 +601,7 @@ export function earlier(g) {
  * The hedges' far strips (world/hedgeFar.ts) and the far oaks and bushes (world/scatter.ts, #837) brought in to 25 m, so most of what you see from the
  * yard is the far version and you can compare.
  */
-export function farHedges(g) {
+export function farHedges(g: SceneGame): string[] {
   g.graphics.hedgeFullDistance = 25;
   g.graphics.treeFullDistance = 25;
   return ['every hedge more than 25 m from you is its plain far strip (usually 150 m), and every oak and bush the lighter far one (usually 70 m); walk along a hedge to see the swap, scene end puts it back'];
@@ -439,11 +609,12 @@ export function farHedges(g) {
 
 /** The tractor at the woodpile with the splitter on it, running and held, a round on the beam and you beside it (#338). Not lines alone,
  * as a farm with no tractor or log yard has nothing for them to set. */
-export function splitter(g, say) {
+export function splitter(g: SceneGame, say: Say): string[] {
   const yard = g.world.layout.logYard;
-  const unit = g.bigs.unitOf('tractor');
+  const dealt = g.bigs.unitOf('tractor');
+  const unit = g.units.find((u) => u === dealt); // the tractor, if it is one of the farm's vehicles today
   const q = unit?.quad;
-  if (!yard || !q || !g.logStack || !g.units.includes(unit)) return ['this farm has no tractor and woodpile, so there is nowhere to split'];
+  if (!yard || !q || !g.logStack || !unit) return ['this farm has no tractor and woodpile, so there is nowhere to split'];
   if (q.rider || q.driver) return ['the tractor has someone on it: get them off, then run the scene again'];
   if (g.tractorWork.splitterTrailerOn()) return ['a trailer is on the tractor\'s drawbar, which hides the splitter: unhitch it, then run the scene again'];
   q.placeAt(yard.park.x, yard.park.z, yard.park.yaw);
@@ -467,10 +638,10 @@ export function splitter(g, say) {
  * A night with the girls stood in front of you and a vixen screaming from a hedge near them (#1248): you 40 m out from the hedge nearest
  * the yard, towards the yard, so there is a hedge in the fox's 30 to 70 m whatever the farm.
  */
-export function foxNight(g, say) {
+export function foxNight(g: SceneGame, say: Say): string[] {
   const night = g.farmBirdsHost?.night;
   const yard = g.world.layout.yard;
-  const near = (s) => Math.hypot(s.x - yard.x, s.z - yard.z);
+  const near = (s: { x: number, z: number }): number => Math.hypot(s.x - yard.x, s.z - yard.z);
   const hedge = night?.hedges.reduce((a, b) => (near(b) < near(a) ? b : a), night.hedges[0]);
   if (!hedge) return ['this farm has no hedge for a fox to scream from'];
   const d = near(hedge) || 1;
@@ -484,20 +655,20 @@ export function foxNight(g, say) {
     const side = i === 0 ? -1.3 : 1.3;
     stand(g, c, x + along.x * 4 + along.z * side, z + along.z * 4 - along.x * side, me);
   });
-  g.farmBirdsHost.force('fox', me);
+  g.farmBirdsHost?.force('fox', me); // there is one: the hedge came from its night
   return ['the girls are stood in front of you facing you, and a vixen screams from a hedge near them: both jump', ...stillDown(g), '`birds fox` for another, scene end lets the girls go'];
 }
 
 /** A quarter of an hour after this farm's sunset, whatever the date: the light going and the owl starting in Hollow Wood (#980). */
-function dusk(g, say) {
+function dusk(g: SceneGame, say: Say): string[] {
   const hour = Math.round((g.daylight.p.sunset + 0.25) * 100) / 100;
   say(`weather.time ${hour}`);
   return [`weather.time ${hour}: a quarter of an hour after sunset on this farm's date`];
 }
 
 /** You beside the Bruin (or, on a farm without one, another vehicle whose dash has warning lamps) with its key off, to turn it and watch the bulb check (#164). */
-export function bulbcheck(g, say) {
-  const free = (u) => !u.engineOut && !u.quad.rider && !u.quad.driver && DASH_LAMPS[u.spec.dashStyle];
+export function bulbcheck(g: SceneGame, say: Say): string[] {
+  const free = (u: SceneUnit): boolean => !u.engineOut && !u.quad.rider && !u.quad.driver && !!DASH_LAMPS[u.spec.dashStyle ?? ''];
   const u = ['bruin', 'ursa', 'farm300'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && free(x)) ?? g.units.find(free);
   if (!u) return ['this farm has no free vehicle with warning lamps on its dash'];
   say(`vehicle.${u.id}.ignition off`);
@@ -506,7 +677,7 @@ export function bulbcheck(g, say) {
 }
 
 /** The Crag (or, on a farm without one, the Tor) in the yard with its bonnet up on its stay, and you beside it (#920). */
-export function bonnet(g, say) {
+export function bonnet(g: SceneGame, say: Say): string[] {
   const u = ['crag', 'tor'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free Tor or Crag'];
   say(`tp ${u.id} to yard`);
@@ -516,7 +687,7 @@ export function bonnet(g, say) {
 }
 
 /** The Yak in the yard with its bed tipped up and its bonnet up, and you beside it (#924). */
-export function yakBay(g, say) {
+export function yakBay(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.model === 'yak' && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free Yak'];
   say(`tp ${u.id} to yard`);
@@ -527,7 +698,7 @@ export function yakBay(g, say) {
 }
 
 /** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
-export function hotdash(g, say) {
+export function hotdash(g: SceneGame, say: Say): string[] {
   const u = ['bruin', 'ursa'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free Bruin or loan quad'];
   say(`tp ${u.id} to yard`);
@@ -543,7 +714,7 @@ export function hotdash(g, say) {
 }
 
 /** You beside this farm's bodged quad (#165, vehicle/bodges.ts), or the Bruin given the bodges on a farm without one, with its key off. */
-export function bodges(g, say) {
+export function bodges(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.quad.bodges?.kinds.length && !x.quad.rider && !x.quad.driver) ?? g.units.find((x) => x.quad.canBodge && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free quad that could be bodged'];
   if (!u.quad.bodges.kinds.length) {
@@ -558,7 +729,7 @@ export function bodges(g, say) {
 
 /** The tipping trailer backed up to the log stack, its tub full of logs, and you beside it to tip them out with T (#342). Not lines alone,
  * as where the stack is depends on the farm. */
-export function woodTrailer(g, say) {
+export function woodTrailer(g: SceneGame, say: Say): string[] {
   const site = g.world.layout.logYard?.stack;
   const t = g.tipTrailer;
   if (!site || !g.logStack) return ['this farm has no log stack, so there is nowhere to tip the wood'];
@@ -579,7 +750,7 @@ export function woodTrailer(g, say) {
 }
 
 /** Jess forgets the wipers on every drive from now on, so the screen-is-useless line comes at once (#647). */
-function forgetWipers(g) {
+function forgetWipers(g: SceneGame): string[] {
   const jess = g.companions.find((c) => c.character.id === 'jess');
   if (!jess) return ['Jess is not on this farm'];
   jess.params.wipersForget = 1;
@@ -587,7 +758,7 @@ function forgetWipers(g) {
 }
 
 /** An automatic with low range at the foot of Hill Pasture's climb, running (#919): the Bruin if the farm has it, else the Ursa, else the Yak, which is always there. */
-export function lowrangeauto(g, say) {
+export function lowrangeauto(g: SceneGame, say: Say): string[] {
   const u = ['bruin', 'ursa', 'yak'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut);
   if (!u) return ['this farm has no Bruin, Ursa or Yak'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
@@ -603,9 +774,9 @@ export function lowrangeauto(g, say) {
  * one, Amy first and then Jess. Nothing deals a second of a model until one can be bought (#1343), so this is the way to hear the lines in play.
  * Only you are moved (to Amy): a girl can't be moved while she is busy, so go to Jess for hers if she is far off.
  */
-export function whichone(g, say) {
+export function whichone(g: SceneGame, say: Say): string[] {
   const u = g.girlUnits?.find((x) => !x.quad.rider) ?? g.girlUnits?.[0];
-  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+  const girls = girlsOf(g, ['amy', 'jess']);
   if (!u || !girls.length) return ['this farm needs a girl and a quad of theirs'];
   say(`tp me ${girls[0].character.id}`);
   const pair = [u.id, `${u.model}-2`];
@@ -617,7 +788,7 @@ export function whichone(g, say) {
  * The ground in her walk (#190): Jess stood across the yard from you and Amy sent walking over to her, her first step slipping
  * and taking her down. Both are stopped first, whatever they were doing, as the console's tp refuses a girl who is busy.
  */
-export function walkGround(g) {
+export function walkGround(g: SceneGame): string[] {
   const amy = g.companions.find((c) => c.character.id === 'amy');
   const jess = g.companions.find((c) => c.character.id === 'jess');
   if (!amy || !jess) return ['this farm needs both girls'];
@@ -638,7 +809,7 @@ export function walkGround(g) {
 /**
  * The pit's farm gate shut, you to one side of it, and the girls on foot in front of it: Amy sent over it climbing, then Jess vaulting it (#191).
  */
-export function gateClimb(g, say) {
+export function gateClimb(g: SceneGame, say: Say): string[] {
   const amy = g.companions.find((c) => c.character.id === 'amy');
   const jess = g.companions.find((c) => c.character.id === 'jess');
   const gw = g.world.fields.gateways.find((w) => w.gap?.id === 'quarry');
@@ -652,10 +823,10 @@ export function gateClimb(g, say) {
   const len = Math.hypot(pb.x - pa.x, pb.z - pa.z);
   const [ax, az] = [(pb.x - pa.x) / len, (pb.z - pa.z) / len]; // across the gate, the way over
   const mid = { x: (pa.x + pb.x) / 2, z: (pa.z + pb.z) / 2 };
-  const at = (back, side) => ({ x: mid.x - ax * back - az * side, z: mid.z - az * back + ax * side });
+  const at = (back: number, side: number): { x: number, z: number } => ({ x: mid.x - ax * back - az * side, z: mid.z - az * back + ax * side });
   const me = at(-1, 7);
   say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(mid.x - me.x, mid.z - me.z) * 180) / Math.PI)}`);
-  const send = (c, side, style, delay) => {
+  const send = (c: SceneGirl, side: number, style: string, delay: number): void => {
     const from = at(5, side);
     c.root.position.set(from.x, ground(g, from.x, from.z), from.z);
     c.heading = Math.atan2(ax, az);
@@ -675,14 +846,14 @@ export function gateClimb(g, say) {
  * Amy and then Jess say a recorded line to you, first as she would close by and then shouted, every five seconds for half a minute (#178):
  * her mouth opens with her voice, wider for the shout, and shuts between words.
  */
-export function talking(g, say) {
-  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+export function talking(g: SceneGame, say: Say): string[] {
+  const girls = girlsOf(g, ['amy', 'jess']);
   if (!girls.length) return ['this farm needs a girl'];
   say(`tp me ${girls[0].character.id}`);
-  const lines = { amy: "It's my turn after this!", jess: 'Not likely!' };
+  const lines: { amy: string, [id: string]: string | undefined } = { amy: "It's my turn after this!", jess: 'Not likely!' };
   for (let i = 0; i < 6; i++) {
     const c = girls[Math.floor(i / 2) % girls.length];
-    setTimeout(() => c.voice.speak(lines[c.character.id] ?? lines.amy, { shout: i % 2 === 1 }), 1500 + i * 5000);
+    setTimeout(() => c?.voice.speak(lines[c.character.id] ?? lines.amy, { shout: i % 2 === 1 }), 1500 + i * 5000);
   }
   return [`${girls.map((c) => c.name).join(' and then ')} say a line to you, then shout it, five seconds apart: watch her mouth`];
 }
@@ -691,20 +862,22 @@ export function talking(g, say) {
  * The frosty dawn (scene frost) with Amy and Jess stood facing each other a few steps in front of you in the yard (#181): they say a
  * line each and laugh, a few seconds apart, so their breath shows at their mouths and the wind takes it.
  */
-export function frostBreath(g, say) {
-  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+export function frostBreath(g: SceneGame, say: Say): string[] {
+  const girls = girlsOf(g, ['amy', 'jess']);
   if (!girls.length) return ['this farm needs a girl'];
   const me = g.world.layout.yard;
   say(`tp me ${me.x} ${me.z} 0`); // facing south
   const spots = [{ x: me.x - 0.6, z: me.z + 2.6 }, { x: me.x + 0.6, z: me.z + 2.6 }];
   girls.forEach((c, i) => stand(g, c, spots[i].x, spots[i].z, spots[1 - i] ?? me));
-  const lines = [[0, "It's freezing out here."], [1, 'You should have brought a coat, then.'], [0, { sound: 'laugh' }], [1, 'Go on, warm a quad up.'], [1, { sound: 'laugh' }], [0, 'After my tea.']];
-  lines.forEach(([i, line], k) => setTimeout(() => girls[i % girls.length].voice.speak(line), 1200 + k * 3500));
+  const lines: [number, Line][] = [[0, "It's freezing out here."], [1, 'You should have brought a coat, then.'], [0, { sound: 'laugh' }], [1, 'Go on, warm a quad up.'], [1, { sound: 'laugh' }], [0, 'After my tea.']];
+  lines.forEach(([i, line], k) => setTimeout(() => girls[i % girls.length]?.voice.speak(line), 1200 + k * 3500)); // girls is not empty
+  const first = girls[0];
+  if (!first) return ['this farm needs a girl']; // as above: there is one
   // Soaked by the scene's lines, they shiver on the move too (#608): the nearest quad Amy could drive, to send her to.
   const bars = g.units
-    .filter((u) => !u.quad.rider && !u.quad.driver && u.quad.hasPillion && ridesAstride(girls[0], u.quad) && girls[0].canDrive?.(u.quad))
+    .filter((u) => !u.quad.rider && !u.quad.driver && u.quad.hasPillion && ridesAstride(first, u.quad) && first.canDrive?.(u.quad))
     .sort((a, b) => Math.hypot(a.quad.position.x - me.x, a.quad.position.z - me.z) - Math.hypot(b.quad.position.x - me.x, b.quad.position.z - me.z))[0];
-  const shiver = bars ? `scene end, then girl ${girls[0].character.id} drive ${bars.id} to watch her shiver walking over to it and driving it, and girl ${girls[1]?.character.id ?? girls[0].character.id} pair-up to watch the other walk after her` : 'scene end, then send one to drive a quad';
+  const shiver = bars ? `scene end, then girl ${first.character.id} drive ${bars.id} to watch her shiver walking over to it and driving it, and girl ${girls[1]?.character.id ?? first.character.id} pair-up to watch the other walk after her` : 'scene end, then send one to drive a quad';
   return [...stillDown(g), `${g.weather.temperature} °C: watch their breath as they talk and laugh, and your own at the bottom of the view`, `Both soaked and cold, so they shiver (#608): ${shiver}`];
 }
 
@@ -712,8 +885,8 @@ export function frostBreath(g, say) {
  * Both girls stood about beside a quad, facing you a few metres off (#192): each says a line talking with her hands, then says what she
  * thinks of the quad, pointing at it, five seconds apart.
  */
-export function talkHands(g, say) {
-  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+export function talkHands(g: SceneGame, say: Say): string[] {
+  const girls = girlsOf(g, ['amy', 'jess']);
   const u = g.girlUnits[0];
   const q = u?.quad;
   if (!girls.length || !q) return ['this farm needs a girl and a quad'];
@@ -732,7 +905,7 @@ export function talkHands(g, say) {
  * Amy stood still in front of you, glancing at something off to her left, then to her right, then back at you, every few seconds for half a
  * minute (#179): her eyes get there first and come back to the middle as her head turns after them.
  */
-export function eyes(g, say) {
+export function eyes(g: SceneGame, say: Say): string[] {
   const c = g.companions.find((o) => o.character.id === 'amy') ?? g.companions[0];
   if (!c) return ['this farm needs a girl'];
   say(`reset ${c.character.id}`);
@@ -751,10 +924,10 @@ export function eyes(g, say) {
 }
 
 /** Takes the transporter scene's rig apart: the mover's trailer back to her, the pickup back to the traffic, the quad's copy let go. */
-function dropTransporter(g) {
-  const parked = g.sceneTransporter;
-  if (!parked) return;
-  const { rig, pickup, quad } = parked.userData;
+function dropTransporter(g: SceneGame): void {
+  const held = g.sceneTransporter;
+  if (!held) return;
+  const { parked, rig, pickup, quad } = held;
   quad.removeFromParent();
   rig.group.removeFromParent();
   rig.group.userData.borrowed = null;
@@ -775,7 +948,7 @@ const TRANSPORTER_MIDDLE = 3.3;
  * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away. Built of what is
  * already made (#1801): the mover's own trailer (world/moverRig.ts), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
  */
-export function transporter(g, say) {
+export function transporter(g: SceneGame, say: Say): string[] {
   dropTransporter(g);
   const host = g.trafficHost;
   if (host.mover.visit || host.collector.visit) return ['the mover is out with her trailer: try again once she has gone'];
@@ -792,6 +965,7 @@ export function transporter(g, say) {
   rig.cables.visible = true; // the breakaway cable and the lights' lead, to the pickup where it stands here
   parked.add(rig.group, pickup.object);
   const quad = new SliceClone(parkedQuad.object).finish(); // its meshes share the parked one's, so nothing is built
+  if (!quad) throw new TypeError('the neighbour\'s quad would not copy'); // a finished copy always has its root
   quad.visible = true;
   const z = -0.25;
   quad.position.set(0, PLANT_TRAILER.deckY - FARM_QUAD_GROUND_OFFSET, z);
@@ -801,7 +975,7 @@ export function transporter(g, say) {
   const inv = new THREE.Matrix4().copy(rig.deck.matrixWorld).invert();
   const box = new THREE.Box3();
   quad.traverse((o) => {
-    if (o.isMesh && o.material?.isMeshStandardMaterial && !o.material.transparent) box.union(new THREE.Box3().setFromObject(o, true).applyMatrix4(inv));
+    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && !o.material.transparent) box.union(new THREE.Box3().setFromObject(o, true).applyMatrix4(inv));
   });
   rig.fit(FARM_QUAD_LAYOUT.wheels.map((w) => ({ name: w.name, x: w.x, z: z + w.z, radius: w.radius })), box.max.z, Math.min(0.42, (box.max.y - PLANT_TRAILER.deckY) * 0.4));
   parked.userData = { rig, pickup, quad };
@@ -810,14 +984,14 @@ export function transporter(g, say) {
   parked.rotation.y = Math.PI / 2; // its forward (+z) to the east (+x)
   parked.position.set(cx - TRANSPORTER_MIDDLE, ground(g, cx, cz), cz);
   g.scene.add(parked);
-  g.sceneTransporter = parked;
+  g.sceneTransporter = { parked, rig, pickup, quad };
   const me = { x: cx - 6, z: cz + 9 };
   say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(cx - me.x, cz - me.z) * 180) / Math.PI)}`);
   return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with the neighbour's quad strapped on: walk round it (scene end takes it away)`];
 }
 
 /** The bench menu (#394): the first free quad that isn't running, parked in the small bay in front of the workbench, and the bench opened on it. */
-export function benchMenu(g) {
+export function benchMenu(g: SceneGame): string[] {
   const u = g.girlUnits.find((x) => !x.quad.driver && !x.quad.rider && !x.engine.isRunning);
   if (!u) return ['no quad is free and switched off to park in the bay: get off it or switch it off first'];
   const bay = g.world.layout.bay;
@@ -827,7 +1001,7 @@ export function benchMenu(g) {
 }
 
 /** The Farm 300 parked in the small bay, switched off, and its plug job started by hand (#220): the guide on screen and the cap glowing. */
-export function handPlug(g) {
+export function handPlug(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
@@ -838,7 +1012,7 @@ export function handPlug(g) {
 }
 
 /** A tyre by hand (#1459): the Farm 300 in the small bay with a slow puncture in its rear left tyre, and "Fix a tyre" started by hand on it. */
-export function handTyre(g) {
+export function handTyre(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
@@ -855,13 +1029,13 @@ export function handTyre(g) {
  * A car's plugs by hand (#1458): the first petrol car on the farm that nobody is in (the Finch, the Griffin or the Tor) in the big bay with
  * its bonnet up and its plug change started by hand, all four plugs in turn.
  */
-export function handCar(g, say) {
+export function handCar(g: SceneGame, say: Say): string[] {
   const u = ['finch', 'griffin', 'tor'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
   if (!u) return ['this farm has no petrol car free here just now (the Finch, the Griffin or the Tor: away, not bought, or someone is in it)'];
   const bay = g.world.layout.bay2;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   say(`bonnet open ${u.id}`);
-  setTimeout(() => g.bench.hand.start(u, new BenchJob('plug', g.bench.params, g.spares), jobSpec(u.model, 'plug')), 500);
+  setTimeout(() => startByHand(g, u, 'plug', jobSpec(u.model, 'plug')), 500);
   return [`the ${u.label} is in the big bay with its bonnet up and its plug change started by hand: each cap off by hand, then the plug spanner on the plug, then the next`];
 }
 
@@ -869,7 +1043,7 @@ export function handCar(g, say) {
  * The carb by hand (#1460): the Farm 300 in the small bay, the parts washer stood in the barn, and "Strip and dip the gummed carb" started
  * by hand on it.
  */
-export function handCarb(g, say) {
+export function handCarb(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
@@ -881,18 +1055,18 @@ export function handCarb(g, say) {
 }
 
 /** A car's carb by hand (#1460): the Tor or the Finch in the big bay with its bonnet up and "Clean the carb" started by hand. */
-export function handCarCarb(g, say) {
+export function handCarCarb(g: SceneGame, say: Say): string[] {
   const u = ['tor', 'finch'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
   if (!u) return ['this farm has no carb car free here just now (the Tor or the Finch: away, not bought, or someone is in it)'];
   const bay = g.world.layout.bay2;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   say(`bonnet open ${u.id}`);
-  setTimeout(() => g.bench.hand.start(u, new BenchJob('carb', g.bench.params, g.spares), jobSpec(u.model, 'carb')), 500);
+  setTimeout(() => startByHand(g, u, 'carb', jobSpec(u.model, 'carb')), 500);
   return [`the ${u.label} is in the big bay with its bonnet up and "Clean the carb" started by hand: the air cleaner by hand, the cross-head screwdriver on the float bowl, blow the jets through, the bowl back and its screws up`];
 }
 
 /** The old bike's varnished fuel by hand (#1460): its tarp off where it stands, you beside it, and the fuel drain started. */
-export function handFuel(g, say) {
+export function handFuel(g: SceneGame, say: Say): string[] {
   const u = g.ploverUnit;
   if (!u?.barnFind) return ['there is no old bike on this farm'];
   if (!u.barnFind.tarpOff) {
@@ -900,7 +1074,7 @@ export function handFuel(g, say) {
     if (u.tarp) u.tarp.visible = false;
   }
   say(`tp me ${u.id}`);
-  g.bench.hand.start(u, new BenchJob('fuel', g.bench.params, g.spares), jobSpec('plover', 'fuel'));
+  startByHand(g, u, 'fuel', jobSpec('plover', 'fuel'));
   return ['the old bike with its tarp off and its varnished fuel drain started by hand: E on the fuel line for the can, the flat screwdriver on its clip takes it off, E at the fuel tap runs fresh fuel through (let go in time), the screwdriver puts the line back'];
 }
 
@@ -908,7 +1082,7 @@ export function handFuel(g, say) {
  * Topping up by hand (#1461): `model` in the bay `bay` names, its bonnet up if it has one, its engine cooled so the radiator cap will come
  * off, and job `kind` started by hand on it.
  */
-const handTopUp = (model, bayName, kind, says) => (g, say) => {
+const handTopUp = (model: string, bayName: keyof SceneBays, kind: string, says: string) => (g: SceneGame, say: Say): string[] => {
   if (kind === 'filter' || kind === 'chainWash') say('farm.washer true'); // the filter and the chain are washed at the parts washer (#1462, #1466), as handCarb's carb is
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
@@ -929,10 +1103,11 @@ const handTopUp = (model, bayName, kind, says) => (g, say) => {
   if (kind === STOCK_KIND) {
     // Something to put back (#1470): the idle up two clicks and the throttle stop out three turns, as if by hand.
     g.workshop.entryFor(u);
-    for (const [k, n] of [['idleUp', 2], ['stopOut', 3]]) for (let i = 0; i < n; i++) g.workshop.turnerFor(u, k).click('turn');
+    const turns: [string, number][] = [['idleUp', 2], ['stopOut', 3]];
+    for (const [k, n] of turns) for (let i = 0; i < n; i++) g.workshop.turnerFor(u, k).click('turn');
   }
   // once a frame has moved it to the bay; a tuning job's spec is its vehicle's as it is now (the wheels it has, the settings off stock)
-  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), isTuneKind(kind) ? g.bench.hand.tuneSpec(u, kind) : jobSpec(u.model, kind)), 500);
+  setTimeout(() => startByHand(g, u, kind, isTuneKind(kind) ? g.bench.hand.tuneSpec(u, kind) : jobSpec(u.model, kind)), 500);
   return [`the ${u.label} is in the bay with ${says}`];
 };
 export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, E held on it pours the oil (let go at the click), E on the handlebars rocks it to mix, the cap back on');
@@ -968,7 +1143,7 @@ export const handTractorValves = handTopUp('hartley', 'bay2', 'valves', '"Set th
 export const handCoolant = handTopUp('tor', 'bay2', 'coolant', 'its bonnet up and "Top up the coolant" started by hand: the radiator cap off, the flat screwdriver on the hose clip (let go at the click), the 10 mm spanner on the thermostat housing, pour at the cap (let go at the click), then E on the cap bleeds it and puts it back');
 
 /** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
-export function handPoints(g, say) {
+export function handPoints(g: SceneGame, say: Say): string[] {
   const u = g.ploverUnit;
   if (!u?.barnFind || u.barnFind.ready) return ['the old bike is running already: its points are a barn find\'s job, so there are none to do'];
   if (!u.barnFind.tarpOff) {
@@ -976,12 +1151,12 @@ export function handPoints(g, say) {
     if (u.tarp) u.tarp.visible = false;
   }
   say(`tp me ${u.id}`);
-  g.bench.hand.start(u, new BenchJob('points', g.bench.params, g.spares), jobSpec('plover', 'points'));
+  startByHand(g, u, 'points', jobSpec('plover', 'points'));
   return ['the old bike with its tarp off and its points job started by hand: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points, the cover back on'];
 }
 
 /** The old bike's seized brake by hand (#1467): its tarp off and the job started on its rear wheel, as its bench row would, beside it. */
-export function handBrake(g, say) {
+export function handBrake(g: SceneGame, say: Say): string[] {
   const u = g.ploverUnit;
   if (!u?.barnFind || !u.barnFind.brakeSeized) return ['the old bike has no seized brake to free: it is a barn find\'s job, and this one is done or never had it'];
   if (!u.barnFind.tarpOff) {
@@ -989,7 +1164,7 @@ export function handBrake(g, say) {
     if (u.tarp) u.tarp.visible = false;
   }
   say(`tp me ${u.id}`);
-  g.bench.hand.start(u, new BenchJob('brake', g.bench.params, g.spares), g.bench.hand.specFor(u, 'brake'));
+  startByHand(g, u, 'brake', g.bench.hand.specFor(u, 'brake'));
   return ['the old bike with its tarp off and "Free the seized brake" started by hand on its rear wheel: E under the frame jacks it, the socket set held on the axle nut takes the wheel out, E on the brake drum soaks it, the hammer taps it, the 13 mm spanner held works the cam free (let go at the click, or it bends), E greases it, the socket set puts the wheel back, E on the handlebars squeezes the lever'];
 }
 
@@ -997,7 +1172,7 @@ export function handBrake(g, say) {
  * Brakes and bearings by hand (#1467), on the wheel each is for: the vehicle in its bay with its fault started (a dragging caliper or a
  * worn bearing on its rear left wheel; caked brakes on no wheel in particular, washed on the first), and the job started as its bench row would.
  */
-const handWheel = (model, bayName, kind, fault, says) => (g, say) => {
+const handWheel = (model: string, bayName: keyof SceneBays, kind: string, fault: string, says: string) => (g: SceneGame, say: Say): string[] => {
   if (kind === 'brakeWash') say('farm.washer true');
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
@@ -1008,7 +1183,7 @@ const handWheel = (model, bayName, kind, fault, says) => (g, say) => {
   f.started[fault] = true;
   f.levels[fault] = Math.max(f.levels[fault] ?? 0, 0.7);
   if (f.wheelOf && fault in f.wheelOf) f.wheelOf[fault] = rear;
-  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
+  setTimeout(() => startByHand(g, u, kind, g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
   return [`the ${u.label} is in the bay with ${says}`];
 };
 export const handBrakeWash = handWheel('farm300', 'bay', 'brakeWash', 'brakeMud', '"Wash the caked brakes" started by hand: E under the frame jacks it, the socket set held on the wheel nuts takes the wheel off, E on the caliper behind it looks at the pads, E held at the parts washer scrubs them (let go at the click, or they soak), E refits them, the socket set held does the nuts up (let go at the click, or one strips)');
@@ -1019,13 +1194,13 @@ export const handBearing = handWheel('hartley', 'bay2', 'bearing', 'bearing', '"
  * The body and kit by hand (#1469): the Farm 300 in the bay with its front right track rod bent, or its front left mudguard cracked; the
  * RB300 in the bay with its snow blade off; and the job started as its bench row would.
  */
-const handBody = (model, kind, hurt, says) => (g, say) => {
+const handBody = (model: string, kind: string, hurt: (q: SceneUnit['quad']) => unknown, says: string) => (g: SceneGame, _say: Say): string[] => {
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout.bay;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   hurt(u.quad);
-  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
+  setTimeout(() => startByHand(g, u, kind, g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
   return [`the ${u.label} is in the bay with ${says}`];
 };
 export const handCrash = handBody('farm300', 'crash', (q) => q.faults.damage('rod', 0.7, q.faults.steerWheels.at(-1) ?? 1), 'its front right track rod bent and "Mend the crash damage" started by hand on that wheel: E under the frame jacks it, E on the wheel spins it and sights along the rod, the socket set held on the wheel nuts takes it off, E held on the track rod behind it trues it at the vice (let go at the click, or it kinks), E puts the wheel back, the socket set does the nuts up (let go at the click, or one strips)');
@@ -1033,7 +1208,7 @@ export const handPlastic = handBody('farm300', 'plasticTie', (q) => q.faults.dam
 export const handSnowBlade = handBody('rb300', 'snowBlade', (q) => q.snowBlade.fitted && q.snowBlade.remove(), '"Fit the snow blade" started by hand: the socket set held on the mount plate between the front wheels (a spanner slips), E slides the push frame on to its hinge, the 13 mm spanner held on the angle pin (let go at the click, or it strips), E hooks the lift strap on the winch');
 
 /** The old bike's tarp and its seized kickstart by hand (#1469), beside it, as its bench rows would start them. */
-const handFind = (kind, says) => (g, say) => {
+const handFind = (kind: string, says: string) => (g: SceneGame, say: Say): string[] => {
   const u = g.ploverUnit;
   if (!u?.barnFind) return ['the old bike is not a barn find on this farm just now'];
   if (kind === 'tarp' && u.barnFind.tarpOff) return ['the old bike\'s tarp is already off on this farm'];
@@ -1043,21 +1218,23 @@ const handFind = (kind, says) => (g, say) => {
     if (u.tarp) u.tarp.visible = false;
   }
   say(`tp me ${u.id}`);
-  g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), g.bench.hand.specFor(u, kind));
+  startByHand(g, u, kind, g.bench.hand.specFor(u, kind));
   return [`the old bike with ${says}`];
 };
 export const handTarp = handFind('tarp', '"Take the tarp off" started by hand: E on the tarp unties the ropes, E held drags it off, E folds it up');
 export const handKick = handFind('kick', 'its tarp off and "Free the seized kickstart" started by hand: the 10 mm spanner on the clutch cover takes it off (the 13 mm slips), E on the kickstart soaks it, the hammer taps it, E held works it (let go at the click, or it bends), E greases it, the 10 mm held does the cover up (let go at the click, or a bolt strips), E kicks it through');
 
 /** The workshop manual (#221): the Farm 300 in the small bay, Amy stood by the bench, the steps on the card off and the bench opened on it. */
-export function manualAmy(g, say) {
+export function manualAmy(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
   const bay = g.world.layout.bay;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
-  g.bench.manual.setGuide(false);
-  g.bench.manual.debugOpen('farm300', 'contents');
+  const manual = g.bench.manual;
+  if (!manual) throw new TypeError('the bench has no workshop manual'); // where the JavaScript threw turning its steps off
+  manual.setGuide(false);
+  manual.debugOpen('farm300', 'contents');
   let busy = false;
   try {
     say('tp amy to bench');
@@ -1072,8 +1249,8 @@ export function manualAmy(g, say) {
  * A car in the yard with its bonnet up on its stay, and you beside it (#921): the Finch, the Griffin or the Vauclair, whichever is named. One a
  * girl is sitting in stays where it is (moving it would take her too), with its bonnet up all the same.
  */
-export function carBonnet(model) {
-  return (g, say) => {
+export function carBonnet(model: string): (g: SceneGame, say: Say) => string[] {
+  return (g: SceneGame, say: Say): string[] => {
     const u = g.units.find((x) => x.model === model);
     if (!u) return [`this farm has no ${model} here just now (away, or not bought)`];
     const taken = !!(u.quad.rider || u.quad.driver || u.quad.passenger);
@@ -1088,8 +1265,8 @@ export function carBonnet(model) {
  * The Farm 300 in the yard with its seat off on the ground beside it, and you at its back (#922). On a farm without one, the first other
  * four-wheeled quad nobody is on, and it says so.
  */
-export function seatOff(g, say) {
-  const free = (x) => x.quad.liftSeat && !x.quad.rider && !x.quad.driver && !x.quad.passenger;
+export function seatOff(g: SceneGame, say: Say): string[] {
+  const free = (x: SceneUnit): boolean => !!x.quad.liftSeat && !x.quad.rider && !x.quad.driver && !x.quad.passenger;
   const u = g.units.find((x) => x.model === 'farm300' && free(x)) ?? g.units.find(free);
   if (!u) return ['this farm has no quad free to take the seat off'];
   say(`tp ${u.id} to yard`);
@@ -1099,13 +1276,13 @@ export function seatOff(g, say) {
 }
 
 /** The shed catalogue open on the workbench (#1387), to see each piece's picture beside its row. */
-export function shedCatalogue(g) {
+export function shedCatalogue(g: SceneGame): string[] {
   setTimeout(() => g.shedView.open(), 500); // once the tp has landed you at the bench
   return ['the shed catalogue is open: each piece has its picture beside its row, greyed with a row you can\'t buy now; B closes it'];
 }
 
 /** The small ads card open in the barn (#1392), to see each ad's photo beside it and, a page on, each of yours. */
-export function smallAds(g) {
+export function smallAds(g: SceneGame): string[] {
   setTimeout(() => g.classifiedsView.open(), 500); // once the tp has landed you in the barn
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
@@ -1117,7 +1294,7 @@ export const handBatteryOut = handTopUp('farm300', 'bay', 'chargeOn', '"Take the
 export const handBatteryIn = handTopUp('tor', 'bay2', 'chargeOff', 'its battery in your hands and "Fit the battery you are carrying" started by hand: E on the bonnet lifts it, E on the tray lowers the battery in, the 10 mm spanner held on the hold-down, the red terminal and then the black, each let go at the click, and E on the bonnet shuts it');
 export const handSpotlamps = handTopUp('farm300', 'bay', 'spotlamps', '"Fit a pair of spotlamps" started by hand: the 13 mm spanner held on the stalks by the headlamps (the 10 mm slips), E mounts the lamps, the seat off and the 10 mm held on the red terminal (let go at the click), E held on the lamps aims them (let go at the click, or they point at the ground)');
 // The air filter from the toolbox in the yard (#1613): the Farm 300 outside the barn, its seat off, and the job started as its button does.
-function yardFilterScene(g, say) {
+function yardFilterScene(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.engine.isRunning);
   if (!u) return ['there is no Farm 300 free on this farm just now'];
   u.quad.filter.clog = 0.7;
@@ -1128,15 +1305,15 @@ function yardFilterScene(g, say) {
 
 // The toolbox's engine jobs by hand in the yard (#1614): the vehicle out where it stands, something for the job to do, and the job started
 // as its button does.
-const yardEngine = (model, kind, prep, words) => (g, say) => {
+const yardEngine = (model: string, kind: string, prep: (u: SceneUnit) => unknown, words: string) => (g: SceneGame, say: Say): string[] => {
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now`];
   prep(u);
   setTimeout(() => say(`byhand yard ${u.id} ${kind}`), 300);
   return [`the ${u.label}, ${words}`];
 };
-const worn = (u) => (u.engine.wear = 0.5);
-const fault = (kind) => (u) => {
+const worn = (u: SceneUnit): number => (u.engine.wear = 0.5);
+const fault = (kind: string) => (u: SceneUnit): void => {
   u.quad.faults.begin(kind);
   u.quad.faults.levels[kind] = 0.7;
 };
@@ -1146,12 +1323,14 @@ export const yardMounts = yardEngine('tor', 'nipMounts', fault('mounts'), 'its e
 export const yardTerminals = yardEngine('farm300', 'cleanTerminals', fault('terminals'), 'its battery terminals furred up, with the toolbox\'s "Clean the battery terminals" started by hand: the seat off, the 10 mm on the black then the red, the wire brush on the battery, grease, the red then the black back on');
 export const yardTap = yardEngine('tor', 'tapStarter', (u) => {
   if (!u.quad.sticky) u.quad.giveSticky(true); // only one vehicle a game is dealt worn brushes: give the Tor them for the scene
-  u.quad.sticky.stuck = true;
+  const sticky = u.quad.sticky;
+  if (!sticky) throw new TypeError(`the ${u.model} would not take worn starter brushes`); // where the JavaScript threw
+  sticky.stuck = true;
 }, 'with the toolbox\'s "Tap the starter with the spanner" started by hand: the 13 mm held on the starter motor low on the block, let go at a tap');
 export const yardStrip = yardEngine('adder', 'stripDown', (u) => (u.engine.scuff = 0.4), 'nipped up, with the toolbox\'s "Strip it down" started by hand: the socket set on the head nuts, the barrel eased up, the piston rubbed clean, the barrel down and the head nuts done up');
 
 // The toolbox down open by the Farm 300 with no job started (#1616): every job it has is on the quad's own parts.
-export const yardToolbox = (g) => {
+export const yardToolbox = (g: SceneGame): string[] => {
   const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.engine.isRunning);
   if (!u) return ['there is no farm300 free on this farm just now'];
   if (g.rackLoads.onRack(g.toolbox)) return ['the toolbox is on a rack: take it off first'];
@@ -1163,29 +1342,29 @@ export const yardToolbox = (g) => {
 
 // The toolbox's kit jobs by hand in the yard (#1615): the silencer off on a quad and a car, and a pod fitted or taken off. A pod wanted in the
 // toolbox is taken off whatever it was dealt to first.
-const podFree = (g, kind) => {
+const podFree = (g: SceneGame, kind: string): void => {
   const from = g.units.find((x) => x.id === g.podRack.at[kind]);
   if (from && g.podRack.takeOff(from.id)) from.quad.removePod();
 };
-const podBare = (g) => (u) => {
+const podBare = (g: SceneGame) => (u: SceneUnit): void => {
   const on = g.podRack.podOn(u.id);
   if (on && g.podRack.takeOff(u.id)) u.quad.removePod();
 };
-const silencerOn = (u) => {
+const silencerOn = (u: SceneUnit): void => {
   u.engine.silencerOff = false;
   showSilencer(u.quad.model, true, u.quad.world?.farDetail);
 };
 export const yardSilencer = yardEngine('farm300', 'silencerOff', silencerOn, 'with the toolbox\'s "Take the silencer off" started by hand: the 10 mm on its bolts at the back on the right, and the silencer lifted off');
 export const yardCarSilencer = yardEngine('tor', 'silencerOff', silencerOn, 'with the toolbox\'s "Take the silencer off" started by hand: the 10 mm on its bolts under the right side, and the silencer lifted off');
-export const yardPod = (g, say) => {
+export const yardPod = (g: SceneGame, say: Say): string[] => {
   podFree(g, 'analogue');
   return yardEngine('farm300', 'podAnalogue', podBare(g), 'with the analogue pod fitted by hand from the toolbox: sat on its mount above the dash, and its clamp done up with the flat screwdriver')(g, say);
 };
-export const yardTractorPod = (g, say) => {
+export const yardTractorPod = (g: SceneGame, say: Say): string[] => {
   podFree(g, 'digital');
   return yardEngine('hartley', 'podDigital', podBare(g), 'with the digital pod fitted by hand from the toolbox: sat on its post on the cowl, and its clamp done up with the flat screwdriver')(g, say);
 };
-export const yardPodOff = (g, say) => {
+export const yardPodOff = (g: SceneGame, say: Say): string[] => {
   const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.engine.isRunning);
   if (u && !g.podRack.podOn(u.id)) {
     podFree(g, 'analogue');
@@ -1212,9 +1391,9 @@ export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back t
  * Her hands and feet on the controls (#193): the Farm 300 switched off and cold for Amy to start from its seat and ride off (the key, the
  * choke, her toe on the gear lever, a glance at the dash), and a pull-start quad with its battery flat for Jess to start by its cord.
  */
-export function controlsHands(g, say) {
+export function controlsHands(g: SceneGame, say: Say): string[] {
   const lines = [];
-  const free = (x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver;
+  const free = (x: SceneUnit | undefined): boolean => !!x && !x.engineOut && !x.quad.rider && !x.quad.driver;
   const red = g.units.find((x) => x.model === 'farm300' && free(x));
   if (red) {
     red.engine.setIgnition(false);
@@ -1241,7 +1420,7 @@ export function controlsHands(g, say) {
  * right, and you a few steps off to the side. Amy kneels by the wheel; `girl amy duck-under` and `girl amy crouch-low` show the others, and
  * `girl jess ...` the same for Jess.
  */
-export function lookingLow(g, say) {
+export function lookingLow(g: SceneGame, say: Say): string[] {
   const missing = stillDown(g);
   if (missing.length) return missing;
   const unit = g.girlUnits.find((u) => !u.quad.rider && !u.quad.driver);
@@ -1252,16 +1431,17 @@ export function lookingLow(g, say) {
   q.model.position.copy(q.currPos);
   q.model.quaternion.copy(q.currQuat);
   q.model.updateMatrixWorld(true);
-  const at = (x, z) => q.model.localToWorld(q.model.position.clone().set(x, 0, z));
+  const at = (x: number, z: number): THREE.Vector3 => q.model.localToWorld(q.model.position.clone().set(x, 0, z));
   const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));
   const front = at(0, 0.55);
-  for (const [c, side] of [[amy, 1], [jess, -1]]) {
+  const sides: [SceneGirl | undefined, number][] = [[amy, 1], [jess, -1]];
+  for (const [c, side] of sides) {
     const p = at(side * 1.05, 0.2);
     stand(g, c, p.x, p.z, front);
   }
   const me = at(3.2, -1.2);
   say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(front.x - me.x, front.z - me.z) * 180) / Math.PI)}`);
-  girlActions(g).find('amy', 'kneel-wheel').run('amy');
+  runAction(g, 'amy', 'kneel-wheel');
   return [`Amy kneels by the ${unit.id}'s left front wheel; girl amy duck-under and girl amy crouch-low show the other two, girl jess the same for Jess`, 'scene end lets them go'];
 }
 
@@ -1269,7 +1449,7 @@ export function lookingLow(g, say) {
  * Amy and Jess stood in the yard in front of you at midday (#198): Amy picks up the red jerry can beside her by its handle and carries it a
  * few steps; Jess holds a mug of tea by its handle, then has a sip and puts it down after a quarter of a minute.
  */
-export function grips(g, say) {
+export function grips(g: SceneGame, say: Say): string[] {
   const missing = stillDown(g);
   if (missing.length) return missing;
   const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));

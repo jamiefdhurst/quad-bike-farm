@@ -219,12 +219,9 @@
       "count": 1
     }
   },
-  "src/debug/sceneSetups.js": {
+  "src/debug/sceneSetups.ts": {
     "no-restricted-globals": {
       "count": 21
-    },
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/effects/coldBreath.ts": {
