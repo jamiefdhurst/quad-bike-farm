@@ -6,7 +6,7 @@ import { Conkers } from '../src/npc/conkers.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
-import { girlActions } from '../src/debug/girlActions.js';
+import { girlActions } from '../src/debug/girlActions.ts';
 
 const woods = { inWoods: (x, z, m = 0) => Math.abs(x) < 80 + m && z > -200 - m && z < -80 + m, treeOk: (x, z) => z < -90 };
 

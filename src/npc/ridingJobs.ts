@@ -7,6 +7,7 @@ import { CAB_LOADS, type Carried } from '../vehicle/bedCargo.ts';
 import { trailerOf, type HitchGame } from '../vehicle/trailerLoads.ts';
 import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.ts';
 import { CAR_KINDS } from './carGo.ts';
+import type { LoadContext } from './tidyLoad.ts';
 import { needsStartingHandle } from './crankAttempt.ts';
 import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.ts';
 
@@ -165,8 +166,8 @@ function looseLoadsNear(game: TidyLoadGame, l: JobEntry, range = game.tidyLoad.p
 }
 
 /** What a girl loading a Tor's or Crag's back needs to know (npc/tidyLoad.ts): the ones with a back to load, parked with nobody in them, and the girls. */
-export function tidyLoadContext(game: TidyLoadGame): { vehicles: object[], girls: object[] } {
-  const vehicles = [];
+export function tidyLoadContext(game: TidyLoadGame): LoadContext {
+  const vehicles: LoadContext['vehicles'] = [];
   for (const l of game.bigs.cabs()) {
     if (!l.unit || !l.cargo) continue;
     const q = l.unit.quad;

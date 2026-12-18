@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TyreSet, dealTyres, newTyres, BRANDS, WHEEL_NAMES, DEFAULT_TYRE_PARAMS as P } from '../src/vehicle/tyres.ts';
 import { DEFAULT_TUNE_PARAMS as T } from '../src/vehicle/tuneUp.ts';
-import { describeVehicle } from '../src/debug/startReport.js';
+import { describeVehicle } from '../src/debug/startReport.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));

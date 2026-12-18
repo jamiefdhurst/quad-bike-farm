@@ -68,7 +68,7 @@ interface RaceEvent {
   loser?: string;
 }
 interface ConvoyEvent { type: string; leader?: string; follower?: string; picks?: Record<string, string> }
-interface DragApproachEvent { girl?: string; pick?: string }
+interface DragApproachEvent { girl?: string | null; pick?: string | null }
 type Ridden = RaceUnit | null | undefined;
 
 interface RacesGame {

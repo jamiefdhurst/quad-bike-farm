@@ -8,7 +8,7 @@
 //   node tools/bustReview.mjs --before body=flat    the shape before from this checkout with this address instead of origin/main
 //   node tools/bustReview.mjs --before ref:HEAD     the shape before from a commit (here, the last one on this branch)
 //   node tools/bustReview.mjs --dress               in their clothes (as dealt), not bare; --run "<line;line>" console lines first
-//   node tools/bustReview.mjs --look 16             dressed in the wardrobe scene's look 16 (src/debug/wardrobe.js: each outfit, then each layer
+//   node tools/bustReview.mjs --look 16             dressed in the wardrobe scene's look 16 (src/debug/wardrobe.ts: each outfit, then each layer
 //                                                   over it; 1 the polo, 11 the plaid, 26 a shirt and tie, 41 the crop-top; +1 a jumper, +2 a wax jacket)
 //   node tools/bustReview.mjs --look 1 --open amy:0,jess:3   and her polo's buttons undone, as many as given
 //   node tools/bustReview.mjs --look 26 --shirt jess:7      and her shirt's (a buttoned plaid, or a shirt and tie, loosened with any)

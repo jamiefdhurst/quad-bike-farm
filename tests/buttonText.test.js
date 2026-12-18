@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buttonText } from '../src/debug/buttonText.js';
+import { buttonText } from '../src/debug/buttonText.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
 
 describe('buttonText', () => {
@@ -15,8 +15,8 @@ describe('buttonText', () => {
   });
 });
 
-import { girlActions } from '../src/debug/girlActions.js';
-import { BUTTON_MAX } from '../src/debug/buttonText.js';
+import { girlActions } from '../src/debug/girlActions.ts';
+import { BUTTON_MAX } from '../src/debug/buttonText.ts';
 
 describe('the Girls tab buttons', () => {
   it('each fits on one line once the explanation is a tooltip', () => {

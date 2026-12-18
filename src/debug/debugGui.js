@@ -6,10 +6,10 @@ import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.ts';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.ts';
 import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.ts';
-import { categoryOf, sortTuneGroups } from './tuneCategories.js';
+import { categoryOf, sortTuneGroups } from './tuneCategories.ts';
 import { buildGirlsTab } from './girlsTab.js';
-import { buildFrameTime } from './frameTimeFolder.js';
-import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
+import { buildFrameTime } from './frameTimeFolder.ts';
+import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.ts';
 import { netCharge } from '../engine/charging.ts';
 import { sickness, sickEvidence } from '../npc/keepAlive.ts';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.ts';
@@ -19,7 +19,7 @@ import { SIGNAL_MODES } from '../vehicle/indicators.ts';
 import { DRIVE_MODES } from '../vehicle/driveMode.ts';
 import { RANGES, setRange } from '../vehicle/manualDrivetrain.ts';
 import { canStick } from '../vehicle/stickyStarter.ts';
-import { Trace, TRACE_LINES } from './trace.js';
+import { Trace, TRACE_LINES } from './trace.ts';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.ts';
 import { chainWheels } from '../vehicle/snowChains.ts';
 import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radiosHost.ts';
@@ -71,7 +71,7 @@ export class DebugGui {
       )
       .name('Copy all values as JSON');
     const folders = {};
-    // The Tune tab: groups gathered under categories (tuneCategories.js), sorted, so it reads the same every time.
+    // The Tune tab: groups gathered under categories (tuneCategories.ts), sorted, so it reads the same every time.
     this.tuneCategories = {};
     const categoryFolder = (name) => {
       if (!this.tuneCategories[name]) {
@@ -292,7 +292,7 @@ export class DebugGui {
     if (u.quad.manual) show(r, 'turned by the wheels (bump-start)', () => round(unit().engine.rollSpeed));
     set(r, 'temperature', () => round(unit().engine.temperature), (v) => unit().engine.setTemperature(v), 0, 1);
     if (u.bodyAge && !u.barnFind) set(r, 'body wear (0 new, 1 derelict: grows with riding, rain, sun and nights out)', () => round(unit().bodyAge.wear), (v) => unit().bodyAge.set(v), 0, 1);
-    // Heat and the rest of what the engine does that you would watch: only what this engine can do (vehicleDebug.js engineReadouts).
+    // Heat and the rest of what the engine does that you would watch: only what this engine can do (vehicleDebug.ts engineReadouts).
     for (const m of engineReadouts(e, { manual: !!u.quad.manual })) show(r, m.label, () => { const v = m.get(unit().engine); return typeof v === 'number' ? round(v) : v; });
     if (e.params.waterCooled) {
       set(r, 'coolant', () => round(unit().engine.coolant), (v) => (unit().engine.coolant = v), 0, 1);

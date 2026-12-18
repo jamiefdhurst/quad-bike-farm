@@ -455,7 +455,7 @@ export class MindsHost {
     return offer.key;
   }
 
-  /** The Girls tab's and the console's "lift" (girlActions.js): she takes a free quad to the shepherd's hut, parks, gets off and sits in it. */
+  /** The Girls tab's and the console's "lift" (girlActions.ts): she takes a free quad to the shepherd's hut, parks, gets off and sits in it. */
   debugLift(c: Girl, quad: GirlQuad, kind = 'hut'): boolean {
     const place = this.farPlaces()[String(FAR_PLACE_OF_KIND[kind])];
     if (!place) return false;

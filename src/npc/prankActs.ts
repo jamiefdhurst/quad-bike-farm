@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { hasChoke } from '../vehicle/controls.ts';
+import type { ConkerCtx } from './conkers.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later } from './actsGame.ts';
 
 /** A quad as the pranks read it: its tap, choke and heat too. */
@@ -185,7 +186,7 @@ export function handleNickEvent(game: PrankGame, e: { girl: string, spec: string
 // Conkers ------------------------------------------------------------------
 
 /** What the conkers need to know (npc/conkers.ts): where you are, and where each girl is and whether she is free to throw. */
-export function conkerContext(game: PrankGame, ridden: unknown): object {
+export function conkerContext(game: PrankGame, ridden: unknown): ConkerCtx {
   const woods = game.world.fields.woods;
   const cam = game.camera.position;
   const girls = game.companions.map((c) => {

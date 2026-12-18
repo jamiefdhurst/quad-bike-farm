@@ -1,12 +1,12 @@
 // The start screen over the game: the logo, Continue and New farm when there's a saved farm, a tip from the FAQ that changes every
 // few seconds, and a link to the FAQ page in a new tab. Loaded on its own ahead of main.js, so it shows while the game is still loading.
 
-import '../debug/reportAddress.js'; // first: a frame report's farm is in the address before anything reads it (#1780)
+import '../debug/reportAddress.ts'; // first: a frame report's farm is in the address before anything reads it (#1780)
 import './keyEditor.ts';
 import { logoSvg } from './logo.ts';
 import { currentBuild, newSince } from './sinceLast.ts';
 import { browserStorage, continueInfo, wipeSave } from '../farm/farmSave.ts';
-import { reportAsked } from '../debug/frameReport.js';
+import { reportAsked } from '../debug/frameReport.ts';
 import { pageElement } from '../core/pageElement.ts';
 
 /* global __GIT_LOG_HASHES__ */

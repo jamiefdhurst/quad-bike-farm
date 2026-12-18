@@ -129,7 +129,7 @@ describe('her eyes in play (Companion.updateEyes)', () => {
 
 describe('the debug blink action', () => {
   it('makes her blink now and says so', async () => {
-    const { girlActions } = await import('../src/debug/girlActions.js');
+    const { girlActions } = await import('../src/debug/girlActions.ts');
     const toasts = [];
     const amy = { character: { id: 'amy' }, name: 'Amy', blink: new Blink({ ...DEFAULT_BLINK_PARAMS }, { random: seeded(1) }) };
     const g = { companions: [amy], hud: { toast: (t) => toasts.push(t) }, girlUnits: [], units: [] };

@@ -613,7 +613,7 @@ export class Game {
     this.notice('bang', t.model.position, { key: 'jackknife', strength: 0.5 });
   }
 
-  /** The debug panel's jack-knife (debug/loadDebug.ts), kept here as vehicleDebug.js unjams through the game. */
+  /** The debug panel's jack-knife (debug/loadDebug.ts), kept here as vehicleDebug.ts unjams through the game. */
   debugJackknife(unit, fold = true) {
     return jackknifeTrailer(this, unit, fold);
   }

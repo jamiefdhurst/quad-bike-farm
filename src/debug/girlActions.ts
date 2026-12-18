@@ -10,24 +10,265 @@ import { meanSkill } from '../npc/lPlates.ts';
 import { ridingNow } from '../npc/ridingPose.ts';
 import { overGate } from '../npc/gateClimb.ts';
 import { offFacing } from '../npc/talkGestures.ts';
-import { debugCat, debugDog } from '../world/animalsHost.ts';
+import { debugCat, debugDog, type AnimalButtonsGame } from '../world/animalsHost.ts';
+import type { GirlQuad } from '../npc/girlState.ts';
+import type { CompanionVoice } from '../npc/companionVoice.ts';
+import type { FaultKnowledge } from '../npc/wontRide.ts';
+import type * as THREE from 'three';
+import type { Companion } from '../npc/companion.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { Arrival } from '../farm/arrival.ts';
+import type { AskAlong } from '../npc/askAlong.ts';
+import type { BigFleet } from '../vehicle/bigFleet.ts';
+import type { DealBig } from '../farm/vehicleDeal.ts';
+import type { Bonfire } from '../world/bonfire.ts';
+import type { Coats } from '../npc/coats.ts';
+import type { Jumpers } from '../npc/jumpers.ts';
+import type { ComparingNotes } from '../npc/comparingNotes.ts';
+import type { ConeCourse } from '../npc/coneCourse.ts';
+import type { HillClimb } from '../npc/hillClimb.ts';
+import type { Conkers } from '../npc/conkers.ts';
+import type { DieselMistake } from '../npc/dieselMistake.ts';
+import type { DontFixIt } from '../npc/dontFixIt.ts';
+import type { Drag } from '../npc/drag.ts';
+import type { Race } from '../npc/race.ts';
+import type { DrivingTest } from '../npc/drivingTest.ts';
+import type { FallingOut } from '../npc/fallingOut.ts';
+import type { FieldWorkHost } from '../world/fieldWorkHost.ts';
+import type { FireHost } from '../npc/fireHost.ts';
+import type { Flask } from '../npc/flask.ts';
+import type { Generator } from '../items/generator.ts';
+import type { GeneratorStart } from '../npc/generatorStart.ts';
+import type { Haymaking } from '../world/haymaking.ts';
+import type { HayLoading } from '../npc/hayLoading.ts';
+import type { Headgear } from '../npc/headgear.ts';
+import type { HelmetHooks } from '../world/helmetHooks.ts';
+import type { HutHost } from '../world/hutHost.ts';
+import type { KeyBoard } from '../workshop/keyBoard.ts';
+import type { LayersHost } from '../npc/layersHost.ts';
+import type { Lessons } from '../npc/lessons.ts';
+import type { LostThings } from '../items/lostThings.ts';
+import type { MakeUp } from '../npc/makeUp.ts';
+import type { MindsHost } from '../npc/mindsHost.ts';
+import type { Pair } from '../npc/pair.ts';
+import type { Player } from '../player/player.ts';
+import type { QuadNames } from '../npc/quadNames.ts';
+import type { Requests } from '../npc/requests.ts';
+import type { RestSpot } from '../npc/sitSpots.ts';
+import type { Romance } from '../npc/romance.ts';
+import type { ShedView } from '../workshop/shedView.ts';
+import type { Skills } from '../npc/skills.ts';
+import type { Sulking } from '../npc/sulking.ts';
+import type { ThrottleGrab } from '../npc/throttleGrab.ts';
+import type { TidyLoad } from '../npc/tidyLoad.ts';
+import type { TidyUp } from '../npc/tidyUp.ts';
+import type { TidyUpHost } from '../npc/tidyUpHost.ts';
+import type { ToolBoard } from '../workshop/toolBoard.ts';
+import type { ToolsHost } from '../items/toolsHost.ts';
+import type { TowRope } from '../items/towRope.ts';
+import type { TrafficHost } from '../world/trafficHost.ts';
+import type { TrailerGuide } from '../npc/trailerGuide.ts';
+import type { World } from '../world/world.ts';
+import type { CarsHost } from '../npc/carsHost.ts';
+import type { RacesHost } from '../npc/racesHost.ts';
+import type { TimedRunsHost } from '../npc/timedRunsHost.ts';
+import type * as asking from '../npc/askingHer.ts';
+import type * as calling from '../npc/callingBack.ts';
+import type * as rows from '../npc/rowActs.ts';
+import type * as romanceActs from '../npc/romanceActs.ts';
+import type * as dareActs from '../npc/dareActs.ts';
+import type * as warmActs from '../npc/warmActs.ts';
+import type * as talkActs from '../npc/talkActs.ts';
+import type * as prankActs from '../npc/prankActs.ts';
+import type * as ridingJobs from '../npc/ridingJobs.ts';
+import type * as trailerLoads from '../vehicle/trailerLoads.ts';
 
-/**
- * @typedef {object} GirlAction
- * @property {string} verb       what the console calls it
- * @property {string} label      the panel's button text, `%` standing for her name
- * @property {string[]} [girls]  only these girls can do it (all of them if left out)
- * @property {boolean} [vehicle] needs a vehicle: the panel passes the one picked, the console the one typed
- * @property {(id: string, unit?: object) => void} run
- */
+/** A game method that hands the game on to a function of its area's (`askToWait(c) { return asking.askToWait(this, c); }`): the function's
+ * arguments after the game, and what it returns. */
+export type GameCall<F> = F extends (game: never, ...args: infer A) => infer R ? (...args: A) => R : never;
 
-/** @param {object} g  the game (the console's host hands it its own type of it) */
-export function girlActions(g) {
-  const girl = (id) => g.companions.find((c) => c.character.id === id);
-  const toast = (t) => g.hud.toast(t);
-  const nameOf = (id) => girl(id).name;
+/** Something you can make a girl do. */
+export interface GirlAction {
+  verb: string; // what the console calls it
+  label: string; // the panel's button text, `%` standing for her name
+  girls?: string[]; // only these girls can do it (all of them if left out)
+  vehicle?: boolean; // needs a vehicle: the panel passes the one picked, the console the one typed
+  run: (id: string, unit?: GirlsUnit) => unknown;
+}
+
+/** A vehicle on the farm as the girls ride it: the farm's unit, its quad typed as they read it (npc/girlState.ts GirlQuad). */
+export type GirlsUnit = Omit<QuadUnit, 'quad'> & { quad: GirlsQuad }
+  // and as the acts and hosts these hand it to take it (checked against the unit's class once the game is typed)
+  & NonNullable<Parameters<typeof asking.askedOptions>[1]> & NonNullable<Parameters<typeof warmActs.practiseNow>[2]> & Parameters<ToolsHost['jessRocks']>[1];
+
+/** A vehicle as the girls ride it (npc/girlState.ts GirlQuad), and as the pranks take it. */
+export type GirlsQuad = GirlQuad & Parameters<typeof prankActs.startNick>[2];
+
+/** One of the girls as the game has made her: her voice, and what she knows of the vehicles' faults (both given her at the load). */
+export type GirlsCompanion = Companion & { voice: CompanionVoice, knows: FaultKnowledge, fsm: { name: string } } // in a state from the load on
+  // and as the game's own acts and hosts that these hand her to take her (checked against her class once the game is typed)
+  & Parameters<typeof romanceActs.startTryst>[1] & Parameters<typeof warmActs.practiseNow>[1] & Parameters<typeof asking.askToWait>[1]
+  & Parameters<typeof asking.canAskStart>[1] & Parameters<typeof asking.sendToRamp>[1] & Parameters<typeof prankActs.startNick>[1]
+  & Parameters<CarsHost['startGo']>[0] & Parameters<HutHost['ask']>[0] & Parameters<FireHost['ask']>[0] & Parameters<MindsHost['debugLift']>[0]
+  & Parameters<ToolsHost['jessRocks']>[0];
+
+/** What she can ask for on demand, and the dares she can be put up to. */
+const ASK_KINDS: ('grid' | 'bumpy' | 'mudguard' | 'pub')[] = ['grid', 'bumpy', 'mudguard', 'pub'];
+const DARE_KINDS: ('ramp' | 'ford' | 'fence' | 'bank')[] = ['ramp', 'ford', 'fence', 'bank'];
+
+/** One of the big vehicles, as the girls get into it (vehicle/bigFleet.ts). */
+type Big = NonNullable<ReturnType<BigFleet<DealBig>['first']>>;
+
+/** The game as the girls' actions read it: its hosts and the methods the in-game actions use. */
+export interface GirlActionsGame extends Omit<AnimalButtonsGame, 'units' | 'player'> {
+  companions: GirlsCompanion[];
+  girlUnits: GirlsUnit[];
+  units: GirlsUnit[];
+  hud: { toast(text: string, seconds?: number): unknown };
+  scene: THREE.Object3D;
+  world: Pick<World, 'fields'>;
+  player: AnimalButtonsGame['player'] & Pick<Player, 'position'>;
+  farm: { day: number };
+  autumn: boolean;
+  riddenUnit: GirlsUnit | null;
+  restSpots: RestSpot[];
+  showOffParams: Parameters<typeof pickTrick>[1];
+  helmetCarried: { owner: string } | null;
+  tryst: unknown;
+  askGo: asking.AlongGame['askGo'];
+  strengthTruth: (id: string, kind: string) => number;
+  arrival: Arrival | null;
+  askAlong: AskAlong;
+  bigs: BigFleet<DealBig>;
+  bonfire: Bonfire;
+  coats: Coats;
+  jumpers: Jumpers;
+  comparing: ComparingNotes;
+  coneCourse: ConeCourse;
+  hillClimb: HillClimb;
+  conkers: Conkers;
+  dieselMistake: DieselMistake;
+  dontFix: DontFixIt;
+  drag: Drag;
+  race: Race;
+  drivingTest: DrivingTest;
+  fallingOut: FallingOut;
+  fieldWork: FieldWorkHost;
+  fireHost: FireHost;
+  flask: Flask;
+  generator: Generator;
+  generatorStart: GeneratorStart;
+  hay: Haymaking | null;
+  hayLoading: HayLoading;
+  headgear: Headgear;
+  helmetHooks: HelmetHooks;
+  hutHost: HutHost;
+  keyBoard: KeyBoard;
+  layers: LayersHost;
+  lessons: Lessons;
+  lost: LostThings;
+  makeUp: MakeUp;
+  mindsHost: MindsHost;
+  pair: Pair;
+  quadNames: QuadNames;
+  requests: Requests;
+  romance: Romance;
+  shedView: ShedView;
+  skills: Skills;
+  sulking: Sulking;
+  throttleGrab: ThrottleGrab;
+  tidyLoad: TidyLoad;
+  tidyUp: TidyUp;
+  tidyUpHost: TidyUpHost;
+  toolBoard: ToolBoard;
+  tools: ToolsHost;
+  towRope: TowRope & Parameters<Companion['requestTowSteer']>[1]; // as she takes it to steer by, hooked
+  trafficHost: TrafficHost | null;
+  trailerGuide: TrailerGuide;
+  // The game's own methods, as the in-game actions call them.
+  askedOptions: GameCall<typeof asking.askedOptions>;
+  askToWait: GameCall<typeof asking.askToWait>;
+  canAskStart: GameCall<typeof asking.canAskStart>;
+  handleAskEvent: GameCall<typeof asking.handleAskEvent>;
+  sendToCab: GameCall<typeof asking.sendToCab>;
+  sendToRamp: GameCall<typeof asking.sendToRamp>;
+  waveAtGirls: GameCall<typeof asking.waveAtGirls>;
+  notice: GameCall<typeof calling.notice>;
+  handleFallingOut: GameCall<typeof rows.handleFallingOut>;
+  handlePairEvent: GameCall<typeof rows.handlePairEvent>;
+  handleRomanceEvent: GameCall<typeof romanceActs.handleRomanceEvent>;
+  startTryst: GameCall<typeof romanceActs.startTryst>;
+  startDare: GameCall<typeof dareActs.startDare>;
+  practiseNow: GameCall<typeof warmActs.practiseNow>;
+  handleLessonEvent: GameCall<typeof talkActs.handleLessonEvent>;
+  handlePlaceAction: GameCall<typeof talkActs.handlePlaceAction>;
+  lessonGirls: GameCall<typeof talkActs.lessonGirls>;
+  strengthIds: GameCall<typeof talkActs.strengthIds>;
+  conkerContext: GameCall<typeof prankActs.conkerContext>;
+  handleConkerEvent(e: ReturnType<Conkers['force']>): void; // conkers.ts's event, handed on as the game hands it (prankActs.ts types it tighter)
+  startNick: GameCall<typeof prankActs.startNick>;
+  handleTidyLoad: GameCall<typeof ridingJobs.handleTidyLoad>;
+  handleTrailerGuide: GameCall<typeof ridingJobs.handleTrailerGuide>;
+  tidyLoadContext: GameCall<typeof ridingJobs.tidyLoadContext>;
+  trailerOf: GameCall<typeof trailerLoads.trailerOf>;
+  carGoContext: CarsHost['carGoContext'];
+  goFree: CarsHost['goFree'];
+  goKindOf?: CarsHost['goKindOf'];
+  handleCarGoEvent: CarsHost['handleCarGoEvent'];
+  handleDrivingTestEvent: CarsHost['handleDrivingTestEvent'];
+  startGo: CarsHost['startGo'];
+  dragApproach: RacesHost['dragApproach'];
+  dragYou: RacesHost['dragYou'];
+  startConeCourse: TimedRunsHost['startConeCourse'];
+  startHillClimb: TimedRunsHost['startHillClimb'];
+  askForFlask(girl?: Companion): boolean;
+  askIntoCab(c: Companion, l: Big, o?: { back?: boolean }): unknown;
+  askWorkLight(c: Companion): unknown;
+  debugLunch(id: string, kind?: string): string;
+  fineForFlask(): boolean;
+  generatorStartContext(): Parameters<GeneratorStart['force']>[0];
+  handleGeneratorStart(e: ReturnType<GeneratorStart['force']>): void;
+  handleLostEvent(e: NonNullable<ReturnType<LostThings['force']>>): unknown;
+  napWoke(c: Companion, how: string): void;
+  runComparing(steps: ReturnType<ComparingNotes['update']>): void;
+  saySomethingAboutMoney(situation: string, o?: { chance?: number, force?: boolean, girl?: string | null, within?: number }): Companion | null;
+  sendToKeepAlive(c: GirlsCompanion, unit: GirlsUnit, forced?: boolean): boolean;
+  startGirlBench(id: string): unknown;
+  startPhoneCall(id: string, mood?: boolean | null): unknown;
+  startWatching(c: Companion, thing: string): boolean;
+  warmSitSpot(c: GirlsCompanion, unit: GirlsUnit): object | null;
+  warmUpFor(c: GirlsCompanion, unit: GirlsUnit, forced?: boolean): unknown;
+}
+
+/** The actions, every girl's, and finding one. `g` is the game (the console's host hands it its own type of it). */
+export function girlActions(g: GirlActionsGame): {
+  all: GirlAction[], forGirl: (id: string) => GirlAction[], find: (id: string, verb: string) => GirlAction | undefined,
+} {
+  /** `v`, which the game has by now: one it hasn't would have thrown on reading it. */
+  const need = <T>(v: T | null | undefined, what: string): T => {
+    if (v === null || v === undefined) throw new TypeError(`no ${what}`);
+    return v;
+  };
+  const girl = (id: string | null): GirlsCompanion => {
+    const c = g.companions.find((o) => o.character.id === id);
+    if (!c) throw new TypeError(`no girl "${id}"`); // as reading her name or state off nobody did
+    return c;
+  };
+  const toast = (t: string): unknown => g.hud.toast(t);
+  const nameOf = (id: string | null): string => girl(id).name;
   /** She has to be free when you ask (npc/availability.ts); otherwise says what has her and returns false. */
-  const free = (id) => {
+  /** The vehicle picked for an action that needs one: missing, the game's own method would have read nothing's quad. */
+  const picked = (unit: GirlsUnit | undefined): GirlsUnit => {
+    if (!unit) throw new TypeError('no vehicle picked');
+    return unit;
+  };
+  /** The farm's unit a girl's quad belongs to (every one she can take is one of theirs). */
+  const unitOf = (q: GirlsQuad): GirlsUnit => {
+    const u = g.girlUnits.find((x) => x.quad === q);
+    if (!u) throw new TypeError('a quad that is not one of the farm\'s'); // as reading its id did
+    return u;
+  };
+  const free = (id: string): boolean => {
     const c = girl(id);
     const a = c.availability({ asked: true });
     if (a.free) return true;
@@ -35,17 +276,20 @@ export function girlActions(g) {
     return false;
   };
   /** The quads she could take now, nearest to `from` first. */
-  const freeQuads = (c, from, extra = () => true) =>
+  const freeQuads = (c: Companion, from: THREE.Vector3, extra: (q: GirlsQuad) => boolean = () => true): GirlsQuad[] =>
     g.girlUnits
       .map((u) => u.quad)
       .filter((q) => c.mayRide(q) && c.canDrive(q) && !c.takenByOther(q) && !q.rider && extra(q))
       .sort((a, b) => a.position.distanceTo(from) - b.position.distanceTo(from));
 
   /** Her friend (the other girl). */
-  const friendOf = (id) => g.companions.find((o) => o.character.id !== id);
+  const friendOf = (id: string): Companion => {
+    const f = g.companions.find((o) => o.character.id !== id);
+    if (!f) throw new TypeError(`${id} has no friend here`); // as reading her name or place off nobody did
+    return f;
+  };
 
-  /** @type {GirlAction[]} */
-  const actions = [
+  const actions: GirlAction[] = [
     {
       verb: 'pair-up',
       label: '% goes and stands with her friend',
@@ -75,7 +319,7 @@ export function girlActions(g) {
       label: '% bogs her quad (she calls for help)',
       run: (id) => {
         const c = girl(id);
-        if (!c.fsm.is('driving') || c.stranded || !c.drive || c.drive.stranded) return toast(`${c.name} has to be driving a quad (and not already stuck)`);
+        if (!c.fsm.is('driving') || c.stranded || !c.drive || ('stranded' in c.drive && c.drive.stranded)) return toast(`${c.name} has to be driving a quad (and not already stuck)`);
         c.quad.bog.sink = 0.75;
         c.quad.bog.fake = true; // the ground counts as a bog under it until it is out of it
         c.drive.strandedInBog = true;
@@ -87,7 +331,7 @@ export function girlActions(g) {
       label: '% tips her quad (she calls for help)',
       run: (id) => {
         const c = girl(id);
-        if (!c.fsm.is('driving') || c.stranded || !c.drive || c.drive.stranded) return toast(`${c.name} has to be driving a quad (and not already stuck)`);
+        if (!c.fsm.is('driving') || c.stranded || !c.drive || ('stranded' in c.drive && c.drive.stranded)) return toast(`${c.name} has to be driving a quad (and not already stuck)`);
         c.quad.tipOver();
       },
     },
@@ -233,7 +477,7 @@ export function girlActions(g) {
         toast(g.sendToCab(id, 'rain') ? `${nameOf(id)} is off to the nearest cab` : `No cab free for ${nameOf(id)}`);
       },
     },
-    ...['grid', 'bumpy', 'mudguard', 'pub'].map((kind) => ({
+    ...ASK_KINDS.map((kind): GirlAction => ({
       verb: `ask-${kind}`,
       label: { grid: '% asks for the cattle grid again', bumpy: '% asks for the bumpy way', mudguard: '% asks to sit on the tractor (start it)', pub: '% asks to be taken to the village pub' }[kind],
       run: (id) => {
@@ -256,7 +500,7 @@ export function girlActions(g) {
       },
     },
     // Her reactions (npc/reactions.ts), each from something 3 m in front of her.
-    ...[
+    ...([
       ['flinch', '% flinches'],
       ['stepBack', '% steps back from something'],
       ['coverEars', '% covers her ears'],
@@ -270,7 +514,7 @@ export function girlActions(g) {
       ['leanIn', '% leans in to look at something close'],
       ['slip', '% throws her arms out (catching a slip)'],
       ['wipeHands', '% wipes her hands down her shorts'],
-    ].map(([type, label]) => ({
+    ] satisfies [string, string][]).map(([type, label]): GirlAction => ({
       verb: type.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`),
       label,
       run: (id) => {
@@ -283,10 +527,10 @@ export function girlActions(g) {
       },
     })),
     // Over the nearest field gate on foot (npc/gateClimb.ts, #191): it is shut first, and she walks to the far side of it, so climbs or vaults it.
-    ...[
+    ...([
       ['climb', 'climb-gate', '% climbs over the nearest field gate (shut first)'],
       ['vault', 'vault-gate', '% vaults the nearest field gate (shut first)'],
-    ].map(([style, verb, label]) => ({
+    ] satisfies [string, string, string][]).map(([style, verb, label]): GirlAction => ({
       verb,
       label,
       run: (id) => {
@@ -295,17 +539,17 @@ export function girlActions(g) {
         const over = overGate(g.world.fields?.gateways, c.root.position);
         const gate = over && g.trafficHost?.gates.find((gt) => gt.gap === over.gap);
         if (!gate) return toast('There is no field gate on this farm');
-        if (gate.isOpen && !gate.set(false, g.trafficHost.blockers()).ok) return toast('Something is in the way of shutting the gate');
+        if (gate.isOpen && !gate.set(false, need(g.trafficHost, 'traffic').blockers()).ok) return toast('Something is in the way of shutting the gate');
         c.forceClimbStyle = style;
         c.walkTo(over.to, over.facing);
         toast(`${nameOf(id)} goes over the nearest field gate, ${Math.round(over.d)} m off`);
       },
     })),
     // A slip on her next step walking (npc/groundGait.ts): caught, or down on her side and up again.
-    ...[
+    ...([
       [true, 'slip-next', '% slips and catches it (her next step)'],
       [false, 'fall-next', '% slips over (her next step)'],
-    ].map(([caught, verb, label]) => ({
+    ] satisfies [boolean, string, string][]).map(([caught, verb, label]): GirlAction => ({
       verb,
       label,
       run: (id) => {
@@ -344,7 +588,7 @@ export function girlActions(g) {
       verb: 'compare',
       label: 'Both girls compare quads now (needs each to have felt some shake)',
       run: () => {
-        const exists = (id) => g.girlUnits.some((u) => u.id === id);
+        const exists = (id: string): boolean => g.girlUnits.some((u) => u.id === id);
         const plan = g.comparing.plan(g.companions.map((c) => ({ id: c.character.id, buzz: c.content.buzz })), exists, { force: false });
         if (!plan) return toast('Neither girl has felt any shake yet: sit on a running quad for a while first');
         g.runComparing(g.comparing.update(0, { girls: [], floorFree: false }));
@@ -362,7 +606,7 @@ export function girlActions(g) {
         toast(c.voice.onFixedFavourite() ? `${nameOf(id)} minds` : `${nameOf(id)} is too far away to say`);
       },
     },
-    ...['ramp', 'ford', 'fence', 'bank'].map((kind) => ({
+    ...DARE_KINDS.map((kind): GirlAction => ({
       verb: `dare-${kind}`,
       label: `% dares you at ${{ ramp: 'the ramp', ford: 'the ford', fence: 'the fence', bank: 'the bank' }[kind]} (you have two minutes; she cheers or calls you chicken)`,
       girls: ['jess'],
@@ -379,7 +623,7 @@ export function girlActions(g) {
       run: (id) => g.startPhoneCall(id, true),
     },
     // What she says about the farm's money (npc/moneyLines.ts, farm/marketTalk.ts): each as the game says it, forced so it does not wait for the moment.
-    ...[
+    ...([
       ['money-bought', 'moneyBought', 'on you buying a vehicle'],
       ['money-sold', 'moneySold', 'on you selling one'],
       ['money-in', 'moneyIn', 'on a job paying'],
@@ -389,7 +633,7 @@ export function girlActions(g) {
       ['money-arrived', 'moneyArrived', 'on a new vehicle'],
       ['money-arrived-new', 'moneyArrivedNew', 'on a brand-new vehicle'],
       ['money-arrived-project', 'moneyArrivedProject', 'on a project vehicle'],
-    ].map(([verb, situation, what]) => ({
+    ] satisfies [string, string, string][]).map(([verb, situation, what]): GirlAction => ({
       verb,
       label: `% remarks ${what}`,
       run: (id) => (g.saySomethingAboutMoney(situation, { force: true, girl: id, within: 1000 }) ? undefined : toast(`${nameOf(id)} has nothing to say`)),
@@ -405,7 +649,7 @@ export function girlActions(g) {
         if (g.drag.active || g.race.active) return toast('There is a race on already');
         const pick = g.askedOptions(ridden, false)[id]?.[0];
         if (!pick) return toast(`${nameOf(id)} has no quad she can take`);
-        g.dragApproach(g.drag.take({ key: 'dragDare', girl: id, pick }), ridden);
+        g.dragApproach(g.drag.take({ girl: id, pick }), ridden);
       },
     },
     {
@@ -415,7 +659,7 @@ export function girlActions(g) {
         if (!free(id)) return;
         const kind = g.carGoContext(g.riddenUnit).girls[id]?.car;
         if (!kind) return toast(`${nameOf(id)} has no car here`);
-        if (!g.goFree(kind)) return toast(`Someone is in or at her ${g.bigs.first(kind).spec.name} just now`);
+        if (!g.goFree(kind)) return toast(`Someone is in or at her ${need(g.bigs.first(kind), kind).spec.name} just now`);
         g.handleCarGoEvent({ type: 'carGo', girl: id, vehicle: kind });
       },
     },
@@ -488,8 +732,9 @@ export function girlActions(g) {
       run: (id, unit) => {
         if (!free(id)) return;
         const c = girl(id);
-        if (unit.quad.engine.isRunning || !g.warmSitSpot(c, unit)) return toast(`${nameOf(id)} can't: it needs to be off, with a free seat for her`);
-        g.warmUpFor(c, unit, true);
+        const u = picked(unit);
+        if (u.quad.engine.isRunning || !g.warmSitSpot(c, u)) return toast(`${nameOf(id)} can't: it needs to be off, with a free seat for her`);
+        g.warmUpFor(c, u, true);
         toast(`${nameOf(id)} is off to start it and sit on it`);
       },
     },
@@ -541,7 +786,7 @@ export function girlActions(g) {
       vehicle: true,
       run: (id, unit) => {
         if (!free(id)) return;
-        toast(g.sendToKeepAlive(girl(id), unit, true) ? `${nameOf(id)} is off to sit on the back and hold the idle` : `${nameOf(id)} can't: it needs to be running with nobody on it, and a free seat`);
+        toast(g.sendToKeepAlive(girl(id), picked(unit), true) ? `${nameOf(id)} is off to sit on the back and hold the idle` : `${nameOf(id)} can't: it needs to be running with nobody on it, and a free seat`);
       },
     },
     {
@@ -595,9 +840,10 @@ export function girlActions(g) {
       verb: 'drive',
       label: '% drives the picked vehicle',
       vehicle: true,
-      run: (id, u) => {
+      run: (id, unit) => {
         const c = girl(id);
         if (!free(id)) return;
+        const u = picked(unit);
         // The tractor, the UTV and the Tor or Crag are her "go": same as asking from the wheel, so the bookkeeping (her own quad, Amy's day) is the game's.
         const kind = g.goKindOf?.(u.quad);
         if (kind) {
@@ -631,14 +877,16 @@ export function girlActions(g) {
         toast(`${c.name} backs up for three seconds`);
       },
     },
-    ...['left', 'right'].map((way) => ({
+    ...['left', 'right'].map((way): GirlAction => ({
       verb: `signal-${way}`,
       label: `% signals ${way} with her arm`,
       run: (id) => {
         const c = girl(id);
         if (!c.fsm.is('driving')) return toast(`${c.name} isn't driving anything (girl ${id} drive farm300 first)`);
         if (!c.drive?.lane) return toast(`${c.name} uses the indicators on the ${c.quad.label}, or has no hand to spare`);
-        c.drive.armSignal.force(way, 3);
+        const arm = c.drive.armSignal;
+        if (!arm?.force) throw new TypeError(`${c.name}'s drive has no arm to signal with`); // as calling it did
+        arm.force(way, 3);
         toast(`${c.name} puts her ${way} arm out for three seconds`);
       },
     })),
@@ -680,11 +928,11 @@ export function girlActions(g) {
       },
     },
     // Getting down to look (npc/lookingLow.ts, #197): at the nearest of the girls' quads, from where she stands beside it.
-    ...[
+    ...([
       ['kneel-wheel', 'kneelWheel', '% kneels by a wheel (the nearest quad\'s, squeezing the tyre)'],
       ['duck-under', 'duckUnder', '% ducks under the engine (the nearest quad\'s, to look)'],
       ['crouch-low', 'crouchLow', '% crouches at the bowl (the nearest quad\'s fuel tap)'],
-    ].map(([verb, name, label]) => ({
+    ] satisfies [string, string, string][]).map(([verb, name, label]): GirlAction => ({
       verb,
       label,
       run: (id) => {
@@ -756,9 +1004,10 @@ export function girlActions(g) {
       verb: 'start',
       label: '% starts the picked vehicle (the starting handle on a flat Tor or Crag)',
       vehicle: true,
-      run: (id, u) => {
+      run: (id, unit) => {
         const c = girl(id);
         if (!free(id)) return;
+        const u = picked(unit);
         const kind = g.goKindOf?.(u.quad);
         const ok = kind ? g.canAskStart(c, u.id) : !u.quad.engine.isRunning && !u.quad.rider && !u.quad.isTipped;
         if (!ok) return toast(`${c.name} can't start the ${u.name} right now`);
@@ -770,9 +1019,10 @@ export function girlActions(g) {
       verb: 'push-start',
       label: '% bump-starts the picked vehicle (you in the seat, the clutch in)',
       vehicle: true,
-      run: (id, u) => {
+      run: (id, unit) => {
         const c = girl(id);
         if (!free(id)) return;
+        const u = picked(unit);
         if (!c.canPushStart(u.quad)) return toast(`${c.name} can't push the ${u.name}: it needs a clutch, to be stopped, and you in the seat`);
         c.requestPush(u.quad);
         toast(`${c.name} is off to push the ${u.name}`);
@@ -785,7 +1035,7 @@ export function girlActions(g) {
         const c = girl(id);
         if (!free(id)) return;
         const rope = g.towRope;
-        const quad = rope.state === 'hooked' ? rope.target : null;
+        const quad = rope.state === 'hooked' ? g.units.find((u) => u.quad === rope.target)?.quad ?? null : null; // (the rope only hooks on a farm vehicle)
         if (!quad) return toast('The tow rope is not hooked on anything: use "Hook the tow rope on it" on the Vehicles tab');
         if (!c.canSteerTowed(quad, rope)) return toast(`${c.name} can't steer it right now (somebody is on it, or it is moving)`);
         c.requestTowSteer(quad, rope);
@@ -796,9 +1046,10 @@ export function girlActions(g) {
       verb: 'ride',
       label: '% rides on the back of it',
       vehicle: true,
-      run: (id, u) => {
+      run: (id, unit) => {
         const c = girl(id);
         if (!free(id)) return;
+        const u = picked(unit);
         if (!c.canRidePillion(u.quad)) return toast(`${c.name} can't ride on the ${u.name}`);
         c.requestMount(u.quad);
       },
@@ -895,7 +1146,7 @@ export function girlActions(g) {
       verb: 'nap',
       label: '% drops off on the back (or wakes, if she is asleep)',
       run: (id) => {
-        const c = g.companions.find((o) => o.character.id === id);
+        const c = girl(id);
         if (c.nap.asleep) return g.napWoke(c, 'gentle'), c.nap.wake('gentle');
         if (!(c.isSeated && c.seatKind === 'pillion')) return toast(`${nameOf(id)} is not on the back of a quad`);
         c.nap.force();
@@ -949,7 +1200,7 @@ export function girlActions(g) {
       girls: ['jess'],
       vehicle: true,
       run: (id, unit) => {
-        if (!g.tools.jessRocks(girl(id), unit, true)) return toast('Only a quad: she can\'t rock that');
+        if (!g.tools.jessRocks(girl(id), picked(unit), true)) return toast('Only a quad: she can\'t rock that');
         toast('Jess rocks it and listens');
       },
     },
@@ -986,7 +1237,7 @@ export function girlActions(g) {
       run: (id) => {
         if (!free(id)) return;
         const c = girl(id);
-        const quads = freeQuads(c, c.root.position, (q) => !q.tractor).sort((a, b) => (b.engine.params.strokes === 2) - (a.engine.params.strokes === 2));
+        const quads = freeQuads(c, c.root.position, (q) => !q.tractor).sort((a, b) => Number(b.engine.params.strokes === 2) - Number(a.engine.params.strokes === 2));
         if (!quads.length) return toast('No free quad');
         c.selfEvents.push('showOff');
         c.requestDrive(quads[0], { showOff: { trick: pickTrick(quads[0].engine.params.strokes === 2, g.showOffParams), p: g.showOffParams } });
@@ -1013,8 +1264,7 @@ export function girlActions(g) {
         const c = girl(id);
         const quads = freeQuads(c, g.player.position, (q) => !q.bog.stuck);
         if (!quads.length) return toast('No free quad');
-        const unit = g.girlUnits.find((u) => u.quad === quads[0]);
-        g.startHillClimb(g.hillClimb.take({ key: 'climb', girl: id, pick: unit.id }));
+        g.startHillClimb(g.hillClimb.take({ girl: id, pick: unitOf(quads[0]).id }));
         toast(`${nameOf(id)} sets off for the cones past the stream`);
       },
     },
@@ -1027,8 +1277,7 @@ export function girlActions(g) {
         const c = girl(id);
         const quads = freeQuads(c, g.player.position, (q) => !q.bog.stuck);
         if (!quads.length) return toast('No free quad');
-        const unit = g.girlUnits.find((u) => u.quad === quads[0]);
-        g.startConeCourse(g.coneCourse.take({ key: 'cones', girl: id, pick: unit.id }));
+        g.startConeCourse(g.coneCourse.take({ girl: id, pick: unitOf(quads[0]).id }));
         toast(`${nameOf(id)} sets off for the cone course`);
       },
     },
@@ -1129,6 +1378,7 @@ export function girlActions(g) {
     run: (id) => {
       const u = g.keyBoard.debugUnit();
       if (!u) return toast('There is no farm vehicle with a key');
+      if (id !== 'jess') return toast(`${nameOf(id)} doesn't pocket keys`); // (only Jess has the button)
       toast(g.keyBoard.debugPut(u.id, id));
     },
   });
@@ -1203,7 +1453,7 @@ export function girlActions(g) {
   return {
     all: actions,
     /** The actions this girl can do. */
-    forGirl: (id) => actions.filter((a) => !a.girls || a.girls.includes(id)),
-    find: (id, verb) => actions.find((a) => a.verb === verb.toLowerCase() && (!a.girls || a.girls.includes(id))),
+    forGirl: (id: string) => actions.filter((a) => !a.girls || a.girls.includes(id)),
+    find: (id: string, verb: string) => actions.find((a) => a.verb === verb.toLowerCase() && (!a.girls || a.girls.includes(id))),
   };
 }

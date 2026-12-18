@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { RollWatch, rollReactions, holdsItself, DEFAULT_HANDBRAKE_PARAMS as P } from '../src/vehicle/handbrake.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { AMY_HANDBRAKE_LINES, JESS_HANDBRAKE_LINES } from '../src/npc/handbrakeLines.ts';
-import { describeVehicle } from '../src/debug/startReport.js';
+import { describeVehicle } from '../src/debug/startReport.ts';
 
 const quad = (over = {}) => ({ id: 'farm300', attended: false, braked: false, speed: 1, left: { who: 'jess', braked: false }, ...over });
 const run = (w, seconds, q, dt = 0.1) => {

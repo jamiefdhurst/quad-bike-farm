@@ -87,7 +87,10 @@ export interface GirlDrive {
   follow: (() => Lead | null) | null;
   trip?: { sight?: object | null } | null;
   controls: { throttle: number, brake: number, steer: number, starter?: boolean, reverse?: boolean };
-  armSignal?: { fresh: boolean, way: string | null, out: boolean, k: number, update(dt: number, at: null): unknown };
+  armSignal?: { fresh: boolean, way: string | null, out: boolean, k: number, update(dt: number, at: null): unknown, force?(way: string, seconds?: number): void };
+  /** HerDrive's: the lane's tarmac, where she gives arm signals, and backing up on demand (the debug panel) */
+  lane?: ((x: number, z: number) => boolean) | null;
+  forceReverse?(seconds?: number): boolean;
   attempt?: unknown;
   /** where her drive has got to ('start', 'settle', 'drive' and the rest) */
   phase: string;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
+import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.ts';
 import { FAULT_KINDS } from '../src/vehicle/faults.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
 import { StickyStarter } from '../src/vehicle/stickyStarter.ts';
@@ -118,7 +118,7 @@ describe('vehicle debug helpers', () => {
       'thermostat stuck': () => (e.thermostat = 0.7),
       overheated: () => (e.heatLocked = true),
     };
-    const source = readSource('src/debug/vehicleDebug.js');
+    const source = readSource('src/debug/vehicleDebug.ts');
     const body = source.slice(source.indexOf('export function problemSummary'), source.indexOf('export function engineReadouts'));
     expect(Object.keys(problems).length).toBe(body.split('bits.push(').length - 1);
     Object.values(problems).forEach((give) => give());

@@ -4,16 +4,49 @@ import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.ts
 import { idealAdvance } from '../engine/ignitionTiming.ts';
 import { condensation } from '../engine/heat.ts';
 import { ODD_TYRE_WHEELS } from '../vehicle/bodges.ts';
+import { MowBlade } from '../world/mowing.ts';
+import type { Faults } from '../vehicle/faults.ts';
+import type { QuirkSet } from '../vehicle/quirks.ts';
+import type { Quad } from '../vehicle/quad.ts';
+import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { EngineModel } from '../engine/engineModel.ts';
+
+/** The game as "Put it right" reads it. */
+export interface PutRightGame {
+  power: { debugBatteryIn(unit: QuadUnit): unknown };
+  debugEngineOut(unit: QuadUnit, out: boolean): unknown;
+  trailerOf?(quad: Quad): { motion: { jammed?: boolean } } | null | undefined;
+  debugJackknife(unit: QuadUnit, fold: boolean): unknown;
+}
+
+/** A vehicle as "Put it right" mends it: its engine and what of its quad it puts right. */
+export interface FixUnit {
+  engine: EngineModel;
+  quad: Pick<Quad, 'faults' | 'fuel' | 'sump' | 'quirks' | 'startTrouble' | 'brakes' | 'spotlamps' | 'snorkel' | 'snowBlade' | 'snowChains' | 'iceCable' | 'carbIce' | 'sticky' | 'motWear' | 'blade' | 'tyres'>;
+}
+
+/**
+ * Whether `u` is a vehicle "Put it right" can mend: an engine, and a quad with the faults, fuel, brakes and cables it calls on. For a caller
+ * that holds a vehicle typed by less than that (vehicle/pristine.ts): one without them threw on mending before, and still does there.
+ */
+export function isFixUnit<U extends object>(u: U): u is U & FixUnit {
+  if (!('engine' in u) || !('quad' in u) || typeof u.engine !== 'object' || u.engine === null || typeof u.quad !== 'object' || u.quad === null) return false;
+  const q = u.quad;
+  return ['faults', 'fuel', 'brakes', 'iceCable', 'carbIce', 'quirks'].every((k) => k in q);
+}
+
+/** A number the Running folder shows for an engine (`engineReadouts`). */
+export interface EngineReadout { key: string, label: string, get: (e: EngineModel) => unknown }
 
 /** Quirks that can't be had together, as the game deals them. */
-const EXCLUSIVE = { fuelHigh: 'fuelSticks', fuelSticks: 'fuelHigh' };
+const EXCLUSIVE: Record<string, string> = { fuelHigh: 'fuelSticks', fuelSticks: 'fuelHigh' };
 
-export function quirkLabel(kind) {
+export function quirkLabel(kind: string): string {
   return kind.replace(/([A-Z])/g, ' $1').toLowerCase();
 }
 
 /** Gives a quad a quirk or takes it away. */
-export function setQuirk(quirks, kind, on) {
+export function setQuirk(quirks: QuirkSet, kind: string, on: boolean): void {
   const has = quirks.kinds.includes(kind);
   if (on && !has) {
     if (EXCLUSIVE[kind]) quirks.kinds = quirks.kinds.filter((k) => k !== EXCLUSIVE[kind]);
@@ -25,31 +58,31 @@ export function setQuirk(quirks, kind, on) {
 }
 
 /** Blows the bulb in one of a vehicle's warning lamps ('none' puts a good one back): that lamp never lights, at the bulb check or for its warning. */
-export function setBlownBulb(quirks, lamp) {
+export function setBlownBulb(quirks: QuirkSet, lamp: string | null | undefined): void {
   quirks.blownLamp = !lamp || lamp === 'none' ? null : lamp;
 }
 
 /** Gives a quad one of a previous owner's bodges (bodges.js) or takes it away; the odd tyre goes on the rear left unless it is on already. */
-export function setBodge(quad, kind, on) {
+export function setBodge(quad: Quad, kind: string, on: boolean): ReturnType<Quad['giveBodges']> {
   const b = quad.bodges;
   const kinds = on ? [...new Set([...b.kinds, kind])] : b.kinds.filter((k) => k !== kind);
   return quad.giveBodges(kinds, b.tyre >= 0 ? b.tyre : ODD_TYRE_WHEELS[0].index);
 }
 
 /** Which wheel the odd tyre is on, by name ('rear left', 'rear right'), or 'none' to put a matching one back. */
-export function setOddTyre(quad, wheel) {
+export function setOddTyre(quad: Quad, wheel: string): ReturnType<Quad['giveBodges']> {
   const w = ODD_TYRE_WHEELS.find((x) => x.name === wheel);
   const kinds = quad.bodges.kinds.filter((k) => k !== 'oddTyre');
   return quad.giveBodges(w ? [...kinds, 'oddTyre'] : kinds, w?.index);
 }
 
 /** The odd tyre's wheel by name, or 'none'. */
-export function oddTyreName(quad) {
+export function oddTyreName(quad: Quad): string {
   return ODD_TYRE_WHEELS.find((x) => x.index === quad.bodges.tyre)?.name ?? 'none';
 }
 
 /** Sets a fault's level: 0 or less clears it, otherwise it starts (if it hadn't) and holds that level. Nothing on a vehicle without the part (#258). */
-export function setFault(faults, kind, level) {
+export function setFault(faults: Faults, kind: string, level: number): void {
   if (level <= 0) return void faults.fix(kind);
   if (faults.canHave && !faults.canHave(kind)) return; // a level with the fault not started would still take drive (driveFactor reads levels)
   faults.begin(kind);
@@ -58,7 +91,7 @@ export function setFault(faults, kind, level) {
 }
 
 /** Cracks a plastic on a quad (`piece` a name from PLASTIC_PIECES), as a hard knock would; 'none' puts the crack right. False if it has no such piece. */
-export function setCrackedPlastic(faults, piece) {
+export function setCrackedPlastic(faults: Faults, piece: string): boolean {
   if (piece === 'none') return faults.fix('plastic'), true;
   const i = PLASTIC_PIECES.indexOf(piece);
   if (i < 0 || !faults.plasticPieces.includes(i)) return false;
@@ -67,7 +100,7 @@ export function setCrackedPlastic(faults, piece) {
 }
 
 /** Holds a piece with cable ties or takes them off (as the bench job and new plastics would). */
-export function setTiedPlastic(faults, piece, on) {
+export function setTiedPlastic(faults: Faults, piece: string, on: boolean): boolean {
   const i = PLASTIC_PIECES.indexOf(piece);
   if (i < 0) return false;
   if (on) faults.kept.tied |= 1 << i;
@@ -76,17 +109,17 @@ export function setTiedPlastic(faults, piece, on) {
 }
 
 /** The pieces held with cable ties, in words. */
-export function tiedWords(faults) {
+export function tiedWords(faults: Faults): string {
   return PLASTIC_PIECES.flatMap((_, i) => (faults.isTied(i) ? [PLASTIC_WORDS[i]] : [])).join(', ') || 'none';
 }
 
 /** Every fault at once. */
-export function clearFaults(faults) {
+export function clearFaults(faults: { fix(kind: string): unknown }): void {
   for (const kind of FAULT_KINDS) faults.fix(kind);
 }
 
 /** Puts a quad right: faults, plug, filter, wear, scuffing, seizure, water, water in the fuel, diesel in the engine and the tank, a flat battery, wet or binding brakes, a frozen throttle cable and the stiff tap. Quirks, the engine's age and the fuel in the tank stay. */
-export function fixEverything(unit) {
+export function fixEverything(unit: FixUnit): void {
   const e = unit.engine;
   clearFaults(unit.quad.faults);
   e.fouling = 0;
@@ -129,7 +162,8 @@ export function fixEverything(unit) {
   unit.quad.faults.kept.chainOff = false;
   unit.quad.faults.kept.tied = 0; // new plastics, without their cable ties (the cracked one is cleared with the faults)
   unit.quad.motWear?.renew(); // new bulbs, blades and horn contacts
-  unit.quad.blade?.sharpen(); // the mower's blade
+  const blade = unit.quad.blade; // the mower's blade (world/mowing.ts), which the game gives the mower
+  if (blade instanceof MowBlade) blade.sharpen();
   if (unit.quad.tyres) unit.quad.tyres.tread = { front: 1, rear: 1 }; // new rubber (without taking anything off the rack)
 }
 
@@ -137,7 +171,7 @@ export function fixEverything(unit) {
  * The panel's and the console's "Put it right": fixEverything, then what needs the game: a battery that is out is fitted back, an engine
  * that is out goes back in, and a jack-knifed trailer is straightened. One place, so the panel and the console can't differ (#259).
  */
-export function putRight(unit, game) {
+export function putRight(unit: QuadUnit, game: PutRightGame): void {
   fixEverything(unit);
   game.power.debugBatteryIn(unit);
   game.debugEngineOut(unit, false);
@@ -145,7 +179,7 @@ export function putRight(unit, game) {
 }
 
 /** Makes the starter stick (giving it worn brushes if it had none) or frees it. */
-export function setStarterStuck(unit, stuck) {
+export function setStarterStuck(unit: { quad: Pick<Quad, 'sticky' | 'giveSticky'> }, stuck: boolean): void {
   const q = unit.quad;
   if (stuck && !q.sticky) q.giveSticky(true);
   if (q.sticky) {
@@ -155,7 +189,7 @@ export function setStarterStuck(unit, stuck) {
 }
 
 /** Straight to running and warm with the fuel on, as if started and left a while (no cranking). */
-export function startWarm(unit) {
+export function startWarm(unit: QuadUnit): void {
   const e = unit.engine;
   const f = unit.quad.fuel;
   f.tap = 'on';
@@ -169,16 +203,16 @@ export function startWarm(unit) {
 }
 
 /** Ignition off (and a diesel's stop knob out), fuel tap off. */
-export function switchOff(unit) {
+export function switchOff(unit: QuadUnit): void {
   unit.engine.setIgnition(false);
   unit.engine.stopKnob(); // a diesel runs on with the key off
   unit.quad.fuel.tap = 'off';
 }
 
 /** One line saying what is wrong with a quad, for the summary at the top of the Vehicles tab. */
-export function problemSummary(unit) {
+export function problemSummary(unit: QuadUnit): string {
   const e = unit.engine;
-  const bits = [];
+  const bits: string[] = [];
   for (const kind of FAULT_KINDS) if (unit.quad.faults.started[kind]) bits.push(`${kind} ${unit.quad.faults.levels[kind].toFixed(2)}`);
   if (unit.quad.faults.kept.valveTight && unit.quad.faults.started.valves) bits.push('valves too tight');
   if (unit.quad.faults.chainOff) bits.push('chain off the sprocket');
@@ -218,10 +252,10 @@ export function problemSummary(unit) {
  * the order the Running folder shows them. Only what the engine can do is listed (an air-cooled petrol engine pinks; a diesel has glow plugs;
  * a two-stroke has a jet), so a quad never shows a number that is always zero. The Vehicles tab and the console both read this.
  */
-export function engineReadouts(engine, { manual = false } = {}) {
+export function engineReadouts(engine: EngineModel, { manual = false } = {}): EngineReadout[] {
   const p = engine.params;
   const diesel = !!p.compressionIgnition;
-  const list = [
+  const list: EngineReadout[] = [
     { key: 'revsAimedAt', label: 'revs it is aiming for (after the load)', get: (e) => Math.round(e.targetRpm) },
     { key: 'revsFree', label: 'revs the throttle alone would give', get: (e) => Math.round(e.freeTargetRpm) },
     { key: 'idleAimedAt', label: 'idle it is aiming for (rpm)', get: (e) => Math.round(e.idleTarget) },
@@ -283,5 +317,5 @@ export function engineReadouts(engine, { manual = false } = {}) {
   return list;
 }
 
-const e0 = (e) => e;
-const num = (v) => Math.round((v ?? 0) * 100) / 100;
+const e0 = (e: EngineModel): EngineModel => e;
+const num = (v: number | null | undefined): number => Math.round((v ?? 0) * 100) / 100;

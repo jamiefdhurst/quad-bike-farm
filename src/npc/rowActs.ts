@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { carryWeight } from './carrying.ts';
-import { standBy, type DEFAULT_PAIR_PARAMS } from './pair.ts';
+import { standBy, type DEFAULT_PAIR_PARAMS, type Pair } from './pair.ts';
 import { girlOf, type ActGirl, type ActUnit, type Later, type WheelOption } from './actsGame.ts';
 
 /** A row starting or ending (fallingOut.js). */
@@ -181,7 +181,7 @@ export function pairContext(game: RowGame): object {
 }
 
 /** One going to the other, as pair.js picks it. */
-export interface PairEvent { type: string, girl: string, friend: string, side: string }
+export type PairEvent = ReturnType<Pair['take']>;
 
 /** One girl goes over to stand with the other, or tags along after her (npc/pair.ts; the chooser's pick, or the debug panel's). */
 export function handlePairEvent(game: RowGame, e: PairEvent): void {

@@ -1,7 +1,7 @@
 // One readable block per vehicle in the browser's console of everything dealt out at random at the start (#1890, from game.js's logStart): the
-// lines are written by debug/startReport.js. Tested on a stand-in game in tests/animalsLoadParts.test.js.
+// lines are written by debug/startReport.ts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
-import { describeVehicle } from './startReport.js';
+import { describeVehicle, type DealtVehicle } from './startReport.ts';
 
 /** A vehicle, as the start's report reads it. */
 interface StartUnit {
@@ -20,7 +20,7 @@ interface StartUnit {
     tripMiles: number;
     quirks: { kinds: string[] };
     sump?: { level: number, burner: boolean } | null;
-    tyres: object;
+    tyres: DealtVehicle['tyres'];
     parkBrake: boolean;
     handSetting: number;
   };

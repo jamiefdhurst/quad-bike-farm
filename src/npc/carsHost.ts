@@ -107,6 +107,9 @@ const GO_LINES: Record<string, string> = { tractor: 'tractorGoAsk', utv: 'utvGoA
 const onIt = (c: GoGirl, q: GoQuad): boolean =>
   c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank'].includes(c.fsm.data?.goal ?? '')));
 
+/** A girl as a go in her own car reads her: free, her car if she has one here and whether it is free, and how keen she is. */
+export interface CarGoGirl { free: boolean, car: string | null, carFree: boolean, weight: number, eager: boolean }
+
 export class CarsHost {
   target: object;
 
@@ -255,9 +258,9 @@ export class CarsHost {
   }
 
   /** What a go in her own car needs to know (npc/carGo.ts): for each girl, whether she is free and her car is. */
-  carGoContext(ridden: unknown): { girls: Record<string, object> } {
+  carGoContext(ridden: unknown): { girls: Record<string, CarGoGirl | undefined> } {
     const g = this.need('companions', 'bigs', 'drivingTest', 'farm');
-    const girls: Record<string, object> = {};
+    const girls: Record<string, CarGoGirl | undefined> = {};
     for (const c of g.companions) {
       const id = c.character.id;
       const kind = CAR_KINDS.find((k) => g.bigs.first(k)?.unit && g.bigs.first(k)?.spec.owner === id) ?? null;

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { damageFor, plasticFor, rollImpact, DEFAULT_CRASH_PARAMS as C } from '../src/vehicle/crashDamage.ts';
 import { Faults, PLASTIC_PIECES, CRASH_KINDS } from '../src/vehicle/faults.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
-import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.js';
+import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.ts';
 import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.ts';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.ts';
 import { pickHistory } from '../src/vehicle/history.ts';

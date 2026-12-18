@@ -170,7 +170,7 @@ interface DealQuad extends TowedQuad {
   drivetrain: object;
   faults: {
     leave(kind: string, level: number): void, begin(kind: string): void, levels: Record<string, number>, canHave(kind: string): boolean,
-    kinds: Iterable<string>, has(kind: string): boolean, roll(r: Random): void, plasticPieces?: unknown[],
+    kinds: Iterable<string>, has(kind: string): boolean, roll(r: Random): void, plasticPieces?: unknown[], fix(kind: string): unknown, // a project is cleared first
   } & Pick<KeptFaults, 'started' | 'caps' | 'kept' | 'wheelOf'>;
   tyres: TyreSet;
   physics: { tyres?: unknown, applyParams(): void, body: PulledBody };

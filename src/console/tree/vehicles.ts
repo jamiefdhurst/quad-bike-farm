@@ -9,7 +9,7 @@ import { group, slug, type GroupNode, type Tree } from '../shell.ts';
 import { FAULT_KINDS, PLASTIC_PIECES } from '../../vehicle/faults.ts';
 import { applicableQuirks, featuresOf, bulbLamps } from '../../vehicle/quirks.ts';
 import { WHEEL_NAMES } from '../../vehicle/tyres.ts';
-import { setFault, setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../../debug/vehicleDebug.js';
+import { setFault, setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../../debug/vehicleDebug.ts';
 import { canStick } from '../../vehicle/stickyStarter.ts';
 import { TAP_POSITIONS } from '../../vehicle/fuelSystem.ts';
 import { LIGHT_MODES } from '../../vehicle/lightSwitch.ts';

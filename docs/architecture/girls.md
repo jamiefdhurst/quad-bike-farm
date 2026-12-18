@@ -52,4 +52,4 @@ Each frame, in the "girls" stage, `Game.frame` calls `Companion.update` with wha
 - **To add something you can ask her:** a method and an entry in `getActions()` in `src/npc/companion.ts`.
 - **To change what she says:** the `*Lines.ts` file for the situation, then re-record (`.claude/rules/voice-lines.md`).
 - **To change why she talks more or less:** `src/npc/chatter.ts` and her `chattiness`.
-- **To change what she wears:** `src/npc/outfits.ts` for what is dealt, `src/npc/outfit.ts` for how it is made; the Wardrobe in the panel (`src/debug/wardrobe.js`) puts any of it on her.
+- **To change what she wears:** `src/npc/outfits.ts` for what is dealt, `src/npc/outfit.ts` for how it is made; the Wardrobe in the panel (`src/debug/wardrobe.ts`) puts any of it on her.

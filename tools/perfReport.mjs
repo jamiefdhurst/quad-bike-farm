@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BUDGETS } from './frameBudget.mjs';
-import { parseReport } from '../src/debug/frameReport.js';
+import { parseReport } from '../src/debug/frameReport.ts';
 
 /**
  * Budgets that only mean something on a real GPU, checked locally and never in CI.
@@ -279,7 +279,7 @@ export function report(after, before) {
 }
 
 /**
- * A frame report from another machine (src/debug/frameReport.js `parseReport`) as a result `report` prints: its spots, held to the laptop's
+ * A frame report from another machine (src/debug/frameReport.ts `parseReport`) as a result `report` prints: its spots, held to the laptop's
  * frame (`laptop`), as the report is for measuring an ordinary laptop, and measured `from` that machine, said in words. No `load`: its
  * Ready is a laptop's, which `LOCAL_BUDGETS.readyS` (the Mac's) would only call over, so it is in the lines above the table instead.
  */

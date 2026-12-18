@@ -1,10 +1,10 @@
 // A brand-new vehicle bought off the cork board (#1694, farm/classifieds.ts): nothing wrong with it, nothing worn, nothing a previous owner left.
-// The panel's "Put it right" (debug/vehicleDebug.js fixEverything) does most of it; on top of that it has matched new tyres at the right pressure,
+// The panel's "Put it right" (debug/vehicleDebug.ts fixEverything) does most of it; on top of that it has matched new tyres at the right pressure,
 // no quirks, no tinkering left in and no MOT wear. The game runs it on every load, before the farm puts back what it remembers of the vehicle, so
 // the wear it has had since is kept and only what is dealt fresh each load (quirks, a binding brake, a coolant leak, a sticky starter) stays away.
 // Pure: no Three.js. Tested in tests/pristine.test.js.
 
-import { fixEverything } from '../debug/vehicleDebug.js';
+import { fixEverything, isFixUnit } from '../debug/vehicleDebug.ts';
 import type { QuadHistory } from './history.ts';
 import { QuirkSet } from './quirks.ts';
 import type { QuirkParams } from './quirks.ts';
@@ -14,7 +14,7 @@ import { prop } from '../core/saveData.ts';
 
 /** What of a unit is made new: its quad's tyres, quirks and MOT wear, and what a previous owner left. */
 export interface PristineUnit {
-  // its faults are put right too (debug/vehicleDebug.js fixEverything), and its quirks are replaced, so neither is read here
+  // its faults are put right too (debug/vehicleDebug.ts fixEverything), and its quirks are replaced, so neither is read here
   quad: { faults?: unknown; tyres?: TyreSet | null; quirks?: unknown; motWear?: { renew(): void } | null };
   leftovers?: unknown;
 }
@@ -24,6 +24,7 @@ export interface PristineUnit {
  * history it has: none.
  */
 export function makePristine(unit: PristineUnit, quirkParams: QuirkParams | undefined): QuadHistory {
+  if (!isFixUnit(unit)) throw new TypeError('A vehicle bought new has no engine or no quad to put right'); // as putting them right did
   fixEverything(unit);
   const q = unit.quad;
   if (q.tyres) {

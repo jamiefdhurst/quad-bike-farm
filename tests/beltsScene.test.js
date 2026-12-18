@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { beltsWorn } from '../src/debug/sceneSetups.js';
-import { SCENES } from '../src/debug/scenes.js';
+import { SCENES } from '../src/debug/scenes.ts';
 
 // The scene for looking at the girls' worn belts (#305): both girls sat in a car as the morning sits them, staying there.
 

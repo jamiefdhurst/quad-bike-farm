@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bonnet, SETUPS } from '../src/debug/sceneSetups.js';
-import { SCENES } from '../src/debug/scenes.js';
+import { SCENES } from '../src/debug/scenes.ts';
 
 // `scene bonnet` (#920): the Crag with its bonnet up, or the Tor on a farm without one.
 const unit = (model) => ({ id: model, model, label: model === 'crag' ? 'Crag' : 'Tor', quad: {} });

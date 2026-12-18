@@ -4,7 +4,7 @@ import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } f
 import { completeStyle, describeOutfit } from '../src/npc/outfits.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { createRandom } from '../src/core/random.ts';
-import { wardrobeLook, styleFor, LAYERS, LOOK_COUNT } from '../src/debug/wardrobe.js';
+import { wardrobeLook, styleFor, LAYERS, LOOK_COUNT } from '../src/debug/wardrobe.ts';
 import { buildAllGirls } from './helpers/girlModels.js';
 
 // A gilet (#184): dealt on a cool day, and between the jumper and the wax jacket in the layer order.

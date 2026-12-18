@@ -87,7 +87,7 @@ export class PadHost {
     const g = this.framed();
     const s = g.input.poll(dt, this.context());
     g.radialPad.update(s.radial);
-    // Through the game, not this host's own: the frame report stands its pause in for one that does nothing (debug/frameReportStart.js).
+    // Through the game, not this host's own: the frame report stands its pause in for one that does nothing (debug/frameReportStart.ts).
     if (s.start) {
       if (g.isPaused()) g.startFromPad();
       else g.pauseFromPad();

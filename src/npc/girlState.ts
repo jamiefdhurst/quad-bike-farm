@@ -28,7 +28,7 @@ export type GirlQuad = Quad & {
 };
 
 /** A seat on something she rides on the back of: the bale trailer, the tipping trailer, the tractor's mudguards, the UTV's seats. */
-export interface RideSlot { side: number, anchor?: THREE.Object3D, girl: unknown, move?: string, lift?: number, name?: string, door?: string }
+export interface RideSlot { side: number, anchor?: THREE.Object3D, girl: unknown, move?: string, lift?: number, name?: string, door?: string, rear?: boolean }
 
 /** A seat as a door is opened for it: its name, and the door it is behind (doorSwing.ts DRIVER is the driver's). */
 export type DoorSlot = Pick<RideSlot, 'name' | 'door'>;

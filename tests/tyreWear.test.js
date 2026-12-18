@@ -6,7 +6,7 @@ import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { Spares, DEFAULT_SPARES_PARAMS, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS } from '../src/workshop/spares.ts';
 import { BenchJob, finishJob, tyreJobFor, jobPart, JOBS, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { treadTyre, wornTyre, wearLook, outerRadius } from '../src/vehicle/detail/tread.ts';
-import { fixEverything, problemSummary } from '../src/debug/vehicleDebug.js';
+import { fixEverything, problemSummary } from '../src/debug/vehicleDebug.ts';
 
 const fresh = () => new TyreSet(newTyres(T.stockPsi), P, T);
 
