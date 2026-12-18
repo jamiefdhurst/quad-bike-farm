@@ -9,7 +9,8 @@ import { collectHold, type CollectHold } from './collection.ts';
 interface Node { parent: Node | null }
 /** A vehicle's quad, as the collection reads and changes it. */
 interface CollectQuad {
-  speed?: number;
+  /** The body's velocity, m/s; its up and down part left out of whether it is moving (#1911). */
+  velocity?: { x: number, y: number, z: number };
   loadedOn?: unknown;
   towed?: unknown;
   parkBrake?: boolean;
@@ -60,6 +61,7 @@ export interface CollectGame {
 /** Why the mover can't take `unit` yet, or null (farm/collection.ts collectHold), read off the game: you on it, a girl driving or sat on it, it rolling. */
 export function holdOn(game: CollectGame, unit: CollectUnit): CollectHold | null {
   const q = unit.quad;
+  const v = q.velocity;
   const girls = game.companions ?? [];
   const her = girls.find((c) => c.quad === q && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling', 'starting', 'cranking', 'pushing'));
   const big = game.bigs?.of?.(unit);
@@ -68,7 +70,8 @@ export function holdOn(game: CollectGame, unit: CollectUnit): CollectHold | null
     youOn: game.player?.isRiding && game.player.vehicle?.unit === unit,
     girlDriving: !!her?.fsm?.is?.('driving', 'starting', 'cranking', 'pushing'),
     girlOn: !!(her || inIt),
-    speed: q.speed ?? 0,
+    // Its speed across the ground: one settling on its springs, or let go a hand's breadth up and dropping onto them, is not rolling away (#1911).
+    speed: v ? Math.hypot(v.x, v.z) : 0,
     loadedOn: !!q.loadedOn || winchOn(game.winch, unit) || !!game.leads?.ends?.includes(q) || roped(game, unit),
   });
 }

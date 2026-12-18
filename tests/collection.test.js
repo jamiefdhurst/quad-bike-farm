@@ -5,6 +5,7 @@ import { DEFAULT_DELIVERY_PARAMS } from '../src/farm/delivery.ts';
 import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES } from '../src/farm/collection.ts';
 import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.ts';
 import { CollectionHost } from '../src/world/collectionHost.ts';
+import { holdOn } from '../src/farm/collectionJoin.ts';
 import { wheelSpan } from '../src/world/deliveryHost.ts';
 import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
@@ -64,6 +65,14 @@ describe('when the mover collects what you sold (#1348)', () => {
     expect(collectHold({})).toBeNull();
   });
 
+  it('holds for one rolling across the ground, never for one only dropping or settling on its springs (#1911)', () => {
+    const at = (velocity) => holdOn({ units: [] }, { id: 'hornet', quad: { model: new THREE.Object3D(), velocity } });
+    expect(at({ x: 0, y: -0.9, z: 0 })).toBeNull(); // let go off the bed a hand's breadth up, still dropping onto its wheels
+    expect(at({ x: 0.1, y: -0.9, z: 0.1 })).toBeNull();
+    expect(at({ x: 0.6, y: 0, z: 0.3 })).toBe('moving');
+    expect(at(undefined)).toBeNull();
+  });
+
   it('brings it from wherever it was left to the circle\'s edge, then lines it up behind the trailer facing the ramp', () => {
     const behind = { x: cx - 4, z: cz + 8 };
     const path = bringPath({ x: cx - 60, z: cz - 30 }, behind, Math.PI / 2, circle);
@@ -111,7 +120,7 @@ describe('the mover collecting in the game (#1348)', () => {
       model: 'bruin',
       label: 'Bruin',
       spec: { id: 'bruin' },
-      quad: { model, scale: 1, groundOffset: -0.45, yaw: 0, speed: 0, position: new THREE.Vector3(cx - 30, 0, cz - 20), layout: { wheels: [{ name: 'fl', x: 0.45, z: 0.62, radius: 0.29 }, { name: 'fr', x: -0.45, z: 0.62, radius: 0.29 }, { name: 'rl', x: 0.45, z: -0.6, radius: 0.29 }, { name: 'rr', x: -0.45, z: -0.6, radius: 0.29 }] }, pinned: null, physics: { pin: () => {} } },
+      quad: { model, scale: 1, groundOffset: -0.45, yaw: 0, velocity: { x: 0, y: 0, z: 0 }, position: new THREE.Vector3(cx - 30, 0, cz - 20), layout: { wheels: [{ name: 'fl', x: 0.45, z: 0.62, radius: 0.29 }, { name: 'fr', x: -0.45, z: 0.62, radius: 0.29 }, { name: 'rl', x: 0.45, z: -0.6, radius: 0.29 }, { name: 'rr', x: -0.45, z: -0.6, radius: 0.29 }] }, pinned: null, physics: { pin: () => {} } },
     };
     const state = { youOn: false, released: [], dropped: [], captions: [] };
     const g = {

@@ -16,7 +16,7 @@ function farm({ big = false } = {}) {
   const engine = { on: true, setIgnition(v) { this.on = v; } };
   const body = { handle: 11 };
   const id = big ? 'hartley' : 'bruin';
-  const unit = { id, model: id, label: id, spec: { id }, quad: { model, engine, speed: 0, physics: { body }, pinned: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() } } };
+  const unit = { id, model: id, label: id, spec: { id }, quad: { model, engine, velocity: { x: 0, y: 0, z: 0 }, physics: { body }, pinned: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() } } };
   const other = { id: 'farm300', model: 'farm300', quad: { model: new THREE.Group() } };
   const bodies = new Map([[11, body], [12, {}]]);
   const removed = [];
