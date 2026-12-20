@@ -38,14 +38,25 @@ describe('the streams the game uses (#1893)', () => {
   const SHARED = ['vehicle', 'vehicleTopRpm', 'faults', 'riders'];
   const files = sourceFiles('src').filter((f) => f !== 'src/core/random.ts').map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]);
 
+  // Not streams of the game's: `streamOf` itself, which hands its name on, and the Moor's stream of water.
+  const NOT_NAMED = ['src/npc/menuGame.ts', 'src/world/moor.ts'];
+  const NAMED = /\bstream(?:Of)?\((?:[^()',]|\([^()]*\))+, '(\w+)'/g;
+
   it('gives every kind of chance a name no other has: on a farm\'s first day both seeds are the same, so a shared name would deal the same', () => {
     const uses = new Map();
-    for (const [f, text] of files) for (const m of text.matchAll(/\bstream(?:Of)?\((?:[^()',]|\([^()]*\))+, '(\w+)'/g)) uses.set(m[1], [...(uses.get(m[1]) ?? []), f]);
+    for (const [f, text] of files) for (const m of text.matchAll(NAMED)) uses.set(m[1], [...(uses.get(m[1]) ?? []), f]);
     expect(uses.size).toBeGreaterThan(130); // the search still finds them
     expect([...uses].filter(([name, at]) => at.length > 1 && !SHARED.includes(name))).toEqual([]);
   });
 
-  it('numbers none by hand', () => {
+  it('writes each name as plain text, so the search above misses none', () => {
+    const calls = (text, re) => [...text.matchAll(re)].length;
+    expect(files.filter(([f, text]) => !NOT_NAMED.includes(f) && calls(text, /(?<![.\w])stream(?:Of)?\(/g) !== calls(text, NAMED)).map(([f]) => f)).toEqual([]);
+  });
+
+  it('numbers none by hand, nor draws from a seed with no name', () => {
     expect(files.filter(([, text]) => /seed(?: \?\? 0\))? \^/i.test(text)).map(([f]) => f)).toEqual([]);
+    // A radio station's seed is its own, the same on every farm.
+    expect(files.filter(([f, text]) => f !== 'src/audio/radioStation.ts' && /createRandom\([^;\n]*seed/i.test(text)).map(([f]) => f)).toEqual([]);
   });
 });

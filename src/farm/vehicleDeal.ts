@@ -1,8 +1,8 @@
 // The vehicles dealt at the top of Game.load (#1890, from game.ts): which are here, the purse and what was bought and sold, where each starts,
 // its idle, roughness, revs, meters, history, tyres, brakes, fuel, quirks, the farm's one-offs (a blown bulb, a bodge, a sticky starter, a
 // burner), the big fleet, the barn find, the dripping carb, the coolant, the worn gearbox and the frost. Each is a step the load calls at its old
-// place, as the world's set-up comes between them. A seed deals as it did: every stream is made where it was and drawn in the same order, and
-// `random` (the day's, which the weather draws from after these) is handed in and drawn from here only where the load drew from it. What each
+// place, as the world's set-up comes between them. A seed deals as it did: each stream hangs on its name (core/random.ts), and
+// `random` (the day's, for where they stand, their idles and their roughness) is handed in. What each
 // step makes is set on the game, as the load set it, for the console, the panel, the market, the toolbox and the save to read.
 // Tested on a stand-in game in tests/dealLoadParts.test.js.
 
@@ -279,7 +279,6 @@ export class VehicleDeal {
     g.farm = openFarm({ search: location.search, storage: g.farmStorage });
     g.farmSeed = g.farm.farmSeed ?? g.seed;
     const kept = g.farm.save?.vehicles ?? {}; // vehicle id -> what it was like when the last day was saved
-    if (g.farm.continuing) console.info(`Day ${g.farm.day} on the farm (farm seed ${g.farmSeed})`);
     // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
     // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
     const pool: Spec[] = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];

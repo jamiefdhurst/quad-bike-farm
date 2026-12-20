@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.ts'; // first, before any material is made: every material drawn in one pass (#1784)
 import type * as RapierModule from '@dimforge/rapier3d';
 import { Input } from './core/input.ts';
-import { createRandom, startSeed, stream } from './core/random.ts';
+import { startSeed, stream } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.ts';
@@ -28,7 +28,7 @@ import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFram
 import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
-import { seedLine } from './core/gameSeeds.ts';
+import { seedLine, seedLink } from './core/gameSeeds.ts';
 import { RadialPad } from './hud/radialPad.ts';
 import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.ts';
 import { makeGirlGround } from './npc/companion.ts';
@@ -282,8 +282,6 @@ export class Game {
     this.rideWind = new RideWind(this.audioHub);
 
     // Where things start varies a little each game; ?seed=N repeats a layout.
-    const random = createRandom(this.seed);
-    console.info(`Layout seed ${this.seed} (add ?seed=${this.seed} to the URL to repeat it)`);
     // The farm that remembers (farm/farmSave.ts): each load is the next day on the same farm, unless ?seed= is in the URL. What the farm
     // is (which vehicles, their plates, quirks and luck, the girls' quads) is dealt from the farm's seed, which is the first day's; what
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
@@ -298,7 +296,8 @@ export class Game {
     this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.ts)
     // The farm, its purse and shed, which vehicles are here, where each starts, its idle, roughness, revs, meters and past (farm/vehicleDeal.ts).
     const deal = new VehicleDeal(this);
-    const { spawns, home, bigSpawn, seconds } = deal.fleet(random);
+    const { spawns, home, bigSpawn, seconds } = deal.fleet(stream(this.seed, 'layout'));
+    console.info(`This game: ${seedLine(this)}. ${seedLink(location.href, this)} starts it again`);
     setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/dayHost.ts)
     setDashClockToDay(this);
     deal.parts(); // the pods, tyres, brakes, water in the fuel, the frozen cables' and the diesels' tuning
@@ -324,7 +323,7 @@ export class Game {
     deal.wear(); // the pods the late ones may take, a dripping carb, the coolant, a worn gear, what was bought, then what the farm remembers
     logStart(this);
     this.updateSmokeScale();
-    dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/dayHost.ts)
+    dealWeather(this, location.search); // the weather, the temperature, the forecast and the wind (world/dayHost.ts)
     deal.frost(); // the seats' frost, the diesels' wax and the frozen cables, now the weather is known
     setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/dayHost.ts)
     lap('game · the other vehicles and the day');
@@ -430,7 +429,7 @@ export class Game {
     for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
 
     const L = this.world.layout;
-    setUpFuel(this, random); // the petrol tank, the red diesel bowser and the three cans, whose spots draw on this stream here (items/fuelHost.ts)
+    setUpFuel(this, stream(this.seed, 'cans')); // the petrol tank, the red diesel bowser and the three cans, whose spots are dealt (items/fuelHost.ts)
 
     setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);

@@ -17,9 +17,10 @@ export function buildSeeds(gui: GUI, g: SeedsGame): GUI {
   f.add(row, 'number').name('Day').disable();
   const copy = (): void => {
     const link = seedLink(location.href, g);
-    navigator.clipboard?.writeText(link);
     console.info(link);
-    g.hud.toast('Link to this game copied');
+    const failed = (): void => g.hud.toast('The browser would not copy it: the link is in its console');
+    if (!navigator.clipboard) return failed();
+    navigator.clipboard.writeText(link).then(() => g.hud.toast('Link to this game copied'), failed);
   };
   f.add({ copy }, 'copy').name('Copy a link that starts this game again');
   return f;

@@ -1,7 +1,7 @@
 // The farm's day as the game loads (#1890, from Game.load): its date, its time of day, its weather, temperature, forecast and wind, and the
 // rain, thunder, snow and leaves that show them. Each is called at the point in the load its block was, and draws from the stream it drew
 // from, so a seed deals the same day as before: the date before the world is built (autumn turns the trees), the time of day once the
-// vehicles' history is dealt, and the weather after every vehicle, as it shares the layout's stream. Tested on a stand-in game in
+// vehicles' history is dealt, and the weather after every vehicle. Tested on a stand-in game in
 // tests/worldLoadParts.test.js.
 
 import type { Scene } from 'three';
@@ -86,13 +86,14 @@ interface WeatherGame {
 const isWeatherGame = (g: object): g is WeatherGame => hasAll(g, ['seed', 'season', 'date', 'daylight', 'world']);
 
 /**
- * This game's weather, picked after everything else so a seed keeps its layout (`?weather=rain` forces one, `?temp=-3` the temperature as
- * the game starts): `random` is the layout's stream, which the weather draws from after the vehicles. Then whether the day turns to
- * something else and what the barn's forecast board says (world/forecast.ts), and the day's wind (world/wind.ts), each on its own stream.
+ * This game's weather (`?weather=rain` forces one, `?temp=-3` the temperature as the game starts), whether the day turns to something else and
+ * what the barn's forecast board says (world/forecast.ts), and the day's wind (world/wind.ts), each on its own stream, so a seed has the same
+ * weather whatever vehicles the farm has bought and wherever they were left (#1893).
  */
-export function dealWeather(game: object, random: () => number, search: string): void {
+export function dealWeather(game: object, search: string): void {
   if (!isWeatherGame(game)) throw new Error('the weather needs the seed, the season, the date, the time of day and the world');
   const params = new URLSearchParams(search);
+  const random = stream(game.seed, 'weather');
   const forced = params.get('weather');
   const kind = forced ?? pickWeatherKind(random, weatherWeights(game.season));
   const forcedTemp = params.get('temp');

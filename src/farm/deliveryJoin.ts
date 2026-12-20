@@ -79,8 +79,6 @@ export interface DeliveryGame extends DealGame {
 
 /** The cars' rear seats, by kind (vehicle/carModel.ts). */
 const CAR_REARS: Record<string, { rear: Record<string, { door: string }> }> = CARS;
-/** Each cab's own stream for its riders. */
-
 /**
  * The vehicle the mover is bringing (#1347), built from its bought record at `spawn` (where the pickup sets off) to ride on her trailer: in the colour and
  * condition it was sold in, with its idle, quirks, tyres and faults dealt from a stream of its own. It is in `units`, so it is drawn and held where the
