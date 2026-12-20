@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { stream } from '../src/core/random.ts';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
@@ -38,7 +39,7 @@ describe('the four bottles', () => {
       const scene = new THREE.Scene();
       const anchor = new THREE.Object3D();
       scene.add(anchor);
-      const hold = new CargoHold({ scene, ground: () => 0, anchors: [anchor] });
+      const hold = new CargoHold({ scene, ground: () => 0, anchors: [anchor], random: stream(1, 'test') });
       b.pickUp(camera);
       hold.load(b);
       expect(b.held).toBe(false);

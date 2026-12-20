@@ -56,12 +56,14 @@ export class DustCloud {
   declare size: Float32Array;
   declare alpha: Float32Array;
   declare seed: Float32Array;
+  declare random: () => number;
   declare next: number;
   declare budget: number;
   declare material: THREE.ShaderMaterial;
   declare points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
-  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, params: DustParams) {
+  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, params: DustParams, random: () => number) {
+    this.random = random; // the day's, one of the vehicle's own (vehicle/quadUnit.ts unitEffects)
     this.params = params;
     this.heightAt = heightAt;
     this.pos = new Float32Array(MAX * 3);
@@ -71,7 +73,7 @@ export class DustCloud {
     this.life = new Float32Array(MAX).fill(-1); // < 0 means free
     this.size = new Float32Array(MAX);
     this.alpha = new Float32Array(MAX);
-    this.seed = new Float32Array(MAX).map(() => Math.random());
+    this.seed = new Float32Array(MAX).map(() => this.random());
     this.next = 0;
     this.budget = 0;
 
@@ -111,14 +113,14 @@ export class DustCloud {
       this.budget -= 1;
       const i = this.next;
       this.next = (this.next + 1) % MAX;
-      this.pos[i * 3] = at.x + (Math.random() - 0.5) * 1.1;
+      this.pos[i * 3] = at.x + (this.random() - 0.5) * 1.1;
       this.pos[i * 3 + 1] = this.heightAt(at.x, at.z) + 0.15;
-      this.pos[i * 3 + 2] = at.z + (Math.random() - 0.5) * 1.1;
-      this.vel[i * 3] = vel.x * 0.25 + (Math.random() - 0.5) * 0.8;
-      this.vel[i * 3 + 1] = 0.5 + Math.random() * 0.6;
-      this.vel[i * 3 + 2] = vel.z * 0.25 + (Math.random() - 0.5) * 0.8;
+      this.pos[i * 3 + 2] = at.z + (this.random() - 0.5) * 1.1;
+      this.vel[i * 3] = vel.x * 0.25 + (this.random() - 0.5) * 0.8;
+      this.vel[i * 3 + 1] = 0.5 + this.random() * 0.6;
+      this.vel[i * 3 + 2] = vel.z * 0.25 + (this.random() - 0.5) * 0.8;
       this.age[i] = 0;
-      this.life[i] = p.puffLife * (0.7 + Math.random() * 0.6);
+      this.life[i] = p.puffLife * (0.7 + this.random() * 0.6);
     }
     let alive = 0;
     for (let i = 0; i < MAX; i++) {

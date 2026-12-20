@@ -142,9 +142,9 @@ export class Cat {
    * `allowed(x, z)` where it may walk; `home` { x, z, via } where it shelters (`via` the doorway it goes in and out by); `inHome(x, z)`
    * whether a point is inside that shelter; `groundAt(x, z)` the ground's height.
    */
-  constructor({ allowed, home, inHome = () => false, groundAt = () => 0, random = Math.random, params = { ...DEFAULT_CAT_PARAMS } }: {
+  constructor({ allowed, home, inHome = () => false, groundAt = () => 0, random, params = { ...DEFAULT_CAT_PARAMS } }: {
     allowed: (x: number, z: number) => boolean, home: XZ & { via?: XZ | null }, inHome?: (x: number, z: number) => boolean,
-    groundAt?: (x: number, z: number) => number, random?: () => number, params?: CatParams,
+    groundAt?: (x: number, z: number) => number, random: () => number, params?: CatParams,
   }) {
     this.allowed = allowed;
     this.home = home;

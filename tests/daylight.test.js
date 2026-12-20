@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Daylight, DEFAULT_DAYLIGHT_PARAMS as P, sunAt, skyAt, temperatureAt, clockText, clockHands, mixHex } from '../src/world/daylight.ts';
+import { stream } from '../src/core/random.ts';
 import { pickLit } from '../src/effects/vehicleLights.ts';
 import { thermoAngle, baroReading, baroAngle } from '../src/world/weatherStation.ts';
 import { Places } from '../src/npc/places.ts';
@@ -20,11 +21,11 @@ describe('The day running on', () => {
     expect(late.hour).toBe(P.startLatest);
     expect(early.drop).toBe(P.coolMin);
     expect(late.drop).toBe(P.coolMax);
-    expect(new Daylight({ ...P }, { start: 16.5 }).hour).toBe(16.5);
+    expect(new Daylight({ ...P }, { start: 16.5, random: stream(1, 'test') }).hour).toBe(16.5);
   });
 
   it('runs on faster than real time', () => {
-    const d = new Daylight({ ...P }, { start: 12 });
+    const d = new Daylight({ ...P }, { start: 12, random: stream(1, 'test') });
     d.update(300); // five real minutes
     expect(d.hour).toBeCloseTo(12 + (300 * P.clockRate) / 3600);
   });

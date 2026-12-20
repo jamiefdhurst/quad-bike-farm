@@ -77,7 +77,7 @@ export function partReading(jobKind: string, { engine, faults, filter }: PartVeh
 export const partLine = (part: string, kind: string): string => `${part}${kind[0].toUpperCase()}${kind.slice(1)}`;
 
 /** A girl's reading of a part: right with probability `accuracy`, otherwise some other reading of the same part. */
-export function guessPart(part: string, truth: string, accuracy: number, random: () => number = Math.random): string {
+export function guessPart(part: string, truth: string, accuracy: number, random: () => number): string {
   if (random() < accuracy) return truth;
   const wrong = needs(PART_READINGS[part], `a reading of the ${part}`).filter((k) => k !== truth);
   return wrong[Math.floor(random() * wrong.length)];

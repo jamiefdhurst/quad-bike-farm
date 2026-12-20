@@ -10,7 +10,7 @@ const twine = new THREE.MeshStandardMaterial({ color: 0xb59a52, roughness: 0.9 }
 const leaf = new THREE.MeshStandardMaterial({ color: 0x4a5a2a, roughness: 1 });
 
 /** A bundle of sticks about a metre long, with a few leaves left on and a loop of twine round the middle. */
-export function buildBundle(random: () => number = Math.random): THREE.Group {
+export function buildBundle(random: () => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'brushwood';
   for (let i = 0; i < 16; i++) {
@@ -46,7 +46,7 @@ interface HeapOptions {
   x: number;
   z: number;
   yaw?: number;
-  random?: () => number;
+  random: () => number;
 }
 
 export class BrushwoodHeap {
@@ -58,7 +58,7 @@ export class BrushwoodHeap {
   declare used: boolean;
   declare proxy: THREE.Mesh;
 
-  constructor({ scene, world, x, z, yaw = 0, random = Math.random }: HeapOptions) {
+  constructor({ scene, world, x, z, yaw = 0, random }: HeapOptions) {
     this.scene = scene;
     this.world = world;
     this.home = { x, z, yaw };

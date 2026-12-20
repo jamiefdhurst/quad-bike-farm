@@ -71,13 +71,15 @@ export class Winch {
   declare anchors: Anchor[];
   declare onCreak: ((load: number) => void) | null;
   declare creakIn: number;
+  declare random: () => number;
   declare load: number;
   declare line: THREE.Mesh;
   declare from: THREE.Vector3;
   declare to: THREE.Vector3;
 
   /** `unit` is the quad unit it's mounted on (the green). */
-  constructor({ scene, unit, params = { ...DEFAULT_WINCH_PARAMS } }: { scene: THREE.Object3D, unit: WinchUnit, params?: WinchParams }) {
+  constructor({ scene, unit, params = { ...DEFAULT_WINCH_PARAMS }, random }: { scene: THREE.Object3D, unit: WinchUnit, params?: WinchParams, random: () => number }) {
+    this.random = random; // the gaps between its creaks
     this.scene = scene;
     this.unit = unit;
     this.params = params;
@@ -269,7 +271,7 @@ export class Winch {
     const gap = creakGap(this.load, this.reeling);
     if (gap === null) this.creakIn = Math.min(this.creakIn, 0.3);
     else if (this.creakIn <= 0) {
-      this.creakIn = gap * (0.8 + Math.random() * 0.4);
+      this.creakIn = gap * (0.8 + this.random() * 0.4);
       this.onCreak?.(this.load);
     }
   }

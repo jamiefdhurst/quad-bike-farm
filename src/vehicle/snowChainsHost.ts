@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stream } from '../core/random.ts';
 import { WHEEL_NAMES, coldFactor } from './snowChains.ts';
 import type { SnowChains } from './snowChains.ts';
 import { ChainAudio } from '../audio/chainAudio.ts';
@@ -36,6 +37,7 @@ export interface ChainUnit { quad: ChainQuad & { snowChains: SnowChains } }
 
 /** What the chains read of the game: the units, you, your hands, the weather, the sound and the interactables. */
 export interface ChainsGame {
+  seed: number;
   units: { quad: ChainQuad }[];
   player: { isRiding: boolean };
   handsFull: boolean;
@@ -44,7 +46,7 @@ export interface ChainsGame {
   interaction: { add(thing: object): unknown };
 }
 
-const NEEDS = ['units', 'player', 'handsFull', 'interaction'];
+const NEEDS = ['units', 'player', 'handsFull', 'interaction', 'seed'];
 const isChainsGame = (g: object): g is ChainsGame => NEEDS.every((n) => n in g);
 const hasChains = (u: { quad: ChainQuad }): u is ChainUnit => !!u.quad.snowChains?.canFit;
 
@@ -53,10 +55,12 @@ export class SnowChainsHost {
   declare audio: ChainAudio;
   declare clinkIn: number;
   declare clankIn: number;
+  declare clinks: () => number;
 
   /** `game`: units, player, handsFull, world (weather), audioHub, interaction. */
   constructor(game: ChainsGame) {
     this.game = game;
+    this.clinks = stream(game.seed, 'chainClinks'); // when and on which wheel the links clink and clank
     this.audio = new ChainAudio(game.audioHub);
     this.clinkIn = 0;
     this.clankIn = 0;
@@ -112,7 +116,7 @@ export class SnowChainsHost {
       this.audio.play('clink', at, 0.9);
       this.clinkIn = CLINK_EVERY;
     } else if (this.clinkIn <= 0) {
-      this.clinkIn = CLINK_EVERY * (0.7 + Math.random() * 0.6);
+      this.clinkIn = CLINK_EVERY * (0.7 + this.clinks() * 0.6);
       this.audio.play('clink', at, 0.5);
     }
     return true;
@@ -169,9 +173,9 @@ export class SnowChainsHost {
     if (!best) return;
     this.clankIn -= dt;
     if (this.clankIn > 0) return;
-    this.clankIn = (1 / best.rate) * (0.6 + Math.random() * 0.8); // links don't land in step
+    this.clankIn = (1 / best.rate) * (0.6 + this.clinks() * 0.8); // links don't land in step
     const q = best.unit.quad;
-    const wheel = Math.floor(Math.random() * 4);
+    const wheel = Math.floor(this.clinks() * 4);
     this.audio.play('clank', wheelAt(q, q.snowChains.fitted[wheel] ? wheel : q.snowChains.fitted.indexOf(true)), Math.min(1, Math.abs(q.forwardSpeed ?? NaN) / 12));
   }
 }
@@ -188,7 +192,7 @@ export const snowChainsFeature = defineFeature({
   stage: 'farm features: remarks and rides',
   tier: 'every',
   why: 'sound',
-  needs: ['audioHub', 'handsFull', 'interaction', 'player', 'units', 'world'],
+  needs: ['audioHub', 'handsFull', 'interaction', 'player', 'seed', 'units', 'world'],
   field: 'snowChainsHost',
   setup: (game) => {
     if (!isChainsGame(game)) throw new Error('updateSnowChains needs the units, you, your hands and the interactables');

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PART_IDS, TYRE_IDS, jetShelfChange, partCount, rackPartFor } from '../src/workshop/spares.ts';
 import { BenchJob, JOBS, jobPart, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
+import { stream } from '../src/core/random.ts';
 
-const shelf = (over = {}) => new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0, ...over });
+const shelf = (over = {}) => new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0, ...over }, stream(1, 'test'));
 
 describe('the spares shelf', () => {
   it('starts with the counts in its params', () => {

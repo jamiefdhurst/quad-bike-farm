@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_BLEED_PARAMS as P, BLEED_PARAM_RANGES, runsDry, stepBleed, airText } from '../src/vehicle/bleeding.ts';
+import { stream } from '../src/core/random.ts';
 
 describe('bleeding a diesel', () => {
   it('has a range for every param', () => {
@@ -58,7 +59,7 @@ describe('a diesel with air in the line', () => {
   });
 
   it('is only a diesel thing', () => {
-    const e = new EngineModel({});
+    const e = new EngineModel({}, { random: stream(1, 'test') });
     e.update(0.05, { airLock: 1 });
     expect(e.airLock).toBe(0);
   });

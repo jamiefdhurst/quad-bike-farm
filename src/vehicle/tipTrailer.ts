@@ -115,16 +115,19 @@ export class TipTrailer<Q extends TrailerPuller = TrailerPuller> {
   declare coatAt: THREE.Vector3;
   declare proxy: THREE.Mesh;
   declare flying: Flying[];
+  declare random: () => number;
   declare wood: WoodLoad<TubWood>;
   declare obstacle?: TrailerObstacle;
 
-  constructor({ scene, world, params = { ...DEFAULT_TIP_TRAILER_PARAMS }, bedParams = { ...DEFAULT_TIP_BED_PARAMS } }: {
+  constructor({ scene, world, params = { ...DEFAULT_TIP_TRAILER_PARAMS }, bedParams = { ...DEFAULT_TIP_BED_PARAMS }, random }: {
     scene: THREE.Object3D;
     world: SmallTrailerWorld;
     params?: TipTrailerParams;
     bedParams?: TipBedParams;
+    random: () => number; // where what it tips out lands
   }) {
     this.scene = scene;
+    this.random = random;
     this.world = world;
     this.p = params;
     this.model = buildTipTrailerModel();
@@ -292,9 +295,9 @@ export class TipTrailer<Q extends TrailerPuller = TrailerPuller> {
       if (item.tipping) item.tipping();
       else this.release(item);
       this.scene.attach(item.model);
-      const to = from.clone().addScaledVector(back, 1.5 + Math.random() * 0.5).addScaledVector(side, (Math.random() - 0.5) * 0.8);
+      const to = from.clone().addScaledVector(back, 1.5 + this.random() * 0.5).addScaledVector(side, (this.random() - 0.5) * 0.8);
       to.y = this.ground(to.x, to.z);
-      this.flying.push({ item, from, to, yaw: Math.random() * Math.PI * 2, t: 0 });
+      this.flying.push({ item, from, to, yaw: this.random() * Math.PI * 2, t: 0 });
     }
   }
 

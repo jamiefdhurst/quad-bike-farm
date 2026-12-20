@@ -33,6 +33,7 @@ import { ShowKeeper } from '../src/farm/showDay.ts';
 import { RoadLog } from '../src/farm/rollingRoad.ts';
 import { MotLog } from '../src/farm/mot.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 const DIR = new URL('./fixtures/saves/', import.meta.url);
 const fixtures = readdirSync(DIR)
@@ -47,15 +48,15 @@ function storageWith(save) {
 function unit() {
   return {
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 2 }),
+    engine: new EngineModel({ strokes: 2 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 0, odoMiles: 0 },
-      faults: new Faults(),
+      faults: new Faults(undefined, stream(1, 'test')),
       fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 1, reserveLitres: 1, startOil: 0 }),
       sump: new Sump({ level: 0.5 }),
       tyres: new TyreSet(newTyres(4)),
       filter: new AirFilter(),
-      quirks: new QuirkSet([]),
+      quirks: new QuirkSet([], undefined, stream(1, 'test')),
       motWear: new MotWear(),
     },
     mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
@@ -166,16 +167,16 @@ describe('old saves keep loading', () => {
         market.restore(save.market);
         expect(market.toJSON()).toEqual(save.market);
 
-        const spares = new Spares();
+        const spares = new Spares(undefined, stream(1, 'test'));
         spares.restore(save.spares);
         for (const [kind, n] of Object.entries(save.spares.counts)) expect(spares.count(kind)).toBe(n);
         expect(spares.toJSON().ordered).toMatchObject(save.spares.ordered);
 
-        const gen = new Generator();
+        const gen = new Generator(undefined, stream(1, 'test'));
         gen.restore(save.generator);
         expect(gen.toJSON()).toEqual(save.generator);
 
-        const lost = new LostThings();
+        const lost = new LostThings(undefined, stream(1, 'test'));
         lost.restore(save.lostThings);
         expect(lost.toJSON()).toEqual(save.lostThings);
 

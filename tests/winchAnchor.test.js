@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { stream } from '../src/core/random.ts';
 import * as THREE from 'three';
 import { isHeavy, pickTree, trunkHookPoint, cableLoad, creakGap } from '../src/items/winchAnchor.ts';
 import { Winch } from '../src/items/winch.ts';
@@ -69,7 +70,7 @@ const camera = { add() {}, };
 
 function rig(otherSpec) {
   const green = fakeQuad(0, 0);
-  const winch = new Winch({ scene: { add() {} }, unit: { quad: green } });
+  const winch = new Winch({ scene: { add() {} }, unit: { quad: green }, random: stream(1, 'test') });
   winch.handHook.removeFromParent = () => {};
   return { green, winch, other: fakeQuad(0, 12, otherSpec) };
 }

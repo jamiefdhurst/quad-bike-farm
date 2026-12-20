@@ -125,7 +125,7 @@ export class FarmBirds {
   declare last: { chorus: number, rooks: number };
 
   /** `spots` from `songSpots`; `params` a DEFAULT_FARM_BIRD_PARAMS copy (read live, so the panel's changes take). */
-  constructor({ spots, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random = Math.random }: { spots: XZ[], params?: FarmBirdParams, random?: Random }) {
+  constructor({ spots, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random }: { spots: XZ[], params?: FarmBirdParams, random: Random }) {
     this.spots = spots;
     this.p = params;
     this.random = random;
@@ -300,7 +300,7 @@ export class BarnBirds {
   declare last: { swallows: number, bats: number };
 
   /** `layout` has the barn (`layout.barn`, as barn.js reads it); `params` the farm birds' (read live). */
-  constructor({ layout, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random = Math.random }: { layout: BarnLayout, params?: FarmBirdParams, random?: Random }) {
+  constructor({ layout, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random }: { layout: BarnLayout, params?: FarmBirdParams, random: Random }) {
     this.shape = barnShape(layout);
     this.frame = barnFrame(layout);
     this.p = params;
@@ -525,7 +525,7 @@ export class FarSounds {
   declare last: { tractor: number };
 
   /** `box` the farm's edge from `farmBox`; `params` a DEFAULT_FAR_SOUND_PARAMS copy (read live). */
-  constructor({ box, params = { ...DEFAULT_FAR_SOUND_PARAMS }, random = Math.random }: { box: Box, params?: FarSoundParams, random?: Random }) {
+  constructor({ box, params = { ...DEFAULT_FAR_SOUND_PARAMS }, random }: { box: Box, params?: FarSoundParams, random: Random }) {
     this.box = box;
     this.p = params;
     this.random = random;
@@ -691,8 +691,8 @@ export class NightBirds {
   declare last: { owls: number, fox: number };
 
   /** `trees` [{ x, z }] the owls call from, `hedgeSpots` [{ x, z }] along the hedges the fox screams from; `params` the farm birds' (read live). */
-  constructor({ trees, hedgeSpots, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random = Math.random }: {
-    trees: XZ[], hedgeSpots: XZ[], params?: FarmBirdParams, random?: Random,
+  constructor({ trees, hedgeSpots, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random }: {
+    trees: XZ[], hedgeSpots: XZ[], params?: FarmBirdParams, random: Random,
   }) {
     this.trees = trees;
     this.hedges = hedgeSpots;

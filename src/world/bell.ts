@@ -107,7 +107,7 @@ const PARTIALS = [
  * One strike of the bell, as mono samples peaking at 1. Each partial is a pair of sines a fraction of a hertz apart, so it
  * beats and shimmers as a real bell does, plus a few milliseconds of tick for the clapper hitting.
  */
-export function bellStrike(sampleRate: number, { pitch, ringSeconds }: { pitch: number, ringSeconds: number }, random: () => number = Math.random): Float32Array<ArrayBuffer> {
+export function bellStrike(sampleRate: number, { pitch, ringSeconds }: { pitch: number, ringSeconds: number }, random: () => number): Float32Array<ArrayBuffer> {
   const n = Math.floor(sampleRate * ringSeconds);
   const out = new Float32Array(n);
   for (const [ratio, amp, decay] of PARTIALS) {

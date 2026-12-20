@@ -36,7 +36,8 @@ import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.ts';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.ts';
-import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.ts';
+import { CRANK_PARAM_RANGES } from './crankHandle.ts';
+import { stream, vehicleLuck } from '../core/random.ts';
 
 import { hotSteam } from '../engine/heat.ts';
 import { steamSource, type SteamSource, type SteamSpec } from './steamSource.ts';
@@ -128,7 +129,7 @@ export interface UnitLook {
 }
 
 /** What `Quad` is built with that comes from the spec: all of its options but the scene, the physics, the world, the engine and where it stands. */
-export type UnitQuadOptions = Omit<QuadOpts, 'scene' | 'physics' | 'RAPIER' | 'world' | 'engine' | 'spawn' | 'look'>;
+export type UnitQuadOptions = Omit<QuadOpts, 'scene' | 'physics' | 'RAPIER' | 'world' | 'engine' | 'spawn' | 'look' | 'luck'>;
 
 /** Which of the girls' cars a spec is: a car's spec always names it, as the JavaScript read it. */
 function carKindOf(spec: LookableSpec): string {
@@ -140,21 +141,26 @@ function carKindOf(spec: LookableSpec): string {
  * A vehicle's smoke systems: its exhaust, its radiator's steam if it is water-cooled and the steam off a hot engine, hidden until it is first wanted.
  * Built with the vehicle, or ahead of time in a holder of their own for one that arrives in play (looksAhead.ts, #1801).
  */
-/** A vehicle's dust and mud (its spray and its ruts), in `scene`: made with it, or ahead of it for one that arrives in play (looksAhead.ts, #1806). */
-export function unitEffects(spec: LookableSpec, scene: THREE.Object3D, world: Pick<UnitWorld, 'groundHeightAt' | 'dustParams'>): UnitEffects {
+/**
+ * A vehicle's dust and mud (its spray and its ruts), in `scene`: made with it, or ahead of it for one that arrives in play (looksAhead.ts, #1806).
+ * Their puffs and clods are dealt for the day, `seed`, apart for each vehicle (`each`: its id, or the key of the look built ahead).
+ */
+export function unitEffects(spec: LookableSpec, scene: THREE.Object3D, world: Pick<UnitWorld, 'groundHeightAt' | 'dustParams'>, seed: number, each: string): UnitEffects {
   const ground = (x: number, z: number): number => world.groundHeightAt(x, z);
   const mudParams = { ...DEFAULT_MUD_PARAMS, ...spec.mud };
-  return { dust: new DustCloud(scene, ground, world.dustParams), mudParams, spray: new MudSpray(scene, ground, mudParams), ruts: new MudRuts(scene, ground, mudParams) };
+  const dust = new DustCloud(scene, ground, world.dustParams, stream(seed, 'dustCloud', each));
+  return { dust, mudParams, spray: new MudSpray(scene, ground, mudParams, stream(seed, 'mudSpray', each)), ruts: new MudRuts(scene, ground, mudParams) };
 }
 
-export function unitSmokes(spec: LookableSpec, scene: THREE.Object3D, world: Pick<UnitWorld, 'groundHeightAt'>): UnitSmokes {
+/** The same, its puffs dealt for the day and apart for each vehicle, as `unitEffects`'s are. */
+export function unitSmokes(spec: LookableSpec, scene: THREE.Object3D, world: Pick<UnitWorld, 'groundHeightAt'>, seed: number, each: string): UnitSmokes {
   const groundAt = (x: number, z: number): number => world.groundHeightAt(x, z);
   const waterCooled = { ...DEFAULT_ENGINE_PARAMS, ...spec.engine }.waterCooled;
-  const heatSteam = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
+  const heatSteam = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE }, stream(seed, 'hotEngineSteam', each));
   heatSteam.points.visible = false;
   return {
-    smoke: new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke }),
-    steam: waterCooled ? new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE }) : null,
+    smoke: new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke }, stream(seed, 'exhaustSmoke', each)),
+    steam: waterCooled ? new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE }, stream(seed, 'radiatorSteam', each)) : null,
     heatSteam,
   };
 }
@@ -258,7 +264,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
       driverStand: CAB_STAND.driver,
       benchStand: CAB_STAND.left,
       handLever: !spec.crag, // the Tor's hand throttle knob on its dash
-      crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
+      crank: !spec.crag, // and its starting handle
     } : {}),
     ...(spec.car ? {
       // (the cars' model takes no dash style: its dash is its own)
@@ -286,6 +292,8 @@ export interface UnitOpts {
   RAPIER: QuadOpts['RAPIER'];
   world: UnitWorld;
   audioHub: AudioHub & RideHub;
+  /** The day's seed: its own chances in the day (`luck` on the Quad, the engine's and the shake's) and its smoke's and dust's are dealt from it, apart for each vehicle (#1893). */
+  seed: number;
   /** Its look, built ahead for a vehicle that arrives in play (looksAhead.ts). */
   look?: UnitLook | null;
 }
@@ -342,21 +350,22 @@ export class QuadUnit {
   declare delivering?: boolean;
   declare collecting?: boolean;
 
-  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }: UnitOpts) {
+  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, seed, look = null }: UnitOpts) {
     this.spec = spec;
     this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.ts, #1340)
     this.id = id ?? spec.id; // which one it is: its save, its wear, the girls' opinion of it. The first of a model has the model's id
     this.name = spec.name;
     this.label = spec.label;
 
-    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
-    this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, ...quadOptions(spec) });
+    const luck = vehicleLuck(seed, this.id);
+    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: luck('engine') });
+    this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, luck, ...quadOptions(spec) });
     this.quad.unit = this;
     this.quad.radio = hasRadio(spec) ? new Radio(spec.id, RADIO_PARAMS) : null; // the Tor's and Crag's and the girls' cars' (radio.ts)
     this.torqueRock = new TorqueRock();
-    this.vibration = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...spec.vibration });
+    this.vibration = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...spec.vibration }, { random: luck('shake') });
     this.airbox = new THREE.Vector3(); // scratch: where a spit back puffs from, under the seat
-    const smokes = look?.smokes ?? unitSmokes(spec, scene, world);
+    const smokes = look?.smokes ?? unitSmokes(spec, scene, world, seed, this.id);
     if (look) for (const fx of Object.values(smokes)) fx?.moveTo(scene); // made ahead in a holder of their own (looksAhead.ts)
     this.smoke = smokes.smoke;
     // The orange's radiator steams when it's low on coolant (a second smoke system, white, rising from the front).
@@ -367,7 +376,7 @@ export class QuadUnit {
     this.world = world;
     this.engineAt = new THREE.Vector3(); // scratch: where a hot engine's steam leaves
     this.dustAt = new THREE.Vector3(); // scratch: where dust lifts, behind the quad
-    const fx = look?.effects ?? unitEffects(spec, scene, world);
+    const fx = look?.effects ?? unitEffects(spec, scene, world, seed, this.id);
     if (look) scene.add(fx.dust.points, fx.spray.points, fx.ruts.mesh); // made ahead in a holder of their own, as its smoke is (#1806)
     this.dustCloud = fx.dust;
     if (look?.screenRain) this.screenRain = look.screenRain; // its glass's rain and mist, made with its look (start/propsAhead.ts)

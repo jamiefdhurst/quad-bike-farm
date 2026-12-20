@@ -12,7 +12,7 @@ interface LooseMugsGame {
   teaMugs: Record<string, MugModel>;
   tea: { mugOf(girl: string): { spec?: string } | null | undefined, shaken(girl: string): object | null | undefined };
   units: MugUnit[];
-  loose: { p: typeof DEFAULT_LOOSE_PARAMS };
+  loose: { p: typeof DEFAULT_LOOSE_PARAMS, random: () => number };
   looseOf(model: MugModel): Loose;
   handleTeaEvent(e: object): void;
 }
@@ -34,7 +34,7 @@ export const looseMugsFeature = defineFeature({
       const spec = game.tea.mugOf(girl)?.spec;
       const unit = game.units.find((u) => u.id === spec);
       if (!unit || mug.parent !== unit.quad.mugAnchor) continue;
-      const s = creepStep(game.looseOf(mug), frame.dt, unit.vibration.intensity, game.loose.p);
+      const s = creepStep(game.looseOf(mug), frame.dt, unit.vibration.intensity, game.loose.p, game.loose.random);
       mug.position.set(s.x, 0, s.z);
       if (offRack(s, game.loose.p)) {
         const e = game.tea.shaken(girl);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MudSpray } from './mudSpray.ts';
+import type { MudSpray } from './mudSpray.ts';
 import type { SprayVehicle } from './mudSpray.ts';
 import { MudRuts } from './mudRuts.ts';
 import type { RutWheel } from './mudRuts.ts';
@@ -111,17 +111,17 @@ export class QuadMud {
   declare coat: MudCoat;
   declare rutWheels: RutTrack[];
 
-  /** `sport`: wider rear tyres. A spray, ruts or coat made ahead (with the vehicle's look) is used in place of a new one. */
-  constructor({ scene, world, quad, sport, params, coat = null, spray = null, ruts = null }: {
+  /** `sport`: wider rear tyres. Its spray is the vehicle's, dealt with its id (quadUnit.ts unitEffects); ruts or a coat made ahead are used in place of new ones. */
+  constructor({ scene, world, quad, sport, params, coat = null, spray, ruts = null }: {
     scene: THREE.Object3D, world: MudWorld, quad: MuddyVehicle, sport?: boolean, params: MudParams,
-    coat?: MudCoat | null, spray?: MudSpray | null, ruts?: MudRuts | null,
+    coat?: MudCoat | null, spray: MudSpray, ruts?: MudRuts | null,
   }) {
     this.params = params;
     this.quad = quad;
     this.world = world;
     this.state = createMudState();
     const ground = (x: number, z: number): number => world.groundHeightAt(x, z);
-    this.spray = spray ?? new MudSpray(scene, ground, params); // made with the vehicle's look, for one that arrives in play (quadUnit.js unitEffects)
+    this.spray = spray;
     this.ruts = ruts ?? new MudRuts(scene, ground, params);
     this.coat = coat ?? new MudCoat(quad); // one made ahead, its wear baked, for a vehicle that arrives in play (vehicle/looksAhead.ts)
     this.coat.quad = quad;

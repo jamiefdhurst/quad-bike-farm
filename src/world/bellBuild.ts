@@ -17,6 +17,8 @@ export interface BellOptions {
   position: { x: number, z: number };
   yaw?: number;
   params?: BellParams;
+  /** Draws the strike's shimmer, made once: the beat of each partial and the tick of the clapper. */
+  random: () => number;
 }
 
 /**
@@ -33,7 +35,7 @@ export class Bell {
   declare proxy: THREE.Mesh;
   declare audio: BellAudio;
 
-  constructor({ scene, physics, RAPIER, world, audioHub, position, yaw = 0, params = { ...DEFAULT_BELL_PARAMS } }: BellOptions) {
+  constructor({ scene, physics, RAPIER, world, audioHub, position, yaw = 0, params = { ...DEFAULT_BELL_PARAMS }, random }: BellOptions) {
     this.params = params;
     this.swing = new BellSwing(params);
     const g = new THREE.Group();
@@ -105,7 +107,7 @@ export class Bell {
     physics.createCollider(RAPIER.ColliderDesc.cuboid(0.08, postH / 2, 0.08).setTranslation(position.x, y + postH / 2, position.z));
 
     const bellAt = new THREE.Vector3(hangX, armY - 0.25, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(g.position);
-    this.audio = new BellAudio(audioHub, params, bellAt);
+    this.audio = new BellAudio(audioHub, params, bellAt, random);
   }
 
   ring(): void {

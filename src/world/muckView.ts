@@ -17,8 +17,8 @@ export class MuckView {
   declare quat: THREE.Quaternion;
 
   constructor(
-    { scene, tub, heightAt, random = Math.random }: {
-      scene: THREE.Object3D, tub: THREE.Object3D, heightAt: (x: number, z: number) => number, random?: () => number,
+    { scene, tub, heightAt, random }: {
+      scene: THREE.Object3D, tub: THREE.Object3D, heightAt: (x: number, z: number) => number, random: () => number,
     },
   ) {
     this.heightAt = heightAt;

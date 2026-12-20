@@ -8,7 +8,7 @@ import { BrakeState } from '../src/vehicle/brakeState.ts';
 import { CarbIcing } from '../src/vehicle/carbIcing.ts';
 import { FrozenCable } from '../src/vehicle/frozenCable.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { usedSpec } from '../src/farm/classifieds.ts';
 import * as specModule from '../src/vehicle/quadSpecs.ts';
 
@@ -17,7 +17,7 @@ const byId = Object.fromEntries(allSpecs.map((s) => [s.id, s]));
 
 // A unit as the load leaves a second-hand one: worn, faulty, tinkered with, odd tyres, quirks and MOT wear.
 function secondHand(spec) {
-  const faults = new Faults();
+  const faults = new Faults(undefined, stream(1, 'test'));
   faults.leave('carb', 0.8);
   faults.leave('puncture', 0.6);
   const motWear = new MotWear();
@@ -29,11 +29,11 @@ function secondHand(spec) {
     leftovers: { stock: {}, settings: { limiter: 2 } },
     quad: {
       startTrouble: 2, faults, motWear, tyres,
-      quirks: Object.assign(new QuirkSet(['hornFlaky', 'tapStiff']), { blownLamp: 'oil' }),
+      quirks: Object.assign(new QuirkSet(['hornFlaky', 'tapStiff'], undefined, stream(1, 'test')), { blownLamp: 'oil' }),
       sump: { level: 0.3 },
       fuel: Object.assign(new FuelSystem({ ...DEFAULT_FUEL_PARAMS }), { water: 0.05 }),
-      brakes: Object.assign(new BrakeState(), { binding: true }),
-      iceCable: new FrozenCable(), carbIce: new CarbIcing(),
+      brakes: Object.assign(new BrakeState(undefined, stream(1, 'test')), { binding: true }),
+      iceCable: new FrozenCable(undefined, stream(1, 'test')), carbIce: new CarbIcing(),
       sticky: { stuck: true },
     },
   };

@@ -7,6 +7,7 @@ import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_CELL, UNSPRAY
 import { DEFAULT_HOSE_PARAMS } from '../src/items/hose.ts';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.ts';
 import { SprayView } from '../src/world/sprayView.ts';
+import { stream } from '../src/core/random.ts';
 
 const RECT = { minX: 0, maxX: 24, minZ: 0, maxZ: 20 };
 const mk = (over = {}) => new Spraying({ rect: RECT, params: { ...DEFAULT_SPRAY_PARAMS, ...over } });
@@ -296,7 +297,7 @@ describe('the sprayed ground on the farm\'s big field (#1072)', () => {
   const midX = Math.round((rect.minX + rect.maxX) / 2);
   const midZ = Math.round((rect.minZ + rect.maxZ) / 2);
   const field = () => out(new Spraying({ rect, params: { ...DEFAULT_SPRAY_PARAMS, tankMetres: 1e6, areaNeeded: 1e9 } }));
-  const viewOf = (sp) => new SprayView({ scene: new THREE.Scene(), spraying: sp, heightAt: (x, z) => 0.01 * x + 0.02 * z });
+  const viewOf = (sp) => new SprayView({ scene: new THREE.Scene(), spraying: sp, heightAt: (x, z) => 0.01 * x + 0.02 * z, random: stream(1, 'test') });
   const colours = (mesh) => mesh.geometry.attributes.color;
   /** What drawing a chunk does: its marked colours go to the graphics card and the marks are forgotten. */
   const draw = (view) => {

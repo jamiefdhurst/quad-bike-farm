@@ -25,7 +25,7 @@ export class CrankHandle {
   declare grip: string;
   declare hurt: number;
 
-  constructor(params: typeof DEFAULT_CRANK_PARAMS = { ...DEFAULT_CRANK_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_CRANK_PARAMS = { ...DEFAULT_CRANK_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.grip = 'round'; // the natural way to hold a handle, and the wrong one

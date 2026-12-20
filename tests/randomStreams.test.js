@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sourceFiles } from '../tools/sourceFiles.mjs';
-import { chances, stream, streamSeed } from '../src/core/random.ts';
+import { chances, stream, streamSeed, vehicleLuck } from '../src/core/random.ts';
 
 const take = (random, n = 8) => Array.from({ length: n }, () => random());
 
@@ -56,6 +56,21 @@ describe('a girl\'s own streams (#1893)', () => {
     expect(at.size).toBeGreaterThan(45); // the search still finds them
     expect([...at].filter(([, files]) => files.size > 1).map(([name]) => name).sort()).toEqual(ONE_CHANCE);
     expect(unnamed.sort()).toEqual(['src/npc/companion.ts .chance(name)', 'src/npc/drivingTest.ts .chance(skill)']); // randomBetween, handed its name; and a chance of passing
+  });
+});
+
+describe('a vehicle\'s own luck in the day (#1893)', () => {
+  it('deals each vehicle apart, and the same vehicle the same on the same seed', () => {
+    expect(take(vehicleLuck(7, 'bruin')('faults'))).toEqual(take(vehicleLuck(7, 'bruin')('faults')));
+    expect(take(vehicleLuck(7, 'bruin')('faults'))).not.toEqual(take(vehicleLuck(7, 'bruin-2')('faults')));
+    expect(take(vehicleLuck(7, 'bruin')('stickyStarter'))).not.toEqual(take(vehicleLuck(7, 'hornet')('stickyStarter')));
+    expect(take(vehicleLuck(7, 'bruin')('faults'))).not.toEqual(take(vehicleLuck(8, 'bruin')('faults')));
+  });
+  it('moves nothing of one vehicle when another\'s engine is drawn from', () => {
+    const alone = take(vehicleLuck(7, 'bruin')('engine'));
+    const bruin = vehicleLuck(7, 'bruin');
+    const hornet = vehicleLuck(7, 'hornet');
+    expect(Array.from({ length: 8 }, () => (hornet('engine')(), bruin('engine')()))).toEqual(alone);
   });
 });
 

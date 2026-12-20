@@ -14,6 +14,7 @@ import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { setFault } from '../src/debug/vehicleDebug.ts';
+import { stream } from '../src/core/random.ts';
 
 // #258: a vehicle only gets the faults it has the part for, and each one it can get is put right somewhere on the farm.
 
@@ -28,7 +29,7 @@ const SHED = { ...Object.fromEntries(Object.entries(SHED_JOB_FAULT).map(([job, k
 function fixers(s, kind) {
   const kinds = faultKindsFor(s);
   const engine = { params: { ...s.engine } };
-  const faults = new Faults();
+  const faults = new Faults(undefined, stream(1, 'test'));
   faults.kinds = kinds;
   const unit = { engine, quad: { faults } };
   const where = [];
@@ -75,7 +76,7 @@ describe('faults only in parts a vehicle has (#258)', () => {
   });
 
   it('refuses to start or leave a fault it cannot have, from riding, history or a panel', () => {
-    const f = new Faults({ ...new Faults().params, beltEvery: 1, carbEvery: 1, carbGumEvery: 1, tapClogEvery: 1 }, () => 0);
+    const f = new Faults({ ...new Faults(undefined, stream(1, 'test')).params, beltEvery: 1, carbEvery: 1, carbGumEvery: 1, tapClogEvery: 1 }, () => 0);
     f.kinds = kindsOf('farm300');
     for (let i = 0; i < 100; i++) f.update(0.1, { running: true, speed: 6, throttle: 1 });
     expect(f.has('belt')).toBe(false);
@@ -83,7 +84,7 @@ describe('faults only in parts a vehicle has (#258)', () => {
     expect(f.begin('belt')).toBe(false);
     f.leave('belt', 0.5);
     expect(f.has('belt')).toBe(false);
-    const g = new Faults({ ...new Faults().params, carbEvery: 1, carbGumEvery: 1, tapClogEvery: 1 }, () => 0);
+    const g = new Faults({ ...new Faults(undefined, stream(1, 'test')).params, carbEvery: 1, carbGumEvery: 1, tapClogEvery: 1 }, () => 0);
     g.kinds = kindsOf('ursa');
     for (let i = 0; i < 100; i++) g.update(0.1, { running: true, speed: 6, throttle: 1 });
     expect([g.has('carb'), g.has('carbGum'), g.has('tapClog')]).toEqual([false, false, false]);
@@ -102,7 +103,7 @@ describe('faults only in parts a vehicle has (#258)', () => {
   });
 
   it('offers the bench boot job on the Griffin with a split boot, and it puts it right', () => {
-    const f = new Faults();
+    const f = new Faults(undefined, stream(1, 'test'));
     f.kinds = kindsOf('griffin');
     expect(f.begin('leak')).toBe(true);
     expect(f.fix('leak', { rough: true })).toBe(false); // not in the toolbox
@@ -115,13 +116,13 @@ describe('faults only in parts a vehicle has (#258)', () => {
   it('drops a belt fault from a geared quad restored from a save, and keeps it on a CVT', () => {
     const unit = (id) => {
       const s = spec(id);
-      const faults = new Faults();
+      const faults = new Faults(undefined, stream(1, 'test'));
       faults.kinds = faultKindsFor(s);
       return {
         spec: s,
         dealtIdle: 1450,
-        engine: new EngineModel({ strokes: 4 }),
-        quad: { usage: { hours: 120, odoMiles: 800 }, faults, fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }), sump: new Sump({ level: 0.8 }), tyres: new TyreSet(newTyres(4)), filter: new AirFilter(), quirks: new QuirkSet([]), motWear: new MotWear() },
+        engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
+        quad: { usage: { hours: 120, odoMiles: 800 }, faults, fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }), sump: new Sump({ level: 0.8 }), tyres: new TyreSet(newTyres(4)), filter: new AirFilter(), quirks: new QuirkSet([], undefined, stream(1, 'test')), motWear: new MotWear() },
         mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
       };
     };
@@ -142,7 +143,7 @@ describe('faults only in parts a vehicle has (#258)', () => {
   });
 
   it('lets the panel and console set only a fault the vehicle can have, so no hidden level takes drive', () => {
-    const f = new Faults();
+    const f = new Faults(undefined, stream(1, 'test'));
     f.kinds = kindsOf('farm300');
     setFault(f, 'belt', 0.8);
     expect([f.has('belt'), f.levels.belt, f.slip, f.driveFactor]).toEqual([false, 0, 0, 1]);

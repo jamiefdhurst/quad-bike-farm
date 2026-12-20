@@ -9,6 +9,7 @@ import { WorkshopManual } from '../src/workshop/manualHost.ts';
 import { ManualBook, chapter, factsOf } from '../src/workshop/manual.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { stream } from '../src/core/random.ts';
 
 // A job done by hand, begun from the bench menu (#220), with a stand-in game (game.ts is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.
@@ -247,7 +248,7 @@ describe('the console and the panel', () => {
 });
 
 describe('asking a girl for the tool', () => {
-  const girl = (id) => ({ character: { id }, voice: { say: vi.fn() } });
+  const girl = (id, luck = stream(1, 'test')) => ({ character: { id }, voice: { say: vi.fn() }, chance: () => luck }); // her own streams: one of the test's
 
   it('Amy passes you the plug spanner when you ask, and Jess sometimes the wrong one', () => {
     const t = setup();
@@ -261,10 +262,8 @@ describe('asking a girl for the tool', () => {
     expect(t.kit.held()).toBe('plugSpanner');
     expect(t.bench.hand.wheelOptions(amy)).toEqual([]); // your hands have a tool in them
     t.kit.putInBox();
-    const jess = girl('jess');
-    const spy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const jess = girl('jess', () => 0); // the joke, every time
     t.bench.hand.wheelOptions(jess)[0].run();
-    spy.mockRestore();
     expect(t.kit.held()).not.toBe('plugSpanner');
     expect(jess.voice.say).toHaveBeenCalledWith('prankGiggle', { force: true });
   });
@@ -277,6 +276,7 @@ async function withManual(t, { guide = true, girls = [] } = {}) {
   const manual = Object.assign(Object.create(WorkshopManual.prototype), {
     game: t.game,
     params: { turnRange: 6, olderBefore: 1990 },
+    turnTo: stream(1, 'test'),
     guide,
     book: new ManualBook(QUAD_SPECS.map((s) => chapter(factsOf(s)))),
     turnedBy: null,

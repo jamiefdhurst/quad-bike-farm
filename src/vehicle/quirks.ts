@@ -164,7 +164,7 @@ export class QuirkSet {
   declare flickerLevel: number;
   declare blownLamp: string | null;
 
-  constructor(kinds: readonly string[] = [], P: QuirkParams = DEFAULT_QUIRK_PARAMS, random: () => number = Math.random) {
+  constructor(kinds: readonly string[] = [], P: QuirkParams = DEFAULT_QUIRK_PARAMS, random: () => number) {
     this.kinds = [...kinds];
     this.P = P;
     this.random = random;

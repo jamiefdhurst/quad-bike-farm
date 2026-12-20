@@ -11,6 +11,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { SHED_KINDS } from '../src/vehicle/shedFaults.ts';
+import { stream } from '../src/core/random.ts';
 
 const tin = (purse) => ({ purse, today: { earned: 0, spent: 0, sold: 0 } });
 
@@ -122,15 +123,15 @@ describe('where the kit stands', () => {
 describe('the shed faults in the farm save', () => {
   const unit = () => ({
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 4 }),
+    engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 1, odoMiles: 1 },
-      faults: new Faults(),
+      faults: new Faults(undefined, stream(1, 'test')),
       fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1, startOil: 0 }),
       sump: new Sump({ level: 0.8 }),
       tyres: new TyreSet(newTyres(4)),
       filter: new AirFilter(),
-      quirks: new QuirkSet([]),
+      quirks: new QuirkSet([], undefined, stream(1, 'test')),
     },
     mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
   });

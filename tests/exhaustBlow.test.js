@@ -17,6 +17,7 @@ import { AMY_SHED_LINES, JESS_SHED_LINES } from '../src/npc/shedLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { readScript } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -58,15 +59,15 @@ describe('the exhaust blow fault', () => {
   it('is kept in the save and loads back', () => {
     const unit = () => ({
       dealtIdle: 1450,
-      engine: new EngineModel({ strokes: 2 }),
+      engine: new EngineModel({ strokes: 2 }, { random: stream(1, 'test') }),
       quad: {
         usage: { hours: 1, odoMiles: 1 },
-        faults: new Faults(),
+        faults: new Faults(undefined, stream(1, 'test')),
         fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1, startOil: 0.02 }),
         sump: new Sump({ level: 0.8 }),
         tyres: new TyreSet(newTyres(4)),
         filter: new AirFilter(),
-        quirks: new QuirkSet([]),
+        quirks: new QuirkSet([], undefined, stream(1, 'test')),
         motWear: new MotWear(),
       },
       mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },

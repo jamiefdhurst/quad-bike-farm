@@ -5,6 +5,8 @@ import { Game } from './game.ts';
 import { reportAsked } from './debug/frameReport.ts';
 import { armFrameReport } from './debug/frameReportStart.ts';
 import { pageElement } from './core/pageElement.ts';
+import { stream } from './core/random.ts';
+import { dealTips } from './start/startScreen.ts';
 
 const status = pageElement('overlay-status');
 
@@ -13,7 +15,9 @@ try {
   if (!(canvas instanceof HTMLCanvasElement)) throw new TypeError('the page has no canvas #game');
   const game = new Game(RAPIER, canvas);
   if (reportAsked(location.search)) armFrameReport(game); // the frame report (#1780) takes the click past the card
-  await game.load((msg) => (status.textContent = msg));
+  const loading = game.load((msg) => (status.textContent = msg));
+  dealTips(stream(game.seed, 'startTips')); // the start screen's tips, in the day's order: the load makes the seed before it first waits
+  await loading;
   // "Ready" waits for what is finished behind the card (start/startCardHost.ts, #1429), and the hint to click with it.
   const hint = document.getElementById('overlay-play');
   const say = (line: string): void => {

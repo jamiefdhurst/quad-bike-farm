@@ -48,6 +48,11 @@ export function chances(seed: number, ...of: (string | number)[]): Chances {
   };
 }
 
+/** One vehicle's own chances in the day (`quad.luck`): its faults, brakes, gearbox, starter, engine and shake, apart from every other vehicle's. */
+export function vehicleLuck(seed: number, id: string): Chances {
+  return chances(seed, 'vehicleDay', id);
+}
+
 export function startSeed(): number {
   const fromUrl = Number(new URLSearchParams(globalThis.location?.search ?? '').get('seed'));
   return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : Math.floor(Math.random() * 1e9);

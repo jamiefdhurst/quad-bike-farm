@@ -34,7 +34,7 @@ export class FrozenCable {
   declare mode: 'shut' | 'open';
   declare held: number;
 
-  constructor(params: typeof DEFAULT_FROZEN_CABLE_PARAMS = DEFAULT_FROZEN_CABLE_PARAMS, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_FROZEN_CABLE_PARAMS = DEFAULT_FROZEN_CABLE_PARAMS, random: () => number) {
     this.P = params;
     this.ice = 0; // 0 free .. 1 solid
     this.mode = random() < 0.5 ? 'shut' : 'open'; // which way this one freezes: won't open, or won't shut

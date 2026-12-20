@@ -92,7 +92,7 @@ export class VibrationModel {
   declare pending: VibrationKick[];
   declare lastDt: number; // set with `pending`, so there whenever a pending kick is read
 
-  constructor(params: VibrationParams = { ...DEFAULT_VIBRATION_PARAMS }, { random = Math.random }: { random?: () => number } = {}) {
+  constructor(params: VibrationParams = { ...DEFAULT_VIBRATION_PARAMS }, { random }: { random: () => number }) {
     this.params = params;
     this.random = random;
     this.osc = {

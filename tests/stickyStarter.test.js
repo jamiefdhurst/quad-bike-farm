@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { StickyStarter, StuckHelp, TrickLearner, dealSticky, canStick, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { stream } from '../src/core/random.ts';
 
 const P = DEFAULT_STICKY_PARAMS;
 const always = () => 0;
@@ -46,7 +47,7 @@ describe('a sticky starter', () => {
   });
 
   it('makes the engine click and not turn while stuck, then turn once freed', () => {
-    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS });
+    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS }, { random: stream(1, 'test') });
     e.setIgnition(true);
     e.update(0.05, { starter: true, starterStuck: true });
     expect(e.state).not.toBe('cranking');

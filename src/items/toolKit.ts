@@ -262,14 +262,14 @@ export class ToolKit {
   }
 
   /** Borrowing, as offers: [{ key: 'borrowTool', girl, tool, weight }]. `ctx.girls` [{ id, free, weight, distance }] (to the board). */
-  offers(ctx: { girls: BorrowGirl[], pick?: () => number }): BorrowOffer[] {
+  offers(ctx: { girls: BorrowGirl[], pick: () => number }): BorrowOffer[] {
     if (this.clock < this.p.borrowAfter || this.clock < this.borrowFrom) return [];
     const on = this.borrowable();
     if (!on.length) return [];
     const out: BorrowOffer[] = [];
     for (const g of ctx.girls) {
       if (!g.free || !(g.weight > 0) || g.distance > this.p.borrowRange) continue;
-      const tool = on[Math.floor((ctx.pick ?? Math.random)() * on.length) % on.length];
+      const tool = on[Math.floor(ctx.pick() * on.length) % on.length];
       out.push({ key: 'borrowTool', girl: g.id, tool, weight: g.weight });
     }
     return out;

@@ -15,6 +15,7 @@ import { DrawDistance } from './tiledInstances.ts';
 import { FarDetail, pixelsPerRadian } from './farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { buildProps } from './props.ts';
+import { streamFor } from './propStreams.ts';
 import { SLAB_TOP } from './barnBuild.ts';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.ts';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.ts';
@@ -268,7 +269,7 @@ export class World {
     this.puddleIceParams = { ...DEFAULT_PUDDLE_ICE_PARAMS };
     registerTuning(TUNE.world, 'Puddle ice', this.puddleIceParams, PUDDLE_ICE_PARAM_RANGES);
     this.puddleIce = new PuddleIce(this.heights.puddles, layout.puddleRadius, this.puddleIceParams);
-    this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce);
+    this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce, streamFor('puddleCracks')); // the cracks, the same on every farm as the puddles
     this.puddleIceStarted = false;
     // And on the ponds, and along the edges of the river and the stream in a hard frost, never their middles (pondIce.js, #248).
     this.pondIceParams = { ...DEFAULT_POND_ICE_PARAMS };

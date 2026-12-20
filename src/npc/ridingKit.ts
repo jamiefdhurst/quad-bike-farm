@@ -41,6 +41,7 @@ interface KitQuad {
   tipBed?: unknown;
   tipHold?: Record<string, number>;
   tailgate?: { open: number, p: object };
+  luck(name: string): () => number; // its own streams of the day's chances (Quad): where what tips out of its bed lands
 }
 /** One of the big vehicles' entries, as the riding kit sets it up. */
 interface KitEntry extends CargoEntry {
@@ -146,7 +147,7 @@ export function buildRides(game: RidingKitGame): Rides {
   const rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
   registerTuning(TUNE.driving, 'Crag back seats', rearAccess, REAR_ACCESS_PARAM_RANGES);
   // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.ts, npc/trailerRide.ts).
-  const tipTrailer = new TipTrailer<Quad>({ scene: game.scene, world: game.world });
+  const tipTrailer = new TipTrailer<Quad>({ scene: game.scene, world: game.world, random: stream(game.seed, 'tipTrailerTipOut') });
   // The trailers' wear and the mud on them, settable like a vehicle's.
   registerTuning(TUNE.driving, 'Bale trailer wear', trailer.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Bale trailer mud', trailer.coat.state, MUD_STATE_RANGES);

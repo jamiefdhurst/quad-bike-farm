@@ -51,7 +51,7 @@ export class Thunderstorm {
   declare flash: number;
   declare lastStrike: Strike | null;
 
-  constructor(params: ThunderParams = { ...DEFAULT_THUNDER_PARAMS }, random: () => number = Math.random) {
+  constructor(params: ThunderParams = { ...DEFAULT_THUNDER_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

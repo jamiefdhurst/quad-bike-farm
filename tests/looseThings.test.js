@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_LOOSE_PARAMS as P, LOOSE_PARAM_RANGES, newLoose, creepStep, offRack, shuffleStep, tipStep, looseDrive, floorPush, slideStep, slideTip, fallsOut } from '../src/vehicle/looseThings.ts';
+import { stream } from '../src/core/random.ts';
 
 const fixed = (v) => () => v;
 const run = (fn, s, seconds, shake, random = fixed(0.5)) => {
@@ -35,7 +36,7 @@ describe('loose things on a shaking vehicle', () => {
   });
 
   it('a can goes over after a long hard shake only, a lull eases it back, and it stays over', () => {
-    const s = newLoose();
+    const s = newLoose(stream(1, 'test'));
     run(tipStep, s, P.tipSeconds - 1, P.tipFrom);
     expect(s.tipped).toBe(false);
     run(tipStep, s, 20, 0.5); // calms
@@ -61,13 +62,13 @@ describe('loads that slide', () => {
   });
 
   it('stays put for a push under friction, even for ever', () => {
-    const s = newLoose();
+    const s = newLoose(stream(1, 'test'));
     slide(s, 5, { x: P.slideFriction * 9.81 * 0.9, z: 0 });
     expect(s.sx).toBe(0);
   });
 
   it('slides on a hard corner, stops at the wall, and stays shifted when the push ends', () => {
-    const s = newLoose();
+    const s = newLoose(stream(1, 'test'));
     slide(s, 2, { x: 6, z: 0 });
     expect(s.sx).toBeCloseTo(room.maxX);
     slide(s, 2, { x: 0, z: 0 });
@@ -76,7 +77,7 @@ describe('loads that slide', () => {
   });
 
   it('slides forward under braking and not back again once friction has it', () => {
-    const s = newLoose();
+    const s = newLoose(stream(1, 'test'));
     slide(s, 0.3, { x: 0, z: 6 });
     const at = s.sz;
     expect(at).toBeGreaterThan(0);
@@ -87,10 +88,10 @@ describe('loads that slide', () => {
   });
 
   it('tips a can that hits the wall hard, not one that settles against it', () => {
-    const hard = newLoose();
+    const hard = newLoose(stream(1, 'test'));
     slideTip(hard, slide(hard, 2, { x: 9, z: 0 }));
     expect(hard.tipped).toBe(true);
-    const soft = newLoose();
+    const soft = newLoose(stream(1, 'test'));
     slideTip(soft, slide(soft, 2, { x: 3.6, z: 0 }, { ...room, maxX: 0.02 }));
     expect(soft.tipped).toBe(false);
   });

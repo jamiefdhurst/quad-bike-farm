@@ -110,6 +110,7 @@ export class TrafficHost {
   declare chatting: boolean;
   declare bevSaid: Map<string, number>;
   declare bevLast: Map<string, string>;
+  declare bevLines: () => number;
   declare gridAlong: number | null;
   declare kidsParams: KidsParams;
   declare kids: Kids;
@@ -136,13 +137,14 @@ export class TrafficHost {
     this.postParams = { ...DEFAULT_POST_PARAMS };
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
     this.traffic = new Traffic({ places: this.places, params: this.params, random: stream(game.seed, 'traffic'), postParams: this.postParams });
-    this.van = new VanAudio(game.audioHub, this.vanSoundParams);
+    this.van = new VanAudio(game.audioHub, stream(game.seed, 'postVanEngine'), this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
     this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.ts); a fresh one on a new farm
     this.chatting = false; // a word at the barn door is going on: she stays for it
     this.bevSaid = new Map(); // line kind -> game seconds when she last said it
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
+    this.bevLines = stream(game.seed, 'bevLines'); // which of a kind of line she says
     this.gridAlong = null; // the van's distance to the cattle grid last frame, for its axles' rattle
     this.kidsParams = { ...DEFAULT_KIDS_PARAMS };
     this.kids = new Kids({ places: this.places, params: this.kidsParams, random: stream(game.seed, 'kids') });
@@ -372,7 +374,7 @@ export class TrafficHost {
     const now = this.traffic.clock;
     if (now - (this.bevSaid.get(kind) ?? -Infinity) < set.cooldown) return 0;
     const options = set.lines.length > 1 ? set.lines.filter((l) => l !== this.bevLast.get(kind)) : set.lines;
-    const text = options[Math.floor(Math.random() * options.length)];
+    const text = options[Math.floor(this.bevLines() * options.length)];
     this.bevSaid.set(kind, now);
     this.bevLast.set(kind, text);
     const d = visit.driver;

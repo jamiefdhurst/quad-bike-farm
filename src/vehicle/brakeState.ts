@@ -54,7 +54,7 @@ export class BrakeState {
   declare freeAt: number;
   declare clunked: boolean;
 
-  constructor(params: typeof DEFAULT_BRAKE_PARAMS = DEFAULT_BRAKE_PARAMS, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_BRAKE_PARAMS = DEFAULT_BRAKE_PARAMS, random: () => number) {
     this.P = params;
     this.wet = 0; // 0 dry .. 1 soaked
     this.binding = false;

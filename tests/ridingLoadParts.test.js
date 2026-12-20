@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { stream } from '../src/core/random.ts';
+import { chances, stream } from '../src/core/random.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.ts';
@@ -138,7 +138,7 @@ describe('the sprayer, the harrows and E at the tipping trailer (buildFieldTrail
 describe('a Tor\'s or Crag\'s back, kept in the save (bedCargo)', () => {
   const item = () => ({ held: false, model: new THREE.Object3D(), putDown: vi.fn() });
   const game = () => {
-    const quad = { model: new THREE.Object3D() };
+    const quad = { model: new THREE.Object3D(), luck: chances(1, 'test') }; // a dealer of the test's own, the same every run
     for (let i = 0; i < 3; i++) {
       const a = new THREE.Object3D();
       a.name = `bedCargo${i}`;
@@ -266,12 +266,13 @@ describe('trailers and their loads (trailerLoads)', () => {
     model.name = 'jerryCan';
     const item = { model };
     const hold = { items: [item], anchors: [], holds: () => true, yawFor: () => 0.3, dropOut: vi.fn() };
-    looseOf(model).tipped = true;
-    updateLooseBed({ loose: { p: DEFAULT_LOOSE_PARAMS } }, hold, { unit: { vibration: { intensity: 0 } } }, 0.016);
+    const random = stream(1, 'test'); // a stream of the test's own, the same every run
+    looseOf(model, random).tipped = true;
+    updateLooseBed({ loose: { p: DEFAULT_LOOSE_PARAMS, random } }, hold, { unit: { vibration: { intensity: 0 } } }, 0.016);
     expect(model.position.y).toBeCloseTo(0.18);
     expect(model.rotation.y).toBeCloseTo(0.3);
     expect(model.rotation.z).toBeCloseTo(Math.PI / 2);
-    expect(looseOf(model)).toBe(model.userData.loose);
+    expect(looseOf(model, random)).toBe(model.userData.loose);
   });
 });
 

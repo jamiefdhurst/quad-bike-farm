@@ -137,6 +137,7 @@ export class RackHost {
         ground: (x: number, z: number) => this.g.world.heightAt(x, z),
         anchors: [anchor],
         yawFor: (item: unknown) => (item === this.g.toolbox ? 0 : Math.PI / 2),
+        random: quad.luck('tipOut'), // the vehicle's own, as its bed's is
       });
       const kit: RackKit = { unit, quad, anchor, hold, rack: new RackLoad(this.params), strap: null, touched: false, prev: null };
       this.kits.push(kit);

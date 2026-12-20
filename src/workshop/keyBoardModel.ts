@@ -197,7 +197,7 @@ function cupHook(scale = 1) {
 }
 
 /** A key on its split ring with its fob, hanging from a point at the origin (the bottom of a hook's cup), in the board's plane. */
-export function buildHungKey(fob: string, colour: number = TAG_COLOURS[0], random: () => number = Math.random): THREE.Group {
+export function buildHungKey(fob: string, colour: number = TAG_COLOURS[0], random: () => number): THREE.Group {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(shared('ring', () => new THREE.TorusGeometry(0.011, 0.0011, 4, 14)), STEEL);
   ring.name = 'key-ring';
@@ -271,7 +271,7 @@ export function buildHungKey(fob: string, colour: number = TAG_COLOURS[0], rando
  * keys: `on[i]` whether hook i's key is hanging, `spares` how many spares are on their hook. `userData.setNames(names, random)` lays it out
  * again for other vehicles, in place: the board is stretched to its new size, its face drawn again on the same canvas, and the hooks moved.
  */
-export function buildKeyBoardModel(names: readonly string[] = ['Farm 300', 'Bruin', 'Hornet'], random: () => number = Math.random): THREE.Group {
+export function buildKeyBoardModel(names: readonly string[] = ['Farm 300', 'Bruin', 'Hornet'], random: () => number): THREE.Group {
   const root = new THREE.Group();
   root.name = 'keyBoard';
   const canvas = document.createElement('canvas');

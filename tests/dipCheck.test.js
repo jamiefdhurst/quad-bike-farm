@@ -260,7 +260,7 @@ describe('U at a quad: the tank by eye', () => {
 });
 
 describe('Jess listening to the slosh', () => {
-  const girl = (knows = false) => ({ character: { id: 'jess' }, voice: { say: vi.fn(), knowsQuirk: () => knows } });
+  const girl = (knows = false) => ({ character: { id: 'jess' }, voice: { say: vi.fn(), knowsQuirk: () => knows }, chance: () => () => 0 }); // she always thinks to
   const rockable = (litres, dashStyle) => {
     const s = stage({ litres, dashStyle });
     s.quad.physics = { rollTorque: vi.fn() };
@@ -293,10 +293,8 @@ describe('Jess listening to the slosh', () => {
     expect(bike.tools.jessRocks(girl(), bike.unit, true)).toBe(false); // a bike would fall over
 
     const trusted = rockable(6, 'bruin');
-    vi.spyOn(Math, 'random').mockReturnValue(0);
     expect(trusted.tools.jessRocks(girl(), trusted.unit)).toBe(false);
     expect(trusted.tools.jessRocks(girl(true), trusted.unit)).toBe(true); // a gauge she knows lies
-    vi.restoreAllMocks();
   });
 
   it('has her lines in her set', () => {

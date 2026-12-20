@@ -137,7 +137,7 @@ export class RollingRoadHost {
     this.visit = null;
     // Her Crag on its own engine and recordings, its doors, handbrake, tyres and the grid (audio/vanAudio.ts, #1507), sounded by the traffic host
     // (trafficHost.ts `vanSound`), and its exhaust smoke, made the first time she comes.
-    this.van = new VanAudio(game.audioHub, traffic.vanSoundParams);
+    this.van = new VanAudio(game.audioHub, stream(game.seed, 'rollingRoadVanEngine'), traffic.vanSoundParams);
     this.grid = { gridAlong: null };
     this.smokeParams = { ...TUNER_SMOKE };
     registerTuning(TUNE.world, 'Tuner smoke', this.smokeParams, SMOKE_PARAM_RANGES);
@@ -346,12 +346,12 @@ export class RollingRoadHost {
    */
   buildAhead(): void {
     if (!this.smoke) {
-      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), this.smokeParams);
+      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), this.smokeParams, stream(this.g.seed, 'rollingRoadSmoke'));
       this.smoke.points.visible = false; // not drawn until she first comes
       this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
     }
     if (!this.model) {
-      this.model = buildRollingRoadModel(); // kept out of the scene until she brings it, and kept for her next visit
+      this.model = buildRollingRoadModel(stream(this.g.farmSeed, 'rollingRoadWear')); // kept out of the scene until she brings it, and kept for her next visit
       // It is towed in and set up wherever she stops, so far detail measures it from where it stands at each look, not from where it was first seen (#823).
       this.model.userData.moves = true;
     }

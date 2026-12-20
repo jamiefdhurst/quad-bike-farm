@@ -38,7 +38,7 @@ function memoryStorage() {
 
 /** A vehicle made of the real pure parts, as the game's QuadUnit holds them. */
 function unit(engineParams = { strokes: 2 }, spec = undefined) {
-  const engine = new EngineModel(engineParams);
+  const engine = new EngineModel(engineParams, { random: stream(1, 'test') });
   const fuel = new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1, startOil: 0.02 });
   return {
     spec,
@@ -48,12 +48,12 @@ function unit(engineParams = { strokes: 2 }, spec = undefined) {
     engine,
     quad: {
       usage: { hours: 120, odoMiles: 800 },
-      faults: new Faults(),
+      faults: new Faults(undefined, stream(1, 'test')),
       fuel,
       sump: new Sump({ level: 0.8 }),
       tyres: new TyreSet(newTyres(4)),
       filter: new AirFilter(),
-      quirks: new QuirkSet([]),
+      quirks: new QuirkSet([], undefined, stream(1, 'test')),
       motWear: new MotWear(),
     },
     mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },

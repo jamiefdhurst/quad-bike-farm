@@ -178,9 +178,11 @@ export class Mugs {
   declare stains: Stain[];
   declare stainMat: THREE.MeshStandardMaterial;
   declare spareWisps: Wisp['points'][];
+  declare random: () => number;
 
-  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, stainFor = 60) {
+  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, random: () => number, stainFor = 60) {
     this.scene = scene;
+    this.random = random; // where a wisp of steam starts, and how a dropped mug flies
     this.heightAt = heightAt;
     this.stainFor = stainFor;
     this.wisps = new Map(); // mug -> { points, amount, t, phase }, the steam off its tea
@@ -229,7 +231,7 @@ export class Mugs {
       if (amount <= 0.01) return;
       const points = this.spareWisps.pop() ?? this.makeWisp();
       this.scene.add(points);
-      w = { points, amount: 0, t: Math.random() * 10, phase: Math.random() * 6 };
+      w = { points, amount: 0, t: this.random() * 10, phase: this.random() * 6 };
       this.wisps.set(mug, w);
     }
     w.amount = amount;
@@ -307,9 +309,9 @@ export class Mugs {
     this.setSteam(mug, 0); // the tea is spilt
     mug.parent?.remove(mug);
     mug.position.copy(pos);
-    mug.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    mug.rotation.set(0, this.random() * Math.PI * 2, 0);
     this.scene.add(mug);
-    this.falling.push({ mug, vel: new THREE.Vector3(velocity.x * 0.5 + (Math.random() - 0.5), 1 + Math.random(), velocity.z * 0.5 + (Math.random() - 0.5)), spin: (Math.random() - 0.5) * 8 });
+    this.falling.push({ mug, vel: new THREE.Vector3(velocity.x * 0.5 + (this.random() - 0.5), 1 + this.random(), velocity.z * 0.5 + (this.random() - 0.5)), spin: (this.random() - 0.5) * 8 });
   }
 
   update(dt: number): void {

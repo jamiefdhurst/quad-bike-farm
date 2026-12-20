@@ -305,9 +305,9 @@ export function strapDown(game: LoadingGame, quad: LoadQuad): void {
 }
 
 /** The loose state of this model on its vehicle (vehicle/looseThings.ts), made when first asked for; loading a bed clears it (CargoHold.load). */
-export function looseOf(model: THREE.Object3D): ReturnType<typeof newLoose> {
+export function looseOf(model: THREE.Object3D, random: () => number): ReturnType<typeof newLoose> {
   const data: { loose?: ReturnType<typeof newLoose> } = model.userData;
-  return (data.loose ??= newLoose());
+  return (data.loose ??= newLoose(random));
 }
 
 /** How a tub's load has been moving, kept on the hold between steps. */
@@ -349,7 +349,7 @@ function loadPush(hold: LooseHold, quad: LoadQuad, dt: number): { x: number, z: 
  * tub or load space (`hold.room`) it also slides when the corner, the brakes or a slope push it, stops at the walls, and out of an open
  * back it goes over the edge.
  */
-export function updateLooseBed(game: { loose: { p: typeof DEFAULT_LOOSE_PARAMS } }, hold: LooseHold, quad: LoadQuad, dt: number): void {
+export function updateLooseBed(game: { loose: { p: typeof DEFAULT_LOOSE_PARAMS, random: () => number } }, hold: LooseHold, quad: LoadQuad, dt: number): void {
   const p = game.loose.p;
   const shake = quad.unit?.vibration?.intensity ?? 0;
   const push = hold.room ? loadPush(hold, quad, dt) : null;
@@ -357,8 +357,8 @@ export function updateLooseBed(game: { loose: { p: typeof DEFAULT_LOOSE_PARAMS }
   for (const item of hold.items) {
     if (!hold.holds(item)) continue;
     const m = item.model;
-    const s = looseOf(m);
-    shuffleStep(s, dt, shake, p);
+    const s = looseOf(m, game.loose.random);
+    shuffleStep(s, dt, shake, p, game.loose.random);
     if (m.name === 'jerryCan') tipStep(s, dt, shake, p);
     const yaw = hold.yawFor(item) + s.twist;
     if (push && hold.room) {

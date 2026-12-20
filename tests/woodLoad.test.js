@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
+import { stream } from '../src/core/random.ts';
 import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodLoadPrompt } from '../src/items/woodLoad.ts';
 import { towEffect, DEFAULT_TOW_PARAMS, tipTrailerKg, baleTrailerKg } from '../src/vehicle/towing.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -62,7 +63,7 @@ describe('where the wood lies on a trailer', () => {
 describe('wood on the tipping trailer', () => {
   it('rides with the trailer as it moves', () => {
     const scene = new THREE.Scene();
-    const t = new TipTrailer({ scene, world: flat });
+    const t = new TipTrailer({ scene, world: flat, random: stream(1, 'test') });
     t.place(0, 0, 0);
     const log = piece(scene);
     expect(t.loadWood(log)).toBe(true);
@@ -77,7 +78,7 @@ describe('wood on the tipping trailer', () => {
 
   it('tips them off in a heap behind it when the tub goes up', () => {
     const scene = new THREE.Scene();
-    const t = new TipTrailer({ scene, world: flat });
+    const t = new TipTrailer({ scene, world: flat, random: stream(1, 'test') });
     t.place(0, 0, 0);
     const wood = [piece(scene, 'log'), piece(scene, 'round'), piece(scene, 'log')];
     for (const w of wood) t.loadWood(w);
@@ -93,7 +94,7 @@ describe('wood on the tipping trailer', () => {
 
   it('will not take wood while the tub is up, and a girl will not sit on it', () => {
     const scene = new THREE.Scene();
-    const t = new TipTrailer({ scene, world: flat });
+    const t = new TipTrailer({ scene, world: flat, random: stream(1, 'test') });
     t.place(0, 0, 0);
     t.loadWood(piece(scene));
     expect(t.freeSlot()).toBe(null);
@@ -123,7 +124,7 @@ describe('wood on the bale trailer', () => {
 describe('a load of wood drags on the tractor', () => {
   it('takes more of its drive the fuller the trailer, through the weights the game uses', () => {
     const scene = new THREE.Scene();
-    const tip = new TipTrailer({ scene, world: flat });
+    const tip = new TipTrailer({ scene, world: flat, random: stream(1, 'test') });
     const bale = new HayTrailer({ scene, world: flat });
     tip.place(0, 0, 0);
     bale.place(10, 0, 0);
@@ -147,7 +148,7 @@ describe('loading by hand', () => {
     const g = {
       scene,
       camera: new THREE.Object3D(),
-      tipTrailer: new TipTrailer({ scene, world: flat }),
+      tipTrailer: new TipTrailer({ scene, world: flat, random: stream(1, 'test') }),
       trailer: new HayTrailer({ scene, world: flat }),
       muck: { empty: true },
       woodLoadParams: { ...DEFAULT_WOOD_LOAD_PARAMS },
@@ -211,7 +212,7 @@ describe('wood and hay bales on the bale trailer', () => {
     const trailer = new HayTrailer({ scene, world: flat });
     const hay = new Haymaking({ rect: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 } });
     hay.bales = [{ id: 1, state: 'loose', slot: -1 }];
-    const g = { scene, tipTrailer: new TipTrailer({ scene, world: flat }), trailer, hay, muck: { empty: true }, woodLoadParams: { ...DEFAULT_WOOD_LOAD_PARAMS }, interaction: { add() {} } };
+    const g = { scene, tipTrailer: new TipTrailer({ scene, world: flat, random: stream(1, 'test') }), trailer, hay, muck: { empty: true }, woodLoadParams: { ...DEFAULT_WOOD_LOAD_PARAMS }, interaction: { add() {} } };
     const wood = new WoodOnTrailers(g);
     wood.setUp(() => true);
     const field = Object.assign(Object.create(FieldWorkHost.prototype), { g, hayCapacity: 8 });

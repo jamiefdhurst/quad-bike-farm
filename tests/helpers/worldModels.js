@@ -147,8 +147,8 @@ export async function buildWorldModels() {
   add('setPiece', 'pitFlags', buildClimbFlags, (b) => b(c.scene, heightAt, gates));
   add('setPiece', 'coneCourse', buildConeCourse, (b) => b(c.scene, heightAt, [0, 1, 2, 3].map((i) => ({ x: i * 4, z: 0 }))).group);
   const { buildHenHouse, buildPigArk } = await import('../../src/world/orchardKit.ts');
-  add('world', 'henHouse', buildHenHouse);
-  add('world', 'pigArk', buildPigArk);
+  add('world', 'henHouse', buildHenHouse, (b) => b(seeded(61)));
+  add('world', 'pigArk', buildPigArk, (b) => b(seeded(127)));
   const { buildFarmQuad } = await import('../../src/world/neighbourVehicles.ts');
   add('world', 'farmQuad', buildFarmQuad, (b) => b(0x4c6a3c)); // the neighbour's quad, worn (#925); her trailer is the tipper's own model, built by tests/vehicleModels.test.js
   const { buildLoaderTractorModel } = await import('../../src/vehicle/loaderTractorModel.ts');
@@ -156,7 +156,7 @@ export async function buildWorldModels() {
   const { buildTransporter } = await import('../../src/vehicle/transporterModel.ts');
   add('world', 'transporter', buildTransporter); // the vehicle mover's pickup and tilt-bed trailer (#1345)
   const { buildRollingRoadModel } = await import('../../src/world/rollingRoadModel.ts');
-  add('setPiece', 'rolling-road-trailer', buildRollingRoadModel);
+  add('setPiece', 'rolling-road-trailer', buildRollingRoadModel, (b) => b(seeded(524)));
   const { buildBundle } = await import('../../src/items/brushwood.ts');
   add('setPiece', 'brushwood', buildBundle, (b) => b(c.random));
   // The field landmarks (#815) stand on the new farm, so they are built on its ground and with its places.
@@ -309,7 +309,7 @@ export async function buildWorldModels() {
   const { HelmetHooks } = await import('../../src/world/helmetHooks.ts');
   add('barnProp', 'helmetHooks', HelmetHooks, (Hooks, scene) => new Hooks(scene, LAYOUT, heightAt));
   const { buildDesk } = await import('../../src/workshop/deskModel.ts');
-  add('barnProp', 'barn-desk', buildDesk);
+  add('barnProp', 'barn-desk', buildDesk, (b) => b(c.random));
   const { WallClock } = await import('../../src/world/weatherStation.ts');
   add('barnProp', 'wallClock', WallClock, (Clock, scene) => (new Clock(scene), scene));
   const { BiscuitTinView } = await import('../../src/world/biscuitTinView.ts');

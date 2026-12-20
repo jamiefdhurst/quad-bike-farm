@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { stream } from '../src/core/random.ts';
 import * as THREE from 'three';
 import { CargoHold, slideLimits } from '../src/vehicle/cargoHold.ts';
 import { BED_CARGO_SPOTS, BED_CARGO_YAWS, BED_CARGO_YAW } from '../src/vehicle/utvModel.ts';
@@ -25,7 +26,7 @@ function setup() {
     bed.add(a);
     return a;
   });
-  const hold = new CargoHold({ scene, ground: () => 0, anchors, yawFor: (i) => BED_CARGO_YAWS[i.model.name] ?? BED_CARGO_YAW });
+  const hold = new CargoHold({ scene, ground: () => 0, anchors, yawFor: (i) => BED_CARGO_YAWS[i.model.name] ?? BED_CARGO_YAW, random: stream(1, 'test') });
   return { scene, bed, hold };
 }
 

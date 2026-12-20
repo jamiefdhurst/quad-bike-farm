@@ -563,7 +563,7 @@ export function pumpFaceTexture(grade: string, band: string, price: string): Tex
 }
 
 /** A pump's side panel (about 1:3.2): white enamel with a stripe in the grade's colour, a vent grille, a hazard plate and a small name. */
-export function pumpSideTexture(band: string): Texture {
+export function pumpSideTexture(random: () => number, band: string): Texture {
   return canvasTexture(128, 416, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#e4e4de';
     ctx.fillRect(0, 0, w, h);
@@ -587,8 +587,8 @@ export function pumpSideTexture(band: string): Texture {
     ctx.fillStyle = 'rgba(0,0,0,0.12)';
     ctx.fillRect(0, h - 70, w, 70); // the dirt that splashes up
     for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = `rgba(60,50,40,${0.04 + Math.random() * 0.06})`;
-      ctx.fillRect(Math.random() * w, h - 90 + Math.random() * 90, 2 + Math.random() * 6, 2 + Math.random() * 12);
+      ctx.fillStyle = `rgba(60,50,40,${0.04 + random() * 0.06})`;
+      ctx.fillRect(random() * w, h - 90 + random() * 90, 2 + random() * 6, 2 + random() * 12);
     }
   });
 }

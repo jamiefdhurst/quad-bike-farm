@@ -20,6 +20,7 @@ function standIn({ cover = 0.8, snow = 0, temperature = 2, riding = false } = {}
     world: { weather: { cover, snow, temperature } },
     audioHub: { useCue: (c) => cues.push(c) },
     interaction: { add: (it) => added.push(it) },
+    seed: 1,
   };
   const host = new SnowChainsHost(game);
   const sounds = [];

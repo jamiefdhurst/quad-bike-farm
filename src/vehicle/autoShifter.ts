@@ -29,7 +29,7 @@ export function grindsGear(
   gearbox: { crashGears?: number; crashSpeed?: number },
   gear: number,
   speed: number,
-  random: () => number = Math.random,
+  random: () => number,
 ): boolean {
   // With a double-declutch skill to go by she grinds that often (never at 1, always at 0); without, Jess always does and Amy never.
   const level = shifter.declutchLevel?.();
@@ -154,7 +154,7 @@ export class NoviceShifter extends AutoShifter {
   declare crunches: number;
   declare grinds: boolean;
 
-  constructor(params = DEFAULT_SHIFTER_PARAMS, novice = DEFAULT_NOVICE_PARAMS, random: () => number = Math.random) {
+  constructor(params = DEFAULT_SHIFTER_PARAMS, novice = DEFAULT_NOVICE_PARAMS, random: () => number) {
     super(params);
     this.novice = novice;
     this.random = random;

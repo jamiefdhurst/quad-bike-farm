@@ -167,7 +167,7 @@ export class ManualDrivetrain {
   declare available: number;
   declare engineLoad: number;
 
-  constructor(params: ManualParams, gearbox: GearboxParams = DEFAULT_GEARBOX_PARAMS, random: () => number = Math.random) {
+  constructor(params: ManualParams, gearbox: GearboxParams = DEFAULT_GEARBOX_PARAMS, random: () => number) {
     this.params = params;
     this.gearbox = gearbox;
     this.random = random;

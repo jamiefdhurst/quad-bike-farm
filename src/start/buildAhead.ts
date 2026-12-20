@@ -17,6 +17,7 @@ export interface BuildAheadGame extends PropsGame {
   looksAhead?: LooksAhead | null;
   market: { ads: Bought[], bought: Bought[] };
   specsById: Record<string, MarketSpec | undefined>;
+  seed: number; // the day's: each look's smoke and dust are dealt from it
   world: Parameters<typeof buildLookAhead>[1]; // its ground and its dust, which a look's mud and dust are made on
   units: (PropsGame['units'][number] & { quad: { partsAheadSteps(): Iterator<unknown> } })[];
 }
@@ -30,7 +31,7 @@ export function buildAhead(g: BuildAheadGame, ms: number, baked: boolean, now: (
   g.moverRig ??= new MoverRig();
   g.trafficHost.road.buildAhead();
   frostTexture();
-  g.looksAhead ??= new LooksAhead((spec) => buildLookAhead(spec, g.world));
+  g.looksAhead ??= new LooksAhead((spec, key) => buildLookAhead(spec, g.world, g.seed, key)); // each look's smoke and dust dealt apart, by its key
   g.looksAhead.want(arrivalsWanted(g.market.ads, g.market.bought, g.specsById));
   let more = g.looksAhead.step(ms, now);
   if (!baked) more = true;

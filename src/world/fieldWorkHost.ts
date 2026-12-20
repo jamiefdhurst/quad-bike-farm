@@ -41,6 +41,7 @@ type Spot = { x: number, z: number };
 /** A girl, as the field jobs see her. */
 interface FieldGirl {
   character: { id: string };
+  chance(name: string): () => number;
   root: THREE.Object3D;
   params: { hayLoadWeight?: number, hayCooldown: number, hayMissChance: number };
   voice: { say(key: string, o?: object): unknown };
@@ -57,6 +58,7 @@ type HayOptions = ConstructorParameters<typeof HayView>[0];
 
 /** The game, as the field jobs read it. The jobs and views it makes are optional, as they are not there until it has made them. */
 export interface FieldWorkGame {
+  seed: number;
   world: {
     layout: { sprayField?: JobPlace | null, harrowField?: JobPlace | null, hayMeadow?: ConstructorParameters<typeof Haymaking>[0]['rect'] | null };
     heightAt(x: number, z: number): number;
@@ -197,7 +199,7 @@ export class FieldWorkHost {
     const spray = new Spraying({ rect, params: this.sprayParams });
     g.spray = spray;
     spray.restore(g.farm.save?.spray, g.farm.day);
-    g.sprayView = new SprayView({ scene: g.scene, spraying: spray, heightAt: (x: number, z: number) => g.world.heightAt(x, z) });
+    g.sprayView = new SprayView({ scene: g.scene, spraying: spray, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: stream(g.seed, 'sprayDrops') });
     this.sprayNoticeIn = 0; // seconds to the next time the girls notice the mist
     this.sprayStarted = false; // the girls have been told the job has begun
     this.sprayEmptied = false;
@@ -594,7 +596,7 @@ export class FieldWorkHost {
     const view = this.hayLook();
     const hand = c.root.localToWorld(new THREE.Vector3(-0.5, 1.05, 0.3));
     c.endCarry();
-    if (Math.random() < c.params.hayMissChance) {
+    if (c.chance('hayMiss')() < c.params.hayMissChance) {
       const short = c.root.localToWorld(new THREE.Vector3(0, 0, 0.9));
       hay.release(bale.id, { x: short.x, z: short.z });
       view.putDown(hay.get(bale.id));

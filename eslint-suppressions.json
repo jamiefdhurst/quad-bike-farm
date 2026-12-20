@@ -224,28 +224,8 @@
       "count": 21
     }
   },
-  "src/effects/coldBreath.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/effects/dustCloud.ts": {
-    "no-restricted-properties": {
-      "count": 7
-    }
-  },
-  "src/effects/exhaustSmoke.ts": {
-    "no-restricted-properties": {
-      "count": 10
-    }
-  },
   "src/effects/girlMud.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/effects/hazeLayer.ts": {
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -259,34 +239,14 @@
       "count": 2
     }
   },
-  "src/effects/mudSpray.ts": {
-    "no-restricted-properties": {
-      "count": 34
-    }
-  },
-  "src/effects/rain.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
   "src/effects/rainbowView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/effects/snow.ts": {
-    "no-restricted-properties": {
-      "count": 4
-    }
-  },
   "src/effects/wearLayer.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    }
-  },
-  "src/engine/engineModel.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/engine/thermal.ts": {
@@ -299,16 +259,6 @@
       "count": 1
     }
   },
-  "src/farm/dayStory.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/farm/secondBigs.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/game.ts": {
     "no-restricted-globals": {
       "count": 6
@@ -317,45 +267,14 @@
       "count": 1
     }
   },
-  "src/items/brushwood.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/items/generator.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/items/hose.ts": {
-    "no-restricted-properties": {
-      "count": 5
-    }
-  },
-  "src/items/keys.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/items/lostThings.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/items/mug.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 7
     }
   },
   "src/items/powerHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    },
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/items/slungCoat.ts": {
@@ -363,32 +282,9 @@
       "count": 1
     }
   },
-  "src/items/toolKit.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/items/toolsHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 5
-    },
-    "no-restricted-properties": {
-      "count": 5
-    }
-  },
-  "src/items/tractorWorkHost.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/items/winch.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/items/woodPieces.ts": {
-    "no-restricted-properties": {
-      "count": 2
     }
   },
   "src/npc/companionVoice.ts": {
@@ -421,49 +317,13 @@
       "count": 1
     }
   },
-  "src/photos/photos.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
   "src/start/startScreen.ts": {
     "no-restricted-globals": {
-      "count": 1
-    },
-    "no-restricted-properties": {
       "count": 1
     }
   },
   "src/vehicle/autoShifter.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/vehicle/brakeState.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/carbDrip.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/cargoHold.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
-  "src/vehicle/crankHandle.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/crashDamage.ts": {
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -472,28 +332,8 @@
       "count": 1
     }
   },
-  "src/vehicle/faults.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/frozenCable.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/vehicle/looksAhead.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/vehicle/looseThings.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
-  "src/vehicle/manualDrivetrain.ts": {
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -505,76 +345,10 @@
   "src/vehicle/quad.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/quirks.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/snowChainsHost.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
-  "src/vehicle/stickyStarter.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/vehicle/tipTrailer.ts": {
-    "no-restricted-properties": {
-      "count": 3
     }
   },
   "src/vibration/vibrationModel.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/deskModel.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/handJob.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/handJobHost.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/heldPart.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/keyBoardModel.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/workshop/manual.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/manualHost.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/workshop/spares.ts": {
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -586,34 +360,9 @@
       "count": 1
     }
   },
-  "src/world/autumnView.ts": {
-    "no-restricted-properties": {
-      "count": 4
-    }
-  },
   "src/world/barnBuild.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    }
-  },
-  "src/world/bell.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/bonfireView.ts": {
-    "no-restricted-properties": {
-      "count": 7
-    }
-  },
-  "src/world/bottleShelfModel.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/cat.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/world/classifiedsView.ts": {
@@ -626,24 +375,9 @@
       "count": 4
     }
   },
-  "src/world/containerModel.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/daylight.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/world/deliveryHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 6
-    }
-  },
-  "src/world/dog.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/world/dust.ts": {
@@ -654,11 +388,6 @@
   "src/world/entranceKit.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    }
-  },
-  "src/world/farmBirds.ts": {
-    "no-restricted-properties": {
-      "count": 4
     }
   },
   "src/world/farmJobsHost.ts": {
@@ -677,19 +406,6 @@
   "src/world/fieldWorkHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
-    },
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/flock.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/forecast.ts": {
-    "no-restricted-properties": {
-      "count": 2
     }
   },
   "src/world/helmetHooks.ts": {
@@ -702,19 +418,9 @@
       "count": 2
     }
   },
-  "src/world/hutView.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/world/jumperRail.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    }
-  },
-  "src/world/kids.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/world/landmarkProps.ts": {
@@ -740,14 +446,6 @@
   "src/world/muckView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/neighbourFarm.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/world/neighbourFarmProps.ts": {
@@ -763,11 +461,6 @@
   "src/world/neighbourVehicles.ts": {
     "import-x/no-restricted-paths": {
       "count": 4
-    }
-  },
-  "src/world/orchardKit.ts": {
-    "no-restricted-properties": {
-      "count": 2
     }
   },
   "src/world/pitClimb.ts": {
@@ -790,16 +483,6 @@
       "count": 1
     }
   },
-  "src/world/puddleIceView.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/quarryTextures.ts": {
-    "no-restricted-properties": {
-      "count": 11
-    }
-  },
   "src/world/rollingRoadHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
@@ -808,9 +491,6 @@
   "src/world/rollingRoadModel.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    },
-    "no-restricted-properties": {
-      "count": 9
     }
   },
   "src/world/rollingRoadView.ts": {
@@ -821,9 +501,6 @@
   "src/world/sprayView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 5
     }
   },
   "src/world/terrain.ts": {
@@ -831,21 +508,8 @@
       "count": 1
     }
   },
-  "src/world/thunder.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/world/traffic.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
   "src/world/trafficHost.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    },
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -877,29 +541,11 @@
   "src/world/villageTextures.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 5
-    }
-  },
-  "src/world/weather.ts": {
-    "no-restricted-properties": {
-      "count": 3
     }
   },
   "src/world/weatherHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    }
-  },
-  "src/world/wildlife.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/world/wind.ts": {
-    "no-restricted-properties": {
-      "count": 2
     }
   },
   "src/world/world.ts": {

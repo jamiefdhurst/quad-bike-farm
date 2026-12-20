@@ -57,9 +57,11 @@ export class SprayView {
   declare nozzles: THREE.Vector3[];
   declare next: number;
   declare acc: number;
+  declare random: () => number;
 
-  constructor({ scene, spraying, heightAt }: { scene: THREE.Object3D, spraying: SprayGrid, heightAt: (x: number, z: number) => number }) {
+  constructor({ scene, spraying, heightAt, random }: { scene: THREE.Object3D, spraying: SprayGrid, heightAt: (x: number, z: number) => number, random: () => number }) {
     this.scene = scene;
+    this.random = random; // where each drop leaves the boom and how it falls
     this.sp = spraying;
     this.heightAt = heightAt;
     this.buildGround();
@@ -228,11 +230,11 @@ export class SprayView {
         this.acc -= 1;
         const d = this.drops[this.next];
         this.next = (this.next + 1) % DROPS;
-        const n = this.nozzles[Math.floor(Math.random() * this.nozzles.length)];
-        d.life = 0.35 + Math.random() * 0.25;
-        d.vx = (Math.random() - 0.5) * 0.5;
-        d.vy = -1.2 - Math.random() * 0.8;
-        d.vz = (Math.random() - 0.5) * 0.5; // a fan under the boom
+        const n = this.nozzles[Math.floor(this.random() * this.nozzles.length)];
+        d.life = 0.35 + this.random() * 0.25;
+        d.vx = (this.random() - 0.5) * 0.5;
+        d.vy = -1.2 - this.random() * 0.8;
+        d.vz = (this.random() - 0.5) * 0.5; // a fan under the boom
         this.pos.set([n.x, n.y - 0.05, n.z], (this.next === 0 ? DROPS - 1 : this.next - 1) * 3);
       }
     } else this.acc = 0;

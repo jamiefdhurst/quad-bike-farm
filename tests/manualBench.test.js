@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { chances } from '../src/core/random.ts';
 
 // The workshop manual (#221) against the bench: every quad built as QuadUnit builds it (as tests/faultKindsQuad.test.js does), and every job
 // the bench's own jobAvailable would offer on it has a page in its chapter, so with the steps on the card off there is always somewhere to
@@ -29,7 +30,7 @@ function build(spec) {
   const { Quad, EngineModel, DEFAULT_VEHICLE_PARAMS, DEFAULT_FUEL_PARAMS, DEFAULT_CONTROLS_PARAMS, DEFAULT_ENGINE_PARAMS, DEFAULT_GEARBOX_PARAMS } = mods;
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   return new Quad({
-    scene: new THREE.Scene(), physics, RAPIER, world: { heightAt: () => 0, mudAt: () => 0, puddleAt: () => 0, bogAt: () => 0 }, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
+    luck: chances(1, 'test'), scene: new THREE.Scene(), physics, RAPIER, world: { heightAt: () => 0, mudAt: () => 0, puddleAt: () => 0, bogAt: () => 0 }, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
     engine: new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: () => 0.5 }),
     params: { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle }, bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style,
     reverseStyle: spec.reverseStyle, chokeStyle: spec.chokeStyle, tapStyle: spec.tapStyle, controlsParams: { ...DEFAULT_CONTROLS_PARAMS },

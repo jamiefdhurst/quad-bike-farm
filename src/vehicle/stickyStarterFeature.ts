@@ -11,6 +11,7 @@ interface StickyQuad {
   sticky: { stuck: boolean, tap(): boolean } | null;
   stuckHelp?: StuckHelp;
   position: Point;
+  luck(name: string): () => number; // its own streams of the day's chances (Quad)
 }
 interface StickyUnit { quad: StickyQuad }
 interface StickyGirl {
@@ -64,7 +65,7 @@ export class StickyStarterWatch {
         const a = o.attempt ?? o.drive?.attempt;
         return a && !a.done && a.quad === q && (o.fsm.is('starting') || o.fsm.is('driving'));
       });
-      q.stuckHelp ??= new StuckHelp(stickyParams);
+      q.stuckHelp ??= new StuckHelp(stickyParams, q.luck('stuckHelp')); // whether she thinks to tap it, this time
       const act = q.stuckHelp.step(dt, q.sticky.stuck, c ? trick.knows(c.character.id) : null);
       if (!c) continue;
       if (act === 'tap') {

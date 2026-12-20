@@ -10,6 +10,7 @@ import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.ts';
 import { Game } from '../src/game.ts';
 import { muddyGirls } from '../src/npc/muddinessFeature.ts';
 import { Companion } from '../src/npc/companion.ts';
+import { stream } from '../src/core/random.ts';
 
 // Grease on her hands (#187): after the bench or the dipstick her hands are black; she wipes them on her shorts and leaves a smear,
 // which the hose clears.
@@ -68,6 +69,7 @@ describe('The bench blackens her hands', () => {
 
 describe('The dipstick blackens her hands', () => {
   const setUp = (amyChecks) => {
+    const luck = stream(1, 'test');
     const quad = { tyres: { psi: [4, 4, 4, 4] }, faults: { started: {}, levels: {} }, fuel: null, sump: { level: 0.7, tooMuch: false } };
     const amy = {
       character: { id: 'amy' },
@@ -77,6 +79,7 @@ describe('The dipstick blackens her hands', () => {
       knows: { learn: vi.fn() },
       wontRide: () => null,
       voice: { say: vi.fn(), knowsQuirk: () => false },
+      chance: () => luck, // her own streams: one of the test's, the same every run
     };
     const g = {
       companions: [amy],

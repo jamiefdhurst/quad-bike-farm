@@ -4,7 +4,7 @@ import { dealBlownBulb, bulbLamps, QuirkSet } from '../src/vehicle/quirks.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { setBlownBulb } from '../src/debug/vehicleDebug.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 
 const dark = (order) => Object.fromEntries(order.map((k) => [k, false]));
 // Which lamps are lit at each moment after the key goes on, sampled every 0.05 s.
@@ -87,7 +87,7 @@ describe('a blown bulb (#164)', () => {
   });
 
   it('can be set and cleared from the Vehicles tab and at vehicle.<id>.quirks.blownBulb', () => {
-    const q = new QuirkSet();
+    const q = new QuirkSet([], undefined, stream(1, 'test'));
     setBlownBulb(q, 'fuel');
     expect(q.blownLamp).toBe('fuel');
     setBlownBulb(q, 'none');

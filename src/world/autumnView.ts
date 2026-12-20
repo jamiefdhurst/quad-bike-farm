@@ -52,13 +52,15 @@ export class LeafFall {
   declare material: THREE.PointsMaterial;
   declare points: THREE.Points;
   declare time: number;
+  declare random: () => number;
 
-  constructor(scene: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, random: () => number) {
+    this.random = random; // where each leaf starts again, and its sway
     this.pos = new Float32Array(LEAVES * 3);
     this.leaves = new Float32Array(LEAVES * 4); // each leaf's x, y, z relative to the camera, and its own sway phase
     const colours = new Float32Array(LEAVES * 3);
     for (let i = 0; i < LEAVES; i++) {
-      this.respawn(i, Math.random() * HEIGHT);
+      this.respawn(i, this.random() * HEIGHT);
       colours.set(LEAF_COLOURS[i % LEAF_COLOURS.length], i * 3);
     }
     const geo = new THREE.BufferGeometry();
@@ -73,12 +75,12 @@ export class LeafFall {
   }
 
   respawn(i: number, y = HEIGHT): void {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * RADIUS;
+    const a = this.random() * Math.PI * 2;
+    const r = Math.sqrt(this.random()) * RADIUS;
     this.leaves[i * 4] = Math.cos(a) * r;
     this.leaves[i * 4 + 1] = y - HEIGHT * 0.4;
     this.leaves[i * 4 + 2] = Math.sin(a) * r;
-    this.leaves[i * 4 + 3] = Math.random() * Math.PI * 2;
+    this.leaves[i * 4 + 3] = this.random() * Math.PI * 2;
   }
 
   /** `count` how many leaves are in the air, `wind` how windy (1 normal), `light` 0..1 how bright it is (the leaves darken at night). */

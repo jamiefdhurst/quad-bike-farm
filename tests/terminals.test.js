@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
+import { stream } from '../src/core/random.ts';
 
 describe('corroded battery terminals', () => {
   it('starts from running and the wire brush clears it fully in the yard', () => {
@@ -21,7 +22,7 @@ describe('corroded battery terminals', () => {
   });
 
   it('starves the starter while the battery stays full', () => {
-    const e = new EngineModel(DEFAULT_ENGINE_PARAMS);
+    const e = new EngineModel(DEFAULT_ENGINE_PARAMS, { random: stream(1, 'test') });
     const p = e.params;
     e.terminals = p.terminalsSlowFrom + 0.1;
     expect(e.starterDead).toBe(false);

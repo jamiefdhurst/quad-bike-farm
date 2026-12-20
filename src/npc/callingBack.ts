@@ -39,6 +39,7 @@ export interface RecallGame {
 }
 
 interface BellGame extends Pick<BellOptions, 'scene' | 'physics' | 'RAPIER' | 'world' | 'audioHub'> {
+  farmSeed: number;
   recalling: unknown;
   interaction: { add(thing: object): void };
   ringBell(): void;
@@ -46,7 +47,7 @@ interface BellGame extends Pick<BellOptions, 'scene' | 'physics' | 'RAPIER' | 'w
 
 /** The bell beside the barn doors (`at`, the layout's place for it): ring it and the girls come back to the barn, wherever they are. */
 export function setUpBell(game: BellGame, at: { x: number, z: number, yaw: number }): Bell {
-  const bell = new Bell({ scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, position: at, yaw: at.yaw });
+  const bell = new Bell({ scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, position: at, yaw: at.yaw, random: stream(game.farmSeed, 'bellShimmer') });
   game.interaction.add({
     target: bell.proxy,
     prompt: () => (game.recalling ? 'Ring the bell again' : 'Ring the bell to call the girls back'),

@@ -8,6 +8,7 @@ import type { ManualParams, ManualSpec, ManualChapter } from './manual.ts';
 import { drawSketch, drawStains } from './manualDrawing.ts';
 import { buildManualModel } from './manualModel.ts';
 import { needs } from '../core/needs.ts';
+import { stream } from '../core/random.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
@@ -42,6 +43,7 @@ interface ManualGirl {
 
 /** The game, as the workshop manual reads it. */
 export interface ManualGame {
+  seed: number;
   rustyUnit?: { spec: ManualSpec } | null;
   world: { layout: { barn: BarnData, bench: { x: number, z: number, height: number, length: number } }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
@@ -78,9 +80,11 @@ export class WorkshopManual {
   declare keysEl: HTMLElement;
   declare sideEl: HTMLElement;
   declare sideShown: boolean;
+  declare turnTo: () => number;
 
   constructor(game: ManualGame) {
     this.game = game;
+    this.turnTo = stream(game.seed, 'manualTurn'); // whether a girl near the bench turns to the page for you
     this.params = { ...DEFAULT_MANUAL_PARAMS };
     registerTuning(TUNE.items, 'Workshop manual', this.params, MANUAL_PARAM_RANGES);
     this.guide = readGuide(storage()); // the steps on the bench's card and in a job by hand's guide; off, the manual is the only place they are
@@ -139,7 +143,7 @@ export class WorkshopManual {
       canRemark: c.availability().canRemark,
       c,
     }));
-    const who = whoTurnsTo(girls, Math.random, this.params);
+    const who = whoTurnsTo(girls, this.turnTo, this.params);
     if (!who || !this.book.openAt(unit.model, kind)) return null;
     this.turnedBy = who;
     needs(girls.find((g) => g.id === who), 'the girl who turned to it').c.attend?.(at.clone().setY(at.y + 0.05), { weight: 0.8, seconds: 2 }); // she looks down at the page she has found

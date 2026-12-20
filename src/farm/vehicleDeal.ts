@@ -193,7 +193,8 @@ interface DealQuad extends TowedQuad {
   fitPod(pod: unknown): void;
   removePod(): void;
   giveBodges(kinds: unknown, tyre: unknown): void;
-  giveSticky(on: boolean, r: Random): void;
+  giveSticky(on: boolean): void;
+  luck: Quad['luck'];
 }
 
 /** One vehicle's past, as `pickHistory` deals it (vehicle/history.ts). */
@@ -326,6 +327,7 @@ export class VehicleDeal {
       RAPIER: g.RAPIER,
       world: g.world,
       audioHub: g.audioHub,
+      seed: g.seed,
     }));
     // Each quad idles differently every game, within its spec's idleRange (same seed, same idles); on a farm that remembers, as it did
     // on the first day (still drawn, so the rest of today's stream is the same).
@@ -461,7 +463,7 @@ export class VehicleDeal {
     const quirkRandom = stream(g.farmSeed, 'quirks');
     for (const unit of g.units) {
       const kinds = pickQuirks(featuresOf(unit.spec, !!podRack.podOn(unit.id)), quirkRandom, quirkParams);
-      unit.quad.quirks = new QuirkSet(kinds, quirkParams);
+      unit.quad.quirks = new QuirkSet(kinds, quirkParams, unit.quad.luck('quirks')); // a needle sticking, a horn cutting out: the day's
     }
     // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
     // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
@@ -482,7 +484,7 @@ export class VehicleDeal {
     const stickyId = dealSticky(g.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), stream(g.farmSeed, 'stickyStarter'), stickyParams);
     for (const unit of g.units) {
       unit.quad.stickyParams = stickyParams;
-      unit.quad.giveSticky(unit.id === stickyId, stream(g.seed, 'stickyStarterToday'));
+      unit.quad.giveSticky(unit.id === stickyId);
     }
     // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (sumps, vehicle/sump.ts).
     g.sumpParams = { ...DEFAULT_SUMP_PARAMS };
@@ -544,7 +546,7 @@ export class VehicleDeal {
     const g = this.game;
     const own = id ?? spec.id; // a second has its own streams (#1343)
     const random = stream(g.farmSeed, 'vehicle', own);
-    const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, look });
+    const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, seed: g.seed, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(g.farmSeed, 'vehicleTopRpm', own));
@@ -608,7 +610,7 @@ export class VehicleDeal {
       owner: undefined,
       plateNumber: undefined,
     };
-    const unit: DealUnit = new QuadUnit({ spec, spawn: g.world.layout.rusty, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub });
+    const unit: DealUnit = new QuadUnit({ spec, spawn: g.world.layout.rusty, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, seed: g.seed });
     const ranges: Spec = spec; // its donor's idle, roughness, fuel and top revs
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(ranges.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm], random));
     unit.variation = applyVariation(ranges, unit.engine.params, unit.quad.fuel, random);

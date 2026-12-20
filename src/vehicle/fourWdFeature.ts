@@ -40,7 +40,7 @@ export class FourWdHabit {
 
   constructor(game: FourWdGame) {
     this.game = game;
-    this.random = stream(game.seed, 'fourWd'); // whether she remembers, from the day's seed (it was Math.random in game.ts)
+    this.random = stream(game.seed, 'fourWd'); // whether she remembers, from the day's seed
   }
 
   update(dt: number): void {

@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { countBuilt } from './helpers/countBuilt.js';
+import { chances } from '../src/core/random.ts';
 
 // What arrives in play is built before it (#1801): a vehicle the mover brings is made from a look built behind a card, the mover's trailer is
 // refitted to each load, and every vehicle's parts that were made on first use (what is under the seat, the Yak's bed bay, the tyres' worn looks,
@@ -41,14 +42,14 @@ function quadFrom(spec, look = null) {
   return new m.Quad({
     scene: new THREE.Scene(), physics, RAPIER, world, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
     engine: new m.EngineModel({ ...m.DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: () => 0.5 }),
-    look, ...m.quadOptions(spec),
+    look, luck: chances(1, 'test'), ...m.quadOptions(spec),
   });
 }
 
 describe('a vehicle the mover brings, built from its look made ahead', () => {
   it('builds no geometry, material or texture of its own as it is made', () => {
     const spec = farm300();
-    const look = m.buildLookAhead(spec, world);
+    const look = m.buildLookAhead(spec, world, 1, 'test');
     let q;
     const made = countBuilt(() => (q = quadFrom(spec, look.quad)));
     expect(made).toEqual([]);
@@ -61,7 +62,7 @@ describe('a vehicle the mover brings, built from its look made ahead', () => {
 
   it('has the same fittings and parts as one built at the load', () => {
     const spec = farm300();
-    const ahead = quadFrom(spec, m.buildLookAhead(spec, world).quad);
+    const ahead = quadFrom(spec, m.buildLookAhead(spec, world, 1, 'test').quad);
     const now = quadFrom(spec);
     const names = (q) => { const out = []; q.model.traverse((o) => o.name && out.push(o.name)); return out.sort(); };
     expect(names(ahead)).toEqual(names(now));
@@ -75,7 +76,7 @@ describe('a vehicle the mover brings, built from its look made ahead', () => {
   it('keeps its smoke out of the scene until it is used, and the steam off a hot engine hidden', () => {
     const scene = new THREE.Scene();
     const holder = new THREE.Group();
-    const smokes = m.unitSmokes(farm300(), holder, world);
+    const smokes = m.unitSmokes(farm300(), holder, world, 1, 'test');
     expect(scene.children.length).toBe(0);
     expect(smokes.heatSteam.points.visible).toBe(false);
     expect(countBuilt(() => Object.values(smokes).forEach((fx) => fx?.moveTo(scene)))).toEqual([]);
@@ -131,7 +132,7 @@ describe('the looks made ahead (looksAhead.js)', () => {
   });
 
   it('bakes a real look and makes all its tyres\' worn looks, as its tread is dealt only when it comes', () => {
-    const store = new m.LooksAhead((spec) => m.buildLookAhead(spec, world));
+    const store = new m.LooksAhead((spec) => m.buildLookAhead(spec, world, 1, 'test'));
     store.want([{ key: 'k', spec: farm300() }]);
     for (let i = 0; i < 5000 && store.step(50); i++);
     expect(store.ready('k')).toBe(true);

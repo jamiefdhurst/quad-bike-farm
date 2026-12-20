@@ -97,6 +97,7 @@ export class MudSpray {
   declare life: Float32Array;
   declare water: Uint8Array;
   declare seed: Float32Array;
+  declare random: () => number;
   declare next: number;
   declare live: number;
   declare geometry: THREE.BufferGeometry;
@@ -107,7 +108,8 @@ export class MudSpray {
   declare wasInPuddle: number[];
   declare dripCarry?: number;
 
-  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, params: SprayParams) {
+  constructor(scene: THREE.Object3D, heightAt: (x: number, z: number) => number, params: SprayParams, random: () => number) {
+    this.random = random; // the day's, one of the vehicle's own (vehicle/quadUnit.ts unitEffects)
     this.params = params;
     this.heightAt = heightAt;
     this.pos = new Float32Array(MAX * 3);
@@ -119,7 +121,7 @@ export class MudSpray {
     this.landed = new Float32Array(MAX).fill(-1); // time it landed, < 0 while flying
     this.life = new Float32Array(MAX).fill(-1); // < 0 means free
     this.water = new Uint8Array(MAX);
-    this.seed = new Float32Array(MAX).map(() => Math.random());
+    this.seed = new Float32Array(MAX).map(() => this.random());
     this.next = 0;
     this.live = 0;
 
@@ -188,7 +190,7 @@ export class MudSpray {
       while (this.carry[i] >= 1 && this.budget >= 1) {
         this.carry[i] -= 1;
         this.budget -= 1;
-        const r = Math.random();
+        const r = this.random();
         if (wi.puddle > 0.3 && r < wi.puddle * 0.7) this.spawnSplash(_centre, carrier, speed, false);
         else if (slip > 0.5 && r < slip / (slip + speed * 0.6 + 0.01)) this.spawnRoost(_centre, carrier, slip);
         else this.spawnFling(_centre, carrier, speed, w);
@@ -207,9 +209,9 @@ export class MudSpray {
     this.dripCarry = (this.dripCarry ?? 0) + this.params.dripRate * (0.25 + water) * dt;
     while (this.dripCarry >= 1) {
       this.dripCarry -= 1;
-      _centre.set((Math.random() - 0.5) * 0.7, 0.28 + Math.random() * 0.1, -0.5 + Math.random() * 1.2);
+      _centre.set((this.random() - 0.5) * 0.7, 0.28 + this.random() * 0.1, -0.5 + this.random() * 1.2);
       quad.model.localToWorld(_centre);
-      this.emit(_centre.x, _centre.y, _centre.z, (Math.random() - 0.5) * 0.3, -0.2, (Math.random() - 0.5) * 0.3, this.params.dropSize * (0.6 + Math.random() * 0.6), true);
+      this.emit(_centre.x, _centre.y, _centre.z, (this.random() - 0.5) * 0.3, -0.2, (this.random() - 0.5) * 0.3, this.params.dropSize * (0.6 + this.random() * 0.6), true);
     }
   }
 
@@ -217,19 +219,19 @@ export class MudSpray {
   spawnFling(centre: THREE.Vector3, carrier: { x: number, y: number, z: number }, speed: number, _w: unknown): void {
     const p = this.params;
     const R = 0.3;
-    const lag = 0.7 + Math.random() * 0.25;
-    const lift = speed * (p.flingLift * (0.4 + Math.random() * 0.8));
-    const out = (Math.random() - 0.3) * 0.35 * speed * 0.15;
-    const a = Math.random() * 0.9; // round the back of the tyre, from the ground up to the top
-    const px = centre.x - _fwd.x * R * Math.cos(a) * 0.9 + _up.x * R * (Math.sin(a) - 0.6) + _side.x * (Math.random() - 0.5) * 0.2;
+    const lag = 0.7 + this.random() * 0.25;
+    const lift = speed * (p.flingLift * (0.4 + this.random() * 0.8));
+    const out = (this.random() - 0.3) * 0.35 * speed * 0.15;
+    const a = this.random() * 0.9; // round the back of the tyre, from the ground up to the top
+    const px = centre.x - _fwd.x * R * Math.cos(a) * 0.9 + _up.x * R * (Math.sin(a) - 0.6) + _side.x * (this.random() - 0.5) * 0.2;
     const py = centre.y - _fwd.y * R * Math.cos(a) * 0.9 + _up.y * R * (Math.sin(a) - 0.6);
-    const pz = centre.z - _fwd.z * R * Math.cos(a) * 0.9 + _up.z * R * (Math.sin(a) - 0.6) + _side.z * (Math.random() - 0.5) * 0.2;
+    const pz = centre.z - _fwd.z * R * Math.cos(a) * 0.9 + _up.z * R * (Math.sin(a) - 0.6) + _side.z * (this.random() - 0.5) * 0.2;
     this.emit(
       px, py, pz,
-      carrier.x * lag + _side.x * out + (Math.random() - 0.5) * 0.4,
+      carrier.x * lag + _side.x * out + (this.random() - 0.5) * 0.4,
       lift + carrier.y,
-      carrier.z * lag + _side.z * out + (Math.random() - 0.5) * 0.4,
-      p.clumpSize * (0.5 + Math.random()),
+      carrier.z * lag + _side.z * out + (this.random() - 0.5) * 0.4,
+      p.clumpSize * (0.5 + this.random()),
       false,
     );
   }
@@ -237,9 +239,9 @@ export class MudSpray {
   /** Dirt kicked out backwards from under a spinning tyre. */
   spawnRoost(centre: THREE.Vector3, carrier: { x: number, y: number, z: number }, slip: number): void {
     const p = this.params;
-    const back = slip * (0.45 + Math.random() * 0.6);
-    const up = slip * (0.2 + Math.random() * 0.45);
-    const out = (Math.random() - 0.5) * slip * 0.35;
+    const back = slip * (0.45 + this.random() * 0.6);
+    const up = slip * (0.2 + this.random() * 0.45);
+    const out = (this.random() - 0.5) * slip * 0.35;
     const px = centre.x - _fwd.x * 0.32 - _up.x * 0.22;
     const py = centre.y - _fwd.y * 0.32 - _up.y * 0.22;
     const pz = centre.z - _fwd.z * 0.32 - _up.z * 0.22;
@@ -248,7 +250,7 @@ export class MudSpray {
       carrier.x - _fwd.x * back + _side.x * out,
       carrier.y + up,
       carrier.z - _fwd.z * back + _side.z * out,
-      p.clumpSize * (0.4 + Math.random() * 1.1),
+      p.clumpSize * (0.4 + this.random() * 1.1),
       false,
     );
   }
@@ -257,20 +259,20 @@ export class MudSpray {
   spawnSplash(centre: THREE.Vector3, carrier: { x: number, y: number, z: number }, speed: number, burst: boolean): void {
     const p = this.params;
     const k = Math.min(1.4, speed / 7) * (burst ? 1.5 : 0.8);
-    const out = (0.6 + Math.random() * 2.2) * k * (Math.random() < 0.5 ? -1 : 1);
-    const up = (1 + Math.random() * 2.6) * k;
-    const fwd = speed * (0.15 + Math.random() * 0.45);
+    const out = (0.6 + this.random() * 2.2) * k * (this.random() < 0.5 ? -1 : 1);
+    const up = (1 + this.random() * 2.6) * k;
+    const fwd = speed * (0.15 + this.random() * 0.45);
     const fwdX = carrier.x / Math.max(0.1, speed);
     const fwdZ = carrier.z / Math.max(0.1, speed);
-    const px = centre.x + (Math.random() - 0.5) * 0.4 - _up.x * 0.25;
+    const px = centre.x + (this.random() - 0.5) * 0.4 - _up.x * 0.25;
     const py = centre.y - _up.y * 0.12;
-    const pz = centre.z + (Math.random() - 0.5) * 0.4 - _up.z * 0.25;
+    const pz = centre.z + (this.random() - 0.5) * 0.4 - _up.z * 0.25;
     this.emit(
       px, py, pz,
-      fwdX * fwd + _side.x * out + (Math.random() - 0.5) * 0.5,
+      fwdX * fwd + _side.x * out + (this.random() - 0.5) * 0.5,
       up,
-      fwdZ * fwd + _side.z * out + (Math.random() - 0.5) * 0.5,
-      p.dropSize * (0.5 + Math.random()) * (burst ? 2 : 1),
+      fwdZ * fwd + _side.z * out + (this.random() - 0.5) * 0.5,
+      p.dropSize * (0.5 + this.random()) * (burst ? 2 : 1),
       true,
     );
   }
@@ -291,15 +293,15 @@ export class MudSpray {
     this.age[i] = 0;
     this.landed[i] = -1;
     // Water soaks away almost at once; clumps sit there a while.
-    this.life[i] = water ? 0.25 + Math.random() * 0.3 : p.groundLife * (0.6 + Math.random() * 0.8);
+    this.life[i] = water ? 0.25 + this.random() * 0.3 : p.groundLife * (0.6 + this.random() * 0.8);
     this.water[i] = water ? 1 : 0;
     // Dark wet earth, some lighter clay; puddle water is browner and lighter.
     const c = water ? p.waterGray : p.mudGray;
-    const v = c * (0.7 + Math.random() * 0.6);
+    const v = c * (0.7 + this.random() * 0.6);
     this.color[j] = v * (water ? 1.08 : 1.25);
     this.color[j + 1] = v * (water ? 0.98 : 0.95);
     this.color[j + 2] = v * (water ? 0.85 : 0.68);
-    this.seed[i] = Math.random();
+    this.seed[i] = this.random();
   }
 
   simulate(dt: number): void {

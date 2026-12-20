@@ -17,16 +17,18 @@ export class HutView {
   declare t: number;
   declare light: THREE.PointLight;
   declare smoke: ExhaustSmoke;
+  declare random: () => number;
   declare smokeTop: THREE.Vector3;
   declare smokeBudget: number;
   declare noVel: { x: number, y: number, z: number };
 
   /** `parts` are the pieces hutBuild.ts returns; `shape` is hut.ts's frame. */
-  constructor({ scene, shape, parts, heightAt, groundAt = heightAt, params }: {
+  constructor({ scene, shape, parts, heightAt, groundAt = heightAt, params, random }: {
     scene: THREE.Object3D, shape: HutShape, parts: HutParts, heightAt: (x: number, z: number) => number, groundAt?: (x: number, z: number) => number,
-    params: HutViewParams,
+    params: HutViewParams, random: () => number,
   }) {
     this.p = params;
+    this.random = random; // the size of each puff from the chimney
     this.shape = shape;
     this.parts = parts;
     this.t = 0;
@@ -39,7 +41,7 @@ export class HutView {
     scene.add(this.light);
     // Smoke: its own puffs, drawn and dimmed like the bonfire's (updateWeather, npc/weatherFeature.ts).
     // Its puffs roll on the drawn ground, the 1 m grid's (world.groundHeightAt), not the ground worked out afresh for each (#1782).
-    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.12, endSize: 1.8, lifeMin: 3, lifeMax: 6, buoyancy: 0.9, opacity: 0.9 });
+    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.12, endSize: 1.8, lifeMin: 3, lifeMax: 6, buoyancy: 0.9, opacity: 0.9 }, random);
     const top = shape.chimney;
     this.smokeTop = new THREE.Vector3(top.x, y0 + parts.chimneyY, top.z);
     this.smokeBudget = 0;
@@ -79,7 +81,7 @@ export class HutView {
     this.smoke.tipDir.set(0, 1, 0.1);
     while (this.smokeBudget >= 1) {
       this.smokeBudget -= 1;
-      this.smoke.spawn(0.22, 0.5, 0.8 + Math.random() * 0.5, this.noVel, 0);
+      this.smoke.spawn(0.22, 0.5, 0.8 + this.random() * 0.5, this.noVel, 0);
     }
     this.smoke.simulate(dt);
   }
