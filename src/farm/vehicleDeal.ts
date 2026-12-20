@@ -1,12 +1,12 @@
 // The vehicles dealt at the top of Game.load (#1890, from game.ts): which are here, the purse and what was bought and sold, where each starts,
 // its idle, roughness, revs, meters, history, tyres, brakes, fuel, quirks, the farm's one-offs (a blown bulb, a bodge, a sticky starter, a
 // burner), the big fleet, the barn find, the dripping carb, the coolant, the worn gearbox and the frost. Each is a step the load calls at its old
-// place, as the world's set-up comes between them. A seed deals as it did: every stream is made where it was and drawn in the same order, and
-// `random` (the day's, which the weather draws from after these) is handed in and drawn from here only where the load drew from it. What each
+// place, as the world's set-up comes between them. A seed deals as it did: each stream hangs on its name (core/random.ts), and
+// `random` (the day's, for where they stand, their idles and their roughness) is handed in. What each
 // step makes is set on the game, as the load set it, for the console, the panel, the market, the toolbox and the save to read.
 // Tested on a stand-in game in tests/dealLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { PAD_RANGES } from '../input/gamepad.ts';
 import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
@@ -63,7 +63,6 @@ import { DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, Market, withoutSold, withBo
 import { DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, Shed } from './shed.ts';
 import { GAINED_A_RADIATOR, savedFor, restoreVehicle, overnight, savedFaults, type KeptFaults, type KeptUnit } from './farmState.ts';
 import { dealBoughtCondition } from './boughtCondition.ts';
-import { unitStream } from './secondBigs.ts';
 
 type Random = () => number;
 
@@ -280,7 +279,6 @@ export class VehicleDeal {
     g.farm = openFarm({ search: location.search, storage: g.farmStorage });
     g.farmSeed = g.farm.farmSeed ?? g.seed;
     const kept = g.farm.save?.vehicles ?? {}; // vehicle id -> what it was like when the last day was saved
-    if (g.farm.continuing) console.info(`Day ${g.farm.day} on the farm (farm seed ${g.farmSeed})`);
     // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
     // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
     const pool: Spec[] = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
@@ -288,7 +286,7 @@ export class VehicleDeal {
     const marketParams = (g.marketParams = { ...DEFAULT_MARKET_PARAMS });
     registerTuning(TUNE.items, 'Second-hand market', marketParams, MARKET_PARAM_RANGES);
     registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.ts, #1695)
-    const market = new Market(marketParams, createRandom(g.farmSeed ^ 0x7ea5));
+    const market = new Market(marketParams, stream(g.farmSeed, 'market'));
     g.market = market;
     market.restore(g.farm.save?.market);
     const shedParams = (g.shedParams = { ...DEFAULT_SHED_PARAMS }); // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.ts)
@@ -297,7 +295,7 @@ export class VehicleDeal {
     g.shed = shed;
     shed.restore(g.farm.save?.shed);
     // What you sold yesterday has gone this morning (its saved condition goes with it: it isn't in the next save).
-    const dealt = fleetFromSave(g.farm.save?.fleet, [...QUAD_SPECS, ...pool]) ?? pickFleet<Spec>(QUAD_SPECS, pool, createRandom(g.farmSeed ^ 0x51ee7));
+    const dealt = fleetFromSave(g.farm.save?.fleet, [...QUAD_SPECS, ...pool]) ?? pickFleet<Spec>(QUAD_SPECS, pool, stream(g.farmSeed, 'fleet'));
     const chosen = withoutSold(dealt, market.sold);
     market.sold = [];
     g.fleetIds = chosen.map((s: Spec) => s.id); // as dealt: what you bought is added to it each morning
@@ -319,7 +317,7 @@ export class VehicleDeal {
     });
     const bigSpawn = (spec: Spec): Spawn => spawns[fleet.length + bigSpecs.indexOf(spec)];
 
-    const plateRandom = createRandom(g.farmSeed ^ 0x91a7e);
+    const plateRandom = stream(g.farmSeed, 'plates');
     g.units = fleet.map((spec, i): DealUnit => new QuadUnit({
       spec: spec.plateNumbers ? { ...spec, plateNumber: spec.plateNumbers[Math.floor(plateRandom() * spec.plateNumbers.length)] } : spec,
       spawn: spawns[i], id: spec.unitId, // a second of a model is its own unit (#1343)
@@ -342,19 +340,19 @@ export class VehicleDeal {
       unit.variation = applyVariation(unit.spec, unit.engine.params, unit.quad.fuel, random);
     }
     // Each quad's top revs, on their own stream so a seed keeps everything above.
-    const topRpmRandom = createRandom(g.farmSeed ^ 0x70b5);
+    const topRpmRandom = stream(g.farmSeed, 'topRpm');
     for (const unit of g.units) unit.topRpm = applyTopRpm(unit.spec, unit.engine.params, topRpmRandom);
     g.units.forEach((u, i) => (u.where = spawns[i].where));
     // What the hour meters and odometers show, the dash clock, and where the two accessory pods start. Each has its own seeded
     // stream, so a seed keeps its layout and these repeat too.
-    const usageRandom = createRandom(g.seed ^ 0xd45b);
+    const usageRandom = stream(g.seed, 'usage');
     for (const unit of g.units) {
       unit.quad.usage.hours = pickReading(unit.spec.hoursRange ?? [0, 0], usageRandom);
       unit.quad.usage.odoMiles = pickReading(unit.spec.odoRange ?? [0, 0], usageRandom);
     }
     // Where each quad has been: some wear already on it, perhaps a fault starting, perhaps the last person's tinkering left in.
     g.history = { quads: {}, settingsFor: (unit) => g.workshop?.settingsFor(unit) ?? unit.leftovers?.settings ?? null };
-    const historyRandom = createRandom(g.seed ^ 0x4157);
+    const historyRandom = stream(g.seed, 'history');
     const faultChance = pickFaultChance(historyRandom);
     for (const unit of g.units) this.applyHistory(unit, historyRandom, faultChance, prop(kept, unit.id));
     return { spawns, home, bigSpawn, seconds };
@@ -368,7 +366,7 @@ export class VehicleDeal {
     const history = g.history;
     if (!history) throw new Error('applyHistory comes after the history is set up (fleet)');
     // A Tor's or Crag's bulbs, rubbers and horn start a little worn, dealt from the farm's seed on a stream of their own (the MOT, farm/mot.ts).
-    unit.quad.motWear?.deal(createRandom(g.farmSeed ^ 0x307 ^ [...String(unit.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)));
+    unit.quad.motWear?.deal(stream(g.farmSeed, 'motWear', unit.id));
     if (kept) {
       // The farm remembers this one: its wear, faults and tuning are put back by restoreVehicles, and nobody else has tinkered with it.
       // It was still drawn above so the stream stays in step; who had it out yesterday is still dealt.
@@ -392,7 +390,7 @@ export class VehicleDeal {
     const g = this.game;
     const podRack = new PodRack(g.units.map((u) => u.id));
     g.podRack = podRack;
-    podRack.place(createRandom(g.farmSeed ^ 0x90d5));
+    podRack.place(stream(g.farmSeed, 'pods'));
     const pods: Record<string, unknown> = { analogue: buildPod('analogue'), digital: buildPod('digital') };
     g.pods = pods;
     for (const unit of g.units) {
@@ -403,7 +401,7 @@ export class VehicleDeal {
     const tyreParams = (g.tyreParams = { ...DEFAULT_TYRE_PARAMS });
     registerTuning(TUNE.driving, 'Tyres', tyreParams, TYRE_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Gamepad', g.input.padParams, PAD_RANGES);
-    const tyreRandom = createRandom(g.seed ^ 0x7e55);
+    const tyreRandom = stream(g.seed, 'tyres');
     for (const unit of g.units) {
       const tyres = new TyreSet(dealTyres(tyreRandom, 4, tyreParams), tyreParams);
       tyres.useLayout(unit.quad.layout.wheels);
@@ -418,7 +416,7 @@ export class VehicleDeal {
     for (const unit of g.units) unit.quad.fuel.waterParams = fuelWaterParams;
     const brakeParams = (g.brakeParams = { ...DEFAULT_BRAKE_PARAMS });
     registerTuning(TUNE.driving, 'Brakes', brakeParams, BRAKE_PARAM_RANGES);
-    const brakeRandom = createRandom(g.seed ^ 0xb4a7);
+    const brakeRandom = stream(g.seed, 'brakes');
     for (const unit of g.units) {
       const brakes = new BrakeState(brakeParams, brakeRandom);
       unit.quad.brakes = brakes;
@@ -431,12 +429,12 @@ export class VehicleDeal {
     // Diesel waxing in a hard frost (vehicle/dieselWax.ts): one set of tuning for every diesel; dealt with the weather (frost).
     const dieselWaxParams = (g.dieselWaxParams = { ...DEFAULT_DIESEL_WAX_PARAMS });
     registerTuning(TUNE.driving, 'Diesel waxing', dieselWaxParams, DIESEL_WAX_PARAM_RANGES);
-    g.dieselWaxRandom = createRandom(g.seed ^ 0x3a9e);
+    g.dieselWaxRandom = stream(g.seed, 'dieselWax');
     for (const unit of g.units) unit.quad.waxParams = dieselWaxParams;
     const bleedParams = (g.bleedParams = { ...DEFAULT_BLEED_PARAMS });
     registerTuning(TUNE.driving, 'Bleeding a diesel', bleedParams, BLEED_PARAM_RANGES);
     for (const unit of g.units) unit.quad.bleedParams = bleedParams;
-    const frozenCableRandom = createRandom(g.seed ^ 0xf205);
+    const frozenCableRandom = stream(g.seed, 'frozenCable');
     g.frozenCableRandom = frozenCableRandom;
     for (const unit of g.units) unit.quad.iceCable = new FrozenCable(frozenCableParams, frozenCableRandom);
   }
@@ -460,7 +458,7 @@ export class VehicleDeal {
     // One to three quirks each, from the parts the quad has (a gauge quirk needs a dash or pod that shows it, so this comes after the pods).
     const quirkParams = (g.quirkParams = { ...DEFAULT_QUIRK_PARAMS });
     registerTuning(TUNE.engines, 'Quirks', quirkParams, QUIRK_PARAM_RANGES);
-    const quirkRandom = createRandom(g.farmSeed ^ 0x9a1c);
+    const quirkRandom = stream(g.farmSeed, 'quirks');
     for (const unit of g.units) {
       const kinds = pickQuirks(featuresOf(unit.spec, !!podRack.podOn(unit.id)), quirkRandom, quirkParams);
       unit.quad.quirks = new QuirkSet(kinds, quirkParams);
@@ -468,23 +466,23 @@ export class VehicleDeal {
     // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
     // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
     const blownCandidates = g.units.filter((u) => !podRack.podOn(u.id) && !isBrandNew(u)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
-    const blown = dealBlownBulb(blownCandidates, createRandom(g.farmSeed ^ 0xb01b));
+    const blown = dealBlownBulb(blownCandidates, stream(g.farmSeed, 'blownBulb'));
     const blownQuirks = blown ? g.units.find((u) => u.id === blown.id)?.quad.quirks : null;
     if (blown && blownQuirks) blownQuirks.blownLamp = blown.lamp;
     registerTuning(TUNE.engines, 'Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
     // And one quad a previous owner bodged (vehicle/bodges.ts): a loud can, a light bar wired past the key and an odd tyre, from its own
     // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
     registerTuning(TUNE.engines, 'A previous owner\'s bodges', BODGE_PARAMS, BODGE_PARAM_RANGES);
-    const bodged = dealBodges(g.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0xb0d6));
+    const bodged = dealBodges(g.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), stream(g.farmSeed, 'bodges'));
     if (bodged) g.units.find((u) => u.id === bodged.id)?.quad.giveBodges(BODGE_KINDS, bodged.tyre);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.ts); Jess learns to tap it free.
     const stickyParams = (g.stickyParams = { ...DEFAULT_STICKY_PARAMS });
     registerTuning(TUNE.driving, 'Sticky starter', stickyParams, STICKY_PARAM_RANGES);
     g.trick = new TrickLearner(['jess'], stickyParams); // Amy never learns it
-    const stickyId = dealSticky(g.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0x57c4), stickyParams);
+    const stickyId = dealSticky(g.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), stream(g.farmSeed, 'stickyStarter'), stickyParams);
     for (const unit of g.units) {
       unit.quad.stickyParams = stickyParams;
-      unit.quad.giveSticky(unit.id === stickyId, createRandom(g.seed ^ 0x57c5));
+      unit.quad.giveSticky(unit.id === stickyId, stream(g.seed, 'stickyStarterToday'));
     }
     // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (sumps, vehicle/sump.ts).
     g.sumpParams = { ...DEFAULT_SUMP_PARAMS };
@@ -496,7 +494,7 @@ export class VehicleDeal {
   /** Each four-stroke's sump level, and the one that burns oil this game. */
   sumps(): void {
     const g = this.game;
-    const sumpRandom = createRandom(g.farmSeed ^ 0x0115);
+    const sumpRandom = stream(g.farmSeed, 'sumps');
     const sumpUnits = g.units.filter((u) => u.quad.sump);
     const burnerId = pickBurner(sumpUnits.map((u) => u.id), sumpRandom);
     for (const u of sumpUnits) u.quad.sump = new Sump({ level: startLevel(u.id === burnerId, sumpRandom, g.sumpParams), burner: u.id === burnerId, params: g.sumpParams });
@@ -542,13 +540,14 @@ export class VehicleDeal {
   }
 
   /** A tractor's or UTV's idle, roughness, top revs and hours, each on the streams the load gave it. */
-  private bigUnit(spawn: Spawn, spec: Spec, id: string | null, look: UnitLook | null, streams: { own: number, top: number }) {
+  private bigUnit(spawn: Spawn, spec: Spec, id: string | null, look: UnitLook | null) {
     const g = this.game;
-    const random = createRandom(g.farmSeed ^ (streams.own + unitStream(id))); // a second has its own stream (#1343)
+    const own = id ?? spec.id; // a second has its own streams (#1343)
+    const random = stream(g.farmSeed, 'vehicle', own);
     const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(g.farmSeed ^ (streams.top + unitStream(id))));
+    unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(g.farmSeed, 'vehicleTopRpm', own));
     unit.quad.usage.hours = pickReading(rangeOf(spec.hoursRange, 'hours range'), random);
     // Its odometer isn't on the dash, but it counts from a start that goes with its hours (more hours, more miles).
     const [hoursLo, hoursHi] = spec.hoursRange ?? [0, 1];
@@ -560,7 +559,7 @@ export class VehicleDeal {
   addTractor(spawn: Spawn, spec = this.game.bigSpecs?.hartley, id: string | null = null, look: UnitLook | null = null): DealUnit {
     const g = this.game;
     if (!spec) throw new Error('no tractor this game');
-    const { unit, random } = this.bigUnit(spawn, spec, id, look, { own: 0x7ac70, top: 0x70b6 }); // the spec as it is this game: bought, it has its own colour and hours
+    const { unit, random } = this.bigUnit(spawn, spec, id, look); // the spec as it is this game: bought, it has its own colour and hours
     unit.quad.handSetting = pickReading(rangeOf(spec.handStartRange, 'hand throttle range'), random); // the last driver left the hand throttle wherever
     g.units = [...g.units, unit];
     unit.where = spawn.where;
@@ -571,7 +570,7 @@ export class VehicleDeal {
   addUtv(spawn: Spawn, spec = this.game.bigSpecs?.yak, id: string | null = null, look: UnitLook | null = null): DealUnit {
     const g = this.game;
     if (!spec) throw new Error('no UTV this game');
-    const { unit } = this.bigUnit(spawn, spec, id, look, { own: 0x07c5, top: 0x07c6 });
+    const { unit } = this.bigUnit(spawn, spec, id, look);
     unit.quad.parkBrake = true;
     g.units = [...g.units, unit];
     unit.where = spawn.where;
@@ -592,10 +591,10 @@ export class VehicleDeal {
     const g = this.game;
     const P = g.barnFindParams;
     if (!P) throw new Error('the rusty quad comes after the barn find\'s tuning');
-    const plan = pickBarnFind(createRandom(g.farmSeed ^ 0xba2f), QUAD_SPECS, P);
+    const plan = pickBarnFind(stream(g.farmSeed, 'barnFind'), QUAD_SPECS, P);
     if (!plan) return null;
-    const random = createRandom(g.farmSeed ^ 0xba30);
-    const damage = planDamage(createRandom(g.farmSeed ^ 0xba31), plan.donor.id); // which rack bars are gone, how many patches, cracks and webs (vehicle/rustyDamage.ts)
+    const random = stream(g.farmSeed, 'barnFindCondition');
+    const damage = planDamage(stream(g.farmSeed, 'barnFindDamage'), plan.donor.id); // which rack bars are gone, how many patches, cracks and webs (vehicle/rustyDamage.ts)
     const spec = {
       ...plan.donor,
       decay: damage,
@@ -662,10 +661,10 @@ export class VehicleDeal {
     if (g.rustyUnit) podRack.allow(g.rustyUnit.id); // placed after the pods were dealt, but you can fit one at the bench
     if (g.ploverUnit) podRack.allow(g.ploverUnit.id);
     // A sticky float on some of the quads (vehicle/carbDrip.ts): a parked one with the tap on drips petrol and floods. Own random stream.
-    g.carbDrip = new CarbDrip(g.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0x5d1f));
+    g.carbDrip = new CarbDrip(g.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), stream(g.farmSeed, 'carbDrip'));
     // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.ts): how fast and how full it starts are picked from the seed, on their own stream.
-    const coolantRandom = createRandom(g.farmSeed ^ 0x2b6d);
-    const gainedRandom = createRandom(g.farmSeed ^ 0x2b6e); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
+    const coolantRandom = stream(g.farmSeed, 'coolant');
+    const gainedRandom = stream(g.farmSeed, 'coolantGained'); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
     for (const u of g.units) {
       if (!u.engine.params.waterCooled) continue;
       const r = GAINED_A_RADIATOR.includes(u.model) ? gainedRandom : coolantRandom;
@@ -685,7 +684,7 @@ export class VehicleDeal {
   wearGearbox(): void {
     const g = this.game;
     const manual = g.units.filter((u) => u.quad.manual && !isBrandNew(u)); // a brand-new one has no worn gear (#1694)
-    const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: gearboxOf(u).gears })), createRandom(g.farmSeed ^ 0x6ea4));
+    const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: gearboxOf(u).gears })), stream(g.farmSeed, 'wornGearbox'));
     const drivetrain = pick && g.units.find((u) => u.id === pick.id)?.quad.drivetrain;
     if (pick && drivetrain && wears(drivetrain)) drivetrain.wear(pick.gear, pick.wear);
   }

@@ -3,7 +3,7 @@
 // tests/faultFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 
 interface Point { x: number; z: number; distanceTo(p: Point): number }
 interface QuirkUnit {
@@ -33,7 +33,7 @@ export class SeatWatch {
 
   constructor(game: QuirksGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x5ea7); // which girl near says it, from the day's seed (it was Math.random in game.ts)
+    this.random = stream(game.seed, 'quirkRemarks'); // which girl near says it, from the day's seed (it was Math.random in game.ts)
   }
 
   update(dt: number, riding: object | null): void {

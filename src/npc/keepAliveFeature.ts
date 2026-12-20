@@ -5,7 +5,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { KEEPALIVE_PARAM_RANGES } from './keepAlive.ts';
 import type { HabitGirl, Point } from './habitGame.ts';
 
@@ -36,7 +36,7 @@ export class KeepAliveWatch {
 
   constructor(game: KeepGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x6ee9);
+    this.random = stream(game.seed, 'keepAlive');
   }
 
   update(dt: number): void {

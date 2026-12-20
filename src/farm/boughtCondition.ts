@@ -6,7 +6,7 @@
 import { makePristine, isBrandNew } from '../vehicle/pristine.ts';
 import { pickProjectHistory, DEFAULT_PROJECT_PARAMS, type HistorySpec } from '../vehicle/history.ts';
 import { clearFaults } from '../debug/vehicleDebug.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import type { Condition } from './classifieds.ts';
 import type { Random } from '../core/saveData.ts';
@@ -41,7 +41,7 @@ export const isProject = (unit: { spec?: { project?: unknown } }): boolean => !!
 
 /** A project's own random stream: the farm's seed and its unit id, so it comes the same each load. */
 const projectRandom = (farmSeed: number, id: unknown): Random =>
-  createRandom((farmSeed ^ 0x9e0c7 ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)) >>> 0);
+  stream(farmSeed, 'project', String(id));
 
 /** How many of the faults a project came with (`kinds`) are still on it. */
 export const faultsLeft = (faults: { has(kind: string): boolean }, kinds: string[]): number => kinds.filter((k) => faults.has(k)).length;

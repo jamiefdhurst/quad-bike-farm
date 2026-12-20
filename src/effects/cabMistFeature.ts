@@ -4,7 +4,7 @@
 // the panel mist and clear them. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { cabMistRates, updateCabMist, wipeCabMistSector, cabMistCover, sideX, smileyStrokes, drawLine, wipeSwipe } from './cabMist.ts';
 import type { CabMist, DEFAULT_CAB_MIST_PARAMS } from './cabMist.ts';
 import type { AirGirl, AirUnit, Point } from './airGame.ts';
@@ -48,7 +48,7 @@ export class CabMistHost {
 
   constructor(game: CabMistGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x3157);
+    this.random = stream(game.seed, 'cabMist');
   }
 
   /** One frame of the mist in the cabs near you: `ridden` the unit you are on, or null. */

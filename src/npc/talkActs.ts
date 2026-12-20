@@ -4,7 +4,7 @@
 // the game keeps a one-line method for each of these, as the chooser, the wheel, the panel and the console call them there. Tested on a
 // stand-in game in tests/girlsActs.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { isFine, type DEFAULT_PLACE_PARAMS } from './places.ts';
 import { dozeStay } from './dozing.ts';
 import { COACHING } from './skills.ts';
@@ -65,7 +65,7 @@ export interface TalkActGame {
 const crowing = new WeakMap<object, () => number>();
 const crowRandom = (game: TalkActGame): (() => number) => {
   let r = crowing.get(game);
-  if (!r) crowing.set(game, (r = createRandom(game.seed ^ 0xc205)));
+  if (!r) crowing.set(game, (r = stream(game.seed, 'crowing')));
   return r;
 };
 

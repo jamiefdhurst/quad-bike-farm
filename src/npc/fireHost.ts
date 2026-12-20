@@ -4,7 +4,7 @@
 // stand-in game in tests/jobsLoadParts.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.ts';
 import { BonfireView } from '../world/bonfireView.ts';
@@ -118,7 +118,7 @@ export class FireHost {
     g.bonfireView = new BonfireView({ scene: g.scene, site, seats, heightAt: (x: number, z: number) => g.world.heightAt(x, z), groundAt: (x: number, z: number) => g.world.groundHeightAt(x, z), params });
     // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
     g.fireSpots = this.spots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));
-    const heaps: Heap[] = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: g.scene, world: g.world, x, z, yaw, random: createRandom(g.seed ^ (0xb0f0 + i)) }));
+    const heaps: Heap[] = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: g.scene, world: g.world, x, z, yaw, random: stream(g.seed, 'brushwood', i) }));
     g.brushwood = this.heaps = heaps;
     for (const h of heaps) {
       g.interaction.add({

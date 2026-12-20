@@ -9,6 +9,7 @@ import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.ts';
 import { categoryOf, sortTuneGroups } from './tuneCategories.ts';
 import { buildGirlsTab } from './girlsTab.ts';
 import { buildFrameTime } from './frameTimeFolder.ts';
+import { buildSeeds, type SeedsGame } from './seedsFolder.ts';
 import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.ts';
 import { netCharge } from '../engine/charging.ts';
 import { sickness, sickEvidence } from '../npc/keepAlive.ts';
@@ -52,7 +53,7 @@ export type PanelUnit = PanelGame['units'][number] & SceneUnit & TreeUnit & {
 };
 
 /** The game as the panel reads it: as the Girls tab does, and the vehicles and their kit for the Vehicles tab. */
-export type DebugGame = Omit<PanelGame, keyof DebugUnits> & DebugUnits & DebugOwnGame;
+export type DebugGame = Omit<PanelGame, keyof DebugUnits> & DebugUnits & DebugOwnGame & Pick<SeedsGame, 'seed' | 'farmSeed' | 'farm'>;
 
 /** The vehicles, as the Vehicles tab reads them: each with all it reads. */
 interface DebugUnits {
@@ -130,6 +131,7 @@ export class DebugGui {
     this.search = { text: '' };
     const unitNames = new Set(game.units.map((u) => u.name));
 
+    buildSeeds(this.gui, game);
     this.buildVehicles();
     this.buildVehicleActions();
     this.buildVehicleFolders();

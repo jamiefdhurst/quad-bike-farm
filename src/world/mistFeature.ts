@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './mist.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
 import { RainbowView } from '../effects/rainbowView.ts';
@@ -34,9 +34,9 @@ export class HollowMist {
   constructor(game: MistGame) {
     this.game = game;
     const hollow = game.world.layout.stubbleFields.north.hollow;
-    this.mist = new Mist(Mist.drawDew(createRandom(game.seed ^ 0x3d1e7)));
+    this.mist = new Mist(Mist.drawDew(stream(game.seed, 'dew')));
     this.ground = (x, z) => game.world.groundHeightAt(x, z);
-    this.layer = new HazeLayer(game.scene, hollow, Math.min(hollow.rx, hollow.rz) * 1.1, createRandom(game.seed ^ 0x6b2c), {
+    this.layer = new HazeLayer(game.scene, hollow, Math.min(hollow.rx, hollow.rz) * 1.1, stream(game.seed, 'mist'), {
       size: [10, 9], height: [0.2, 1.3], wander: 3, count: 26, spread: [hollow.rx / (hollow.rz * 1.1), 1],
     });
     this.rainbowView = new RainbowView(game.scene);

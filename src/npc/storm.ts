@@ -4,7 +4,7 @@
 // in game.ts; it draws from a stream of the game's seed, as the other parts' did. Tested on a stand-in game in tests/worldLoadParts.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { hasAll } from '../core/lateGame.ts';
 import { Thunderstorm } from '../world/thunder.ts';
 import type { DEFAULT_THUNDER_PARAMS } from '../world/thunder.ts';
@@ -53,7 +53,7 @@ const streams = new WeakMap<object, () => number>(); // each game's stream for w
 export function updateStorm(game: object, dt: number, indoor: number): void {
   if (!isStormGame(game)) throw new Error('the storm needs the weather, the thunder, the camera, the girls, the sky and the renderer');
   let random = streams.get(game);
-  if (!random) streams.set(game, (random = createRandom(game.seed ^ 0x5707)));
+  if (!random) streams.set(game, (random = stream(game.seed, 'storm')));
   const storm = game.weather.storm;
   for (const e of game.thunder.update(dt, storm)) {
     if (e.type !== 'thunder') continue;

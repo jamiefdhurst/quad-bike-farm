@@ -1,5 +1,6 @@
 // What the console's commands need from the game: where things are, putting them somewhere else, the vehicle verbs, the girls' actions
 // and the weather. Everything calls the same methods the debug panel and the game itself use.
+import { seedLine, seedLink } from '../core/gameSeeds.ts';
 import { loadSteps } from '../core/loadSteps.ts';
 import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { girlActions, type GirlActionsGame, type GirlsUnit } from '../debug/girlActions.ts';
@@ -707,6 +708,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     playLogText: () => g.playLog.record.text(),
     clearPlayLog: () => g.playLog.record.clear(),
 
+    seeds: () => ({ line: seedLine(g), link: seedLink(location.href, g) }),
     errors: () => g.guard.summary(),
     clearErrors: () => g.guard.clear(),
 

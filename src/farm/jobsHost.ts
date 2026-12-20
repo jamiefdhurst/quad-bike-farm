@@ -4,7 +4,7 @@
 // order they always ran; what they build goes on the game, where the frame, the save, the chooser and the panel read it. Tested on a
 // stand-in game in tests/jobsLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.ts';
 import type { TinMarket } from '../world/moneyTinView.ts';
@@ -131,7 +131,7 @@ export function setUpFarmJobs(game: JobsKitGame): void {
   const muckParams = { ...DEFAULT_MUCK_PARAMS };
   g.muckParams = muckParams;
   g.muck = new MuckLoad(muckParams);
-  g.muckView = new MuckView({ scene: g.scene, tub: g.tipTrailer.tub, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: createRandom(g.seed ^ 0x3a9c) });
+  g.muckView = new MuckView({ scene: g.scene, tub: g.tipTrailer.tub, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: stream(g.seed, 'muckLoad') });
   const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(g); // the bale spike and the log splitter on the tractor
   g.tractorWork = tractorWork;
   tractorWork.setUpBaleSpike();
@@ -156,10 +156,10 @@ export function setUpFarmJobs(game: JobsKitGame): void {
     .filter((id: string) => id !== 'hay' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && hayStacked + DEFAULT_HAY_PARAMS.balesNeeded <= STACK_CAPACITY)); // the hay needs the tractor and room in the barn
   const defs = jobsFor(g.world.layout); // the chalkboard's words name each job's field on the new farm
   g.jobDefs = defs;
-  const board = new JobBoard({ ids: jobIds, random: createRandom(g.seed ^ 0x7ab0), params, jobs: defs });
+  const board = new JobBoard({ ids: jobIds, random: stream(g.seed, 'jobBoard'), params, jobs: defs });
   g.jobBoard = board;
   if (board.has('logs')) g.logStack?.startJob();
-  if (feedWanted(createRandom((g.farmSeed ^ Math.imul(g.farm.day + 1, 0x85ebca6b)) >>> 0), params.feedChance)) board.add('feed', defs.feed);
+  if (feedWanted(stream(g.farmSeed, 'feedWanted', g.farm.day), params.feedChance)) board.add('feed', defs.feed);
   farmJobs.setUpServiceJob();
   farmJobs.setUpSnowJob();
   g.jobBoardView = new JobBoardView({ game: g, board, records: g.records, challenges: g.challenges });
@@ -199,7 +199,7 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
     g.coinAudio?.chink(0.35);
     g.saySomethingAboutMoney('moneyIn', { chance: g.marketTalkParams?.jobPaidChance });
   };
-  g.market.ads = dealAds(createRandom((g.farmSeed ^ Math.imul(g.farm.day, 0x9e3779b1)) >>> 0), { specs: g.specsById, owned: g.market.bought, P: g.marketParams });
+  g.market.ads = dealAds(stream(g.farmSeed, 'ads', g.farm.day), { specs: g.specsById, owned: g.market.bought, P: g.marketParams });
   const classifieds: Board = new ClassifiedsView({ game: g, market: g.market });
   g.classifiedsView = classifieds;
   // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.ts).

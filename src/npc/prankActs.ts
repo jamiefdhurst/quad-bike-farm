@@ -5,7 +5,7 @@
 // tests/girlsActs.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { hasChoke } from '../vehicle/controls.ts';
 import type { ConkerCtx, ConkerEvent } from './conkers.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later } from './actsGame.ts';
@@ -60,7 +60,7 @@ export interface PrankGame {
 const hiding = new WeakMap<object, () => number>();
 const hideRandom = (game: PrankGame): (() => number) => {
   let r = hiding.get(game);
-  if (!r) hiding.set(game, (r = createRandom(game.seed ^ 0x9a2c)));
+  if (!r) hiding.set(game, (r = stream(game.seed, 'pranks')));
   return r;
 };
 

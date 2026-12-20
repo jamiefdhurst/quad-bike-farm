@@ -20,7 +20,6 @@ import {
 } from '../src/farm/classifieds.ts';
 import { mayDriveCar } from '../src/npc/carGo.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
-import { unitStream } from '../src/farm/secondBigs.ts';
 
 // Every vehicle spec the game exports, found rather than listed, so a new one is caught here.
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);
@@ -207,8 +206,6 @@ describe('what turns up next morning', () => {
     expect(shape.quads.map((s) => s.unitId ?? s.id)).toEqual(['farm300', 'bruin', 'bruin-2']);
     expect(Object.keys(shape.firsts)).toEqual(['hartley']);
     expect(shape.seconds.map((s) => s.unitId)).toEqual(['hartley-2']);
-    expect(unitStream('hartley')).toBe(0); // the first keeps the streams a seed always gave it...
-    expect(unitStream('hartley-2')).not.toBe(0); // ...and a second has its own, so it isn't the first's twin
   });
 
   it('as a car, belongs to nobody, has no fixed spot and anyone can take it (#1343)', () => {

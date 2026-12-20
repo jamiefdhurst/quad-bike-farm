@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { createRandom } from '../src/core/random.ts';
+import { stream } from '../src/core/random.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.ts';
@@ -70,10 +70,10 @@ describe('building what you and the girls ride on (buildRides)', () => {
     buildRides(g);
     const [tor, tor2, crag, finch] = g.bigs.list;
     const draws = (r) => [r(), r(), r()];
-    expect(draws(tor.ride.random)).toEqual(draws(createRandom(1234 ^ 0x1a4d)));
-    expect(draws(tor2.ride.random)).toEqual(draws(createRandom(1234 ^ (0x1a4d + 0x100))));
-    expect(draws(crag.ride.random)).toEqual(draws(createRandom(1234 ^ 0x1a5d)));
-    expect(draws(finch.ride.random)).toEqual(draws(createRandom(1234 ^ 0x1a6d)));
+    expect(draws(tor.ride.random)).toEqual(draws(stream(1234, 'riders', 'tor', 0)));
+    expect(draws(tor2.ride.random)).toEqual(draws(stream(1234, 'riders', 'tor', 1)));
+    expect(draws(crag.ride.random)).toEqual(draws(stream(1234, 'riders', 'crag', 0)));
+    expect(draws(finch.ride.random)).toEqual(draws(stream(1234, 'riders', 'finch', 0)));
     expect(tor2.ride.p).toBe(tor.ride.p);
     expect(tor.ride.p.jessBedChance).toBe(0);
     expect(crag.ride.rear).toEqual(Object.keys(CRAG_REAR_SEATS));

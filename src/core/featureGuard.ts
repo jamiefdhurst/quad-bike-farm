@@ -20,6 +20,7 @@ export class FeatureGuard {
   log: (line: string) => void;
   clock: () => number;
   smoothing: number;
+  which: () => string;
   frame: Map<string, number>;
   ms: Map<string, number>;
   stageOf: Map<string, string>;
@@ -30,11 +31,13 @@ export class FeatureGuard {
    * @param {(line: string) => void} [log] where the first error from each feature is written
    * @param {() => number} [clock] milliseconds, `performance.now` by default (a test passes its own)
    * @param {number} [smoothing] how much of the old figure is kept each frame, as in FrameBreakdown
+   * @param {() => string} [which] which game this is, for the line logged (core/gameSeeds.ts, #1893)
    */
-  constructor(log = (line: string) => console.error(line), clock = () => performance.now(), smoothing = 0.9) {
+  constructor(log = (line: string) => console.error(line), clock = () => performance.now(), smoothing = 0.9, which = () => '') {
     this.log = log;
     this.clock = clock;
     this.smoothing = smoothing;
+    this.which = which;
     this.frame = new Map(); // feature -> ms so far this frame (a feature run twice in a frame, like each Tor's or Crag's, adds up)
     this.ms = new Map(); // feature -> smoothed ms a frame
     this.stageOf = new Map(); // feature -> the frame stage it last ran in (core/frameBreakdown.ts), so a long frame can name it in any stage (#1783)
@@ -108,7 +111,8 @@ export class FeatureGuard {
       return;
     }
     this.failures.set(name, { count: 1, first: text, last: text });
-    this.log(`${name} threw (logged once, counted after): ${fieldOf(e, 'stack') ?? text}`);
+    const game = this.which();
+    this.log(`${name} threw (logged once, counted after${game && `; ${game}`}): ${fieldOf(e, 'stack') ?? text}`);
   }
 
   get total(): number {

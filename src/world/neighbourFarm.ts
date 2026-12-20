@@ -2,7 +2,7 @@
 // vehicles parked about, and the neighbour who lives there. Pure: the shapes (for the props, the terrain, the map and the walls), the
 // invisible walls that make a stretch of the lane ridable, and `Neighbour`, who stands about, turns to face whoever comes and greets them.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import type { QuadLook, TrailerLook } from './neighbourVehicles.ts';
 import { yardFootprints, yardPiece, type YardPiece, type YardSpot } from './neighbourYard.ts';
 
@@ -116,7 +116,7 @@ export const PARKED_SIZES: Record<string, ParkedSize | undefined> = {
 export function dealNeighbourVehicles<L extends { neighbourFarm?: { parked?: ParkedSpot[] | null } | null }>(layout: L, farmSeed: number | null | undefined): L {
   const n = layout.neighbourFarm;
   if (!n?.parked?.some((p) => p.kind === 'quad' || p.kind === 'tipTrailer')) return layout;
-  const random = createRandom(((farmSeed ?? 0) ^ 0x925f) >>> 0);
+  const random = stream((farmSeed ?? 0), 'neighbourVehicles');
   const pick = (list: number[]): number | undefined => list[Math.floor(random() * list.length)];
   const parked = n.parked.map((p) => {
     if (p.kind === 'quad') return { ...p, look: { fade: 0.3 + random() * 0.7, crate: pick([0x2c5ea6, 0xb5372a, 0x2e7a4a, 0xd0a02a]), blanket: Math.floor(random() * 4), mud: 0.7 + random() * 0.6, seed: 1 + Math.floor(random() * 9999) } };

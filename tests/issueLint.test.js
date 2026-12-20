@@ -140,6 +140,11 @@ describe('paths', () => {
   it('fails one that is not there', () => {
     expect(missingPaths('Edit `src/world/stockYear.js`.', exists)).toEqual(["names src/world/stockYear.js, which isn't there: fix the path, or say on its line that it is new"]);
   });
+  it('takes .js and .ts as the same file, either way round, and nothing else', () => {
+    const there = (p) => p === 'src/core/random.ts' || p === 'tests/hill.test.js';
+    expect(missingPaths('Edit `src/core/random.js` and `tests/hill.test.ts`.', there)).toEqual([]);
+    expect(missingPaths('Edit `src/core/random.mjs`.', there)).toHaveLength(1);
+  });
   it('lets a line say it is new, and leaves placeholders and other paths alone', () => {
     expect(missingPaths('A new `src/world/stockYear.js`.', exists)).toEqual([]);
     expect(missingPaths('`src/world/<name>.js` and `src/world/*.js` and `public/audio/x.mp3`', exists)).toEqual([]);

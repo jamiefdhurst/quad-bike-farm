@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Haze, HAZE_PARAM_RANGES } from './haze.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
 import type { AirUnit, CoughingGirl, Ground, Scene, SmokeWind } from '../effects/airGame.ts';
@@ -33,7 +33,7 @@ export class YardHaze {
     const { yard } = game.world.layout;
     this.haze = new Haze(yard);
     this.ground = (x, z) => game.world.groundHeightAt(x, z);
-    this.layer = new HazeLayer(game.scene, yard, yard.radius, createRandom(game.seed ^ 0x4a2e));
+    this.layer = new HazeLayer(game.scene, yard, yard.radius, stream(game.seed, 'haze'));
   }
 
   update(dt: number): void {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as wheel from '../src/interaction/girlWheel.ts';
 import * as asking from '../src/npc/askingHer.ts';
 import * as calling from '../src/npc/callingBack.ts';
-import { createRandom } from '../src/core/random.ts';
+import { stream } from '../src/core/random.ts';
 import { DEFAULT_GOING_HOME_PARAMS, homeVia } from '../src/npc/goingHome.ts';
 import { DEFAULT_WAVE_PARAMS } from '../src/npc/playerWave.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
@@ -450,7 +450,7 @@ describe('calling them back and sending them home (npc/callingBack.ts)', () => {
     };
     expect(calling.sendGirlsHome(game)).toBe(true);
     // As game.ts dealt it: one stream of the seed, a roll for each driving girl in turn.
-    const deal = createRandom(1234 ^ 0xb4c1a);
+    const deal = stream(1234, 'homeRoute');
     expect(game.homeVia).toEqual({ amy: homeVia(layout, 'amy', deal(), DEFAULT_GOING_HOME_PARAMS), jess: homeVia(layout, 'jess', deal(), DEFAULT_GOING_HOME_PARAMS) });
     expect(game.homeKinds).toEqual({ amy: 'finch', jess: 'griffin' });
     expect(finch.quad.placeAt).toHaveBeenCalledWith(1, 3, Math.PI / 4);

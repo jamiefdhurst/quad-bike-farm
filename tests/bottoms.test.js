@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { dealBottoms, bottomsDay, bottomsOf, feetOf, mudRemark, describeBottoms, DEFAULT_BOTTOM_PARAMS, SOCK_COLOURS, BOTTOM_KINDS } from '../src/npc/bottoms.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { mudKindOfPart } from '../src/effects/girlMud.ts';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.ts';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.ts';
@@ -109,9 +109,9 @@ describe('what they wear for the weather, dealt for the day', () => {
   it('deals each girl her accessories, bottoms and gilet from their own streams, as dealing each straight from its stream does', () => {
     const weather = { peak: 17, kind: 'sunny' };
     const deal = weatherWear(1234, 5, weather);
-    const acc = createRandom((1234 ^ 0xacc5) + 5 * 7919);
-    const bot = createRandom((1234 ^ 0xb077) + 5 * 7919);
-    const gil = createRandom((1234 ^ 0x9113) + 5 * 7919);
+    const acc = stream(1234, 'accessories', 5);
+    const bot = stream(1234, 'bottoms', 5);
+    const gil = stream(1234, 'gilet', 5);
     for (const g of girls) {
       const want = { ...dealAccessories(acc, accessoryDay(weather), g.accessoryOdds), ...dealBottoms(bot, bottomsDay(weather), g.bottomOdds), ...dealGilet(gil, giletDay(weather), g.giletOdds) };
       expect(deal(g), g.id).toEqual(want);

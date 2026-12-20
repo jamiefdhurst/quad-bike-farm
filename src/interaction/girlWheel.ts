@@ -204,7 +204,7 @@ export function askHer(game: WheelGame, c: MenuGirl, action: { kind: string, qua
   const handOver = (o: MenuGirl): { run(): void } | null => handOverAction(o, action, game.girlUnits.map((u) => u.quad), game.riddenUnit?.quad);
   const friend = c.others().find(handOver);
   const refusable = ['giveRide', 'follow', 'drive', 'start', 'mount', 'mountRack'].includes(action.kind);
-  const chance = streamOf(game, 0xa5e7); // whether she refuses, and whether her friend gloats: Math.random in game.ts
+  const chance = streamOf(game, 'girlWheel'); // whether she refuses, and whether her friend gloats: Math.random in game.ts
   if (friend && refusable && chance() < Math.max(game.favour.refuseChance(c.character.id), game.requests.refuseChance(c.character.id))) {
     c.voice.say('refuseRequest', { force: true });
     game.later.add(2.2, () => {

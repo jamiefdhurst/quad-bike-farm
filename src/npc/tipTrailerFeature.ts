@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { DEFAULT_TOW_PARAMS, towEffect, tipTrailerKg } from '../vehicle/towing.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './trailerRide.ts';
@@ -53,7 +53,7 @@ export class TipTrailerWatch {
 
   constructor(game: TipGame) {
     this.game = game;
-    this.ride = new TrailerRide(undefined, createRandom(game.seed ^ 0x71b7));
+    this.ride = new TrailerRide(undefined, stream(game.seed, 'tipTrailer'));
   }
 
   /** You asked her in: she stays until you ask her out. */

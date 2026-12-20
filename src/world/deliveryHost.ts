@@ -6,7 +6,7 @@
 // debug panel and the console call bring().
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS, type TrafficCtx, type TrafficParams, type VisitEvent, type VisitPlaces } from './traffic.ts';
 import { planDelivery, RIG, type Circle } from './deliveryRoute.ts';
@@ -160,7 +160,7 @@ export class DeliveryHost {
     this.join = join;
     this.params = params ?? { ...DEFAULT_DELIVERY_PARAMS }; // a collection (collectionHost.ts) shares the delivery's, tuned once
     if (!params) registerTuning(TUNE.world, 'Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
-    this.random = createRandom(game.seed ^ 0xde11);
+    this.random = stream(game.seed, 'delivery');
     this.visit = null;
     this.record = null; // the bought record she is bringing
     this.unit = null; // and the vehicle itself, on her trailer

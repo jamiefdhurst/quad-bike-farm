@@ -5,7 +5,7 @@
 // on the game for the rest of the code to read.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { towEffect, towLoad, type TowParams } from '../vehicle/towing.ts';
@@ -327,7 +327,7 @@ export class FieldWorkHost {
     g.harrow = harrow;
     harrow.restore(g.farm.save?.harrow, g.farm.day);
     // The molehills are part of the farm's character: dealt from its own seed, so the same farm has the same ones.
-    const hills = dealMolehills(rect, this.harrowParams.moleHills, createRandom((g.farmSeed ^ 0x401e) >>> 0));
+    const hills = dealMolehills(rect, this.harrowParams.moleHills, stream(g.farmSeed, 'molehills'));
     g.harrowView = new HarrowView({ scene: g.scene, harrowing: harrow, heightAt: (x: number, z: number) => g.world.heightAt(x, z), molehills: hills });
     this.harrowStarted = false; // the girls have been told the job has begun
     registerTuning(TUNE.items, 'Harrowing', this.harrowParams, HARROW_PARAM_RANGES);
@@ -425,7 +425,7 @@ export class FieldWorkHost {
     g.world.grassTracks = tracks;
     const view = new HayView({
       scene: g.scene, hay, heightAt: (x: number, z: number) => g.world.heightAt(x, z), tracks, patch: g.world.terrain.hayPatch, drawDistance: g.world.drawDistance,
-      random: createRandom(g.farmSeed ^ 0x4a17),
+      random: stream(g.farmSeed, 'fieldWork'),
     });
     g.hayView = view;
     this.hayCapacity = 16;

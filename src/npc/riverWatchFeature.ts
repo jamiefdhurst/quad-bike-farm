@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './riverWatch.ts';
 import { girlOf, type Point, type TalkGirl, type TalkUnit } from './talkGame.ts';
 
@@ -31,7 +31,7 @@ export class RiverRemarks {
 
   constructor(game: RiverGame) {
     this.game = game;
-    this.watch = new RiverWatch(undefined, createRandom(game.seed ^ 0x61e5));
+    this.watch = new RiverWatch(undefined, stream(game.seed, 'riverWatch'));
   }
 
   update(dt: number): void {

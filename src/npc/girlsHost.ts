@@ -6,7 +6,7 @@
 // Tested on a stand-in game in tests/girlsLoadParts.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { CHARACTERS } from './characters.ts';
 import { girlsLeftOut } from './leftOut.ts';
 import { Companion } from './companion.ts';
@@ -353,8 +353,8 @@ export function settleGirls(game: GirlsLoadGame): void {
  */
 export function girlsWays(game: GirlsLoadGame): void {
   // What they call the quads, whose is whose, and placing a quad by ear (npc/quadNames.ts, ownership.js, earing.js).
-  game.quadNames = new QuadNames(game.girlUnits.map((u) => u.id), { random: createRandom(game.farmSeed ^ 0x6a3e) });
-  game.ownership = new Ownership(undefined, createRandom(game.farmSeed ^ 0x0c1a));
+  game.quadNames = new QuadNames(game.girlUnits.map((u) => u.id), { random: stream(game.farmSeed, 'quadNames') });
+  game.ownership = new Ownership(undefined, stream(game.farmSeed, 'ownership'));
   game.quadCare = new QuadCare(game.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.ts)
   game.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.ts)
   game.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.ts)
@@ -378,18 +378,18 @@ export function girlsWays(game: GirlsLoadGame): void {
  */
 export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   // Jumpers from the barn rail on cold or wet days (npc/jumpers.ts), in colours this farm dealt.
-  const jumpers: unknown = Reflect.construct(Jumpers, [undefined, random, dealJumperColours(createRandom(game.farmSeed ^ 0x1e57))]);
+  const jumpers: unknown = Reflect.construct(Jumpers, [undefined, random, dealJumperColours(stream(game.farmSeed, 'jumperColours'))]);
   if (!(jumpers instanceof Jumpers)) throw new Error('The jumpers were not made');
   game.jumpers = jumpers;
   // Wax jackets at the far end of the same rack, for the rain (npc/coats.ts), in this farm's colours too.
-  const coats: unknown = Reflect.construct(Coats, [undefined, random, dealCoatColours(createRandom(game.farmSeed ^ 0xc0a7))]);
+  const coats: unknown = Reflect.construct(Coats, [undefined, random, dealCoatColours(stream(game.farmSeed, 'coatColours'))]);
   if (!(coats instanceof Coats)) throw new Error('The coats were not made');
   game.coats = coats;
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
   game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list);
   game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.ts, #186)
   // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
-  game.headgear = new Headgear(undefined, createRandom(game.seed ^ 0x4e1a));
+  game.headgear = new Headgear(undefined, stream(game.seed, 'headgear'));
   game.helmetHooks = new HelmetHooks(game.scene, game.world.layout, heightAt);
   game.helmetView = new HelmetView(game.scene, heightAt);
   for (const c of game.companions) {
@@ -418,17 +418,17 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
     Object.fromEntries(game.companions.map((c) => [c.character.id, game.girlUnits.filter((u) => c.mayRide(u.quad) && hasLine(c.voice.chatter.lines, `like${capital(u.model)}`)).map((u) => u.id)])),
   );
   // How many of her polo's buttons she has undone, dealt for this farm (so it's the same every day) between her own limits.
-  const buttonsRandom = createRandom(game.farmSeed ^ 0x9b07);
+  const buttonsRandom = stream(game.farmSeed, 'buttons');
   // What each girl has on top today (npc/outfits.ts): dealt for this day of this farm, so a day replays the same; a crop-top only
   // on a warm day.
   game.outfitParams = { ...DEFAULT_OUTFIT_PARAMS };
-  const day = game.farm.day * 7919;
-  const outfitRandom = createRandom((game.farmSeed ^ 0x0f17) + day);
-  const shirtTieRandom = createRandom((game.farmSeed ^ 0x7e1e) + day); // the shirt and tie's own, so it moved nobody's other outfits
-  const cardiganRandom = createRandom((game.farmSeed ^ 0xca2d) + day);
-  const rugbyRandom = createRandom((game.farmSeed ^ 0x2b9e) + day);
-  const dungareesRandom = createRandom((game.farmSeed ^ 0xd06a) + day);
-  const ponytailRandom = createRandom((game.farmSeed ^ 0x9a17) + day); // her hair tied back (npc/ponytail.ts), its own too
+  const day = game.farm.day;
+  const outfitRandom = stream(game.farmSeed, 'outfit', day);
+  const shirtTieRandom = stream(game.farmSeed, 'shirtTie', day); // the shirt and tie's own, so it moved nobody's other outfits
+  const cardiganRandom = stream(game.farmSeed, 'cardigan', day);
+  const rugbyRandom = stream(game.farmSeed, 'rugby', day);
+  const dungareesRandom = stream(game.farmSeed, 'dungarees', day);
+  const ponytailRandom = stream(game.farmSeed, 'ponytail', day); // her hair tied back (npc/ponytail.ts), its own too
   game.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
   // A hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.ts, npc/bottoms.ts), on
   // streams of their own.

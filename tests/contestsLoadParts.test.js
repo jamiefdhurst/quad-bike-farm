@@ -53,9 +53,9 @@ describe('the cars in the load (farm/arrivalHost.ts)', () => {
   };
 
   it('deals the morning as before, and leaves at home the car of each girl who came with you', () => {
-    const g = standIn(99);
+    const g = standIn(4);
     addCars(g);
-    expect(g.arrivalDeal).toEqual({ lift: ['jess', 'amy'], sit: {}, follow: { jess: 3.535522880963981, amy: 5.435928317718208 }, running: [] });
+    expect(g.arrivalDeal).toEqual({ lift: ['jess', 'amy'], sit: {}, follow: { jess: 2.909015370765701, amy: 4.610603995621204 }, running: [] });
     expect([...g.carsAway].sort()).toEqual(['finch', 'griffin']);
     expect(g.bigs.list.map((l) => [l.kind, !!l.unit, l.car])).toEqual([['finch', false, true], ['griffin', false, true], ['vauclair', true, true]]);
     expect(g.addCab).toHaveBeenCalledOnce();
@@ -66,7 +66,7 @@ describe('the cars in the load (farm/arrivalHost.ts)', () => {
     const g = standIn(4242);
     addCars(g);
     expect(g.arrivalDeal.lift).toEqual([]);
-    expect(g.arrivalDeal.sit).toEqual({ amy: 33.01137625426054, jess: 42.465342130512 });
+    expect(g.arrivalDeal.sit).toEqual({ amy: 36.10123924165964, jess: 48.705714516341686 });
     expect(g.carsAway).toEqual([]);
     expect(g.addCab).toHaveBeenCalledTimes(3);
     expect(g.arrivalParams.oneLiftChance).toBeGreaterThan(0);
@@ -98,10 +98,10 @@ describe('the goes, the cars, the L plates and the test in the load (npc/carsHos
   it('deals each from its own stream, as before', () => {
     const g = { seed: 4242, farmSeed: 777, farm: { day: 3 } };
     setUpCarsDay(g);
-    expect(g.carGo.random()).toBe(0.6411197965499014);
-    expect(g.tractorGo.random()).toBe(0.29545248835347593);
-    expect(g.lPlates.random()).toBe(0.35670441132970154);
-    expect(g.drivingTest.random()).toBe(0.6378568508662283);
+    expect(g.carGo.random()).toBe(0.38792261434718966);
+    expect(g.tractorGo.random()).toBe(0.31794015131890774);
+    expect(g.lPlates.random()).toBe(0.3550449113827199);
+    expect(g.drivingTest.random()).toBe(0.9745199272874743);
     expect(Object.keys(g.borrowing)).toEqual(CAR_KINDS);
     expect(g.borrowing.finch.p).toBe(g.carGo.p);
     expect(g.homeKinds).toEqual({});
@@ -204,8 +204,8 @@ describe('the contests in the load (npc/contestsHost.ts)', () => {
   it('deals the hill climb and the cone course from their own streams, as before, and builds the hosts', () => {
     const g = standIn();
     setUpContests(g);
-    expect(g.hillClimb.random()).toBe(0.71914237504825);
-    expect(g.coneCourse.random()).toBe(0.989579013781622);
+    expect(g.hillClimb.random()).toBe(0.34843158395960927);
+    expect(g.coneCourse.random()).toBe(0.7615598004776984);
     expect(g.coneField.p).toBe(g.coneCourse.p);
     expect(g.pitClimb).toBeNull();
     expect(g.scene.children).toContain(g.coneProxy);

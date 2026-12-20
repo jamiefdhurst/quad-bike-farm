@@ -144,6 +144,8 @@ describe('what the faults say', () => {
 });
 
 describe('the models', () => {
+  // Its links are moved in the one geometry (#1893), so what is drawn is where they are, not which geometry holds them.
+  const linksOf = (drive) => Array.from(drive.chain.geometry.getAttribute('position').array);
   let vehicles;
   beforeAll(async () => {
     vehicles = await buildAllModels();
@@ -159,32 +161,35 @@ describe('the models', () => {
     for (const id of ['hornet', 'tz65', 't185', 'plover']) {
       const drive = driveOf(vehicles.find((v) => v.id === id).model);
       drive.set({ slack: 0, hook: 0, off: false, dry: 0 });
-      const snugChain = drive.chain.geometry;
+      const snugChain = linksOf(drive);
       const snugTeeth = drive.rear.geometry;
-      const snugLow = drive.chain.geometry.boundingBox ?? (drive.chain.geometry.computeBoundingBox(), drive.chain.geometry.boundingBox);
-      const snugMin = snugLow.min.y;
+      drive.chain.geometry.computeBoundingBox();
+      const snugMin = drive.chain.geometry.boundingBox.min.y;
       drive.set({ slack: 1, hook: 1, off: false, dry: 1 });
-      expect(drive.chain.geometry, id).not.toBe(snugChain);
+      expect(linksOf(drive), id).not.toEqual(snugChain);
       expect(drive.rear.geometry, id).not.toBe(snugTeeth);
       drive.chain.geometry.computeBoundingBox();
       expect(drive.chain.geometry.boundingBox.min.y, id).toBeLessThan(snugMin);
       const rusty = drive.chain.material.color.r;
-      const stretched = drive.chain.geometry;
+      const stretched = linksOf(drive);
       drive.set({ slack: 1, hook: 1, off: true, dry: 1 });
-      expect(drive.chain.geometry, id).not.toBe(stretched);
+      expect(linksOf(drive), id).not.toEqual(stretched);
       drive.set({ slack: 0, hook: 0, off: false, dry: 0 });
       expect(drive.chain.material.color.r, id).toBeLessThan(rusty); // oiled again, so dark
     }
   });
 
-  it('only rebuild when what is drawn changes', () => {
+  it('only move the links when what is drawn changes', () => {
     const drive = driveOf(vehicles.find((v) => v.id === 'tz65').model);
     drive.set({ slack: 0.5, hook: hookFor(0.5), off: false, dry: 0.3 });
-    const geo = drive.chain.geometry;
+    const was = linksOf(drive);
+    const sent = () => drive.chain.geometry.getAttribute('position').version; // how many times it has been sent to the graphics card
+    const before = sent();
     drive.set({ slack: 0.51, hook: hookFor(0.51), off: false, dry: 0.3 });
-    expect(drive.chain.geometry).toBe(geo);
+    expect(sent()).toBe(before);
     drive.set({ slack: 0.6, hook: hookFor(0.6), off: false, dry: 0.3 });
-    expect(drive.chain.geometry).not.toBe(geo);
+    expect(sent()).toBe(before + 1);
+    expect(linksOf(drive)).not.toEqual(was);
   });
 
   it('turn the sprockets with the rear wheel, the small one faster', () => {

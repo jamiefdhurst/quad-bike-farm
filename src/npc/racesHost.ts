@@ -3,7 +3,7 @@
 // convoyFeature.ts); the game keeps a line for each of these that the chooser, the wheel, the panel and the console call. Tested on a stand-in
 // game in tests/contestsLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { planLap } from './race.ts';
 import { dragRoute } from './drag.ts';
@@ -135,7 +135,7 @@ export class RacesHost {
 
   constructor(game: object, seed: number) {
     this.late = new LateGame(game, isRacesGame, 'the races need the girls, the quads, the track and the strip');
-    this.random = createRandom(seed ^ 0x7ace);
+    this.random = stream(seed, 'races');
   }
 
   get game(): RacesGame { return this.late.get(); }

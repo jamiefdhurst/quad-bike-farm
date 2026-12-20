@@ -5,7 +5,7 @@
 // comes level, it is strapped down, and she drives away with it. TrafficHost builds it beside the delivery's host; she does one job at a time.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { planDelivery, RIG, deliveryStop } from './deliveryRoute.ts';
 import { DeliveryHost, BED, FAR, type MoverGame, type MoverTraffic, type MoverUnit } from './deliveryHost.ts';
@@ -69,7 +69,7 @@ export class CollectionHost extends DeliveryHost {
   ) {
     super(game, traffic, { params, build: () => null, join: () => {} });
     Object.assign(this, { hold, ask, release, drop, find });
-    this.random = createRandom(game.seed ^ 0xc011);
+    this.random = stream(game.seed, 'collection');
     this.job = null; // { id, day, due }: the sale she has come for
     this.phase = null; // wait, fetch, bring, load, loaded
     this.why = null; // what she is waiting for, while she waits

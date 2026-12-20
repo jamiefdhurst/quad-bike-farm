@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { MudguardRide, MUDGUARD_PARAM_RANGES } from './mudguardRide.ts';
 import { girlOf, getOff, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
@@ -30,7 +30,7 @@ export class MudguardWatch {
 
   constructor(game: MudguardGame) {
     this.game = game;
-    this.ride = new MudguardRide(undefined, createRandom(game.seed ^ 0x3d6a));
+    this.ride = new MudguardRide(undefined, stream(game.seed, 'mudguard'));
   }
 
   /** You asked her up: she stays until you ask her down. */

@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { HayRide, HAYRIDE_PARAM_RANGES } from './hayRide.ts';
 import { girlOf, getOff, sayNow, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
@@ -47,7 +47,7 @@ export class HayRideWatch {
 
   constructor(game: HayGame) {
     this.game = game;
-    this.ride = new HayRide(undefined, createRandom(game.seed ^ 0x4a71));
+    this.ride = new HayRide(undefined, stream(game.seed, 'hayRide'));
   }
 
   update(dt: number, ridden: object | null, input: object): void {

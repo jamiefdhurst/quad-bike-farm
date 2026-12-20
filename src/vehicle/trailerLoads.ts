@@ -4,7 +4,7 @@
 // the game's one-line delegates in tests/twoOfAModel.test.js and tests/onFootHooking.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { slideLimits } from './cargoHold.ts';
 import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.ts';
@@ -264,7 +264,7 @@ export function updateTrailerLoad(game: TrailerLoadGame, ridden: LoadUnit | null
 
 /** One of the girls near the trailer, picked from the seed, says a loading line. */
 function loadVoice(game: LoadingGame, key: string, at: THREE.Vector3): void {
-  game.loadRandom ??= createRandom(game.seed ^ 0x10ad);
+  game.loadRandom ??= stream(game.seed, 'trailerLoads');
   const near = game.companions.filter((c) => c.root.position.distanceTo(at) < 25);
   if (near.length) near[Math.floor(game.loadRandom() * near.length)].voice.say(key, { urgent: false });
 }

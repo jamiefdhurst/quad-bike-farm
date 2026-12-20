@@ -4,7 +4,7 @@
 // still run between them. What each builds goes on the game, where the frame, the chooser, the panel and the save read it. Tested on a
 // stand-in game in tests/jobsLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import type { Object3D } from 'three';
 import { Toolbox } from '../items/toolbox.ts';
@@ -114,11 +114,11 @@ export function setUpBench(game: BenchKitGame): void {
   const shelf = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.ts)
   g.sparesShelf = shelf;
   g.spares = shelf.spares;
-  const girlBench = new GirlBench(undefined, bench.params, createRandom(g.seed ^ 0x2b3c)); // a girl working on a quad at the bench
+  const girlBench = new GirlBench(undefined, bench.params, stream(g.seed, 'girlBench')); // a girl working on a quad at the bench
   g.girlBench = girlBench;
   registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);
   girlBench.spares = shelf.spares; // the shelf's own, as on the game
-  const phones: { p: object } = new PhoneCalls(undefined, createRandom(g.seed ^ 0x7e1f)); // a girl's phone ringing
+  const phones: { p: object } = new PhoneCalls(undefined, stream(g.seed, 'phoneCalls')); // a girl's phone ringing
   g.phoneCalls = phones;
   registerTuning(TUNE.items, 'Phone calls', phones.p, PHONE_PARAM_RANGES);
 }

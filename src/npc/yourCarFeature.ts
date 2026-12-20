@@ -3,7 +3,7 @@
 // file may not use. Tested on a stand-in game in tests/carFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import type { Bigs, CarGirl } from './carGame.ts';
 
 interface YourCarGame {
@@ -22,7 +22,7 @@ export class YourCar {
 
   constructor(game: YourCarGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x7c4f);
+    this.random = stream(game.seed, 'yourCar');
   }
 
   update(dt: number): void {

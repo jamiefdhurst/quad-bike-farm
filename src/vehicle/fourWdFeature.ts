@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES, StuckWatch, forgotReaction } from './driveMode.ts';
 import { DEFAULT_HANDBRAKE_PARAMS } from './handbrake.ts';
 
@@ -40,7 +40,7 @@ export class FourWdHabit {
 
   constructor(game: FourWdGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x4d4d); // whether she remembers, from the day's seed (it was Math.random in game.ts)
+    this.random = stream(game.seed, 'fourWd'); // whether she remembers, from the day's seed (it was Math.random in game.ts)
   }
 
   update(dt: number): void {

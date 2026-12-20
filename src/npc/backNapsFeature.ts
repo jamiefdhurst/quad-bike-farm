@@ -3,7 +3,7 @@
 // Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { isRidden, type FeelGirl, type Menu, type Ridden } from './feelingsGame.ts';
 
 interface NapQuad { engine: { isRunning: boolean }; forwardSpeed: number }
@@ -30,7 +30,7 @@ export class BackNaps {
 
   constructor(game: NapGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x6e2f);
+    this.random = stream(game.seed, 'backNaps');
   }
 
   update(dt: number, ridden: Ridden<NapQuad> | null): void {

@@ -20,7 +20,7 @@ export const PLACE_NEAR_M = 60;
 const CAUSES_KEPT = 1;
 
 /** A minute's note: when, the version and how it was served, where and on what, how many frames, the median and 1% (ms), the frames over 33
- * and 100 ms, and the commonest cause of a long frame with its count. */
+ * and 100 ms, the commonest cause of a long frame with its count, and which game it was (`seedMark`, core/gameSeeds.ts: none before #1893). */
 export interface PlayNote {
   at: string;
   v: string;
@@ -33,6 +33,7 @@ export interface PlayNote {
   o33: number;
   o100: number;
   why: Record<string, number>;
+  g?: string;
 }
 
 /** The farm map's names a place is named from. */
@@ -93,7 +94,7 @@ function commonest(counts: Map<string, number>): string | null {
  * One minute's frames into a note. `ms` the frames' own time (ascending or not; it is sorted in place), `n` how many of it are this minute's,
  * `places` and `ons` counts of the samples taken in each place and on foot or each vehicle, `causes` the long frames' causes by kind.
  */
-export function makeNote({ ms, n, places, ons, causes }: MinuteParts, { at, version, served }: { at: string, version: string, served: string }): PlayNote {
+export function makeNote({ ms, n, places, ons, causes }: MinuteParts, { at, version, served, game }: { at: string, version: string, served: string, game?: string }): PlayNote {
   const sorted = ms instanceof Float64Array ? ms.subarray(0, n).sort() : ms.slice(0, n).sort((a, b) => a - b);
   let o33 = 0;
   let o100 = 0;
@@ -104,7 +105,7 @@ export function makeNote({ ms, n, places, ons, causes }: MinuteParts, { at, vers
   const why = Object.fromEntries([...causes].sort((a, b) => b[1] - a[1]).slice(0, CAUSES_KEPT));
   return {
     at, v: version, s: served, place: commonest(places) ?? 'unknown', on: commonest(ons) ?? 'unknown',
-    n, med: n ? r1(rank(sorted, n, 0.5)) : 0, p99: n ? r1(rank(sorted, n, 0.99)) : 0, o33, o100, why,
+    n, med: n ? r1(rank(sorted, n, 0.5)) : 0, p99: n ? r1(rank(sorted, n, 0.99)) : 0, o33, o100, why, ...(game ? { g: game } : {}),
   };
 }
 
@@ -179,7 +180,7 @@ export class PlayMinute {
 /** A note as a line to read: "20:31 Hollow Wood, on foot: 3540 frames, median 8.1 ms, 1% 21.3 ms, 4 over 33 ms, 0 over 100 ms (memory clean-up x3)". */
 export function noteLine(n: PlayNote): string {
   const why = Object.entries(n.why ?? {}).map(([k, c]) => `${k} x${c}`).join(', ');
-  return `${String(n.at).slice(11, 16)} ${n.place}, ${n.on}: ${n.n} frames, median ${n.med} ms, 1% ${n.p99} ms, ${n.o33} over 33 ms, ${n.o100} over 100 ms${why ? ` (${why})` : ''}`;
+  return `${String(n.at).slice(11, 16)} ${n.place}, ${n.on}: ${n.n} frames, median ${n.med} ms, 1% ${n.p99} ms, ${n.o33} over 33 ms, ${n.o100} over 100 ms${why ? ` (${why})` : ''}${n.g ? ` [${n.g}]` : ''}`;
 }
 
 /** A note's fields in the order a kept line holds them: a JSON list a line, not an object, as the names would make 2,000 notes 370 KB, over the
@@ -189,7 +190,8 @@ const LINE_FIELDS: readonly (keyof PlayNote)[] = ['at', 'v', 's', 'place', 'on',
 /** A note as the line kept for it: `["2026-12-12T20:31","v2.87.18","build","Barn","on foot",3598,8.4,21.7,6,1,"memory clean-up",3]`. */
 export function noteToLine(note: PlayNote): string {
   const [cause] = Object.entries(note.why ?? {});
-  return JSON.stringify([...LINE_FIELDS.map((k) => note[k]), ...(cause ?? [])]);
+  const end = note.g ? [...(cause ?? [null, 0]), note.g] : cause ?? []; // the game after the cause, whose two places are kept when there is none
+  return JSON.stringify([...LINE_FIELDS.map((k) => note[k]), ...end]);
 }
 
 /** A kept line back into a note, or null if it isn't one. */
@@ -205,6 +207,8 @@ export function lineToNote(line: string): PlayNote | null {
   const note: Record<string, unknown> = Object.fromEntries(LINE_FIELDS.map((k, i) => [k, fields[i]]));
   const cause = fields[LINE_FIELDS.length];
   note.why = typeof cause === 'string' ? { [cause]: fields[LINE_FIELDS.length + 1] } : {};
+  const game = fields[LINE_FIELDS.length + 2];
+  if (typeof game === 'string') note.g = game;
   return isNote(note) ? note : null;
 }
 

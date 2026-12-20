@@ -4,7 +4,7 @@ import { FIELDS_PLAN, FIXED_NAMES } from '../src/world/layout.ts';
 import {
   FIELD_NAMES, FIELD_TRAITS, DEALT_KINDS, dealFieldNames, usableFieldNames, namedLayout, fieldLabel, fieldPhrase, describeFieldNames,
 } from '../src/world/fieldNames.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { FIELD_KINDS } from '../src/world/fieldPlan.ts';
 import { createFields } from '../src/world/fields.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
@@ -106,7 +106,7 @@ describe('dealing the names to a farm', () => {
   it('is its own stream of the seed: asking for names moves no other part of the seed\'s random', () => {
     const r = createRandom(77);
     const first = [r(), r()];
-    dealFieldNames(dealable, createRandom(77 ^ 0xf1e1d5));
+    dealFieldNames(dealable, stream(77, 'fieldNames'));
     const again = createRandom(77);
     expect([again(), again()]).toEqual(first);
   });

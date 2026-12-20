@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_PHOTO_PARAMS, PHOTO_PARAM_RANGES, PhotoWall, inFrame, photoReaction, isBlank, clockText, type PhotoParams } from './photos.ts';
 import { PhotoBoardView, type BoardGame } from './photoBoard.ts';
@@ -85,7 +85,7 @@ export class PhotoHost {
     this.params = { ...DEFAULT_PHOTO_PARAMS };
     this.wall = new PhotoWall(this.params);
     this.view = new PhotoBoardView({ game: g, wall: this.wall });
-    this.random = createRandom((g.farmSeed ^ 0x9407 ^ (g.farm.day * 977)) >>> 0);
+    this.random = stream(g.farmSeed, 'photoPins', g.farm.day);
     this.pending = null; // { left, girls }: the camera is up, the shutter not gone yet
     this.shooting = false; // the shutter goes at the end of this frame
     this.flash = 0;

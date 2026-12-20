@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.ts'; // first, before any material is made: every material drawn in one pass (#1784)
 import type * as RapierModule from '@dimforge/rapier3d';
 import { Input } from './core/input.ts';
-import { createRandom, startSeed } from './core/random.ts';
+import { startSeed, stream } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.ts';
@@ -28,6 +28,7 @@ import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFram
 import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
+import { seedLine, seedLink } from './core/gameSeeds.ts';
 import { RadialPad } from './hud/radialPad.ts';
 import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.ts';
 import { makeGirlGround } from './npc/companion.ts';
@@ -160,7 +161,6 @@ import { pickClassicFind, BarnFind } from './vehicle/barnFind.ts';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.ts';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.ts';
 import { canPull, fitIndex } from './vehicle/engineSwap.ts';
-import { unitStream } from './farm/secondBigs.ts';
 import { VehicleDeal, rangeOf, type DealSpawn, type DealSpec } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
 import { FarmMarket, type SaleItem } from './farm/farmMarket.ts';
@@ -220,7 +220,7 @@ export class Game {
     registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => resizeView(this) });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.ts, #1885)
-    this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
+    this.guard = new FeatureGuard(undefined, undefined, undefined, () => seedLine(this)); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
     this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.ts)
     this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)
@@ -282,8 +282,6 @@ export class Game {
     this.rideWind = new RideWind(this.audioHub);
 
     // Where things start varies a little each game; ?seed=N repeats a layout.
-    const random = createRandom(this.seed);
-    console.info(`Layout seed ${this.seed} (add ?seed=${this.seed} to the URL to repeat it)`);
     // The farm that remembers (farm/farmSave.ts): each load is the next day on the same farm, unless ?seed= is in the URL. What the farm
     // is (which vehicles, their plates, quirks and luck, the girls' quads) is dealt from the farm's seed, which is the first day's; what
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
@@ -298,7 +296,8 @@ export class Game {
     this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.ts)
     // The farm, its purse and shed, which vehicles are here, where each starts, its idle, roughness, revs, meters and past (farm/vehicleDeal.ts).
     const deal = new VehicleDeal(this);
-    const { spawns, home, bigSpawn, seconds } = deal.fleet(random);
+    const { spawns, home, bigSpawn, seconds } = deal.fleet(stream(this.seed, 'layout'));
+    console.info(`This game: ${seedLine(this)}. ${seedLink(location.href, this)} starts it again`);
     setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/dayHost.ts)
     setDashClockToDay(this);
     deal.parts(); // the pods, tyres, brakes, water in the fuel, the frozen cables' and the diesels' tuning
@@ -324,13 +323,13 @@ export class Game {
     deal.wear(); // the pods the late ones may take, a dripping carb, the coolant, a worn gear, what was bought, then what the farm remembers
     logStart(this);
     this.updateSmokeScale();
-    dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/dayHost.ts)
+    dealWeather(this, location.search); // the weather, the temperature, the forecast and the wind (world/dayHost.ts)
     deal.frost(); // the seats' frost, the diesels' wax and the frozen cables, now the weather is known
     setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/dayHost.ts)
     lap('game · the other vehicles and the day');
     setUpWeatherHost(this); // the weather's host and the leaves coming down (world/dayHost.ts)
     // Jess's conkers (npc/conkers.ts): only on an autumn day.
-    this.conkers = new Conkers(this.autumnParams, createRandom(this.farmSeed ^ 0xc0c4));
+    this.conkers = new Conkers(this.autumnParams, stream(this.farmSeed, 'conkers'));
     this.conkerAudio = new ConkerAudio(this.audioHub);
     this.splitAudio = new SplitAudio(this.audioHub);
     this.conkerMesh = null; // the conker in the air, made when the first one is thrown
@@ -386,7 +385,7 @@ export class Game {
     this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), this.tea.p.stainFor);
     this.teaMugs = {}; // girl id -> the mug on a rack
     this.loose = { p: { ...DEFAULT_LOOSE_PARAMS } }; // how a shaking vehicle walks its loose things about (vehicle/looseThings.ts)
-    this.flask = new Flask(undefined, createRandom(this.seed ^ 0x6f1a)); // tea from a flask on the rock at the top of the hill (npc/flask.ts)
+    this.flask = new Flask(undefined, stream(this.seed, 'flask')); // tea from a flask on the rock at the top of the hill (npc/flask.ts)
     this.flaskSet = null; // the flask and two mugs out on the ground by the rock: a Group
     this.setupFlask();
     this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.ts)
@@ -398,12 +397,12 @@ export class Game {
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
     setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsHost.ts)
     this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.ts)
-    this.readyWaiting = new ReadyWaiting(undefined, createRandom(this.seed ^ 0x2ead)); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.ts)
-    this.warmSit = new WarmSit(undefined, createRandom(this.seed ^ 0x3a2f)); // sat on your quad while it warms, for the shake (npc/warmSit.ts)
-    this.practising = new Practising(undefined, createRandom(this.seed ^ 0x9a17)); // Jess on a parked manual, finding the bite point on her own (npc/practising.ts)
+    this.readyWaiting = new ReadyWaiting(undefined, stream(this.seed, 'readyWaiting')); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.ts)
+    this.warmSit = new WarmSit(undefined, stream(this.seed, 'warmSit')); // sat on your quad while it warms, for the shake (npc/warmSit.ts)
+    this.practising = new Practising(undefined, stream(this.seed, 'practising')); // Jess on a parked manual, finding the bite point on her own (npc/practising.ts)
     this.practiseQuads = new Map(); // girl id -> the quad she is practising on
     this.numbParams = { ...DEFAULT_NUMB_PARAMS }; // legs gone tingly and a numb bum from a long sit on a shaking seat (npc/numbness.ts)
-    this.comparing = new ComparingNotes(undefined, createRandom(this.seed ^ 0xc0de)); // the girls ranking the quads by their buzz (npc/comparingNotes.ts)
+    this.comparing = new ComparingNotes(undefined, stream(this.seed, 'comparingNotes')); // the girls ranking the quads by their buzz (npc/comparingNotes.ts)
     this.askAlong = new AskAlong(); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
     this.pair = new Pair(); // the two as a pair: going over to each other, tagging along, letting you in (npc/pair.ts)
@@ -412,25 +411,25 @@ export class Game {
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.ts)
     this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.ts)
     this.lost = new LostThings(); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.ts)
-    this.workLight = new WorkLight(undefined, createRandom(this.seed ^ 0x11e7)); // bringing a vehicle round to light what you're at, after dark (npc/workLight.ts)
+    this.workLight = new WorkLight(undefined, stream(this.seed, 'workLight')); // bringing a vehicle round to light what you're at, after dark (npc/workLight.ts)
     this.trailerGuide = new TrailerGuide(); // Amy walking round behind the trailer and calling the lock when you reverse it (npc/trailerGuide.ts)
     this.dontFix = new DontFixIt(); // a girl minding when her favourite is fixed up (npc/dontFixIt.ts)
     this.warmSitQuads = new Map(); // girl id -> the quad she is sitting on
     this.readyQuads = new Map(); // girl id -> the quad she is getting ready or waiting on
-    this.sulking = new Sulking(undefined, createRandom(this.seed ^ 0x5011)); // a girl sitting alone in a Tor or Crag after a row (npc/sulking.ts)
-    this.cabShelter = new CabShelter(undefined, createRandom(this.seed ^ 0x0cab)); // into a Tor, Crag or the UTV out of the rain or cold (npc/cabShelter.ts)
-    this.nicking = new Nicking(undefined, createRandom(this.seed ^ 0x61c3)); // Jess taking a quad you left running (npc/nicking.ts)
-    this.headStart = new HeadStart(undefined, createRandom(this.seed ^ 0x4ead)); // starting your usual quad for you (npc/headStart.ts)
-    this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.ts)
+    this.sulking = new Sulking(undefined, stream(this.seed, 'sulking')); // a girl sitting alone in a Tor or Crag after a row (npc/sulking.ts)
+    this.cabShelter = new CabShelter(undefined, stream(this.seed, 'cabShelter')); // into a Tor, Crag or the UTV out of the rain or cold (npc/cabShelter.ts)
+    this.nicking = new Nicking(undefined, stream(this.seed, 'nicking')); // Jess taking a quad you left running (npc/nicking.ts)
+    this.headStart = new HeadStart(undefined, stream(this.seed, 'headStart')); // starting your usual quad for you (npc/headStart.ts)
+    this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, stream(this.seed, 'gossip')); // talking about you (npc/gossip.ts)
     dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts)
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.ts).
-    this.girlUnits.forEach((u, i) => u.quad.faults.roll(createRandom(this.farmSeed ^ (0xfa17 + i * 7919))));
+    this.girlUnits.forEach((u) => u.quad.faults.roll(stream(this.farmSeed, 'faults', u.id)));
 
     for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
 
     const L = this.world.layout;
-    setUpFuel(this, random); // the petrol tank, the red diesel bowser and the three cans, whose spots draw on this stream here (items/fuelHost.ts)
+    setUpFuel(this, stream(this.seed, 'cans')); // the petrol tank, the red diesel bowser and the three cans, whose spots are dealt (items/fuelHost.ts)
 
     setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);
@@ -441,7 +440,7 @@ export class Game {
     this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
     setUpToolbox(this); // the toolbox up on the workbench, and the workshop (workshop/benchHost.ts)
-    this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, createRandom(this.seed ^ 0x6d17)); // Jess's dares (npc/dares.ts)
+    this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, stream(this.seed, 'dares')); // Jess's dares (npc/dares.ts)
     registerTuning(TUNE.girlsDo, 'Dares', this.dares.p, DARE_PARAM_RANGES);
     // The features on the list (src/features.ts, #1885), each set up in turn with its tuning: here, where all they read is built and before
     // anything that reads them while loading (the parts rack reads the lane's parcel spot).
@@ -810,13 +809,12 @@ export class Game {
    * oil. Amy's tidy Finch gets at most one quirk; Jess's thrashed Griffin at least two, and its throttle cable is twice as likely to stick.
    */
   addCab(spawn: DealSpawn, spec: DealSpec & UnitSpec, id: string | null = null, look: UnitLook | null = null): QuadUnit {
-    const seeds: Record<string, number> = { crag: 0x1a5c, finch: 0x1a6c, griffin: 0x1a7c, vauclair: 0x1a8c };
-    const seed = (seeds[spec.id] ?? 0x1a4c) + unitStream(id); // each its own stream (the Tor's first)
-    const random = createRandom(this.farmSeed ^ seed);
+    const own = id ?? spec.id; // each its own streams, a second of a model too
+    const random = stream(this.farmSeed, 'vehicle', own);
     const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (seed + 2)));
+    unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(this.farmSeed, 'vehicleTopRpm', own));
     unit.quad.usage.odoMiles = pickReading(rangeOf(spec.odoRange, 'odometer range'), random);
     const [wearLo, wearHi] = rangeOf(spec.wearRange, 'wear range');
     unit.engine.wear = wearLo + (wearHi - wearLo) * random();
@@ -830,7 +828,7 @@ export class Game {
     unit.quad.waxParams = this.dieselWaxParams;
     unit.quad.bleedParams = this.bleedParams;
     if (unit.quad.sump) unit.quad.sump = new Sump({ level: startLevel(false, random, this.sumpParams), burner: false, params: this.sumpParams });
-    unit.quad.faults.roll(createRandom(this.farmSeed ^ (seed + 3)));
+    unit.quad.faults.roll(stream(this.farmSeed, 'faults', own));
     if (spec.id === 'griffin') unit.quad.faults.prone.cable = 2; // Jess's: a throttle cable that sticks
     unit.quad.parkBrake = true;
     this.units = [...this.units, unit];
@@ -1021,9 +1019,9 @@ export class Game {
   addPlover(): QuadUnit {
     const P = this.barnFindParams;
     const spec = PLOVER_SPEC;
-    const plan = pickClassicFind(createRandom(this.farmSeed ^ 0xba41), spec, P);
-    const random = createRandom(this.farmSeed ^ 0xba42);
-    const damage = planDamage(createRandom(this.farmSeed ^ 0xba43), spec.id); // patches, cracks and webs (it has no rack and no open intake for a nest)
+    const plan = pickClassicFind(stream(this.farmSeed, 'classicFind'), spec, P);
+    const random = stream(this.farmSeed, 'classicFindCondition');
+    const damage = planDamage(stream(this.farmSeed, 'classicFindDamage'), spec.id); // patches, cracks and webs (it has no rack and no open intake for a nest)
     const unit = new QuadUnit({ spec, spawn: this.world.layout.plover, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);

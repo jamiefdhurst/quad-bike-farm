@@ -3,6 +3,8 @@
 // season, and the season gives the day its weather pool, its warmth, how long the daylight is, how wet or dusty the ground is and how
 // the trees look. Pure, tested (tests/seasons.test.js); game.ts applies it.
 
+import { stream } from '../core/random.ts';
+
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -23,9 +25,9 @@ function dayOfYearOf(month: number, dom: number): number {
   return d + dom - 1;
 }
 
-/** The farm's first day: a day of the year (0..364) dealt from the farm's seed. `createRandom` is the game's. */
-export function startDayOfYear(farmSeed: number | null | undefined, createRandom: (seed: number) => () => number): number {
-  return Math.floor(createRandom((farmSeed ?? 0) ^ 0x5ea5)() * YEAR_DAYS) % YEAR_DAYS;
+/** The farm's first day: a day of the year (0..364) dealt from the farm's seed. */
+export function startDayOfYear(farmSeed: number | null | undefined): number {
+  return Math.floor(stream(farmSeed ?? 0, 'firstDay')() * YEAR_DAYS) % YEAR_DAYS;
 }
 
 /**
@@ -61,12 +63,12 @@ export function dateOfYearDay(dayOfYear: number, year = 1): FarmDate {
 /**
  * The date for today: from the farm's seed and the day, or the middle of the forced season. `start` is the farm's first day of the year.
  */
-export function dateToday({ farmSeed, day, forced = null, createRandom }: {
-  farmSeed?: number | null, day?: number | null, forced?: string | null, createRandom: (seed: number) => () => number,
+export function dateToday({ farmSeed, day, forced = null }: {
+  farmSeed?: number | null, day?: number | null, forced?: string | null,
 }): FarmDate {
   const f = forcedSeason(forced);
   if (f) return dateOfYearDay(MIDDLE[f]);
-  return farmDate({ start: startDayOfYear(farmSeed, createRandom), day });
+  return farmDate({ start: startDayOfYear(farmSeed), day });
 }
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

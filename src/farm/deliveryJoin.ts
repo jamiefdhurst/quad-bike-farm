@@ -25,11 +25,10 @@ import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.ts';
 import { Chain, type ChainParams } from '../items/chain.ts';
 import type { TowedQuad } from '../items/towShapes.ts';
 import type { Object3D } from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { usedSpec, type Bought } from './classifieds.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import { dealBoughtCondition } from './boughtCondition.ts';
-import { unitStream } from './secondBigs.ts';
 import { VehicleDeal, type DealGame, type DealUnit, type DealSpec, type DealSpawn, type DealBig } from './vehicleDeal.ts';
 import type { TuneSettings } from '../vehicle/tuneUp.ts';
 
@@ -80,9 +79,6 @@ export interface DeliveryGame extends DealGame {
 
 /** The cars' rear seats, by kind (vehicle/carModel.ts). */
 const CAR_REARS: Record<string, { rear: Record<string, { door: string }> }> = CARS;
-/** Each cab's own stream for its riders. */
-const CAB_SEEDS: Record<string, number> = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d };
-
 /**
  * The vehicle the mover is bringing (#1347), built from its bought record at `spawn` (where the pickup sets off) to ride on her trailer: in the colour and
  * condition it was sold in, with its idle, quirks, tyres and faults dealt from a stream of its own. It is in `units`, so it is drawn and held where the
@@ -111,7 +107,7 @@ export function buildDelivery(game: DeliveryGame, record: Bought, spawn: DealSpa
 
 /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
 export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec, id: string, look: UnitLook | null = null): DealUnit {
-  const random = createRandom(game.farmSeed ^ (0x1a7e0 + unitStream(id)) ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7));
+  const random = stream(game.farmSeed, 'lateQuad', id);
   const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, look });
   const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
   unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, pickIdle(range, random));
@@ -160,15 +156,14 @@ export function fitOutBig(game: DeliveryGame, b: Big): void {
     game.podRack.allow(b.unit.id);
   } else if (b.kind === 'utv') {
     b.bed = new UtvBed(game.utvBedParams);
-    b.ride = new UtvRide(game.utvRideParams, createRandom(game.seed ^ (0x07c9 + nth * 0x100)));
+    b.ride = new UtvRide(game.utvRideParams, stream(game.seed, 'riders', b.kind, nth));
     b.mount = new UtvMount(quad, ground);
     b.petrolSaid = false;
     game.addUtvCargo(b);
   } else if (game.bigs.cabs().includes(b)) {
     const rear = b.car ? CAR_REARS[b.kind].rear : b.kind === 'tor' ? {} : CRAG_REAR_SEATS;
-    const seed = CAB_SEEDS[b.kind] + nth * 0x100;
     const first = game.bigs.first(b.kind) !== b ? game.bigs.first(b.kind)?.ride : null;
-    b.ride = new UtvRide((first instanceof UtvRide ? first.p : null) ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(game.seed ^ seed), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
+    b.ride = new UtvRide((first instanceof UtvRide ? first.p : null) ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, stream(game.seed, 'riders', b.kind, nth), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
     b.mount = new UtvMount(quad, ground, b.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!b.car });
     quad.tipHold = { left: 0, driver: 0 };
     if (b.kind === 'tor' || b.kind === 'crag') game.addCabCargo(b);

@@ -4,7 +4,7 @@
 // would glow at night. Here in npc, as the remark is the girls'. Tested on a stand-in game in tests/weatherFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { waterRemark, POND_REMARK_REACH } from './waterRemarks.ts';
 import { barnLampShare, lightBarn } from '../world/barn.ts';
 import type { BarnData, DEFAULT_BARN_PARAMS } from '../world/barn.ts';
@@ -96,7 +96,7 @@ export class WeatherFrame {
 
   constructor(game: WeatherGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x57e4);
+    this.random = stream(game.seed, 'weatherTalk');
   }
 
   update(dt: number): void {

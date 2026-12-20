@@ -237,7 +237,7 @@ function fields_perimeter() {
 }
 
 describe('the lip fence', () => {
-  const dealt = dealtLayout(two, 1);
+  const dealt = dealtLayout(two, 3);
   const quarry = createQuarry(dealt);
   const recorded = [];
   let site;

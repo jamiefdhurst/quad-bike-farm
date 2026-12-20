@@ -197,10 +197,11 @@ export const BASICS = {
     },
     {
       q: 'Can I play the same farm again?',
-      a: `Yes. The browser console prints the game's seed when it loads. Add <code>?seed=</code> and that number to the address and you get
-          the same layout, weather and luck again, as a first day: a seeded game doesn't touch your saved farm and isn't saved. <code>?weather=rain</code> (or <code>sunny</code>, <code>overcast</code>, <code>drizzle</code>,
+      a: `Yes. Open the debug panel with the backtick key and press "Copy a link that starts this game again" at the top (or type <code>seed link</code> in the console): the link
+          starts the same farm on the same day, with the same weather and luck. What you have bought, worn out or been told since isn't in it, vehicles may be parked somewhere else, and what happens
+          still depends on what you do, so it isn't a replay. A game started from a link doesn't touch your saved farm and isn't saved. <code>?seed=</code> and any number in the address gives you a new farm's first day. <code>?weather=rain</code> (or <code>sunny</code>, <code>overcast</code>, <code>drizzle</code>,
           <code>fog</code>, <code>snow</code>, <code>storm</code>) forces the weather, <code>?temp=-3</code> sets the temperature in degrees, and <code>?season=winter</code> (or <code>spring</code>, <code>summer</code>, <code>autumn</code>) plays a day in the middle of that season, and <code>?outfit=plaid</code> (or <code>polo</code>, <code>doublePolo</code>, <code>shirtTie</code>, <code>cropTop</code>, <code>cardigan</code>, <code>rugby</code>) puts both girls in that outfit (dungarees are put on from the debug panel or the console: <code>girl.amy.dungarees true</code>). <code>?body=flat</code> shows the girls' bodies without the smoothing.`,
-      tip: 'Add ?seed= and a number to the address to play the same farm again.',
+      tip: 'The debug panel can copy a link that starts the same game again.',
     },
     {
       q: 'Is there sound I should turn up?',
