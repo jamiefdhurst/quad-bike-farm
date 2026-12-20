@@ -38,3 +38,12 @@ Closed as dropped when the oldest 30 issues were gone through. Raise them again 
 ## Your own hands (#201, 2026-12-01)
 
 - Drawing your hands or gloves in first person, on the bars, the wheel or round what you carry: Jamie wants them never seen. The gloves and sleeves the quads drew on the bars looked wrong, and a hand is the hardest thing to make look right up close. Instead you see the working end of what you hold, with the grip just out of shot (`src/items/heldView.js`). Raise it again only if a hand could be made to look as good as the rest from your eye.
+
+## The story and a gradual start (2026-12-20)
+
+Offered beside the backstory's issues (#1995 to #2005), when Jamie asked for more story suggestions. His answer: none of them is good enough.
+
+- Ringing a girl again on the barn's phone to tell her not to come tomorrow.
+- The girls' wages paid from the tin on Fridays, so that ringing both has a cost.
+- The neighbour calling by on your second day to see who is at Ruth's, and mentioning the girls.
+- Ruth ringing the barn's phone on a Sunday evening to ask how things are.
