@@ -450,9 +450,11 @@ export async function runEveryScene({ wait }) {
     window.smokeDoing = `scene ${s.id}`;
     await getOff();
     let out = g.console.host.runScene(s.id, g.console.shell);
-    // A scene that needs a girl who is still up on something sends her down and says to run it again in a few seconds: so it is, or what it shows is
-    // reached only on a run where she happened to be on her feet (#2011).
+    // A scene that needs a girl who is still up on something says to run it again in a few seconds: so it is, or what it shows is reached only on a run
+    // where she happened to be on her feet (#2011). Not every scene tells her to get down first, so both are told here, which also has them start
+    // nothing of their own for longer than the wait.
     if (/not on foot yet/.test(out.at(-1) ?? '')) {
+      for (const c of g.companions) g.settleGirl(c);
       for (let i = 0; i < 80 && !g.companions.every((c) => c.fsm.is('idle', 'walking')); i++) await sleep(250);
       out = g.console.host.runScene(s.id, g.console.shell);
       if (/not on foot yet/.test(out.at(-1) ?? '')) refused.push(s.id);

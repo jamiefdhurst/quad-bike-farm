@@ -17,7 +17,7 @@
 // (tools/programWork.mjs, #1784): a frame where nothing changes should do none of that.
 // And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.ts, of each host file and of all of src, against a floor for each
 // in that file. Chrome's coverage needs a file per module, so this needs the dev server (SMOKE_DEV=1, which CI sets); on the build it says so and skips it.
-// A share under its floor fails the run and says which. To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
+// A share under its floor fails the run and says which, and off GitHub so does one with less than a point of room over it (#2011). To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
 // under the lowest. A new host file needs a line there (a test fails until it has one).
 //
 // It uses the built game in dist/ if there is one (?smoke exposes window.game in a build), else the dev server (SMOKE_DEV=1 forces that).

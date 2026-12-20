@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { SETUPS } from '../src/debug/sceneSetups.ts';
 import { SCENES } from '../src/debug/scenes.ts';
 import { Tea } from '../src/npc/tea.ts';
 import { WorkLight } from '../src/npc/workLight.ts';
 import { GirlBench } from '../src/npc/girlBench.ts';
+import { runEveryScene } from '../tools/smokeActions.mjs';
 
 // The scenes that have a girl leave her tea on a rack, bring you a light and work at the bench (#2011), on a stand-in game with the real rules of each:
 // the game is handed the event at once, so the smoke test reaches what it does with it whatever the speed of the machine.
@@ -80,7 +81,7 @@ describe('the scenes of a girl getting on with something', () => {
     const { g, events, say } = standIn();
     SETUPS.rackTea(g, say);
     const mug = {};
-    g.companions[1].carry = { model: mug };
+    g.companions[1].carry = { kind: 'mug', model: mug };
     SETUPS.lightUp(g, say);
     expect(g.removed).toEqual([mug]);
     expect(g.companions[1].carry).toBeNull();
@@ -89,6 +90,36 @@ describe('the scenes of a girl getting on with something', () => {
     SETUPS.end(g, say);
     expect(events.at(-1)).toMatchObject({ type: 'end', girl: 'amy' });
     expect([g.workLight.job, g.girlBench.session, g.tea.pending.jess]).toEqual([null, null, undefined]);
+  });
+
+  it('leaves a can she has picked up since in the world, and has her out of her boiler suit', () => {
+    const { g, events, say } = standIn();
+    SETUPS.rackTea(g, say);
+    const can = { kind: 'can', model: {} };
+    g.companions[1].carry = can;
+    SETUPS.girlAtBench(g, say);
+    expect(g.removed).toEqual([]);
+    expect(g.companions[1].carry).toBe(can);
+    g.girlBench.session.suited = true;
+    SETUPS.end(g, say);
+    expect(events.slice(-2)).toMatchObject([{ type: 'suit', girl: 'amy', on: false }, { type: 'end', girl: 'amy' }]);
+  });
+
+  it('uses the quad already in the bay, and the rack nearest the yard, and leaves a mug that is out', () => {
+    const { g, events, placed, say } = standIn();
+    const other = { ...g.units[0], id: 'bruin', label: 'Bruin', quad: { ...g.units[0].quad, placeAt: () => placed.push('bruin') } };
+    g.girlUnits.push(other);
+    g.bench.unitInBay = () => other;
+    SETUPS.girlAtBench(g, say);
+    expect(placed).toEqual(['bruin']);
+    const quads = [...g.teaContext().quads, { id: 'bruin', x: 5, z: 0, speed: 0, rider: null, driver: null, hasRack: true }];
+    g.teaContext = () => ({ girls: [], quads });
+    SETUPS.rackTea(g, say);
+    expect(events.at(-1)).toMatchObject({ type: 'place', spec: 'bruin' });
+    g.tea.placed('jess', 'bruin');
+    const sent = events.length;
+    expect(SETUPS.rackTea(g, say)[0]).toMatch(/a mug out on a rack already/);
+    expect(events).toHaveLength(sent);
   });
 
   it('says why when it can\'t, and hands the game nothing', () => {
@@ -100,5 +131,41 @@ describe('the scenes of a girl getting on with something', () => {
     const up = standIn({ riding: true });
     for (const s of ['rackTea', 'lightUp', 'girlAtBench']) expect(SETUPS[s](up.g, up.say)[0]).toMatch(/not on foot yet/);
     expect([...light.events, ...taken.events, ...up.events]).toEqual([]);
+  });
+});
+
+// The smoke test's own turn at each scene (tools/smokeActions.mjs), which runs in the page: the game, its window and its clock are stood in for here.
+describe('the smoke test running a scene that says a girl is not on foot yet', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function run(getsDownAfter) {
+    const told = [];
+    let clock = 0;
+    let up = true;
+    const girl = (id) => ({ character: { id }, fsm: { is: (...s) => s.includes(id === 'jess' && up ? 'driving' : 'idle') } });
+    const runs = [];
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('smokeWait', async (s) => { clock += s; if (told.includes('jess') && clock >= getsDownAfter) up = false; });
+    vi.stubGlobal('game', {
+      companions: [girl('amy'), girl('jess')],
+      boardUnit: null,
+      settleGirl: (c) => told.push(c.character.id),
+      console: { shell: {}, host: { scenes: () => [{ id: 'grips' }], runScene: (id) => { if (id === 'end') return []; runs.push(id); return [up ? 'Jess not on foot yet (still getting down from something): run it again in a few seconds' : 'both stood there']; } } },
+    });
+    return { r: await runEveryScene({ wait: 60 }), told, runs, clock: () => clock };
+  }
+
+  it('has both get down, waits for it and runs the scene again', async () => {
+    const { r, told, runs, clock } = await run(3);
+    expect(told).toEqual(['amy', 'jess']);
+    expect(runs).toEqual(['grips', 'grips']);
+    expect(r).toEqual({ ran: 1, listed: 1, problems: [] });
+    expect(clock()).toBeLessThan(4);
+  });
+
+  it('gives up after 20 s of game time and names the scene', async () => {
+    const { r, clock } = await run(Infinity);
+    expect(r.problems).toEqual([expect.stringMatching(/refused twice.*grips/)]);
+    expect(clock()).toBeLessThan(21);
   });
 });

@@ -32,7 +32,7 @@ The TypeScript compiler over every `.ts` file in `src` (`tsconfig.json`), strict
 `tools/smoke.mjs` builds the game, opens it in headless Chrome with software GL, clears the start card and plays it, in two parts:
 
 - **Load**: a farm loaded, the weather and time changed, and the **frame budget** measured: you stood at fixed spots, looking each way, and the draw calls and triangles counted (`tools/frameBudget.mjs`), compared with the newest merge's numbers.
-- **Play**: on the dev server, the girls made to choose, the sound run silently, and every girl action, vehicle verb, prompt, ride and scene done (`tools/smokeActions.mjs`). It fails on any `console.error`, page error, NaN, error caught by the frame guard, or anything built in a frame of play that should have been built ahead (`tools/builtInPlay.mjs`), and on the share of the code it reaches falling (`tools/smokeCoverage.mjs`).
+- **Play**: on the dev server, the girls made to choose, the sound run silently, and every girl action, vehicle verb, prompt, ride and scene done (`tools/smokeActions.mjs`). It fails on any `console.error`, page error, NaN, error caught by the frame guard, or anything built in a frame of play that should have been built ahead (`tools/builtInPlay.mjs`), and on the share of the code it reaches falling under its floor or, on the Mac, coming within a point of it (`tools/smokeCoverage.mjs`).
 
 Because the frame guard hides an error from the player, the smoke test is the only alarm for one: a smoke failure is never a flake.
 

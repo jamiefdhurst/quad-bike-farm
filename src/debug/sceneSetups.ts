@@ -1012,17 +1012,21 @@ export function notebook(g: SceneGame): string[] {
   return ['the notebook is open at its second spread: the arrows turn its pages, Tab closes it'];
 }
 
-/** Calls off the tea, the light and the bench job a scene left a girl at: stopping her alone leaves each still counted as going on, and the next refused. */
+/**
+ * Calls off the tea, the light and the bench job a girl is at, whoever started them: stopping her alone leaves each still counted as going on, and the
+ * next refused. A job Jess left half done on the bench stays, as it is yours to finish.
+ */
 function callOffJobs(g: SceneGame): void {
   if (g.workLight.job) g.handleWorkLight(g.workLight.finish('failed'));
   const at = g.girlBench.girl;
   if (at) {
+    if (g.girlBench.session?.suited) g.handleGirlBench({ type: 'suit', girl: at, on: false }); // the job's own end has her out of it, and this isn't that
     g.girlBench.cancel();
     g.handleGirlBench({ type: 'end', girl: at, why: 'lost' });
   }
   for (const c of g.companions) {
     const id = c.character.id;
-    const mug = g.tea.pending[id]?.kind === 'place' ? c.carry?.model : null;
+    const mug = g.tea.pending[id]?.kind === 'place' && c.carry?.kind === 'mug' ? c.carry.model : null; // called away, she may have put it down and picked up a can since
     if (mug) {
       c.endCarry();
       g.mugs.remove(mug);
