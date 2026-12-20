@@ -591,13 +591,16 @@ export class StaticMerge {
 
   /**
    * Makes the spares asked for (`take`) until `deadline` (on `clock`), behind a card where nothing is in play (#1804), so the roots that went without
-   * are merged again at their next look (`spareFor`). Returns whether it is done.
+   * are merged again at their next look (`spareFor`). Returns whether it is done. One is made however late it is called: on a slow machine the look
+   * before it took the whole share every frame, none was ever made, and the start card waited on the yard until it gave up (#1950).
    */
   topUp(deadline = Infinity): boolean {
+    let made = false;
     for (const [key, w] of this.wanted) {
       while (this.kept(w.template.layout, w.vertices, w.indices) < w.count) {
-        if (deadline !== Infinity && this.clock() >= deadline) return false;
+        if (made && deadline !== Infinity && this.clock() >= deadline) return false;
         this.stash(blank(w.template, w.vertices, w.indices));
+        made = true;
       }
       this.wanted.delete(key);
     }
