@@ -37,7 +37,7 @@ import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } fr
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.ts';
 import { CRANK_PARAM_RANGES } from './crankHandle.ts';
-import { chances, stream } from '../core/random.ts';
+import { stream, vehicleLuck } from '../core/random.ts';
 
 import { hotSteam } from '../engine/heat.ts';
 import { steamSource, type SteamSource, type SteamSpec } from './steamSource.ts';
@@ -357,7 +357,7 @@ export class QuadUnit {
     this.name = spec.name;
     this.label = spec.label;
 
-    const luck = chances(seed, 'vehicleDay', this.id);
+    const luck = vehicleLuck(seed, this.id);
     this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: luck('engine') });
     this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, luck, ...quadOptions(spec) });
     this.quad.unit = this;
