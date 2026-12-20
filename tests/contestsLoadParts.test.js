@@ -231,7 +231,7 @@ describe('the contests in the load (npc/contestsHost.ts)', () => {
 
   it('hands the girls the jump\'s and the doughnuts\' numbers, and asks the races whether her line is clear only once they are built', () => {
     const amy = girl('amy');
-    const g = { companions: [amy] };
+    const g = { seed: 1, companions: [amy] };
     setUpJumps(g);
     expect(amy.doughnutParams).toBe(g.doughnutWatch.p);
     expect(amy.jumpParams).toBe(g.jumpWatch.p);

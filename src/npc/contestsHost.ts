@@ -40,11 +40,11 @@ interface JumpsGame {
   /** built later in the load (setUpContests), so read when she asks */
   racesHost?: RacesHost;
 }
-const isJumpsGame = (g: object): g is JumpsGame => 'companions' in g;
+const isJumpsGame = (g: object): g is JumpsGame => 'companions' in g && 'seed' in g;
 
 /** Amy watching Jess's doughnuts and having a go (npc/doughnuts.ts), and the girls taking turns at the ramp (npc/jumps.ts). */
 export function setUpJumps(game: object): void {
-  if (!isJumpsGame(game)) throw new Error('the jump and the doughnuts need the girls');
+  if (!isJumpsGame(game)) throw new Error('the jump and the doughnuts need the girls and the seed');
   const doughnuts = new DoughnutWatch(undefined, stream(game.seed, 'doughnuts'));
   game.doughnutWatch = doughnuts;
   const jumps = new JumpWatch(undefined, stream(game.seed, 'jumps')); // and they rate each other's landings

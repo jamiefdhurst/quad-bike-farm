@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
+import { stream } from '../src/core/random.ts';
 
 vi.mock('../src/npc/companion.ts', () => ({
   Companion: class {
@@ -90,6 +91,14 @@ describe('buildGirls', () => {
     expect(item.prompt()).toEqual({ action: 'Talk to Amy', key: 'Enter' });
     item.interact();
     expect(game.openCompanionMenu).toHaveBeenCalledWith(game.companions[0]);
+  });
+
+  it('gives each girl streams of her own off the day\'s seed (#1893)', () => {
+    const game = standInGame();
+    buildGirls(game, spawns(5), 2, '', () => {});
+    const firsts = game.companions.map((c) => c.chance('fidget')());
+    expect(firsts).toEqual(game.companions.map((c) => stream(game.seed, 'girl', c.character.id, 'fidget')()));
+    expect(new Set(firsts).size).toBe(game.companions.length);
   });
 
   it('wires favour, rows, skills and places onto them, and leaves the straw bales by the track out of the spots', () => {

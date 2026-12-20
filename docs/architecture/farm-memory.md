@@ -41,7 +41,7 @@ flowchart LR
   names[a builder's name] --> stream[streamFor<br/>world/propStreams.ts] --> props[where each prop stands]
 ```
 
-- **Today's seed** (`this.seed`, `startSeed`): from `?seed=N` in the address, or new each load. It deals what varies from day to day: the weather, where vehicles are parked, the girls' agendas and whims. Each use has its own stream, `stream(this.seed, 'flask')`, so one feature drawing more numbers doesn't change what another is dealt.
+- **Today's seed** (`this.seed`, `startSeed`): from `?seed=N` in the address, or new each load. It deals what varies from day to day: the weather, where vehicles are parked, the girls' agendas and whims. Each use has its own stream, `stream(this.seed, 'flask')`, so one feature drawing more numbers doesn't change what another is dealt. Each girl has a set of her own off it, dealt by name as she asks: `this.chance('fidget')` on `Companion` is the stream `girl/amy/fidget` (`chances` in `src/core/random.ts`, given to her by `makeGirl` in `src/npc/girlsHost.ts`).
 - **The farm's seed** (`this.farmSeed`): the first day's seed, kept in the save. It deals what the farm is and keeps it the same day after day: the farm's date and season (`src/world/seasons.ts`), its gravel pit (`dealtLayout` in `src/world/quarry.ts`), the field names (`src/world/fieldNames.ts`), which vehicles it has and their plates, quirks and luck, and the purse a new farm starts with. A new thing about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`.
 - **Which game this is** (`src/core/gameSeeds.ts`): both seeds and the day number, shown at the top of the debug panel, by `seed` in the console and in every report of something wrong. A link with `?seed=`, `&farm=` and `&day=` starts the same farm on the same day, without the save.
 - **The props' streams** (`streamFor` in `src/world/propStreams.ts`): each world builder draws from a stream seeded by its own name, so the farm's props stand in the same places on every farm, and adding a builder moves nothing another placed.
@@ -49,6 +49,6 @@ flowchart LR
 ## Where to start reading
 
 - **To keep something new between days:** `captureFarm` and `restoreDay` in `src/farm/farmKeeper.ts`, or `src/farm/farmState.ts` for a vehicle's or a girl's, with a test in `tests/farm.test.js`.
-- **To deal something new at random:** a new stream with a name no other has, `stream(this.farmSeed, 'name')` for the farm's character or `this.seed` for the day's; what is dealt apart for each day or vehicle gives it after the name.
+- **To deal something new at random:** a new stream with a name no other has, `stream(this.farmSeed, 'name')` for the farm's character or `this.seed` for the day's; what is dealt apart for each day or vehicle gives it after the name. Something a girl does herself draws from `this.chance('name')`.
 - **To look at a farm someone else has:** `save copy` in the console copies the save as JSON; `src/farm/farmSave.ts` is how it is read.
 - **To start a farm again:** "New farm" on the start card (`src/start/startScreen.ts`), which wipes the save (`wipeSave`), or `save wipe` in the console.
