@@ -152,7 +152,10 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     roots.push(...g.companions.map((c) => c.root));
     // One idle body of each kind: the pool keeps `spares` copies of each out of the scene (#1827), and a body's draws are what it adds, not its spares'.
     roots.push(...[...view.pool.values()].map((p) => p[0]?.object).filter(Boolean), ...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root));
-    g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name)) roots.push(o); });
+    // Not the halos of what is out on the road either: a kid riding by as it counted was two calls more, and over the budget (#1950).
+    const out = new Set([...view.shown.values(), ...view.kidBikes.values()].map((b) => b.object));
+    const onRoad = (o) => !!o && (out.has(o) || onRoad(o.parent));
+    g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name) && !onRoad(o)) roots.push(o); });
     return drawsOf(roots);
   };
   const count = async () => {
