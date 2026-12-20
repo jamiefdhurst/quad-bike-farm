@@ -93,6 +93,7 @@ function makeWorld() {
     playLog: () => (state.playNotes ?? []),
     playLogText: () => (state.playNotes ?? []).map((n) => n.place).join('\n'),
     clearPlayLog: () => (state.playNotes = []),
+    seeds: () => ({ line: 'day\'s seed 1, farm\'s seed 2, day 3', link: 'http://farm/?seed=1&farm=2&day=3' }),
     errors: () => (state.errors ?? []),
     clearErrors: () => (state.errors = []),
     perf: () => ({ fps: 59.8, ms: 4.234, worstMs: 9.06, calls: 812, triangles: 1234567, width: 2592, height: 1676, pixelRatio: 1.5, maxFps: 60, ...state.perfExtra }),
@@ -453,6 +454,15 @@ describe('the farm save', () => {
     expect(state.loaded).toEqual({ version: 1, day: 7, farmSeed: 3 });
     expect(text(shell.run('save load'))).toMatch(/paste the save/);
     expect(text(shell.run('save frobnicate'))).toMatch(/no "save frobnicate"/);
+  });
+});
+
+describe('seed', () => {
+  it('says which game this is, and copies a link to it', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('seed'))).toBe("day's seed 1, farm's seed 2, day 3");
+    expect(text(shell.run('seed link'))).toBe('copied http://farm/?seed=1&farm=2&day=3');
+    expect(text(shell.run('seed x'))).toMatch(/isn't link/);
   });
 });
 

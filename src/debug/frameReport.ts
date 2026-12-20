@@ -78,8 +78,8 @@ type MachineKey = keyof ReportMachine;
 export interface ReportSpot { ms?: number, worstMs?: number, p99Ms?: number, longFrames?: number, causes?: string[], calls?: number, triangles?: number }
 type SpotNumber = Exclude<keyof ReportSpot, 'causes'>;
 
-/** A whole report, as written and as read back. */
-export interface Report { version: string, date: string, machine?: ReportMachine, spots: Record<string, ReportSpot>, notes?: string[] }
+/** A whole report, as written and as read back. `game` is which game it was measured on (core/gameSeeds.ts, #1893). */
+export interface Report { version: string, date: string, game?: string, machine?: ReportMachine, spots: Record<string, ReportSpot>, notes?: string[] }
 
 const MACHINE: [MachineKey, string][] = [
   ['graphics', 'Graphics'],
@@ -107,7 +107,7 @@ const whole = (v: number | undefined): string => (v !== undefined && Number.isFi
 const clean = (s: unknown): string => String(s).replace(/[|\n\r]/g, '/').trim();
 
 /** The report as plain text. */
-export function reportText({ version, date, machine = {}, spots, notes = [] }: Report): string {
+export function reportText({ version, date, game, machine = {}, spots, notes = [] }: Report): string {
   const m = machine;
   const value: Record<MachineKey, string | number> = {
     graphics: m.graphics || 'not given by the browser',
@@ -117,7 +117,7 @@ export function reportText({ version, date, machine = {}, spots, notes = [] }: R
     browser: m.browser || '-',
     readyS: m.readyS !== undefined && Number.isFinite(m.readyS) ? `${m.readyS.toFixed(1)} s from opening the page` : '-',
   };
-  const lines = [`${REPORT_TITLE}, ${version}, ${date}`, ...MACHINE.map(([k, label]) => `${label}: ${clean(value[k])}`), `Spots: ${Object.keys(spots).length}`, '', HEADER];
+  const lines = [`${REPORT_TITLE}, ${version}, ${date}`, ...MACHINE.map(([k, label]) => `${label}: ${clean(value[k])}`), ...(game ? [`Game: ${clean(game)}`] : []), `Spots: ${Object.keys(spots).length}`, '', HEADER];
   for (const [name, s] of Object.entries(spots)) {
     lines.push([name, one(s.ms), one(s.worstMs), one(s.p99Ms), whole(s.longFrames), whole(s.calls), whole(s.triangles), (s.causes ?? []).map(clean).join('; ')].join(' | '));
   }
@@ -135,6 +135,7 @@ export function parseReport(text: unknown): Report | null {
   if (start < 0) return null;
   const [, version, date] = lines[start].match(/^.+?, (.+), (\d{4}-\d{2}-\d{2})$/) ?? [];
   if (!version) return null;
+  let game: string | undefined;
   const machine: ReportMachine = {};
   const spots: Record<string, ReportSpot> = {};
   let keys: (string | undefined)[] | null = null; // the table's columns, once its header is met
@@ -158,6 +159,7 @@ export function parseReport(text: unknown): Report | null {
       continue;
     }
     const [label, ...rest] = l.split(': ');
+    if (label === 'Game') game = rest.join(': ');
     const k = MACHINE.find(([, name]) => name === label)?.[0];
     if (!k) continue;
     const v = rest.join(': ');
@@ -171,5 +173,5 @@ export function parseReport(text: unknown): Report | null {
       if (w) machine.drawn = { width: Number(w), height: Number(h) };
     } else if (k === 'graphics' || k === 'browser') machine[k] = v;
   }
-  return { version, date, machine, spots };
+  return { version, date, ...(game ? { game } : {}), machine, spots };
 }

@@ -77,6 +77,14 @@ describe('the frame report (#1780)', () => {
     expect(parseReport(old).spots).toEqual({ spawn: { ms: 8, worstMs: 10.9, longFrames: 0, calls: 305, triangles: 1575094, causes: [] } });
   });
 
+  it('says which game it was measured on, and reads it back (#1893)', () => {
+    const game = "day's seed 3, farm's seed 3, day 1";
+    const t = reportText({ version: 'v1', date: '2026-12-12', game, machine, spots });
+    expect(t).toContain(`\nGame: ${game}\n`);
+    expect(parseReport(t).game).toBe(game);
+    expect(parseReport(text)).not.toHaveProperty('game');
+  });
+
   it('keeps a cause with a bar in it from breaking its row', () => {
     const t = reportText({ version: 'v1', date: '2026-12-12', machine, spots: { spawn: { ms: 9, worstMs: 40, longFrames: 1, calls: 1, triangles: 1, causes: ['40 ms, a | b'] } } });
     expect(parseReport(t).spots.spawn.causes).toEqual(['40 ms, a / b']);

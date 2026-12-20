@@ -49,6 +49,7 @@ const standIn = () => {
     startDairy: () => true, // the stand-in's neighbour has her dairy
     playLog: () => [], // the play log (#1786): none kept on the stand-in
     playLogText: () => '',
+    seeds: () => ({ line: '', link: '' }),
     perf: () => ({ fps: 60, ms: 16, worstMs: 20, maxFps: 0, calls: 0, triangles: 0, width: 0, height: 0, pixelRatio: 1 }),
   };
   return new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => undefined) });

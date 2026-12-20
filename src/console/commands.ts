@@ -82,6 +82,7 @@ export interface CommandHost extends TreeHost {
   playLog(): PlayNote[];
   playLogText(): string;
   clearPlayLog(): unknown;
+  seeds(): { line: string, link: string };
   errors(): { name: string, count: number, message: string }[];
   clearErrors(): unknown;
   perf(): Perf;
@@ -107,6 +108,7 @@ const READINGS: Record<string, string[] | undefined> = PART_READINGS;
  *   farmText(): string   farmSave(): boolean   farmJson(): string   farmLoad(json): string   farmWipe(): void   farmEndDay(): string   farmSendHome(): string   (the farm that remembers)
  *   notebookLearnt(): [{ id, text, learnt }]   learnThing(id): boolean   learnAll(): void   forgetAll(): void   (the notebook's "Things I've learnt")
  *   scenes(): [{ id, label }]   runScene(id, shell): string[]   (a feature set up at once: debug/scenes.ts)
+ *   seeds(): { line, link }   (which game this is, and an address that starts it again, core/gameSeeds.ts)
  *   errors(): [{ name, count, message }]   clearErrors(): void   (features whose update threw, caught by core/featureGuard.ts)
  *   playLog(): notes (core/playLog.ts, oldest first)   playLogText(): string   clearPlayLog(): void   (a note a minute of how play ran, #1786)
  *   perf(): { fps, ms, worstMs, p99Ms, longFrames, longTotal, longFrameCauses, ground, heapMb, allocMbPerSecond, calls, triangles, width, height, pixelRatio, maxFps }   (how hard the game is working)
@@ -861,6 +863,21 @@ export function buildCommands(host: CommandHost): Command[] {
         if (what !== undefined) throw new Error(`"${what}" isn't copy or clear`);
         if (!notes.length) return 'no minutes of play kept yet: a note is made after each whole minute played with the panel, the console and the pause card away';
         return [`${notes.length} minute${notes.length === 1 ? '' : 's'} kept; the last ${Math.min(10, notes.length)}, newest last:`, ...notes.slice(-10).map(noteLine)];
+      },
+    },
+
+    {
+      name: 'seed',
+      group: 'World',
+      usage: 'seed [link]',
+      help: 'the day\'s seed, the farm\'s seed and the day number, to say which game something happened in; "seed link" copies an address that starts the same game again',
+      examples: ['seed', 'seed link'],
+      run: (args) => {
+        const { line, link } = host.seeds();
+        if (args[0] === undefined) return line;
+        if (args[0] !== 'link') throw new Error(`"${args[0]}" isn't link`);
+        host.dump(link);
+        return `copied ${link}`;
       },
     },
 

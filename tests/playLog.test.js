@@ -94,7 +94,7 @@ describe('the record kept in the browser', () => {
   it('keeps 2,000 notes under the scale\'s 300 KB', () => {
     const r = new PlayRecord(store());
     const why = { 'spread across the frame, no one part': 3 }; // the longest cause there is
-    for (let i = 0; i < 2100; i++) r.add(note({ place: 'Nether Thornby', on: 'farm300', n: 3598, o100: 1, med: 8.4, p99: 21.7, o33: 6, why }));
+    for (let i = 0; i < 2100; i++) r.add(note({ place: 'Nether Thornby', on: 'farm300', n: 3598, o100: 1, med: 8.4, p99: 21.7, o33: 6, why, g: '987654321/123456789/100' }));
     expect(r.notes).toHaveLength(2000);
     expect(r.text().length).toBeLessThan(300 * 1024);
   });
@@ -104,6 +104,7 @@ describe('the record kept in the browser', () => {
     expect(noteToLine(n)).toBe('["2026-12-12T20:31","v1.0.0","build","Barn","on foot",3600,8,20,1,0,"memory clean-up",3]');
     expect(lineToNote(noteToLine(n))).toEqual(n);
     expect(lineToNote(noteToLine(note()))).toEqual(note());
+    for (const g of [note({ g: '123/456/3' }), { ...n, g: '123/456/3' }]) expect(lineToNote(noteToLine(g))).toEqual(g); // which game it was (#1893), with a cause and without
   });
 
   it('reads a pasted record with other lines round it', () => {

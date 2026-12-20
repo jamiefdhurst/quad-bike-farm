@@ -1,6 +1,7 @@
 // The farm that remembers: one save in the browser, read when the page loads and written while you play. Each load is the next
 // day. `?seed=N` ignores the save and never writes it, so a seeded game repeats exactly. Pure (the storage is passed in), tested.
 
+import { linkedFarm } from '../core/gameSeeds.ts';
 import { LAYOUT_VERSION } from '../world/layout.ts';
 import { TOOL_BY_ID } from '../items/toolKit.ts';
 import { isFiniteNumber, isInteger, isRecord, prop } from '../core/saveData.ts';
@@ -227,7 +228,8 @@ export function forLayout(save: Save | null | undefined, layoutVersion: number =
 
 /**
  * What this load is, from the URL and the save:
- * - seeded: `?seed=` is in the URL; the save is left alone and never written, and it is a plain first day.
+ * - seeded: `?seed=` is in the URL; the save is left alone and never written, and it is a first day on a farm of that seed,
+ *   or the farm and day that a link to a game names (`&farm=` and `&day=`, core/gameSeeds.ts).
  * - continuing: there is a save; this is the day after it, on the same farm (its farmSeed deals the farm's character).
  * - otherwise a new farm, Day 1, whose farm seed is the game's own seed.
  * Returns { seeded, continuing, save, day, farmSeed, layoutReset } (farmSeed null for a new farm: the game uses its seed; layoutReset when
@@ -236,7 +238,7 @@ export function forLayout(save: Save | null | undefined, layoutVersion: number =
 export function openFarm(
   { search = '', storage = null, layoutVersion = LAYOUT_VERSION }: { search?: string, storage?: Pick<SaveStorage, 'getItem'> | null, layoutVersion?: number } = {},
 ): FarmOpen {
-  if (new URLSearchParams(search).has('seed')) return { seeded: true, continuing: false, save: null, day: 1, farmSeed: null };
+  if (new URLSearchParams(search).has('seed')) return { seeded: true, continuing: false, save: null, ...linkedFarm(search) };
   const read = readSave(storage);
   if (!read) return { seeded: false, continuing: false, save: null, day: 1, farmSeed: null };
   const { save, reset } = forLayout(read, layoutVersion);

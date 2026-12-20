@@ -3,11 +3,12 @@
 // the text (frameReport.ts) go in a card with a button that copies it. Loaded only with `?report` in the address.
 import { measureInPage } from '../../tools/frameBudget.mjs';
 import { gameVersion } from '../core/gameVersion.ts';
+import { seedLine, type SeededGame } from '../core/gameSeeds.ts';
 import { browserName, reportArgs, reportText, type ReportMachine } from './frameReport.ts';
 import type * as THREE from 'three';
 
 /** The game as the report reads it. */
-export interface ReportGame {
+export interface ReportGame extends SeededGame {
   renderer: Pick<THREE.WebGLRenderer, 'getContext' | 'domElement'>;
   card: { readyAt: number };
 }
@@ -103,7 +104,7 @@ export async function runFrameReport(g: ReportGame): Promise<string> {
   try {
     const r = await measureInPage({ ...args, onSpot: (name: string) => counting(el, ++n, total, name) });
     if (r.spots === undefined) throw new Error(r.error);
-    text = reportText({ version: await gameVersion(), date: today(), machine: machineInfo(g), spots: r.spots, notes: r.notes });
+    text = reportText({ version: await gameVersion(), date: today(), game: seedLine(g), machine: machineInfo(g), spots: r.spots, notes: r.notes });
   } catch (e) {
     text = `The frame report stopped: ${e instanceof Error ? e.message : undefined}`;
     console.error(e);

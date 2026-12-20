@@ -5,6 +5,7 @@
 import { PlayMinute, PlayRecord, makeNote, placeNameAt } from './playLog.ts';
 import type { PlaceNames, PlayNote } from './playLog.ts';
 import { gameVersion } from './gameVersion.ts';
+import { seedMark, type SeededGame } from './gameSeeds.ts';
 import { browserStorage } from '../farm/farmSave.ts';
 import { reportAsked } from '../debug/frameReport.ts';
 
@@ -22,7 +23,7 @@ interface MapLabel {
 }
 
 /** The game as the play log reads it. */
-export interface PlayLogGame {
+export interface PlayLogGame extends SeededGame {
   camera: { position: { x: number, z: number } };
   player: { isRiding: boolean, vehicle?: { unit?: { id?: string } } | null };
   world: { layout?: { fields?: { name: string, label?: string }[] }, fields?: { areaOf?: (x: number, z: number) => string | null } };
@@ -88,7 +89,7 @@ export class PlayLogWatch {
       const on = g.player.isRiding ? g.player.vehicle?.unit?.id ?? 'a vehicle' : 'on foot';
       this.minute.where(placeNameAt(p.x, p.z, this.namesNow()), on);
     }
-    if (done) this.keep(makeNote(done, { at: localMinute(new Date()), version: this.version, served: this.served }));
+    if (done) this.keep(makeNote(done, { at: localMinute(new Date()), version: this.version, served: this.served, game: seedMark(g) }));
   }
 
   keep(note: PlayNote): void {

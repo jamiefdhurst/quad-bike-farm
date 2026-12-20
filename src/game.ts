@@ -28,6 +28,7 @@ import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFram
 import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
+import { seedLine } from './core/gameSeeds.ts';
 import { RadialPad } from './hud/radialPad.ts';
 import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.ts';
 import { makeGirlGround } from './npc/companion.ts';
@@ -219,7 +220,7 @@ export class Game {
     registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => resizeView(this) });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.ts, #1885)
-    this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
+    this.guard = new FeatureGuard(undefined, undefined, undefined, () => seedLine(this)); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
     this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.ts)
     this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)

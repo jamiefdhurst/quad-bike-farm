@@ -6,6 +6,8 @@ For tinkering while it runs. See also `.claude/rules/debug-panel.md` for how the
 
 Backslash (the key left of Z, or the `#` key on a UK keyboard) opens a command line along the bottom of the screen, separate from the debug panel. Backslash again shuts it (the mouse stays locked while it is open, so the game carries on and you do not need to click). Esc also shuts it, but the browser takes Esc to release the mouse, so you click the game to carry on. As soon as you type a `.` or a space, every choice for the next word is listed under the line (a long list scrolls). Tab completes whatever you are typing (commands, paths, vehicles, girls, places, values) and goes through the choices if there are several, Shift+Tab goes back, the up and down arrows bring back old lines. `help` lists every command, `help <command>` gives examples, `help topics` explains the tree.
 
+`seed` says which game this is (the day's seed, the farm's seed and the day number) and `seed link` copies an address that starts it again, as "This game" at the top of the panel does. The same three are in the frame report, the play log's notes and the line logged when a feature throws.
+
 Every value is at a dotted path. Type the path alone to read it, or the path and a value to set it:
 
 - `vehicle.farm300.temperature 0.4`, `vehicle.farm300.faults.carb 0.3`, `vehicle.farm300.tyres.flPsi 2`, `vehicle.farm300.quirks.<kind> on`: each vehicle's running state, faults, engine health, quirks, tyres, position, and `vehicle.farm300.tune.*` for its own engine and controls.
@@ -36,6 +38,7 @@ Press `` ` `` to open it. It releases the mouse so you can use the panel; click 
 
 While you play, the game notes how the frame ran where you were, a minute at a time (#1786, `src/core/playLog.ts` and `playLogWatch.ts`): the version, whether it is a build or the dev server, the place you spent most of the minute in (the farm map's name: a place within 60 m, else the field), on foot or which vehicle, the frames drawn, the median and 99th percentile ms, the frames over 33 ms and over 100 ms, and the commonest cause of the long ones as `src/core/stutters.ts` names it. A minute with the pause card up, the tab hidden (or a gap of over a second between frames) or the panel or console open is left out. The last 2,000 are kept in the browser under `quadBikeFarmPlayLog`, one short JSON list a line; a tool driving the page (the smoke test, the perf tool) or a frame report keeps nothing. On the dev server each note is also added to `.scratch/play-log.jsonl` by the `play-log` plugin in `vite.config.js`.
 
+- Each note ends with the game it was played in (day's seed/farm's seed/day).
 - `playlog` in the console lists the last ten, `playlog copy` copies the whole record and `playlog clear` forgets it; the Tune tab's "Frame time" folder shows the last minute.
 - `node tools/playLog.mjs <file>` (the dev server's `.scratch/play-log.jsonl`, or a pasted `playlog copy`) prints each place's 1% and long frames a minute for each version, a place worse in the newest version than the one before by more than the noise first, marked WORSE with the commonest cause there.
 
