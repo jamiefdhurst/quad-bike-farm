@@ -127,6 +127,8 @@ export class QuadTalk {
 export const quadTalkFeature = defineFeature({
   name: 'updateQuadTalk',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'favour', 'girlUnits', 'later', 'noteFriction', 'ownership', 'player', 'quadCare', 'quadNames', 'quadUser', 'seed', 'washing'],
   setup: (game) => {
     if (!isQuadTalkGame(game)) throw new Error('updateQuadTalk needs the girls, their quads and what they think of them');

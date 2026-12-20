@@ -52,6 +52,8 @@ export class QuarryRemarks {
 export const quarryWatchFeature = defineFeature({
   name: 'updateQuarryWatch',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['boardUnit', 'camera', 'companions', 'seed', 'world'],
   setup: (game) => {
     if (!isQuarryGame(game)) throw new Error('updateQuarryWatch needs the world, the girls and the seed');

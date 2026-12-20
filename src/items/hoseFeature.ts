@@ -62,6 +62,8 @@ const hoseFrame = (g: HoseGame, dt: number): void => {
 export const hoseFeature = defineFeature({
   name: 'updateHose',
   stage: 'player and items: tow',
+  tier: 'every',
+  why: 'key',
   needs: NEEDS,
   setup: (game) => new LateGame(game, isHoseGame, 'updateHose needs the hose, you and the girls'),
   update: (late, frame) => hoseFrame(late.get(), frame.dt),

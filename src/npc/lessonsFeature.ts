@@ -49,6 +49,8 @@ export function updateLessons(game: LessonsGame, dt: number, ridden: object | nu
 export const lessonsFeature = defineFeature({
   name: 'updateLessons',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'event',
   needs: ['handleLessonEvent', 'lessonGirls', 'lessons'],
   setup: (game) => {
     if (!isLessonsGame(game)) throw new Error('updateLessons needs the lessons and who can teach you');

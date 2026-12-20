@@ -55,6 +55,8 @@ export class NickWatch {
 export const nickingFeature = defineFeature({
   name: 'updateNicking',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'timer',
   when: (game, frame) => frame.auto,
   needs: ['companions', 'nickContext', 'nicking'],
   setup: (game) => {

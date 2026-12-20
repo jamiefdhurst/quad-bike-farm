@@ -79,6 +79,8 @@ export class Mirrors {
 export const mirrorsFeature = defineFeature({
   name: 'updateMirrors',
   stage: 'drawing: mirrors',
+  tier: 'every',
+  why: 'drawing',
   needs: NEEDS,
   setup: (game) => {
     if (!isMirrorsGame(game)) throw new Error('updateMirrors needs the mirrors, the camera and what is drawn');

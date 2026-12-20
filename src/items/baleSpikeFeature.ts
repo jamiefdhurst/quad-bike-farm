@@ -13,6 +13,8 @@ const isBigs = (x: unknown): x is Bigs => typeof x === 'object' && x !== null &&
 export const baleSpikeFeature = defineFeature({
   name: 'updateBaleSpike',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   when: (g) => 'bigs' in g && isBigs(g.bigs) && !!g.bigs.unitOf('tractor'),
   needs: ['bigs', 'tractorWork'],
   setup: (game) => game,

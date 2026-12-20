@@ -15,6 +15,8 @@ const isPlacesGame = (g: object): g is PlacesGame => ['places', 'placesContext',
 export const placesFeature = defineFeature({
   name: 'updatePlaces',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   when: (_game, frame) => frame.auto,
   needs: ['handlePlaceAction', 'placesContext', 'places'],
   setup: (game) => {

@@ -93,6 +93,8 @@ export class RunawayWatch {
 export const tractorRunawayFeature = defineFeature({
   name: 'updateTractorRunaway',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   when: (game) => isRunawayGame(game) && !!game.bigs.unitOf('tractor'),
   needs: ['bigs', 'companions', 'hayLater', 'seed', 'trailer', 'world'],
   setup: (game) => {

@@ -86,6 +86,8 @@ const barnFinds = (g: BarnFindGame, dt: number): void => {
 export const barnFindFeature = defineFeature({
   name: 'updateBarnFind',
   stage: 'player and items: power',
+  tier: 'every',
+  why: 'moves',
   needs: NEEDS,
   setup: (game) => new LateGame(game, isBarnFindGame, 'updateBarnFind needs the barn finds, the logbook and the girls'),
   update: (late, frame) => barnFinds(late.get(), frame.dt),

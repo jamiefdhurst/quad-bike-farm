@@ -63,6 +63,8 @@ export class Radios {
 export const radiosFeature = defineFeature({
   name: 'updateRadios',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'sound',
   needs: ['bigs', 'boardUnit', 'camera', 'companions', 'radioAudio', 'radioUnits'],
   setup: (game) => {
     if (!isRadiosGame(game)) throw new Error('updateRadios needs the vehicles, the girls and the radios\' sound');

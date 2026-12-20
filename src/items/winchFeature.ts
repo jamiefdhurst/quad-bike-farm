@@ -16,6 +16,8 @@ const winch = (g: WinchGame, dt: number): void => g.towing.updateWinch(dt);
 export const winchFeature = defineFeature({
   name: 'updateWinch',
   stage: 'player and items: tow',
+  tier: 'every',
+  why: 'key',
   needs: ['towing'],
   setup: (game) => new LateGame(game, isWinchGame, 'updateWinch needs the tow host'),
   update: (late, frame) => winch(late.get(), frame.dt),

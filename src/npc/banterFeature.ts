@@ -179,6 +179,8 @@ export class BanterHost {
 export const banterFeature = defineFeature({
   name: 'updateBanter',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'talk',
   needs: [
     'banter', 'banterWatch', 'camera', 'companions', 'comparing', 'convoySwapped', 'dayEvents', 'earlier', 'fallingOut', 'fallingOutEvents',
     'favour', 'girlSees', 'gossip', 'menu', 'noteFriction', 'notice', 'player', 'pubVisit', 'race', 'raceResult', 'strengthIds', 'strengthTruth',

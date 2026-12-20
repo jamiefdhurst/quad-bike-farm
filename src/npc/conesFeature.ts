@@ -141,6 +141,8 @@ export class ConeWatch {
 export const conesFeature = defineFeature({
   name: 'updateCones',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: [
     'achievements', 'coneCourse', 'coneField', 'coneGates', 'coneKnocking', 'coneView', 'companions', 'girlUnits', 'hud', 'later', 'noteOutcome',
     'noteRecord', 'player',

@@ -16,6 +16,8 @@ const dip = (g: DipGame, dt: number): void => g.tools.updateDip(dt);
 export const dipFeature = defineFeature({
   name: 'updateDip',
   stage: 'input and prompts: dip',
+  tier: 'every',
+  why: 'poses',
   needs: ['tools'],
   setup: (game) => new LateGame(game, isDipGame, 'updateDip needs the tools'),
   update: (late, frame) => dip(late.get(), frame.dt),

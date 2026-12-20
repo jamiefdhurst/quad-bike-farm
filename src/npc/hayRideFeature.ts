@@ -116,6 +116,8 @@ export class HayRideWatch {
 export const hayRideFeature = defineFeature({
   name: 'updateHayRide',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: NEEDS,
   setup: (game) => {
     if (!isHayGame(game)) throw new Error('updateHayRide needs the bale trailer, the girls and the load on it');

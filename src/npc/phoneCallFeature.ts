@@ -22,6 +22,8 @@ const isPhoneGame = (g: object): g is PhoneGame => hasAll(g, ['phoneCalls', 'com
 export const phoneCallFeature = defineFeature({
   name: 'updatePhoneCall',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'talk',
   when: (game, frame) => frame.auto || (isPhoneGame(game) && game.phoneCalls.active),
   needs: ['companions', 'handlePhoneCall', 'phoneCalls', 'player'],
   setup: (game) => game,

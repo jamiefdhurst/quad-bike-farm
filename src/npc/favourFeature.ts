@@ -34,6 +34,8 @@ export class FavourRide {
 export const favourFeature = defineFeature({
   name: 'updateFavour',
   stage: 'farm features: faults',
+  tier: 'half',
+  why: 'drift',
   needs: ['companions', 'favour', 'player'],
   setup: (game) => {
     if (!isFavourGame(game)) throw new Error('updateFavour needs the girls, you and their favour');

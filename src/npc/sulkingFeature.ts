@@ -105,6 +105,8 @@ export class SulkWatch {
 export const sulkingFeature = defineFeature({
   name: 'updateSulking',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'mood',
   when: (game, frame) => frame.auto || (isSulkingGame(game) && !!game.sulking.who),
   needs: ['bigs', 'cabShelter', 'companions', 'favour', 'handleCabEvent', 'sendToCab', 'sulkRev', 'sulking'],
   setup: (game) => {

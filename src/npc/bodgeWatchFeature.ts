@@ -41,6 +41,8 @@ export class BodgeSighting {
 export const bodgeWatchFeature = defineFeature({
   name: 'updateBodges',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'girlRide', 'units'],
   setup: (game) => {
     if (!isBodgeGame(game)) throw new Error('updateBodges needs the units and the girls');

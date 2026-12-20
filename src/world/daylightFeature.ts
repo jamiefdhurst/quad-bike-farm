@@ -12,6 +12,8 @@ const isDaylightGame = (g: object): g is DaylightGame => 'weatherHost' in g;
 export const daylightFeature = defineFeature({
   name: 'updateDaylight',
   stage: 'world, weather and effects: boards',
+  tier: 'every',
+  why: 'moves',
   needs: ['weatherHost'],
   setup: (game) => {
     if (!isDaylightGame(game)) throw new Error('updateDaylight needs the weather\'s host');

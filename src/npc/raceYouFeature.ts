@@ -74,6 +74,8 @@ export class RaceYou {
 export const raceYouFeature = defineFeature({
   name: 'updateRaceYou',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'timer',
   when: (game, frame) => isConvoyOn(game) && !game.recalling && (frame.auto || game.convoy.active || game.convoy.forced),
   needs: ['convoy', 'hud', 'race', 'raceStart', 'recalling', 'world'],
   setup: (game) => {

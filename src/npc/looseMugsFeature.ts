@@ -22,6 +22,8 @@ const isLooseMugsGame = (g: object): g is LooseMugsGame => hasAll(g, ['teaMugs',
 export const looseMugsFeature = defineFeature({
   name: 'updateLooseMugs',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   needs: ['handleTeaEvent', 'loose', 'looseOf', 'tea', 'teaMugs', 'units'],
   setup: (game) => {
     if (!isLooseMugsGame(game)) throw new Error('updateLooseMugs needs the mugs on the racks and the quads');

@@ -629,6 +629,8 @@ interface NeedsContext {
 export const mindsFeature = defineFeature({
   name: 'updateMinds',
   stage: 'girls: village',
+  tier: 'tenth',
+  why: 'notices',
   needs: [
     'askBeforeGoing', 'bench', 'bigs', 'bonfire', 'cabShelter', 'cabShelterContext', 'camera', 'carGo', 'carGoContext', 'climbContext',
     'coats', 'companions', 'comparing', 'comparingContext', 'coneCourse', 'conkerOffers', 'convoy', 'convoyContext', 'dares',

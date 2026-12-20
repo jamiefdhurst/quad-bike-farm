@@ -67,6 +67,8 @@ export class PitClimbWatch {
 export const pitClimbFeature = defineFeature({
   name: 'updatePitClimb',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'event',
   needs: ['achievements', 'companions', 'hud', 'noteRecord', 'pitClimb', 'pitGates', 'player'],
   setup: (game) => {
     if (!isPitGame(game)) throw new Error('updatePitClimb needs the pit climb, its gates and the girls');

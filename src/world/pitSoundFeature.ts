@@ -17,6 +17,8 @@ const isPitGame = (g: object): g is PitGame => ['audioHub', 'world', 'camera', '
 export const pitSoundFeature = defineFeature({
   name: 'updatePitSound',
   stage: 'world, weather and effects: weather',
+  tier: 'tenth',
+  why: 'sound',
   needs: ['audioHub', 'camera', 'date', 'daylight', 'weather', 'world'],
   setup: (game) => {
     if (!isPitGame(game)) throw new Error('updatePitSound needs the sound, the world, the camera, the date and the weather');

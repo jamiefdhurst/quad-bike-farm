@@ -49,6 +49,8 @@ export class LPlateWatch {
 export const lPlatesFeature = defineFeature({
   name: 'updateLPlates',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['bigs', 'companions', 'girlUnits', 'handleLPlateEvent', 'lPlates', 'lPlatesContext'],
   setup: (game) => {
     if (!isLPlatesGame(game)) throw new Error('updateLPlates needs the L plates, the girls and their quads');

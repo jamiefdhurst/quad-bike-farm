@@ -11,6 +11,8 @@ const isHarrowWork = (x: unknown): x is HarrowWork => typeof x === 'object' && x
 export const harrowsFeature = defineFeature({
   name: 'updateHarrows',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   when: (g) => 'harrow' in g && !!g.harrow,
   needs: ['fieldWork', 'harrow'],
   setup: (game) => game,

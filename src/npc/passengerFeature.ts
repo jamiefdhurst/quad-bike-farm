@@ -51,6 +51,8 @@ export function updatePassenger(game: PassengerGame): void {
 export const passengerFeature = defineFeature({
   name: 'updatePassenger',
   stage: 'vehicles: passenger',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['boardUnit', 'getOffBack', 'input', 'passengerHer', 'passengerPlan', 'player'],
   setup: (game) => {
     if (!isPassengerGame(game)) throw new Error('updatePassenger needs you, what you asked for on the back and who of');

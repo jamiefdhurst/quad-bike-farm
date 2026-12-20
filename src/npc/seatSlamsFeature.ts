@@ -46,6 +46,8 @@ export class SeatSlams {
 export const seatSlamsFeature = defineFeature({
   name: 'updateSeatSlams',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'event',
   needs: ['companions', 'units'],
   setup: (game) => {
     if (!isSlamGame(game)) throw new Error('updateSeatSlams needs the girls and the vehicles');

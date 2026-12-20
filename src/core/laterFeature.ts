@@ -16,6 +16,8 @@ const later = (g: LaterGame, dt: number): void => {
 export const laterFeature = defineFeature({
   name: 'updateLater',
   stage: 'input and prompts: later',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['later'],
   setup: (game) => {
     if (!isLaterGame(game)) throw new Error('updateLater needs the game\'s clock');

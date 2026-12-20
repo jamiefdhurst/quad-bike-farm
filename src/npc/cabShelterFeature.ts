@@ -34,6 +34,8 @@ export class CabShelterWatch {
 export const cabShelterFeature = defineFeature({
   name: 'updateCabShelter',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   when: (game, frame) => frame.auto || (isCabShelterGame(game) && !!game.sulking.who),
   needs: ['cabShelter', 'cabShelterContext', 'handleCabEvent', 'sulking'],
   setup: (game) => {

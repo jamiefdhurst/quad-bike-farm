@@ -186,6 +186,8 @@ function wheelAt(q: ChainQuad, i: number): Where {
 export const snowChainsFeature = defineFeature({
   name: 'updateSnowChains',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'sound',
   needs: ['audioHub', 'handsFull', 'interaction', 'player', 'units', 'world'],
   field: 'snowChainsHost',
   setup: (game) => {

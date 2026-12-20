@@ -54,6 +54,8 @@ export class WearWatch {
 export const wearLedgerFeature = defineFeature({
   name: 'updateWearLedger',
   stage: 'farm features: faults',
+  tier: 'half',
+  why: 'wear',
   needs: ['companions', 'girlUnits', 'riddenUnit'],
   field: 'wearWatch',
   setup: (game) => {

@@ -40,6 +40,8 @@ export function updateArrival(game: ArrivalGame, dt: number): void {
 export const arrivalFeature = defineFeature({
   name: 'updateArrival',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'event',
   needs: ['arrival', 'bigs', 'companions', 'riddenUnit'],
   setup: (game) => {
     if (!isArrivalGame(game)) throw new Error('updateArrival needs the arrival, the cars and the girls');

@@ -71,6 +71,8 @@ export class Cars {
 export const carsFeature = defineFeature({
   name: 'updateCars',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'event',
   needs: ['bigs', 'borrowing', 'carGo', 'companions', 'favour', 'riddenUnit'],
   setup: (game) => {
     if (!isCarsGame(game)) throw new Error('updateCars needs the girls\' cars, their owners and their favour');

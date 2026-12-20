@@ -37,6 +37,8 @@ export class RockPrankClock {
 export const rockPrankFeature = defineFeature({
   name: 'updateRockPrank',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'timer',
   when: (game, frame) => frame.auto,
   needs: ['revOff', 'rockPrank'],
   setup: (game) => {

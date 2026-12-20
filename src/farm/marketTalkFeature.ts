@@ -58,6 +58,8 @@ export class MoneyTalk {
 export const marketTalkFeature = defineFeature({
   name: 'updateMarketTalk',
   stage: 'girls: village',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['companions', 'farm', 'market', 'marketTalk', 'marketTalkParams', 'moneyTin', 'player', 'saySomethingAboutMoney', 'units'],
   setup: (game) => {
     if (!isMarketTalkGame(game)) throw new Error('updateMarketTalk needs the girls, the market and the vehicles');

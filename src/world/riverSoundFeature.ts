@@ -16,6 +16,8 @@ const isRiverGame = (g: object): g is RiverGame => ['audioHub', 'world', 'camera
 export const riverSoundFeature = defineFeature({
   name: 'updateRiverSound',
   stage: 'world, weather and effects: weather',
+  tier: 'tenth',
+  why: 'sound',
   needs: ['audioHub', 'camera', 'daylight', 'weather', 'world'],
   setup: (game) => {
     if (!isRiverGame(game)) throw new Error('updateRiverSound needs the sound, the world, the camera and the weather');

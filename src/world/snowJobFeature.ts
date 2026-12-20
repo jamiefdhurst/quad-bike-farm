@@ -11,6 +11,8 @@ const isSnowWork = (x: unknown): x is SnowWork => typeof x === 'object' && x !==
 export const snowJobFeature = defineFeature({
   name: 'updateSnowJob',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'event',
   when: (g) => 'snowJob' in g && !!g.snowJob,
   needs: ['farmJobs', 'snowJob'],
   setup: (game) => game,

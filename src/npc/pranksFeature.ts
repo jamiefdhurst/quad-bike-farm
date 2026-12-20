@@ -29,6 +29,8 @@ export class PrankWatch {
 export const pranksFeature = defineFeature({
   name: 'updatePranks',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'talk',
   when: (game, frame) => frame.auto,
   needs: ['handlePrankEvent', 'prankContext', 'pranks'],
   setup: (game) => {

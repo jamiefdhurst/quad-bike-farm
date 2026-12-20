@@ -27,6 +27,8 @@ const isLunchGame = (g: object): g is LunchGame =>
 export const lunchFeature = defineFeature({
   name: 'updateLunch',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   needs: ['biscuitTin', 'camera', 'companions', 'daylight', 'eatLunch', 'farm', 'handleLunchEvent', 'lunch', 'lunchWhere'],
   setup: (game) => {
     if (!isLunchGame(game)) throw new Error('updateLunch needs lunch, the tin of biscuits and the girls');

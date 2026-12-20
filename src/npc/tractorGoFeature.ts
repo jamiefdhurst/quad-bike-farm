@@ -139,6 +139,8 @@ export class GoWatch {
 export const tractorGoFeature = defineFeature({
   name: 'updateTractorGo',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'talk',
   when: (game, frame) => frame.auto && isGoGame(game) && GO_KINDS.some((k: string) => game.bigs.unitOf(k)),
   needs: ['bigs', 'companions', 'handleGoEvent', 'hayLater', 'tractorGo', 'tractorGoContext', 'tractorSeen'],
   setup: (game) => {

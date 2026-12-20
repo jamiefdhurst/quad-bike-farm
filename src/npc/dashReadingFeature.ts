@@ -41,6 +41,8 @@ export class DashReading {
 export const dashReadingFeature = defineFeature({
   name: 'updateDashReading',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['companions', 'menu'],
   setup: (game) => {
     if (!isDashGame(game)) throw new Error('updateDashReading needs the girls and the menu');

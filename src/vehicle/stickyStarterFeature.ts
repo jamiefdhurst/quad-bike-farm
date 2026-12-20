@@ -79,6 +79,8 @@ export class StickyStarterWatch {
 export const stickyStarterFeature = defineFeature({
   name: 'updateStickyStarter',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['audioHub', 'companions', 'stickyParams', 'trick', 'units'],
   field: 'stickyStarter',
   setup: (game) => {

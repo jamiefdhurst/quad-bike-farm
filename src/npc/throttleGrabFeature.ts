@@ -57,6 +57,8 @@ export class ThrottleGrabber {
 export const throttleGrabFeature = defineFeature({
   name: 'updateThrottleGrab',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'poses',
   needs: ['companions', 'girlUnits', 'menu', 'seed', 'throttleGrab'],
   setup: (game) => {
     if (!isGrabGame(game)) throw new Error('updateThrottleGrab needs the girls, their quads and the grab');

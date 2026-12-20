@@ -269,6 +269,8 @@ export class YardPick {
 export const yardPickFeature = defineFeature({
   name: 'updateYardPick',
   stage: 'world, weather and effects: boards',
+  tier: 'tenth',
+  why: 'notices',
   needs: NEEDS,
   field: 'yardPick',
   setup: (game) => {

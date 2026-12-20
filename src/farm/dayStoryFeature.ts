@@ -45,6 +45,8 @@ const dayStory = (g: DayStoryGame, w: SeizedWatch): void => {
 export const dayStoryFeature = defineFeature({
   name: 'updateDayStory',
   stage: 'hud: bucket list',
+  tier: 'half',
+  why: 'story',
   needs: ['dayEvents', 'units'],
   setup: (game) => new SeizedWatch(game),
   update: (w) => dayStory(w.late.get(), w),

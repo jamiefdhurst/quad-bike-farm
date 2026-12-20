@@ -77,6 +77,8 @@ export class AskWatch {
 export const askFeature = defineFeature({
   name: 'updateAsk',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['askNow', 'asking', 'climbContext', 'coneCourse', 'drag', 'hillClimb', 'hud', 'race', 'seed', 'startConeCourse', 'startHillClimb'],
   setup: (game) => {
     if (!isAskGame(game)) throw new Error('updateAsk needs your asking and the contests it starts');
