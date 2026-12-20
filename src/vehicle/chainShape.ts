@@ -12,7 +12,7 @@ export const CHAIN_LOOK = {
   hookFrom: 0.35, // slack at which the teeth start to hook
   hookTo: 0.9, // and at which they are fully shark-finned
   looseDrop: 0.06, // how far below the front sprocket a chain that has come off hangs
-  slackStep: 0.04, // the slack that is shown changes in steps this big, so the chain is only rebuilt a few times as it stretches
+  slackStep: 0.04, // the slack that is shown changes in steps this big, so the links are only moved a few times as it stretches
   hookStep: 0.1,
 };
 
@@ -46,7 +46,7 @@ export function hookFor(slack: number, look: ChainLook = CHAIN_LOOK): number {
   return t * t * (3 - 2 * t);
 }
 
-/** The slack and hook as drawn, held to steps so a rebuild only happens when the picture really changes. */
+/** The slack and hook as drawn, held to steps so the links only move when the picture really changes. */
 export function shownWear(wear: ChainWear, look: ChainLook = CHAIN_LOOK): { slack: number; hook: number; off: boolean; dry: number } {
   const q = (v: number, step: number): number => Math.round(v / step) * step;
   return { slack: q(clamp01(wear.slack), look.slackStep), hook: q(clamp01(wear.hook), look.hookStep), off: !!wear.off, dry: wear.dry };

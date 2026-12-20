@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor, type ChainPoint, type ChainWear, type Sprocket } from '../chainShape.ts';
+import { CHAIN_LOOK, chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor, type ChainPoint, type ChainWear, type Sprocket } from '../chainShape.ts';
 import { partMark } from '../partMarks.ts';
 
 // A drive chain and its two sprockets for the chain-driven vehicles (#48): toothed sprockets and a chain of plates and rollers that follows
 // how stretched the quad's chain is (chainShape.js has the shapes, pure). `buildChainDrive` adds it to a model and returns the drive, which
-// Quad calls every frame with `set(wear)` (rebuilds only when the picture changes) and `spin(angle)` (the rear wheel's turn).
+// Quad calls every frame with `set(wear)` (moves the links only when the picture changes) and `spin(angle)` (the rear wheel's turn).
 
 const OILED = new THREE.Color(0x3a3937);
 const RUSTY = new THREE.Color(0x9e5c2c);
@@ -44,17 +44,52 @@ export function sprocketGeometry(r: number, hook: number, width = 0.006): THREE.
   return geo;
 }
 
+type LinkPlace = ChainPoint & { angle: number };
+/** A link as it lies along z about the origin: a wide outer one, and the narrower inner one between two. */
+const LINKS = [new THREE.BoxGeometry(0.0074, 0.0112, 0.0108), new THREE.BoxGeometry(0.0046, 0.0102, 0.0108)];
+
 /** The links of a chain along `places`: a wide outer link alternating with a narrower inner one, each one box, about x = 0. */
-export function chainGeometry(places: readonly (ChainPoint & { angle: number })[]): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const outer = new THREE.BoxGeometry(0.0074, 0.0112, 0.0108);
-  const inner = new THREE.BoxGeometry(0.0046, 0.0102, 0.0108);
+export function chainGeometry(places: readonly LinkPlace[]): THREE.BufferGeometry {
   const m = new THREE.Matrix4();
-  places.forEach((p, i) => {
-    m.makeRotationX(-p.angle).setPosition(0, p.y, p.z);
-    parts.push((i % 2 ? inner : outer).clone().applyMatrix4(m));
-  });
-  return mergeGeometries(parts);
+  return mergeGeometries(places.map((p, i) => LINKS[i % 2].clone().applyMatrix4(m.makeRotationX(-p.angle).setPosition(0, p.y, p.z))));
+}
+
+/**
+ * Moves the links of a chain made by `chainGeometry` to `places`, making nothing, as a chain stretches, jumps and is mended in play (#1893). One
+ * made with more links than there are places keeps the rest at no size at the last place, where they draw nothing.
+ */
+export function layChain(geo: THREE.BufferGeometry, places: readonly LinkPlace[]): void {
+  const position = geo.getAttribute('position');
+  const normal = geo.getAttribute('normal');
+  const each = LINKS[0].getAttribute('position').count;
+  for (let link = 0; link * each < position.count; link++) {
+    const p = places[Math.min(link, places.length - 1)];
+    const size = link < places.length ? 1 : 0;
+    const from = LINKS[link % 2].getAttribute('position');
+    const facing = LINKS[link % 2].getAttribute('normal');
+    const c = Math.cos(p.angle);
+    const s = Math.sin(p.angle);
+    for (let v = 0; v < each; v++) {
+      const y = from.getY(v) * size;
+      const z = from.getZ(v) * size;
+      position.setXYZ(link * each + v, from.getX(v) * size, p.y + y * c + z * s, p.z - y * s + z * c);
+      normal.setXYZ(link * each + v, facing.getX(v), facing.getY(v) * c + facing.getZ(v) * s, facing.getZ(v) * c - facing.getY(v) * s);
+    }
+  }
+  position.needsUpdate = true;
+  normal.needsUpdate = true;
+  geo.computeBoundingSphere();
+  if (geo.boundingBox) geo.computeBoundingBox();
+}
+
+/** The places of the longest a chain between these sprockets is ever shown: its links are made once, for this many. */
+function longestChain(front: Sprocket, rear: Sprocket): LinkPlace[] {
+  let most = linkPlaces(chainLoop(front, rear, { off: true })).places;
+  for (let slack = 0; slack <= 1 + CHAIN_LOOK.slackStep; slack += CHAIN_LOOK.slackStep) {
+    const { places } = linkPlaces(chainLoop(front, rear, { slack }));
+    if (places.length > most.length) most = places;
+  }
+  return most;
 }
 
 /**
@@ -77,7 +112,7 @@ export function buildChainDrive(
   const rearMesh = new THREE.Mesh(sprocketGeometry(rear.r, 0, width), sprocketMat);
   rearMesh.name = 'chainRearSprocket';
   rearMesh.position.set(x, rear.y, rear.z);
-  const chain = new THREE.Mesh(new THREE.BufferGeometry(), chainMat);
+  const chain = new THREE.Mesh(chainGeometry(longestChain(front, rear)), chainMat);
   chain.name = 'chain';
   chain.position.x = x;
   group.add(frontMesh, rearMesh, chain);
@@ -112,7 +147,7 @@ export function buildChainDrive(
     get shown() {
       return shown;
     },
-    /** Draw the chain as worn: the links are rebuilt when slack, the teeth or whether it is off change; the rust follows how dry it is. */
+    /** Draw the chain as worn: the links are moved when the slack or whether it is off change, and the teeth changed as they wear; the rust follows how dry it is. */
     set(wear: ChainWear) {
       const w = shownWear(wear);
       const dry = Math.round(w.dry * 20) / 20;
@@ -123,8 +158,7 @@ export function buildChainDrive(
         sprocketMat.color.copy(baseColour).lerp(SPROCKET_RUSTY, 0.55 * dry ** 1.3);
       }
       if (!shown || w.slack !== shown.slack || w.off !== shown.off) {
-        chain.geometry.dispose();
-        chain.geometry = chainGeometry(linkPlaces(chainLoop(front, rear, { slack: w.slack, off: w.off })).places);
+        layChain(chain.geometry, linkPlaces(chainLoop(front, rear, { slack: w.slack, off: w.off })).places);
       }
       if (!shown || w.hook !== shown.hook) {
         frontMesh.geometry = sprocketFor(front, w.hook);
