@@ -33,6 +33,8 @@ const canWater = (g: CanWaterGame, dt: number): void => {
 export const canWaterFeature = defineFeature({
   name: 'updateCanWater',
   stage: 'player and items: tow',
+  tier: 'half',
+  why: 'drift',
   needs: NEEDS,
   setup: (game) => {
     if (!isCanWaterGame(game)) throw new Error('updateCanWater needs the fuel cans, the world and the weather');

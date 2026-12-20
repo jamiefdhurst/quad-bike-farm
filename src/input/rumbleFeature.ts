@@ -32,6 +32,8 @@ export class RumbleHost {
 export const rumbleFeature = defineFeature({
   name: 'updateRumble',
   stage: 'player and items: rumble',
+  tier: 'every',
+  why: 'key',
   needs: ['boardUnit', 'player'],
   setup: (game) => {
     if (!isRumbleGame(game)) throw new Error('updateRumble needs you and what you are on');

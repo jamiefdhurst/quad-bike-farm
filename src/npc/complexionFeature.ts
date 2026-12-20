@@ -35,6 +35,8 @@ export function colourFaces(game: ComplexionGame, dt: number): void {
 export const complexionFeature = defineFeature({
   name: 'updateComplexion',
   stage: 'girls: village',
+  tier: 'half',
+  why: 'drift',
   needs: ['companions', 'complexionParams', 'season', 'units', 'weather'],
   setup: (game) => {
     if (!isComplexionGame(game)) throw new Error('updateComplexion needs the girls, the vehicles, the weather and the season');

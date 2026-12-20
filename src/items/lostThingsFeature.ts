@@ -68,6 +68,8 @@ export class LostLook {
 export const lostThingsFeature = defineFeature({
   name: 'updateLostThings',
   stage: 'world, weather and effects: boards',
+  tier: 'tenth',
+  why: 'notices',
   needs: NEEDS,
   field: 'lostLook',
   setup: (game) => {

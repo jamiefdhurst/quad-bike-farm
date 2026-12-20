@@ -50,6 +50,8 @@ export class JumpRecords {
 export const jumpRecordsFeature = defineFeature({
   name: 'updateJumpRecords',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'event',
   needs: ['companions', 'girlUnits', 'hud', 'noteRecord', 'recordParams'],
   setup: (game) => {
     if (!isJumpGame(game)) throw new Error('updateJumpRecords needs the quads, the girls and the records');

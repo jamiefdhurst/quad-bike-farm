@@ -53,6 +53,8 @@ export class RaceWatch {
 export const raceFeature = defineFeature({
   name: 'updateRace',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'timer',
   when: (game, frame) => isRaceGame(game) && !game.recalling && (frame.auto || game.race.active || game.race.forced),
   needs: ['companions', 'drag', 'handleRaceEvent', 'race', 'raceContext', 'recalling'],
   setup: (game) => {

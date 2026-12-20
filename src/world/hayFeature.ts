@@ -11,6 +11,8 @@ const isHayWork = (x: unknown): x is HayWork => typeof x === 'object' && x !== n
 export const hayFeature = defineFeature({
   name: 'updateHay',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'moves',
   when: (g) => 'hay' in g && !!g.hay,
   needs: ['fieldWork', 'hay'],
   setup: (game) => game,

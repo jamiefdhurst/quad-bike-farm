@@ -64,6 +64,8 @@ export class CarbDripPatches {
 export const carbDripFeature = defineFeature({
   name: 'updateCarbDrip',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'wear',
   needs: ['carbDrip', 'companions', 'discoveries', 'player', 'scene', 'units', 'world'],
   setup: (game) => {
     if (!isDripGame(game)) throw new Error('updateCarbDrip needs the units, the carb drip\'s deal, the scene and the world');

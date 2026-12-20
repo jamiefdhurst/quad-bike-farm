@@ -45,6 +45,8 @@ export class PairWatch {
 export const pairFeature = defineFeature({
   name: 'updatePair',
   stage: 'girls: village',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['camera', 'companions', 'fallingOut', 'pair', 'player'],
   setup: (game) => {
     if (!isPairGame(game)) throw new Error('updatePair needs the girls and the pair');

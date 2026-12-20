@@ -45,6 +45,8 @@ export class ChallengeWatch {
 export const challengesFeature = defineFeature({
   name: 'updateChallenges',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['cleanWatch', 'coldRun', 'finishChallenge', 'girlUnits', 'hillClimb', 'hud', 'ranToday'],
   setup: (game) => {
     if (!isChallengeGame(game)) throw new Error('updateChallenges needs the quads, the cold-start clock and the clean-climb watch');

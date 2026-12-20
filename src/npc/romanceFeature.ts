@@ -115,6 +115,8 @@ export class RomanceWatch {
 export const romanceFeature = defineFeature({
   name: 'updateRomance',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'camera',
   when: (game, frame) => frame.auto || (isTrystOn(game) && !!game.tryst),
   needs: [
     'companions', 'endTryst', 'favour', 'handleRomanceEvent', 'herOn', 'hud', 'lookAtHer', 'player', 'riddenUnit', 'romance', 'romanceContext',

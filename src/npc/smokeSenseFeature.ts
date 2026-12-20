@@ -45,6 +45,8 @@ export class SmokeNoses {
 export const smokeSenseFeature = defineFeature({
   name: 'updateSmokeSense',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'girlUnits'],
   tuning: (host: SmokeNoses) => [tuningGroup(TUNE.engines, 'Two-stroke smoke', host.sense.p, SMOKE_PARAM_RANGES)],
   setup: (game) => {

@@ -39,6 +39,8 @@ export class StrengthOpinions {
 export const strengthOpinionsFeature = defineFeature({
   name: 'updateStrengthOpinions',
   stage: 'farm features: practising',
+  tier: 'half',
+  why: 'mood',
   needs: ['companions'],
   setup: (game) => {
     if (!isOpinionGame(game)) throw new Error('updateStrengthOpinions needs the girls');

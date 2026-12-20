@@ -99,6 +99,8 @@ export class ReadyAndWaiting {
 export const readyFeature = defineFeature({
   name: 'updateReady',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['companions', 'horns', 'player', 'practising', 'readyQuads', 'readyWaiting', 'riddenUnit', 'warmSit', 'warmSitQuads'],
   setup: (game) => {
     if (!isReadyGame(game)) throw new Error('updateReady needs the girls, you and those sat waiting for you');

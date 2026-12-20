@@ -38,6 +38,8 @@ export class ShedTalk {
 export const shedTalkFeature = defineFeature({
   name: 'updateShedTalk',
   stage: 'girls: village',
+  tier: 'half',
+  why: 'talk',
   needs: ['farm', 'saySomethingAboutShed', 'shed'],
   setup: (game) => {
     if (!isShedGame(game)) throw new Error('updateShedTalk needs the shed and the day');

@@ -62,6 +62,8 @@ export class YardHaze {
 export const hazeFeature = defineFeature({
   name: 'updateHaze',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'moves',
   needs: ['companions', 'girlUnits', 'scene', 'seed', 'units', 'weather', 'world'],
   field: 'hazeHost',
   tuning: (host: YardHaze) => [tuningGroup(TUNE.world, 'Yard haze', host.haze.p, HAZE_PARAM_RANGES)],

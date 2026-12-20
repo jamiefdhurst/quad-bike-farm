@@ -17,6 +17,8 @@ const isWoodsGame = (g: object): g is WoodsGame => ['audioHub', 'world', 'camera
 export const woodsSoundFeature = defineFeature({
   name: 'updateWoodsSound',
   stage: 'world, weather and effects: weather',
+  tier: 'every',
+  why: 'sound',
   needs: ['audioHub', 'camera', 'date', 'daylight', 'weather', 'world'],
   setup: (game) => {
     if (!isWoodsGame(game)) throw new Error('updateWoodsSound needs the sound, the world, the camera, the date and the weather');

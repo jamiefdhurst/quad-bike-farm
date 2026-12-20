@@ -129,6 +129,8 @@ export class CatWatch {
 export const catFeature = defineFeature({
   name: 'updateCat',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: ['boardUnit', 'cat', 'catAudio', 'catForceShelter', 'catParams', 'catView', 'companions', 'daylight', 'player', 'units', 'weather', 'world'],
   field: 'catWatch',
   setup: (game) => {

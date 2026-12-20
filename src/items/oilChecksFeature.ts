@@ -16,6 +16,8 @@ const oilChecks = (g: OilCheckGame, dt: number): void => g.tools.updateOilChecks
 export const oilChecksFeature = defineFeature({
   name: 'updateOilChecks',
   stage: 'farm features: faults',
+  tier: 'every',
+  why: 'physics',
   needs: ['tools'],
   setup: (game) => new LateGame(game, isOilCheckGame, 'updateOilChecks needs the tools'),
   update: (late, frame) => oilChecks(late.get(), frame.dt),

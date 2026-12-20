@@ -13,7 +13,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 const POINTS = ['farm features: a', 'farm features: b', 'girls: c'];
 const quietGuard = () => new FeatureGuard(() => {}, () => 0);
-const feature = (name, stage, more = {}) => defineFeature({ name, stage, update: () => {}, ...more });
+const feature = (name, stage, more = {}) => defineFeature({ name, stage, tier: 'every', why: 'test', update: () => {}, ...more });
 const frame = () => ({ dt: 0.016, ridden: null, input: {}, auto: true });
 
 /** Sets up a list and runs every point once, as Game.frame does. */
@@ -122,6 +122,62 @@ describe('the feature list', () => {
   });
 });
 
+describe('a feature\'s tier (#1892)', () => {
+  it('needs a tier and why in a word', () => {
+    expect(() => defineFeature({ name: 'x', stage: 'girls: a', why: 'talk', update: () => {} })).toThrow('tier');
+    expect(() => defineFeature({ name: 'x', stage: 'girls: a', tier: 'often', why: 'talk', update: () => {} })).toThrow('tier');
+    expect(() => defineFeature({ name: 'x', stage: 'girls: a', tier: 'half', update: () => {} })).toThrow('one word');
+    expect(() => defineFeature({ name: 'x', stage: 'girls: a', tier: 'half', why: 'a mood', update: () => {} })).toThrow('one word');
+  });
+
+  it('runs a slower one only once its plan chooses it, handed the time since it last ran, and not before a frame of play begins', () => {
+    const steps = [];
+    const list = new FeatureList([
+      feature('fast', 'farm features: a'),
+      feature('slow', 'farm features: b', { tier: 'tenth', why: 'talk', update: (_h, fr) => steps.push(fr.dt) }),
+    ], POINTS);
+    list.setUp({}, () => {});
+    runAll(list); // a paused frame: no plan, nothing slow runs
+    expect(steps).toEqual([]);
+    for (let f = 0; f < 30; f++) {
+      list.beginFrame(0.02, 1.5);
+      runAll(list, { ...frame(), dt: 0.02 });
+    }
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+    expect(steps.length).toBeLessThanOrEqual(6);
+    for (const dt of steps.slice(1)) expect(dt).toBeCloseTo(0.1);
+  });
+
+  it('holds the rest of the slower ones a frame once the slice is spent, but never one that runs every frame', () => {
+    let now = 0;
+    const guard = new FeatureGuard(() => {}, () => now);
+    const ran = [];
+    const costly = (name) => ({ tier: 'half', why: 'mood', update: () => { now += 1; ran.push(name); } });
+    const list = new FeatureList([
+      feature('a', 'farm features: a', costly('a')),
+      feature('b', 'farm features: a', costly('b')),
+      feature('keys', 'girls: c', { update: () => ran.push('keys') }),
+    ], POINTS);
+    list.setUp({}, () => {});
+    list.schedule.waited.set([0.5, 0.6, 0]);
+    list.beginFrame(0, 0.5); // neither has a cost yet, so both are chosen; the first spends the slice
+    runAll(list, frame(), guard);
+    expect(ran).toEqual(['a', 'keys']);
+    list.beginFrame(0, 0.5);
+    runAll(list, frame(), guard);
+    expect(ran).toEqual(['a', 'keys', 'b', 'keys']);
+  });
+
+  it('a slower one whose `when` is false has had its turn', () => {
+    const list = new FeatureList([feature('idle', 'farm features: a', { tier: 'tenth', why: 'talk', when: () => false })], POINTS);
+    list.setUp({}, () => {});
+    list.schedule.waited[0] = 0.2;
+    list.beginFrame(0, 1.5);
+    runAll(list);
+    expect(list.schedule.waited[0]).toBe(0);
+  });
+});
+
 describe('the stand-in game', () => {
   const f = feature('lane', 'farm features: a', { needs: ['weather', 'units'] });
 
@@ -162,6 +218,27 @@ describe('the game\'s list (src/features.ts)', () => {
       const at = frameBody.indexOf(`this.features.run('${point}'`);
       expect(laps.find((l) => l.at > at)?.name, point).toBe(breakdownStage(point));
     }
+  });
+
+  it('runs what is built ahead of play and the drawing every frame, as a paused frame plans nothing', () => {
+    for (const f of FEATURES) if (/^(building ahead|drawing):/.test(f.stage)) expect(f.tier, f.name).toBe('every');
+  });
+
+  it('runs every frame any feature that reads a key press or an engine\'s events, which last a frame or a step', () => {
+    // The key board's keys are read by its close-up (handleInput, from game.ts), not by its update.
+    const readsKeysElsewhere = new Set(['updateKeyBoard']);
+    const fileOf = new Map([...listFile.matchAll(/import \{ (\w+) \} from '\.\/([^']+)'/g)].map((m) => [m[1], resolve('src', m[2])]));
+    for (const f of FEATURES) {
+      if (f.tier === 'every' || readsKeysElsewhere.has(f.name)) continue;
+      const file = [...fileOf.values()].find((path) => readFileSync(path, 'utf8').includes(`name: '${f.name}'`));
+      expect(readFileSync(file, 'utf8'), f.name).not.toMatch(/wasPressed\(|\.events\b/);
+    }
+  });
+
+  it('plans the slower tiers once a frame of play, after the pause and photo mode have had their frames', () => {
+    const at = frameBody.indexOf('this.features.beginFrame(');
+    expect(at).toBeGreaterThan(frameBody.indexOf('this.photos.modeFrame('));
+    expect(at).toBeLessThan(frameBody.indexOf("this.features.run('input and prompts: later'"));
   });
 
   it('leaves no line of its own in frame() or game.ts for a feature on it', () => {

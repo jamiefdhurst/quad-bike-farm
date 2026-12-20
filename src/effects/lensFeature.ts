@@ -62,6 +62,8 @@ export function muddyLens(game: LensGame, dt: number, ridden: AirUnit | null): v
 export const lensFeature = defineFeature({
   name: 'updateLens',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'key',
   needs: ['daylight', 'headgear', 'hud', 'input', 'lens', 'lensParams', 'lensRandom', 'lensView', 'menu', 'units', 'weather', 'world'],
   setup: (game) => {
     if (!isLensGame(game)) throw new Error('updateLens needs the vehicles, the weather, the world, your gear, the keys and the hud');

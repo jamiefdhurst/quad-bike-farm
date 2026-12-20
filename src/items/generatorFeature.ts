@@ -16,6 +16,8 @@ const generator = (g: GeneratorGame, dt: number): void => g.power.updateGenerato
 export const generatorFeature = defineFeature({
   name: 'updateGenerator',
   stage: 'player and items: power',
+  tier: 'every',
+  why: 'sound',
   needs: ['power'],
   setup: (game) => new LateGame(game, isGeneratorGame, 'updateGenerator needs the power host'),
   update: (late, frame) => generator(late.get(), frame.dt),

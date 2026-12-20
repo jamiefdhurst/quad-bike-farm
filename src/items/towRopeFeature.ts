@@ -16,6 +16,8 @@ const towRope = (g: TowRopeGame): void => g.towing.updateTowRope();
 export const towRopeFeature = defineFeature({
   name: 'updateTowRope',
   stage: 'player and items: tow',
+  tier: 'every',
+  why: 'moves',
   needs: ['towing'],
   setup: (game) => new LateGame(game, isTowRopeGame, 'updateTowRope needs the tow host'),
   update: (late) => towRope(late.get()),

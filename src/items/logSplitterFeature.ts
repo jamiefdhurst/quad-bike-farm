@@ -11,6 +11,8 @@ const isSplitWork = (x: unknown): x is SplitWork => typeof x === 'object' && x !
 export const logSplitterFeature = defineFeature({
   name: 'updateLogSplitter',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'poses',
   when: (g) => 'logStack' in g && !!g.logStack,
   needs: ['logStack', 'tractorWork'],
   setup: (game) => game,

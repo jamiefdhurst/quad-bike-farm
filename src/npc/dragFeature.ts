@@ -173,6 +173,8 @@ export class DragWatch {
 export const dragFeature = defineFeature({
   name: 'updateDrag',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'timer',
   when: (game, frame) => isDragOn(game) && !game.recalling && (frame.auto || game.drag.active || game.drag.forced),
   needs: [
     'achievements', 'askedGirls', 'askedOptions', 'asking', 'companions', 'drag', 'dragApproach', 'dragRoute', 'dragYou', 'girlUnits', 'hud', 'later',

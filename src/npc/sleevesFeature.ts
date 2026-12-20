@@ -10,6 +10,8 @@ const isSleevesGame = (g: object): g is SleevesGame => 'layers' in g;
 export const sleevesFeature = defineFeature({
   name: 'updateSleeves',
   stage: 'farm features: practising',
+  tier: 'half',
+  why: 'drift',
   needs: ['layers'],
   setup: (game) => {
     if (!isSleevesGame(game)) throw new Error('updateSleeves needs the girls\' layers');

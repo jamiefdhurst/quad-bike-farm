@@ -48,6 +48,8 @@ export function soakGirls(game: SoakingGame, dt: number): void {
 export const soakingFeature = defineFeature({
   name: 'updateSoaking',
   stage: 'girls: village',
+  tier: 'half',
+  why: 'drift',
   needs: ['coats', 'companions', 'jumpers', 'soakParams', 'weather'],
   setup: (game) => {
     if (!isSoakingGame(game)) throw new Error('updateSoaking needs the girls, the weather and what they wear');

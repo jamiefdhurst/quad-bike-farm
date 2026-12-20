@@ -54,6 +54,8 @@ export class DareWatch {
 export const daresFeature = defineFeature({
   name: 'updateDares',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'event',
   needs: ['boardUnit', 'dares', 'handleDare', 'player', 'world'],
   setup: (game) => {
     if (!isDaresGame(game)) throw new Error('updateDares needs the dares, you and the jump');

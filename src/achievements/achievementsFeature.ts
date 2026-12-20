@@ -19,6 +19,8 @@ const achievements = (g: AchievementsGame, dt: number, ridden: object | null): v
 export const achievementsFeature = defineFeature({
   name: 'updateAchievements',
   stage: 'hud: bucket list',
+  tier: 'every',
+  why: 'event',
   needs: ['achievements'],
   setup: (game) => {
     if (!isAchievementsGame(game)) throw new Error('updateAchievements needs the bucket list');

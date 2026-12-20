@@ -12,6 +12,8 @@ const isJumpersGame = (g: object): g is JumpersGame => 'layers' in g && 'jumpers
 export const jumpersFeature = defineFeature({
   name: 'updateJumpers',
   stage: 'farm features: practising',
+  tier: 'half',
+  why: 'drift',
   when: (_game, frame) => frame.auto,
   needs: ['jumpers', 'layers'],
   setup: (game) => {

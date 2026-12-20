@@ -53,6 +53,8 @@ export class RiverRemarks {
 export const riverWatchFeature = defineFeature({
   name: 'updateRiverWatch',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['boardUnit', 'camera', 'companions', 'riddenUnit', 'seed', 'world'],
   setup: (game) => {
     if (!isRiverGame(game)) throw new Error('updateRiverWatch needs the world, the girls and the seed');

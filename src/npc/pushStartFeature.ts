@@ -33,6 +33,8 @@ export function updatePushStart(game: PushStartGame): void {
 export const pushStartFeature = defineFeature({
   name: 'updatePushStart',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'event',
   needs: ['achievements', 'companions', 'discoveries', 'riddenUnit'],
   setup: (game) => {
     if (!isPushStartGame(game)) throw new Error('updatePushStart needs the girls, your vehicle and the bucket list');

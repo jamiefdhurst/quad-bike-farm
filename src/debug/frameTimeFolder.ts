@@ -11,6 +11,8 @@ import type { StutterWatch } from '../core/stutters.ts';
 import type { PlayLogWatch } from '../core/playLogWatch.ts';
 import type { FrameBreakdown } from '../core/frameBreakdown.ts';
 import type { FeatureGuard } from '../core/featureGuard.ts';
+import type { FeatureList } from '../core/feature.ts';
+import { tierLine, tierLabel } from '../core/featureSchedule.ts';
 import type { ShaderGame } from '../core/gameShaders.ts';
 import type { World } from '../world/world.ts';
 
@@ -22,6 +24,7 @@ export interface FrameTimeGame {
   playLog?: PlayLogWatch | null;
   frameBreakdown: FrameBreakdown;
   guard: FeatureGuard;
+  features: Pick<FeatureList, 'schedule'>;
   world: Pick<World, 'wear' | 'terrain' | 'farDetail' | 'groundFromWorkers'>;
   shaderPrep?: ShaderGame['shaderPrep'];
   groundPrimed?: { built: number, painted: number, ms: number } | null;
@@ -53,6 +56,9 @@ export function buildFrameTime(d: FrameTimePanel): GUI {
   for (const [name] of FRAME_STAGES) show(f, name, () => stageText(g.frameBreakdown.summary().find((s) => s.name === name)));
   // The farm features split out (core/featureGuard.ts times each one): the five that take the most.
   for (let i = 0; i < 5; i++) show(f, `Feature ${i + 1} of the slowest`, () => { const s = g.guard.slowest(5)[i]; return s ? `${s.name} ${s.ms.toFixed(3)} ms` : '-'; });
+  // How often the features run (core/featureSchedule.ts, #1892): each tier's count and how often it really ran; the slower two share
+  // Graphics' featureSliceMs, so when the farm is busy they run less often rather than the frame taking longer.
+  for (const s of g.features.schedule.stats) show(f, `Features ${tierLabel(s.tier).toLowerCase()}`, () => tierLine(s));
   // A feature whose update threw is caught so the rest of the frame runs (core/featureGuard.ts); it is listed here so it is not hidden.
   show(f, 'Features that threw', () => (g.guard.total ? g.guard.summary().map((e) => `${e.name} x${e.count}`).join(', ') : 'none'));
   // The ground's tiles (world/groundTiles.js): how many are drawn at each detail, and the slowest one to build.

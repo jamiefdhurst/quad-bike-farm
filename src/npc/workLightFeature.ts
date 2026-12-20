@@ -39,6 +39,8 @@ export class WorkLightWatch {
 export const workLightFeature = defineFeature({
   name: 'updateWorkLight',
   stage: 'world, weather and effects: lights',
+  tier: 'tenth',
+  why: 'notices',
   needs: NEEDS,
   setup: (game) => {
     if (!isWorkLightGame(game)) throw new Error('updateWorkLight needs the girls, the light and the daylight');

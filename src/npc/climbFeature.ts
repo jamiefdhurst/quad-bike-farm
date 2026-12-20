@@ -104,6 +104,8 @@ export class ClimbWatch {
 export const climbFeature = defineFeature({
   name: 'updateClimb',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'event',
   needs: ['achievements', 'cleanWatch', 'climbGates', 'companions', 'girlUnits', 'hillClimb', 'hud', 'later', 'noteChallenge', 'noteOutcome', 'noteRecord', 'player'],
   setup: (game) => {
     if (!isClimbGame(game)) throw new Error('updateClimb needs the girls, the hill climb and its gates');

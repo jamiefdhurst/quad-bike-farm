@@ -69,6 +69,8 @@ export function updateHorns(game: HornsGame, dt: number, ridden: HornUnit | null
 export const hornsFeature = defineFeature({
   name: 'updateHorns',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: ['achievements', 'audioHub', 'companions', 'horns', 'input', 'menu', 'player', 'units'],
   setup: (game) => {
     if (!isHornsGame(game)) throw new Error('updateHorns needs the girls, you, the horns and the vehicles');

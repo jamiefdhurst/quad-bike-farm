@@ -71,6 +71,8 @@ export class SeatWatch {
 export const quirksFeature = defineFeature({
   name: 'updateQuirks',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'hud', 'seed', 'units', 'weather', 'world'],
   setup: (game) => {
     if (!isQuirksGame(game)) throw new Error('updateQuirks needs the units, the weather, the world, the girls and the HUD');

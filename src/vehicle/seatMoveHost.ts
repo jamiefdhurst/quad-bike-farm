@@ -233,6 +233,8 @@ export class SeatMoveHost {
 export const seatMoveFeature = defineFeature({
   name: 'updateSeatMove',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'event',
   needs: ['audioHub', 'benchMountOf', 'boardUnit', 'camera', 'hintHandbrake', 'input', 'lastUnit', 'player', 'riddenUnit'],
   field: 'seatMoveHost',
   setup: (game) => {

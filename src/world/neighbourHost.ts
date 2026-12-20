@@ -330,6 +330,8 @@ export class NeighbourHost {
 export const neighbourFeature = defineFeature({
   name: 'updateNeighbour',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: [
     'audioHub', 'camera', 'companions', 'daylight', 'hud', 'models', 'notice', 'player', 'roles', 'scene', 'seed', 'trafficHost', 'weather',
     'world',

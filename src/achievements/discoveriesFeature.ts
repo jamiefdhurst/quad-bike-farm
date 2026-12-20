@@ -28,6 +28,8 @@ export function updateDiscoveries(game: DiscoveriesGame): void {
 export const discoveriesFeature = defineFeature({
   name: 'updateDiscoveries',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'event',
   needs: ['discoveries', 'riddenUnit'],
   setup: (game) => {
     if (!isDiscoveriesGame(game)) throw new Error('updateDiscoveries needs the notebook and the vehicle you are on');

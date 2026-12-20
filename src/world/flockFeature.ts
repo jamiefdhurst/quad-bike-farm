@@ -54,6 +54,8 @@ export class FlockWatch {
 export const flockFeature = defineFeature({
   name: 'updateFlock',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: ['companions', 'flockParams', 'flocks', 'player', 'sheepAudio', 'units', 'world'],
   setup: (game) => {
     if (!isFlockGame(game)) throw new Error('updateFlock needs the flocks, the vehicles, you and the girls');

@@ -55,6 +55,8 @@ export class FaultShouts {
 export const faultShoutFeature = defineFeature({
   name: 'updateFaultShout',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['companions', 'menu', 'riddenUnit'],
   setup: (game) => {
     if (!isShoutGame(game)) throw new Error('updateFaultShout needs the girls and the menu');

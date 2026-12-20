@@ -13,6 +13,8 @@ const isCoatsGame = (g: object): g is CoatsGame => 'layers' in g && 'coats' in g
 export const coatsFeature = defineFeature({
   name: 'updateCoats',
   stage: 'farm features: practising',
+  tier: 'half',
+  why: 'drift',
   needs: ['coats', 'layers'],
   setup: (game) => {
     if (!isCoatsGame(game)) throw new Error('updateCoats needs the girls\' layers and the coats');

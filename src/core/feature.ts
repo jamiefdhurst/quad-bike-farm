@@ -1,14 +1,17 @@
 // A feature is a part of the game that runs each frame, written as one module the game loops over rather than lines in Game.load and Game.frame
 // (#1885). It says its name, where in the frame it runs, when it runs, what it reads from the game, its tuning, how it is set up and how it
 // updates. src/features.ts lists them in the order the frame runs them; Game.load sets each up in turn and Game.frame runs them through the frame
-// guard. Pure: no Three.js or DOM, tested in tests/featureList.test.js.
+// guard. Each says how often it needs to run (its tier, core/featureSchedule.ts, #1892): every frame, or a slower tier run inside a slice of the
+// frame and handed the time since it last ran. Pure: no Three.js or DOM, tested in tests/featureList.test.js.
 
 import type { TuningParams, TuningRange } from './tuning.ts';
 import type { FeatureGuard } from './featureGuard.ts';
+import { FeatureSchedule, TIERS } from './featureSchedule.ts';
+import type { Tier } from './featureSchedule.ts';
 
 /** One object, filled in again each frame and handed to every feature, so nothing is made for each feature each frame. */
 export interface FrameState {
-  /** the frame's step, seconds */
+  /** the frame's step, seconds; for a feature of a slower tier, the time since it last ran */
   dt: number;
   /** the unit you are on, or null */
   ridden: object | null;
@@ -37,6 +40,10 @@ export type FeatureGame = object;
 export interface Feature<H = unknown> {
   /** what the frame guard times it under and names an error by */
   readonly name: string;
+  /** how often it runs (core/featureSchedule.ts): `every` frame, about ten times a second (`tenth`) or about twice (`half`) */
+  readonly tier: Tier;
+  /** why it needs that tier, in a word: what it does that can't wait (`key`, `moves`) or can (`talk`, `mood`) */
+  readonly why: string;
   /** the point in Game.frame where it runs, `'<breakdown stage>: <point>'`: a stage of the frame breakdown, then which point of it while there
    * are still lines in frame() between its features (src/features.ts, FRAME_POINTS) */
   readonly stage: string;
@@ -55,7 +62,7 @@ export interface Feature<H = unknown> {
 }
 
 /** What a feature's module gives `defineFeature`: its name, stage and update, and any of the rest. */
-export type FeatureSpec<H> = Partial<Feature<H>> & Pick<Feature<H>, 'name' | 'stage' | 'update'>;
+export type FeatureSpec<H> = Partial<Feature<H>> & Pick<Feature<H>, 'name' | 'stage' | 'tier' | 'why' | 'update'>;
 
 /** A tuning group for a feature's `tuning`: the same arguments as registerTuning, so tests/tuneCategories.test.js finds its name. */
 export function tuningGroup(
@@ -72,13 +79,15 @@ const noSetup = (): null => null;
 export function defineFeature<H>(spec: FeatureSpec<H> & Pick<Feature<H>, 'setup'>): Feature<H>;
 export function defineFeature(spec: FeatureSpec<null>): Feature<null>;
 export function defineFeature<H>(spec: FeatureSpec<H | null>): Feature<H | null> {
-  const { name, stage, when = null, needs = [], field = null, tuning = NO_TUNING, update } = spec;
+  const { name, stage, tier, why, when = null, needs = [], field = null, tuning = NO_TUNING, update } = spec;
   const setup = spec.setup ?? noSetup;
   if (typeof name !== 'string' || !name) throw new Error('A feature needs a name');
   if (typeof stage !== 'string' || !stage.includes(': ')) throw new Error(`${name}: its stage is '<breakdown stage>: <point>'`);
   if (typeof update !== 'function') throw new Error(`${name}: a feature needs an update`);
+  if (!(tier in TIERS)) throw new Error(`${name}: its tier is every, tenth or half`);
+  if (typeof why !== 'string' || !/^[a-z]+$/.test(why)) throw new Error(`${name}: why it runs ${tier === 'every' ? 'every frame' : 'when it does'} is one word`);
   if (!Array.isArray(needs)) throw new Error(`${name}: needs is a list of the game's names it reads`);
-  return Object.freeze({ name, stage, when, needs: Object.freeze([...needs]), field, tuning, setup, update });
+  return Object.freeze({ name, stage, tier, why, when, needs: Object.freeze([...needs]), field, tuning, setup, update });
 }
 
 /** The stage of the frame breakdown a point is in: 'farm features: lane' is in 'farm features'. */
@@ -90,9 +99,16 @@ export const breakdownStage = (point: string): string => point.slice(0, point.in
 export class FeatureList {
   features: readonly Feature[];
   points: readonly string[];
-  /** point -> its features, each with what its setup made */
-  byPoint: Map<string, { feature: Feature, host: unknown }[]>;
+  /** point -> its features, each with what its setup made and its place on the list */
+  byPoint: Map<string, { feature: Feature, host: unknown, index: number }[]>;
   ready: boolean;
+  /** which of the slower tiers run in a frame (core/featureSchedule.ts) */
+  schedule: FeatureSchedule;
+  /** the slice the slower tiers have this frame, and the ms they have spent of it */
+  sliceMs: number;
+  spentMs: number;
+  /** what a feature of a slower tier is handed: the frame's state with the time since it last ran as its step, filled in before each */
+  slowFrame: FrameState;
 
   /** `features` in the order the frame runs them; `points` every point in Game.frame, in the order the frame reaches them. */
   constructor(features: readonly Feature[], points: readonly string[]) {
@@ -112,27 +128,69 @@ export class FeatureList {
     }
     this.byPoint = new Map(points.map((p) => [p, []]));
     this.ready = false;
+    this.schedule = new FeatureSchedule(features.map((f) => f.tier));
+    this.sliceMs = 0;
+    this.spentMs = 0;
+    this.slowFrame = { dt: 0, ridden: null, input: {}, auto: false, baked: false };
   }
 
   /** Sets each feature up in turn: its setup, its field on the game, and its tuning. `register` is registerTuning. */
   setUp(game: FeatureGame, register: (category: string, name: string, params: TuningParams, ranges: Record<string, TuningRange>, options?: { onChange?: () => void }) => void): void {
-    for (const feature of this.features) {
+    this.features.forEach((feature, index) => {
       const host = feature.setup(game);
       if (feature.field) Reflect.set(game, feature.field, host);
       for (const t of feature.tuning(host)) register(t.category, t.name, t.params, t.ranges, t.options);
-      this.byPoint.get(feature.stage)?.push({ feature, host });
-    }
+      this.byPoint.get(feature.stage)?.push({ feature, host, index });
+    });
     this.ready = true;
   }
 
-  /** Runs the features at one point, each through the frame guard (core/featureGuard.ts), those whose `when` is false (given `game`) left out. */
-  run(point: string, frame: FrameState, guard: Pick<FeatureGuard, 'run'>, game: FeatureGame): void {
+  /**
+   * A frame of play begins, `dt` seconds after the last: chooses which features of the slower tiers run in it, held to `sliceMs` between them.
+   * Not called on a paused frame, where no time passes, so none of them runs behind the card.
+   */
+  beginFrame(dt: number, sliceMs: number): void {
+    this.schedule.plan(dt, sliceMs);
+    this.sliceMs = sliceMs;
+    this.spentMs = 0;
+  }
+
+  /**
+   * Runs the features at one point, each through the frame guard (core/featureGuard.ts), those whose `when` is false (given `game`) left out.
+   * One of a slower tier runs only if this frame's plan chose it and the slice is not yet spent, handed the time since it last ran.
+   */
+  run(point: string, frame: FrameState, guard: Pick<FeatureGuard, 'run' | 'clock'>, game: FeatureGame): void {
     const list = this.byPoint.get(point);
     if (!list) throw new Error(`${point} is not a point in the frame`);
+    const s = this.schedule;
     for (let i = 0; i < list.length; i++) {
-      const { feature, host } = list[i];
-      if (feature.when && !feature.when(game, frame)) continue;
-      guard.run(feature.name, feature.update, host, frame);
+      const { feature, host, index } = list[i];
+      if (s.everyFrame(index)) {
+        if (feature.when && !feature.when(game, frame)) continue;
+        guard.run(feature.name, feature.update, host, frame);
+        continue;
+      }
+      if (!s.chosen[index]) continue;
+      // The plan goes by what each has cost a run; if they took more, the rest wait a frame and go first in the next.
+      if (this.spentMs >= this.sliceMs && this.spentMs > 0) {
+        s.held(index);
+        continue;
+      }
+      if (feature.when && !feature.when(game, frame)) {
+        s.passed(index);
+        continue;
+      }
+      const slow = this.slowFrame;
+      slow.dt = s.waited[index];
+      slow.ridden = frame.ridden;
+      slow.input = frame.input;
+      slow.auto = frame.auto;
+      slow.baked = frame.baked;
+      const t0 = guard.clock();
+      guard.run(feature.name, feature.update, host, slow);
+      const ms = guard.clock() - t0;
+      this.spentMs += ms;
+      s.ran(index, ms);
     }
   }
 }

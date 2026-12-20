@@ -59,6 +59,8 @@ export class DrivingTestWatch {
 export const drivingTestFeature = defineFeature({
   name: 'updateDrivingTest',
   stage: 'farm features: remarks and rides',
+  tier: 'half',
+  why: 'story',
   needs: ['bigs', 'companions', 'daylight', 'drivingTest', 'farm', 'handleDrivingTestEvent', 'player', 'skills'],
   setup: (game) => {
     if (!isDrivingTestGame(game)) throw new Error('updateDrivingTest needs Amy, her test, the Finch and the day');

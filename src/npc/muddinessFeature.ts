@@ -54,6 +54,8 @@ export function muddyGirls(game: MuddyGame, dt: number): void {
 export const muddinessFeature = defineFeature({
   name: 'updateMuddiness',
   stage: 'girls: village',
+  tier: 'half',
+  why: 'drift',
   needs: ['companions', 'muddyParams', 'units'],
   setup: (game) => {
     if (!isMuddyGame(game)) throw new Error('updateMuddiness needs the girls, the vehicles and the mud\'s tuning');

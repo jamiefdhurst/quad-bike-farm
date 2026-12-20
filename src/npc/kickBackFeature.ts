@@ -39,6 +39,8 @@ const kickBack = (g: KickBackGame): void => {
 export const kickBackFeature = defineFeature({
   name: 'updateKickBack',
   stage: 'player and items: power',
+  tier: 'tenth',
+  why: 'event',
   needs: ['companions', 'units'],
   setup: (game) => {
     if (!isKickBackGame(game)) throw new Error('updateKickBack needs the vehicles and the girls');

@@ -58,6 +58,8 @@ export class RecallWatch {
 export const recallFeature = defineFeature({
   name: 'updateRecall',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['companions', 'leaveRides', 'recallArrived', 'recalling'],
   setup: (game) => {
     if (!isRecallGame(game)) throw new Error('updateRecall needs the girls and the bell\'s recall');

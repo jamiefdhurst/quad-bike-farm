@@ -71,6 +71,8 @@ export function updateWarmSit(game: WarmSitGame, dt: number, ridden: TalkUnit | 
 export const warmSitFeature = defineFeature({
   name: 'updateWarmSit',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['bigs', 'companions', 'menu', 'player', 'warmAsk', 'warmSit', 'warmSitQuads'],
   setup: (game) => {
     if (!isWarmSitGame(game)) throw new Error('updateWarmSit needs the vehicles, the girls and those sat on one warming');

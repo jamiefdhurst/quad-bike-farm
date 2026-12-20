@@ -187,6 +187,8 @@ export class TidyUpHost {
 export const tidyUpFeature = defineFeature({
   name: 'updateTidyUp',
   stage: 'world, weather and effects: boards',
+  tier: 'tenth',
+  why: 'notices',
   needs: [...NEEDS],
   field: 'tidyUpHost',
   setup: (game) => new TidyUpHost(game),

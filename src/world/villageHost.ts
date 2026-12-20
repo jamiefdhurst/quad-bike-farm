@@ -258,6 +258,8 @@ export class VillageHost {
 export const villageFeature = defineFeature({
   name: 'updateVillage',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'sound',
   needs: [
     'audioHub', 'camera', 'can', 'companions', 'daylight', 'farm', 'favour', 'handsFull', 'hud', 'interaction', 'market', 'notebook',
     'player', 'saveFarm', 'spares', 'sparesShelf', 'units', 'villageHost', 'weather', 'world',

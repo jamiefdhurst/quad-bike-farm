@@ -11,6 +11,8 @@ const isSprayWork = (x: unknown): x is SprayWork => typeof x === 'object' && x !
 export const sprayerFeature = defineFeature({
   name: 'updateSprayer',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   when: (g) => 'spray' in g && !!g.spray,
   needs: ['fieldWork', 'spray'],
   setup: (game) => game,

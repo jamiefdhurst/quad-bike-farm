@@ -2540,6 +2540,7 @@ export class Game {
       input.endFrame();
       return;
     }
+    this.features.beginFrame(dt, this.graphics.featureSliceMs); // which of the slower features run this frame, in their slice (#1892)
     this.farmKeeper.update(dt);
     this.dayEnd.update(dt);
     this.features.run('input and prompts: later', fs, this.guard, this);

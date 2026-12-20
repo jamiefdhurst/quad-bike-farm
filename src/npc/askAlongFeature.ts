@@ -47,6 +47,8 @@ export function updateAskAlong(game: AskAlongGame, dt: number): void {
 export const askAlongFeature = defineFeature({
   name: 'updateAskAlong',
   stage: 'vehicles: passenger',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['answerAsk', 'askAlong', 'askGo', 'companions', 'startAsked'],
   setup: (game) => {
     if (!isAskAlongGame(game)) throw new Error('updateAskAlong needs the girls, their asks and how to carry them out');

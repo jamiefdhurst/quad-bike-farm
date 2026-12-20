@@ -65,6 +65,8 @@ export class KeepAliveWatch {
 export const keepAliveFeature = defineFeature({
   name: 'updateKeepAlive',
   stage: 'farm features: practising',
+  tier: 'half',
+  why: 'timer',
   when: (_game, frame) => frame.auto,
   needs: ['companions', 'girlUnits', 'keepParams', 'menu', 'seed', 'sendToKeepAlive', 'wearWatch'],
   setup: (game) => {

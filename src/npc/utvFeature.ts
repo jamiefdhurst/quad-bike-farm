@@ -136,6 +136,8 @@ export class UtvWatch {
 export const utvFeature = defineFeature({
   name: 'updateUtv',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: ['achievements', 'audioHub', 'bigs', 'companions', 'handsFull', 'hayLater', 'hud', 'player', 'seatMoveHost', 'updateLooseBed'],
   setup: (game) => {
     if (!isUtvGame(game)) throw new Error('updateUtv needs the UTVs, the girls, you and the HUD');

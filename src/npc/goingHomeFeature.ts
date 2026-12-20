@@ -69,6 +69,8 @@ export function updateGoingHome(game: GoingHomeGame, dt: number): void {
 export const goingHomeFeature = defineFeature({
   name: 'updateGoingHome',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['bigs', 'companions', 'driveHome', 'finishCallingIt', 'girlGone', 'goingHome', 'homeKinds', 'homeVia', 'trafficHost', 'world'],
   setup: (game) => {
     if (!isGoingHomeGame(game)) throw new Error('updateGoingHome needs the leaving, the cars and the girls');

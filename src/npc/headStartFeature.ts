@@ -31,6 +31,8 @@ export class HeadStartWatch {
 export const headStartFeature = defineFeature({
   name: 'updateHeadStart',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   when: (_game, frame) => frame.auto,
   needs: ['headStart', 'headStartContext'],
   setup: (game) => {

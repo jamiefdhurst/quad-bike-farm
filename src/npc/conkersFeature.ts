@@ -50,6 +50,8 @@ export class ConkerThrows {
 export const conkersFeature = defineFeature({
   name: 'updateConkers',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'moves',
   when: (game, frame) => frame.auto && isConkersGame(game) && game.autumn,
   needs: ['autumn', 'companions', 'conkerContext', 'conkerMesh', 'conkers', 'handleConkerEvent'],
   setup: (game) => {

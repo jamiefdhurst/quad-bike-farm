@@ -100,6 +100,8 @@ export class ConvoyWatch {
 export const convoyFeature = defineFeature({
   name: 'updateConvoy',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'timer',
   when: (game, frame) => isConvoyGame(game) && !game.recalling && (frame.auto || game.convoy.active || game.convoy.forced),
   needs: ['companions', 'convoy', 'convoyContext', 'handleConvoyEvent', 'recalling'],
   setup: (game) => {

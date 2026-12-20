@@ -22,6 +22,8 @@ const isFlaskGame = (g: object): g is FlaskGame => hasAll(g, ['flask', 'flaskSpo
 export const flaskFeature = defineFeature({
   name: 'updateFlask',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   when: (game, frame) => frame.auto || (isFlaskGame(game) && game.flask.active),
   needs: ['companions', 'favour', 'flask', 'flaskSpot', 'flaskWeather', 'handleFlaskEvent', 'player'],
   setup: (game) => {

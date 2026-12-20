@@ -54,6 +54,8 @@ export class ShowTalk {
 export const showDayFeature = defineFeature({
   name: 'updateShowDay',
   stage: 'girls: village',
+  tier: 'half',
+  why: 'talk',
   needs: ['companions', 'date', 'farm', 'hud', 'isShowToday', 'paused', 'riddenUnit', 'showForced', 'showParams'],
   setup: (game) => {
     if (!isShowGame(game)) throw new Error('updateShowDay needs the girls, the date and the show\'s numbers');

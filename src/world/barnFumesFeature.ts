@@ -86,6 +86,8 @@ export class BarnFumesHost {
 export const barnFumesFeature = defineFeature({
   name: 'updateBarnFumes',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'moves',
   needs: ['companions', 'girlUnits', 'scene', 'seed', 'units', 'weather', 'world'],
   field: 'barnFumesHost',
   tuning: (host: BarnFumesHost) => [tuningGroup(TUNE.world, 'Fumes in the barn', host.fumes.p, FUMES_PARAM_RANGES)],

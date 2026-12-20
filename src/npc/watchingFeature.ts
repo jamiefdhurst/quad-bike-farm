@@ -78,6 +78,8 @@ export function updateWatching(game: WatchingGame, dt: number): void {
 export const watchingFeature = defineFeature({
   name: 'updateWatching',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'event',
   needs: ['companions', 'favour', 'player', 'riddenUnit', 'skills', 'watching'],
   setup: (game) => {
     if (!isWatchingGame(game)) throw new Error('updateWatching needs the girls, you, their skills and the watching');

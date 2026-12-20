@@ -121,6 +121,8 @@ export class TipTrailerWatch {
 export const tipTrailerFeature = defineFeature({
   name: 'updateTipTrailer',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: ['achievements', 'companions', 'farmJobs', 'handsFull', 'hud', 'muck', 'muckParams', 'noteFolded', 'player', 'seed', 'tipTrailer', 'towParams', 'woodLoadParams'],
   field: 'tipRide',
   setup: (game) => {
