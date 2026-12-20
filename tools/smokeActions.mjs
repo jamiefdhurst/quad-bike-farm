@@ -444,16 +444,25 @@ export async function runEveryScene({ wait }) {
       if (g.boardUnit) await sleep(250);
     }
   };
+  const refused = [];
   const scenes = g.console.host.scenes();
   for (const s of scenes) {
     window.smokeDoing = `scene ${s.id}`;
     await getOff();
-    const out = g.console.host.runScene(s.id, g.console.shell);
+    let out = g.console.host.runScene(s.id, g.console.shell);
+    // A scene that needs a girl who is still up on something sends her down and says to run it again in a few seconds: so it is, or what it shows is
+    // reached only on a run where she happened to be on her feet (#2011).
+    if (/not on foot yet/.test(out.at(-1) ?? '')) {
+      for (let i = 0; i < 80 && !g.companions.every((c) => c.fsm.is('idle', 'walking')); i++) await sleep(250);
+      out = g.console.host.runScene(s.id, g.console.shell);
+      if (/not on foot yet/.test(out.at(-1) ?? '')) refused.push(s.id);
+    }
     if (out.failed) problems.push(`scene ${s.id}: ${out.join(' / ')}`);
     else ran++;
     await sleep(wait);
   }
   g.console.host.runScene('end', g.console.shell);
+  if (refused.length) problems.push(`scenes refused twice, 20 s of game time apart, for a girl not on foot: ${refused.join(', ')}`);
   return { ran, listed: scenes.length, problems };
 }
 

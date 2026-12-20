@@ -1251,3 +1251,10 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - **The reviewer searches before it is told.** It runs for any issue with a pattern to count, however small. Its pack leaves out the list, the commit messages and the session's comments, which are sent once it has reported its own search.
 - **Older issues** get their `Every:` line when a session starts them; `--all` holds only those from #2011 on.
 - **A folder for other projects.** `tools/proof/` imports only Node and knows nothing of the game; the test runs it in an empty project with only a config. It can't catch a pattern too narrow for what was meant, or a test that proves the wrong thing.
+
+## Room over the smoke test's floors (#2011)
+
+- **What happened.** #2013 changes nothing in the game, passed here at 79.5% of `src/game.ts` and failed on GitHub at 78.9%, under the floor of 79. Nothing had stopped running. Six runs on GitHub read 78.9 to 79.7: the floor is meant to sit 2 points under the worst, and code moved out of the file (#1890) and added to it (#1891) had used the room up, so any branch could fail by chance. #1891 had met it at 78.9% and added one scene, which bought 0.2.
+- **Reach more, not a lower floor.** The run's own coverage named what it never called: what a girl does with her tea, with a light for you and at the bench, 4.5 points together. The panel's buttons for two of them were pressed and refused, as it was day and the bay was empty. Three scenes (`racktea`, `lightup`, `girlbench`) set each up and hand the game the event themselves, which takes it to 82.8%.
+- **Scenes that were refused by chance.** A scene that finds a girl still up on something says to run it again in a few seconds, and the smoke test now does, so what it reaches doesn't turn on where she was.
+- **What stops the next one.** A share with less than a point of room fails the run on the Mac and names the biggest functions never called, so the change that uses the room up adds the scene. On GitHub it only prints, as the same files read up to 0.8 apart there. It can't see a floor that was set too low to begin with.
