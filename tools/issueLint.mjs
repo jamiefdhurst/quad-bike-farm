@@ -175,6 +175,9 @@ export function cost(body = '', labels = [], number) {
 const PATH = /^(?:src|tests|tools|docs|\.claude)\/\S*$/;
 const backticked = (line) => [...line.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
 
+/** The same file under its other ending: an issue written before a folder became TypeScript still means the file that is there now (#1893). */
+const otherEnding = (path) => (/\.js$/.test(path) ? path.replace(/\.js$/, '.ts') : path.replace(/\.ts$/, '.js'));
+
 /** Paths under src/, tests/, tools/, docs/ or .claude/ in backticks that aren't there, unless their line says they are new. `exists` is given the path. */
 export function missingPaths(body = '', exists = existsSync) {
   const found = [];
@@ -182,7 +185,7 @@ export function missingPaths(body = '', exists = existsSync) {
     if (/\b(new|creates?|created)\b/i.test(line)) continue;
     for (const token of backticked(line)) {
       const first = token.split(/\s+/)[0].replace(/[#:]\S*$/, '').replace(/[.,;)]+$/, '');
-      if (PATH.test(first) && !/[<*{…]|\.\.\./.test(first) && !exists(first)) found.push(first);
+      if (PATH.test(first) && !/[<*{…]|\.\.\./.test(first) && !exists(first) && !exists(otherEnding(first))) found.push(first);
     }
   }
   return [...new Set(found)].map((p) => `names ${p}, which isn't there: fix the path, or say on its line that it is new`);
