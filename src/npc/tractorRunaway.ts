@@ -37,7 +37,7 @@ export class TractorRunaway {
   declare noticeAt: number;
   declare misses: boolean;
 
-  constructor(params: typeof DEFAULT_TRACTOR_RUNAWAY_PARAMS = { ...DEFAULT_TRACTOR_RUNAWAY_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_TRACTOR_RUNAWAY_PARAMS = { ...DEFAULT_TRACTOR_RUNAWAY_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.creeping = false;

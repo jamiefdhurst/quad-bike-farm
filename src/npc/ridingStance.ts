@@ -70,7 +70,7 @@ export class RidingStance {
    * @param m.slope    radians its nose is up from level (negative pointing downhill)
    * @param random
    */
-  update(dt: number, { forward, up, yawRate, slope }: { forward: number, up: number, yawRate: number, slope: number }, random: () => number = Math.random): this {
+  update(dt: number, { forward, up, yawRate, slope }: { forward: number, up: number, yawRate: number, slope: number }, random: () => number): this {
     if (dt <= 0) return this;
     const p = this.params;
     const a = this.accel;

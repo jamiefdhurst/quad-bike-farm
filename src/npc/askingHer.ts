@@ -12,7 +12,7 @@ import { generalRequests } from './generalRequests.ts';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './playerWave.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { pickQuads, racesIn } from './race.ts';
-import { girlOf } from './menuGame.ts';
+import { girlOf, streamOf } from './menuGame.ts';
 import { ownDrive } from './companionDriving.ts';
 import type { Hud, Later, MenuGirl, MenuPlayer, MenuQuad, MenuUnit, Vec } from './menuGame.ts';
 
@@ -34,6 +34,7 @@ export function setUpWaving(game: { waveParams?: typeof DEFAULT_WAVE_PARAMS, las
 }
 
 interface WaveGame {
+  seed: number;
   companions: MenuGirl[];
   player: MenuPlayer;
   riddenUnit: MenuUnit | null;
@@ -62,7 +63,7 @@ export function waveAtGirls(game: WaveGame, { force = false, only = null }: { fo
       canRemark: c.availability().canRemark,
       since: force ? Infinity : now - (game.lastWaveAnswer.get(id) ?? -Infinity),
     };
-    const answer = answerWave(s, game.waveParams, id);
+    const answer = answerWave(s, game.waveParams, id, streamOf(game, 'wave'));
     if (!answer) continue;
     game.lastWaveAnswer.set(id, now);
     if (answer.kind === 'waveBack') {

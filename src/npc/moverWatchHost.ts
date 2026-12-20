@@ -8,6 +8,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { STRENGTH_KINDS } from '../vehicle/strength.ts';
 import { deliveryStop } from '../world/deliveryRoute.ts';
 import { MoverWatch, MOVER_WATCH_PARAM_RANGES, watchSpot } from './moverWatch.ts';
+import { stream } from '../core/random.ts';
 
 const HOLD = 'moverWatch';
 
@@ -45,6 +46,7 @@ interface MoverGirl {
 
 /** What the girls watching the mover read of the game. */
 export interface MoverWatchGame {
+  seed: number;
   companions: MoverGirl[];
   trafficHost?: {
     mover?: (MoverHost & { record?: unknown, state?: string }) | null;
@@ -59,7 +61,7 @@ export class MoverWatchHost {
   declare g: MoverWatchGame;
   declare watch: MoverWatch;
 
-  constructor(game: MoverWatchGame, watch: MoverWatch = new MoverWatch()) {
+  constructor(game: MoverWatchGame, watch: MoverWatch = new MoverWatch(undefined, stream(game.seed, 'moverWatch'))) {
     this.g = game;
     this.watch = watch;
     registerTuning(TUNE.girlsDo, 'Watching the mover', watch.p, MOVER_WATCH_PARAM_RANGES);

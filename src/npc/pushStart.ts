@@ -65,7 +65,7 @@ export class PushStart {
 
   /** @param quad  engine, forwardSpeed, rider. @param who 'amy' or 'jess'. @param mass kg */
   constructor(quad: PushedQuad, who: string, mass: number,
-    { random = Math.random, params = DEFAULT_PUSH_PARAMS, skill = 0.5 }: { random?: () => number, params?: typeof DEFAULT_PUSH_PARAMS, skill?: number } = {}) {
+    { random, params = DEFAULT_PUSH_PARAMS, skill = 0.5 }: { random: () => number, params?: typeof DEFAULT_PUSH_PARAMS, skill?: number }) {
     this.quad = quad;
     this.p = params;
     this.random = random;

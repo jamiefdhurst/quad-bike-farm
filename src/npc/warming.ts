@@ -51,7 +51,7 @@ export class Warming {
   declare coolUntil: Record<string, number>;
   declare sent: Record<string, { spec: string, until: number }>;
 
-  constructor(params: typeof DEFAULT_WARMING_PARAMS = { ...DEFAULT_WARMING_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_WARMING_PARAMS = { ...DEFAULT_WARMING_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

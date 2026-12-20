@@ -3,6 +3,7 @@ import { RidingStance } from './ridingStance.ts';
 import type { StanceParams } from './ridingStance.ts';
 import { solveTwoBone } from './armIK.ts';
 import type { CompanionParams } from './companionParams.ts';
+import type { Chances } from '../core/random.ts';
 
 /** A vector as Rapier gives it. */
 interface Vec { x: number, y: number, z: number }
@@ -32,6 +33,7 @@ export interface RidingNowGirl extends AstrideGirl { fsm: { is(state: string): b
 
 /** The girl her stance is put on. */
 export interface RidingGirl extends RidingNowGirl {
+  chance: Chances,
   params: StanceParams & Pick<CompanionParams, 'rideStandLift' | 'rideSitBackSlide' | 'rideSitBackLean'>,
   rig: RidingRig,
   ridingStance?: RidingStance | null,
@@ -87,7 +89,7 @@ export function poseRiding(c: RidingGirl, dt: number, k: number): RidingStance {
     return s;
   }
   undoLift(c);
-  s.update(dt, motionOf(q));
+  s.update(dt, motionOf(q), c.chance('stance'));
   const p = c.params;
   const rig = c.rig;
   const b = rig.bones;

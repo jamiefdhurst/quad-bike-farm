@@ -91,7 +91,7 @@ export class Dares {
   declare zapped: boolean;
 
   /** @param bank  steepestBank() of the layout. */
-  constructor(bank: Bank, p = { ...DEFAULT_DARE_PARAMS }, random = Math.random) {
+  constructor(bank: Bank, p = { ...DEFAULT_DARE_PARAMS }, random: () => number) {
     this.p = p;
     this.bank = bank;
     this.random = random;

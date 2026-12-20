@@ -27,7 +27,7 @@ export class Chatter {
    */
   constructor(
     lines: Record<string, LineEntry | undefined>,
-    { random = Math.random, minGap = 6, chattiness = 1 }: { random?: () => number, minGap?: number, chattiness?: number } = {},
+    { random, minGap = 6, chattiness = 1 }: { random: () => number, minGap?: number, chattiness?: number },
   ) {
     this.lines = lines;
     this.random = random;

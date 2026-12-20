@@ -27,7 +27,7 @@ export const WAVE_RANGES = {
  */
 export interface WaveSeen { distance: number, state: string | null, askable?: boolean, canPullUp?: boolean, canRemark?: boolean, since: number }
 
-export function answerWave(s: WaveSeen, p: typeof DEFAULT_WAVE_PARAMS, who: string, random: () => number = Math.random): { kind: 'waveBack' | 'comeOver' | 'pullUp', face: boolean } | null {
+export function answerWave(s: WaveSeen, p: typeof DEFAULT_WAVE_PARAMS, who: string, random: () => number): { kind: 'waveBack' | 'comeOver' | 'pullUp', face: boolean } | null {
   if (s.since < p.gap || s.distance > p.callRange) return null;
   if (s.state === 'driving') return s.askable && s.canPullUp ? { kind: 'pullUp', face: false } : null;
   if (s.distance <= p.backRange) {

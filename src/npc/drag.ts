@@ -116,7 +116,7 @@ export class Drag {
   declare youIdle: number;
   declare reported: Set<string> | null;
 
-  constructor(params = { ...DEFAULT_DRAG_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_DRAG_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

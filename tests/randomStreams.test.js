@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sourceFiles } from '../tools/sourceFiles.mjs';
-import { stream, streamSeed } from '../src/core/random.ts';
+import { chances, stream, streamSeed } from '../src/core/random.ts';
 
 const take = (random, n = 8) => Array.from({ length: n }, () => random());
 
@@ -30,6 +30,32 @@ describe('named streams (#1893)', () => {
     }
     expect(starts.size).toBe(1200);
     expect(firsts.reduce((s, v) => s + v, 0) / firsts.length).toBeCloseTo(0.5, 1);
+  });
+});
+
+describe('a girl\'s own streams (#1893)', () => {
+  it('gives her the same numbers for a seed, apart from her friend\'s', () => {
+    expect(take(chances(7, 'girl', 'amy')('fidget'))).toEqual(take(chances(7, 'girl', 'amy')('fidget')));
+    expect(take(chances(7, 'girl', 'amy')('fidget'))).not.toEqual(take(chances(7, 'girl', 'jess')('fidget')));
+    expect(take(chances(7, 'girl', 'amy')('fidget'))).toEqual(take(stream(7, 'girl', 'amy', 'fidget')));
+  });
+  it('carries a stream on where it was left, and a blink moves nothing else of hers', () => {
+    const alone = take(chances(7, 'girl', 'amy')('driving'));
+    const her = chances(7, 'girl', 'amy');
+    expect(Array.from({ length: 8 }, () => (her('blink')(), her('driving')()))).toEqual(alone);
+  });
+  it('names each where it is drawn, and draws one name in two files only where it is one chance', () => {
+    const ONE_CHANCE = ['agenda', 'gait', 'showOff', 'think']; // dealt as she is made and again by the module that goes on with it
+    const at = new Map();
+    const unnamed = [];
+    for (const f of sourceFiles('src')) {
+      const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+      for (const m of text.matchAll(/\b(?:chance|randomBetween)\('(\w+)'/g)) at.set(m[1], new Set([...(at.get(m[1]) ?? []), f]));
+      for (const m of text.matchAll(/\.chance\((?!')\w+\)/g)) unnamed.push(`${f} ${m[0]}`);
+    }
+    expect(at.size).toBeGreaterThan(45); // the search still finds them
+    expect([...at].filter(([, files]) => files.size > 1).map(([name]) => name).sort()).toEqual(ONE_CHANCE);
+    expect(unnamed.sort()).toEqual(['src/npc/companion.ts .chance(name)', 'src/npc/drivingTest.ts .chance(skill)']); // randomBetween, handed its name; and a chance of passing
   });
 });
 

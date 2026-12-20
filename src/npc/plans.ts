@@ -38,7 +38,7 @@ export function planLineSet(join: (first: string, then: string) => string, make 
  * she could take now, scored by the chooser against what she still wants, or null. `p`: planChance, planMin, chooseWhim.
  */
 export function pickThen<O extends Offer>(first: string, offers: O[], needs: NeedLevels, p: { planChance: number, planMin: number, chooseWhim: number },
-  random: () => number = Math.random): O | null {
+  random: () => number): O | null {
   if (!PLAN_KINDS.includes(first) || random() >= p.planChance) return null;
   const options = offers.filter((o) => o.key !== first && PLAN_KINDS.includes(o.key));
   return choose(needs, options, { ...p, chooseMin: p.planMin }, random).pick;

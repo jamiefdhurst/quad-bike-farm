@@ -16,6 +16,7 @@ import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
 import { VOICE_LINES as COMPANION_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
+import { chances } from '../src/core/random.ts';
 
 // A girl who goes a long way to do something (#1066): on a quad of her own she drives there one way, parks, gets off and does it;
 // on the back of yours she says where she wants to go and gets off when you stop near it.
@@ -133,6 +134,7 @@ function endIt(girl, quad, d) {
     driveExit: null,
     driveEvents: [],
     quads: [quad],
+    chance: chances(1, 'test'),
     endCall() {},
     endLineUp() {},
     takenByOther: () => false,

@@ -69,7 +69,7 @@ export function youSaw(you: Watcher, her: Flat, p: Pick<ShowOffParams, 'seeRange
 }
 
 /** What she does: a wheelie only on a light two-stroke that can lift its nose, otherwise a skid. */
-export function pickTrick(twoStroke: unknown, p: Pick<ShowOffParams, 'wheelieChance'>, random: () => number = Math.random): 'wheelie' | 'skid' {
+export function pickTrick(twoStroke: unknown, p: Pick<ShowOffParams, 'wheelieChance'>, random: () => number): 'wheelie' | 'skid' {
   return twoStroke && random() < p.wheelieChance ? 'wheelie' : 'skid';
 }
 
@@ -89,7 +89,7 @@ export class ShowOffRun {
   declare result: string | null;
 
   /** `trick`: 'wheelie' or 'skid'. `side`: 1 or -1, which of your sides she passes. */
-  constructor(trick: string, p: ShowOffParams = { ...DEFAULT_SHOWOFF_PARAMS }, random: () => number = Math.random,
+  constructor(trick: string, p: ShowOffParams = { ...DEFAULT_SHOWOFF_PARAMS }, random: () => number,
     isClear: (a: Flat, b: Flat) => boolean = () => true) {
     this.trick = trick;
     this.isClear = isClear; // (a, b) => whether she could drive straight from a to b

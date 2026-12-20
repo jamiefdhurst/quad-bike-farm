@@ -46,12 +46,12 @@ const isQuadTalkGame = (g: object): g is QuadTalkGame =>
 export class QuadTalk {
   game: QuadTalkGame;
   hearing: Hearing;
-  /** whether Jess teases after an upset, from the day's seed (it was Math.random in game.ts) */
+  /** whether Jess teases after an upset, from the day's seed */
   random: () => number;
 
   constructor(game: QuadTalkGame) {
     this.game = game;
-    this.hearing = new Hearing();
+    this.hearing = new Hearing(undefined, stream(game.seed, 'hearing'));
     this.random = stream(game.seed, 'quadTalk');
   }
 

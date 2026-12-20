@@ -35,7 +35,7 @@ export interface RomanceGame {
   closeMenu(): void;
 }
 
-/** Whether the friend teases after a scene: a stream of the game's seed for each game (it was Math.random in game.ts). */
+/** Whether the friend teases after a scene: a stream of the game's seed for each game. */
 const teasing = new WeakMap<object, () => number>();
 const teaseRandom = (game: RomanceGame): (() => number) => {
   let r = teasing.get(game);

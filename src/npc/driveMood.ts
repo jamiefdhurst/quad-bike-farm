@@ -58,7 +58,7 @@ export function driveMood<P extends Record<string, unknown>>(params: P, confiden
 }
 
 /** This go's confidence: her usual confidence, give or take how she feels today. */
-export function pickConfidence(base: number, swing: number, random = Math.random): number {
+export function pickConfidence(base: number, swing: number, random: () => number): number {
   return clamp01(base + (random() * 2 - 1) * swing);
 }
 

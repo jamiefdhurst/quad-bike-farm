@@ -103,7 +103,7 @@ export class Jumpers {
   declare tied: Record<string, boolean>;
   declare left: Record<string, { girl: string, spot: { kind: string, id: string } }>;
 
-  constructor(params: RailParams = { ...DEFAULT_JUMPER_PARAMS }, random: () => number = Math.random, colours: (string | null | undefined)[] | null = null, list: { id: string, color: string }[] = JUMPERS) {
+  constructor(params: RailParams = { ...DEFAULT_JUMPER_PARAMS }, random: () => number, colours: (string | null | undefined)[] | null = null, list: { id: string, color: string }[] = JUMPERS) {
     this.p = params;
     this.key = 'jumper'; // the offer's kind (chooser.js)
     // The jumpers on this farm's rail: the same places, in the colours it dealt.

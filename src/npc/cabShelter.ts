@@ -72,7 +72,7 @@ export class CabShelter {
   declare mine: Map<string, CabSeat>;
   declare startedBy: Map<string, boolean>;
 
-  constructor(params: typeof DEFAULT_CAB_SHELTER_PARAMS = { ...DEFAULT_CAB_SHELTER_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_CAB_SHELTER_PARAMS = { ...DEFAULT_CAB_SHELTER_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

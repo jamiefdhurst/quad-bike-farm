@@ -148,7 +148,7 @@ export class KeepAlive {
   declare saidTruth: boolean;
   declare charging: boolean;
 
-  constructor({ params = DEFAULT_KEEPALIVE_PARAMS, random = Math.random }: { params?: KeepAliveParams, random?: () => number } = {}) {
+  constructor({ params = DEFAULT_KEEPALIVE_PARAMS, random }: { params?: KeepAliveParams, random: () => number }) {
     this.p = params;
     this.random = random;
     this.reset();

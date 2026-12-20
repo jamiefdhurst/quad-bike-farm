@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { groundFeel, windOn, puddleDodge, slipPhase, GroundGait, DEFAULT_GAIT_PARAMS, type GroundFeel } from './groundGait.ts';
 import type { GirlGround } from './girlGround.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
@@ -43,6 +44,7 @@ export interface GaitMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface GaitGirl extends GaitMixin {
+  chance: Chances;
   ground: GirlGround | null;
   gait: GroundGait | null;
   avoidSide: number;
@@ -72,7 +74,7 @@ export const gaitMethods: GaitMixin & ThisType<GaitGirl> = {
 
   /** Her walk on the ground (groundGait.js), made the first time it's wanted (a stand-in girl in a test has none). */
   get gaitNow() {
-    return (this.gait ??= new GroundGait());
+    return (this.gait ??= new GroundGait(this.chance('gait')));
   },
 
   /**

@@ -177,7 +177,7 @@ export class GirlBench {
    * `benchParams`: the bench's own (hold scale and so on), shared so the debug panel's changes count. Without them, the bench's defaults
    * (they were an empty object; the game always passes the bench's own).
    */
-  constructor(params: typeof DEFAULT_GIRL_BENCH_PARAMS = { ...DEFAULT_GIRL_BENCH_PARAMS }, benchParams: BenchParams = DEFAULT_BENCH_PARAMS, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_GIRL_BENCH_PARAMS = { ...DEFAULT_GIRL_BENCH_PARAMS }, benchParams: BenchParams = DEFAULT_BENCH_PARAMS, random: () => number) {
     this.p = params;
     this.benchParams = benchParams;
     this.random = random;

@@ -36,7 +36,7 @@ export interface RadioKnobs { set(on: boolean): void, louder(): void, quieter():
 
 export type RadioMove = 'on' | 'up' | 'down' | 'off';
 
-export function radioMove(keen: number, radio: RadioState, p: RadioTasteParams = RADIO_TASTE_PARAMS, random: () => number = Math.random): RadioMove | null {
+export function radioMove(keen: number, radio: RadioState, p: RadioTasteParams = RADIO_TASTE_PARAMS, random: () => number): RadioMove | null {
   if (!radio.powered || radio.untouchedFor < p.leaveAlone) return null;
   if (keen > p.keenAbove) {
     const wants = 0.5 + 0.5 * keen; // the volume she is happy with
@@ -61,7 +61,7 @@ export class RadioTaste {
 
   /** Every frame; returns her move or null. `inVehicle` is whether she is sat in this vehicle now. */
   update(dt: number, inVehicle: unknown, keen: number, radio: RadioState, p: RadioTasteParams = RADIO_TASTE_PARAMS,
-    random: () => number = Math.random): RadioMove | null {
+    random: () => number): RadioMove | null {
     if (!inVehicle) {
       this.sat = 0;
       this.sinceCheck = 0;

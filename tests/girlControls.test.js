@@ -11,6 +11,9 @@ import { CHARACTERS } from '../src/npc/characters.ts';
 import { AMY_CONTROLS_LINES, JESS_CONTROLS_LINES, JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 describe('indicators before a turn', () => {
   const from = { x: 0, z: 0 };
@@ -432,6 +435,6 @@ describe('the hazards', () => {
   });
   it('leaves a vehicle with no indicators alone', () => {
     const v = scene({ speed: 0, stranded: 'bog' });
-    expect(() => v.hands.update(0.1, { ...v.s, signals: null, wipers: null, fuel: null })).not.toThrow();
+    expect(() => v.hands.update(0.1, { ...v.s, signals: null, wipers: null, fuel: null }, luck)).not.toThrow();
   });
 });

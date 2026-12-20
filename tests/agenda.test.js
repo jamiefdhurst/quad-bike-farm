@@ -4,6 +4,9 @@ import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 describe('her own day', () => {
   it('only names offer kinds there are, and has a line for each girl', () => {
@@ -28,7 +31,7 @@ describe('her own day', () => {
     const a = new Agenda({ ramp: 1 }, P, () => 0.5);
     expect(a.boost('jumps', P)).toBe(P.agendaBoost);
     expect(a.boost('tea', P)).toBe(1);
-    expect(new Agenda(null, P).boost('jumps', P)).toBe(1);
+    expect(new Agenda(null, P, luck).boost('jumps', P)).toBe(1);
   });
 
   it('says so once, after a wait, and only then', () => {
@@ -43,7 +46,7 @@ describe('her own day', () => {
   });
 
   it('can be swapped, and swapping to nothing clears it', () => {
-    const a = new Agenda({ tea: 1 }, P);
+    const a = new Agenda({ tea: 1 }, P, luck);
     a.set('race', P);
     expect(a.boost('race', P)).toBe(P.agendaBoost);
     a.set('none', P);

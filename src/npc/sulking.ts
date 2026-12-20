@@ -64,7 +64,7 @@ export class Sulking {
   declare coolUntil: Record<string, number>;
   declare mine: Sulk | null;
 
-  constructor(params: typeof DEFAULT_SULK_PARAMS = { ...DEFAULT_SULK_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_SULK_PARAMS = { ...DEFAULT_SULK_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

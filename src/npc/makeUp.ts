@@ -40,7 +40,7 @@ export class MakeUp {
   declare pending: Record<string, { how: string, until: number } | undefined>;
   declare coolUntil: Record<string, number | undefined>;
 
-  constructor(params: typeof DEFAULT_MAKE_UP_PARAMS = { ...DEFAULT_MAKE_UP_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_MAKE_UP_PARAMS = { ...DEFAULT_MAKE_UP_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

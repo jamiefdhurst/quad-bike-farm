@@ -41,7 +41,7 @@ export class Conkers {
   declare flight: { girl: string, from: Point, vel: Point, t: number, total: number, target: Point } | null;
   declare said: { conkers: boolean, slippery: boolean };
 
-  constructor(params: ConkerParams, random = Math.random) {
+  constructor(params: ConkerParams, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

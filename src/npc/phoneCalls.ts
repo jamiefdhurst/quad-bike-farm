@@ -66,7 +66,7 @@ export class PhoneCalls {
   declare cooldownUntil: number;
   declare session: Call | null;
 
-  constructor(params: typeof DEFAULT_PHONE_PARAMS = { ...DEFAULT_PHONE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_PHONE_PARAMS = { ...DEFAULT_PHONE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

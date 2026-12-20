@@ -4,6 +4,9 @@ import { Skills, SKILLS, SHOWN_SKILLS, DRIVING_SKILLS, DEFAULT_SKILL_PARAMS } fr
 import { PushStart } from '../src/npc/pushStart.ts';
 import { grindsGear, NoviceShifter, AutoShifter } from '../src/vehicle/autoShifter.ts';
 import { meanSkill } from '../src/npc/lPlates.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const watch = (w, seconds, looking) => {
   for (let t = 0; t < seconds; t += 0.1) w.update(0.1, looking);
@@ -89,10 +92,10 @@ describe('what watching teaches', () => {
 describe('what the skills change', () => {
   const q = () => ({ forwardSpeed: 0, engine: { isRunning: false, ignitionOn: false, setIgnition() {} } });
   it('a girl who can bump-start pushes harder and for longer', () => {
-    const novice = new PushStart(q(), 'jess', 260, { skill: 0 });
-    const expert = new PushStart(q(), 'jess', 260, { skill: 1 });
+    const novice = new PushStart(q(), 'jess', 260, { random: luck, skill: 0 });
+    const expert = new PushStart(q(), 'jess', 260, { random: luck, skill: 1 });
     expect(expert.thrust).toBeGreaterThan(novice.thrust);
-    expect(new PushStart(q(), 'jess', 260).effort).toBe(1); // 0.5 is as she always was
+    expect(new PushStart(q(), 'jess', 260, { random: luck }).effort).toBe(1); // 0.5 is as she always was
     const tires = (p) => {
       let t = 0;
       while (!p.done && t < 100) (p.update(0.1), (t += 0.1));

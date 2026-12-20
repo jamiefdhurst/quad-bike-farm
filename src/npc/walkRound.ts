@@ -39,7 +39,7 @@ export interface QuadCondition {
  * @param quad  its tyres and faults, and the stream her chances come from
  * @returns keys from WALK_FINDINGS
  */
-export function walkRound({ tyres, faults, stockPsi = 4, random = Math.random }: QuadCondition & { random?: () => number },
+export function walkRound({ tyres, faults, stockPsi = 4, random }: QuadCondition & { random: () => number },
   P: typeof DEFAULT_WALK_PARAMS = DEFAULT_WALK_PARAMS): string[] {
   const found: string[] = [];
   const punctured = faults.started.puncture && faults.levels.puncture >= P.punctureFrom;

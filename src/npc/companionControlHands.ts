@@ -3,6 +3,7 @@ import { solveTwoBone, rotateBoneWorld } from './armIK.ts';
 import { ControlHands, CONTROLS, controlPose, handFor, DEFAULT_CONTROL_HANDS_PARAMS, type Control, type ControlPose } from './controlHands.ts';
 import { ridesAstride, ridingNow, type RidingQuad } from './ridingPose.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 // Her hands and feet on the controls (#193, was TODO 302), as Companion methods mixed in by companion.js: each frame controlHands.js
 // says which control her hand, her left foot and her eyes are on, and this reaches the limb to the part on the model (its name in
@@ -170,6 +171,7 @@ export interface ControlHandsMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface ControlHandsGirl extends ControlHandsMixin {
+  chance: Chances;
   ground?: { controls?: typeof DEFAULT_CONTROL_HANDS_PARAMS } | null;
   quad: ControlQuad | null;
   fsm: { is(...states: string[]): boolean };
@@ -225,7 +227,7 @@ export const controlHandsMethods: ControlHandsMixin & ThisType<ControlHandsGirl>
   /** Each frame: what she is working, then her hand, toe and eyes to it. Runs as a rig poser. */
   poseControlHands(dt) {
     this.undoStoop();
-    const hands = (this.controlHands ??= new ControlHands(this.controlHandsP));
+    const hands = (this.controlHands ??= new ControlHands(this.controlHandsP, this.chance('controlHands')));
     const q = this.quad;
     const a = this.controlAttempt();
     // Only this update's events: the attempt makes a new list each step.

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { Attention, candidates, hearingFactor, turnBetween, headingTo, NOTICE_KINDS, DEFAULT_NOTICE_PARAMS } from '../src/npc/attention.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const P = DEFAULT_COMPANION_PARAMS;
 const dt = 1 / 30;
@@ -32,7 +35,7 @@ describe('headings', () => {
 
 describe('what catches her eye', () => {
   it('looks at you when you are near and in front of her', () => {
-    expect(run(new Attention(P), 0.5, base({ people: [you()] })).key).toBe('you');
+    expect(run(new Attention(P, DEFAULT_NOTICE_PARAMS, luck), 0.5, base({ people: [you()] })).key).toBe('you');
   });
 
   it('looks at you more the more she likes you', () => {
@@ -51,12 +54,12 @@ describe('what catches her eye', () => {
 
   it('turns to whoever is talking', () => {
     const view = base({ people: [you(), { key: 'jess', x: 3, y: 1.6, z: 2, speaking: true }] });
-    expect(run(new Attention(P), 1, view).key).toBe('jess');
+    expect(run(new Attention(P, DEFAULT_NOTICE_PARAMS, luck), 1, view).key).toBe('jess');
   });
 
   it('looks at you, not away, while you talk to her, however long', () => {
     const view = base({ people: [you({ talkingToMe: true })], vehicles: [{ key: 'farm300', x: 4, y: 0.8, z: 6, speed: 8 }] });
-    expect(keysOver(new Attention(P), 30, view)).toEqual(['you']);
+    expect(keysOver(new Attention(P, DEFAULT_NOTICE_PARAMS, luck), 30, view)).toEqual(['you']);
   });
 
   it('ignores people and vehicles out of range, and parked vehicles', () => {
@@ -65,20 +68,20 @@ describe('what catches her eye', () => {
   });
 
   it('follows a quad going past', () => {
-    expect(run(new Attention(P), 0.5, base({ vehicles: [{ key: 'farm300', x: 2, y: 0.8, z: 8, speed: 8 }] })).key).toBe('vehicle:farm300');
+    expect(run(new Attention(P, DEFAULT_NOTICE_PARAMS, luck), 0.5, base({ vehicles: [{ key: 'farm300', x: 2, y: 0.8, z: 8, speed: 8 }] })).key).toBe('vehicle:farm300');
   });
 });
 
 describe('noticing things happen', () => {
   it('turns at once to a backfire behind her, even mid-look at something else', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     run(a, 0.3, base({ people: [you()] }));
     a.notice({ kind: 'backfire', key: 'farm300', x: 0, y: 0.8, z: -10 });
     expect(a.update(dt, base({ people: [you()] })).key).toBe('backfire:farm300');
   });
 
   it('loses interest in a notice once it has had its time', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     a.notice({ kind: 'engineStart', key: 'bruin', x: 3, y: 0.8, z: 6 });
     expect(run(a, 0.5, base()).key).toBe('engineStart:bruin');
     expect(run(a, NOTICE_KINDS.engineStart.seconds, base())).toBe(null);
@@ -98,14 +101,14 @@ describe('noticing things happen', () => {
   });
 
   it('merges a repeat from the same thing rather than piling them up', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     a.notice({ kind: 'rev', key: 'farm300', x: 0, y: 0.8, z: 5 });
     a.notice({ kind: 'rev', key: 'farm300', x: 0, y: 0.8, z: 5 });
     expect(a.notices).toHaveLength(1);
   });
 
   it('ignores kinds nobody has defined', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     a.notice({ kind: 'nonsense', x: 0, y: 0, z: 1 });
     expect(a.notices).toHaveLength(0);
   });
@@ -117,7 +120,7 @@ describe('noticing things happen', () => {
 
 describe('holding and tiring', () => {
   it('holds a look rather than flicking to something only a little better', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     const view = (better) => base({ people: [you(), { key: 'jess', x: -2, y: 1.6, z: 3 }], focus: better ? { x: 1, y: 1, z: 2, weight: P.attentionYou / P.attentionFocus * 1.05 } : null });
     run(a, 0.2, view(false));
     expect(a.update(dt, view(true)).key).toBe('you');
@@ -131,23 +134,23 @@ describe('holding and tiring', () => {
   });
 
   it('turns to face something held over her shoulder, but not what she is busy with', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     const side = base({ people: [{ key: 'jess', x: 4, y: 1.6, z: -1, speaking: true }] });
     expect(run(a, 0.5, side).turnTo).toBe(null);
     expect(run(a, P.attentionBodyAfter, side).turnTo).toBeCloseTo(headingTo(0, 0, 4, -1));
-    const busy = new Attention(P);
+    const busy = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     expect(run(busy, 5, base({ focus: { x: 4, y: 1, z: -1, weight: 1 } })).turnTo).toBe(null);
   });
 
   it('looks where she is going over everything but a fright', () => {
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     const view = base({ people: [you({ talkingToMe: false })], vehicles: [{ key: 'farm300', x: 2, y: 0.8, z: 6, speed: 8 }], intent: { x: -5, y: 0, z: 2 } });
     expect(run(a, 0.5, view).key).toBe('intent');
   });
 
   it('never picks something with no place to look at, so her head is never turned by NaN', () => {
     // A walk to a point with no height (the gate climb's) once gave an intent with y undefined: picked, it left her look NaN for good.
-    const a = new Attention(P);
+    const a = new Attention(P, DEFAULT_NOTICE_PARAMS, luck);
     const view = base({ people: [you({ talkingToMe: false })], intent: { x: 205.5, z: -215 } });
     for (let t = 0; t < 2; t += dt) {
       const pick = a.update(dt, view);

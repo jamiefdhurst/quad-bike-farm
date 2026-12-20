@@ -55,7 +55,7 @@ export class Nicking {
   declare coolUntil: Record<string, number | undefined>;
   declare window: NickQuad | null;
 
-  constructor(params: typeof DEFAULT_NICK_PARAMS = { ...DEFAULT_NICK_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_NICK_PARAMS = { ...DEFAULT_NICK_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

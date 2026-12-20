@@ -87,7 +87,7 @@ export class Horns {
   declare lastPrank: number;
   declare jump: { girl: string, at: number } | null;
 
-  constructor(params: HornParams = { ...DEFAULT_HORN_PARAMS }, random: () => number = Math.random) {
+  constructor(params: HornParams = { ...DEFAULT_HORN_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

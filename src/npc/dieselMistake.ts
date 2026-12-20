@@ -45,7 +45,7 @@ export class DieselMistake {
   declare job: { girl: string, spec: string, until: number } | null;
   declare cooldownUntil: number;
 
-  constructor(params = { ...DEFAULT_DIESEL_MISTAKE_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_DIESEL_MISTAKE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

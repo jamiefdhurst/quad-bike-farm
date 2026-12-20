@@ -46,9 +46,9 @@ export function nearBarn(pos: Spot, home: Pick<HomeParams, 'nearRadius'> = DEFAU
 
 /**
  * Where to leave it: somewhere in the open ground east of the row, clear of every other quad (`others`, each { x, z }), noses to the barn
- * give or take. Null if she can't find room. `random` is Math.random in the game.
+ * give or take. Null if she can't find room. `random` is her own stream (Companion.chance).
  */
-export function pickHomeSpot(others: Spot[], random: () => number = Math.random, home: HomeParams = DEFAULT_HOME_PARAMS, lineUp: RowParams = DEFAULT_LINEUP_PARAMS): { x: number, z: number, yaw: number } | null {
+export function pickHomeSpot(others: Spot[], random: () => number, home: HomeParams = DEFAULT_HOME_PARAMS, lineUp: RowParams = DEFAULT_LINEUP_PARAMS): { x: number, z: number, yaw: number } | null {
   for (let i = 0; i < home.tries; i++) {
     const x = home.spotX + (random() * 2 - 1) * home.spotXSpread;
     const z = lineUp.rowZ + (random() * 2 - 1) * home.spotZSpread;
@@ -58,7 +58,7 @@ export function pickHomeSpot(others: Spot[], random: () => number = Math.random,
 }
 
 /** Whether she brings it home: not for a drive that was parking or failed, nothing on the back, not already there, and a roll of `returnChance`. */
-export function bringsItHome({ result, pos, hasPassenger, asked }: { result: string, pos: Spot, hasPassenger?: boolean, asked?: boolean }, random: () => number = Math.random, home: HomeParams = DEFAULT_HOME_PARAMS, lineUp: RowParams = DEFAULT_LINEUP_PARAMS): boolean {
+export function bringsItHome({ result, pos, hasPassenger, asked }: { result: string, pos: Spot, hasPassenger?: boolean, asked?: boolean }, random: () => number, home: HomeParams = DEFAULT_HOME_PARAMS, lineUp: RowParams = DEFAULT_LINEUP_PARAMS): boolean {
   if (asked || hasPassenger || HOME_RESULTS_SKIPPED.includes(result) || nearBarn(pos, home, lineUp)) return false;
   return random() < home.returnChance;
 }

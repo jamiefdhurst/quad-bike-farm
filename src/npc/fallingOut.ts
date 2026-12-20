@@ -66,7 +66,7 @@ export class FallingOut {
   declare fault: string | null | undefined;
 
   /** @param ids  The girls, by character id. */
-  constructor(ids: string[], params = { ...DEFAULT_FALLING_OUT_PARAMS }, random = Math.random) {
+  constructor(ids: string[], params = { ...DEFAULT_FALLING_OUT_PARAMS }, random: () => number) {
     this.ids = ids;
     this.p = params;
     this.random = random;

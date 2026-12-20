@@ -137,7 +137,7 @@ export class CourseRun extends ClimbRun {
 
 /** The runs and the girls choosing to run it: the hill climb's, timed with penalties. */
 export class ConeCourse extends HillClimb<ConeParams> {
-  constructor(gates: Gate[], params: ConeParams = { ...DEFAULT_CONE_PARAMS }, random: () => number = Math.random) {
+  constructor(gates: Gate[], params: ConeParams = { ...DEFAULT_CONE_PARAMS }, random: () => number) {
     super(gates, params, random);
     this.Run = CourseRun;
     this.kind = 'cones';

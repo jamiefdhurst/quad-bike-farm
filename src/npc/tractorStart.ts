@@ -43,7 +43,7 @@ export class TractorStartAttempt {
 
   /** @param quad  Anything with engine (EngineModel). */
   constructor(quad: { engine: DieselEngine },
-    { random = Math.random, params = DEFAULT_TRACTOR_START_PARAMS }: { random?: () => number, params?: typeof DEFAULT_TRACTOR_START_PARAMS } = {}) {
+    { random, params = DEFAULT_TRACTOR_START_PARAMS }: { random: () => number, params?: typeof DEFAULT_TRACTOR_START_PARAMS }) {
     this.quad = quad;
     this.random = random;
     this.p = params;

@@ -264,7 +264,7 @@ export class MindsHost {
       const m = c.mind;
       m.since += dt;
       if ((m.thinkIn -= dt) > 0) continue;
-      m.thinkIn = nextThink(c.params.thinkEvery, c.params.sleepySlowThink * c.needs.sleep); // sleepy, she thinks slowly
+      m.thinkIn = nextThink(c.params.thinkEvery, c.params.sleepySlowThink * c.needs.sleep, c.chance('think')); // sleepy, she thinks slowly
       if (!c.params.ownMind) {
         m.waiting = 'her own mind is off';
         continue;
@@ -286,7 +286,7 @@ export class MindsHost {
       else if (urgentOnly) offers = offers.filter((o) => OFFER_KINDS[o.key]?.urgent);
       // Free again with a plan to carry on (npc/plans.ts): the second part, if it's still on offer, is taken without weighing.
       const planned = a.free ? c.intent.nextStep(offers) : null;
-      const { pick: chosen, scored } = choose(c.needs, offers, c.params);
+      const { pick: chosen, scored } = choose(c.needs, offers, c.params, c.chance('choose'));
       const pick = planned ?? chosen;
       // What she weighed and didn't take, for the debug panel's "nearly chose".
       m.scored = scored.filter((s) => s.offer !== pick).slice(0, 4).map((s) => ({ key: s.offer.key, score: s.score }));
@@ -632,7 +632,7 @@ export const mindsFeature = defineFeature({
   tier: 'tenth',
   why: 'notices',
   needs: [
-    'askBeforeGoing', 'bench', 'bigs', 'bonfire', 'cabShelter', 'cabShelterContext', 'camera', 'carGo', 'carGoContext', 'climbContext',
+    'seed', 'askBeforeGoing', 'bench', 'bigs', 'bonfire', 'cabShelter', 'cabShelterContext', 'camera', 'carGo', 'carGoContext', 'climbContext',
     'coats', 'companions', 'comparing', 'comparingContext', 'coneCourse', 'conkerOffers', 'convoy', 'convoyContext', 'dares',
     'daresContext', 'daylight', 'dieselContext', 'dieselMistake', 'drag', 'dragApproach', 'dragContext', 'farm', 'favour', 'fieldWork',
     'fireSit', 'fireSitContext', 'fireSpots', 'flask', 'flaskContext', 'flaskSpot', 'generatorStart', 'generatorStartContext', 'girlBench',

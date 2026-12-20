@@ -54,7 +54,7 @@ export class RiverWatch {
   declare last: { near: number, stall: number };
   declare was: { near: boolean, stalled: boolean };
 
-  constructor(params: typeof DEFAULT_RIVER_WATCH_PARAMS = { ...DEFAULT_RIVER_WATCH_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_RIVER_WATCH_PARAMS = { ...DEFAULT_RIVER_WATCH_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

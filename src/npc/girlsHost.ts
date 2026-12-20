@@ -6,7 +6,7 @@
 // Tested on a stand-in game in tests/girlsLoadParts.test.js.
 
 import * as THREE from 'three';
-import { stream } from '../core/random.ts';
+import { stream, chances } from '../core/random.ts';
 import { CHARACTERS } from './characters.ts';
 import { girlsLeftOut } from './leftOut.ts';
 import { Companion } from './companion.ts';
@@ -201,9 +201,9 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   }
 
   // The girls falling out with each other (npc/fallingOut.ts): friction from races, borrowed quads and digs.
-  game.fallingOut = new FallingOut(ids());
+  game.fallingOut = new FallingOut(ids(), undefined, stream(game.seed, 'fallingOut'));
   game.fallingOutEvents = []; // banter moments waiting to be raised: fellOut, madeUp
-  game.makeUp = new MakeUp(); // the first move towards making up: a mug of tea or her quad (npc/makeUp.ts)
+  game.makeUp = new MakeUp(undefined, stream(game.seed, 'makeUp')); // the first move towards making up: a mug of tea or her quad (npc/makeUp.ts)
   for (const c of game.companions) Object.assign(c, { fallenOut: () => game.fallingOut.active });
   // A girl who likes you a lot asks you round the back of the barn, then onto her favourite quad (npc/romance.ts).
   game.romance = new Romance(ids());
@@ -227,7 +227,7 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   game.watching = new Watching();
 
   // Places to be: sitting on the bales or fence on a fine day, in the barn doorway when it rains (npc/places.ts).
-  game.places = new Places();
+  game.places = new Places(undefined, stream(game.seed, 'places'));
   // The layout's spots (sitSpots.js farmRestSpots), less the straw bales by the track.
   const L0 = game.world.layout;
   game.restSpots = farmRestSpots(L0).filter((s: Spot) => s.kind !== 'bale' || game.world.track.distanceTo(s.x, s.z, 10) >= L0.trackHalfWidth + 3);
@@ -254,12 +254,13 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
     gltf: game.models.companion,
     params: { ...DEFAULT_COMPANION_PARAMS, ...character.params },
     name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.ts)
+    chance: chances(game.seed, 'girl', character.id), // every chance she takes is from a stream of her own (core/random.ts)
   }]);
   if (!(made instanceof Companion)) throw new Error('A girl was built without what the farm wires onto her');
   const c = Object.assign(made, { character });
   c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.ts)
   const heard = Object.assign(c, {
-    agenda: new Agenda(character.agendaOdds, c.params),
+    agenda: new Agenda(character.agendaOdds, c.params, made.chance('agenda')),
     quads: game.girlUnits.map((u) => u.quad),
     others: () => game.companions.filter((o) => o !== girl),
     trailers: () => [game.trailer, game.tipTrailer, game.sprayer, game.harrows], // obstacles on foot and on wheels (vehicle/trailerObstacle.ts)
@@ -310,7 +311,7 @@ export function settleGirls(game: GirlsLoadGame): void {
   for (const c of game.companions) {
     c.blink.p = game.blinkParams;
     c.expression.p = game.faceParams;
-    Object.assign(c, { restStayFor: () => restStay(game.places.p), dozeParams: game.places.p });
+    Object.assign(c, { restStayFor: () => restStay(game.places.p, c.chance('rest')), dozeParams: game.places.p });
     c.nap.p = game.napParams;
     Object.assign(c, {
       dozeSunny: () => fine() && game.sunWarmth() >= game.places.p.dozeSunAbove * 0.6 && (game.daylight?.darkness ?? 0) < game.places.p.darkAbove,
@@ -330,7 +331,7 @@ export function settleGirls(game: GirlsLoadGame): void {
   }
 
   // Favours the girls ask of you: wash her quad, take her to the bales, fetch the can (npc/requests.ts).
-  game.requests = new Requests();
+  game.requests = new Requests(undefined, stream(game.seed, 'requests'));
   game.pubParams = { ...DEFAULT_PUB_PARAMS };
   game.pubVisit = new PubVisit(game.pubParams);
   game.earlierParams = { ...DEFAULT_EARLIER_PARAMS };
@@ -339,11 +340,11 @@ export function settleGirls(game: GirlsLoadGame): void {
   game.bales = baleSpots.map(([x, z]) => ({ x, z }));
 
   // Pranks: Jess meddles with a quad's tap or choke, Amy hides the can or toolbox while you're away (npc/pranks.ts).
-  game.pranks = new Pranks();
+  game.pranks = new Pranks(undefined, stream(game.seed, 'prankPlans'));
   // Rev-offs: blip the throttle near a girl sat on a running quad and she may blip back (npc/revOff.ts).
-  game.revOff = new RevOff();
+  game.revOff = new RevOff(undefined, stream(game.seed, 'revOff'));
   // Horns: your beep (L) and the girls' answers and Jess's creep-up (npc/horns.ts).
-  game.horns = new Horns();
+  game.horns = new Horns(undefined, stream(game.seed, 'horns'));
 }
 
 /**
@@ -357,8 +358,8 @@ export function girlsWays(game: GirlsLoadGame): void {
   game.ownership = new Ownership(undefined, stream(game.farmSeed, 'ownership'));
   game.quadCare = new QuadCare(game.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.ts)
   game.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.ts)
-  game.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.ts)
-  game.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.ts)
+  game.pillionCoach = new PillionCoach(undefined, stream(game.seed, 'pillionCoach')); // the girl on the back coaching the girl driving (npc/pillionCoach.ts)
+  game.throttleGrab = new ThrottleGrab(undefined, stream(game.seed, 'throttleGrabs')); // a girl on the back opening it over your hand (npc/throttleGrab.ts)
   game.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.ts)
   for (const c of game.companions) Object.assign(c, { outingParams: game.outingParams });
   for (const c of game.companions) Object.assign(c, { outingSpots: () => outingSpots(game.world.layout, game.world.fields.hill?.waitSpot, stripPoint) });

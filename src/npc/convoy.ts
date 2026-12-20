@@ -63,7 +63,7 @@ export class Convoy {
   declare passing: boolean;
   declare passClock: number;
 
-  constructor(params = { ...DEFAULT_CONVOY_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_CONVOY_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

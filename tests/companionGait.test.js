@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Companion, STATES } from '../src/npc/companion.ts';
 import { DEFAULT_GAIT_PARAMS as P, slipSeconds } from '../src/npc/groundGait.ts';
+import { chances } from '../src/core/random.ts';
 
 // The ground in her walk as the companion does it (#190): a stand-in girl walking on flat ground at height 2, her steps fed to
 // stepGait as the walking state does, with no ground reader (so dry and calm unless a slip is forced).
@@ -9,6 +10,7 @@ import { DEFAULT_GAIT_PARAMS as P, slipSeconds } from '../src/npc/groundGait.ts'
 function girl() {
   const play = vi.fn();
   const her = Object.assign(Object.create(Companion.prototype), {
+    chance: chances(1, 'test'),
     root: new THREE.Object3D(),
     heading: 0,
     world: { heightAt: () => 2 },

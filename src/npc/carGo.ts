@@ -73,7 +73,7 @@ export class CarGo {
   declare lastGo: Record<string, number>;
   declare forced: string | null;
 
-  constructor(params: typeof DEFAULT_CAR_GO_PARAMS = { ...DEFAULT_CAR_GO_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_CAR_GO_PARAMS = { ...DEFAULT_CAR_GO_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

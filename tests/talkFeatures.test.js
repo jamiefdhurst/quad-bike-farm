@@ -15,6 +15,7 @@ import { quadTalkFeature } from '../src/npc/quadTalkFeature.ts';
 import { warmingFeature } from '../src/npc/warmingFeature.ts';
 import { readyFeature } from '../src/npc/readyFeature.ts';
 import { warmSitFeature } from '../src/npc/warmSitFeature.ts';
+import { chances } from '../src/core/random.ts';
 
 // What the girls ask for and remark on as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic each
 // drives (when she asks a favour, when a horn is answered) has its own tests; these check what the feature does with what that logic says.
@@ -185,6 +186,7 @@ describe('the gravel pit\'s remarks (updateQuarryWatch)', () => {
 describe('the radios (updateRadios)', () => {
   it('sets each radio\'s sound by where you are, and keeps a taste for each girl in each vehicle', () => {
     const amy = girl('amy', { state: 'driving' });
+    amy.chance = chances(1, 'test');
     const unit = { id: 'tor', quad: { ...amy.quad, position: at(3, 4, 0), radio: { on: true } } };
     amy.quad = unit.quad;
     const radioAudio = { update: vi.fn() };

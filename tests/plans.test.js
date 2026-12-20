@@ -4,6 +4,9 @@ import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { Intent } from '../src/npc/intent.ts';
 import { AMY_MIND_LINES, JESS_MIND_LINES } from '../src/npc/mindLines.ts';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const needs = { warmth: 0.5, company: 0.5, excitement: 0.8, rest: 0.5, sleep: 0, purpose: 0.8 };
 const offer = (key, weight = 1) => ({ key, weight, take: () => {} });
@@ -16,18 +19,18 @@ describe('making a plan', () => {
   });
 
   it('strings on a second thing from what she could do now, never the same one', () => {
-    const then = pickThen('tea', [offer('tea'), offer('drive'), offer('mount')], needs, sure);
+    const then = pickThen('tea', [offer('tea'), offer('drive'), offer('mount')], needs, sure, luck);
     expect(then.key).toBe('drive'); // mount is not plannable, tea is the first
   });
 
   it('does not plan after something unplannable, with nothing to plan, or when the dice say no', () => {
-    expect(pickThen('jumps', [offer('drive')], needs, sure)).toBe(null);
-    expect(pickThen('tea', [offer('tea')], needs, sure)).toBe(null);
+    expect(pickThen('jumps', [offer('drive')], needs, sure, luck)).toBe(null);
+    expect(pickThen('tea', [offer('tea')], needs, sure, luck)).toBe(null);
     expect(pickThen('tea', [offer('drive')], needs, { ...sure, planChance: 0.2 }, () => 0.5)).toBe(null);
   });
 
   it('plans nothing when what is left does not much appeal', () => {
-    expect(pickThen('tea', [offer('drive')], { ...needs, excitement: 0, purpose: 0 }, sure)).toBe(null);
+    expect(pickThen('tea', [offer('drive')], { ...needs, excitement: 0, purpose: 0 }, sure, luck)).toBe(null);
   });
 });
 

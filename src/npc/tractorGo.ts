@@ -47,7 +47,7 @@ export class TractorGo {
   declare goes: Record<string, number>;
   declare amyCan: boolean;
 
-  constructor(params: typeof DEFAULT_TRACTORGO_PARAMS = { ...DEFAULT_TRACTORGO_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_TRACTORGO_PARAMS = { ...DEFAULT_TRACTORGO_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

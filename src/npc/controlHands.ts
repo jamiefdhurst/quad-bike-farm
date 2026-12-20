@@ -129,7 +129,7 @@ export class ControlHands {
   declare lastPhase: string | null | undefined;
   declare wasPulling: boolean | undefined;
 
-  constructor(params = DEFAULT_CONTROL_HANDS_PARAMS, random = Math.random) {
+  constructor(params = DEFAULT_CONTROL_HANDS_PARAMS, random: () => number) {
     this.p = params;
     this.random = random;
     this.hand = null; // { control, t, dir }

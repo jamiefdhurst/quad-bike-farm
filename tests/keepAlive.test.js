@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { sickness, sickEvidence, letGoStalls, KeepAlive, DEFAULT_KEEPALIVE_PARAMS as P } from '../src/npc/keepAlive.ts';
 import { AMY_KEEP_LINES, JESS_KEEP_LINES } from '../src/npc/keepAliveLines.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const well = { cranks: 0, fouling: 0, battery: 1, wear: 0.1, chokeCreeps: false, erratic: 0 };
 
@@ -118,7 +121,7 @@ describe('the hand on the throttle', () => {
   });
 
   it('does nothing for a healthy quad', () => {
-    const ka = new KeepAlive();
+    const ka = new KeepAlive({ random: luck });
     expect(steps(ka, 5, ctx({ sick: false }))).toEqual([]);
     expect(ka.holding).toBe(false);
   });

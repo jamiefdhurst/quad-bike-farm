@@ -6,6 +6,7 @@ import {
 import type { GirlData } from './girlState.ts';
 import type { CharacterRig } from './characterRig.ts';
 import type { Quad } from '../vehicle/quad.ts';
+import type { Chances } from '../core/random.ts';
 
 // Getting on and off things along a move from poseMoves.js, and the poses layered on her while she sits and stands about. As
 // Companion methods, mixed in by companion.js; the boarding states in companionHayRide.js use the same runner.
@@ -103,6 +104,7 @@ export interface MoveMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface MoveGirl extends MoveMixin {
+  chance: Chances;
   moving: Moving | null;
   moveFrame: SampledMove | null;
   moveParams: Record<string, number | undefined>;
@@ -238,11 +240,11 @@ export const moveMethods: MoveMixin & ThisType<MoveGirl> = {
    * the rig updates.
    */
   updatePose(dt) {
-    this.standingIdles ??= new StandingIdles(this.character?.idles ?? [], this.idlePoseParams ?? DEFAULT_IDLE_POSE_PARAMS);
+    this.standingIdles ??= new StandingIdles(this.character?.idles ?? [], this.idlePoseParams ?? DEFAULT_IDLE_POSE_PARAMS, this.chance('standingIdles'));
     const standing = this.fsm.is('idle') && !this.warmingAt && !this.waving && !this.throwing && !this.recoil && !this.attempt && !this.lowLook;
     let pose: Readonly<FullPose> = this.standingIdles.update(dt, standing);
     // Sat a while somewhere nothing else is posing her: her own ways of sitting, to suit the seat.
-    this.seatedIdles ??= new StandingIdles([], this.idlePoseParams ?? DEFAULT_IDLE_POSE_PARAMS, Math.random, SEATED_IDLES);
+    this.seatedIdles ??= new StandingIdles([], this.idlePoseParams ?? DEFAULT_IDLE_POSE_PARAMS, this.chance('seatedIdles'), SEATED_IDLES);
     const seat = this.seatIdleContext();
     if (seat) {
       const names = seatedIdlesFor(this.character?.seatedIdles ?? [], seat.kind, seat.window);

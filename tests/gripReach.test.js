@@ -6,6 +6,7 @@ import { drivingMethods } from '../src/npc/companionDriving.ts';
 import { SEAT_POSES } from '../src/npc/poseMoves.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { chances } from '../src/core/random.ts';
 
 // A girl's hands on a quad's grips (#1638). Each girl sat at the Farm 300's bars as the driving state sits her (the sitting clip, her
 // thighs spread to straddle it, the astride pose, her hips on the rider's anchor raised as her params say), then the game's own poser
@@ -35,6 +36,7 @@ function driver(id, rig, model, stance) {
   };
   const c = Object.create(drivingMethods);
   return Object.assign(c, {
+    chance: chances(1, 'test'),
     rig,
     quad,
     params: paramsOf(id),

@@ -50,7 +50,7 @@ export class ThrottleGrab {
   declare forced: string | null;
   declare grab: Grab | null;
 
-  constructor(params: typeof DEFAULT_GRAB_PARAMS = { ...DEFAULT_GRAB_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_GRAB_PARAMS = { ...DEFAULT_GRAB_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.together = 0; // seconds riding together, moving

@@ -50,7 +50,7 @@ export class Radios {
       for (const c of companions) {
         const id = `${c.character.id}:${unit.id}`;
         const taste = (this.taste[id] ??= new RadioTaste());
-        const move = taste.update(dt, girls.includes(c), c.params.radioKeen, radio, RADIO_TASTE_PARAMS);
+        const move = taste.update(dt, girls.includes(c), c.params.radioKeen, radio, RADIO_TASTE_PARAMS, c.chance('radio'));
         const said = move ? applyRadioMove(move, radio) : null;
         if (said) c.voice.say(said, { urgent: true });
       }

@@ -67,7 +67,7 @@ export class TrailerRide {
   declare girl: Rider;
   declare asked: Set<string>;
 
-  constructor(params: typeof DEFAULT_TRAILER_RIDE_PARAMS = { ...DEFAULT_TRAILER_RIDE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_TRAILER_RIDE_PARAMS = { ...DEFAULT_TRAILER_RIDE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.rolled = false; // this stop has had its chance already

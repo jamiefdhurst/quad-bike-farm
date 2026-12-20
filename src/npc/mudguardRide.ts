@@ -81,7 +81,7 @@ export class MudguardRide {
   declare girls: Record<string, Aboard | undefined>;
   declare asked: Set<string>;
 
-  constructor(params: typeof DEFAULT_MUDGUARD_PARAMS = { ...DEFAULT_MUDGUARD_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_MUDGUARD_PARAMS = { ...DEFAULT_MUDGUARD_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.stopped = false; // were we stopped last step (so a stop is rolled for once)

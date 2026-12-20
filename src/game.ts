@@ -379,8 +379,8 @@ export class Game {
       // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.ts, #190).
       Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
-    this.tea = new Tea(); // tea left on the rear rack (npc/tea.ts)
-    this.dieselMistake = new DieselMistake(); // Jess pours red diesel into a quad (npc/dieselMistake.ts)
+    this.tea = new Tea(undefined, stream(this.seed, 'tea')); // tea left on the rear rack (npc/tea.ts)
+    this.dieselMistake = new DieselMistake(undefined, stream(this.seed, 'dieselMistake')); // Jess pours red diesel into a quad (npc/dieselMistake.ts)
     this.dieselJob = null; // her pouring: { spec, left }
     this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), this.tea.p.stainFor);
     this.teaMugs = {}; // girl id -> the mug on a rack
@@ -396,14 +396,14 @@ export class Game {
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.ts)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
     setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsHost.ts)
-    this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.ts)
+    this.warming = new Warming(undefined, stream(this.seed, 'warming')); // hands over an idling engine on a cold day (npc/warming.ts)
     this.readyWaiting = new ReadyWaiting(undefined, stream(this.seed, 'readyWaiting')); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.ts)
     this.warmSit = new WarmSit(undefined, stream(this.seed, 'warmSit')); // sat on your quad while it warms, for the shake (npc/warmSit.ts)
     this.practising = new Practising(undefined, stream(this.seed, 'practising')); // Jess on a parked manual, finding the bite point on her own (npc/practising.ts)
     this.practiseQuads = new Map(); // girl id -> the quad she is practising on
     this.numbParams = { ...DEFAULT_NUMB_PARAMS }; // legs gone tingly and a numb bum from a long sit on a shaking seat (npc/numbness.ts)
     this.comparing = new ComparingNotes(undefined, stream(this.seed, 'comparingNotes')); // the girls ranking the quads by their buzz (npc/comparingNotes.ts)
-    this.askAlong = new AskAlong(); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
+    this.askAlong = new AskAlong(undefined, stream(this.seed, 'askAlong')); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
     this.pair = new Pair(); // the two as a pair: going over to each other, tagging along, letting you in (npc/pair.ts)
     this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet, putting a tool back (npc/tidyUp.ts)

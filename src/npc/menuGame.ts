@@ -59,8 +59,7 @@ export const girlOf = <G extends { character: { id: string } }>(girls: G[], id: 
 
 const streams = new WeakMap<object, Map<string, () => number>>();
 /**
- * A stream of the game's seed for one kind of chance (`name`), made the first time it is asked for and kept with the game: these were
- * Math.random in game.ts, which a new file may not use.
+ * A stream of the game's seed for one kind of chance (`name`), made the first time it is asked for and kept with the game.
  */
 export function streamOf(game: { seed: number }, name: string): () => number {
   let all = streams.get(game);

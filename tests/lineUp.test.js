@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { rowSlots, isTidy, stagePoint, assignSlots, nextJob, crookedSlot, parkRoute, nudgePose, DEFAULT_LINEUP_PARAMS as P } from '../src/npc/lineUp.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 describe('lining them up', () => {
   it('lays slots evenly along the row, centred', () => {
@@ -69,7 +72,7 @@ describe('driving into the row', () => {
     const slot = { x: 0, z: 0, yaw: 0 };
     const route = [{ x: 0, z: -7 }, { x: 0, z: 0 }];
     const quad = { engine: { isRunning: true, temperature: 1 }, choke: 0, position: { x: 0, z: -14 }, yaw: 0, forwardSpeed: 0 };
-    const d = new HerDrive(quad, { params: { ...DEFAULT_COMPANION_PARAMS, parkArriveRadius: 0.5, parkStageRadius: 1.8 }, probe: () => Infinity, isClear: () => true, park: { route } });
+    const d = new HerDrive(quad, { random: luck, params: { ...DEFAULT_COMPANION_PARAMS, parkArriveRadius: 0.5, parkStageRadius: 1.8 }, probe: () => Infinity, isClear: () => true, park: { route } });
     expect(d.plan()).toBe(true);
     expect(d.waypoints).toHaveLength(2);
     expect(slot.z).toBe(route[1].z);

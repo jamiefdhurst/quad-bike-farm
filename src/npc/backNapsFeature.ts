@@ -25,7 +25,7 @@ const isNapGame = (g: object): g is NapGame => ['companions', 'menu', 'seed', 'n
 
 export class BackNaps {
   game: NapGame;
-  /** which way she leans when she drops off, from the day's seed (it was Math.random in game.ts) */
+  /** which way she leans when she drops off, from the day's seed */
   random: () => number;
 
   constructor(game: NapGame) {

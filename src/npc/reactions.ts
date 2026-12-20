@@ -76,7 +76,7 @@ export function reactionTo(
   notice: { kind: string, x: number, y: number, z: number, strength?: number },
   ctx: { distance: number, own?: unknown, dark?: number, can: (type: string) => boolean, current?: ReactionUnderWay | null },
   p: Pick<CompanionParams, ChanceParam> & Partial<Pick<CompanionParams, 'reactDarkRange' | 'reactDarkChance'>>,
-  random: () => number = Math.random,
+  random: () => number,
 ): { type: string, from: { x: number, y: number, z: number }, strength: number } | null {
   const rule = NOTICE_REACTIONS[notice.kind];
   if (!rule) return null;

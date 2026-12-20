@@ -20,7 +20,7 @@ export class Contentment {
   declare sad: number;
   declare buzz: Record<string, number>;
 
-  constructor(random = Math.random) {
+  constructor(random: () => number) {
     this.random = random;
     this.share = 0; // fraction of the quads running right now
     this.joy = 0; // 0..1: the share, smoothed, so she's not whiplashed by one quad starting

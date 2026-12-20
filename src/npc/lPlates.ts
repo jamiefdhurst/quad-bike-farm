@@ -51,7 +51,7 @@ export class LPlates {
   declare peelAt: number;
   declare backAt: number;
 
-  constructor(params: typeof DEFAULT_LPLATE_PARAMS = { ...DEFAULT_LPLATE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_LPLATE_PARAMS = { ...DEFAULT_LPLATE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

@@ -95,6 +95,7 @@ import { Intent, walkPace } from './intent.ts';
 import { Mood } from './mood.ts';
 import { standBy, tagPoint } from './pair.ts';
 import type { StandingIdles } from './poseMoves.ts';
+import type { Chances } from '../core/random.ts';
 
 const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
 const CAPSULE_HALF_HEIGHT = 0.55;
@@ -194,6 +195,7 @@ interface CompanionSetup {
   params?: CompanionParams;
   name?: string;
   iris?: THREE.ColorRepresentation;
+  chance: Chances;
 }
 
 /**
@@ -413,6 +415,8 @@ export class Companion {
   declare target?: StandSpot | null;
   declare slipTarget?: StandSpot | null;
   declare interruptedMount?: { k: number, kind: string | undefined, side: number, front: boolean | undefined } | null;
+  /** Her own named streams off the day's seed: `this.chance('fidget')()` is the next number for her fidgets and moves nothing else of hers (#1893). */
+  declare chance: Chances;
   declare attempt: StartingAttempt | TractorStartAttempt | null;
   declare moveFrame: SampledMove | null;
   declare climb: GateClimb | null;
@@ -420,7 +424,8 @@ export class Companion {
   declare waitTurn?: number | null;
   declare restPhase: string | null;
 
-  constructor({ scene, physics, RAPIER, world, quad, gltf, params = { ...DEFAULT_COMPANION_PARAMS }, name = 'Her', iris }: CompanionSetup) {
+  constructor({ scene, physics, RAPIER, world, quad, gltf, params = { ...DEFAULT_COMPANION_PARAMS }, name = 'Her', iris, chance }: CompanionSetup) {
+    this.chance = chance;
     this.name = name;
     this.scene = scene;
     this.physics = physics;
@@ -441,7 +446,7 @@ export class Companion {
     this.fitter = new Fitter(rig, { queue: sharedSwapQueue() });
     // Her eyelids, painted over her painted eyes, and when they close (blink.js). The game points the blink at the shared tuning.
     this.eyelids = addEyelids(rig);
-    this.blink = new Blink(undefined, { slow: params.blinkSlow, steady: params.blinkSteady });
+    this.blink = new Blink(undefined, { slow: params.blinkSlow, steady: params.blinkSteady, random: chance('blink') });
     this.laughLeft = 0; // seconds of laughing still to go: her eyes screw up
     // Her brows and mouth, and the expression she wears (face.js, faceExpression.js). The game points the expression at the shared tuning.
     this.faceParts = addFace(rig, { hair: this.outfit.colors?.hair ?? PALETTE.hair });
@@ -511,7 +516,7 @@ export class Companion {
     this.fsm = new StateMachine(this, STATES, 'idle', blankData);
 
     // What she looks at (attention.js): who and what is about, what she's busy with, where she's off to, what just happened.
-    this.attention = new Attention(this.params, DEFAULT_NOTICE_PARAMS);
+    this.attention = new Attention(this.params, DEFAULT_NOTICE_PARAMS, chance('attention'));
     this.lookPick = null; // what attention picked this frame
     this.lookPoint = null; // where her eyes are now, sweeping towards the pick
     this.lookTurn = null; // a heading to turn and face, when a look over her shoulder is held (idle uses it)
@@ -524,13 +529,14 @@ export class Companion {
     this.dozeParams = DEFAULT_DOZE_PARAMS; // the game points this at the shared tuning (Places)
     this.dozeT = 0; // seconds into dozing
     this.dozeK = 0; // how far gone she is (0..1), for her head
-    this.needs = new Needs({ purpose: Math.random() * 0.5, excitement: Math.random() * 0.4, company: Math.random() * 0.3, rest: Math.random() * 0.3 });
-    this.mind = { thinkIn: firstThink(this.params.thinkEvery), last: null, since: 0, scored: [], waiting: null };
+    const starts = chance('needs');
+    this.needs = new Needs({ purpose: starts() * 0.5, excitement: starts() * 0.4, company: starts() * 0.3, rest: starts() * 0.3 });
+    this.mind = { thinkIn: firstThink(this.params.thinkEvery, chance('think')), last: null, since: 0, scored: [], waiting: null };
     // What she's set on (intent.js): how she walks to it, and whether you've stopped her on her way.
     this.intent = new Intent();
     this.opinion = new QuadOpinion(''); // which quads she thinks are best on a hill, in mud, on tarmac (quadOpinion.js)
     this.memory = new Memory(); // how each kind of thing has gone for her (memory.js), nudging what she chooses
-    this.agenda = new Agenda(null, this.params); // what she has in mind for today (agenda.js), boosting those offers; the game deals hers once it knows who she is
+    this.agenda = new Agenda(null, this.params, chance('agenda')); // what she has in mind for today (agenda.js), boosting those offers; the game deals hers once it knows who she is
     this.mood = new Mood(); // how she's been feeling over the last few minutes (mood.js)
     this.pace = null; // the chosen thing's pace for the walk to it ('hurry', 'brisk', 'dawdle'), cleared when the walk ends
     this.paceMul = 1;
@@ -538,15 +544,15 @@ export class Companion {
     // Whether she's free (availability.js): features that have her for a while, and what on the farm holds both girls (set by the game).
     this.holds = new Map(); // key -> what she's doing for it
     this.worldHold = null; // () => why both girls are held, or null
-    this.fidgetTimer = this.randomBetween(params.fidgetEveryMin, params.fidgetEveryMax);
+    this.fidgetTimer = this.randomBetween('fidget', params.fidgetEveryMin, params.fidgetEveryMax);
     this.fidget = null;
     this.startEvents = []; // what she's done while starting a quad, for her voice to pick up
     this.quads = [quad]; // every quad on the farm, for doing things on her own (set by the game)
     this.others = () => []; // the other companions, whose quads she leaves alone (set by the game)
     this.fallenOut = () => false; // she and her friend have fallen out, so they won't share a quad (set by the game, fallingOut.js)
     this.recoil = null; // a jump back from a boil-over, while it lasts (jumpBack)
-    this.restlessness = 0.7 + Math.random() * 0.8; // drifts while she's about (boredom.js)
-    this.boredAfter = nextBoredWait(params, this.restlessness);
+    this.restlessness = 0.7 + chance('restless')() * 0.8; // drifts while she's about (boredom.js)
+    this.boredAfter = nextBoredWait(params, this.restlessness, chance('bored'));
     this.settled = new Settled(); // told to stop and stand about for a while (settle)
     this.nickJob = null; // a quad of yours she has taken off: { quad, phase: 'away' | 'back', ... } (nicking.js)
     this.selfEvents = []; // things she decided to do on her own, for her voice
@@ -561,7 +567,7 @@ export class Companion {
     // Holding on, leaning and looking about while she rides pillion.
     this.pillion = new PillionPose(this);
     this.nap = new BackNap(); // asleep on the back of a smooth ride (backNap.js); the game points it at the shared tuning
-    this.content = new Contentment(); // what she likes about the quads: them running, the seat shaking her (contentment.js)
+    this.content = new Contentment(chance('content')); // what she likes about the quads: them running, the seat shaking her (contentment.js)
     this.sideSaddle = 0; // which way her legs hang on the back this ride: 0 astride, +1 her left, -1 her right (sideSaddle.js)
     this.forceBurn = false; // the debug panel: the next dismount is over the exhaust side and burns (exhaustBurn.js)
     this.burnPending = false;
@@ -571,7 +577,7 @@ export class Companion {
     this.slipping = false; // she's coming off the back because she slid
     // The ground in her walk: arms out on the rough, round puddles, hunched into the wind, a slip on ice (companionGait.js, #190). First,
     // so whatever has her hands (carrying, a mug) poses over it.
-    this.gait = new GroundGait();
+    this.gait = new GroundGait(chance('gait'));
     this.ground = null; // the game's (girlGround.js): { params, at(x, z, heading), puddles(), water, wind() }
     this.rig.posers.push((dt) => this.poseGait(dt));
     // Soaked and cold, a shiver on the move: hunched, shoulders up, a tremor (companionShiver.js, #608). Before the pillion pose and the
@@ -771,8 +777,9 @@ export class Companion {
     setHood(this.rig, up);
   }
 
-  randomBetween(a: number, b: number): number {
-    return a + Math.random() * Math.max(0, b - a);
+  /** A number from `a` to `b` from her stream `name`. */
+  randomBetween(name: string, a: number, b: number): number {
+    return a + this.chance(name)() * Math.max(0, b - a);
   }
 
   get state(): string | null {
@@ -938,7 +945,7 @@ export class Companion {
     if (this.fsm.is('seated')) return;
     this.quad = quad;
     this.seatKind = seat;
-    this.sideSaddle = seat === 'pillion' ? pickSideSaddle(this.params) : 0;
+    this.sideSaddle = seat === 'pillion' ? pickSideSaddle(this.params, this.chance('sideSaddle')) : 0;
     this.sideBlend = 0;
     this.sideSlip.reset();
     this.fsm.transition('walking', { goal: 'mount', target: () => this.mountPoint() });
@@ -955,13 +962,13 @@ export class Companion {
    * about, at a pace set by her boredom wait (boredom.js), drawn afresh each time she takes something up (chose()).
    */
   updateBoredom(dt: number): void {
-    this.restlessness = driftRestlessness(this.restlessness, dt, this.params);
+    this.restlessness = driftRestlessness(this.restlessness, dt, this.params, this.chance('restless'));
     this.purposeRate = 1 / Math.max(1, this.boredAfter);
   }
 
   /** She's taken something up (the chooser picked for her): her next wait is drawn. */
   chose(): void {
-    this.boredAfter = nextBoredWait(this.params, this.restlessness);
+    this.boredAfter = nextBoredWait(this.params, this.restlessness, this.chance('bored'));
   }
 
   /**
@@ -1001,7 +1008,7 @@ export class Companion {
     };
     const favour = this.favourView();
     const odds = boredOdds(p, { confidence: this.driveConfidence ?? p.driveConfidence, sulk: favour.sulk, startUrge: this.content.startUrge(p) });
-    const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+    const pick = <T,>(list: T[]): T => list[Math.floor(this.chance('boredPick')() * list.length)];
     const offer = (key: keyof typeof odds, run: () => void, say: string = key): BoredOffer => ({ key, weight: odds[key] / BORED_NORM, take: () => { this.selfEvents.push(say); run(); } });
     const out = [offer('wander', () => this.wander())];
     if (options.join.length) out.push(offer('join', () => {
@@ -1015,7 +1022,7 @@ export class Companion {
     if (options.lineUp.length) out.push(offer('lineUp', () => this.startLineUp(needs(lineUpJob, 'job')))); // (there is one wherever the list has its quad)
     if (options.showOff.length) out.push(offer('showOff', () => {
       const q = pick(options.showOff);
-      this.requestDrive(q, { showOff: { trick: pickTrick(q.engine.params.strokes === 2, showParams), p: showParams } });
+      this.requestDrive(q, { showOff: { trick: pickTrick(q.engine.params.strokes === 2, showParams, this.chance('showOff')), p: showParams } });
     }));
     if (options.jumps.length) out.push(offer('jumps', () => this.requestDrive(pick(options.jumps), { jump: jumpPlan })));
     if (options.doughnuts.length) out.push(offer('doughnuts', () => this.requestDrive(pick(options.doughnuts), { doughnut: doughnutPlan })));
@@ -1041,7 +1048,7 @@ export class Companion {
       return bonusFor(found ? needs(found.unit, 'unit').spec : undefined, kind);
     };
     const weights = quads.map((q) => 1 + OPINION_PARAMS.pull * this.opinion.keenness(needs(q.unit, 'unit').id, truthOf, STRENGTH_PARAMS.amount));
-    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let r = this.chance('opinion')() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < quads.length; i++) {
       r -= weights[i];
       if (r <= 0) return quads[i];
@@ -1060,10 +1067,11 @@ export class Companion {
     const quads = this.quads.filter((q) => q.position.distanceTo(here) < lp.nearRange && this.mayRide(q) && !this.takenByOther(q) && this.canDrive(q));
     if (!quads.length) return null;
     const poses = quads.map((q) => ({ x: q.position.x, z: q.position.z, yaw: q.yaw }));
-    if (Math.random() < crookedChance) {
+    const random = this.chance('lineUp');
+    if (random() < crookedChance) {
       const slots = assignSlots(poses, rowSlots(poses.length, lp));
-      const i = Math.floor(Math.random() * quads.length);
-      return { quad: quads[i], slot: crookedSlot(needs(slots[i], 'slot'), lp), mode: 'drive', crooked: true };
+      const i = Math.floor(random() * quads.length);
+      return { quad: quads[i], slot: crookedSlot(needs(slots[i], 'slot'), lp, random), mode: 'drive', crooked: true };
     }
     const job = nextJob(poses, { x: here.x, z: here.z }, lp);
     return job ? { quad: quads[job.index], slot: job.slot, mode: job.mode, crooked: false } : null;
@@ -1104,7 +1112,7 @@ export class Companion {
     const lp = this.lineUpParams ?? DEFAULT_LINEUP_PARAMS;
     this.lineUpJob = null;
     if (!this.lineUpOn) return this.endLineUp('that was the one job');
-    if (Math.random() >= lp.continueChance) return this.endLineUp('got bored of it');
+    if (this.chance('lineUp')() >= lp.continueChance) return this.endLineUp('got bored of it');
     const job = this.planLineUp(0);
     if (job) this.startLineUp(job);
     else this.endLineUp('nothing left to move');
@@ -1127,7 +1135,7 @@ export class Companion {
   /** Called on her friend when someone has just left a quad crooked on purpose: she'll see it in a few seconds and go and put it right. */
   noticeCrooked(): void {
     if (this.params.lineUpCrookedChance > 0 || !this.params.boredLineUpChance) return;
-    this.crookedNotice = 5 + Math.random() * 5;
+    this.crookedNotice = 5 + this.chance('lineUp')() * 5;
   }
 
   /** The nudge in progress, and noticing something crooked. */
@@ -1163,14 +1171,14 @@ export class Companion {
     const radius = dp.radius * scale;
     const from = this.root.position;
     for (let tries = 0; tries < 14; tries++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = dp.findFrom + Math.random() * (dp.findTo - dp.findFrom);
+      const a = this.chance('doughnut')() * Math.PI * 2;
+      const d = dp.findFrom + this.chance('doughnut')() * (dp.findTo - dp.findFrom);
       const centre = { x: from.x + Math.sin(a) * d, z: from.z + Math.cos(a) * d };
       const ring = ringPoints(centre, radius + dp.clearExtra, 12);
       const level = this.world.heightAt(centre.x, centre.z);
       const open = [centre, ...ring].every((pt) => !((this.world.bogAt?.(pt.x, pt.z) ?? NaN) > 0) && !((this.world.puddleAt?.(pt.x, pt.z) ?? NaN) > 0) && Math.abs(this.world.heightAt(pt.x, pt.z) - level) < 0.8);
       if (!open || !this.driveClear(from, centre) || !ring.every((pt) => this.driveClear(centre, pt))) continue;
-      return { centre, radius, dir: Math.random() < 0.5 ? 1 : -1, seconds: this.randomBetween(dp.forMin, dp.forMax), p: { ...dp, throttle: dp.throttle * (scale > 1 ? 0.85 : 1) } };
+      return { centre, radius, dir: this.chance('doughnut')() < 0.5 ? 1 : -1, seconds: this.randomBetween('doughnut', dp.forMin, dp.forMax), p: { ...dp, throttle: dp.throttle * (scale > 1 ? 0.85 : 1) } };
     }
     return null;
   }
@@ -1395,10 +1403,10 @@ export class Companion {
   wander(): void {
     const p = this.params;
     const here = this.root.position;
-    const angle = Math.random() * Math.PI * 2;
-    const dist = this.randomBetween(p.wanderMin, p.wanderMax) * (Math.random() < p.wanderFarChance ? 2.5 : 1);
+    const angle = this.chance('wander')() * Math.PI * 2;
+    const dist = this.randomBetween('wander', p.wanderMin, p.wanderMax) * (this.chance('wander')() < p.wanderFarChance ? 2.5 : 1);
     const target = this.keepToField(new THREE.Vector3(here.x + Math.sin(angle) * dist, 0, here.z + Math.cos(angle) * dist));
-    const facing = Math.random() * Math.PI * 2;
+    const facing = this.chance('wander')() * Math.PI * 2;
     this.fsm.transition('walking', { goal: 'wander', target: () => ({ position: target, facing }) });
   }
 
@@ -1411,16 +1419,16 @@ export class Companion {
     const q = this.quad;
     if (q.driver) return; // her friend's driving: it's not you she'd ask
     const riding = !!q.rider && q.speed > 1;
-    this.askIn ??= this.randomBetween(p.askOffAfterMin, p.askOffAfterMax);
+    this.askIn ??= this.randomBetween('askOff', p.askOffAfterMin, p.askOffAfterMax);
     this.askIn -= dt;
     if (this.askIn > 0) return;
     if (riding) {
       this.selfEvents.push('askStop');
-      this.askIn = this.randomBetween(p.askOffAfterMin, p.askOffAfterMax);
+      this.askIn = this.randomBetween('askOff', p.askOffAfterMin, p.askOffAfterMax);
     } else if (!q.rider) {
       this.selfEvents.push('askOff');
       this.askedToGetOff = true;
-      this.askIn = this.randomBetween(p.askOffAgainMin, p.askOffAgainMax);
+      this.askIn = this.randomBetween('askOff', p.askOffAgainMin, p.askOffAgainMax);
     } else {
       this.askIn = 10; // you're on but stopped: ask again in a bit
     }
@@ -1442,7 +1450,7 @@ export class Companion {
       this.backBoredIn = null;
       return;
     }
-    this.backBoredIn ??= this.randomBetween(p.placedPatienceMin, p.placedPatienceMax);
+    this.backBoredIn ??= this.randomBetween('backBored', p.placedPatienceMin, p.placedPatienceMax);
     this.backBoredIn -= dt;
     if (this.backBoredIn > 0) return;
     this.backBoredIn = null;
@@ -1479,14 +1487,14 @@ export class Companion {
       return;
     }
     if (!this.runaway) {
-      this.runaway = { time: 0, likes: Math.random() < p.ghostFunChance, after: this.randomBetween(p.takeOverAfterMin, p.takeOverAfterMax) };
+      this.runaway = { time: 0, likes: this.chance('runaway')() < p.ghostFunChance, after: this.randomBetween('runaway', p.takeOverAfterMin, p.takeOverAfterMax) };
     }
     const r = this.runaway;
     r.time += dt;
     if (r.likes || r.time < r.after) return;
     // Enough. Over the seat to the front.
     q.releaseGhost();
-    this.takeOverPlan = Math.random() < p.takeOverDriveChance ? 'drive' : 'stop';
+    this.takeOverPlan = this.chance('runaway')() < p.takeOverDriveChance ? 'drive' : 'stop';
     this.selfEvents.push(this.takeOverPlan === 'drive' ? 'takeOverDrive' : 'takeOverStop');
     this.runaway = null;
     this.fsm.transition('shuffling', { to: 'rider' });
@@ -1506,7 +1514,7 @@ export class Companion {
       return;
     }
     if (!this.friendDrove || q.rider || q.speed > 0.4) return;
-    this.friendOffIn ??= this.randomBetween(1, 3);
+    this.friendOffIn ??= this.randomBetween('friendOff', 1, 3);
     this.friendOffIn -= dt;
     if (this.friendOffIn > 0) return;
     this.friendDrove = false;
@@ -1518,7 +1526,7 @@ export class Companion {
   keepOn(): void {
     const p = this.params;
     this.askedToGetOff = false;
-    this.askIn = this.randomBetween(p.askOffAfterMin, p.askOffAfterMax) * 1.5;
+    this.askIn = this.randomBetween('askOff', p.askOffAfterMin, p.askOffAfterMax) * 1.5;
   }
 
   /**
@@ -1566,7 +1574,7 @@ export class Companion {
       return;
     }
     // Decided once each time she's left sitting there.
-    this.keyOffIn ??= Math.random() < this.params.keyOffChance * this.content.keyOffFactor(this.params) ? this.randomBetween(this.params.keyOffAfterMin, this.params.keyOffAfterMax) : Infinity;
+    this.keyOffIn ??= this.chance('keyOff')() < this.params.keyOffChance * this.content.keyOffFactor(this.params) ? this.randomBetween('keyOff', this.params.keyOffAfterMin, this.params.keyOffAfterMax) : Infinity;
     this.keyOffIn -= dt;
     if (this.keyOffIn <= 0) {
       this.keyOffIn = null;
@@ -2167,15 +2175,16 @@ Companion.prototype.updateFidget = function (this: Companion, dt: number) {
   const standing = this.fsm.is('idle');
   if (!this.fidget && (seated || standing)) {
     if ((this.fidgetTimer -= dt) <= 0) {
+      const random = this.chance('fidget');
       const list = seated ? SEATED_FIDGETS : STANDING_FIDGETS;
       this.fidget = {
-        type: list[Math.floor(Math.random() * list.length)],
-        side: Math.random() < 0.5 ? -1 : 1,
+        type: list[Math.floor(random() * list.length)],
+        side: random() < 0.5 ? -1 : 1,
         t: 0,
-        duration: 1.6 + Math.random() * 1.6,
+        duration: 1.6 + random() * 1.6,
       };
       // Standing, she fidgets less often.
-      this.fidgetTimer = this.randomBetween(p.fidgetEveryMin, p.fidgetEveryMax) * (seated ? 1 : 2);
+      this.fidgetTimer = this.randomBetween('fidget', p.fidgetEveryMin, p.fidgetEveryMax) * (seated ? 1 : 2);
     }
   }
   if (!this.fidget) return;
@@ -2350,8 +2359,8 @@ export const STATES: Record<string, GirlState<Companion>> = {
     enter(_data) {
       this.rig.play('Idle', { fade: 0.3 });
       // The diesels (the tractor, the UTV) have a key and glow plugs rather than a tap and a choke.
-      if (this.quad.tractor || this.quad.engine.params?.compressionIgnition) this.attempt = new TractorStartAttempt(this.quad, { params: this.tractorStartParams ?? DEFAULT_TRACTOR_START_PARAMS });
-      else this.attempt = new StartingAttempt(this.quad, { params: { ...DEFAULT_STARTING_PARAMS, pullWhenFlat: this.params.startPullWhenFlat, settleAt: this.startSettleAt } });
+      if (this.quad.tractor || this.quad.engine.params?.compressionIgnition) this.attempt = new TractorStartAttempt(this.quad, { random: this.chance('starting'), params: this.tractorStartParams ?? DEFAULT_TRACTOR_START_PARAMS });
+      else this.attempt = new StartingAttempt(this.quad, { random: this.chance('starting'), params: { ...DEFAULT_STARTING_PARAMS, pullWhenFlat: this.params.startPullWhenFlat, settleAt: this.startSettleAt } });
     },
     update(dt, data) {
       this.turnToward(dt, data.facing);
@@ -2490,9 +2499,9 @@ export const STATES: Record<string, GirlState<Companion>> = {
       const exhaustSide = exhaustSideOf(this.quad);
       if (!im && this.quadMoveKind(front) === 'legOver' && exhaustSide) {
         const forced = this.forceBurn;
-        this.dismountSide = outSide = forced ? exhaustSide : dismountSideFor({ side: outSide, exhaustSide, p: this.params });
+        this.dismountSide = outSide = forced ? exhaustSide : dismountSideFor({ side: outSide, exhaustSide, p: this.params, random: this.chance('burn') });
         const heat = forced ? 1 : pipeHeat(this.quad.engine);
-        this.burnPending = burns({ side: outSide, exhaustSide, heat, p: this.params, forced });
+        this.burnPending = burns({ side: outSide, exhaustSide, heat, p: this.params, forced, random: this.chance('burn') });
       }
       this.forceBurn = false;
       // Back into the world, keeping her current world transform.
@@ -2533,7 +2542,7 @@ export const STATES: Record<string, GirlState<Companion>> = {
         this.slipTarget = null;
         this.setColliderEnabled(true);
         if (this.dismountingFrom === 'rider') {
-          if (Math.random() < p.parkBrakeChance || this.quad.driverStand) this.quad.parkBrake = true; // a car's handbrake: always, or it creeps on the slope
+          if (this.chance('parkBrake')() < p.parkBrakeChance || this.quad.driverStand) this.quad.parkBrake = true; // a car's handbrake: always, or it creeps on the slope
           this.quad.lastLeft = { who: this.character.id, braked: this.quad.parkBrake };
         }
         this.fsm.transition('idle', { facing: needs(this.target, 'stand point').facing });

@@ -110,7 +110,7 @@ export interface HerDriveOptions {
   params: DriveParams;
   probe: (heading: number, distance: number) => number;
   isClear: (a: Flat, b: Flat) => boolean;
-  random?: () => number;
+  random: () => number;
   startingParams?: StartingParams;
   momentWindow?: number;
   skill?: DriveSkill;
@@ -294,7 +294,7 @@ export class HerDrive {
    * @param {object} opts.params  Companion params (the drive* ones).
    * @param {function} opts.probe  (heading, distance) => distance to the nearest obstacle that way, or Infinity.
    * @param {function} opts.isClear  (a, b) => whether the straight line a to b is open ground.
-   * @param {function} [opts.random]
+   * @param {function} opts.random
    * @param {function} [opts.passenger]  () => whether someone's riding on the back; then she doesn't tire of it.
    * @param {boolean} [opts.tires]  Her own idea to take you out: she gets bored with you aboard like any drive, and gives up if you never get on.
    * @param {boolean} [opts.waitForPassenger]  Started it to give you a ride: she waits for you to get on.
@@ -414,7 +414,7 @@ export class HerDrive {
   declare lastReverseSide?: number;
   declare strandedInBog?: boolean;
 
-  constructor(quad: DriveQuad, { tractorStarting = undefined, params, probe, isClear, random = Math.random, startingParams, momentWindow = 5, skill = { starting: 0.5, choke: 0.5, cornering: 0.5, mud: 0.5 }, passenger = () => false, waitForPassenger = false, tires = false, follow = null, followWay = null, lane = null, friend = () => null, after = null, race = null, doughnut = null, jump = null, park = null, showOff = null, tarmac = null, outing = null }: HerDriveOptions) {
+  constructor(quad: DriveQuad, { tractorStarting = undefined, params, probe, isClear, random, startingParams, momentWindow = 5, skill = { starting: 0.5, choke: 0.5, cornering: 0.5, mud: 0.5 }, passenger = () => false, waitForPassenger = false, tires = false, follow = null, followWay = null, lane = null, friend = () => null, after = null, race = null, doughnut = null, jump = null, park = null, showOff = null, tarmac = null, outing = null }: HerDriveOptions) {
     this.quad = quad;
     this.tractorStarting = tractorStarting; // how she goes about starting the tractor (tractorStart.js), when it is one
     this.p = params;

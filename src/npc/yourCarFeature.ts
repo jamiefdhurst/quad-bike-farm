@@ -1,6 +1,6 @@
 // Your car (#1890, from game.ts's updateYourCar, #229): a girl sat in it while you drive it has a view on it now and then, the bottles, the smell
-// of diesel, the CDs. When she first says so, and how long after, now come from a stream of the game's seed rather than Math.random, which a new
-// file may not use. Tested on a stand-in game in tests/carFeatures.test.js.
+// of diesel, the CDs. When she first says so, and how long after, come from a stream of the
+// game's seed. Tested on a stand-in game in tests/carFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
 import { stream } from '../core/random.ts';

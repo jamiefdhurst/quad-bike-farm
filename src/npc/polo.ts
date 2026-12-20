@@ -1116,7 +1116,7 @@ function closestOnTriangle(p: V3, a: V3, b: V3, c: V3): V3 {
 }
 
 /** How many of a girl's polo buttons are undone on this farm: a whole number from `lo` to `hi`, both included. */
-export function dealPoloOpen([lo, hi]: number[] = [0, 0], random: () => number = Math.random): number {
+export function dealPoloOpen([lo, hi]: number[] = [0, 0], random: () => number): number {
   return lo + Math.min(hi - lo, Math.floor(random() * (hi - lo + 1)));
 }
 

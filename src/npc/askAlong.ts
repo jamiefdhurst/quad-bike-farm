@@ -63,7 +63,7 @@ export class AskAlong {
   declare cool: Record<string, number>;
   declare later: { girl: string, key: string, at: number }[];
 
-  constructor(params: typeof DEFAULT_ASK_ALONG_PARAMS = { ...DEFAULT_ASK_ALONG_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_ASK_ALONG_PARAMS = { ...DEFAULT_ASK_ALONG_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

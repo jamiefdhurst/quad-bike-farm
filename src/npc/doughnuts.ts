@@ -72,7 +72,7 @@ export class DoughnutWatch {
   declare stoppedAt: number | null;
   declare joined: boolean;
 
-  constructor(params = { ...DEFAULT_DOUGHNUT_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_DOUGHNUT_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

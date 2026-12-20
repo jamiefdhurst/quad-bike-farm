@@ -41,7 +41,7 @@ export class FaultKnowledge {
   declare P: typeof DEFAULT_WONT_PARAMS;
   declare known: Map<string, Set<string>>;
 
-  constructor(random: () => number = Math.random, P: typeof DEFAULT_WONT_PARAMS = DEFAULT_WONT_PARAMS) {
+  constructor(random: () => number, P: typeof DEFAULT_WONT_PARAMS = DEFAULT_WONT_PARAMS) {
     this.random = random;
     this.P = P;
     this.known = new Map(); // quad id -> Set of findings she won't ride it for

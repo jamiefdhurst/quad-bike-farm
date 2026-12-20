@@ -35,6 +35,19 @@ export function stream(seed: number, name: string, ...each: (string | number)[])
   return createRandom(streamSeed(seed, [name, ...each].join('/')));
 }
 
+/** Hands out one girl's (or one thing's) own streams by name, each made the first time it is asked for and kept. */
+export type Chances = (name: string) => Random;
+
+/** A dealer of the named streams of `of`: `chances(seed, 'girl', 'amy')('fidget')` is the stream `girl/amy/fidget`, however often it is asked for. */
+export function chances(seed: number, ...of: (string | number)[]): Chances {
+  const made = new Map<string, Random>();
+  return (name) => {
+    let random = made.get(name);
+    if (!random) made.set(name, (random = createRandom(streamSeed(seed, [...of, name].join('/')))));
+    return random;
+  };
+}
+
 export function startSeed(): number {
   const fromUrl = Number(new URLSearchParams(globalThis.location?.search ?? '').get('seed'));
   return Number.isFinite(fromUrl) && fromUrl > 0 ? fromUrl : Math.floor(Math.random() * 1e9);

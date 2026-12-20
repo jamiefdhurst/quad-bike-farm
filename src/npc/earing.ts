@@ -51,7 +51,7 @@ export class Hearing {
   declare last: Record<string, number | undefined>;
   declare since: Record<string, number>;
 
-  constructor(params = { ...DEFAULT_EAR_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_EAR_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

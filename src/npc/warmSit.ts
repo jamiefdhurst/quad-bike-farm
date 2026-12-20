@@ -41,7 +41,7 @@ export class WarmSit {
   declare random: () => number;
   declare mine: Map<string, Sit>;
 
-  constructor(params: WarmSitParams = { ...DEFAULT_WARMSIT_PARAMS }, random: () => number = Math.random) {
+  constructor(params: WarmSitParams = { ...DEFAULT_WARMSIT_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.mine = new Map(); // girl id -> { phase: 'going' | 'sitting' | 'leaving', t, said: { smoothing, smooth }, offAt }

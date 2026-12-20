@@ -4,6 +4,7 @@
 // tests/talkFeatures.test.js need no more.
 
 import type { Point } from './rideGame.ts';
+import type { Chances } from '../core/random.ts';
 
 export type { Point };
 
@@ -17,6 +18,7 @@ export interface TalkVoice {
 
 /** A girl, as the talk sees her. */
 export interface TalkGirl {
+  chance: Chances;
   character: { id: string };
   fsm: { is(...states: string[]): boolean; transition(state: string): void };
   root: { position: Point };

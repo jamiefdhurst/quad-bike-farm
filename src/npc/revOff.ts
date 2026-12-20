@@ -74,7 +74,7 @@ export class RevOff {
   declare lastComplaint: number;
   declare replies: Map<string, { segments: [number, number][], end: number }>;
 
-  constructor(params: typeof DEFAULT_REVOFF_PARAMS = { ...DEFAULT_REVOFF_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_REVOFF_PARAMS = { ...DEFAULT_REVOFF_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

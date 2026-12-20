@@ -151,7 +151,7 @@ export function ringBell(game: RecallGame): void {
   r.left = 120;
   if (!r.said) return;
   const late = game.companions.filter((c, i) => !recallArrived(c, r.spots[i]));
-  late[Math.floor(streamOf(game, 'bellAgain')() * late.length)]?.voice.say('bellAgain', { chance: 0.6 }); // which of them was Math.random
+  late[Math.floor(streamOf(game, 'bellAgain')() * late.length)]?.voice.say('bellAgain', { chance: 0.6 });
 }
 
 interface HomeEntry { unit?: MenuUnit | null; spec: { owner?: string | null } }

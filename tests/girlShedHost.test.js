@@ -9,6 +9,9 @@ import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { Logbook } from '../src/workshop/logbook.ts';
 import { Shed } from '../src/farm/shed.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const FAULT_OF = { pressures: 'tyreCold', ...SHED_JOB_FAULT };
 
@@ -56,7 +59,7 @@ function standIn({ fault, level = 0.6, at = { x: 0, z: 2 }, slip = 0 } = {}) {
     favour: { add: (g, n) => favour.push([g, n]) },
     herOn: () => false,
   };
-  const host = new GirlShedHost(game, new GirlShed({ ...DEFAULT_GIRL_SHED_PARAMS, startAfter: 0 }, DEFAULT_BENCH_PARAMS));
+  const host = new GirlShedHost(game, new GirlShed({ ...DEFAULT_GIRL_SHED_PARAMS, startAfter: 0 }, DEFAULT_BENCH_PARAMS, luck));
   return { game, host, unit, amy, book, said, toasts, favour, held };
 }
 

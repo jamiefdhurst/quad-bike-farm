@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Numbness, DEFAULT_NUMB_PARAMS } from './numbness.ts';
 import type { Quad } from '../vehicle/quad.ts';
+import type { Chances } from '../core/random.ts';
 
 // A long sit on a shaking seat: her legs go tingly, her bum goes numb, and she gets off, walks it off, stretches and gets back on (numbness.js
 // has the build-up). As Companion methods, mixed in by companion.js. Only for a sit of her own choosing on a parked running quad's back, not
@@ -24,6 +25,7 @@ export interface NumbMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 export interface NumbGirl extends NumbMixin {
+  chance: Chances;
   numbShared?: NumbParams | null;
   _numbness?: Numbness | null;
   quad: Quad;
@@ -75,7 +77,7 @@ export const numbMethods: NumbMixin & ThisType<NumbGirl> = {
 
   /** Off the quad: a few steps away to shake her legs out. */
   startNumbWalk(quad) {
-    const a = Math.random() * Math.PI * 2;
+    const a = this.chance('numbWalk')() * Math.PI * 2;
     const d = this.numbParams.walkDistance;
     const here = quad.position;
     const target = new THREE.Vector3(here.x + Math.sin(a) * d, 0, here.z + Math.cos(a) * d);
@@ -94,7 +96,7 @@ export const numbMethods: NumbMixin & ThisType<NumbGirl> = {
       else if (this.fsm.is('idle') && m.sawWalking) {
         m.phase = 'stretch';
         m.t = 0;
-        m.dur = p.walkAfterMin + Math.random() * Math.max(0, p.walkAfterMax - p.walkAfterMin);
+        m.dur = p.walkAfterMin + this.chance('numbWalk')() * Math.max(0, p.walkAfterMax - p.walkAfterMin);
         this.selfEvents.push('numbStretch');
       } else if (!this.fsm.is('idle')) this.numbPlan = null; // something else took her
       return;

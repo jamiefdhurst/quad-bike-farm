@@ -12,6 +12,7 @@ vi.mock('../src/npc/companion.ts', () => ({
   Companion: class {
     constructor(o) {
       this.made = o;
+      this.chance = o.chance;
       this.name = o.name;
       this.params = o.params;
       this.proxy = { girl: o.name };

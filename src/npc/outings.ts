@@ -37,7 +37,7 @@ const dist = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
  * the place) all driveable (`isClear`, leg by leg). `spots` is [{ name, x, z }], `route(from, to)` the gateway points to pass then `to`.
  * Returns { name, spot, path } or null. A nearer place is likelier (weight 1 over distance), so she doesn't always go to the far end.
  */
-export function pickOuting<S extends OutingSpot, P extends Flat>(from: Flat, spots: S[], route: (from: Flat, to: S) => P[], isClear: (a: Flat, b: P) => boolean, random: () => number = Math.random, p: Pick<typeof DEFAULT_OUTING_PARAMS, 'minDistance' | 'maxDistance'> = DEFAULT_OUTING_PARAMS): Outing<S, P> | null {
+export function pickOuting<S extends OutingSpot, P extends Flat>(from: Flat, spots: S[], route: (from: Flat, to: S) => P[], isClear: (a: Flat, b: P) => boolean, random: () => number, p: Pick<typeof DEFAULT_OUTING_PARAMS, 'minDistance' | 'maxDistance'> = DEFAULT_OUTING_PARAMS): Outing<S, P> | null {
   const options: Outing<S, P>[] = [];
   for (const spot of spots) {
     const d = dist(from, spot);

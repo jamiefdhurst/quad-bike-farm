@@ -130,7 +130,7 @@ const isRacesGame = (g: object): g is RacesGame => hasAll(g, READS);
 
 export class RacesHost {
   late: LateGame<RacesGame>;
-  /** how fast each girl cruises the lap and whether she rides on after it, from a stream of the game's seed (Math.random in game.ts before) */
+  /** how fast each girl cruises the lap and whether she rides on after it, from a stream of the game's seed */
   random: () => number;
 
   constructor(game: object, seed: number) {

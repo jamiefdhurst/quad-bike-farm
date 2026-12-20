@@ -49,6 +49,8 @@ export function clothWindParams(): ClothParams {
   return shared;
 }
 
+let made = 0; // how many there have been, which sets where in its flapping each starts
+
 export class ClothWind {
   declare rig: ClothRig;
   declare params: ClothParams;
@@ -68,7 +70,7 @@ export class ClothWind {
   constructor(rig: ClothRig, { params = clothWindParams() }: { params?: ClothParams } = {}) {
     this.rig = rig;
     this.params = params;
-    this.state = stillCloth(Math.random() * 100); // the girls' shirts don't flap in step
+    this.state = stillCloth((made++ * 37) % 100); // no two shirts made one after the other flap in step
     this.uniform = { value: [new THREE.Matrix4(), new THREE.Matrix4()] };
     this.meshes = [];
     this.parts = null;

@@ -33,6 +33,7 @@ interface JumpGirl extends RaceGirl {
   jumpClear?: (ramp: Ramp, jp: { runUp: number }) => boolean;
 }
 interface JumpsGame {
+  seed: number;
   companions: JumpGirl[];
   doughnutWatch?: DoughnutWatch;
   jumpWatch?: JumpWatch;
@@ -44,9 +45,9 @@ const isJumpsGame = (g: object): g is JumpsGame => 'companions' in g;
 /** Amy watching Jess's doughnuts and having a go (npc/doughnuts.ts), and the girls taking turns at the ramp (npc/jumps.ts). */
 export function setUpJumps(game: object): void {
   if (!isJumpsGame(game)) throw new Error('the jump and the doughnuts need the girls');
-  const doughnuts = new DoughnutWatch();
+  const doughnuts = new DoughnutWatch(undefined, stream(game.seed, 'doughnuts'));
   game.doughnutWatch = doughnuts;
-  const jumps = new JumpWatch(); // and they rate each other's landings
+  const jumps = new JumpWatch(undefined, stream(game.seed, 'jumps')); // and they rate each other's landings
   game.jumpWatch = jumps;
   for (const c of game.companions) {
     c.doughnutParams = doughnuts.p;
@@ -88,12 +89,12 @@ export function setUpContests(game: object): void {
   const { scene, world } = game;
   const L = world.layout;
   const heightAt: HeightAt = (x, z) => world.heightAt(x, z);
-  game.convoy = new Convoy();
-  game.race = new Race();
+  game.convoy = new Convoy(undefined, stream(game.seed, 'convoy'));
+  game.race = new Race(undefined, stream(game.seed, 'racePicks'));
   const raceStart = nearestTrackFraction(world.track, L.yard.x, L.yard.z);
   game.raceStart = raceStart;
   buildStartLine(scene, heightAt, world.track, raceStart, L.trackHalfWidth);
-  game.drag = new Drag();
+  game.drag = new Drag(undefined, stream(game.seed, 'dragPicks'));
   buildDragStrip(scene, heightAt, L.dragStrip);
   game.records = new Records(game.farm.day);
   const recordParams = { ...DEFAULT_RECORD_PARAMS };

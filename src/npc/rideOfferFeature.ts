@@ -6,6 +6,7 @@ import { defineFeature } from '../core/feature.ts';
 import { RideOffer, pickOfferer } from './rideOffer.ts';
 import type { Point } from './carGame.ts';
 import type { CompanionParams } from './companionParams.ts';
+import { stream } from '../core/random.ts';
 
 interface WaitQuad { position: Point; speed: number; hasBench?: boolean }
 interface OfferGirl {
@@ -17,6 +18,7 @@ interface OfferGirl {
   offerRide(quad: WaitQuad): void;
 }
 interface RideOfferGame {
+  seed: number;
   companions: OfferGirl[];
   boardUnit: { quad: WaitQuad } | null;
   player: { seat: string | null };
@@ -26,7 +28,7 @@ interface RideOfferGame {
   favour: { offerWeight(id: string): number };
   herOn(quad: WaitQuad): unknown;
 }
-const isRideOfferGame = (g: object): g is RideOfferGame => ['companions', 'boardUnit', 'player', 'menu', 'favour', 'herOn'].every((n) => n in g);
+const isRideOfferGame = (g: object): g is RideOfferGame => ['seed', 'companions', 'boardUnit', 'player', 'menu', 'favour', 'herOn'].every((n) => n in g);
 
 export class RideOfferWatch {
   game: RideOfferGame;
@@ -35,14 +37,18 @@ export class RideOfferWatch {
   /** the girl who offered, until her ride is over */
   offeredBy: OfferGirl | null = null;
 
+  /** when one offers and which of them does, from the day's seed */
+  random: () => number;
+
   constructor(game: RideOfferGame) {
     this.game = game;
+    this.random = stream(game.seed, 'rideOffer');
   }
 
   update(dt: number): void {
     const g = this.game;
     if (!g.companions.length) return;
-    this.offer ??= new RideOffer(g.companions[0].params);
+    this.offer ??= new RideOffer(g.companions[0].params, this.random);
     const offer = this.offer;
     if (this.offeredBy) {
       // Wait for the ride to be over (she's off, or given up) before the rest period starts.
@@ -56,7 +62,7 @@ export class RideOfferWatch {
     const girls = g.companions
       .filter((c) => c.canOfferRide(unit.quad))
       .map((c) => ({ c, distance: c.root.position.distanceTo(unit.quad.position), favour: g.favour.offerWeight(c.character.id) }));
-    const pick = pickOfferer(girls);
+    const pick = pickOfferer(girls, this.random);
     if (!pick) return offer.rest(); // nobody free: try again later
     pick.c.offerRide(unit.quad);
     this.offeredBy = pick.c;
@@ -69,7 +75,7 @@ export const rideOfferFeature = defineFeature({
   stage: 'vehicles: passenger',
   tier: 'tenth',
   why: 'talk',
-  needs: ['boardUnit', 'companions', 'favour', 'herOn', 'menu', 'passengerPlan', 'player'],
+  needs: ['boardUnit', 'companions', 'favour', 'herOn', 'menu', 'passengerPlan', 'player', 'seed'],
   setup: (game) => {
     if (!isRideOfferGame(game)) throw new Error('updateRideOffer needs the girls, you on the back and their favour');
     return new RideOfferWatch(game);

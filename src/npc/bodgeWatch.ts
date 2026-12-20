@@ -33,7 +33,7 @@ export class BodgeWatch {
     dt: number,
     girls: { id: string, x: number, z: number, free: boolean, keen?: number }[],
     quads: { id: string, x: number, z: number }[],
-    random: () => number = Math.random,
+    random: () => number,
   ): { girl: string, quad: string }[] {
     for (const [k, t] of this.quiet) this.quiet.set(k, Math.max(0, t - dt));
     const out: { girl: string, quad: string }[] = [];

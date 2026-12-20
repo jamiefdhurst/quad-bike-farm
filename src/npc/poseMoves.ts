@@ -618,7 +618,7 @@ export class StandingIdles {
   declare left: number;
   declare last?: string; // the one before, set by begin
 
-  constructor(names: string[], params: IdlePoseParams = DEFAULT_IDLE_POSE_PARAMS, random: () => number = Math.random, library: Record<string, Idle> = STANDING_IDLES) {
+  constructor(names: string[], params: IdlePoseParams = DEFAULT_IDLE_POSE_PARAMS, random: () => number, library: Record<string, Idle> = STANDING_IDLES) {
     this.library = library;
     this.names = names.filter((n) => library[n]);
     this.weights = null; // name -> how likely, against 1 for the others (setChoices); null and they're all as likely

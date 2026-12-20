@@ -3,6 +3,7 @@ import { attachKeepingSize } from './attachKeepingSize.ts';
 import type { GirlState } from './girlState.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 // A girl thrown off the mini moto (motoGo.js decides when): over the side onto the grass, a moment lying there, and up again. As a
 // Companion state, mixed in by companion.js. The bike is left lying where it fell; you right it with T like any two-wheeler.
@@ -28,6 +29,7 @@ export const THROWN_PARAM_RANGES = {
 
 /** The girl the state runs on, as it reads her. */
 interface ThrownGirl {
+  chance: Chances;
   quad: Quad;
   scene: THREE.Object3D;
   root: THREE.Object3D;
@@ -88,7 +90,7 @@ export const thrownStates: Record<string, GirlState<ThrownGirl>> = {
         this.root.quaternion.copy(yawQ).multiply(roll(k));
         if (k >= 1) {
           data.phase = 'lie';
-          data.lieFor = p.lieSeconds * (0.8 + Math.random() * 0.4);
+          data.lieFor = p.lieSeconds * (0.8 + this.chance('thrown')() * 0.4);
           this.voice.say('motoCameOff', { urgent: true, chance: 1 });
           for (const o of this.others()) if (o.root.position.distanceTo(landing) < 40) o.voice.say('motoFellOther', { urgent: true, chance: 1 });
         }

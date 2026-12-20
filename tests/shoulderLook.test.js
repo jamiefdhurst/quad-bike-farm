@@ -10,6 +10,7 @@ import { ShoulderLook, backingUp, describeShoulderLook } from '../src/npc/should
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from '../src/npc/companionParams.ts';
 import { drivingStates, drivingMethods } from '../src/npc/companionDriving.ts';
 import { Companion } from '../src/npc/companion.ts';
+import { chances } from '../src/core/random.ts';
 
 const p = { ...DEFAULT_COMPANION_PARAMS };
 const run = (s, seconds, ctx) => {
@@ -128,6 +129,7 @@ describe('her body turned in the driving pose (#194)', () => {
     rig.pose = SEAT_POSES.astride;
     const quad = { model: farm300, forwardSpeed: -0.8, physics: { body: { linvel: () => ({ x: 0, y: 0, z: 0 }), angvel: () => ({ x: 0, y: 0, z: 0 }) } } };
     const c = Object.assign(Object.create(drivingMethods), {
+      chance: chances(1, 'test'),
       rig, quad, params: p, character: { id }, gripReach: 0,
       fsm: { is: (...s) => s.includes('driving'), time: 1, data: {} },
       drive: { controls: { reverse: true, steer: 0 } },
