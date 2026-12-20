@@ -13,16 +13,21 @@
 // A line is `- [x]` done, with evidence under it; `- [ ]` not done, with why; or `- [~]` done another way, with what was done instead and why (#745). A
 // `[~]` line can't close the issue until its note starts "Jamie agreed:" with his words, so a changed line reaches him before the merge, not after.
 
+// Posting doesn't take a tick's word for it (#2011): it runs each command a ticked line names, counts what an `Every:` line says is gone, refuses what
+// fails, and says on the comment how many ticks nothing but the session stands behind. `pr` counts again in the files it would merge. The checks are
+// in tools/proof/, and what they may run is in proof.config.json.
+
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadConfig } from './proof/config.mjs';
+import { parseList, requirements as readRequirements, tidy } from './proof/markdown.mjs';
+import { checkTicks, leftToClose } from './proof/ticks.mjs';
+
+export { parseList };
 
 export const MARK = '<!-- issue-check -->';
-
-// Sections that say where or why rather than what to do. Anything else is work, and a bullet in it that isn't gets ticked as `context:`.
-const NOT_WORK = /^(where it fits|questions?( to settle first)?|what is there now|settled with jamie|open issues for this area|findings|from the review|already done)\b/i;
-const NOT_PROSE = /^(depends on:|builds on:|was todo\b|\||>|<!--|---)/i;
 
 // Evidence names something that can be looked at: a file, an issue or PR, or anything in backticks (a test's name, a command).
 const EVIDENCE = /^context:\s*\S|[\w./-]+\.(js|mjs|ts|md|sh|ya?ml|json|html|svg|glsl|py)\b|#\d+|`[^`]+`/i;
@@ -31,62 +36,11 @@ const PLAN = /^plan:\s*\S/i;
 
 const AGREED = /^jamie agreed:\s*\S/i;
 
-const tidy = (s) => s.replace(/\s+/g, ' ').trim();
+const ROOT = resolve(import.meta.dirname, '..');
+const CONFIG = loadConfig(ROOT); // which headings aren't work, what may be run, where the code is
 
 /** The lines of an issue a session has to answer for: its bullets, or its lines of prose if it has none, or its title if it is empty. */
-export function requirements(body = '', title = '') {
-  const bullets = [];
-  const prose = [];
-  let fenced = false;
-  let skipFrom = 0; // the level of the heading that started a section to leave out, or 0
-  for (const raw of (body ?? '').split('\n')) {
-    if (/^\s*(```|~~~)/.test(raw)) {
-      fenced = !fenced;
-      continue;
-    }
-    if (fenced) continue;
-    const heading = /^(#{1,6})\s+(.*)$/.exec(raw);
-    if (heading) {
-      const level = heading[1].length;
-      if (skipFrom && level > skipFrom) continue; // a sub-heading of a section being left out
-      skipFrom = NOT_WORK.test(tidy(heading[2])) ? level : 0;
-      continue;
-    }
-    if (skipFrom) continue;
-    const bullet = /^\s*(?:[-*+]|\d+\.)\s+(?:\[( |x|X)\]\s+)?(.*)$/.exec(raw);
-    if (bullet) {
-      if (bullet[1]?.toLowerCase() !== 'x' && tidy(bullet[2])) bullets.push(tidy(bullet[2])); // a line ticked in the issue was done by an earlier PR
-    } else if (tidy(raw) && !NOT_PROSE.test(tidy(raw))) {
-      prose.push(tidy(raw));
-    }
-  }
-  const lines = bullets.length ? bullets : prose;
-  if (lines.length) return [...new Set(lines)];
-  return tidy(title) ? [tidy(title)] : [];
-}
-
-/**
- * The list as written in the file or the comment: [{ ticked, text, note }], with `note` the lines under each one and `differently` on a `[~]` line. A line
- * whose first note line starts `plan:` also has `plan` (that line) and `proof` (the lines after it).
- */
-export function parseList(text = '') {
-  const entries = [];
-  const parts = new Map(); // each entry's note, a line at a time
-  for (const raw of text.split('\n')) {
-    const line = /^- \[( |x|X|~)\] (.*)$/.exec(raw);
-    if (line) {
-      entries.push({ ticked: /x/i.test(line[1]), text: tidy(line[2]), note: '', ...(line[1] === '~' ? { differently: true } : {}) });
-      parts.set(entries[entries.length - 1], []);
-    } else if (entries.length && /^\s+\S/.test(raw)) {
-      const last = entries[entries.length - 1];
-      const part = tidy(raw.replace(/^\s*→?/, ''));
-      if (part) parts.get(last).push(part);
-      last.note = tidy(`${last.note} ${part}`);
-    }
-  }
-  for (const [entry, lines] of parts) if (PLAN.test(lines[0] ?? '')) Object.assign(entry, { plan: lines[0], proof: lines.slice(1).join(' ') });
-  return entries;
-}
+export const requirements = (body, title) => readRequirements(body, title, CONFIG);
 
 /** The list as text, each line with its note under it (a plan on its own line, then what came after it). */
 export function writeList(entries) {
@@ -131,13 +85,25 @@ export function problems({ missing, unproven, noReason }) {
   ];
 }
 
-/** The comment on the issue: how many lines are done, then the list. */
-export function commentBody(entries) {
+/** How many ticks a command or a count stands behind, how many wait on a check run elsewhere, and how many are the session's word. */
+export function standing(shown) {
+  const all = [...shown.values()];
+  const here = all.filter((p) => p.some((l) => /^(ran|counted):/.test(l))).length;
+  const word = all.filter((p) => !p.length).length;
+  return ` ${here} shown by a command or a count run as this was posted, ${all.length - here - word} left to a check run elsewhere, ${word} on the session's word.`;
+}
+
+/** The comment on the issue: how many lines are done and what stands behind them, then the list with what each command gave. */
+export function commentBody(given, shown) {
+  const entries = shown ? given.map((e) => {
+    const proof = shown.get(e) ?? [];
+    return { ...e, note: tidy([e.note, ...proof].join(' ')), ...(e.plan === undefined ? {} : { proof: tidy([e.proof, ...proof].join(' ')) }) };
+  }) : given;
   const done = entries.filter((e) => e.ticked).length;
   const other = entries.filter((e) => e.differently);
   const agreed = other.filter((e) => AGREED.test(e.note)).length;
   const differently = other.length ? ` ${other.length} done differently: ${agreed} agreed by Jamie, ${other.length - agreed} waiting for him.` : '';
-  return `${MARK}\n**Checked against the issue:** ${done} of ${entries.length} lines done.${differently}\n\n${writeList(entries)}`;
+  return `${MARK}\n**Checked against the issue:** ${done} of ${entries.length} lines done.${shown ? standing(shown) : ''}${differently}\n\n${writeList(entries)}`;
 }
 
 /** The latest list posted on an issue, from `gh issue view --json comments`. */
@@ -145,11 +111,16 @@ export function postedComment(comments = []) {
   return [...comments].reverse().find((c) => c.body?.includes(MARK)) ?? null;
 }
 
-/** Whether a PR can close this issue ({ number, title, body, labels, comments }, as `gh issue view --json` gives them): { ok, say }. */
-export function canClose(issue) {
+/**
+ * Whether a PR can close this issue ({ number, title, body, labels, comments }, as `gh issue view --json` gives them): { ok, say }. `left(body)` counts
+ * what its `Every:` lines still find, whatever the list says.
+ */
+export function canClose(issue, left = () => []) {
   const { number } = issue;
   if (issue.labels?.some((l) => l.name === '🧪 testing')) return { ok: true, say: `#${number}: a testing issue, ticked in /test` };
   const again = `Run \`node tools/issueCheck.mjs start ${number}\`, answer every line, \`node tools/issueCheck.mjs post ${number}\`, then re-run this check (\`gh run rerun <run id> --failed\`).`;
+  const still = left(issue.body);
+  if (still.length) return { ok: false, say: `#${number}: this PR would close it with some of what it counts still there:\n${still.map((l) => `  - ${l}`).join('\n')}\nFinish them, or say "Part of" rather than "Closes".` };
   const posted = postedComment(issue.comments);
   if (!posted) return { ok: false, say: `#${number}: this PR would close it, but no one has checked it line by line. ${again}` };
   const verdict = judge(requirements(issue.body, issue.title), parseList(posted.body));
@@ -167,9 +138,9 @@ export function canClose(issue) {
  * The issue check on a PR (a step of the Test workflow's Changes job): every issue it would close ({ number, title, body, labels, comments }), each with what it says. One PR can close several (a
  * `/todo batch`, #1180), and it fails if any one of them has a line unanswered, naming that one.
  */
-export function prVerdict(issues) {
+export function prVerdict(issues, left) {
   if (!issues.length) return { ok: true, says: ['This PR closes no issue.'] };
-  const results = issues.map(canClose);
+  const results = issues.map((i) => canClose(i, left));
   return { ok: results.every((r) => r.ok), says: results.map((r) => r.say) };
 }
 
@@ -200,10 +171,10 @@ function load(n) {
 }
 
 /** Posts the list as the issue's check comment, or updates the one already there. */
-function send(issue, entries) {
+function send(issue, entries, shown) {
   const id = postedComment(issue.comments)?.url?.split('#issuecomment-')[1];
-  if (id) gh('api', '-X', 'PATCH', `repos/{owner}/{repo}/issues/comments/${id}`, '-f', `body=${commentBody(entries)}`);
-  else gh('api', '-X', 'POST', `repos/{owner}/{repo}/issues/${issue.number}/comments`, '-f', `body=${commentBody(entries)}`);
+  if (id) gh('api', '-X', 'PATCH', `repos/{owner}/{repo}/issues/comments/${id}`, '-f', `body=${commentBody(entries, shown)}`);
+  else gh('api', '-X', 'POST', `repos/{owner}/{repo}/issues/${issue.number}/comments`, '-f', `body=${commentBody(entries, shown)}`);
 }
 
 function plan(n) {
@@ -225,7 +196,13 @@ function post(n) {
     console.error(`Not posted:\n${problems(verdict).map((l) => `  - ${l}`).join('\n')}`);
     process.exit(1);
   }
-  send(issue, entries);
+  const { refused, shown } = checkTicks(entries, issue.body, { root: ROOT, config: CONFIG });
+  if (refused.length) {
+    console.error(`Not posted, as these ticks don't hold:\n${refused.map((r) => `  - ${r.text}\n    ${r.why}`).join('\n')}`);
+    process.exit(1);
+  }
+  send(issue, entries, shown);
+  console.log(standing(shown).trim());
   if (verdict.complete) console.log(`Closes #${n}`);
   else {
     console.log(`Part of #${n}`);
@@ -236,7 +213,7 @@ function post(n) {
 
 function pr(n) {
   const { closingIssuesReferences: closes } = JSON.parse(gh('pr', 'view', String(n), '--json', 'closingIssuesReferences'));
-  const { ok, says } = prVerdict(closes.map((c) => readIssue(c.number)));
+  const { ok, says } = prVerdict(closes.map((c) => readIssue(c.number)), (body) => leftToClose(body, { root: ROOT, config: CONFIG }));
   for (const say of says) console.log(say);
   if (!ok) process.exit(1);
 }

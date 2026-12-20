@@ -34,7 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: tools
+          sparse-checkout: |
+            tools
+            src
       # The runner's own Node: the script needs nothing from mise.toml, and this saves installing it.
       - name: Does it change anything but prose, and can it reach the game?
         id: files
@@ -44,7 +46,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename' > files.txt || : > files.txt
           node tools/ciChanges.mjs < files.txt | tee -a "$GITHUB_OUTPUT"
       # A PR that says "Closes #n" needs every line of #n answered (tools/issueCheck.mjs, #736). It reads the issue live and runs on prose-only PRs
-      # too. After the files are read, so a red run still says what the PR changes.
+      # too, and counts what an `Every:` line says is gone in the files this would merge, which is why src is checked out (#2011). After the files are read, so a red run still says what the PR changes.
       - name: Is every line of each issue this closes answered?
         env:
           GH_TOKEN: ${{ github.token }}

@@ -6,12 +6,18 @@
 //   node tools/reviewPack.mjs <n> --worktree <path>  adds the branch's commits, changed files, the rules for them and the summaries for their areas
 //
 // Writes .scratch/review-pack-<n>.md and prints its path. The session makes it and the subagent only reads it.
+//
+// With --worktree it is for /recheck's reviewer, and leaves out what the session says it did: the list, the commit messages and its own comments go in
+// .scratch/review-account-<n>.md, sent only once the reviewer has reported its own search (#2011). A reviewer told where the session looked looked there
+// too, and missed what it had missed.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { MARK } from './issueCheck.mjs';
+import { loadConfig } from './proof/config.mjs';
+import { countUses, parseEvery, tell } from './proof/every.mjs';
 
 // The docs/decisions/ file for each area label. An issue with none of them is about how work is done.
 const LABEL_AREAS = {
@@ -29,6 +35,17 @@ const PATH_AREAS = [
 /** The issue's comments without the check comment, whose list the pack carries from the file instead. */
 export function withoutCheck(comments = []) {
   return comments.filter((c) => !c.body?.includes(MARK));
+}
+
+/** A comment in which a session says what it did or decided, rather than one that says what is wanted. */
+export const isAccount = (c) => /^\W*(decided without you|recheck count)\b/i.test(c.body ?? '');
+
+/** What the session says it did, for the reviewer once it has searched for itself. */
+export function accountText({ issue, list, branch }) {
+  const out = [`# What the session says it did on #${issue.number}`, '', 'Sent after the reviewer\'s own search. Check each tick against the code, and against what that search found.',
+    '', '## The list', '', list?.trim() || 'No list yet.', '', '## Commits', '', '```', branch.log.trimEnd() || 'none', '```'];
+  for (const c of issue.comments.filter(isAccount)) out.push('', '## A comment it left', '', nest(c.body));
+  return `${out.join('\n')}\n`;
 }
 
 /** The "Where things stand" summary of a docs/decisions/ file, without its heading, or '' if it has none. */
@@ -70,12 +87,12 @@ export function areasFor(labels = [], paths = []) {
 const nest = (text = '') => text.trim().replace(/^(#{1,4}) /gm, '##$1 ');
 
 /** The pack's text, from what was gathered. */
-export function packText({ issue, list, branch, rules = [], summaries = [] }) {
-  const comments = withoutCheck(issue.comments);
+export function packText({ issue, list, branch, counts = [], rules = [], summaries = [] }) {
+  const comments = withoutCheck(issue.comments).filter((c) => !branch || !isAccount(c));
   const out = [
     `# Review pack for #${issue.number}: ${issue.title}`,
     '',
-    'Made by `tools/reviewPack.mjs`. Read it once: it has the issue, its list and the summaries, so don\'t fetch them again.',
+    `Made by \`tools/reviewPack.mjs\`. Read it once: it has the issue, ${branch ? 'what is counted' : 'its list'} and the summaries, so don't fetch them again.`,
     '',
     '## The issue',
     '',
@@ -83,13 +100,15 @@ export function packText({ issue, list, branch, rules = [], summaries = [] }) {
     '',
     nest(issue.body),
     '',
-    `## Comments (${comments.length}, leaving out the check comment: the list is below)`,
+    `## Comments (${comments.length}, leaving out ${branch ? 'what the session says it did' : 'the check comment: the list is below'})`,
   ];
   for (const c of comments) out.push('', `### ${c.author?.login ?? 'someone'}, ${c.createdAt ?? ''}`.trim(), '', nest(c.body));
-  out.push('', `## The list (.scratch/issue-check-${issue.number}.md)`, '', list?.trim() || 'No list yet.');
+  if (!branch) out.push('', `## The list (.scratch/issue-check-${issue.number}.md)`, '', list?.trim() || 'No list yet.');
   if (branch) {
-    out.push('', `## The branch (${branch.path})`, '', '### Commits on it', '', '```', branch.log.trimEnd() || 'none', '```',
-      '', '### Changed from origin/main', '', '```', branch.stat.trimEnd() || 'nothing', '```',
+    out.push('', '## What the issue claims all of, counted over the whole project', '', ...(counts.length ? ['```', ...counts, '```'] : ['The issue has no `Every:` line that can be counted.']),
+      '', 'Search for it yourself as well, by other spellings and in other places: a count only finds what its pattern says.',
+      '', '## What the session says it did', '', 'Held back on purpose. Report your own search first, and it is sent to you then.');
+    out.push('', `## The branch (${branch.path})`, '', '### Changed from origin/main', '', '```', branch.stat.trimEnd() || 'nothing', '```',
       '', '### Not committed', '', '```', branch.status.trimEnd() || 'nothing', '```');
   }
   if (rules.length) {
@@ -124,7 +143,9 @@ function gather(n, worktree) {
     const file = join(root, 'docs', 'decisions', `${area}.md`);
     return { area, text: existsSync(file) ? standing(readFileSync(file, 'utf8')) : '' };
   });
-  return { issue, list, branch, rules, summaries };
+  const ctx = { root, config: loadConfig(ROOT) };
+  const counts = branch ? parseEvery(issue.body).flatMap((r) => (r.none || r.bad ? [`Every: line ${r.bad ?? 'says none'}`] : tell(r, countUses(r, ctx)))) : [];
+  return { issue, list, branch, counts, rules, summaries };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -136,8 +157,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('usage: node tools/reviewPack.mjs <issue number> [--worktree <path>]');
     process.exit(1);
   }
-  const text = packText(gather(n, worktree));
+  const parts = gather(n, worktree);
+  const text = packText(parts);
   const file = join(ROOT, '.scratch', `review-pack-${n}.md`);
   writeFileSync(file, text);
   console.log(`${file} (${Math.round(text.length / 1000)}k characters)`);
+  if (worktree) {
+    const account = join(ROOT, '.scratch', `review-account-${n}.md`);
+    writeFileSync(account, accountText(parts));
+    console.log(`${account}: keep this from the reviewer until it has reported its own search`);
+  }
 }

@@ -1,6 +1,6 @@
 // Checks that an issue is ready to be started, before /todo reads it and before /idea files it (#774). Sessions stalled or finished short when an
 // issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say what
-// makes a new place lived in, no price for something that adds to the world or the frame, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
+// makes a new place lived in, no price for something that adds to the world or the frame, a claim about all of something with no way to count it, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
 // lines than one session holds well.
 //
 //   node tools/issueLint.mjs <n>              one open issue
@@ -17,6 +17,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { requirements } from './issueCheck.mjs';
+import { loadConfig } from './proof/config.mjs';
+import { everyProblems } from './proof/every.mjs';
+import { section, tidy, without } from './proof/markdown.mjs';
 
 /** More lines of work than this and one session doesn't hold them well (#681 has 49). */
 export const MAX_WORK = 12;
@@ -27,52 +30,7 @@ export const QUESTION = '❓ question';
 /** Labels of issues that are kept but not worked, so `--all` leaves them out (the same four `tools/nextTodo.mjs` skips). */
 export const HELD_BACK = ['❓ question', '🧪 testing', '💤 later', '🤦‍♂️ wontfix'];
 
-const tidy = (s) => s.replace(/\s+/g, ' ').trim();
-const headingOf = (raw) => /^(#{1,6})\s+(.*)$/.exec(raw);
-const headingText = (h) => tidy(h[2]).replace(/[*_`]/g, '');
-const isFence = (raw) => /^\s*(```|~~~)/.test(raw);
-
-/** The body without the sections whose heading matches `drop` (and their sub-sections). */
-export function without(body = '', drop) {
-  const out = [];
-  let fenced = false;
-  let skipFrom = 0;
-  for (const raw of (body ?? '').split('\n')) {
-    if (isFence(raw)) {
-      fenced = !fenced;
-      if (!skipFrom) out.push(raw);
-      continue;
-    }
-    const h = fenced ? null : headingOf(raw);
-    if (h) {
-      const level = h[1].length;
-      if (skipFrom && level > skipFrom) continue;
-      skipFrom = drop.test(headingText(h)) ? level : 0;
-    }
-    if (!skipFrom) out.push(raw);
-  }
-  return out.join('\n');
-}
-
-/** What is under the first heading that matches `re`, up to the next heading of its level or above; null if there is none. */
-export function section(body = '', re) {
-  const out = [];
-  let fenced = false;
-  let level = 0;
-  for (const raw of (body ?? '').split('\n')) {
-    if (isFence(raw)) fenced = !fenced;
-    const h = fenced || isFence(raw) ? null : headingOf(raw);
-    if (h) {
-      if (level && h[1].length <= level) break;
-      if (!level && re.test(headingText(h))) {
-        level = h[1].length;
-        continue;
-      }
-    }
-    if (level) out.push(raw);
-  }
-  return level ? out.join('\n') : null;
-}
+export { section, without };
 
 /** Questions still in the body: they are asked of Jamie before the issue is filed, and answered under "Settled with Jamie". */
 export function questionsLeft(body = '') {
@@ -232,8 +190,17 @@ export function handsOff(body = '', self, lookup = () => undefined) {
   });
 }
 
+/** `--all` holds issues from this number on to an `Every:` line; an older one gets its own when it is next linted to be started (#2011). */
+export const EVERY_FROM = 2011;
+
+/** What `tools/proof/` needs of an issue to check what it claims about every or all of something. */
+export function claimParts({ number, title = '', body = '' }) {
+  const text = section(body, /^done when\b/i);
+  return { title, body, work: ownWork(body), doneWhen: text === null ? [] : requirements(text, ''), draft: number === undefined };
+}
+
 /** Every check on one issue ({ number, title, body, labels: [names] }): [{ check, text }]. */
-export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined } = {}) {
+export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined, every = () => [] } = {}) {
   const { number, title = '', body = '' } = issue;
   const labels = (issue.labels ?? []).map((l) => l.name ?? l);
   if (labels.includes(QUESTION)) return [];
@@ -245,6 +212,7 @@ export function lint(issue, { exists = existsSync, verdict = () => undefined, lo
     ...tag('scale', scale(body, labels)),
     ...tag('lived-in', livedIn(body, labels, number)),
     ...tag('cost', cost(body, labels, number)),
+    ...tag('every', every(claimParts(issue))),
     ...tag('path', missingPaths(body, exists)),
     ...tag('console', consoleProblems(body, verdict)),
     ...tag('hands-off', handsOff(body, number, lookup)),
@@ -322,10 +290,13 @@ function main(args) {
   }
   const lookup = args[0] === '--all' ? lookupFrom(open) : ghLookup();
   const verdict = consoleVerdicts([...new Set(issues.flatMap((i) => consoleLines(i.body)))]);
+  const root = resolve(import.meta.dirname, '..');
+  const config = loadConfig(root);
   const counts = {};
   let bad = 0;
   for (const issue of issues) {
-    const found = lint(issue, { verdict, lookup });
+    const held = args[0] !== '--all' || issue.number >= EVERY_FROM;
+    const found = lint(issue, { verdict, lookup, every: held ? (parts) => everyProblems(parts, { root, config }) : undefined });
     for (const f of found) {
       counts[f.check] = (counts[f.check] ?? 0) + 1;
       console.log(`${issue.number ? `#${issue.number}` : 'draft'}: ${f.text}`);

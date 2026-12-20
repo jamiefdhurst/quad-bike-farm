@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict } from '../tools/issueCheck.mjs';
+import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict, MARK } from '../tools/issueCheck.mjs';
 
 const BODY = `What happens for the player.
 
@@ -242,5 +242,24 @@ describe('a PR that closes several issues', () => {
 
   it('passes a PR that closes nothing', () => {
     expect(prVerdict([])).toEqual({ ok: true, says: ['This PR closes no issue.'] });
+  });
+});
+
+describe('what stands behind a tick (#2011)', () => {
+  const entries = parseList('- [x] a\n  → plan: there\n  → run: `npm run lint`\n- [x] b\n  → src/b.ts\n- [x] c\n  → `npm test`\n- [ ] d\n  → blocked\n');
+  const shown = new Map([[entries[0], ['ran: `npm run lint`, passed']], [entries[1], []], [entries[2], ['not run here: `npm test`']]]);
+
+  it('says on the comment how many a command stands behind and how many are only a word, with what each gave', () => {
+    const body = commentBody(entries, shown);
+    expect(body).toContain('3 of 4 lines done. 1 shown by a command or a count run as this was posted, 1 left to a check run elsewhere, 1 on the session\'s word.');
+    expect(body).toContain('run: `npm run lint` ran: `npm run lint`, passed');
+    expect(parseList(body).map((e) => e.text)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('cannot close an issue while what it counts is still there, however its list is ticked', () => {
+    const issue = { number: 9, title: 't', body: '- a', labels: [], comments: [{ body: `${MARK}\n- [x] a\n  → src/a.ts` }] };
+    expect(canClose(issue, () => []).ok).toBe(true);
+    expect(canClose(issue, () => ['`x` is still in src/photos (2)'])).toMatchObject({ ok: false, say: expect.stringContaining('src/photos (2)') });
+    expect(prVerdict([issue], () => ['`x` is still in src/photos (2)']).ok).toBe(false);
   });
 });

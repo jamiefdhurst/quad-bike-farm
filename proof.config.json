@@ -1,0 +1,20 @@
+{
+  "//": "What tools/proof/ needs to know about this project: its README.md says what each setting does (#2011).",
+  "source": ["src"],
+  "folderDepth": 2,
+  "sameFile": [".js", ".ts"],
+  "notWork": "^(where it fits|questions?( to settle first)?|what is there now|settled with jamie|open issues for this area|findings|from the review|already done)\\b",
+  "notProse": "^(depends on:|builds on:|every:|was todo\\b|\\||>|<!--|---)",
+  "commands": [
+    { "starts": "npx vitest run", "flags": ["-t"], "prints": "Tests\\s.*\\b[1-9]\\d* passed", "minutes": 10 },
+    { "starts": "npm run lint" },
+    { "starts": "npm run typecheck" },
+    { "starts": "node tools/cost.mjs" },
+    { "starts": "tools/consolePath.sh" }
+  ],
+  "elsewhere": [
+    { "starts": "node tools/certify.mjs", "by": "the certified run, which the pull request's checks ask for" },
+    { "starts": "npm test", "by": "the certified run, which the pull request's checks ask for" },
+    { "starts": "npm run smoke", "by": "the certified run, which the pull request's checks ask for" }
+  ]
+}
