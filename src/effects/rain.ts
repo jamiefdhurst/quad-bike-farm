@@ -14,11 +14,13 @@ export class Rain {
   declare drops: Float32Array;
   declare lines: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   declare wind: { x: number, z: number };
+  declare random: () => number;
 
-  constructor(scene: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, random: () => number) {
+    this.random = random; // the day's (world/dayHost.ts)
     this.pos = new Float32Array(DROPS * 6);
     this.drops = new Float32Array(DROPS * 3); // each drop's x, y, z relative to the camera
-    for (let i = 0; i < DROPS; i++) this.respawn(i, Math.random() * HEIGHT);
+    for (let i = 0; i < DROPS; i++) this.respawn(i, this.random() * HEIGHT);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xc4ccd2, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -29,8 +31,8 @@ export class Rain {
   }
 
   respawn(i: number, y = HEIGHT): void {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * RADIUS;
+    const a = this.random() * Math.PI * 2;
+    const r = Math.sqrt(this.random()) * RADIUS;
     this.drops[i * 3] = Math.cos(a) * r;
     this.drops[i * 3 + 1] = y - HEIGHT * 0.35;
     this.drops[i * 3 + 2] = Math.sin(a) * r;

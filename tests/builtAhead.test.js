@@ -49,7 +49,7 @@ function quadFrom(spec, look = null) {
 describe('a vehicle the mover brings, built from its look made ahead', () => {
   it('builds no geometry, material or texture of its own as it is made', () => {
     const spec = farm300();
-    const look = m.buildLookAhead(spec, world);
+    const look = m.buildLookAhead(spec, world, 1, 'test');
     let q;
     const made = countBuilt(() => (q = quadFrom(spec, look.quad)));
     expect(made).toEqual([]);
@@ -62,7 +62,7 @@ describe('a vehicle the mover brings, built from its look made ahead', () => {
 
   it('has the same fittings and parts as one built at the load', () => {
     const spec = farm300();
-    const ahead = quadFrom(spec, m.buildLookAhead(spec, world).quad);
+    const ahead = quadFrom(spec, m.buildLookAhead(spec, world, 1, 'test').quad);
     const now = quadFrom(spec);
     const names = (q) => { const out = []; q.model.traverse((o) => o.name && out.push(o.name)); return out.sort(); };
     expect(names(ahead)).toEqual(names(now));
@@ -76,7 +76,7 @@ describe('a vehicle the mover brings, built from its look made ahead', () => {
   it('keeps its smoke out of the scene until it is used, and the steam off a hot engine hidden', () => {
     const scene = new THREE.Scene();
     const holder = new THREE.Group();
-    const smokes = m.unitSmokes(farm300(), holder, world);
+    const smokes = m.unitSmokes(farm300(), holder, world, 1, 'test');
     expect(scene.children.length).toBe(0);
     expect(smokes.heatSteam.points.visible).toBe(false);
     expect(countBuilt(() => Object.values(smokes).forEach((fx) => fx?.moveTo(scene)))).toEqual([]);
@@ -132,7 +132,7 @@ describe('the looks made ahead (looksAhead.js)', () => {
   });
 
   it('bakes a real look and makes all its tyres\' worn looks, as its tread is dealt only when it comes', () => {
-    const store = new m.LooksAhead((spec) => m.buildLookAhead(spec, world));
+    const store = new m.LooksAhead((spec) => m.buildLookAhead(spec, world, 1, 'test'));
     store.want([{ key: 'k', spec: farm300() }]);
     for (let i = 0; i < 5000 && store.step(50); i++);
     expect(store.ready('k')).toBe(true);

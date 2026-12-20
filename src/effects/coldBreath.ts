@@ -49,7 +49,7 @@ export class Breath {
   declare pant: number;
   declare gap: number;
 
-  constructor(params: BreathParams = DEFAULT_BREATH_PARAMS, random: () => number = Math.random) {
+  constructor(params: BreathParams = DEFAULT_BREATH_PARAMS, random: () => number) {
     this.p = params;
     this.random = random;
     this.since = Infinity; // s since the last breath

@@ -36,7 +36,7 @@ export class HazeLayer {
 
   // `look` reshapes it: blob size [min, spread], height above the ground [min, spread], how far each wanders (the barn's is small and low-roofed),
   // how many there are and how far the place stretches along x and z (the mist lies in a long hollow).
-  constructor(scene: THREE.Object3D, yard: { x: number, z: number }, radius: number, random: () => number = Math.random, look: HazeLook = {}) {
+  constructor(scene: THREE.Object3D, yard: { x: number, z: number }, radius: number, random: () => number, look: HazeLook = {}) {
     const { size = [9, 8], height = [1, 2.2], wander = 5, count = COUNT, spread = [1, 1] } = look;
     this.wander = wander;
     this.spread = spread;

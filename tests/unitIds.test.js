@@ -26,7 +26,7 @@ function unit(model, id = model) {
     model,
     spec: { id: model },
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 4 }),
+    engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 0, odoMiles: 0 },
       faults: new Faults(undefined, stream(1, 'test')),

@@ -61,7 +61,7 @@ export function inFrame(
  * What she does about it: 'pose', 'face' or 'palm', picked by her three weights (her params photoPose, photoFace, photoPalm) and her
  * mood towards you. One who feels neglected is more likely to put it away and less likely to smile for you; a favoured one less so.
  */
-export function photoReaction(weights: Partial<Record<Reaction, number>>, mood: string = 'even', random: Random = Math.random): Reaction {
+export function photoReaction(weights: Partial<Record<Reaction, number>>, mood: string = 'even', random: Random): Reaction {
   const k = mood === 'neglected' ? { pose: 0.4, face: 0.5, palm: 3 } : mood === 'favoured' ? { pose: 1.2, face: 1.2, palm: 0.3 } : { pose: 1, face: 1, palm: 1 };
   const w = PHOTO_REACTIONS.map((r) => Math.max(0, (weights[r] ?? 0) * k[r]));
   const total = w.reduce((a, b) => a + b, 0);
@@ -141,7 +141,7 @@ export class PhotoWall {
   }
 
   /** Pins a shot ({ data, day, time, girls }). The oldest comes down if the wall is full. Returns the print. */
-  add(shot: Shot, random: Random = Math.random): Print {
+  add(shot: Shot, random: Random): Print {
     const photo = { ...shot, girls: [...(shot.girls ?? [])], ...this.deal(random) };
     this.photos.push(photo);
     while (this.photos.length > this.p.maxKept) this.photos.shift();

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../src/effects/exhaustSmoke.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { stream } from '../src/core/random.ts';
 
 // The smoke asks the ground once a live puff a frame and no more, and a smoke with nothing in the air does nothing (#1782).
 
@@ -12,7 +13,7 @@ const STILL = { x: 0, y: 0, z: 0 };
 
 function counted() {
   const ground = { asks: 0 };
-  const smoke = new ExhaustSmoke(new THREE.Scene(), () => { ground.asks++; return 0; }, { ...DEFAULT_SMOKE_PARAMS });
+  const smoke = new ExhaustSmoke(new THREE.Scene(), () => { ground.asks++; return 0; }, { ...DEFAULT_SMOKE_PARAMS }, stream(1, 'test'));
   const tip = new THREE.Object3D();
   tip.position.set(0, 0.5, 0);
   tip.updateMatrixWorld(true);

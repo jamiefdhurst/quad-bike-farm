@@ -121,7 +121,7 @@ describe('faults only in parts a vehicle has (#258)', () => {
       return {
         spec: s,
         dealtIdle: 1450,
-        engine: new EngineModel({ strokes: 4 }),
+        engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
         quad: { usage: { hours: 120, odoMiles: 800 }, faults, fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }), sump: new Sump({ level: 0.8 }), tyres: new TyreSet(newTyres(4)), filter: new AirFilter(), quirks: new QuirkSet([], undefined, stream(1, 'test')), motWear: new MotWear() },
         mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
       };

@@ -295,7 +295,7 @@ describe('a silencer taken off is still off the model after a reload (#1615)', (
     const can = { name: 'silencer', visible: true, userData: {} };
     const unit = () => ({
       dealtIdle: 1450,
-      engine: new EngineModel({ strokes: 4 }),
+      engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
       quad: {
         model: { userData: {}, getObjectByName: (n) => (n === 'silencer' ? can : null), traverse: (f) => f(can) },
         usage: { hours: 1, odoMiles: 1 },

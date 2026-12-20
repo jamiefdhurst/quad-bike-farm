@@ -57,7 +57,7 @@ export function arrivalsWanted(ads: readonly Bought[], bought: readonly Bought[]
  * A vehicle's look built ahead: what `new QuadUnit({ look })` takes. Its smoke is made in a holder of its own and moved into the scene when the vehicle
  * is made, so a look that is never used leaves nothing behind.
  */
-export function buildLookAhead(spec: LookableSpec, world: Parameters<typeof unitEffects>[2]): Look & UnitLook {
+export function buildLookAhead(spec: LookableSpec, world: Parameters<typeof unitEffects>[2], seed: number, key: string): Look & UnitLook {
   const options = quadOptions(spec);
   const quad = buildQuadLook(options);
   // The coat reads the model and its wheels' groups, as it does from the Quad when one is built at the load (effects/mudCoat.ts).
@@ -66,7 +66,7 @@ export function buildLookAhead(spec: LookableSpec, world: Parameters<typeof unit
   // After its wear is baked, what it makes on first use: every worn look of its tyres, as its tread is dealt only when it comes (partsAhead.js).
   const parts = partsAheadSteps(quad.model, { plasticMarks: quad.plasticMarks, bedBay: !!spec.utv });
   // `screen`: it has a windscreen with wipers, so its rain's view is made with the look too (start/propsAhead.ts, #1806), as is a cab's mist.
-  return { quad, coat, parts, smokes: unitSmokes(spec, new THREE.Group(), world), effects: unitEffects(spec, new THREE.Group(), world), screen: !!options.wipers };
+  return { quad, coat, parts, smokes: unitSmokes(spec, new THREE.Group(), world, seed, key), effects: unitEffects(spec, new THREE.Group(), world, seed, key), screen: !!options.wipers };
 }
 
 /** A wheel's group on a model: every model has one for each of its layout's wheels, and the coat threw on one without, as this does, naming it. */
@@ -79,12 +79,12 @@ function wheelOf(model: THREE.Object3D, name: string): THREE.Object3D {
 const clock = () => performance.now();
 
 export class LooksAhead {
-  build: (spec: LookSpec) => Look;
+  build: (spec: LookSpec, key: string) => Look;
   looks: Map<string, Look>;
   jobs?: LookJob[];
 
-  /** `build(spec)` makes a look (`buildLookAhead`); a test gives a stand-in. */
-  constructor(build: (spec: LookSpec) => Look) {
+  /** `build(spec, key)` makes a look (`buildLookAhead`); a test gives a stand-in. */
+  constructor(build: (spec: LookSpec, key: string) => Look) {
     this.build = build;
     this.looks = new Map(); // key -> look
   }
@@ -110,7 +110,7 @@ export class LooksAhead {
     for (const job of this.jobs ?? []) {
       let look = this.looks.get(job.key);
       if (!look) {
-        look = this.build(job.spec);
+        look = this.build(job.spec, job.key);
         this.looks.set(job.key, look);
         if (now() >= end) return !this.done;
       }

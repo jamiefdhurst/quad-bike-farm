@@ -74,7 +74,7 @@ describe('her starting a quad', () => {
 
   it('says it has flooded once, after a failed go, when the plug is fouled', () => {
     const forgetful = { ...DEFAULT_STARTING_PARAMS, rememberChance: 0 };
-    const a = new StartingAttempt({ engine: Object.assign(new EngineModel({ initialTemperature: 1 }), { fouling: 0.8 }), fuel: new FuelSystem({ ...DEFAULT_FUEL_PARAMS, startTap: 'on' }), choke: 0 }, { random: luck, params: forgetful });
+    const a = new StartingAttempt({ engine: Object.assign(new EngineModel({ initialTemperature: 1 }, { random: stream(1, 'test') }), { fouling: 0.8 }), fuel: new FuelSystem({ ...DEFAULT_FUEL_PARAMS, startTap: 'on' }), choke: 0 }, { random: luck, params: forgetful });
     a.rethink();
     expect(a.events).toContain('flooded');
     a.events = [];

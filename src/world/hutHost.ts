@@ -16,6 +16,7 @@ import type { HutShape, HutParams } from './hut.ts';
 import type { BuiltHut } from './hutBuild.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
 import { needs } from '../core/needs.ts';
+import { stream } from '../core/random.ts';
 
 /** A girl, as the hut sees her. */
 interface HutGirl {
@@ -47,6 +48,7 @@ type StayEvent = HutEvent & { seat?: number, how?: string };
 
 /** The game, as the hut reads it. */
 interface HutGame {
+  seed: number;
   world: { hutShape: HutShape | null, props: { hut?: BuiltHut | null }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   audioHub: SoundHub;
@@ -102,7 +104,7 @@ export class HutHost {
     const props = this.props;
     if (!shape || !props) return; // (`active` is false)
     const ground = props.parts.ground;
-    this.view = new HutView({ scene: game.scene, shape, parts: props.parts, heightAt: (x: number, z: number) => game.world.heightAt(x, z), groundAt: (x: number, z: number) => game.world.groundHeightAt(x, z), params: this.params });
+    this.view = new HutView({ scene: game.scene, shape, parts: props.parts, heightAt: (x: number, z: number) => game.world.heightAt(x, z), groundAt: (x: number, z: number) => game.world.groundHeightAt(x, z), params: this.params, random: stream(game.seed, 'hutSmoke') });
     this.audio = new HutAudio(game.audioHub);
     this.stovePos = new THREE.Vector3(shape.stove.x, ground + shape.floor + 0.5, shape.stove.z);
     // Rest spots for the bunk's two places: stable objects, since a girl's restSpot is compared by identity. She climbs the steps and goes in the
@@ -431,7 +433,7 @@ export const hutFeature = defineFeature({
   why: 'moves',
   needs: [
     'achievements', 'audioHub', 'companions', 'daylight', 'favour', 'handsFull', 'hud', 'interaction', 'mindsHost', 'player', 'scene',
-    'weather', 'wind', 'world',
+    'seed', 'weather', 'wind', 'world',
   ],
   field: 'hutHost',
   tuning: (host) => [tuningGroup(TUNE.world, 'Hut stove', host.params, HUT_PARAM_RANGES), tuningGroup(TUNE.girlsMoving, 'Staying in the hut', host.stay.p, HUT_STAY_PARAM_RANGES)],

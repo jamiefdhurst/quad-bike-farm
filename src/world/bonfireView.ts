@@ -74,9 +74,9 @@ export class BonfireView {
   declare state: string;
 
   /** `site` is where the fire is, `seats` where the logs lie (bonfire.logSeats). */
-  constructor({ scene, site, seats, heightAt, groundAt = heightAt, params }: {
+  constructor({ scene, site, seats, heightAt, groundAt = heightAt, params, random }: {
     scene: THREE.Object3D, site: { x: number, z: number }, seats: Array<{ x: number, z: number, yaw: number }>, heightAt: (x: number, z: number) => number,
-    groundAt?: (x: number, z: number) => number, params: Pick<BonfireParams, 'lightReach' | 'lightCandela'>,
+    groundAt?: (x: number, z: number) => number, params: Pick<BonfireParams, 'lightReach' | 'lightCandela'>, random: () => number, // the smoke's, the day's
   }) {
     this.p = params;
     this.site = site;
@@ -155,7 +155,7 @@ export class BonfireView {
 
     // Smoke: its own puffs, drawn and dimmed like the vehicles' (updateWeather, npc/weatherFeature.ts).
     // Its puffs roll on the drawn ground, the 1 m grid's (world.groundHeightAt), not the ground worked out afresh for each (#1782).
-    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.3, endSize: 3.2, lifeMin: 3, lifeMax: 7, buoyancy: 0.9, opacity: 1.1 });
+    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.3, endSize: 3.2, lifeMin: 3, lifeMax: 7, buoyancy: 0.9, opacity: 1.1 }, random);
     this.smokeTop = new THREE.Vector3(site.x, this.y0 + 1.1, site.z);
     this.smokeBudget = 0;
     this.noVel = { x: 0, y: 0, z: 0 };

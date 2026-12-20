@@ -5,6 +5,7 @@ import { NOTICE_KINDS } from '../src/npc/attention.ts';
 import { NOTICE_REACTIONS } from '../src/npc/reactions.ts';
 import { AMY_FENCE_LINES, JESS_FENCE_LINES } from '../src/npc/fenceLines.ts';
 import { VibrationModel } from '../src/vibration/vibrationModel.ts';
+import { stream } from '../src/core/random.ts';
 
 const layout = { hill: { fence: { z: 100, fromX: -50, toX: 30, gap: { at: 10, half: 3 } } } };
 const make = (params) => new ElectricFence(createElectricFence(layout), { ...P, ...params });
@@ -139,7 +140,7 @@ describe('the girls and the fence', () => {
 
 describe('the jolt through a quad', () => {
   it('shakes the body and the camera', () => {
-    const v = new VibrationModel();
+    const v = new VibrationModel(undefined, { random: stream(1, 'test') });
     v.zap(5);
     expect(Math.abs(v.osc.heave.v)).toBeGreaterThan(0);
     expect(Math.abs(v.osc.camRoll.v)).toBeGreaterThan(0);

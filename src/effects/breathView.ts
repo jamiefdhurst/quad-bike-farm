@@ -4,6 +4,7 @@ import { Breath, DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './coldBreath
 import type { BreathParams } from './coldBreath.ts';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
+import { stream } from '../core/random.ts';
 
 // Draws breath in the cold (#181): coldBreath.ts says when a puff is due, and the exhaust's cold vapour (exhaustSmoke.ts),
 // small, white and short-lived, carries it from her mouth into the wind. One set of points for both girls and you, hidden
@@ -26,11 +27,13 @@ interface BreathingGirl {
   laughLeft: number;
   jogging: boolean;
   root: THREE.Object3D;
+  chance(name: string): () => number; // her own streams (npc/companion.ts): when she breathes out is hers
 }
 
 /** What the breath reads of the game: its scene, world, camera, renderer, girls, player, wind and weather. */
 interface BreathGame {
   scene: THREE.Object3D;
+  seed: number;
   world: { groundHeightAt(x: number, z: number): number };
   camera: THREE.PerspectiveCamera;
   renderer: { getPixelRatio(): number };
@@ -44,7 +47,7 @@ interface BreathGame {
 const isBreathGame = (g: object): g is BreathGame => ['scene', 'world', 'camera', 'renderer'].every((n) => n in g);
 
 /** One girl this step: who, her mouth's mesh on her Head bone (face.js), her voice's loudness, laughing, jogging and shown. */
-interface GirlBreath { who: object; mouth?: THREE.Mesh; loudness: number; laughing: boolean; jogging: boolean; shown: boolean }
+interface GirlBreath { who: object; mouth?: THREE.Mesh; loudness: number; laughing: boolean; jogging: boolean; shown: boolean; chance: () => number }
 
 export class BreathView {
   declare g: BreathGame;
@@ -59,11 +62,11 @@ export class BreathView {
   constructor(g: BreathGame) {
     this.g = g;
     this.p = { ...DEFAULT_BREATH_PARAMS };
-    this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF });
+    this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF }, stream(g.seed, 'breathPuffs'));
     this.material = this.smoke.material;
     this.material.uniforms.uLight.value.setScalar(LIGHT);
     this.girls = new Map(); // girl -> Breath
-    this.yours = new Breath(this.p);
+    this.yours = new Breath(this.p, stream(g.seed, 'yourBreath'));
     this.quiet = Infinity; // s since anyone breathed
     this.smoke.points.visible = false;
     this.setViewport(window.innerHeight * g.renderer.getPixelRatio(), g.camera.fov);
@@ -78,7 +81,7 @@ export class BreathView {
     const g = this.g;
     const v = g.player.velocity;
     this.step(dt, {
-      girls: g.companions.map((c) => ({ who: c, mouth: c.faceParts?.mouth, loudness: c.voice?.loudness() ?? 0, laughing: c.laughLeft > 0, jogging: c.jogging, shown: c.root.visible })),
+      girls: g.companions.map((c) => ({ who: c, mouth: c.faceParts?.mouth, loudness: c.voice?.loudness() ?? 0, laughing: c.laughLeft > 0, jogging: c.jogging, shown: c.root.visible, chance: c.chance('breath') })),
       camera: g.camera,
       you: { speed: Math.hypot(v.x, v.z), onFoot: !g.player.isRiding },
       wind: { x: g.wind.x, z: g.wind.z },
@@ -99,7 +102,7 @@ export class BreathView {
     this.quiet += dt;
     for (const g of girls) {
       let b = this.girls.get(g.who);
-      if (!b) this.girls.set(g.who, (b = new Breath(p)));
+      if (!b) this.girls.set(g.who, (b = new Breath(p, g.chance)));
       const k = b.girl(dt, { temperature, loudness: g.loudness, laughing: g.laughing, jogging: g.jogging });
       if (!k || !g.shown || !g.mouth) continue;
       const sphere = g.mouth.geometry.boundingSphere;
@@ -135,7 +138,7 @@ export const breathFeature = defineFeature({
   stage: 'girls: village',
   tier: 'every',
   why: 'moves',
-  needs: ['camera', 'companions', 'player', 'renderer', 'scene', 'weather', 'wind', 'world'],
+  needs: ['camera', 'companions', 'player', 'renderer', 'scene', 'seed', 'weather', 'wind', 'world'],
   field: 'breathView',
   tuning: (view) => [tuningGroup(TUNE.girlsDo, 'Breath in the cold', view.p, BREATH_PARAM_RANGES)],
   setup: (game: object): BreathView => {

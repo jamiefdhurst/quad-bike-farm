@@ -18,6 +18,7 @@ import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
 import { barnFrame, barnLocal, type BarnData } from '../world/barn.ts';
 import type { ItemWorld, ItemInteraction, ItemPhysics, ItemRapier } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
+import { stream } from '../core/random.ts';
 
 /** A battery or the booster pack: the batteries map keeps both, so carrying and the charger treat them alike. */
 export type Pack = BatteryItem | BoosterPack;
@@ -39,6 +40,7 @@ interface Spot {
 export interface PowerGame {
   seed: number;
   scene: THREE.Object3D;
+  seed: number;
   world: ItemWorld & {
     layout: { barn: BarnData, benchCharger: { x: number, z: number, yaw?: number }, bench: { x: number, z: number, height: number }, benchPack: Spot, generator: Spot };
     groundHeightAt(x: number, z: number): number;
@@ -397,7 +399,7 @@ export class PowerHost {
     this.g.scene.add(built.group);
     this.g.generatorAt = { x: L.x, y: y + 0.4, z: L.z };
     // A thin grey-blue puff from the stack while it runs: a few a second, thicker for the first seconds after it catches and with the charger on.
-    this.g.generatorSmoke = new ExhaustSmoke(this.g.scene, (x: number, z: number) => this.g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, startSize: 0.07, endSize: 1.1, lifeMin: 1.4, lifeMax: 3, buoyancy: 0.5, opacity: 1.7, tint: '#d8e0ea' });
+    this.g.generatorSmoke = new ExhaustSmoke(this.g.scene, (x: number, z: number) => this.g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, startSize: 0.07, endSize: 1.1, lifeMin: 1.4, lifeMax: 3, buoyancy: 0.5, opacity: 1.7, tint: '#d8e0ea' }, stream(this.g.seed, 'generatorSmoke'));
     built.group.updateMatrixWorld(true);
     this.generatorSmokeTop = built.group.localToWorld(new THREE.Vector3(GENERATOR_EXHAUST.x, GENERATOR_EXHAUST.y, GENERATOR_EXHAUST.z));
     this.generatorSmokeBudget = 0;

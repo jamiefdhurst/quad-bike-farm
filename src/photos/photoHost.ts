@@ -14,6 +14,7 @@ interface PhotoGirl {
   reaction: { type: string, t: number } | null;
   rig: { update(dt: number): void };
   favourView(): { mood: string };
+  chance(name: string): () => number; // her own streams (npc/companion.ts): how she takes a camera pointed at her is hers
   react(kind: string, o: { from?: THREE.Vector3, force: boolean }): unknown;
   updateReaction(dt: number): void;
   availability(): { canRemark: boolean };
@@ -124,7 +125,7 @@ export class PhotoHost {
     g.notice('photo', { x: me.x, y: me.y, z: me.z }, { key: 'camera', strength: 1 });
     for (const c of g.companions) {
       if (!girls.includes(c.character.id) || c.isAsleep) continue; // asleep, she doesn't pose
-      const kind = photoReaction({ pose: c.params.photoPose, face: c.params.photoFace, palm: c.params.photoPalm }, c.favourView().mood);
+      const kind = photoReaction({ pose: c.params.photoPose, face: c.params.photoFace, palm: c.params.photoPalm }, c.favourView().mood, c.chance('photoReaction'));
       if (c.react(kind, { from: me, force: true })) c.voice.say(SAY[kind], { chance: 0.7 });
     }
     return true;
@@ -200,7 +201,7 @@ export class PhotoHost {
     for (const c of this.g.companions) {
       if (on) {
         if (!inShot.includes(c.character.id) || c.isAsleep) continue;
-        const kind = photoReaction({ pose: c.params.photoPose, face: c.params.photoFace, palm: c.params.photoPalm }, c.favourView().mood);
+        const kind = photoReaction({ pose: c.params.photoPose, face: c.params.photoFace, palm: c.params.photoPalm }, c.favourView().mood, c.chance('photoReaction'));
         c.react(kind, { force: true });
       } else if (c.reaction && SAY[c.reaction.type]) c.reaction = null;
     }

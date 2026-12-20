@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BREATH_PARAMS as P, BREATH_PARAM_RANGES, Breath, breathCold } from '../src/effects/coldBreath.ts';
+import { stream } from '../src/core/random.ts';
 
 const FROSTY = -3;
 const WARM = 15;
@@ -37,7 +38,7 @@ describe('breath in the cold (#181)', () => {
   });
 
   it('puffs while she pants after a jog on a frosty day, fading out, and not on a warm one', () => {
-    const b = new Breath(P);
+    const b = new Breath(P, stream(1, 'test'));
     const jog = girlPuffs(3, { temperature: FROSTY, jogging: true }, b);
     expect(jog.length).toBeGreaterThanOrEqual(Math.floor(3 / P.pantGap) - 1);
     const after = girlPuffs(P.pantAfter, { temperature: FROSTY }, b);

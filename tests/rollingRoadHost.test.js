@@ -15,6 +15,7 @@ import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { RIG } from '../src/world/rollingRoadSite.ts';
 import { findStepOff } from '../src/vehicle/dismount.ts';
+import { stream } from '../src/core/random.ts';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
 // costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.ts is never built in tests.
@@ -448,7 +449,7 @@ describe('her Crag and her (#1507)', () => {
     const puffs = () => smoke.life.filter((l) => l >= 0).length;
     const run = (towing) => {
       // Her Crag's engine worked as her van's sound works it (audio/vanAudio.ts `update`), from a stop.
-      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine });
+      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine }, { random: stream(1, 'test') });
       engine.runWarm(0.9);
       const driver = new VanDriver();
       let spawned = 0;

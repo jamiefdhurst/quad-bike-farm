@@ -176,6 +176,7 @@ export class ExhaustSmoke {
   declare size: Float32Array;
   declare alpha: Float32Array;
   declare seed: Float32Array;
+  declare random: () => number;
   declare next: number;
   declare awake: boolean;
   declare geometry: THREE.BufferGeometry;
@@ -195,7 +196,8 @@ export class ExhaustSmoke {
   declare tmpQ: THREE.Quaternion;
 
   /** `groundAt` the drawn ground's height (world.groundHeightAt), asked once a live puff a frame (#1782). */
-  constructor(scene: THREE.Object3D, groundAt: (x: number, z: number) => number, params: SmokeParams = { ...DEFAULT_SMOKE_PARAMS }) {
+  constructor(scene: THREE.Object3D, groundAt: (x: number, z: number) => number, params: SmokeParams, random: () => number) {
+    this.random = random; // the day's, a stream of its own for each smoke (what builds it names it)
     this.params = params;
     this.groundAt = groundAt;
     this.pos = new Float32Array(MAX * 3);
@@ -207,7 +209,7 @@ export class ExhaustSmoke {
     this.heavy = new Uint8Array(MAX); // 1 for a drop of water, which falls instead of drifting
     this.size = new Float32Array(MAX);
     this.alpha = new Float32Array(MAX);
-    this.seed = new Float32Array(MAX).map(() => Math.random());
+    this.seed = new Float32Array(MAX).map(() => this.random());
     this.next = 0;
     // Whether any puff or drop may be alive: a pass that finds none puts it to sleep, and the next spawn or drip wakes it, so a smoke with nothing
     // in the air (a parked quad's, the tuner's Crag long gone) neither walks its 600 slots nor uploads its buffers each frame (#1782).
@@ -368,7 +370,7 @@ export class ExhaustSmoke {
     this.tipPos.copy(at);
     this.tipDir.set(0, 1, 0);
     const n = Math.round(this.params.spitPuffs * strength);
-    for (let i = 0; i < n; i++) this.spawn(0.55, this.params.coldGray, 0.9 + Math.random() * 0.6, carrierVel, 0);
+    for (let i = 0; i < n; i++) this.spawn(0.55, this.params.coldGray, 0.9 + this.random() * 0.6, carrierVel, 0);
     this.tipPos.copy(keep);
     this.tipDir.copy(keepDir);
   }
@@ -377,7 +379,7 @@ export class ExhaustSmoke {
   breath(at: THREE.Vector3, dir: THREE.Vector3, strength: number, n = 2): void {
     this.tipPos.copy(at);
     this.tipDir.copy(dir);
-    for (let i = 0; i < n; i++) this.spawn(Math.min(1, strength), this.params.coldGray, this.params.exitSpeed * (0.7 + 0.3 * Math.random()), STILL, 0);
+    for (let i = 0; i < n; i++) this.spawn(Math.min(1, strength), this.params.coldGray, this.params.exitSpeed * (0.7 + 0.3 * this.random()), STILL, 0);
   }
 
   /** A drop of water from the tip: it drops away from the pipe and falls to the ground, where it's gone. */
@@ -389,9 +391,9 @@ export class ExhaustSmoke {
     this.vel[j] = carrierVel.x + this.tipDir.x * 0.3;
     this.vel[j + 1] = carrierVel.y - 0.2;
     this.vel[j + 2] = carrierVel.z + this.tipDir.z * 0.3;
-    this.pos[j] = this.tipPos.x + (Math.random() - 0.5) * 0.02;
+    this.pos[j] = this.tipPos.x + (this.random() - 0.5) * 0.02;
     this.pos[j + 1] = this.tipPos.y - 0.02;
-    this.pos[j + 2] = this.tipPos.z + (Math.random() - 0.5) * 0.02;
+    this.pos[j + 2] = this.tipPos.z + (this.random() - 0.5) * 0.02;
     this.age[i] = 0;
     this.life[i] = 3; // it lands long before this
     this.awake = true;
@@ -406,20 +408,20 @@ export class ExhaustSmoke {
     this.next = (this.next + 1) % MAX;
     const j = i * 3;
     const spread = p.spread ?? 0.35; // m/s of random drift each puff leaves with
-    this.vel[j] = carrierVel.x + this.tipDir.x * exit + (Math.random() - 0.5) * spread;
-    this.vel[j + 1] = carrierVel.y + this.tipDir.y * exit + (Math.random() - 0.5) * spread;
-    this.vel[j + 2] = carrierVel.z + this.tipDir.z * exit + (Math.random() - 0.5) * spread;
+    this.vel[j] = carrierVel.x + this.tipDir.x * exit + (this.random() - 0.5) * spread;
+    this.vel[j + 1] = carrierVel.y + this.tipDir.y * exit + (this.random() - 0.5) * spread;
+    this.vel[j + 2] = carrierVel.z + this.tipDir.z * exit + (this.random() - 0.5) * spread;
     // Start where the puff would be now if it left the pipe earlier in this frame.
     const back = Math.max(0, preAge);
     this.pos[j] = this.tipPos.x - carrierVel.x * back + this.vel[j] * back * 0.5;
     this.pos[j + 1] = this.tipPos.y - carrierVel.y * back + this.vel[j + 1] * back * 0.5;
     this.pos[j + 2] = this.tipPos.z - carrierVel.z * back + this.vel[j + 2] * back * 0.5;
     this.age[i] = back;
-    this.life[i] = p.lifeMin + Math.random() * (p.lifeMax - p.lifeMin);
+    this.life[i] = p.lifeMin + this.random() * (p.lifeMax - p.lifeMin);
     this.awake = true;
     this.alpha0[i] = alpha;
     this.heavy[i] = 0;
-    this.gray[i] = Math.min(1, Math.max(0, gray + (Math.random() - 0.5) * 0.06));
+    this.gray[i] = Math.min(1, Math.max(0, gray + (this.random() - 0.5) * 0.06));
   }
 
   simulate(dt: number): void {

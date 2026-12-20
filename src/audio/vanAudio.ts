@@ -79,10 +79,10 @@ export class VanAudio {
   declare ride?: RideBuffers;
   declare at?: Where;
 
-  constructor(hub: AudioHub, params: typeof DEFAULT_VAN_SOUND = { ...DEFAULT_VAN_SOUND }) {
+  constructor(hub: AudioHub, random: () => number, params: typeof DEFAULT_VAN_SOUND = { ...DEFAULT_VAN_SOUND }) {
     this.hub = hub;
     this.p = params;
-    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine });
+    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine }, { random }); // the day's, from the host that sounds her
     this.voice = new EngineAudio(hub, { ...DEFAULT_AUDIO_PARAMS, ...CRAG_SPEC.audio });
     this.driver = new VanDriver();
     this.starting = 0; // s she has had the key turned

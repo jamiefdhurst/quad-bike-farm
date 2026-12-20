@@ -83,7 +83,7 @@ describe('a project off the cork board (#1695)', () => {
   // catch. The pull-start-only ones don't catch on `starter` even sound, so they are left out. How long it then idles is left to the walk:
   // without the game's own idle and loads a worn engine here stalls now and then at random, sound or not.
   const runsAtIdle = (spec, h, faults) => {
-    const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
+    const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: stream(1, 'test') });
     engine.wear = h.wear;
     engine.setIgnition(true);
     engine.setTemperature(1);
@@ -113,7 +113,7 @@ describe('a project off the cork board (#1695)', () => {
       const spec = usedSpec(allSpecs.find((s) => s.id === id), { specId: id, colour: 0x1d4fa3, hours: 900, miles: 9000, wear: 0.9, bodyWear: 0.9, project: true });
       const faults = new Faults(undefined, stream(1, 'test'));
       faults.kinds = faultKindsFor(spec);
-      const engine = new EngineModel();
+      const engine = new EngineModel(undefined, { random: stream(1, 'test') });
       const unit = { id: `${id}-2`, spec, engine, quad: { faults } };
       const h = makeProject(unit, createRandom(9));
       expect(engine.startBlocked, id).toBe(false);
@@ -142,7 +142,7 @@ describe('a project off the cork board (#1695)', () => {
       expect(spec.projectNonRunner).toBe(true);
       const faults = new Faults(undefined, stream(1, 'test'));
       faults.kinds = faultKindsFor(spec);
-      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
+      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: stream(1, 'test') });
       const unit = { id: `${id}-2`, spec, engine, quad: { faults } };
       const h = makeProject(unit, createRandom(9));
       const kinds = h.faults.map((f) => f.kind);
@@ -176,7 +176,7 @@ describe('a project off the cork board (#1695)', () => {
     const spec = usedSpec(allSpecs.find((s) => s.id === 'bruin'), { specId: 'bruin', colour: 0x1d4fa3, hours: 900, miles: 0, wear: 0.9, bodyWear: 0.9, project: true });
     const faults = new Faults(undefined, stream(1, 'test'));
     faults.kinds = faultKindsFor(spec);
-    const unit = { id: 'bruin-2', spec, engine: new EngineModel(), quad: { faults } };
+    const unit = { id: 'bruin-2', spec, engine: new EngineModel(undefined, { random: stream(1, 'test') }), quad: { faults } };
     makeProject(unit, createRandom(9));
     expect(unit.engine.startBlocked).toBe(false);
   });
@@ -187,7 +187,7 @@ describe('a project off the cork board (#1695)', () => {
       const faults = new Faults(undefined, stream(1, 'test'));
       faults.kinds = faultKindsFor(spec);
       const game = { history: { quads: {} }, farmSeed: 77 };
-      dealBoughtCondition({ id: 'bruin-2', spec, engine: new EngineModel(), quad: { faults } }, game);
+      dealBoughtCondition({ id: 'bruin-2', spec, engine: new EngineModel(undefined, { random: stream(1, 'test') }), quad: { faults } }, game);
       return game.history.quads['bruin-2'].faults;
     };
     expect(load().length).toBeGreaterThanOrEqual(P.faultsMin);
@@ -218,7 +218,7 @@ describe('a project off the cork board (#1695)', () => {
 
 describe('the cranking above (#1702)', () => {
   it('catches on a sound engine too, cranked the same way', () => {
-    const engine = new EngineModel();
+    const engine = new EngineModel(undefined, { random: stream(1, 'test') });
     engine.setIgnition(true);
     engine.setTemperature(1);
     let caught = false;

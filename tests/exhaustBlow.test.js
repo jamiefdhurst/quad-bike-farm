@@ -59,7 +59,7 @@ describe('the exhaust blow fault', () => {
   it('is kept in the save and loads back', () => {
     const unit = () => ({
       dealtIdle: 1450,
-      engine: new EngineModel({ strokes: 2 }),
+      engine: new EngineModel({ strokes: 2 }, { random: stream(1, 'test') }),
       quad: {
         usage: { hours: 1, odoMiles: 1 },
         faults: new Faults(undefined, stream(1, 'test')),

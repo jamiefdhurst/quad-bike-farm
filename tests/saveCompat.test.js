@@ -48,7 +48,7 @@ function storageWith(save) {
 function unit() {
   return {
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 2 }),
+    engine: new EngineModel({ strokes: 2 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 0, odoMiles: 0 },
       faults: new Faults(undefined, stream(1, 'test')),
