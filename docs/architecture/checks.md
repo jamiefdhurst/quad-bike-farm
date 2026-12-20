@@ -56,9 +56,10 @@ Before a push, with everything committed, `node tools/certify.mjs` runs what CI 
 The to-do list is the GitHub issues, and these tools run it:
 
 - `tools/nextTodo.mjs`: the next eligible issue, by milestone, leaving out what is held, taken or waiting on another.
-- `tools/issueLint.mjs`: fails an issue that isn't ready (questions left, too big, no **Done when**, a wrong path or console line).
+- `tools/issueLint.mjs`: fails an issue that isn't ready (questions left, too big, no **Done when**, a claim about all of something with no `Every:` line to count it, a wrong path or console line).
 - `tools/fileIssue.mjs`: files a new issue, linting it first.
-- `tools/issueCheck.mjs`: lists every line of an issue, posts the answers, and says whether a PR may close it; CI fails one that would close it with a line unanswered.
+- `tools/issueCheck.mjs`: lists every line of an issue, posts the answers, and says whether a PR may close it; CI fails one that would close it with a line unanswered. Posting runs the commands its ticks name, and CI counts again what an `Every:` line says is gone.
+- `tools/proof/`: those counts and runs, with nothing of this game's in them, so another project can take the folder (its README). `proof.config.json` says where the code is and what may be run.
 - `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
 - `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't.
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
