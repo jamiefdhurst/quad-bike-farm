@@ -178,3 +178,16 @@ describe('perf report', () => {
     expect(incomparable(after, before)).toBe('');
   });
 });
+
+describe('the stages the features run in (#1892)', () => {
+  const run = (farm, girls) => ({ spots: { yard: { ms: 10, stages: [['farm features', farm], ['girls', girls]] } } });
+
+  it('keeps each stage the median of the runs, and --compare shows "farm features" and "girls" before and after', () => {
+    const before = combineRuns([run(2.0, 1.0), run(2.2, 1.1), run(2.1, 0.9)]);
+    expect(before.spots.yard.stages).toEqual([['farm features', 2.1], ['girls', 1.0]]);
+    const after = combineRuns([run(1.2, 0.5), run(1.3, 0.6), run(1.1, 0.5)]);
+    const text = report(after, before);
+    expect(text).toContain('"farm features" ms a frame: yard 2.10 → 1.20 (-0.90, -43%)');
+    expect(text).toContain('"girls" ms a frame: yard 1.00 → 0.50 (-0.50, -50%)');
+  });
+});
