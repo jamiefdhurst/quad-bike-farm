@@ -18,7 +18,6 @@ import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../effects/exhaustSmoke.ts';
 import { barnFrame, barnLocal, type BarnData } from '../world/barn.ts';
 import type { ItemWorld, ItemInteraction, ItemPhysics, ItemRapier } from './itemShapes.ts';
 import type { JerryCan } from './jerryCan.ts';
-import { stream } from '../core/random.ts';
 
 /** A battery or the booster pack: the batteries map keeps both, so carrying and the charger treat them alike. */
 export type Pack = BatteryItem | BoosterPack;
@@ -40,7 +39,6 @@ interface Spot {
 export interface PowerGame {
   seed: number;
   scene: THREE.Object3D;
-  seed: number;
   world: ItemWorld & {
     layout: { barn: BarnData, benchCharger: { x: number, z: number, yaw?: number }, bench: { x: number, z: number, height: number }, benchPack: Spot, generator: Spot };
     groundHeightAt(x: number, z: number): number;
