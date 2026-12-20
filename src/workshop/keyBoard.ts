@@ -83,6 +83,7 @@ export class KeyBoard {
   declare picked: number;
   declare running: boolean;
   declare el: HTMLElement;
+  declare lyingKeys: () => number;
   declare bodyEl: HTMLElement;
   declare keysEl: HTMLElement;
 
@@ -90,6 +91,7 @@ export class KeyBoard {
     this.game = game;
     this.params = { ...DEFAULT_KEY_PARAMS };
     this.keys = new Keys(this.params, stream(game.farmSeed, 'keys'));
+    this.lyingKeys = stream(game.farmSeed, 'lyingKeys'); // how a key dropped in the grass hangs on its ring
     const L = game.world.layout;
     this.spot = barnLocal(L).keyBoard;
     this.floor = game.world.heightAt(L.barn.x, L.barn.z);
@@ -254,7 +256,7 @@ export class KeyBoard {
   /** A key lying flat, and what you look at to pick it up. */
   makeLying(id: string): { model: THREE.Group, proxy: THREE.Mesh } {
     const i = Math.max(0, this.ids.indexOf(id));
-    const model = buildHungKey(['tag', 'opener', 'twine'][(i * 7 + 2) % 3], [0xc8302c, 0xe0b21f, 0x2a64b4, 0x3c8a3a, 0xe8e4da][(i * 3) % 5]);
+    const model = buildHungKey(['tag', 'opener', 'twine'][(i * 7 + 2) % 3], [0xc8302c, 0xe0b21f, 0x2a64b4, 0x3c8a3a, 0xe8e4da][(i * 3) % 5], this.lyingKeys);
     model.name = 'lyingKey';
     model.rotation.set(-Math.PI / 2, 0, (i * 1.7) % (Math.PI * 2)); // flat on the ground
     model.scale.setScalar(1.3); // a little larger than life, so it can be found at all once you are on top of it

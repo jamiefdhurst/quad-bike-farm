@@ -383,9 +383,9 @@ export class Game {
     this.tea = new Tea(undefined, stream(this.seed, 'tea')); // tea left on the rear rack (npc/tea.ts)
     this.dieselMistake = new DieselMistake(undefined, stream(this.seed, 'dieselMistake')); // Jess pours red diesel into a quad (npc/dieselMistake.ts)
     this.dieselJob = null; // her pouring: { spec, left }
-    this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), this.tea.p.stainFor);
+    this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), stream(this.seed, 'mugSpills'), this.tea.p.stainFor);
     this.teaMugs = {}; // girl id -> the mug on a rack
-    this.loose = { p: { ...DEFAULT_LOOSE_PARAMS } }; // how a shaking vehicle walks its loose things about (vehicle/looseThings.ts)
+    this.loose = { p: { ...DEFAULT_LOOSE_PARAMS }, random: stream(this.seed, 'looseThings') }; // how a shaking vehicle walks its loose things about (vehicle/looseThings.ts)
     this.flask = new Flask(undefined, stream(this.seed, 'flask')); // tea from a flask on the rock at the top of the hill (npc/flask.ts)
     this.flaskSet = null; // the flask and two mugs out on the ground by the rock: a Group
     this.setupFlask();
@@ -411,7 +411,7 @@ export class Game {
     this.helmetCarried = null; // { owner, by }: a helmet a girl has picked up off the ground to hang on the hooks
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.ts)
     this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.ts)
-    this.lost = new LostThings(); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.ts)
+    this.lost = new LostThings(undefined, stream(this.seed, 'lostThings')); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.ts)
     this.workLight = new WorkLight(undefined, stream(this.seed, 'workLight')); // bringing a vehicle round to light what you're at, after dark (npc/workLight.ts)
     this.trailerGuide = new TrailerGuide(); // Amy walking round behind the trailer and calling the lock when you reverse it (npc/trailerGuide.ts)
     this.dontFix = new DontFixIt(); // a girl minding when her favourite is fixed up (npc/dontFixIt.ts)
@@ -812,7 +812,7 @@ export class Game {
   addCab(spawn: DealSpawn, spec: DealSpec & UnitSpec, id: string | null = null, look: UnitLook | null = null): QuadUnit {
     const own = id ?? spec.id; // each its own streams, a second of a model too
     const random = stream(this.farmSeed, 'vehicle', own);
-    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, look });
+    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, seed: this.seed, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(this.farmSeed, 'vehicleTopRpm', own));
@@ -822,7 +822,7 @@ export class Game {
     unit.quad.tyres = new TyreSet(dealTyres(random, 4, this.tyreParams), this.tyreParams);
     unit.quad.tyres.useLayout(unit.quad.layout.wheels);
     const quirkCount = spec.id === 'finch' ? { countTwo: 0, countThree: 0 } : spec.id === 'griffin' ? { countTwo: 0.7, countThree: 0.3 } : {};
-    unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, { ...this.quirkParams, ...quirkCount }), this.quirkParams);
+    unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, { ...this.quirkParams, ...quirkCount }), this.quirkParams, unit.quad.luck('quirks'));
     unit.quad.brakes = new BrakeState(this.brakeParams, random);
     unit.quad.brakes.setBinding(random() < this.brakeParams.bindChance);
     unit.quad.iceCable = new FrozenCable(this.frozenCableParams, random); // stood in the barn, so never frozen
@@ -1023,7 +1023,7 @@ export class Game {
     const plan = pickClassicFind(stream(this.farmSeed, 'classicFind'), spec, P);
     const random = stream(this.farmSeed, 'classicFindCondition');
     const damage = planDamage(stream(this.farmSeed, 'classicFindDamage'), spec.id); // patches, cracks and webs (it has no rack and no open intake for a nest)
-    const unit = new QuadUnit({ spec, spawn: this.world.layout.plover, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
+    const unit = new QuadUnit({ spec, spawn: this.world.layout.plover, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, seed: this.seed });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, random);
@@ -1771,7 +1771,7 @@ export class Game {
   }
 
   /** The loose state of this model on its vehicle (vehicle/trailerLoads.ts). */
-  looseOf(model: THREE.Object3D<THREE.Object3DEventMap>): ReturnType<typeof looseOf> { return looseOf(model); }
+  looseOf(model: THREE.Object3D<THREE.Object3DEventMap>): ReturnType<typeof looseOf> { return looseOf(model, this.loose.random); }
 
   /** Acts on tea on the rack (npc/tea.ts): putting a mug down (a choice she made, or the debug panel's), collecting it, losing it. */
   handleTeaEvent(e: TeaEvent): void {

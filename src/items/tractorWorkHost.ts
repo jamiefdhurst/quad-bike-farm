@@ -72,9 +72,11 @@ export class TractorWorkHost {
   declare splitterHinted: boolean;
   declare logSplitHinted: boolean;
   declare splitterOn: WorkTractor | null;
+  declare splitLogs: () => number;
 
   constructor(game: TractorWorkGame) {
     this.g = game;
+    this.splitLogs = stream(game.seed, 'splitLogs'); // where the logs off the splitter land
     this.spikeHinted = false; // the bale spike's hint has been shown
     this.spikeWeighed = false; // the held bale was weighing on the tow last frame
     this.splitterPush = false; // E held at the beam this frame
@@ -241,7 +243,7 @@ export class TractorWorkHost {
         g.rounds.push(r);
       }
     });
-    g.logPieces = Array.from({ length: Math.max(1, g.rounds.length) * 4 }, () => new WoodPiece({ scene: g.scene, world, kind: 'log' }));
+    g.logPieces = Array.from({ length: Math.max(1, g.rounds.length) * 4 }, () => new WoodPiece({ scene: g.scene, world, kind: 'log', random }));
     const pieces = [...g.rounds, ...g.logPieces];
     g.woodPieces = pieces;
     const view = new StackView({ scene: g.scene, heightAt: (x, z) => world.heightAt(x, z), site: yard.stack, capacity: SPLITTER_PARAM_RANGES.capacity[1] });
@@ -403,8 +405,8 @@ export class TractorWorkHost {
       const log = g.logPieces.find((l) => l.state === 'hidden');
       if (!log) break;
       const side = i % 2 ? 1 : -1;
-      const w = q.localToWorld(side * (0.55 + Math.floor(i / 2) * 0.3), 0, SPLITTER.roundZ + (Math.random() - 0.5) * 0.3);
-      log.putDown({ x: w.x, z: w.z }, Math.atan2(w.x - at.x, w.z - at.z) + Math.PI / 2 + (Math.random() - 0.5) * 0.4);
+      const w = q.localToWorld(side * (0.55 + Math.floor(i / 2) * 0.3), 0, SPLITTER.roundZ + (this.splitLogs() - 0.5) * 0.3);
+      log.putDown({ x: w.x, z: w.z }, Math.atan2(w.x - at.x, w.z - at.z) + Math.PI / 2 + (this.splitLogs() - 0.5) * 0.4);
     }
     if (!this.logSplitHinted) {
       this.logSplitHinted = true;

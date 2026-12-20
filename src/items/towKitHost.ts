@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { Hose } from './hose.ts';
+import { stream } from '../core/random.ts';
 import { TowHost, type TowGame, type TowUnit } from './towHost.ts';
 import { Winch } from './winch.ts';
 import { Chain, DEFAULT_CHAIN_PARAMS, type ChainParams } from './chain.ts';
@@ -25,6 +26,7 @@ type KitChain = Chain<KitQuad>;
  * has made them; the rope is made before anything reads it.
  */
 interface KitGame extends TowGame {
+  seed: number;
   scene: THREE.Object3D;
   world: ItemWorld & { layout: { hose: { x: number, z: number, yaw: number } }, props: { anchors?: Anchor[] } };
   units: KitUnit[];
@@ -39,7 +41,7 @@ interface KitGame extends TowGame {
   winchAudio?: { creak(strength: number, at: THREE.Vector3): void };
   chainParams?: ChainParams;
 }
-const ASKS = ['scene', 'world', 'units', 'bigs', 'audioHub', 'interaction', 'camera', 'handsFull', 'player', 'trailer', 'tipTrailer'];
+const ASKS = ['scene', 'world', 'units', 'bigs', 'audioHub', 'interaction', 'camera', 'handsFull', 'player', 'trailer', 'tipTrailer', 'seed'];
 const isKitGame = (g: object): g is KitGame => ASKS.every((n) => n in g);
 
 /** Builds the hose, the winch, the chains and the rope onto the game, then the places each is kept. */
@@ -48,12 +50,12 @@ export function setUpTowKit(game: object): void {
   const g = game;
   const L = g.world.layout;
   // A hosepipe for washing the mud off.
-  g.hose = new Hose({ scene: g.scene, world: g.world, position: L.hose, yaw: L.hose.yaw });
+  g.hose = new Hose({ scene: g.scene, world: g.world, position: L.hose, yaw: L.hose.yaw, random: stream(g.seed, 'hoseSpray') });
   const towing = new TowHost(g); // the winch, the tow rope and the chain (items/towHost.ts)
   g.towing = towing;
   // The green quad's winch, for pulling a stuck quad out of a bog.
   const winchUnit = g.units.find((u) => u.spec.winch);
-  const winch: Winch | null = winchUnit ? new Winch({ scene: g.scene, unit: winchUnit }) : null;
+  const winch: Winch | null = winchUnit ? new Winch({ scene: g.scene, unit: winchUnit, random: stream(g.seed, 'winchCreak') }) : null;
   g.winch = winch;
   g.winchReel = false;
   if (winch) {

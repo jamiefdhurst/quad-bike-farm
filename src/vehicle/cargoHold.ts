@@ -33,12 +33,15 @@ export class CargoHold {
   yawFor: (item: Cargo) => number;
   p: typeof DEFAULT_CARGO_PARAMS;
   flying: Flying[];
+  random: () => number;
   declare room?: { x0: number; x1: number; z0: number; z1: number }; // a cab's tub or load space: where its floor starts (vehicle/bedCargo.ts)
   declare backOpen?: () => boolean; // a cab's: whether its back is open to load through
 
-  constructor({ scene, ground, anchors, yawFor = () => 0, params = { ...DEFAULT_CARGO_PARAMS } }: {
+  constructor({ scene, ground, anchors, yawFor = () => 0, params = { ...DEFAULT_CARGO_PARAMS }, random }: {
     scene: THREE.Object3D; ground: (x: number, z: number) => number; anchors: THREE.Object3D[]; yawFor?: (item: Cargo) => number; params?: typeof DEFAULT_CARGO_PARAMS;
+    random: () => number; // where what tips out lands
   }) {
+    this.random = random;
     this.scene = scene;
     this.ground = ground;
     this.anchors = anchors;
@@ -92,9 +95,9 @@ export class CargoHold {
     delete item.model.userData.cargoHold;
     delete item.model.userData.loose;
     this.scene.attach(item.model);
-    const to = from.clone().addScaledVector(back, distance + Math.random() * 0.5).addScaledVector(side, (Math.random() - 0.5) * 0.8);
+    const to = from.clone().addScaledVector(back, distance + this.random() * 0.5).addScaledVector(side, (this.random() - 0.5) * 0.8);
     to.y = this.ground(to.x, to.z);
-    this.flying.push({ item, from, to, yaw: Math.random() * Math.PI * 2, t: 0 });
+    this.flying.push({ item, from, to, yaw: this.random() * Math.PI * 2, t: 0 });
   }
 
   /** Where each held thing stands, by spot: [{ spot, name }] in spot order, to keep in the save. */

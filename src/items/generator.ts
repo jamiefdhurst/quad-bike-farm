@@ -45,7 +45,7 @@ export class Generator {
   declare pulling: number;
   declare ranFor: number;
 
-  constructor(params: GeneratorParams = { ...DEFAULT_GENERATOR_PARAMS }, random: () => number = Math.random) {
+  constructor(params: GeneratorParams = { ...DEFAULT_GENERATOR_PARAMS }, random: () => number) {
     this.params = params;
     this.random = random;
     this.fuel = Math.min(params.tank, params.startLitres);

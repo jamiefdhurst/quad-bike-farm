@@ -10,6 +10,7 @@ import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { waterGulp } from '../src/engine/water.ts';
 import { BrakeState } from '../src/vehicle/brakeState.ts';
+import { stream } from '../src/core/random.ts';
 
 // Ice on the farm's ponds and on the edges of its river and stream (#248), on the real farm's water.
 
@@ -78,7 +79,7 @@ describe('a quad on a frozen pond', () => {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     world.createCollider(RAPIER.ColliderDesc.cuboid(400, 0.5, 400).setTranslation(p.x, -0.5, p.z).setFriction(1));
     const phys = new QuadPhysics(world, RAPIER, { ...DEFAULT_VEHICLE_PARAMS }, { x: p.x - 3, y: 0.5, z: p.z, yaw: Math.PI / 2 }, 1, QUAD_LAYOUT);
-    const brakes = new BrakeState();
+    const brakes = new BrakeState(undefined, stream(1, 'test'));
     let gulp = 0;
     for (let k = 0; k < 90; k++) {
       phys.applyControls({ driveForce: 0, brake: 0, steer: 0, puddleAt: heights.puddleAt, iceAt: ice ? (x, z) => ice.coverAt(x, z) : undefined, dt: 1 / 60 });

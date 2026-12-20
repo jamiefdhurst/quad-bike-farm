@@ -41,7 +41,7 @@ export { ROUND, LOG }; // the sizes live with the trailer layout (items/woodLoad
 const BEARER = 0.08; // m: the bearers the stack's lowest logs lie on
 
 /** A round: a short bit of trunk, bark all round and a pale cut face at each end with a ring or two. */
-export function buildRound(random: () => number = Math.random): THREE.Group {
+export function buildRound(random: () => number): THREE.Group {
   const { bark, barkPale, heart } = materials();
   const g = new THREE.Group();
   g.name = 'woodRound';
@@ -93,7 +93,7 @@ interface WoodPieceOptions {
   z?: number;
   yaw?: number;
   gnarled?: boolean;
-  random?: () => number;
+  random: () => number;
 }
 
 /** A round or a log you can pick up (E), carry (low across the camera, as the brushwood is), put down (G), put on the beam or add to the stack. */
@@ -107,7 +107,7 @@ export class WoodPiece {
   declare state: WoodState;
   declare proxy: THREE.Mesh;
 
-  constructor({ scene, world, kind, x = 0, z = 0, yaw = 0, gnarled = false, random = Math.random }: WoodPieceOptions) {
+  constructor({ scene, world, kind, x = 0, z = 0, yaw = 0, gnarled = false, random }: WoodPieceOptions) {
     this.scene = scene;
     this.world = world;
     this.kind = kind;

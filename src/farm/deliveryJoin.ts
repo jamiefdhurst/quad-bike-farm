@@ -108,7 +108,7 @@ export function buildDelivery(game: DeliveryGame, record: Bought, spawn: DealSpa
 /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
 export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec, id: string, look: UnitLook | null = null): DealUnit {
   const random = stream(game.farmSeed, 'lateQuad', id);
-  const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, look });
+  const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, seed: game.seed, look });
   const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
   unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, pickIdle(range, random));
   unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
@@ -123,9 +123,9 @@ export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec
   unit.quad.iceCable = new FrozenCable(game.frozenCableParams, random);
   unit.quad.waxParams = game.dieselWaxParams;
   unit.quad.bleedParams = game.bleedParams;
-  unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, game.quirkParams), game.quirkParams);
+  unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, game.quirkParams), game.quirkParams, unit.quad.luck('quirks'));
   unit.quad.stickyParams = game.stickyParams;
-  unit.quad.giveSticky(false, random);
+  unit.quad.giveSticky(false);
   if (unit.quad.sump) unit.quad.sump = new Sump({ level: startLevel(false, random, game.sumpParams), burner: false, params: game.sumpParams });
   unit.quad.faults.roll(random);
   unit.quad.parkBrake = true;

@@ -4,10 +4,11 @@ import { AMY_WALK_LINES } from '../src/npc/walkLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { Faults } from '../src/vehicle/faults.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
+import { stream } from '../src/core/random.ts';
 
 const always = () => 0;
 const never = () => 0.99;
-const sound = () => ({ tyres: new TyreSet(), faults: new Faults() });
+const sound = () => ({ tyres: new TyreSet(), faults: new Faults(undefined, stream(1, 'test')) });
 
 describe('walkRound', () => {
   it('finds nothing on a sound quad', () => {

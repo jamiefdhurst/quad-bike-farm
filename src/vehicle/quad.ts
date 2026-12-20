@@ -16,7 +16,8 @@ import { QuadPhysics, QUAD_LAYOUT, settledWheels, type Layout, type LayoutWheel 
 import type { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 import type { Dash, DashState } from './dash.ts';
 import type { ChainDrive } from './detail/chainDrive.ts';
-import type { CrankHandle } from './crankHandle.ts';
+import { CrankHandle, DEFAULT_CRANK_PARAMS } from './crankHandle.ts';
+import type { Chances } from '../core/random.ts';
 import type { StrengthSpec } from './strength.ts';
 import type { BySide } from './doorSwing.ts';
 import type { DoorEvent } from './doorSounds.ts';
@@ -319,7 +320,10 @@ export interface QuadOpts extends QuadLookOpts {
   controlsParams?: ControlsParams;
   wipers?: readonly string[] | null;
   handLever?: boolean;
-  crank?: CrankHandle | null;
+  /** It has a starting handle (the Tor's), worked from the front. */
+  crank?: boolean;
+  /** Its own streams of the day's chances, by name (made by QuadUnit): a puncture's wheel, a false neutral, a kick of the handle. */
+  luck: Chances;
   lightSwitch?: boolean;
   /** true: the pod's off / dipped / main beam; 'switch': a plain on / off switch (a string, as the specs give it). */
   barLights?: boolean | string;
@@ -340,6 +344,7 @@ export class Quad {
   declare drive: DriveSwitch | null;
   declare handLever: boolean;
   declare crank: CrankHandle | null;
+  declare luck: Chances;
   declare atCrank: boolean;
   declare kicked: boolean;
   declare landRover: boolean;
@@ -552,9 +557,10 @@ export class Quad {
     scene, physics, RAPIER, world, engine, params, label = 'quad', spawn, bodyColor, dashStyle, style, scale = 1, solo = false, plateNumber, fuelParams, build,
     layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false,
     decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null,
-    handLever = false, crank = null, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null,
-    chainDrive = false, strengthSpec = null, liftSeat = false, look = null,
+    handLever = false, crank = false, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null,
+    chainDrive = false, strengthSpec = null, liftSeat = false, look = null, luck,
   }: QuadOpts) {
+    this.luck = luck;
     this.strengthSpec = strengthSpec;
     this.reverseStyle = reverseStyle; // where its reverse is and what it takes (controls.js)
     this.chokeStyle = chokeStyle;
@@ -562,7 +568,7 @@ export class Quad {
     this.controlsParams = controlsParams;
     this.drive = drive ? new DriveSwitch(drive) : null; // the 2WD / 4WD switch (and diff lock), on the red and blue only (driveMode.js)
     this.handLever = handLever; // a hand throttle knob as well as the tractor's lever (the Tor's or Crag's, on its dash)
-    this.crank = crank; // the Tor's or Crag's starting handle (crankHandle.js), worked from the front
+    this.crank = crank ? new CrankHandle({ ...DEFAULT_CRANK_PARAMS }, luck('crank')) : null; // the Tor's starting handle (crankHandle.js), worked from the front
     this.atCrank = false; // set by the game while you stand at the front, looking at it
     this.kicked = false; // the handle has just kicked back (the game reads and clears it)
     this.landRover = landRover;
@@ -615,7 +621,7 @@ export class Quad {
     // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.ts).
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
-    this.faults = new Faults();
+    this.faults = new Faults(undefined, luck('faults')); // which wheel a puncture is on, and so on; the game deals some their own luck (roll)
     // Only the faults it has the parts for (#258): no belt behind a gearbox, no carb faults on a diesel or an injected engine, no clogged tap without one.
     const kinds = (this.faults.kinds = faultKindsFor({ gearbox, tractor, landRover, car, utv, chainDrive, engine: engine.params, fuel: this.fuel.params }));
     this.faults.hasBoot = kinds.has('leak'); // a diesel has no intake boot to split
@@ -647,8 +653,8 @@ export class Quad {
     this.grinds = 0; // gears or the range crunched since the sound last asked (takeGrinds)
     this.bleedParams = DEFAULT_BLEED_PARAMS; // a diesel run dry and bled at the lift pump (bleeding.js); the game swaps in this game's tuning
     this.waxParams = DEFAULT_DIESEL_WAX_PARAMS; // diesel waxing in a hard frost (dieselWax.js); the game swaps in this game's tuning
-    this.iceCable = new FrozenCable(); // a throttle cable frozen on a frosty morning (frozenCable.js); the game gives it this game's tuning and deals it
-    this.brakes = new BrakeState(); // wet and binding brakes (brakeState.js); the game gives it this game's tuning and deals the binding ones
+    this.iceCable = new FrozenCable(undefined, luck('frozenCable')); // a throttle cable frozen on a frosty morning (frozenCable.js); the game gives it this game's tuning and deals it
+    this.brakes = new BrakeState(undefined, luck('brakes')); // wet and binding brakes (brakeState.js); the game gives it this game's tuning and deals the binding ones
     this.filter = new AirFilter(); // clogs with mud, puddles and dust; cleaned at the toolbox
     this.dust = 0; // 0..1 how much dust it is throwing up (fast over dry stubble)
     this.dustIn = 0; // 0..1 the thickest cloud of another quad's it is in (the game sets it)
@@ -747,11 +753,11 @@ export class Quad {
     this.gearbox = gearbox;
     this.shifter = new AutoShifter(); // what the girls do with the clutch and lever when one of them drives
     this.declutched = false; // set when you double-declutch into a gear with no synchromesh; npc/watching.ts reads and clears it
-    this.drivetrain = gearbox ? new ManualDrivetrain(params, gearbox) : new Drivetrain(params); // (manual is just whether it has a gearbox)
+    this.drivetrain = gearbox ? new ManualDrivetrain(params, gearbox, luck('gearbox')) : new Drivetrain(params); // (manual is just whether it has a gearbox)
     this.handSetting = gearbox?.handStart ?? 0; // the tractor's hand throttle, 0..1: it stays where it was put, even with nobody on it
     this.stickyParams = DEFAULT_STICKY_PARAMS; // the game swaps in this game's tuning
     this.sticky = null; // a StickyStarter if this vehicle has worn starter brushes (stickyStarter.js); the game deals it
-    this.quirks = new QuirkSet(); // this game's oddities (quirks.js); the game gives it the ones it picked
+    this.quirks = new QuirkSet([], undefined, luck('quirks')); // this game's oddities (quirks.js); the game gives it the ones it picked
     this.physics.tyreScale = (i) => this.bodges.tyreScale(i); // a bodged quad's odd tyre is smaller (bodges.js)
     this.sinceKeyOn = Infinity; // seconds since the key went on with power, for the dash's bulb check (Infinity: it was on before we looked)
     this.note = null; // something to tell whoever's at the controls, taken by the game (see takeNote)
@@ -1002,7 +1008,7 @@ export class Quad {
     this.clutchHeld = out.clutch;
     if (out.gear !== d.gear) {
       // Jess forces first and second without the speed matched, and grinds them (a gearbox with no synchromesh on those); Amy double-declutches.
-      if (grindsGear(this.shifter, gearbox, out.gear, fwd)) {
+      if (grindsGear(this.shifter, gearbox, out.gear, fwd, this.luck('grind'))) {
         // Only a novice's shifter counts them (npc/tractorGoFeature.ts reads it); a plain one's count was never a number to read.
         if (this.shifter instanceof NoviceShifter) this.shifter.crunches++;
         this.grinds++;
@@ -1781,8 +1787,8 @@ export class Quad {
   }
 
   /** Gives this vehicle worn starter brushes (stickyStarter.js), or takes them away. */
-  giveSticky(on: boolean, random: () => number = Math.random): void {
-    this.sticky = on ? new StickyStarter(this.stickyParams, random) : null;
+  giveSticky(on: boolean): void {
+    this.sticky = on ? new StickyStarter(this.stickyParams, this.luck('stickyStarter')) : null; // whether it sticks on a cold morning is the day's
   }
 
   /** Engine controls for this frame. */

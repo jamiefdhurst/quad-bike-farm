@@ -309,7 +309,7 @@ export async function buildWorldModels() {
   const { HelmetHooks } = await import('../../src/world/helmetHooks.ts');
   add('barnProp', 'helmetHooks', HelmetHooks, (Hooks, scene) => new Hooks(scene, LAYOUT, heightAt));
   const { buildDesk } = await import('../../src/workshop/deskModel.ts');
-  add('barnProp', 'barn-desk', buildDesk);
+  add('barnProp', 'barn-desk', buildDesk, (b) => b(c.random));
   const { WallClock } = await import('../../src/world/weatherStation.ts');
   add('barnProp', 'wallClock', WallClock, (Clock, scene) => (new Clock(scene), scene));
   const { BiscuitTinView } = await import('../../src/world/biscuitTinView.ts');

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from '../src/vehicle/frozenCable.ts';
+import { stream } from '../src/core/random.ts';
 
 const make = (mode, ice) => Object.assign(new FrozenCable(DEFAULT_FROZEN_CABLE_PARAMS, () => 0.5), { mode, ice });
 
@@ -9,7 +10,7 @@ describe('frozen throttle cable', () => {
   });
 
   it('is only dealt on a frosty day, in the open', () => {
-    const c = new FrozenCable(DEFAULT_FROZEN_CABLE_PARAMS);
+    const c = new FrozenCable(DEFAULT_FROZEN_CABLE_PARAMS, stream(1, 'test'));
     c.deal(() => 0, 0, false);
     expect(c.ice).toBe(0);
     c.deal(() => 0, 0.8, true);

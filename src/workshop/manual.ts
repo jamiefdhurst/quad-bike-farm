@@ -530,7 +530,7 @@ export class ManualBook {
  */
 export function whoTurnsTo(
   girls: readonly { id: string, readsManual?: number, distance: number, canRemark: boolean }[],
-  random: () => number = Math.random,
+  random: () => number,
   P: ManualParams = DEFAULT_MANUAL_PARAMS,
 ): string | null {
   for (const g of girls) {

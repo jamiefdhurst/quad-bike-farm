@@ -754,7 +754,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     params.driveScareSpeed = 99;
     params.driveMaxStalls = jess ? t.jessMaxStalls : params.driveMaxStalls;
     if (q.manual) {
-      this.quad.shifter = jess ? new NoviceShifter(DEFAULT_SHIFTER_PARAMS, this.noviceParams ?? DEFAULT_NOVICE_PARAMS) : new AutoShifter();
+      this.quad.shifter = jess ? new NoviceShifter(DEFAULT_SHIFTER_PARAMS, this.noviceParams ?? DEFAULT_NOVICE_PARAMS, this.chance('noviceShifter')) : new AutoShifter();
       this.quad.shifter.declutchLevel = () => this.skillLevels?.doubleDeclutch; // how often she grinds a gear with no synchromesh
     }
   },

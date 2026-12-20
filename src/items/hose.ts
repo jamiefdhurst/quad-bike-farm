@@ -132,6 +132,7 @@ interface HoseOptions {
   position: { x: number, z: number, onWall?: boolean };
   yaw?: number;
   params?: HoseParams;
+  random: () => number; // how the spray's drops spread
 }
 
 export class Hose {
@@ -157,9 +158,11 @@ export class Hose {
   declare tmp: THREE.Vector3;
   declare dir: THREE.Vector3;
   declare hand: THREE.Vector3;
+  declare random: () => number;
 
-  constructor({ scene, world, position, yaw = 0, params = { ...DEFAULT_HOSE_PARAMS } }: HoseOptions) {
+  constructor({ scene, world, position, yaw = 0, params = { ...DEFAULT_HOSE_PARAMS }, random }: HoseOptions) {
     this.scene = scene;
+    this.random = random;
     this.world = world;
     this.params = params;
     // A reel of its own on a stand, or (`position.onWall`) the reel the barn's wall already carries (world/yardKit.ts), so only the place to pick it up is here.
@@ -262,17 +265,17 @@ export class Hose {
         this.toSpawn--;
         const i = this.next;
         this.next = (this.next + 1) % DROPS;
-        const s = this.params.jetSpeed * (0.85 + Math.random() * 0.3);
+        const s = this.params.jetSpeed * (0.85 + this.random() * 0.3);
         this.pos.set([this.hand.x, this.hand.y, this.hand.z], i * 3);
         this.vel.set(
           [
-            this.dir.x * s + (Math.random() - 0.5) * 0.8,
-            this.dir.y * s + (Math.random() - 0.5) * 0.8,
-            this.dir.z * s + (Math.random() - 0.5) * 0.8,
+            this.dir.x * s + (this.random() - 0.5) * 0.8,
+            this.dir.y * s + (this.random() - 0.5) * 0.8,
+            this.dir.z * s + (this.random() - 0.5) * 0.8,
           ],
           i * 3,
         );
-        this.life[i] = 0.5 + Math.random() * 0.3;
+        this.life[i] = 0.5 + this.random() * 0.3;
       }
     }
     for (let i = 0; i < DROPS; i++) {

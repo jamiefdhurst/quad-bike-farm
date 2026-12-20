@@ -74,7 +74,7 @@ export class Keys {
   declare keys: Record<string, KeyState>;
   declare spares: Record<string, SparePlace>;
 
-  constructor(params: KeyParams = { ...DEFAULT_KEY_PARAMS }, random: () => number = Math.random) {
+  constructor(params: KeyParams = { ...DEFAULT_KEY_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

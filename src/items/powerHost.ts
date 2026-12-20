@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
+import { stream } from '../core/random.ts';
 import { BatteryItem, hasBattery, type BatteryUnit } from './battery.ts';
 import { BoosterPack, BOOSTER_ID, DEFAULT_BOOSTER_PARAMS, BOOSTER_PARAM_RANGES, boostStep, packOvernight, type BoostedEngine } from './boosterPack.ts';
 import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.ts';
@@ -36,6 +37,7 @@ interface Spot {
 
 /** The game, as the power reads it. The fields it makes are optional, as they are not there until it has made them. */
 export interface PowerGame {
+  seed: number;
   scene: THREE.Object3D;
   world: ItemWorld & {
     layout: { barn: BarnData, benchCharger: { x: number, z: number, yaw?: number }, bench: { x: number, z: number, height: number }, benchPack: Spot, generator: Spot };
@@ -74,9 +76,11 @@ export class PowerHost {
   declare generatorSmokeBudget: number;
   declare generatorNoVel: { x: number, y: number, z: number };
   declare generatorClock: number;
+  declare generatorPuffs: () => number;
 
   constructor(game: PowerGame) {
     this.g = game;
+    this.generatorPuffs = stream(game.seed, 'generatorPuffs'); // how long each puff from its stack lasts
   }
 
   // What setUpBatteries and setUpGenerator make, which everything after them reads.
@@ -381,7 +385,7 @@ export class PowerHost {
   /** The diesel set outside the barn door (items/generator.ts): it powers the barn bulb and the bench charger, and is off every morning. */
   setUpGenerator(): void {
     const L = this.g.world.layout.generator;
-    const generator = new Generator();
+    const generator = new Generator(undefined, stream(this.g.seed, 'generatorCord')); // whether a pull of the cord catches
     this.g.generator = generator;
     registerTuning(TUNE.items, 'Generator', generator.params, GENERATOR_PARAM_RANGES);
     this.generatorAudio = new GeneratorAudio(this.g.audioHub);
@@ -490,7 +494,7 @@ export class PowerHost {
     sm.tipDir.set(0, 1, 0.1);
     while (this.generatorSmokeBudget >= 1) {
       this.generatorSmokeBudget -= 1;
-      sm.spawn(0.2 + 0.25 * choke + (g.fuel < g.params.sputterAt ? 0.2 : 0), 0.55 - 0.3 * choke, 0.7 + Math.random() * 0.5, this.generatorNoVel, 0);
+      sm.spawn(0.2 + 0.25 * choke + (g.fuel < g.params.sputterAt ? 0.2 : 0), 0.55 - 0.3 * choke, 0.7 + this.generatorPuffs() * 0.5, this.generatorNoVel, 0);
     }
     sm.simulate(dt);
     this.generatorModel.set({ level: g.level, running: g.running, pull: g.pulling > 0 ? Math.sin((1 - g.pulling / g.params.pullSeconds) * Math.PI) : 0, time: this.generatorClock });

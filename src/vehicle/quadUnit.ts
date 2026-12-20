@@ -36,7 +36,8 @@ import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.ts';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.ts';
-import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.ts';
+import { CRANK_PARAM_RANGES } from './crankHandle.ts';
+import { chances } from '../core/random.ts';
 
 import { hotSteam } from '../engine/heat.ts';
 import { steamSource, type SteamSource, type SteamSpec } from './steamSource.ts';
@@ -128,7 +129,7 @@ export interface UnitLook {
 }
 
 /** What `Quad` is built with that comes from the spec: all of its options but the scene, the physics, the world, the engine and where it stands. */
-export type UnitQuadOptions = Omit<QuadOpts, 'scene' | 'physics' | 'RAPIER' | 'world' | 'engine' | 'spawn' | 'look'>;
+export type UnitQuadOptions = Omit<QuadOpts, 'scene' | 'physics' | 'RAPIER' | 'world' | 'engine' | 'spawn' | 'look' | 'luck'>;
 
 /** Which of the girls' cars a spec is: a car's spec always names it, as the JavaScript read it. */
 function carKindOf(spec: LookableSpec): string {
@@ -258,7 +259,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
       driverStand: CAB_STAND.driver,
       benchStand: CAB_STAND.left,
       handLever: !spec.crag, // the Tor's hand throttle knob on its dash
-      crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
+      crank: !spec.crag, // and its starting handle
     } : {}),
     ...(spec.car ? {
       // (the cars' model takes no dash style: its dash is its own)
@@ -286,6 +287,8 @@ export interface UnitOpts {
   RAPIER: QuadOpts['RAPIER'];
   world: UnitWorld;
   audioHub: AudioHub & RideHub;
+  /** The day's seed: its own chances in the day are dealt from it, apart from every other vehicle's (`luck` on the Quad). */
+  seed: number;
   /** Its look, built ahead for a vehicle that arrives in play (looksAhead.ts). */
   look?: UnitLook | null;
 }
@@ -342,7 +345,7 @@ export class QuadUnit {
   declare delivering?: boolean;
   declare collecting?: boolean;
 
-  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }: UnitOpts) {
+  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, seed, look = null }: UnitOpts) {
     this.spec = spec;
     this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.ts, #1340)
     this.id = id ?? spec.id; // which one it is: its save, its wear, the girls' opinion of it. The first of a model has the model's id
@@ -350,7 +353,8 @@ export class QuadUnit {
     this.label = spec.label;
 
     this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
-    this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, ...quadOptions(spec) });
+    const luck = chances(seed, 'vehicleDay', this.id);
+    this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, luck, ...quadOptions(spec) });
     this.quad.unit = this;
     this.quad.radio = hasRadio(spec) ? new Radio(spec.id, RADIO_PARAMS) : null; // the Tor's and Crag's and the girls' cars' (radio.ts)
     this.torqueRock = new TorqueRock();

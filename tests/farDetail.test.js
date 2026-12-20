@@ -12,6 +12,7 @@ import { Track } from '../src/world/track.ts';
 import { distanceToTile } from '../src/world/tiles.ts';
 import { fromPlan, LANE_PLAN } from '../src/world/layout.ts';
 import { approachSignSpecs } from '../src/world/village.ts';
+import { stream } from '../src/core/random.ts';
 
 const params = { ...DEFAULT_GRAPHICS_PARAMS };
 const box = (w, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, w, w), mat ?? new THREE.MeshStandardMaterial());
@@ -259,7 +260,7 @@ describe('FarDetail set pieces and props', () => {
   });
   it('draws the brushwood bundle where it was put down, however far from where it lay (#823)', () => {
     const scene = new THREE.Scene();
-    const heap = new BrushwoodHeap({ scene, world: { heightAt: () => 0 }, x: 0, z: 0 });
+    const heap = new BrushwoodHeap({ scene, world: { heightAt: () => 0 }, x: 0, z: 0, random: stream(1, 'test') });
     const far = new FarDetail(scene, params);
     far.update({ x: 0, z: 0 }, 1, true);
     expect(heap.model.visible).toBe(true);

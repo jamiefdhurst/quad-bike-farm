@@ -52,7 +52,7 @@ export interface FloorVector { x: number; z: number }
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 /** A loose thing at rest on its spot: offset from the spot in metres, the way it is heading, its twist and how far it has been tipping. */
-export function newLoose(random: () => number = Math.random): Loose {
+export function newLoose(random: () => number): Loose {
   return { x: 0, z: 0, dir: random() * Math.PI * 2, twist: 0, tip: 0, tipped: false, sx: 0, sz: 0, vx: 0, vz: 0 };
 }
 
@@ -60,7 +60,7 @@ export function newLoose(random: () => number = Math.random): Loose {
 export const looseDrive = (shake: number, p: LooseParams = DEFAULT_LOOSE_PARAMS): number => Math.max(0, shake - p.shakeFrom);
 
 /** One step: it creeps along its heading, which wanders. Moves `s` and returns it. */
-export function creepStep<S extends Pick<Loose, 'x' | 'z' | 'dir'>>(s: S, dt: number, shake: number, p: LooseParams = DEFAULT_LOOSE_PARAMS, random: () => number = Math.random): S {
+export function creepStep<S extends Pick<Loose, 'x' | 'z' | 'dir'>>(s: S, dt: number, shake: number, p: LooseParams = DEFAULT_LOOSE_PARAMS, random: () => number): S {
   const drive = looseDrive(shake, p);
   if (drive <= 0) return s;
   s.dir += (random() - 0.5) * 2 * p.wander * dt;
@@ -74,7 +74,7 @@ export const offRack = (s: Pick<Loose, 'x' | 'z'>, p: LooseParams = DEFAULT_LOOS
 
 /** In a bed it shuffles about its spot and turns a little, but is held in: it heads back when it reaches the slack. */
 export function shuffleStep<S extends Pick<Loose, 'x' | 'z' | 'dir' | 'twist'>>(
-  s: S, dt: number, shake: number, p: LooseParams = DEFAULT_LOOSE_PARAMS, random: () => number = Math.random,
+  s: S, dt: number, shake: number, p: LooseParams = DEFAULT_LOOSE_PARAMS, random: () => number,
 ): S {
   const drive = looseDrive(shake, p);
   if (drive <= 0) return s;

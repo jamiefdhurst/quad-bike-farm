@@ -34,7 +34,7 @@ export function makePristine(unit: PristineUnit, quirkParams: QuirkParams | unde
     q.tyres.brand = { front: brand, rear: brand };
     q.tyres.tread = fresh.tread;
   }
-  const quirks = new QuirkSet([], quirkParams);
+  const quirks = new QuirkSet([], quirkParams, q.quirks.random); // none to have, on the luck the old set drew from
   q.quirks = quirks;
   quirks.tapStiff = 0;
   q.motWear?.renew();

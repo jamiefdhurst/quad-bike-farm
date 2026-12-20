@@ -16,6 +16,7 @@ import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { FarDetail } from '../src/world/farDetail.ts';
+import { stream } from '../src/core/random.ts';
 
 // The toolbox's kit jobs by hand (#1615): the silencer taken off and put back, and an analogue or digital pod fitted or taken off.
 
@@ -298,12 +299,12 @@ describe('a silencer taken off is still off the model after a reload (#1615)', (
       quad: {
         model: { userData: {}, getObjectByName: (n) => (n === 'silencer' ? can : null), traverse: (f) => f(can) },
         usage: { hours: 1, odoMiles: 1 },
-        faults: new Faults(),
+        faults: new Faults(undefined, stream(1, 'test')),
         fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }),
         sump: new Sump({ level: 0.8 }),
         tyres: new TyreSet(newTyres(4)),
         filter: new AirFilter(),
-        quirks: new QuirkSet([]),
+        quirks: new QuirkSet([], undefined, stream(1, 'test')),
         motWear: new MotWear(),
       },
       mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },

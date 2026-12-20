@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { BODGE_KINDS, DEFAULT_BODGE_PARAMS as P } from '../src/vehicle/bodges.ts';
+import { chances } from '../src/core/random.ts';
 
 // A previous owner's bodges on a real quad (#165): the Bruin built as the game builds it, so these fail if quad.js stops wiring them in.
 // The pull on the bars, the extra drive, 9 working the light bar's toggle with its note, and the bar running the battery down with the
@@ -31,7 +32,7 @@ function bruin() {
   physics.createCollider(RAPIER.ColliderDesc.cuboid(200, 0.5, 200).setTranslation(0, -0.5, 0));
   const world = { heightAt: () => 0, mudAt: () => 0, puddleAt: () => 0, bogAt: () => 0 };
   const q = new Quad({
-    scene: new THREE.Scene(), physics, RAPIER, world, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
+    luck: chances(1, 'test'), scene: new THREE.Scene(), physics, RAPIER, world, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
     engine: new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: () => 0.5 }),
     params: { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle }, bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style,
     reverseStyle: spec.reverseStyle, chokeStyle: spec.chokeStyle, barLights: spec.barLights || false, tapStyle: spec.tapStyle,

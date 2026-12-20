@@ -29,7 +29,7 @@ export interface Hold {
   backOpen?: () => boolean;
 }
 
-interface CargoQuad { model: THREE.Object3D; tailgate?: { open: number, p: object } }
+interface CargoQuad { model: THREE.Object3D; tailgate?: { open: number, p: object }; luck(name: string): () => number }
 /** One of the big vehicles' entries, as the cargo reads and sets it. */
 export interface CargoEntry {
   kind: string;
@@ -61,7 +61,7 @@ export function addBedCargo(
   const bed = host ?? quad.model.getObjectByName('bed');
   const anchors: THREE.Object3D[] = [];
   for (let i = 0, a = bed?.getObjectByName('bedCargo0'); a; a = bed?.getObjectByName(`bedCargo${++i}`)) anchors.push(a);
-  const hold = new CargoHold({ scene: game.scene, ground: (x: number, z: number) => game.world.heightAt(x, z), anchors, yawFor });
+  const hold = new CargoHold({ scene: game.scene, ground: (x: number, z: number) => game.world.heightAt(x, z), anchors, yawFor, random: quad.luck('tipOut') });
   game.interaction.add({
     target: bed?.getObjectByName('bedProxy'),
     priority: 1, // looking into the bed with something in your hands wins over the vehicle as a whole (and its tank)

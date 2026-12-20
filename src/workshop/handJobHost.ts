@@ -1015,7 +1015,7 @@ export class HandJobHost {
     return [{
       label: `Pass me the ${g.tool}`,
       run: () => {
-        const id = handedTool(c.character.id, g.with, toHand, Math.random, this.params);
+        const id = handedTool(c.character.id, g.with, toHand, c.chance('handTool'), this.params); // Jess's joke, from her own stream
         if (!id || !kit.takeOut(id)) return;
         needs(this.game.toolBoard, 'the tool board').sync();
         this.game.audioHub?.useCue?.('pickUp');

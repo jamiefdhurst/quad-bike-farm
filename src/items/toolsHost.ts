@@ -68,6 +68,7 @@ export type ToolUnit = QuadUnit; // the real one the game hands in (#1891)
 /** A girl, as the walk-round, the tank dip and the rocks read her. */
 interface ToolGirl {
   character: { id: string };
+  chance(name: string): () => number; // her own streams (Companion)
   fsm: { is(...states: string[]): boolean };
   quad?: ToolQuad | null;
   oilChecked?: ToolQuad | null;
@@ -162,11 +163,13 @@ export class ToolsHost {
   declare seen: ToolUnit | null | undefined;
   declare rocks: { quad: ToolQuad, t: number, n: number }[] | undefined;
   declare satIn: ToolUnit | null | undefined;
+  declare readings: () => number;
 
   constructor(game: ToolsGame) {
     registerTuning(TUNE.driving, 'Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.ts)
     registerTuning(TUNE.driving, 'Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.ts, #922)
     this.g = game;
+    this.readings = stream(game.seed, 'dipReadings'); // how far a dipstick or a dip of the tank reads off the truth
     this.view = new DipView(game.camera); // the dipstick and the tank's neck in front of you, built with the game (#1806)
     // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.ts, #197), and Amy's walk-round before she gets on.
     this.lowLookParams = { ...DEFAULT_LOW_LOOK_PARAMS };
@@ -254,7 +257,7 @@ export class ToolsHost {
   stickStep(unit: ToolUnit): void {
     const dip = this.dip;
     if (dip?.kind !== 'oil' || dip.unit !== unit) {
-      const check = new OilCheck({ level: this.sumpOf(unit).level, wear: unit.engine?.wear ?? 0, noise: Math.random() * 2 - 1 }, this.g.sumpParams, this.g.dipParams);
+      const check = new OilCheck({ level: this.sumpOf(unit).level, wear: unit.engine?.wear ?? 0, noise: this.readings() * 2 - 1 }, this.g.sumpParams, this.g.dipParams);
       this.openDip({ kind: 'oil', unit, check });
       this.g.audioHub?.useCue('pickUp');
       return;
@@ -268,7 +271,7 @@ export class ToolsHost {
   /** What a dip of this quad's tank shows: the stick's reading and whether it has a fuel gauge to compare with (null: none to show). */
   tankDipOf(unit: ToolUnit): { reading: { share: number, low?: boolean }, shown: number | null } {
     const f = unit.quad.fuel;
-    const reading = readTank({ litres: f.litres, capacity: f.params.tankCapacity, reserve: f.params.noTap ? 0 : f.params.reserveLitres, noise: Math.random() * 2 - 1 }, this.g.dipParams);
+    const reading = readTank({ litres: f.litres, capacity: f.params.tankCapacity, reserve: f.params.noTap ? 0 : f.params.reserveLitres, noise: this.readings() * 2 - 1 }, this.g.dipParams);
     const hasGauge = featuresOf(unit.spec, !!unit.quad.pod).fuelGauge;
     return { reading, shown: hasGauge ? unit.quad.shownFuel : null };
   }
@@ -432,7 +435,7 @@ export class ToolsHost {
         continue;
       }
       const sump = quad.sump;
-      if (!sump || Math.random() > this.g.sumpParams.amyChecks) continue;
+      if (!sump || c.chance('oilCheck')() > this.g.sumpParams.amyChecks) continue;
       if (c.mucky) greaseHands(c.mucky, (this.g.muddyParams ?? DEFAULT_MUDDY_PARAMS).dipHands); // the dipstick wiped through her fingers (#187)
       if (sump.tooMuch) {
         sump.drain(1e6); // she has the drain plug out and back in without ceremony
@@ -478,7 +481,7 @@ export class ToolsHost {
    */
   amyDipsTank(c: ToolGirl, unit: ToolUnit): boolean {
     const quirk = ['fuelSticks', 'fuelHigh'].find((k) => c.voice.knowsQuirk(unit, k));
-    if (!quirk || Math.random() > this.g.dipParams.amyDips) return false;
+    if (!quirk || c.chance('tankDip')() > this.g.dipParams.amyDips) return false;
     const { reading, shown } = this.tankDipOf(unit);
     if (shown === null) return false;
     c.voice.say(reading.low ? 'tankDipLow' : gaugeLies(shown, reading.share, this.g.dipParams) ? 'tankDipLies' : 'tankDipFine', { urgent: true, chance: 1 });
@@ -494,7 +497,7 @@ export class ToolsHost {
   jessRocks(c: ToolGirl, unit: ToolUnit, force = false): boolean {
     const D = this.g.dipParams;
     const trusted = featuresOf(unit.spec, !!unit.quad.pod).fuelGauge && !['fuelSticks', 'fuelHigh'].some((k) => c.voice.knowsQuirk(unit, k));
-    if (!force && (trusted || Math.random() > D.jessRocks)) return false;
+    if (!force && (trusted || c.chance('rockTank')() > D.jessRocks)) return false;
     const quad = !unit.spec.car && !unit.spec.utv && !unit.spec.landRover && !unit.spec.threeWheeler && !unit.quad.tractor && !unit.quad.bike;
     if (!quad || !unit.quad.physics?.rollTorque) return false; // a four-wheeled quad: light enough to rock, and steady on its wheels
     (this.rocks ??= []).push({ quad: unit.quad, t: 0, n: 0 });

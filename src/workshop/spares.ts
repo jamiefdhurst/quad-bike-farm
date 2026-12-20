@@ -136,7 +136,7 @@ export class Spares {
   declare due: number | null;
   declare engines: SpareEngine[];
 
-  constructor(params: SparesParams = DEFAULT_SPARES_PARAMS, random: () => number = Math.random) {
+  constructor(params: SparesParams = DEFAULT_SPARES_PARAMS, random: () => number) {
     this.p = params;
     this.random = random;
     this.counts = Object.fromEntries(ALL_PART_IDS.map((id) => [id, params[`start${cap(id)}`] ?? 0]));

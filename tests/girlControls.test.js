@@ -45,7 +45,7 @@ function driver(over = {}) {
   d.random = () => 0;
   d.lane = null;
   d.armSignal = new ArmSignal();
-  d.quad = { position: { x: 0, z: 0 }, signals: new Indicators(), brakes: new BrakeState() };
+  d.quad = { position: { x: 0, z: 0 }, signals: new Indicators(), brakes: new BrakeState(undefined, stream(1, 'test')) };
   Object.assign(d, over);
   return d;
 }
@@ -152,7 +152,7 @@ describe('pumping wet brakes', () => {
     expect(pumpBrake(0, 0.8, 0.5)).toBe(0);
   });
   it('actually dries them: brake pressure at speed wipes the pads (brakeState.js)', () => {
-    const b = new BrakeState();
+    const b = new BrakeState(undefined, stream(1, 'test'));
     b.wet = 0.8;
     const dt = 0.05;
     for (let t = 0; t < 20; t += dt) b.update(dt, { speed: 5, pressure: pumpBrake(t, b.wet, 5) });

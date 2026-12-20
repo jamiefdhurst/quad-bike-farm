@@ -33,7 +33,7 @@ export class SeatWatch {
 
   constructor(game: QuirksGame) {
     this.game = game;
-    this.random = stream(game.seed, 'quirkRemarks'); // which girl near says it, from the day's seed (it was Math.random in game.ts)
+    this.random = stream(game.seed, 'quirkRemarks'); // which girl near says it, from the day's seed
   }
 
   update(dt: number, riding: object | null): void {

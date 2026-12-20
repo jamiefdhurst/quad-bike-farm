@@ -239,7 +239,7 @@ export class Faults {
   declare lastJolt: number;
   declare events: FaultEvent[];
 
-  constructor(params: FaultParams = { ...DEFAULT_FAULT_PARAMS }, random: () => number = Math.random) {
+  constructor(params: FaultParams = { ...DEFAULT_FAULT_PARAMS }, random: () => number) {
     this.params = params;
     this.random = random;
     this.tyre = -1; // which wheel has the puncture

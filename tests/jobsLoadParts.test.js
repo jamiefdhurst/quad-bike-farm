@@ -182,7 +182,7 @@ describe('the tow kit (setUpTowKit)', () => {
       scene: new THREE.Scene(), world: { layout: LAYOUT, props: { anchors: ['tree'] } }, units, audioHub: {}, interaction: interaction(), camera: {}, handsFull: false,
       player: { isRiding: false }, trailer: { hitched: false }, tipTrailer: { hitched: false },
       bigs: { all: () => [tractor], chains: () => (tractor.chain ? [Object.assign(tractor.chain, { state: 'stowed', tractor: tractor.unit.quad, take: vi.fn() })] : []) },
-      tractor,
+      tractor, seed: 1,
     };
   };
 

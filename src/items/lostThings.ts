@@ -113,7 +113,7 @@ export class LostThings {
   declare job: FetchJob | null;
   declare cooldownUntil: number;
 
-  constructor(params: LostParams = { ...DEFAULT_LOST_PARAMS }, random: () => number = Math.random) {
+  constructor(params: LostParams = { ...DEFAULT_LOST_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

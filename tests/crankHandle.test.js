@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 
 describe('the starting handle', () => {
   it('starts held the natural, wrong way, with the thumb round the handle', () => {
@@ -25,7 +25,7 @@ describe('the starting handle', () => {
   });
 
   it('leaves you nursing your hand for a few seconds after a kick-back', () => {
-    const c = new CrankHandle({ ...DEFAULT_CRANK_PARAMS, kickChance: 1 });
+    const c = new CrankHandle({ ...DEFAULT_CRANK_PARAMS, kickChance: 1 }, stream(1, 'test'));
     expect(c.swing()).toBe('kick');
     expect(c.ready).toBe(false);
     c.update(DEFAULT_CRANK_PARAMS.hurtSeconds - 0.5);

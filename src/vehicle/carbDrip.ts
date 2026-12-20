@@ -32,7 +32,7 @@ export class CarbDrip {
   declare state: Map<string, DripState>;
 
   /** `ids` is every quad with a fuel tap. */
-  constructor(ids: readonly string[], random: () => number = Math.random, params: typeof DEFAULT_DRIP_PARAMS = { ...DEFAULT_DRIP_PARAMS }) {
+  constructor(ids: readonly string[], random: () => number, params: typeof DEFAULT_DRIP_PARAMS = { ...DEFAULT_DRIP_PARAMS }) {
     this.p = params;
     this.random = random;
     this.state = new Map(ids.map((id): [string, DripState] => [id, { prone: false, stuck: false, puddle: 0 }]));

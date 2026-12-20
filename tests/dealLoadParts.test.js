@@ -4,7 +4,7 @@ import { FarmKeeper } from '../src/farm/farmKeeper.ts';
 import { FarmMarket } from '../src/farm/farmMarket.ts';
 import { Market, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
 import { Shed, DEFAULT_SHED_PARAMS } from '../src/farm/shed.ts';
-import { createRandom, stream } from '../src/core/random.ts';
+import { createRandom, stream, chances } from '../src/core/random.ts';
 import { pickBurner, startLevel, DEFAULT_SUMP_PARAMS } from '../src/vehicle/sump.ts';
 import { pickWornGearbox } from '../src/vehicle/manualDrivetrain.ts';
 import { dealWax, DEFAULT_DIESEL_WAX_PARAMS } from '../src/vehicle/dieselWax.ts';
@@ -56,7 +56,7 @@ function unit(id, { sump = false, gears = 0, diesel = false, brandNew = false, h
       fuel: { params: {} }, usage: { hours: hours[0], odoMiles: 0 }, position: { x: 0, z: 0 },
       faults: { left, leave: (kind, level) => left.push({ kind, level }), begin() {}, levels: {}, canHave: () => true },
       iceCable: { dealt: null, deal(r, frost, covered) { this.dealt = { first: r(), frost, covered }; } },
-      model: { userData: {} }, fitPod: vi.fn(), removePod: vi.fn(),
+      model: { userData: {} }, fitPod: vi.fn(), removePod: vi.fn(), luck: chances(1, 'test', id),
     },
   };
 }
@@ -223,12 +223,7 @@ describe('the load\'s big vehicles and one-offs (#1890)', () => {
     const bodged = dealBodges(units.slice(0, 3).map((u) => u.id), stream(1234, 'bodges'));
     for (const u of units) expect(u.quad.giveBodges.mock.calls.length, u.id).toBe(bodged && u.id === bodged.id ? 1 : 0);
     const sticky = dealSticky(units.slice(0, 3).map((u) => u.id), stream(1234, 'stickyStarter'), { ...DEFAULT_STICKY_PARAMS });
-    const first = stream(7, 'stickyStarterToday')();
-    for (const u of units) {
-      const [on, r] = u.quad.giveSticky.mock.calls[0];
-      expect(on, u.id).toBe(u.id === sticky);
-      expect(r()).toBe(first); // a fresh stream of the day's seed for each
-    }
+    for (const u of units) expect(u.quad.giveSticky.mock.calls[0], u.id).toEqual([u.id === sticky]); // whether it sticks today is the vehicle's own luck
   });
 });
 

@@ -2319,7 +2319,7 @@ export function handedTool(
   girl: string,
   wanted: string,
   toHand: Iterable<string>,
-  rnd: () => number = Math.random,
+  rnd: () => number,
   P: Pick<HandJobParams, 'jessWrongChance'> = DEFAULT_HAND_JOB_PARAMS,
 ): string | null {
   const hand = [...toHand].filter((id) => TOOL_IDS.includes(id));

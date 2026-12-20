@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { stream } from '../src/core/random.ts';
 import * as THREE from 'three';
 import { standInGame } from './helpers/standInGame.js';
 import { teaFeature } from '../src/npc/teaFeature.ts';
@@ -68,7 +69,7 @@ describe('a mug creeping on a rack (updateLooseMugs)', () => {
     const loose = { x: 0.3, z: 0, dir: 0 };
     const tea = { mugOf: () => ({ spec: 'red' }), shaken: vi.fn(() => ({ type: 'fell' })) };
     const [, h] = made(looseMugsFeature, {
-      teaMugs: { amy: mug }, tea, units: [unit], loose: { p: { ...DEFAULT_LOOSE_PARAMS, rackX: 0.2 } }, looseOf: () => loose,
+      teaMugs: { amy: mug }, tea, units: [unit], loose: { p: { ...DEFAULT_LOOSE_PARAMS, rackX: 0.2 }, random: stream(1, 'test') }, looseOf: () => loose,
       handleTeaEvent: (e) => handled.push(e),
     });
     looseMugsFeature.update(h, frame(0.1));
@@ -81,7 +82,7 @@ describe('a mug creeping on a rack (updateLooseMugs)', () => {
     const mug = { parent: {}, position: new THREE.Vector3(9, 0, 9) };
     const unit = { id: 'red', quad: { mugAnchor: {} }, vibration: { intensity: 5 } };
     const [, h] = made(looseMugsFeature, {
-      teaMugs: { amy: mug }, tea: { mugOf: () => ({ spec: 'red' }) }, units: [unit], loose: { p: DEFAULT_LOOSE_PARAMS }, looseOf: () => ({}),
+      teaMugs: { amy: mug }, tea: { mugOf: () => ({ spec: 'red' }) }, units: [unit], loose: { p: DEFAULT_LOOSE_PARAMS, random: stream(1, 'test') }, looseOf: () => ({}),
       handleTeaEvent: () => {},
     });
     looseMugsFeature.update(h, frame());

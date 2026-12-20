@@ -10,7 +10,7 @@ const steelPen = new THREE.MeshStandardMaterial({ color: 0x1d3f75, roughness: 0.
 export const STOOL_AT = { x: 0.75, z: 0.1 }; // the stool's middle from the desk's, in the desk's own axes
 
 /** The desk with its stool and what lies on it, a group named `barn-desk`. */
-export function buildDesk(random: () => number = Math.random): THREE.Group {
+export function buildDesk(random: () => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'barn-desk';
   const paint = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#4d6a56'), roughness: 0.75 }); // a tired green

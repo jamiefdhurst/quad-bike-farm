@@ -5,6 +5,7 @@ import { Spares, DEFAULT_SPARES_PARAMS, PART_IDS } from '../src/workshop/spares.
 import { SHED_KINDS, SHED_PIECE_OF } from '../src/vehicle/shedFaults.ts';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { stream } from '../src/core/random.ts';
 
 /** Does every step of a job right: taps for presses, the middle of any window for holds. A step named in `flawAt` is let go early. */
 function doJob(job, { flawAt } = {}) {
@@ -209,7 +210,7 @@ describe('the shed jobs that fit a part (#327)', () => {
 
   it('each part can be ordered from the rack and comes in the parcel', () => {
     for (const part of Object.values(FITS)) {
-      const spares = new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0 });
+      const spares = new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0 }, stream(1, 'test'));
       spares.counts[part] = 0;
       expect(spares.order(part).ok, part).toBe(true);
       expect(spares.update(DEFAULT_SPARES_PARAMS.orderDelay + 1, true)).toBe(true);

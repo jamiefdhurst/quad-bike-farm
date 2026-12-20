@@ -16,15 +16,16 @@ import { SnowBlade } from '../src/vehicle/snowBlade.ts';
 import { Faults } from '../src/vehicle/faults.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 const unitWith = () => ({
   engine: { fouling: 0.5, clog: 0.6, wear: 0.4, scuff: 0.3, overheat: 0.2, seized: true, water: 0.4, dieselSoak: 0.4, silencerBlown: 0.5, boiled: true, coolant: 0.2, coolantLeak: 2, battery: 1 },
-  quad: { startTrouble: 3, faults: new Faults(), quirks: new QuirkSet(['tapStiff']), sump: { level: 0.2 }, fuel: Object.assign(new FuelSystem({ ...DEFAULT_FUEL_PARAMS }), { water: 0.05, sediment: 0.6 }), brakes: Object.assign(new BrakeState(), { wet: 0.8, binding: true }), iceCable: Object.assign(new FrozenCable(), { ice: 0.9 }), carbIce: Object.assign(new CarbIcing(), { ice: 0.7 }) },
+  quad: { startTrouble: 3, faults: new Faults(undefined, stream(1, 'test')), quirks: new QuirkSet(['tapStiff'], undefined, stream(1, 'test')), sump: { level: 0.2 }, fuel: Object.assign(new FuelSystem({ ...DEFAULT_FUEL_PARAMS }), { water: 0.05, sediment: 0.6 }), brakes: Object.assign(new BrakeState(undefined, stream(1, 'test')), { wet: 0.8, binding: true }), iceCable: Object.assign(new FrozenCable(undefined, stream(1, 'test')), { ice: 0.9 }), carbIce: Object.assign(new CarbIcing(), { ice: 0.7 }) },
 });
 
 describe('vehicle debug helpers', () => {
   it('adds and removes quirks, never both fuel gauge lies', () => {
-    const q = new QuirkSet(['fuelHigh']);
+    const q = new QuirkSet(['fuelHigh'], undefined, stream(1, 'test'));
     setQuirk(q, 'fuelSticks', true);
     expect(q.kinds).toEqual(['fuelSticks']);
     setQuirk(q, 'hornFlaky', true);
@@ -33,7 +34,7 @@ describe('vehicle debug helpers', () => {
   });
 
   it('sets and clears faults', () => {
-    const f = new Faults();
+    const f = new Faults(undefined, stream(1, 'test'));
     setFault(f, 'belt', 0.7);
     expect(f.started.belt).toBe(true);
     expect(f.levels.belt).toBe(0.7);
@@ -111,7 +112,7 @@ describe('vehicle debug helpers', () => {
       'brake binding': () => (q.brakes.binding = true),
       'carb iced': () => (q.carbIce.ice = 0.7),
       'air in the fuel line': () => (q.fuel.airLock = 0.5),
-      'starter stuck': () => ((q.sticky = new StickyStarter()), (q.sticky.stuck = true)),
+      'starter stuck': () => ((q.sticky = new StickyStarter(undefined, stream(1, 'test'))), (q.sticky.stuck = true)),
       'diesel waxed': () => (q.fuel.wax = 0.7),
       'throttle cable frozen': () => (q.iceCable.ice = 0.9),
       'boiled over': () => (e.boiled = true),

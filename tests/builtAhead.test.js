@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { countBuilt } from './helpers/countBuilt.js';
+import { chances } from '../src/core/random.ts';
 
 // What arrives in play is built before it (#1801): a vehicle the mover brings is made from a look built behind a card, the mover's trailer is
 // refitted to each load, and every vehicle's parts that were made on first use (what is under the seat, the Yak's bed bay, the tyres' worn looks,
@@ -41,7 +42,7 @@ function quadFrom(spec, look = null) {
   return new m.Quad({
     scene: new THREE.Scene(), physics, RAPIER, world, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 },
     engine: new m.EngineModel({ ...m.DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: () => 0.5 }),
-    look, ...m.quadOptions(spec),
+    look, luck: chances(1, 'test'), ...m.quadOptions(spec),
   });
 }
 

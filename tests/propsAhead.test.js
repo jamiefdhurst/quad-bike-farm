@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { stream } from '../src/core/random.ts';
 import * as THREE from 'three';
 import { countBuilt } from './helpers/countBuilt.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -96,14 +97,14 @@ describe('the rack straps, the mugs and the snow blade\'s strip', () => {
 
   it('makes a mug of any of the game\'s colours from pieces made with the Mugs', () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the steam's dot is drawn on a canvas
-    const mugs = new Mugs(new THREE.Scene(), () => 0);
+    const mugs = new Mugs(new THREE.Scene(), () => 0, stream(1, 'test'));
     for (const c of MUG_COLOURS) expect(countBuilt(() => mugs.make(c))).toEqual([]);
   });
 
   it('sets out the flask and its cup, and steams a mug, from what the Mugs made', () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the steam's dot is drawn on a canvas
     const scene = new THREE.Scene();
-    const mugs = new Mugs(scene, () => 0);
+    const mugs = new Mugs(scene, () => 0, stream(1, 'test'));
     expect(countBuilt(() => scene.add(mugs.makeFlask(), mugs.makeFlaskCup()))).toEqual([]);
     const mug = mugs.make(MUG_COLOURS[0]);
     expect(countBuilt(() => mugs.setSteam(mug, 0.8))).toEqual([]);
@@ -146,6 +147,6 @@ describe('the key board (workshop/keyBoardModel.ts)', () => {
 
   it('hangs a key in the grass of the board\'s own pieces', () => {
     m.buildKeyBoardModel(['Farm 300', 'Bruin', 'Hornet'], () => 0.5);
-    for (const fob of ['tag', 'opener', 'twine']) expect(countBuilt(() => m.buildHungKey(fob, 0x2a64b4))).toEqual([]);
+    for (const fob of ['tag', 'opener', 'twine']) expect(countBuilt(() => m.buildHungKey(fob, 0x2a64b4, () => 0.5))).toEqual([]);
   });
 });

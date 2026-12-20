@@ -27,6 +27,7 @@ export interface ToolGirl {
   availability(): { free: boolean };
   voice: { say(key: string, how?: { force?: boolean }): void };
   sneakTo(at: { x: number, z: number }, then: () => void, range?: number): boolean;
+  chance(name: string): () => number; // her own streams (Companion)
 }
 
 /** The game, as the tool kit reads it: the feature's `needs`. */
@@ -388,7 +389,7 @@ export class ToolBoard {
   /** Jess's offers: borrowing a tool off the board (chooser.js 'borrowTool'). */
   borrowOffers(c: ToolGirl): (BorrowOffer & { take: () => void })[] {
     const me = c.root.position;
-    const ctx = { girls: [{ id: c.character.id, free: c.availability().free, weight: c.params.borrowToolWeight ?? 0, distance: Math.hypot(me.x - this.stand.x, me.z - this.stand.z) }] };
+    const ctx = { girls: [{ id: c.character.id, free: c.availability().free, weight: c.params.borrowToolWeight ?? 0, distance: Math.hypot(me.x - this.stand.x, me.z - this.stand.z) }], pick: c.chance('borrowPick') }; // which she takes
     return this.kit.offers(ctx).map((o) => ({ ...o, take: () => this.handleBorrow(this.kit.take(o)) }));
   }
 

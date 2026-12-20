@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { standInGame } from './helpers/standInGame.js';
+import { chances } from '../src/core/random.ts';
 import { wearLedgerFeature } from '../src/npc/wearLedgerFeature.ts';
 import { bodgeWatchFeature } from '../src/npc/bodgeWatchFeature.ts';
 import { carbDripFeature } from '../src/vehicle/carbDripFeature.ts';
@@ -94,7 +95,7 @@ describe('the seat in the weather (updateQuirks)', () => {
 
 describe('a sticky starter (updateStickyStarter)', () => {
   const setUp = (knows) => {
-    const quad = { sticky: { stuck: true, tap: vi.fn(() => true) }, position: at(0) };
+    const quad = { sticky: { stuck: true, tap: vi.fn(() => true) }, position: at(0), luck: chances(1, 'test') }; // a dealer of the test's own, the same every run
     const jess = girl('jess', { state: 'starting', quad, attempt: { done: false, quad } });
     const trick = new TrickLearner(['jess'], DEFAULT_STICKY_PARAMS);
     trick.knows = () => knows; // whether she has seen it done enough times is TrickLearner's own test

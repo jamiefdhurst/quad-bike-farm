@@ -625,7 +625,7 @@ export interface GameFields {
   logPieces: WoodPiece[];
   logStack: null | LogStack;
   looksAhead: LooksAhead;
-  loose: { p: { shakeFrom: number; rate: number; wander: number; rackX: number; rackZ: number; bedSlack: number; bedTwist: number; tipFrom: number; tipSeconds: number; slideFriction: number; slideTipSpeed: number; edgeBalance: number; edgeShake: number; }; };
+  loose: { p: { shakeFrom: number; rate: number; wander: number; rackX: number; rackZ: number; bedSlack: number; bedTwist: number; tipFrom: number; tipSeconds: number; slideFriction: number; slideTipSpeed: number; edgeBalance: number; edgeShake: number; }; random: () => number; };
   lost: LostThings;
   lostLook: LostLook;
   lPlates: LPlates;

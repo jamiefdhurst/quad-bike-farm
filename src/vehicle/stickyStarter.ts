@@ -36,7 +36,7 @@ export class StickyStarter {
   declare armed: boolean;
   declare down: boolean;
 
-  constructor(params: StickyParams = DEFAULT_STICKY_PARAMS, random: () => number = Math.random) {
+  constructor(params: StickyParams = DEFAULT_STICKY_PARAMS, random: () => number) {
     this.p = params;
     this.random = random;
     this.stuck = false;
@@ -121,7 +121,7 @@ export class StuckHelp {
   declare wait: number;
   declare told: boolean;
 
-  constructor(params: StickyParams = DEFAULT_STICKY_PARAMS, random: () => number = Math.random) {
+  constructor(params: StickyParams = DEFAULT_STICKY_PARAMS, random: () => number) {
     this.p = params;
     this.random = random;
     this.wait = 0;

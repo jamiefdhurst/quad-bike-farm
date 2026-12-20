@@ -173,7 +173,7 @@ export function damageFor(
   wheels: readonly CrashWheel[],
   push: { x: number; z: number },
   P: CrashParams = DEFAULT_CRASH_PARAMS,
-  random: () => number = Math.random,
+  random: () => number,
   pieces: readonly number[] | null = [],
 ): Damage[] {
   if (!impact || !wheels.length) return [];
