@@ -203,22 +203,22 @@ describe('another project', () => {
   it('needs only the folder and its config', () => {
     const at = project({ 'lib/a/one.py': 'print(1)\n', 'lib/b/two.py': 'print(2)\n', 'ok.mjs': 'console.log("fine")',
       'proof.config.json': JSON.stringify({ source: ['lib'], commands: [{ starts: 'node ok.mjs' }] }),
-      'issue.md': 'Title: Every print goes\n\nEvery: `print\\(` in `lib`\n\n## What to do\n\n- [ ] Take them out of `lib/a`\n\n## Done when\n\n- none left\n',
-      'list.md': '- [x] Take them out of `lib/a`\n  → run: `node ok.mjs`\n' });
+      'issue.txt': 'Title: Every print goes\n\nEvery: `print\\(` in `lib`\n\n## What to do\n\n- [ ] Take them out of `lib/a`\n\n## Done when\n\n- none left\n',
+      'list.txt': '- [x] Take them out of `lib/a`\n  → run: `node ok.mjs`\n' });
     cpSync(join(REPO, 'tools/proof'), join(at, 'tools/proof'), { recursive: true });
     const proof = (...args) => spawnSync('node', ['tools/proof/proof.mjs', ...args], { cwd: at, encoding: 'utf8' });
-    const lint = proof('lint', 'issue.md');
+    const lint = proof('lint', 'issue.txt');
     expect(lint.status, lint.stderr).toBe(1);
     expect(lint.stderr).toContain('lib/b');
     expect(lint.stderr).not.toContain('lib/a');
-    expect(proof('ticks', 'issue.md', 'list.md').stderr).toContain('still in lib/a');
+    expect(proof('ticks', 'issue.txt', 'list.txt').stderr).toContain('still in lib/a');
     writeFileSync(join(at, 'lib/a/one.py'), '');
-    const ticks = proof('ticks', 'issue.md', 'list.md');
+    const ticks = proof('ticks', 'issue.txt', 'list.txt');
     expect(ticks.status, ticks.stderr).toBe(0);
     expect(ticks.stdout).toContain('ran: `node ok.mjs`');
-    expect(proof('close', 'issue.md').status).toBe(1);
+    expect(proof('close', 'issue.txt').status).toBe(1);
     writeFileSync(join(at, 'lib/b/two.py'), '');
-    expect(proof('close', 'issue.md').status).toBe(0);
+    expect(proof('close', 'issue.txt').status).toBe(0);
   });
 
   it('gets nothing of this game\'s: the folder imports only Node and itself', () => {
