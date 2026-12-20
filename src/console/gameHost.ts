@@ -26,6 +26,7 @@ import { addRadioMusic, type RadiosGame } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload, type LoadDebugGame } from '../debug/loadDebug.ts';
 import type * as THREE from 'three';
 import type { FeatureGuard } from '../core/featureGuard.ts';
+import type { FeatureList } from '../core/feature.ts';
 import type { FrameStats } from '../core/frameStats.ts';
 import type { FrameBreakdown } from '../core/frameBreakdown.ts';
 import type { PlayLogWatch } from '../core/playLogWatch.ts';
@@ -334,6 +335,7 @@ interface HostOwnGame {
   showBucketList(): unknown;
   playLog: PlayLogWatch;
   guard: FeatureGuard;
+  features: Pick<FeatureList, 'schedule'>;
   renderer: THREE.WebGLRenderer;
   frameStats: FrameStats;
   frameBreakdown: FrameBreakdown;
@@ -710,7 +712,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
 
     perf() {
       const r = g.renderer;
-      return { ...g.frameStats.summary(), stages: g.frameBreakdown.summary().map((x) => ({ name: x.name, ms: x.ms })), slowestFeatures: g.guard.slowest(5), ground: g.world.terrain.tileSet.stats(), groundPainting: g.world.terrain.paintStats(), groundPools: g.world.terrain.poolStats(), wornGround: g.world.wear.stats(), longFrameCauses: g.stutters.log.lines(), heapMb: g.stutters.heap.used / 1048576, allocMbPerSecond: g.stutters.heap.allocMbPerSecond, loadSteps: loadSteps().slice(0, 8), groundFromWorkers: g.world.groundFromWorkers, shaderPrep: g.shaderPrep, aheadPrograms: g.aheadPrograms ?? 0, firstViewGround: g.groundPrimed, farBatches: g.world.farDetail.batchStats(), mergeSpares: g.world.farDetail.merge.spares(), ...r.info.render, width: r.domElement.width, height: r.domElement.height, pixelRatio: r.getPixelRatio(), maxFps: g.graphics.maxFps };
+      return { ...g.frameStats.summary(), stages: g.frameBreakdown.summary().map((x) => ({ name: x.name, ms: x.ms })), slowestFeatures: g.guard.slowest(5), featureTiers: g.features.schedule.stats.map((s) => ({ ...s })), ground: g.world.terrain.tileSet.stats(), groundPainting: g.world.terrain.paintStats(), groundPools: g.world.terrain.poolStats(), wornGround: g.world.wear.stats(), longFrameCauses: g.stutters.log.lines(), heapMb: g.stutters.heap.used / 1048576, allocMbPerSecond: g.stutters.heap.allocMbPerSecond, loadSteps: loadSteps().slice(0, 8), groundFromWorkers: g.world.groundFromWorkers, shaderPrep: g.shaderPrep, aheadPrograms: g.aheadPrograms ?? 0, firstViewGround: g.groundPrimed, farBatches: g.world.farDetail.batchStats(), mergeSpares: g.world.farDetail.merge.spares(), ...r.info.render, width: r.domElement.width, height: r.domElement.height, pixelRatio: r.getPixelRatio(), maxFps: g.graphics.maxFps };
     },
   };
   return host;
