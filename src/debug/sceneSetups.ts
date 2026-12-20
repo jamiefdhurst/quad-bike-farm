@@ -44,6 +44,9 @@ import type { GraphicsParams } from '../core/graphics.ts';
 import type { DEFAULT_COMPLEXION_PARAMS } from '../npc/complexion.ts';
 import type { DEFAULT_EARLIER_PARAMS } from '../npc/earlier.ts';
 import type { Pod } from '../vehicle/dashPod.ts';
+import type { Tea, TeaContext, TeaEvent } from '../npc/tea.ts';
+import type { LightEvent, WorkLight } from '../npc/workLight.ts';
+import { workSpot, type GirlBench, type GirlBenchEvent } from '../npc/girlBench.ts';
 import type { BarnFind } from '../vehicle/barnFind.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
@@ -129,6 +132,15 @@ interface SceneOwnGame {
   trafficHost: TrafficHost;
   showBucketList(): void;
   turnBucketPage(by: number): void;
+  // What a girl does for herself or for you, and the game's own hand in each (#2011).
+  tea: Tea;
+  teaContext(ridden: SceneUnit | null): TeaContext;
+  handleTeaEvent(e: TeaEvent): void;
+  workLight: WorkLight;
+  workLightContext(c: SceneGirl): Parameters<WorkLight['offers']>[0];
+  handleWorkLight(e: LightEvent): void;
+  girlBench: GirlBench;
+  handleGirlBench(e: GirlBenchEvent | null): void;
   // What the scenes keep on the game between runs: which wardrobe look is next, the everyone-else line-up, the transporter's rig.
   sceneCounters?: { wardrobe?: number };
   roleLineup?: RoleLineup | null;
@@ -186,6 +198,7 @@ export function getOff(g: SceneGame): void {
 /** Lets the girls go about their day again. */
 export function endScene(g: SceneGame): string[] {
   for (const c of g.companions) c.release(HOLD);
+  callOffJobs(g);
   dropTransporter(g);
   g.roleLineup?.hide(); // the wardrobe scene's line-up of everyone else (#867)
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
@@ -999,6 +1012,88 @@ export function notebook(g: SceneGame): string[] {
   return ['the notebook is open at its second spread: the arrows turn its pages, Tab closes it'];
 }
 
+/**
+ * Calls off the tea, the light and the bench job a girl is at, whoever started them: stopping her alone leaves each still counted as going on, and the
+ * next refused. A job Jess left half done on the bench stays, as it is yours to finish.
+ */
+function callOffJobs(g: SceneGame): void {
+  if (g.workLight.job) g.handleWorkLight(g.workLight.finish('failed'));
+  const at = g.girlBench.girl;
+  if (at) {
+    if (g.girlBench.session?.suited) g.handleGirlBench({ type: 'suit', girl: at, on: false }); // the job's own end has her out of it, and this isn't that
+    g.girlBench.cancel();
+    g.handleGirlBench({ type: 'end', girl: at, why: 'lost' });
+  }
+  for (const c of g.companions) {
+    const id = c.character.id;
+    const mug = g.tea.pending[id]?.kind === 'place' && c.carry?.kind === 'mug' ? c.carry.model : null; // called away, she may have put it down and picked up a can since
+    if (mug) {
+      c.endCarry();
+      g.mugs.remove(mug);
+    }
+    g.tea.cancel(id);
+  }
+}
+
+/** Stands a girl at a spot facing a point and leaves her free to get on with something; false while she is still getting down from a vehicle. */
+function standFree(g: SceneGame, c: SceneGirl, x: number, z: number, facing: { x: number, z: number }): boolean {
+  stand(g, c, x, z, facing);
+  c.release(HOLD);
+  return onFeet(c);
+}
+
+/** Tea on the rack (#2011): Jess a few steps from a parked quad, off with a mug to leave on its rear rack, and you near enough to see it. */
+export function rackTea(g: SceneGame, say: Say): string[] {
+  const jess = g.companions.find((c) => c.character.id === 'jess');
+  if (!jess) return ['this farm has no Jess'];
+  callOffJobs(g);
+  if (g.tea.mugOf('jess')) return ['Jess has a mug out on a rack already: ride that quad off, or wait for her to fetch it'];
+  const free = g.teaContext(g.riddenUnit).quads.filter((q) => q.hasRack && !q.tipped);
+  const on = g.tea.rackFor(g.world.layout.yard, { quads: free }) ?? free.find((q) => !q.rider && !q.driver && q.speed < 0.3);
+  if (!on) return ['no quad with a rack is free: get off it, or call the girls back with the bell'];
+  if (!standFree(g, jess, on.x + 4, on.z, on)) return stillDown(g);
+  say(`tp me ${(on.x + 4).toFixed(1)} ${(on.z + 4).toFixed(1)} 225`);
+  g.handleTeaEvent(g.tea.take({ girl: 'jess', spec: on.id }));
+  return ['Jess takes a mug round to the back of the quad beside you and leaves it on the rack: ride off with it there and she lets you know'];
+}
+
+/** Lights to work by (#2011): you in the yard after dark and Amy, asked, off to bring a vehicle round and light you up. */
+export function lightUp(g: SceneGame, say: Say): string[] {
+  const amy = g.companions.find((c) => c.character.id === 'amy');
+  if (!amy) return ['this farm has no Amy'];
+  callOffJobs(g);
+  const you = g.world.layout.yard;
+  if (!standFree(g, amy, you.x + 2, you.z + 2, you)) return stillDown(g);
+  say(`tp me ${you.x} ${you.z} 0`);
+  // Where you are is given, not read: the camera, which the game reads it from, follows only on the next frame.
+  const ctx = g.workLightContext(amy);
+  const quads = new Set(g.teaContext(g.riddenUnit).quads.filter((q) => q.hasRack).map((q) => q.id)); // left to herself she may go for the mower, if it is the nearest
+  const vehicles = ctx.vehicles.filter((v) => quads.has(v.id));
+  const plan = g.workLight.ask({ id: 'amy', x: amy.root.position.x, z: amy.root.position.z }, { ...ctx, vehicles, you: { x: you.x, z: you.z, onFoot: true } });
+  if ('why' in plan) return [`Amy can't: ${plan.why}`];
+  g.handleWorkLight(g.workLight.take({ girl: 'amy', ...plan }));
+  return [`Amy goes for the ${g.units.find((u) => u.id === plan.vehicle)?.label ?? plan.vehicle} and stops it a few metres off with its lights on you; walk off and she takes it that you're done`];
+}
+
+/** A girl at the bench (#2011): a quad parked in the small bay and Amy beside it, starting to change its plug. */
+export function girlAtBench(g: SceneGame, say: Say): string[] {
+  const amy = g.companions.find((c) => c.character.id === 'amy');
+  if (!amy) return ['this farm has no Amy'];
+  callOffJobs(g);
+  if (g.girlBench.pending) return [`the bench is taken: ${g.girlBench.describe()}`];
+  const there = g.bench.unitInBay()?.id;
+  const usable = (u: SceneUnit): boolean => !u.quad.driver && !u.quad.rider && !u.engine.isRunning;
+  const u = g.girlUnits.find((x) => x.id === there) ?? g.girlUnits.find(usable); // the one parked there, or two would stand in one bay
+  if (!u || !usable(u)) return ['no quad is free and switched off for the bay: get off it or switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  say('tp me to bench');
+  const spot = workSpot(bay); // where she works, as beside you would be beside where you were: you move on the next frame
+  if (!standFree(g, amy, spot.x, spot.z, bay)) return stillDown(g);
+  g.handleGirlBench(g.girlBench.begin('amy', u.id, 'plug', 'asked', { slips: false }));
+  return [`Amy changes the ${u.label}'s plug at the bench: stay close, as she may ask you for a spanner`];
+}
+
 /** The bench menu (#394): the first free quad that isn't running, parked in the small bay in front of the workbench, and the bench opened on it. */
 export function benchMenu(g: SceneGame): string[] {
   const u = g.girlUnits.find((x) => !x.quad.driver && !x.quad.rider && !x.engine.isRunning);
@@ -1484,4 +1579,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, rackTea, lightUp, girlAtBench, end: endScene };

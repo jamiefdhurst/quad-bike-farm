@@ -13,16 +13,28 @@
 // A line is `- [x]` done, with evidence under it; `- [ ]` not done, with why; or `- [~]` done another way, with what was done instead and why (#745). A
 // `[~]` line can't close the issue until its note starts "Jamie agreed:" with his words, so a changed line reaches him before the merge, not after.
 
+// Posting doesn't take a tick's word for it (#2011): it runs each command a ticked line names, counts what an `Every:` line says is gone, refuses what
+// fails, and says on the comment how many ticks nothing but the session stands behind. `pr` counts again in the files it would merge. The checks are
+// in tools/proof/, and what they may run is in proof.config.json.
+
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadConfig } from './proof/config.mjs';
+import { parseList, requirements as readRequirements, tidy } from './proof/markdown.mjs';
+import { checkTicks, leftToClose, stateOf } from './proof/ticks.mjs';
+
+export { parseList };
 
 export const MARK = '<!-- issue-check -->';
 
-// Sections that say where or why rather than what to do. Anything else is work, and a bullet in it that isn't gets ticked as `context:`.
-const NOT_WORK = /^(where it fits|questions?( to settle first)?|what is there now|settled with jamie|open issues for this area|findings|from the review|already done)\b/i;
-const NOT_PROSE = /^(depends on:|builds on:|was todo\b|\||>|<!--|---)/i;
+/**
+ * On a list whose ticks `post` ran and counted, with the tree of the files it did that in, so a fix made afterwards needs the list posted again.
+ * `plan` posts the same list without it, and one without it closes nothing (#2011).
+ */
+export const proved = (tree) => `<!-- proved ${tree} -->`;
+const PROVED = /<!-- proved (\w+) -->/;
 
 // Evidence names something that can be looked at: a file, an issue or PR, or anything in backticks (a test's name, a command).
 const EVIDENCE = /^context:\s*\S|[\w./-]+\.(js|mjs|ts|md|sh|ya?ml|json|html|svg|glsl|py)\b|#\d+|`[^`]+`/i;
@@ -31,62 +43,11 @@ const PLAN = /^plan:\s*\S/i;
 
 const AGREED = /^jamie agreed:\s*\S/i;
 
-const tidy = (s) => s.replace(/\s+/g, ' ').trim();
+const ROOT = resolve(import.meta.dirname, '..');
+const CONFIG = loadConfig(ROOT); // which headings aren't work, what may be run, where the code is
 
 /** The lines of an issue a session has to answer for: its bullets, or its lines of prose if it has none, or its title if it is empty. */
-export function requirements(body = '', title = '') {
-  const bullets = [];
-  const prose = [];
-  let fenced = false;
-  let skipFrom = 0; // the level of the heading that started a section to leave out, or 0
-  for (const raw of (body ?? '').split('\n')) {
-    if (/^\s*(```|~~~)/.test(raw)) {
-      fenced = !fenced;
-      continue;
-    }
-    if (fenced) continue;
-    const heading = /^(#{1,6})\s+(.*)$/.exec(raw);
-    if (heading) {
-      const level = heading[1].length;
-      if (skipFrom && level > skipFrom) continue; // a sub-heading of a section being left out
-      skipFrom = NOT_WORK.test(tidy(heading[2])) ? level : 0;
-      continue;
-    }
-    if (skipFrom) continue;
-    const bullet = /^\s*(?:[-*+]|\d+\.)\s+(?:\[( |x|X)\]\s+)?(.*)$/.exec(raw);
-    if (bullet) {
-      if (bullet[1]?.toLowerCase() !== 'x' && tidy(bullet[2])) bullets.push(tidy(bullet[2])); // a line ticked in the issue was done by an earlier PR
-    } else if (tidy(raw) && !NOT_PROSE.test(tidy(raw))) {
-      prose.push(tidy(raw));
-    }
-  }
-  const lines = bullets.length ? bullets : prose;
-  if (lines.length) return [...new Set(lines)];
-  return tidy(title) ? [tidy(title)] : [];
-}
-
-/**
- * The list as written in the file or the comment: [{ ticked, text, note }], with `note` the lines under each one and `differently` on a `[~]` line. A line
- * whose first note line starts `plan:` also has `plan` (that line) and `proof` (the lines after it).
- */
-export function parseList(text = '') {
-  const entries = [];
-  const parts = new Map(); // each entry's note, a line at a time
-  for (const raw of text.split('\n')) {
-    const line = /^- \[( |x|X|~)\] (.*)$/.exec(raw);
-    if (line) {
-      entries.push({ ticked: /x/i.test(line[1]), text: tidy(line[2]), note: '', ...(line[1] === '~' ? { differently: true } : {}) });
-      parts.set(entries[entries.length - 1], []);
-    } else if (entries.length && /^\s+\S/.test(raw)) {
-      const last = entries[entries.length - 1];
-      const part = tidy(raw.replace(/^\s*→?/, ''));
-      if (part) parts.get(last).push(part);
-      last.note = tidy(`${last.note} ${part}`);
-    }
-  }
-  for (const [entry, lines] of parts) if (PLAN.test(lines[0] ?? '')) Object.assign(entry, { plan: lines[0], proof: lines.slice(1).join(' ') });
-  return entries;
-}
+export const requirements = (body, title) => readRequirements(body, title, CONFIG);
 
 /** The list as text, each line with its note under it (a plan on its own line, then what came after it). */
 export function writeList(entries) {
@@ -131,27 +92,58 @@ export function problems({ missing, unproven, noReason }) {
   ];
 }
 
-/** The comment on the issue: how many lines are done, then the list. */
-export function commentBody(entries) {
+/** How many ticks a command or a count stands behind, how many wait on a check run elsewhere, and how many are the session's word. */
+export function standing(shown) {
+  const all = [...shown.values()];
+  const here = all.filter((p) => p.some((l) => /^(ran|counted):/.test(l))).length;
+  const word = all.filter((p) => !p.length).length;
+  return ` ${here} shown by a command or a count run as this was posted, ${all.length - here - word} left to a check run elsewhere, ${word} on the session's word.`;
+}
+
+/** The comment on the issue: how many lines are done and what stands behind them, then the list with what each command gave. */
+export function commentBody(given, shown, tree) {
+  const entries = shown ? given.map((e) => {
+    const proof = shown.get(e) ?? [];
+    return { ...e, note: tidy([e.note, ...proof].join(' ')), ...(e.plan === undefined ? {} : { proof: tidy([e.proof, ...proof].join(' ')) }) };
+  }) : given;
   const done = entries.filter((e) => e.ticked).length;
   const other = entries.filter((e) => e.differently);
   const agreed = other.filter((e) => AGREED.test(e.note)).length;
   const differently = other.length ? ` ${other.length} done differently: ${agreed} agreed by Jamie, ${other.length - agreed} waiting for him.` : '';
-  return `${MARK}\n**Checked against the issue:** ${done} of ${entries.length} lines done.${differently}\n\n${writeList(entries)}`;
+  return `${MARK}\n${shown ? `${proved(tree)}\n` : ''}**Checked against the issue:** ${done} of ${entries.length} lines done.${shown ? standing(shown) : ''}${differently}\n\n${writeList(entries)}`;
 }
 
-/** The latest list posted on an issue, from `gh issue view --json comments`. */
+const MAY_WRITE = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
+/** The latest list posted on an issue, from `gh issue view --json comments`, by somebody who may write to the project: anyone can comment. */
 export function postedComment(comments = []) {
-  return [...comments].reverse().find((c) => c.body?.includes(MARK)) ?? null;
+  return [...comments].reverse().find((c) => c.body?.includes(MARK) && (c.authorAssociation === undefined || MAY_WRITE.includes(c.authorAssociation))) ?? null;
 }
 
-/** Whether a PR can close this issue ({ number, title, body, labels, comments }, as `gh issue view --json` gives them): { ok, say }. */
-export function canClose(issue) {
+/**
+ * The issues a pull request's commits would close by their own messages, which GitHub doesn't list with the ones its body closes: `#12`,
+ * `owner/repo#12` or the issue's address. `owner` keeps out an issue of somebody else's project.
+ */
+export function closedByCommits(commits = [], owner = '[\\w.-]+') {
+  const said = commits.map((c) => `${c.messageHeadline ?? ''}\n${c.messageBody ?? ''}`).join('\n');
+  return [...new Set([...said.matchAll(new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\\s+(?:(?:${owner}/[\\w.-]+)?#|https://github\\.com/${owner}/[\\w.-]+/issues/)(\\d+)`, 'gi'))].map((m) => Number(m[1])))];
+}
+
+/**
+ * Whether a PR can close this issue ({ number, title, body, labels, comments }, as `gh issue view --json` gives them): { ok, say }. `left(body)` counts
+ * what its `Every:` lines still find, whatever the list says, and `tree` is the files the PR would merge, which the list has to have been posted for.
+ */
+export function canClose(issue, left = () => [], tree = undefined) {
   const { number } = issue;
   if (issue.labels?.some((l) => l.name === '🧪 testing')) return { ok: true, say: `#${number}: a testing issue, ticked in /test` };
   const again = `Run \`node tools/issueCheck.mjs start ${number}\`, answer every line, \`node tools/issueCheck.mjs post ${number}\`, then re-run this check (\`gh run rerun <run id> --failed\`).`;
+  const still = left(issue.body);
+  if (still.length) return { ok: false, say: `#${number}: this PR would close it with some of what it counts still there:\n${still.map((l) => `  - ${l}`).join('\n')}\nFinish them, or say "Part of" rather than "Closes".` };
   const posted = postedComment(issue.comments);
   if (!posted) return { ok: false, say: `#${number}: this PR would close it, but no one has checked it line by line. ${again}` };
+  const at = PROVED.exec(posted.body)?.[1];
+  if (at && tree && at !== tree) return { ok: false, say: `#${number}: the branch has changed since its list was posted, so what its ticks showed may no longer hold. ${again}` };
+  if (!at) return { ok: false, say: `#${number}: its list was posted without its commands being run or its counts taken. ${again}` };
   const verdict = judge(requirements(issue.body, issue.title), parseList(posted.body));
   if (verdict.complete) return { ok: true, say: `#${number}: every line done` };
   const list = [
@@ -167,14 +159,63 @@ export function canClose(issue) {
  * The issue check on a PR (a step of the Test workflow's Changes job): every issue it would close ({ number, title, body, labels, comments }), each with what it says. One PR can close several (a
  * `/todo batch`, #1180), and it fails if any one of them has a line unanswered, naming that one.
  */
-export function prVerdict(issues) {
+export function prVerdict(issues, left, tree) {
   if (!issues.length) return { ok: true, says: ['This PR closes no issue.'] };
-  const results = issues.map(canClose);
+  const results = issues.map((i) => canClose(i, left, tree));
   return { ok: results.every((r) => r.ok), says: results.map((r) => r.say) };
 }
 
+const bullets = (head, list) => `${head}:\n${list.map((l) => `  - ${l}`).join('\n')}`;
+
+/** Posts a list with its plans, or says why not: { ok, say }. `send(body)` puts the comment on the issue. */
+export function planList({ number, body, title }, entries, send) {
+  const { missing } = judge(requirements(body, title), entries);
+  const wrong = [...(missing.length ? [`run node tools/issueCheck.mjs start ${number} again: ${missing.length} line(s) of the issue aren't on the list`] : []),
+    ...unplanned(entries).map((t) => `no plan (start the note "plan:", say where it goes and what will prove it, or ask Jamie if you can't): ${t}`)];
+  if (wrong.length) return { ok: false, say: bullets('Not posted', wrong) };
+  send(commentBody(entries));
+  return { ok: true, say: `Planned all ${entries.length} lines of #${number} and posted the list, ${entries.filter((e) => e.ticked).length} done.` };
+}
+
+/**
+ * Posts a list once every tick on it holds, or says why not: { ok, say }. `ctx` is { root, config }, the project whose commands are run and files
+ * counted. Anything tracked and not committed is refused, as what was shown wouldn't be what the branch holds.
+ */
+export function postList({ number, body, title }, entries, send, ctx) {
+  const verdict = judge(requirements(body, title), entries);
+  if (!verdict.valid) return { ok: false, say: bullets('Not posted', problems(verdict)) };
+  const { tree, changed } = stateOf(ctx.root);
+  if (changed.length) return { ok: false, say: bullets('Not posted: commit these first, so what is checked is what the branch holds', changed) };
+  const { refused, shown } = checkTicks(entries, body, ctx);
+  if (refused.length) return { ok: false, say: bullets('Not posted, as these ticks don\'t hold', refused.map((r) => `${r.text}\n    ${r.why}`)) };
+  send(commentBody(entries, shown, tree));
+  const say = [standing(shown).trim(), verdict.complete ? `Closes #${number}` : `Part of #${number}`];
+  if (verdict.undone.length) say.push(bullets('Not done, and the issue stays open', verdict.undone));
+  if (verdict.unagreed.length) say.push(bullets('Done another way, so ask Jamie. On a yes, put "Jamie agreed:" and his words as the first line under it, above its "plan:", and post again', verdict.unagreed));
+  return { ok: true, say: say.join('\n') };
+}
+
+/**
+ * The check on a PR ({ closingIssuesReferences, commits }, as `gh pr view --json` gives them): { ok, says }. `read(n)` gives an issue, `tree` is the PR's
+ * own files and `ctx` the checkout counted.
+ */
+export function checkPr({ closingIssuesReferences, commits }, { read, tree, owner, ctx }) {
+  const listed = closingIssuesReferences.map((c) => read(c.number));
+  const already = new Set(listed.map((i) => i.number));
+  // A number in a commit may be an issue closed long ago or a pull request, and neither is this PR's to close.
+  const said = closedByCommits(commits, owner).filter((n) => !already.has(n)).map(read).filter((i) => i.state === 'OPEN' && !/\/pull\//.test(i.url ?? ''));
+  const left = (body) => {
+    try {
+      return leftToClose(body, ctx);
+    } catch (e) {
+      return [`it can't be counted here: ${e.message}`]; // said against its own issue, so the others still get their answer
+    }
+  };
+  return prVerdict([...listed, ...said], left, tree);
+}
+
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8' });
-const readIssue = (n) => ({ number: Number(n), ...JSON.parse(gh('issue', 'view', String(n), '--json', 'title,body,labels,comments')) });
+const readIssue = (n) => ({ number: Number(n), ...JSON.parse(gh('issue', 'view', String(n), '--json', 'title,body,labels,comments,state,url')) });
 const listFile = (n) => resolve('.scratch', `issue-check-${n}.md`);
 
 function start(n) {
@@ -189,56 +230,44 @@ function start(n) {
 
 /** The issue and its list from the file, or exit saying what to run. */
 function load(n) {
-  const issue = readIssue(n);
   const file = listFile(n);
   if (!existsSync(file)) {
     console.error(`no list at ${file}: run node tools/issueCheck.mjs start ${n}`);
     process.exit(1);
   }
-  const entries = parseList(readFileSync(file, 'utf8'));
-  return { issue, entries, verdict: judge(requirements(issue.body, issue.title), entries) };
+  return { issue: readIssue(n), entries: parseList(readFileSync(file, 'utf8')) };
 }
 
-/** Posts the list as the issue's check comment, or updates the one already there. */
-function send(issue, entries) {
+/** Puts the list on the issue as its check comment, or updates the one already there. */
+const sendTo = (issue) => (body) => {
   const id = postedComment(issue.comments)?.url?.split('#issuecomment-')[1];
-  if (id) gh('api', '-X', 'PATCH', `repos/{owner}/{repo}/issues/comments/${id}`, '-f', `body=${commentBody(entries)}`);
-  else gh('api', '-X', 'POST', `repos/{owner}/{repo}/issues/${issue.number}/comments`, '-f', `body=${commentBody(entries)}`);
+  if (id) gh('api', '-X', 'PATCH', `repos/{owner}/{repo}/issues/comments/${id}`, '-f', `body=${body}`);
+  else gh('api', '-X', 'POST', `repos/{owner}/{repo}/issues/${issue.number}/comments`, '-f', `body=${body}`);
+};
+
+function tell({ ok, say }) {
+  (ok ? console.log : console.error)(say);
+  if (!ok) process.exit(1);
 }
+
+const CTX = { root: ROOT, config: CONFIG };
 
 function plan(n) {
-  const { issue, entries, verdict } = load(n);
-  const lacking = unplanned(entries);
-  const list = [...(verdict.missing.length ? [`run node tools/issueCheck.mjs start ${n} again: ${verdict.missing.length} line(s) of the issue aren't on the list`] : []),
-    ...lacking.map((t) => `no plan (start the note "plan:", say where it goes and what will prove it, or ask Jamie if you can't): ${t}`)];
-  if (list.length) {
-    console.error(`Not posted:\n${list.map((l) => `  - ${l}`).join('\n')}`);
-    process.exit(1);
-  }
-  send(issue, entries);
-  console.log(`Planned all ${entries.length} lines of #${n} and posted the list, ${entries.filter((e) => e.ticked).length} done.`);
+  const { issue, entries } = load(n);
+  tell(planList(issue, entries, sendTo(issue)));
 }
 
 function post(n) {
-  const { issue, entries, verdict } = load(n);
-  if (!verdict.valid) {
-    console.error(`Not posted:\n${problems(verdict).map((l) => `  - ${l}`).join('\n')}`);
-    process.exit(1);
-  }
-  send(issue, entries);
-  if (verdict.complete) console.log(`Closes #${n}`);
-  else {
-    console.log(`Part of #${n}`);
-    if (verdict.undone.length) console.log(`Not done, and the issue stays open:\n${verdict.undone.map((t) => `  - ${t}`).join('\n')}`);
-    if (verdict.unagreed.length) console.log(`Done another way, so ask Jamie. On a yes, put "Jamie agreed:" and his words as the first line under it, above its "plan:", and post again:\n${verdict.unagreed.map((t) => `  - ${t}`).join('\n')}`);
-  }
+  const { issue, entries } = load(n);
+  tell(postList(issue, entries, sendTo(issue), CTX));
 }
 
 function pr(n) {
-  const { closingIssuesReferences: closes } = JSON.parse(gh('pr', 'view', String(n), '--json', 'closingIssuesReferences'));
-  const { ok, says } = prVerdict(closes.map((c) => readIssue(c.number)));
-  for (const say of says) console.log(say);
-  if (!ok) process.exit(1);
+  const about = JSON.parse(gh('pr', 'view', String(n), '--json', 'closingIssuesReferences,commits,headRefOid'));
+  const owner = gh('repo', 'view', '--json', 'owner', '--jq', '.owner.login').trim();
+  const tree = gh('api', `repos/{owner}/{repo}/commits/${about.headRefOid}`, '--jq', '.commit.tree.sha').trim();
+  const { ok, says } = checkPr(about, { read: readIssue, tree, owner, ctx: CTX });
+  tell({ ok, say: says.join('\n') });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

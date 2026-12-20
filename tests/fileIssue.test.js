@@ -54,6 +54,14 @@ describe('filing an issue through the lint', () => {
   it('leaves the milestone out when the draft has none', () => {
     expect(createArgs({ title: 't', labels: [{ name: '🔨 task' }], milestone: '' })).not.toContain('--milestone');
   });
+
+  it('counts what a draft claims all of, with nothing passed to ask for it (#2011)', () => {
+    const gh = stubGh();
+    const result = fileIssue(READY.replace(/^Title:.*$/m, 'Title: Every random number comes from the seed'), { run: gh.run });
+    expect(result.ok).toBe(false);
+    expect(result.problems.join()).toContain('no Every: line');
+    expect(gh.calls).toEqual([]);
+  });
 });
 
 describe('the hook refusing a bare gh issue create', () => {

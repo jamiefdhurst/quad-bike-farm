@@ -114,6 +114,39 @@ export function sharesOf(bytes, floors = FLOORS) {
   ];
 }
 
+/**
+ * The functions a run never called in one file, biggest first, as [{ name, share }] (share in points of the file): each gap between the ranges that ran is one,
+ * as Chrome is asked for whole functions, and its name is what the gap starts with. What to reach next when a share is close to its floor (#2011).
+ */
+export function neverCalled(entries, path, { count = 5, least = 250 } = {}) {
+  const e = entries.find((x) => sourcePath(x.url) === path);
+  if (!e) return [];
+  const text = e.text.replace(MAP_COMMENT, '');
+  const gaps = [];
+  let at = 0;
+  for (const r of [...e.ranges].sort((a, b) => a.start - b.start).concat({ start: text.length, end: text.length })) {
+    if (Math.min(r.start, text.length) - at >= least) gaps.push({ from: at, size: Math.min(r.start, text.length) - at });
+    at = Math.max(at, r.end);
+  }
+  const nameAt = (from) => /^\s*(?:(?:async|static|get|set|function)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*\(/.exec(text.slice(from, from + 200))?.[1] ?? `one at line ${text.slice(0, from).split('\n').length} as served`;
+  return gaps.sort((a, b) => b.size - a.size).slice(0, count).map((g) => ({ name: nameAt(g.from), share: (100 * g.size) / text.length }));
+}
+
+/** How near its floor a share may come, in points, before a run on the Mac fails: GitHub's own runs of the same files read up to 0.8 apart (#2011). */
+export const ROOM = 1;
+const NEAR_WHOLE = 95; // a file reading this high has next to nothing left to reach, so its floor is always close
+
+/** A line for each share over its floor with less than ROOM to spare, naming the biggest functions the run never called (`unreached(path)`, neverCalled's). */
+export function closeToFloor(rows, unreached = () => []) {
+  return rows
+    .filter((r) => r.floor !== undefined && r.share >= r.floor && r.share < r.floor + ROOM && r.share < NEAR_WHOLE)
+    .map((r) => {
+      const left = unreached(r.name).map((f) => `${f.name} (${f.share.toFixed(1)})`);
+      return `${r.label}: ${r.share.toFixed(1)}% is less than ${ROOM} point over its floor of ${r.floor}%, so another run of the same files could fall under it. Have the smoke reach more of it with a scene ` +
+        `(src/debug/scenes), not a lower floor${left.length ? `; the biggest it never calls, in points: ${left.join(', ')}` : ''}`;
+    });
+}
+
 const floorOf = (name, floors) => (name === 'all' ? floors.all : name === 'src/game.ts' ? floors['src/game.ts'] : floors.hosts[name]);
 
 /** The shares with their floors, and a message for each that is below: what it is, what it was, and what to do. */

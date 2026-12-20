@@ -269,7 +269,7 @@ describe('the farhedges scene', () => {
   it('brings the swap in to 25 m and scene end puts it back', async () => {
     const { SETUPS } = await import('../src/debug/sceneSetups.ts');
     const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
-    const g = { graphics: { ...DEFAULT_GRAPHICS_PARAMS }, companions: [] };
+    const g = { graphics: { ...DEFAULT_GRAPHICS_PARAMS }, companions: [], workLight: { job: null }, girlBench: { girl: null } };
     SETUPS.farHedges(g);
     expect(g.graphics.hedgeFullDistance).toBe(25);
     SETUPS.end(g);

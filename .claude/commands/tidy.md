@@ -24,7 +24,7 @@ The rules are the yardstick; read them all first: `.claude/rules/controls.md` (k
 
 Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The extra steps:
 
-1. **Audit before moving anything.** List what breaks the rule, where, and what it becomes, as a comment on the issue. When it changes what Jamie presses, sees or reads in play (a key, a prompt, a screen's behaviour, a name), stop and ask him to approve the list; a code or panel tidy that doesn't change play can go ahead.
+1. **Audit before moving anything.** List what breaks the rule, where, and what it becomes, as a comment on the issue that starts "Counted:", with the `Every:` line that counts it over the whole of `src` in the issue's body where a pattern can (#2011). When it changes what Jamie presses, sees or reads in play (a key, a prompt, a screen's behaviour, a name), stop and ask him to approve the list; a code or panel tidy that doesn't change play can go ahead.
 2. **Move the outliers** in small commits, each saying what changed for the player.
 3. **Add the test that keeps it there**, as the issue says. A cohesion fix without a test that fails on the next drift is half done.
 4. **Update the rule** to what was built, and the FAQ, `docs/game.md`, `src/hud/controls.ts` and the glossary wherever a key, a name or a behaviour changed.

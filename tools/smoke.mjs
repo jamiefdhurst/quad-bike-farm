@@ -17,7 +17,7 @@
 // (tools/programWork.mjs, #1784): a frame where nothing changes should do none of that.
 // And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.ts, of each host file and of all of src, against a floor for each
 // in that file. Chrome's coverage needs a file per module, so this needs the dev server (SMOKE_DEV=1, which CI sets); on the build it says so and skips it.
-// A share under its floor fails the run and says which. To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
+// A share under its floor fails the run and says which, and off GitHub so does one with less than a point of room over it (#2011). To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
 // under the lowest. A new host file needs a line there (a test fails until it has one).
 //
 // It uses the built game in dist/ if there is one (?smoke exposes window.game in a build), else the dev server (SMOKE_DEV=1 forces that).
@@ -36,7 +36,7 @@ import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
-import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
+import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 
@@ -164,10 +164,15 @@ async function run() {
   if (!ran) note('no frame ever finished');
   if (!PLAYS) console.log('reached: not measured (the play part measures it)');
   else if (!built) {
-    const { rows, failures } = checkShares(sharesOf(bytesByFile(await page.coverage.stopJSCoverage())));
-    writeFileSync(process.env.SMOKE_COVERAGE_OUT ?? 'smoke-coverage.md', `${summaryMarkdown(rows)}\n\n${builtRows}\n`); // the play job's summary prints it
+    const entries = await page.coverage.stopJSCoverage();
+    const { rows, failures } = checkShares(sharesOf(bytesByFile(entries)));
+    const close = closeToFloor(rows, (path) => neverCalled(entries, path));
+    writeFileSync(process.env.SMOKE_COVERAGE_OUT ?? 'smoke-coverage.md', `${summaryMarkdown(rows)}\n\n${close.map((l) => `- ${l}\n`).join('')}\n${builtRows}\n`); // the play job's summary prints it
     console.log(`what the run reached, against each floor (tools/smokeCoverage.mjs):\n${rows.map((r) => `  ${r.label.padEnd(32)} ${r.share.toFixed(1).padStart(5)}%  floor ${r.floor ?? 'none'}%`).join('\n')}`);
     for (const f of failures) note(`reach: ${f}`);
+    for (const r of rows) if (r.share < r.floor && r.name !== 'all') console.log(`never called in ${r.label}, in points: ${neverCalled(entries, r.name).map((f) => `${f.name} (${f.share.toFixed(1)})`).join(', ')}`);
+    // Here it fails, so the change that uses up the room adds the step; on GitHub, where the same files read up and down, only the floor does (#2011).
+    for (const l of close) process.env.CI ? console.log(`close to its floor: ${l}`) : note(`reach: ${l}`);
   } else console.log('reached: not measured (it needs the dev server: SMOKE_DEV=1)');
   await page.close();
   const bad = [...seen].map(([k, n]) => `${n}x ${k}`);

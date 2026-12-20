@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict } from '../tools/issueCheck.mjs';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readConfig } from '../tools/proof/config.mjs';
+import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict, closedByCommits, checkPr, planList, postList, MARK, proved } from '../tools/issueCheck.mjs';
 
 const BODY = `What happens for the player.
 
@@ -135,9 +140,12 @@ describe('a line done another way', () => {
   });
 });
 
+// A list as `post` leaves it: every tick looked at, here with nothing but a word behind each.
+const checked = (entries) => commentBody(entries, new Map(entries.filter((e) => e.ticked).map((e) => [e, []])), 'abc');
+
 describe('whether a PR can close an issue', () => {
   const issue = (comments, extra) => ({ number: 7, title: 'T', body: '- One\n- Two', labels: [], comments, ...extra });
-  const posted = (entries) => [{ body: 'A chat about it' }, { body: commentBody(entries), url: 'x#issuecomment-1' }];
+  const posted = (entries) => [{ body: 'A chat about it' }, { body: checked(entries), url: 'x#issuecomment-1' }];
 
   it('passes with every line answered in the comment', () => {
     expect(canClose(issue(posted([done('One'), done('Two')])))).toMatchObject({ ok: true });
@@ -174,7 +182,7 @@ describe('whether a PR can close an issue', () => {
 
   it('reads the latest comment when there are several', () => {
     const old = commentBody([done('One'), { ticked: false, text: 'Two', note: 'later' }]);
-    const comments = [{ body: old }, { body: commentBody([done('One'), done('Two')]) }];
+    const comments = [{ body: old }, { body: checked([done('One'), done('Two')]) }];
     expect(postedComment(comments).body).toContain('2 of 2');
     expect(canClose(issue(comments))).toMatchObject({ ok: true });
   });
@@ -219,7 +227,7 @@ describe('a plan for every line (#775)', () => {
 
 // A `/todo batch` PR closes several issues at once, so the check reads each and fails on any one with a line unanswered (#1180).
 describe('a PR that closes several issues', () => {
-  const posted = (entries) => [{ body: commentBody(entries), url: 'x#issuecomment-1' }];
+  const posted = (entries) => [{ body: checked(entries), url: 'x#issuecomment-1' }];
   const issue = (number, entries) => ({ number, title: 'T', body: '- One\n- Two', labels: [], comments: posted(entries) });
 
   it('passes with every line of every issue answered', () => {
@@ -242,5 +250,108 @@ describe('a PR that closes several issues', () => {
 
   it('passes a PR that closes nothing', () => {
     expect(prVerdict([])).toEqual({ ok: true, says: ['This PR closes no issue.'] });
+  });
+});
+
+describe('what stands behind a tick (#2011)', () => {
+  const entries = parseList('- [x] a\n  → plan: there\n  → run: `npm run lint`\n- [x] b\n  → src/b.ts\n- [x] c\n  → `npm test`\n- [ ] d\n  → blocked\n');
+  const shown = new Map([[entries[0], ['ran: `npm run lint`, passed']], [entries[1], []], [entries[2], ['not run here: `npm test`']]]);
+
+  it('says on the comment how many a command stands behind and how many are only a word, with what each gave', () => {
+    const body = commentBody(entries, shown, 'abc');
+    expect(body).toContain('3 of 4 lines done. 1 shown by a command or a count run as this was posted, 1 left to a check run elsewhere, 1 on the session\'s word.');
+    expect(body).toContain('run: `npm run lint` ran: `npm run lint`, passed');
+    expect(parseList(body).map((e) => e.text)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('cannot close an issue while what it counts is still there, however its list is ticked', () => {
+    const issue = { number: 9, title: 't', body: '- a', labels: [], comments: [{ body: `${MARK}\n${proved('abc')}\n- [x] a\n  → src/a.ts` }] };
+    expect(canClose(issue, () => []).ok).toBe(true);
+    expect(canClose(issue, () => ['`x` is still in src/photos (2)'])).toMatchObject({ ok: false, say: expect.stringContaining('src/photos (2)') });
+    expect(prVerdict([issue], () => ['`x` is still in src/photos (2)']).ok).toBe(false);
+  });
+
+  it('cannot close on a list `plan` posted, or one from somebody who may not write here', () => {
+    const issue = (c) => ({ number: 9, title: 't', body: '- a', labels: [], comments: [c] });
+    const list = [{ ticked: true, text: 'a', note: 'src/a.ts' }];
+    expect(canClose(issue({ body: commentBody(list) })).say).toContain('without its commands being run');
+    const proved = commentBody(list, new Map([[list[0], []]]), 'abc');
+    expect(canClose(issue({ body: proved, authorAssociation: 'OWNER' })).ok).toBe(true);
+    expect(canClose(issue({ body: proved, authorAssociation: 'NONE' })).ok).toBe(false);
+  });
+
+  it('cannot close on a list posted for other files than the PR holds', () => {
+    const list = [{ ticked: true, text: 'a', note: 'src/a.ts' }];
+    const issue = { number: 9, title: 't', body: '- a', labels: [], comments: [{ body: commentBody(list, new Map([[list[0], []]]), 'abc') }] };
+    expect(canClose(issue, undefined, 'abc').ok).toBe(true);
+    expect(canClose(issue, undefined, 'def').say).toContain('changed since its list was posted');
+  });
+
+  it('sees an issue a commit would close, however it names it, and not one of another owner', () => {
+    const commits = [{ messageHeadline: 'Hang the gate', messageBody: 'Fixes #12, part of #13' }, { messageHeadline: 'closes: me/farm#14' },
+      { messageBody: 'Resolves https://github.com/me/farm/issues/15\nFixes you/shed#16' }];
+    expect(closedByCommits(commits, 'me')).toEqual([12, 14, 15]);
+  });
+});
+
+// The commands themselves, in a project of their own with a script that fails, and only the sending stood in for.
+describe('posting, planning and the check on a PR (#2011)', () => {
+  let root;
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' }).trim();
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'issue-check-'));
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src/a.ts'), 'old();\n');
+    writeFileSync(join(root, 'good.mjs'), '');
+    writeFileSync(join(root, 'bad.mjs'), 'process.exit(1)');
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-q', '-m', 'start');
+  });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const ctx = () => ({ root, config: readConfig({ commands: [{ starts: 'node good.mjs' }, { starts: 'node bad.mjs' }] }) });
+  const issue = { number: 9, title: 't', body: '- It works', labels: [], comments: [], state: 'OPEN', url: 'https://github.com/me/farm/issues/9' };
+  const ticked = (command) => parseList(`- [x] It works\n  → plan: there\n  → run: \`node ${command}\`\n`);
+  const sending = (f) => {
+    const sent = [];
+    return { ...f((body) => sent.push(body)), sent };
+  };
+
+  it('posts a list whose commands pass, marked with the files they passed in, and sends nothing when one fails', () => {
+    const good = sending((send) => postList(issue, ticked('good.mjs'), send, ctx()));
+    expect(good.say).toContain('Closes #9');
+    expect(good.sent[0]).toContain(proved(git('rev-parse', 'HEAD^{tree}')));
+    const bad = sending((send) => postList(issue, ticked('bad.mjs'), send, ctx()));
+    expect(bad).toMatchObject({ ok: false, sent: [] });
+    expect(bad.say).toContain('exit 1');
+  });
+
+  it('sends nothing while a change is not committed', () => {
+    writeFileSync(join(root, 'good.mjs'), '// changed');
+    const r = sending((send) => postList(issue, ticked('good.mjs'), send, ctx()));
+    writeFileSync(join(root, 'good.mjs'), '');
+    expect(r).toMatchObject({ ok: false, sent: [] });
+    expect(r.say).toContain('good.mjs');
+  });
+
+  it('plans without marking the list as proved, so it closes nothing', () => {
+    const { ok, sent } = sending((send) => planList(issue, ticked('bad.mjs'), send));
+    expect(ok).toBe(true);
+    expect(canClose({ ...issue, comments: [{ body: sent[0] }] }).ok).toBe(false);
+  });
+
+  it('counts in the PR\'s files, holds an open issue only a commit closes, and passes by a closed one and a pull request', () => {
+    const list = ticked('good.mjs');
+    const answered = { ...issue, comments: [{ body: commentBody(list, new Map([[list[0], []]]), 'abc') }] };
+    const check = (about, read) => checkPr({ closingIssuesReferences: [], commits: [], ...about }, { read: () => read, tree: 'abc', owner: 'me', ctx: ctx() });
+    const closes = { closingIssuesReferences: [{ number: 9 }] };
+    expect(check(closes, answered).ok).toBe(true);
+    const counted = check(closes, { ...answered, body: '- It works\n\nEvery: `old\\(` in `src`' });
+    expect(counted.ok).toBe(false);
+    expect(counted.says[0]).toContain('src/a.ts (1)');
+    const commits = [{ messageHeadline: 'Fixes #9' }];
+    expect(check({ commits }, issue).ok).toBe(false);
+    expect(check({ commits }, { ...issue, state: 'CLOSED' }).ok).toBe(true);
+    expect(check({ commits }, { ...issue, url: 'https://github.com/me/farm/pull/9' }).ok).toBe(true);
   });
 });

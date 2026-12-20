@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FLOORS, bytesByFile, checkShares, sharesOf, sourcePath, summaryMarkdown } from '../tools/smokeCoverage.mjs';
+import { FLOORS, bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, sourcePath, summaryMarkdown } from '../tools/smokeCoverage.mjs';
 import { GIRL_ACTIONS_LEFT_OUT, PROMPTS_LEFT_OUT, VEHICLE_VERBS_LEFT_OUT } from '../tools/smokeActions.mjs';
 import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
 import { girlActions } from '../src/debug/girlActions.ts';
@@ -53,6 +53,30 @@ describe('what the smoke run reaches', () => {
   it('fails a host file that has no floor', () => {
     const shares = [{ name: 'src/world/newHost.js', label: 'src/world/newHost.js', share: 90, host: true }];
     expect(checkShares(shares, { all: 0, 'src/game.ts': 0, hosts: {} }).failures[0]).toMatch(/newHost\.js has no floor/);
+  });
+
+  it('names the biggest functions a run never called, from the gaps between what ran', () => {
+    const body = (n) => `{ ${'x'.repeat(n)} }`;
+    const parts = ['class Game {\n  ', `tea(e) ${body(400)}`, '\n  ', `async light(e) ${body(600)}`, '\n  ', `small() ${body(20)}`, '\n  ', `(n) => ${body(300)}`, '\n}'];
+    const ranges = [];
+    let at = 0;
+    parts.forEach((p, i) => { if (i % 2 === 0) ranges.push({ start: at, end: at + p.length }); at += p.length; });
+    const entries = [entry('src/game.ts', parts.join(''), ranges)];
+    expect(neverCalled(entries, 'src/game.ts').map((f) => f.name)).toEqual(['light', 'tea', 'one at line 5 as served']);
+    expect(neverCalled(entries, 'src/game.ts', { count: 1 })[0].share).toBeCloseTo((100 * parts[3].length) / at);
+    expect(neverCalled(entries, 'src/npc/tea.ts')).toEqual([]);
+  });
+
+  it('says which shares are nearly at their floor, and what to reach, but not one under it, clear of it or near whole', () => {
+    const rows = [
+      { name: 'src/game.ts', label: 'src/game.ts', share: 79.6, floor: 79 },
+      { name: 'under', label: 'under', share: 78.9, floor: 79 },
+      { name: 'clear', label: 'clear', share: 80, floor: 79 },
+      { name: 'whole', label: 'whole', share: 98.9, floor: 98 },
+    ];
+    const close = closeToFloor(rows, () => [{ name: 'handleTeaEvent', share: 2.04 }]);
+    expect(close).toHaveLength(1);
+    expect(close[0]).toMatch(/src\/game\.ts: 79\.6% is less than 1 point over its floor of 79%.*handleTeaEvent \(2\.0\)/);
   });
 
   it('prints each share beside its floor', () => {

@@ -335,6 +335,15 @@ describe('counting the draws (#597)', () => {
       expect((await measureInPage({ ...args, movers: true })).spots.movers).toEqual(before.spots.movers);
     });
 
+    it('is the same whether or not a girl is blinking as it counts (#2011)', async () => {
+      const { girl } = standIn();
+      const lids = [node('eyelid', { visible: false }), node('eyelid', { visible: false })];
+      lids.forEach((l) => girl.root.add(l));
+      const open = await measureInPage({ ...args, movers: true });
+      lids.forEach((l) => (l.visible = true));
+      expect((await measureInPage({ ...args, movers: true })).spots.movers).toEqual(open.spots.movers);
+    });
+
     it('is not worked out unless asked (perf.mjs does not want it)', async () => {
       standIn();
       const r = await measureInPage(args);

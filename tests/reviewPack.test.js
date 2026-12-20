@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withoutCheck, standing, rulePaths, matches, rulesFor, areasFor, packText } from '../tools/reviewPack.mjs';
+import { withoutCheck, standing, rulePaths, matches, rulesFor, areasFor, accountText, packText } from '../tools/reviewPack.mjs';
 import { MARK } from '../tools/issueCheck.mjs';
 
 // One file a reviewing subagent reads once, in place of fetching the issue, rules and summaries a call at a time (#1010).
@@ -57,13 +57,26 @@ describe('the review pack', () => {
     });
     expect(text).toContain('# Review pack for #7: Hang the gate');
     expect(text).toContain('#### What to do');
-    expect(text).toContain('## Comments (1, leaving out the check comment');
+    expect(text).toContain('## Comments (1, leaving out what the session says');
     expect(text).not.toContain(MARK);
-    expect(text).toContain('- [x] Hang it');
-    expect(text).toContain('abc Hang the gate');
     expect(text).toContain('### world rules');
     expect(text).toContain('#### Lights');
     expect(text).not.toContain('paths:');
     expect(text).toContain('### docs/decisions/world.md\n\n- **Gates.** Hung.');
+  });
+
+  it('keeps what the session says it did from a reviewer of its branch, and puts it in a file of its own (#2011)', () => {
+    const parts = {
+      issue: { number: 7, title: 'Hang the gate', labels: [], body: '- Hang it', comments: [{ body: '**Decided without you**\n\nGreen.' }, { body: 'Paint it, please' }] },
+      list: '- [x] Hang it\n  → searched src/world', branch: { path: '/w', log: 'abc Hang every gate', stat: '', status: '' }, counts: ['`gate`: 3 left'],
+    };
+    const text = packText(parts);
+    for (const said of ['searched src/world', 'Hang every gate', 'Green.']) {
+      expect(text).not.toContain(said);
+      expect(accountText(parts)).toContain(said);
+    }
+    expect(text).toContain('Paint it, please');
+    expect(text).toContain('`gate`: 3 left');
+    expect(packText({ ...parts, branch: null })).toContain('searched src/world'); // a second opinion before a stop still has the list
   });
 });
