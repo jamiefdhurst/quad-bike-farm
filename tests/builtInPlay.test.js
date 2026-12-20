@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { KINDS, KNOWN_MAKERS, builtSummary, checkBuilt, installBuildCounter, seedRandom } from '../tools/builtInPlay.mjs';
+import { KINDS, KNOWN_MAKERS, builtSummary, checkBuilt, installBuildCounter, programWords, readBuilt, seedRandom } from '../tools/builtInPlay.mjs';
 
 const rec = (maker, kind = 'geometry', frame = 1, doing = '') => ({ maker, kind, frame, doing });
 
@@ -54,6 +54,17 @@ describe('what is built in a frame of play (#1787)', () => {
     expect(r.failures).toEqual(['built in play: (not the game) made 1 texture in 1 frames, while between the steps']);
   });
 
+  it('says what each program it fails on is: its material, what is drawn with it and how it differs (#1950)', () => {
+    const program = { ...rec('Game.frame src/game.ts', 'program', 1, 'scene tankDipDark'), program: 7, material: 'MeshBasicMaterial', on: 'Mesh < fuel < tank-neck', differs: { more: [], less: ['#define OPAQUE'] } };
+    const r = checkBuilt({ records: [program] }, {});
+    expect(r.failures).toEqual([
+      'built in play: Game.frame src/game.ts made 1 program in 1 frames, while scene tankDipDark\n      program: MeshBasicMaterial on Mesh < fuel < tank-neck; the nearest has and it has not: #define OPAQUE (scene tankDipDark)',
+    ]);
+    expect(programWords({ material: 'MeshDepthMaterial', differs: { more: ['a', 'b', 'c'], less: [] } }, 2)).toBe(
+      "MeshDepthMaterial on nothing in the scene (a shadow's own, or gone by the next frame); it has and the nearest before it has not: a | b and 1 more",
+    );
+  });
+
   it('sums it up for the job summary', () => {
     const known = { 'src/a.js': { makes: 'things', issue: 1 } };
     const r = checkBuilt({ records: [rec('a src/a.js'), rec('a src/a.js', 'material', 2), rec('b src/b.js', 'program', 3)], frames: 40 }, known);
@@ -78,10 +89,18 @@ describe('what is built in a frame of play (#1787)', () => {
 
   describe('the counter in the page', () => {
     const saved = {};
+    const nextFrame = [];
+    // A context as far as the counter reads it: a program is its shaders' sources.
+    class GL {
+      getAttachedShaders(p) { return p.shaders; }
+      getShaderSource(shader) { return shader; }
+      linkProgram(p) { p.linked = true; }
+    }
     beforeAll(() => {
-      for (const k of ['window', 'requestAnimationFrame', 'game']) saved[k] = globalThis[k];
+      for (const k of ['window', 'requestAnimationFrame', 'game', 'WebGL2RenderingContext']) saved[k] = globalThis[k];
       globalThis.window = globalThis;
-      globalThis.requestAnimationFrame = () => 0;
+      globalThis.requestAnimationFrame = (fn) => nextFrame.push(fn);
+      globalThis.WebGL2RenderingContext = GL;
       installBuildCounter(KINDS);
     });
     afterAll(() => {
@@ -107,6 +126,30 @@ describe('what is built in a frame of play (#1787)', () => {
       expect(m.isMaterial).toBe(true); // reads as before
       expect({}.isMaterial).toBe(undefined); // and on anything else, as before
       window.__built.on = false;
+    });
+
+    it('names a program linked in play by its material, what draws with it and how it differs from the nearest before it (#1950)', () => {
+      const gl = new GL();
+      const standard = '#define STANDARD\n#define OPAQUE\nvoid main() {}';
+      gl.linkProgram({ shaders: ['#define BASIC\nvoid main() {}'] }); // behind the card: compared with, never recorded
+      gl.linkProgram({ shaders: [standard] });
+      const was = window.__built.records.length;
+      window.__built.on = true;
+      const p = { shaders: [`${standard.replace('#define OPAQUE\n', '')}\nfloat late;\n#define USE_EMISSIVEMAP`] };
+      const neck = { name: 'tank-neck', type: 'Group' };
+      const material = { type: 'MeshStandardMaterial', name: '' };
+      const fuel = { name: 'fuel', type: 'Mesh', material, parent: neck };
+      globalThis.game = {
+        isPaused: () => false,
+        renderer: { info: { programs: [{ program: p, name: 'MeshStandardMaterial' }] }, properties: { get: (m) => (m === material ? { programs: new Map([['key', { program: p }]]) } : {}) } },
+        scene: { traverse: (fn) => [neck, fuel].forEach(fn) },
+      };
+      gl.linkProgram(p);
+      expect(p.linked).toBe(true);
+      for (const fn of nextFrame.splice(0)) fn();
+      const [r, ...rest] = readBuilt().records.slice(was);
+      expect(rest).toEqual([]);
+      expect(r).toMatchObject({ kind: 'program', material: 'MeshStandardMaterial', on: 'fuel < tank-neck', differs: { more: ['#define USE_EMISSIVEMAP', 'float late;'], less: ['#define OPAQUE'] } });
     });
 
     it('names the first of the game\'s own functions on the stack, without its line', () => {

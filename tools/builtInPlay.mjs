@@ -11,7 +11,8 @@
 // The counting runs in the page: three.js marks each thing it makes by setting `this.isBufferGeometry = true` (and `isMaterial`, `isTexture`,
 // `isRenderTarget`) in its constructor, so a setter for each on Object.prototype sees every one made, of every subclass, without touching
 // three.js; the first set defines the property on the object itself, so each object is seen once and reads as before. Programs are counted at
-// `linkProgram`. It needs the dev server (SMOKE_DEV=1, as CI's play job has): in a build the game is one bundle and its names are minified.
+// `linkProgram`. A program says what it is too (#1950): its material, the object drawn with it and how its source differs from the nearest one
+// linked before it, as the stack only ever names the frame that drew it. It needs the dev server (SMOKE_DEV=1, as CI's play job has): in a build the game is one bundle and its names are minified.
 
 /**
  * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off, or for
@@ -35,7 +36,8 @@ export const KINDS = { isBufferGeometry: 'geometry', isMaterial: 'material', isT
 /**
  * Installed before the page loads (`evaluateOnNewDocument`): counts nothing until `startCounting` turns it on. Each thing made while the game
  * is not paused is kept as { kind, maker, frame, doing }: the first `src/` function on its stack, the frame it was made in (by the page's own
- * frame count) and what the smoke run was doing (`window.smokeDoing`).
+ * frame count) and what the smoke run was doing (`window.smokeDoing`). A program's record also has `program`, its number among all those linked
+ * (`describeProgram` says how it differs from the ones before it), and, found on the next animation frame, its `material` and what it is drawn `on`.
  */
 export function installBuildCounter(kinds) {
   const built = (window.__built = { on: false, frame: 0, records: [], paused: 0 });
@@ -53,16 +55,65 @@ export function installBuildCounter(kinds) {
     return '(not the game)';
   };
   const note = (kind) => {
-    if (!built.on) return;
+    if (!built.on) return null;
     if (window.game?.isPaused?.()) {
       built.paused++;
-      return;
+      return null;
     }
     const limit = Error.stackTraceLimit;
     Error.stackTraceLimit = 60;
     const stack = new Error().stack ?? '';
     Error.stackTraceLimit = limit;
-    built.records.push({ kind, maker: makerOf(stack), frame: built.frame, doing: window.smokeDoing ?? '' });
+    const record = { kind, maker: makerOf(stack), frame: built.frame, doing: window.smokeDoing ?? '' };
+    built.records.push(record);
+    return record;
+  };
+  // Every program's source, from the page's start, as the numbers of its lines: there are hundreds, nearly all of their lines the same.
+  const lineNumbers = new Map();
+  const programs = [];
+  const linesOf = (gl, p) => {
+    const ids = new Set();
+    for (const shader of gl.getAttachedShaders(p) ?? []) {
+      for (const raw of (gl.getShaderSource(shader) ?? '').split('\n')) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (!lineNumbers.has(line)) lineNumbers.set(line, lineNumbers.size);
+        ids.add(lineNumbers.get(line));
+      }
+    }
+    return ids;
+  };
+  // What draws with a program, looked for once three.js has kept it under its material; none for a shadow's own, which hangs on no object.
+  const whoDraws = (p, record) => {
+    const g = window.game;
+    if (!g?.renderer) return;
+    const kept = g.renderer.info.programs?.find((q) => q.program === p);
+    if (kept) record.material = kept.name || kept.type;
+    g.scene.traverse((o) => {
+      if (record.on) return;
+      for (const m of [o.material, o.customDepthMaterial].flat()) {
+        if (!m || ![...(g.renderer.properties.get(m).programs?.values() ?? [])].some((q) => q.program === p)) continue;
+        const path = [];
+        for (let q = o; q && q !== g.scene && path.length < 6; q = q.parent) path.push(q.name || q.type);
+        record.material = `${m.type}${m.name ? ` "${m.name}"` : ''}`;
+        record.on = path.join(' < ');
+        return;
+      }
+    });
+  };
+  /** How program `n` differs from the nearest linked before it: the lines only it has (`more`) and those it lacks (`less`), defines first. */
+  built.describeProgram = (n) => {
+    const mine = programs[n];
+    let best = null;
+    for (const other of programs.slice(0, n)) {
+      const more = [...mine].filter((id) => !other.has(id));
+      const less = [...other].filter((id) => !mine.has(id));
+      if (!best || more.length + less.length < best.more.length + best.less.length) best = { more, less };
+    }
+    if (!best) return { more: [], less: [] };
+    const text = [...lineNumbers.keys()];
+    const defines = (ids) => ids.map((id) => text[id]).sort((a, b) => b.startsWith('#define') - a.startsWith('#define'));
+    return { more: defines(best.more), less: defines(best.less) };
   };
   for (const [flag, kind] of Object.entries(kinds)) {
     Object.defineProperty(Object.prototype, flag, {
@@ -77,7 +128,12 @@ export function installBuildCounter(kinds) {
   for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
     const link = C?.prototype.linkProgram;
     if (link) C.prototype.linkProgram = function (p) {
-      note('program');
+      const record = note('program');
+      programs.push(linesOf(this, p));
+      if (record) {
+        record.program = programs.length - 1;
+        requestAnimationFrame(() => whoDraws(p, record));
+      }
       return link.call(this, p);
     };
   }
@@ -118,6 +174,7 @@ export async function startCounting() {
 export function readBuilt() {
   const b = window.__built;
   b.on = false;
+  for (const r of b.records) if (r.program !== undefined) r.differs = b.describeProgram(r.program);
   return { records: b.records, frames: b.frame - (b.startFrame ?? b.frame), paused: b.paused };
 }
 
@@ -127,6 +184,16 @@ export const fileOf = (maker) => (maker.includes(' src/') ? maker.slice(maker.in
 /** The list's line a maker comes under: its own (`Game.frame src/game.ts`) if it has one, else its file's, else none. */
 export const lineFor = (maker, known = KNOWN_MAKERS) => (maker in known ? maker : fileOf(maker) in known ? fileOf(maker) : null);
 
+/** A program in words (#1950): `MeshBasicMaterial on fuel < tank-neck, the nearest before it without #define OPAQUE`. At most `most` lines a side. */
+export function programWords({ material, on, differs }, most = 4) {
+  const some = (lines) => lines.slice(0, most).map((l) => (l.length > 90 ? `${l.slice(0, 90)}...` : l)).join(' | ') + (lines.length > most ? ` and ${lines.length - most} more` : '');
+  const parts = [`${material ?? 'a material not found'} on ${on ?? 'nothing in the scene (a shadow\'s own, or gone by the next frame)'}`];
+  if (differs?.more.length) parts.push(`it has and the nearest before it has not: ${some(differs.more)}`);
+  if (differs?.less.length) parts.push(`the nearest has and it has not: ${some(differs.less)}`);
+  if (differs && !differs.more.length && !differs.less.length) parts.push('the same source as one before it');
+  return parts.join('; ');
+}
+
 /**
  * The run's records against the list: a maker with no line on it (by its function, or by its file) fails naming the function, what it made and what the run was doing, and the
  * lines of an issue none of whose files built anything fail as stale, so the list only shrinks. Returns { makers, failures, stale, total, frames },
@@ -135,11 +202,12 @@ export const lineFor = (maker, known = KNOWN_MAKERS) => (maker in known ? maker 
 export function checkBuilt({ records, frames = 0 }, known = KNOWN_MAKERS) {
   const makers = new Map();
   for (const r of records) {
-    const m = makers.get(r.maker) ?? { maker: r.maker, total: 0, kinds: {}, doing: new Set(), frames: new Set() };
+    const m = makers.get(r.maker) ?? { maker: r.maker, total: 0, kinds: {}, doing: new Set(), frames: new Set(), programs: [] };
     m.total++;
     m.kinds[r.kind] = (m.kinds[r.kind] ?? 0) + 1;
     if (r.doing) m.doing.add(r.doing);
     m.frames.add(r.frame);
+    if (r.kind === 'program' && r.program !== undefined) m.programs.push(`${programWords(r)}${r.doing ? ` (${r.doing})` : ''}`);
     makers.set(r.maker, m);
   }
   const plural = (k, n) => (n === 1 ? k : k === 'geometry' ? 'geometries' : `${k}s`);
@@ -147,7 +215,7 @@ export function checkBuilt({ records, frames = 0 }, known = KNOWN_MAKERS) {
   const doing = (m) => [...m.doing].slice(0, 3).join('; ') + (m.doing.size > 3 ? `; and ${m.doing.size - 3} more` : '') || 'between the steps';
   const failures = [...makers.values()]
     .filter((m) => !lineFor(m.maker, known))
-    .map((m) => `built in play: ${m.maker} made ${kinds(m)} in ${m.frames.size} frames, while ${doing(m)}`);
+    .map((m) => `built in play: ${m.maker} made ${kinds(m)} in ${m.frames.size} frames, while ${doing(m)}${m.programs.map((p) => `\n      program: ${p}`).join('')}`);
   const seenLines = new Set([...makers.keys()].map((m) => lineFor(m, known)).filter(Boolean));
   const seenIssues = new Set(Object.entries(known).filter(([k]) => seenLines.has(k)).map(([, v]) => v.issue));
   const stale = Object.entries(known)
