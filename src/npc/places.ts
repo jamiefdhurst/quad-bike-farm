@@ -84,7 +84,7 @@ export function nearestSpot<S extends PlaceSpot>(spots: S[], kinds: string[], fr
 }
 
 /** How long she sits out for. */
-export function restStay(p: Pick<PlaceParams, 'restStayMin' | 'restStayMax'>, random: () => number = Math.random): number {
+export function restStay(p: Pick<PlaceParams, 'restStayMin' | 'restStayMax'>, random: () => number): number {
   return p.restStayMin + random() * Math.max(0, p.restStayMax - p.restStayMin);
 }
 
@@ -98,7 +98,7 @@ export class Places {
   declare delay: Record<string, number>;
   declare taken: Set<string | undefined>;
 
-  constructor(params: PlaceParams = { ...DEFAULT_PLACE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: PlaceParams = { ...DEFAULT_PLACE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.dryFor = {}; // girl id -> seconds it's been dry while she's at the barn

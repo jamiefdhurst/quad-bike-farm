@@ -27,15 +27,15 @@ export function pipeHeat(engine: HotEngine | null | undefined): number {
 
 /** The side she gets off: `side` (already chosen) unless she is the sort who swings off the exhaust side. */
 export function dismountSideFor(
-  { side, exhaustSide, p, random = Math.random }: { side: number, exhaustSide: number, p: Pick<CompanionParams, 'exhaustSideChance'>, random?: () => number },
+  { side, exhaustSide, p, random }: { side: number, exhaustSide: number, p: Pick<CompanionParams, 'exhaustSideChance'>, random: () => number },
 ): number {
   if (!exhaustSide || side === exhaustSide) return side;
   return random() < p.exhaustSideChance ? exhaustSide : side;
 }
 
 /** Whether her leg catches the pipe as she gets off on `side`. A forced one always does. */
-export function burns({ side, exhaustSide, heat, p, forced = false, random = Math.random }: {
-  side: number, exhaustSide: number, heat: number, p: Pick<CompanionParams, 'burnFrom' | 'burnChance'>, forced?: boolean, random?: () => number,
+export function burns({ side, exhaustSide, heat, p, forced = false, random }: {
+  side: number, exhaustSide: number, heat: number, p: Pick<CompanionParams, 'burnFrom' | 'burnChance'>, forced?: boolean, random: () => number,
 }): boolean {
   if (!exhaustSide || side !== exhaustSide) return false;
   if (forced) return true;

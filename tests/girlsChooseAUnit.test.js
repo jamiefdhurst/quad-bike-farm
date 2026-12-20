@@ -15,6 +15,9 @@ import { Chatter } from '../src/npc/chatter.ts';
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.ts';
 import { VOICE_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 // The girls choose between two of one model (#1342): a stand-in game (game.ts is never built in a test) with two tractors and two Tors as
 // `bigs` entries, run through the game's own code (Game.prototype), and the girls' opinions and lines about two the same.
@@ -205,7 +208,7 @@ describe('saying which of two she means', () => {
       params: { voice: false, voiceMinGap: 0, chattiness: 1, voiceRaiseMax: 1, voiceRaisePerMetre: 0, voiceVolume: 1 },
       soundParams: {},
       floor: { left: 0 },
-      chatter: new Chatter({ ...AMY_WHICH_LINES, rideStart: { lines: ['That is the Bruin.'] } }, { minGap: 0, chattiness: 1 }),
+      chatter: new Chatter({ ...AMY_WHICH_LINES, rideStart: { lines: ['That is the Bruin.'] } }, { minGap: 0, chattiness: 1, random: luck }),
       head: new THREE.Vector3(),
       listener: new THREE.Vector3(),
       companion: { root: new THREE.Object3D(), params: { height: 1.6 } },
@@ -219,7 +222,7 @@ describe('saying which of two she means', () => {
 
   it('follows a line about a quad with which one when the farm has two of its model, and not when it has one', () => {
     const { v } = voice();
-    v.chatter = new Chatter({ ...AMY_WHICH_LINES, 'quadProud:bruin': { lines: ['The Bruin looks lovely.'] } }, { minGap: 0, chattiness: 1 });
+    v.chatter = new Chatter({ ...AMY_WHICH_LINES, 'quadProud:bruin': { lines: ['The Bruin looks lovely.'] } }, { minGap: 0, chattiness: 1, random: luck });
     v.names = { names: { bruin: 'Smurf', 'bruin-2': 'Bluebell' }, refer: () => ({ nick: null, slip: false }), mentioned() {} };
     v.sayQuad('quadProud', 'bruin-2', { force: true });
     expect(v.whichNext?.key).toBe('whichNew');

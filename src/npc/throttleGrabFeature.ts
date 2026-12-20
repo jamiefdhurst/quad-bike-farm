@@ -23,7 +23,7 @@ const isGrabGame = (g: object): g is GrabGame => ['companions', 'menu', 'throttl
 
 export class ThrottleGrabber {
   game: GrabGame;
-  /** whether Jess says sorry this time, from the day's seed (it was Math.random in game.ts) */
+  /** whether Jess says sorry this time, from the day's seed */
   random: () => number;
 
   constructor(game: GrabGame) {

@@ -49,7 +49,7 @@ export class Blink {
   /** `slow`: her blinks take this many times as long (Amy 1.3); `steady`: 0..1, how evenly spaced they are (1 every time the same). */
   constructor(
     params: typeof DEFAULT_BLINK_PARAMS = { ...DEFAULT_BLINK_PARAMS },
-    { slow = 1, steady = 0, random = Math.random }: { slow?: number, steady?: number, random?: () => number } = {},
+    { slow = 1, steady = 0, random }: { slow?: number, steady?: number, random: () => number },
   ) {
     this.p = params;
     this.slow = slow;

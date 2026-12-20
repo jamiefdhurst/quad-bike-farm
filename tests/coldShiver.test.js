@@ -10,6 +10,7 @@ import { SEAT_POSES, EMPTY_POSE } from '../src/npc/poseMoves.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
+import { chances } from '../src/core/random.ts';
 
 // A soaked girl shivers on the move (#608): a tremor, her shoulders up and hunched over, layered over her walk, how she sits and how she
 // drives, scaled by how cold the rain has made her (`soaked.cold`), and her hands left on the bars. The rig tests run the real posers,
@@ -95,6 +96,7 @@ function standIn(id, rig, cold, state, quad = null) {
   const c = Object.create(drivingMethods);
   Object.defineProperties(c, Object.getOwnPropertyDescriptors(shiverMethods));
   return Object.assign(c, {
+    chance: chances(1, 'test'),
     rig,
     quad,
     params: paramsOf(id),

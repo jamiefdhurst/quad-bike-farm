@@ -44,6 +44,8 @@ const _air = new THREE.Vector3();
 const _sq = new THREE.Quaternion();
 const _ss = new THREE.Vector3();
 
+let made = 0; // how many there have been, which sets where in its flutter each starts
+
 export class PonytailSwing {
   declare pivot: THREE.Object3D;
   declare hair: THREE.Mesh | null;
@@ -101,7 +103,7 @@ export class PonytailSwing {
     // How the tail sits against her chest as she stands: kept through anything her head does.
     chest.updateWorldMatrix(true, false);
     this.rel = chest.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(pivot.getWorldQuaternion(new THREE.Quaternion()));
-    this.state = { ...STILL, t: Math.random() * 100 }; // the girls' hair doesn't flutter in step
+    this.state = { ...STILL, t: (made++ * 37) % 100 }; // no two tied one after the other flutter in step
     this.air = air;
     this.strands = strands?.mesh ?? null;
     if (strands && this.strands) {

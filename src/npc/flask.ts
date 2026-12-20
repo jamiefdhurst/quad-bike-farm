@@ -66,7 +66,7 @@ export class Flask {
   declare cooldownUntil: number;
   declare session: FlaskSession | null;
 
-  constructor(params = { ...DEFAULT_FLASK_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_FLASK_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

@@ -31,7 +31,7 @@ export function engineCondition(
 }
 
 /** Her guess: the truth with probability `accuracy`, otherwise something else (which may be "sounds fine"). */
-export function guessCondition(truth: string, accuracy: number, random = Math.random): string {
+export function guessCondition(truth: string, accuracy: number, random: () => number): string {
   if (random() < accuracy) return truth;
   const wrong = [...CONDITIONS, 'fine'].filter((c) => c !== truth);
   return wrong[Math.floor(random() * wrong.length)];

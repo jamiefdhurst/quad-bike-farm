@@ -82,7 +82,7 @@ export class Headgear {
   declare bareFor: number;
   declare praised: boolean;
 
-  constructor(params: typeof DEFAULT_HEADGEAR_PARAMS = { ...DEFAULT_HEADGEAR_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_HEADGEAR_PARAMS = { ...DEFAULT_HEADGEAR_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

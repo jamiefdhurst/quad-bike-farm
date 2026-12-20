@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS as P } from '../src/npc/crankAttempt.ts';
 import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 function fakeQuad({ kick = 0 } = {}) {
   const crank = new CrankHandle({ ...DEFAULT_CRANK_PARAMS, kickChance: kick }, () => 0);
@@ -58,10 +61,10 @@ describe('swinging the handle', () => {
 
   it('Amy holds it with her thumb alongside and is never kicked; Jess wraps it round', () => {
     const amy = fakeQuad({ kick: 1 });
-    new CrankAttempt(amy, 'amy');
+    new CrankAttempt(amy, 'amy', { random: luck });
     expect(amy.helperGrip).toBe('along');
     const jess = fakeQuad({ kick: 1 });
-    new CrankAttempt(jess, 'jess');
+    new CrankAttempt(jess, 'jess', { random: luck });
     expect(jess.helperGrip).toBe('round');
     const events = run(new CrankAttempt(amy, 'amy', { random: () => 0.5 }), amy, 200);
     expect(events).not.toContain('kick');
@@ -89,7 +92,7 @@ describe('swinging the handle', () => {
   it('holds a proper swing for amy', () => {
     for (let i = 0; i < 20; i++) {
       const q = fakeQuad();
-      const a = new CrankAttempt(q, 'amy', { random: Math.random });
+      const a = new CrankAttempt(q, 'amy', { random: luck });
       a.update(P.keyDelay + 0.01);
       expect(a.timer).toBeGreaterThanOrEqual(P.holdMin - 0.001);
       expect(a.timer).toBeLessThanOrEqual(P.holdMax + 0.001);

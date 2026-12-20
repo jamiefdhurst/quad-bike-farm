@@ -1,7 +1,7 @@
 // A thunderstorm on the farm (#1890, from game.ts; world/thunder.ts): lightning lights the sky, thunder follows and the girls hear it. Amy
 // won't ride in one (she gets off a quad stood still and says so); Jess would. Nothing is ever hit. Run each frame by the weather's feature
-// (npc/weatherFeature.ts) through the game's `updateStorm`, which stand-in games replace. Which girl remarks on the thunder used Math.random
-// in game.ts; it draws from a stream of the game's seed, as the other parts' did. Tested on a stand-in game in tests/worldLoadParts.test.js.
+// (npc/weatherFeature.ts) through the game's `updateStorm`, which stand-in games replace. Which girl remarks on the thunder
+// draws from a stream of the game's seed. Tested on a stand-in game in tests/worldLoadParts.test.js.
 
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';

@@ -92,8 +92,8 @@ export class TowSteer {
   declare started: boolean;
 
   /** @param opts.horizon, opts.distractChance  Her habits: seconds ahead she brakes for, and the chance each second she looks away. */
-  constructor(quad: TowedQuad, rope: TowLine, { params = { ...DEFAULT_TOW_STEER_PARAMS }, horizon = 1.8, distractChance = 0.02, random = Math.random }:
-    { params?: TowSteerParams, horizon?: number, distractChance?: number, random?: () => number } = {}) {
+  constructor(quad: TowedQuad, rope: TowLine, { params = { ...DEFAULT_TOW_STEER_PARAMS }, horizon = 1.8, distractChance = 0.02, random }:
+    { params?: TowSteerParams, horizon?: number, distractChance?: number, random: () => number }) {
     this.quad = quad;
     this.rope = rope;
     this.p = params;

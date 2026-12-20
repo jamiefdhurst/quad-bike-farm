@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { WAITING_IDLES, DEFAULT_WAITING_PARAMS as P, waitingChoices, nearestWithin, describeWaiting } from '../src/npc/waiting.ts';
 import { STANDING_IDLES, StandingIdles, idlePose, DEFAULT_IDLE_POSE_PARAMS } from '../src/npc/poseMoves.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const names = (list) => list.map((c) => c.name);
 const quiet = { wheel: null, seat: null, chill: 0, sun: 0.3, clouding: 0, wet: false };
@@ -72,7 +75,7 @@ describe('Weighted ways of standing about', () => {
   });
 
   it('starts one at once when forced', () => {
-    const s = new StandingIdles(['folded'], DEFAULT_IDLE_POSE_PARAMS);
+    const s = new StandingIdles(['folded'], DEFAULT_IDLE_POSE_PARAMS, luck);
     expect(s.force('kickTyre')).toBe(true);
     expect(s.name).toBe('kickTyre');
     expect(s.force('nonsense')).toBe(false);

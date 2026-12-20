@@ -97,7 +97,7 @@ export class MoverWatch {
   declare came: Set<string>;
   declare watching: Map<string, { key: string, said: boolean, index: number }>;
 
-  constructor(p: typeof DEFAULT_MOVER_WATCH_PARAMS = { ...DEFAULT_MOVER_WATCH_PARAMS }, random: () => number = Math.random) {
+  constructor(p: typeof DEFAULT_MOVER_WATCH_PARAMS = { ...DEFAULT_MOVER_WATCH_PARAMS }, random: () => number) {
     this.p = p;
     this.random = random;
     this.job = null; // the mover's job being watched (its record), so a girl comes once to each

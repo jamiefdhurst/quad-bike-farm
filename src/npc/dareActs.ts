@@ -30,7 +30,7 @@ export interface DareGame {
   achievements: { note(id: string): void };
 }
 
-/** Which dare the panel's picks when none is named: a stream of the game's seed for each game (it was Math.random in game.ts). */
+/** Which dare the panel's picks when none is named: a stream of the game's seed for each game. */
 const picking = new WeakMap<object, () => number>();
 const pickRandom = (game: DareGame): (() => number) => {
   let r = picking.get(game);

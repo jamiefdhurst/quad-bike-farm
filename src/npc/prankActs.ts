@@ -56,7 +56,7 @@ export interface PrankGame {
   carryThing(girl: PrankGirl, thing: PrankThing, kind: string, home: Home, done: (() => void) | null): boolean;
 }
 
-/** Which way she sets a hidden thing down: a stream of the game's seed for each game (it was Math.random in game.ts). */
+/** Which way she sets a hidden thing down: a stream of the game's seed for each game. */
 const hiding = new WeakMap<object, () => number>();
 const hideRandom = (game: PrankGame): (() => number) => {
   let r = hiding.get(game);

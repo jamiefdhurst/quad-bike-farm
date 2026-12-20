@@ -71,7 +71,7 @@ export class ReadyWaiting {
   declare random: () => number;
   declare mine: Map<string, Wait>;
 
-  constructor(params: ReadyParams = { ...DEFAULT_READY_PARAMS }, random: () => number = Math.random) {
+  constructor(params: ReadyParams = { ...DEFAULT_READY_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.mine = new Map(); // girl id -> { phase: 'going' | 'waiting', t, nextRev, nextToot, toots, gap }

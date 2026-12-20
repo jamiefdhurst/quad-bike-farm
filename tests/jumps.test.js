@@ -6,6 +6,9 @@ import { choose } from '../src/npc/chooser.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const ramp = { x: 0, z: 0, yaw: Math.PI / 2, length: 7, width: 3.2, height: 1.4 }; // pointing along +x
 
@@ -152,7 +155,7 @@ describe('the other girl watching', () => {
 const pickOf = (p, kinds) => {
   const odds = boredOdds(p);
   const offers = kinds.map((key) => ({ key, weight: odds[key] / BORED_NORM })).filter((o) => o.weight > 0);
-  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }).pick?.key;
+  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }, luck).pick?.key;
 };
 
 describe('deciding to, and what they say', () => {

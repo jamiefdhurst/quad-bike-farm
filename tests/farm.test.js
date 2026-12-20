@@ -26,6 +26,9 @@ import { Coats } from '../src/npc/coats.ts';
 import { Records } from '../src/world/records.ts';
 import { Logbook, formatWhen } from '../src/workshop/logbook.ts';
 import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 /** A stand-in for localStorage. */
 function memoryStorage() {
@@ -59,7 +62,7 @@ function unit(engineParams = { strokes: 2 }, spec = undefined) {
 
 function girls() {
   const ids = ['amy', 'jess'];
-  return { favour: new Favour(ids), fallingOut: new FallingOut(ids), skills: new Skills(ids), romance: new Romance(ids), lessons: new Lessons(), quadCare: new QuadCare(ids) };
+  return { favour: new Favour(ids), fallingOut: new FallingOut(ids, undefined, luck), skills: new Skills(ids), romance: new Romance(ids), lessons: new Lessons(), quadCare: new QuadCare(ids) };
 }
 
 const save = (over = {}) => ({ version: SAVE_VERSION, day: 3, farmSeed: 1234, ...over });

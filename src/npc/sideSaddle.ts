@@ -6,7 +6,7 @@
 import type { CompanionParams } from './companionParams.ts';
 
 /** Which side her legs hang for this ride: 0 astride, +1 to her left, -1 to her right. */
-export function pickSideSaddle(p: Pick<CompanionParams, 'sideSaddleChance'>, random: () => number = Math.random): number {
+export function pickSideSaddle(p: Pick<CompanionParams, 'sideSaddleChance'>, random: () => number): number {
   if (random() >= p.sideSaddleChance) return 0;
   return random() < 0.5 ? 1 : -1;
 }

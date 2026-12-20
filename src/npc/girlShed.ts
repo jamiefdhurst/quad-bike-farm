@@ -83,7 +83,7 @@ export class GirlShed {
    * `benchParams`: the bench's own (its hold scale), shared so the panel's changes count. Without them, the bench's defaults (they were
    * an empty object; every caller passes the bench's own, and a session can't start without a bench to ask).
    */
-  constructor(params: typeof DEFAULT_GIRL_SHED_PARAMS = { ...DEFAULT_GIRL_SHED_PARAMS }, benchParams: BenchParams = DEFAULT_BENCH_PARAMS, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_GIRL_SHED_PARAMS = { ...DEFAULT_GIRL_SHED_PARAMS }, benchParams: BenchParams = DEFAULT_BENCH_PARAMS, random: () => number) {
     this.p = params;
     this.benchParams = benchParams;
     this.random = random;

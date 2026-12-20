@@ -1240,7 +1240,7 @@ export function girlActions(g: GirlActionsGame): {
         const quads = freeQuads(c, c.root.position, (q) => !q.tractor).sort((a, b) => Number(b.engine.params.strokes === 2) - Number(a.engine.params.strokes === 2));
         if (!quads.length) return toast('No free quad');
         c.selfEvents.push('showOff');
-        c.requestDrive(quads[0], { showOff: { trick: pickTrick(quads[0].engine.params.strokes === 2, g.showOffParams), p: g.showOffParams } });
+        c.requestDrive(quads[0], { showOff: { trick: pickTrick(quads[0].engine.params.strokes === 2, g.showOffParams, c.chance('showOff')), p: g.showOffParams } });
       },
     },
     {

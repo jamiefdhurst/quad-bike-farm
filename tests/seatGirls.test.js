@@ -4,6 +4,7 @@ import { drivingMethods } from '../src/npc/companionDriving.ts';
 import { Companion } from '../src/npc/companion.ts';
 import { Seat } from '../src/vehicle/bonnet.ts';
 import { AMY_SHOUT_LINES, JESS_SHOUT_LINES } from '../src/npc/shoutFaultLines.ts';
+import { chances } from '../src/core/random.ts';
 
 // A quad with its seat off (#922): the girls don't get on it, and asked to, she says so.
 
@@ -16,6 +17,7 @@ const quadWith = (off) => {
 function girl() {
   const say = vi.fn();
   const her = Object.assign(Object.create(Companion.prototype), drivingMethods, {
+    chance: chances(1, 'test'),
     voice: { say },
     fsm: { is: () => false, transition: vi.fn() },
     params: {},

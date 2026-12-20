@@ -5,6 +5,7 @@ import { Companion } from '../src/npc/companion.ts';
 import { CompanionVoice } from '../src/npc/companionVoice.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { chances } from '../src/core/random.ts';
 
 const ctx = (over = {}) => ({
   handsFree: true,
@@ -88,6 +89,7 @@ function standIn() {
   }
   const loud = { level: 0.8 };
   const her = Object.assign(Object.create(Companion.prototype), {
+    chance: chances(1, 'test'),
     scene,
     root,
     rig: { bones },

@@ -173,7 +173,7 @@ export class HillClimb<P extends ClimbParams = ClimbParams> {
   declare tally: Record<string, number | undefined>;
 
   /** `params`: its own, a copy of DEFAULT_CLIMB_PARAMS for the hill (the cone course's adds its penalties). */
-  constructor(gates: Gate[], params: P, random: () => number = Math.random) {
+  constructor(gates: Gate[], params: P, random: () => number) {
     this.gates = gates;
     this.p = params;
     this.random = random;

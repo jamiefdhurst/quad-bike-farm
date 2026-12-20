@@ -31,7 +31,7 @@ const isKeepGame = (g: object): g is KeepGame =>
 
 export class KeepAliveWatch {
   game: KeepGame;
-  /** whether she goes, and whether Jess goes to a weak battery, from the game's seed (it was Math.random in game.ts) */
+  /** whether she goes, and whether Jess goes to a weak battery, from the game's seed */
   random: () => number;
 
   constructor(game: KeepGame) {

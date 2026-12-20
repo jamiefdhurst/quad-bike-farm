@@ -4,6 +4,9 @@ import { AMY_TARMAC_LINES, JESS_TARMAC_LINES } from '../src/npc/tarmacLines.ts';
 import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { createRoads } from '../src/world/roads.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const road = createRoads([{ id: 'farm', surface: 'tarmac', halfWidth: 2.3, points: [[78, 2], [199.5, 2]] }]);
 
@@ -88,7 +91,7 @@ describe('who says what on the road', () => {
 describe('her driving on the road', () => {
   it('rides faster once on the tarmac and mentions it, and goes back off it', () => {
     const quad = { engine: { isRunning: true }, fuel: {}, choke: {}, position: { x: 100, z: 2 }, yaw: 0, forwardSpeed: 0 };
-    const d = new HerDrive(quad, { params: { ...DEFAULT_COMPANION_PARAMS }, probe: () => Infinity, isClear: () => true, tarmac: { at: (x, z) => onTarmac(road, x, z), p: { ...P } } });
+    const d = new HerDrive(quad, { random: luck, params: { ...DEFAULT_COMPANION_PARAMS }, probe: () => Infinity, isClear: () => true, tarmac: { at: (x, z) => onTarmac(road, x, z), p: { ...P } } });
     d.updateRoadPace(1);
     expect(d.roadPace).toBeGreaterThan(1);
     expect(d.events).toContain('onRoad');
@@ -101,7 +104,7 @@ describe('her driving on the road', () => {
 
   it('does not speed up following you, or without a road', () => {
     const quad = { engine: { isRunning: true }, fuel: {}, choke: {}, position: { x: 100, z: 2 }, yaw: 0, forwardSpeed: 0 };
-    const base = { params: { ...DEFAULT_COMPANION_PARAMS }, probe: () => Infinity, isClear: () => true };
+    const base = { random: luck, params: { ...DEFAULT_COMPANION_PARAMS }, probe: () => Infinity, isClear: () => true };
     const following = new HerDrive(quad, { ...base, follow: () => quad, tarmac: { at: () => true, p: { ...P } } });
     following.updateRoadPace(5);
     expect(following.roadPace).toBe(1);

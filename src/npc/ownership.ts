@@ -41,7 +41,7 @@ export class Ownership {
   declare lastUpset: Record<string, number | undefined>;
   declare onSince: Record<string, { by: string, since: number } | undefined>;
 
-  constructor(params: typeof DEFAULT_OWNERSHIP_PARAMS = { ...DEFAULT_OWNERSHIP_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_OWNERSHIP_PARAMS = { ...DEFAULT_OWNERSHIP_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.claims = {}; // girl id -> spec id

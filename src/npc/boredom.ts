@@ -8,7 +8,7 @@ import type { CompanionParams } from './companionParams.ts';
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
 /** A standard normal sample. */
-export function gaussian(random: () => number = Math.random): number {
+export function gaussian(random: () => number): number {
   const u = Math.max(1e-9, random());
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
 }
@@ -21,7 +21,7 @@ export function gaussian(random: () => number = Math.random): number {
 export function nextBoredWait(
   p: Pick<CompanionParams, 'boredAfterMin' | 'boredAfterMax' | 'boredSpread' | 'boredWaitFloor' | 'boredWaitCeiling'>,
   restlessness = 1,
-  random: () => number = Math.random,
+  random: () => number,
 ): number {
   const usual = (p.boredAfterMin + p.boredAfterMax) / 2;
   const wait = (usual * Math.exp(gaussian(random) * p.boredSpread)) / restlessness;
@@ -29,7 +29,7 @@ export function nextBoredWait(
 }
 
 /** Her restlessness after dt seconds: a random wander between 0.5 and 2 that leans back towards 1. */
-export function driftRestlessness(r: number, dt: number, p: Pick<CompanionParams, 'restlessDrift'>, random: () => number = Math.random): number {
+export function driftRestlessness(r: number, dt: number, p: Pick<CompanionParams, 'restlessDrift'>, random: () => number): number {
   const next = r + ((1 - r) * dt) / 180 + gaussian(random) * Math.sqrt(dt) * p.restlessDrift;
   return clamp(next, 0.5, 2);
 }

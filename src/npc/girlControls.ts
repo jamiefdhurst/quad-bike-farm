@@ -101,7 +101,7 @@ export class ArmSignal {
    *   waypoint it is at and how far, whether she is on the lane, and her habit (`signalsChance`); null when her driving is not heading
    *   for a waypoint this frame (pulled up, stalled, backing off), and the arm comes back in
    */
-  update(dt: number, c: { way: string | null, corner: unknown, dist: number, onLane: boolean, chance: number } | null | undefined, random: () => number = Math.random, P: Pick<GirlControlsParams, 'armIn' | 'armRate'> = GIRL_CONTROLS_PARAMS): this {
+  update(dt: number, c: { way: string | null, corner: unknown, dist: number, onLane: boolean, chance: number } | null | undefined, random: () => number, P: Pick<GirlControlsParams, 'armIn' | 'armRate'> = GIRL_CONTROLS_PARAMS): this {
     this.fresh = !!c; // the pose runs it on with null when her driving did not this frame
     if (this.forced > 0) {
       this.forced = Math.max(0, this.forced - dt);
@@ -239,7 +239,7 @@ export class GirlHands {
    *   `stopping` her drive is pulling up or parking, which isn't stopping in the road; `speed` m/s; `youDist` metres from you
    * @returns what to press and say
    */
-  update(dt: number, s: HandsNow, random: () => number = Math.random, P: GirlControlsParams = GIRL_CONTROLS_PARAMS): HandsOut {
+  update(dt: number, s: HandsNow, random: () => number, P: GirlControlsParams = GIRL_CONTROLS_PARAMS): HandsOut {
     const out: HandsOut = { say: [] };
     if (s.ridden) {
       // Yours now: whatever she put on stays as you found it, and is no longer hers to put off.

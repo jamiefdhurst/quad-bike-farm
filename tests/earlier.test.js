@@ -3,6 +3,9 @@ import { Earlier } from '../src/npc/earlier.ts';
 import { Banter } from '../src/npc/banter.ts';
 import { BANTER } from '../src/npc/banterLines.ts';
 import { DayEvents } from '../src/farm/dayStory.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const AFTER = { earlierAfter: 100 };
 
@@ -53,7 +56,7 @@ describe('the girls calling back to earlier in the day', () => {
       const e = new Earlier(AFTER);
       e.triggers(0, log.list, true);
       const [t] = e.triggers(200, log.list, true);
-      expect(new Banter(BANTER).candidates(t).length, `${kind} ${JSON.stringify(data)}`).toBeGreaterThan(0);
+      expect(new Banter(BANTER, { random: luck }).candidates(t).length, `${kind} ${JSON.stringify(data)}`).toBeGreaterThan(0);
     }
   });
 

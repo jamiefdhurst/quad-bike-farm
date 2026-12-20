@@ -5,6 +5,7 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { DrownOut, DROWNOUT_PARAM_RANGES } from './drownOut.ts';
 import { girlOf, type FeelGirl, type Menu } from './feelingsGame.ts';
+import { stream } from '../core/random.ts';
 
 interface DrownQuad { helperThrottle: number }
 interface DrownGirl extends FeelGirl {
@@ -12,20 +13,22 @@ interface DrownGirl extends FeelGirl {
   voice: FeelGirl['voice'] & { cut(): void, chatter: { speakingUntil: number, time: number } };
 }
 interface DrownGame {
+  seed: number;
   companions: DrownGirl[];
   menu: Menu;
   revOff: { answering(id: string): boolean };
   rockPrank?: { quad: unknown } | null;
   revOffQuad(c: DrownGirl): DrownQuad | null;
 }
-const isDrownGame = (g: object): g is DrownGame => ['companions', 'menu', 'revOff', 'revOffQuad'].every((n) => n in g);
+const isDrownGame = (g: object): g is DrownGame => ['seed', 'companions', 'menu', 'revOff', 'revOffQuad'].every((n) => n in g);
 
 export class DrownOutWatch {
   game: DrownGame;
-  drownOut = new DrownOut();
+  drownOut: DrownOut;
 
   constructor(game: DrownGame) {
     this.game = game;
+    this.drownOut = new DrownOut(undefined, stream(game.seed, 'drownOut'));
   }
 
   update(dt: number): void {
@@ -61,7 +64,7 @@ export const drownOutFeature = defineFeature({
   stage: 'farm features: air',
   tier: 'every',
   why: 'sound',
-  needs: ['companions', 'menu', 'revOff', 'revOffQuad', 'rockPrank'],
+  needs: ['companions', 'menu', 'revOff', 'revOffQuad', 'rockPrank', 'seed'],
   setup: (game) => {
     if (!isDrownGame(game)) throw new Error('updateDrownOut needs the girls, the rev-offs and the wheel');
     return new DrownOutWatch(game);

@@ -65,7 +65,7 @@ export class DrivingTest {
   declare sat: number;
   declare counted: boolean;
 
-  constructor(params = { ...DEFAULT_DRIVING_TEST_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_DRIVING_TEST_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.stage = 'learning'; // 'learning', 'booked' or 'passed'

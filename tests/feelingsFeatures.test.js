@@ -456,7 +456,7 @@ describe('the girls\' minds (updateMinds)', () => {
   it('is made as game.mindsHost and runs her needs and choices with the frame\'s step and the quad you ride', () => {
     expect([mindsFeature.field, mindsFeature.stage]).toEqual(['mindsHost', 'girls: village']);
     const guard = { run: vi.fn() };
-    const game = standInGame(mindsFeature, { companions: [], guard });
+    const game = standInGame(mindsFeature, { companions: [], guard, seed: 1 });
     const host = mindsFeature.setup(game);
     expect(host).toBeInstanceOf(MindsHost);
     const ridden = { quad: {} };

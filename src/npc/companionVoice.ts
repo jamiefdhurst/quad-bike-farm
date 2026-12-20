@@ -237,7 +237,7 @@ export class CompanionVoice {
     this.hud = hud;
     this.params = params;
     this.soundParams = soundParams;
-    this.chatter = new Chatter(lines, { minGap: params.voiceMinGap, chattiness: params.chattiness });
+    this.chatter = new Chatter(lines, { minGap: params.voiceMinGap, chattiness: params.chattiness, random: companion.chance('chatter') });
 
     this.head = new THREE.Vector3();
     this.checkTimer = 0;
@@ -347,7 +347,7 @@ export class CompanionVoice {
    * enough to see it (PART_SEEN, the range she turns to look at it from): she says what she makes of it, as accurately as `diagnoseAccuracy`
    * (Amy 0.9, Jess 0.5). Returns what she said.
    */
-  onPart(part: string, kind: string, random: () => number = Math.random): Line | null {
+  onPart(part: string, kind: string, random: () => number = this.companion.chance('heldPart')): Line | null {
     if (this.head.distanceTo(this.listener) > Math.min(PART_SEEN, this.params.voiceRange)) return null;
     const guess = guessPart(part, kind, this.companion.params.diagnoseAccuracy, random);
     return this.say(partLine(part, guess), { urgent: true, chance: 0.85 });
@@ -531,7 +531,7 @@ export class CompanionVoice {
     if (!this.favourite) {
       // Only a quad she can ride and has something to say about (the kids' and loan quads have no favourite lines).
       const likeable = view.units.filter((u) => this.companion.mayRide(u.quad) && this.chatter.lines[`like${cap(u.model)}`]);
-      this.favourite = likeable[Math.floor(Math.random() * likeable.length)]?.id ?? null;
+      this.favourite = likeable[Math.floor(c.chance('favourite')() * likeable.length)]?.id ?? null;
     }
     const unit = voiceUnit(c.quad.unit);
     if (!c.isSeated || !unit?.engine.isRunning) {
@@ -612,10 +612,10 @@ export class CompanionVoice {
       this.restTalk = null;
       return;
     }
-    this.restTalk ??= 25 + Math.random() * 50;
+    this.restTalk ??= 25 + c.chance('restTalk')() * 50;
     this.restTalk -= dt;
     if (this.restTalk > 0) return;
-    this.restTalk = 60 + Math.random() * 90;
+    this.restTalk = 60 + c.chance('restTalk')() * 90;
     this.say(c.restSpot?.kind === 'shelter' ? 'restShelter' : 'restSat', { chance: 0.7 });
   }
 
@@ -728,8 +728,9 @@ export class CompanionVoice {
     this.driveNerve = Math.min(1, this.driveNerve + dt / 40);
     this.driveTalk -= dt;
     if (this.driveTalk > 0) return;
-    this.driveTalk = 4 + Math.random() * 6;
-    const happy = Math.random() < 0.05 + mood * 0.4 + this.driveNerve * 0.45;
+    const random = this.companion.chance('driveTalk');
+    this.driveTalk = 4 + random() * 6;
+    const happy = random() < 0.05 + mood * 0.4 + this.driveNerve * 0.45;
     this.say(happy ? 'driveHappy' : 'driveNervous', { chance: 0.45 });
   }
 
@@ -969,7 +970,7 @@ export class CompanionVoice {
     if (this.chatter.time < (w.diagnosedUntil ?? 0)) return;
     const p = c.params;
     const truth = engineCondition(e, p);
-    const guess = guessCondition(truth, p.diagnoseAccuracy);
+    const guess = guessCondition(truth, p.diagnoseAccuracy, c.chance('diagnose'));
     if (!this.say(DIAGNOSE_SITUATION[guess], { chance: p.diagnoseChance * dt })) return;
     w.diagnosedUntil = this.chatter.time + 120; // once per quad every couple of minutes, so she doesn't keep guessing it
     if (guess !== truth) this.lastDiagnosis = { guesser: c.character.id, guess, truth };
@@ -1071,7 +1072,7 @@ export class CompanionVoice {
     if (!files || !history || !c.availability().settled || unit.quad.position.distanceTo(this.head) > 6) return;
     if (this.chatter.time < (w.historyUntil ?? 0)) return;
     this.beliefs ??= {};
-    const knows = (this.beliefs[unit.id] ??= girlKnows(history, c.params.diagnoseAccuracy, Math.random));
+    const knows = (this.beliefs[unit.id] ??= girlKnows(history, c.params.diagnoseAccuracy, c.chance('beliefs')));
     const said = (w.historySaid ??= new Set());
     const [topic] = historyTopics(knows, history, { faultsNow: (kind) => unit.quad.faults.has(kind), settingsNow: files.settingsFor(unit) }, said);
     if (!topic || !this.sayQuad(topic, unit.id, { chance: c.params.historyChance * dt })) return;
@@ -1082,7 +1083,7 @@ export class CompanionVoice {
   /** The quirks she believes a quad has, settled once per quad as well as her `diagnoseAccuracy` lets her. */
   quirksKnown(unit: GirlUnit): string[] {
     this.quirkBeliefs ??= {};
-    return (this.quirkBeliefs[unit.id] ??= girlKnowsQuirks(unit.quad.quirks.kinds, applicableQuirks(featuresOf(unit.spec, true)), this.companion.params.diagnoseAccuracy, Math.random));
+    return (this.quirkBeliefs[unit.id] ??= girlKnowsQuirks(unit.quad.quirks.kinds, applicableQuirks(featuresOf(unit.spec, true)), this.companion.params.diagnoseAccuracy, this.companion.chance('quirkBeliefs')));
   }
 
   knowsQuirk(unit: GirlUnit, kind: string): boolean {
@@ -1126,7 +1127,7 @@ export class CompanionVoice {
   watchWeather(dt: number, weather: VoiceWeather | null | undefined): void {
     if (!weather) return;
     this.weatherTime = (this.weatherTime ?? 0) + dt;
-    if (!this.weatherSaid && this.weatherTime > (this.weatherAt ??= 12 + Math.random() * 40)) {
+    if (!this.weatherSaid && this.weatherTime > (this.weatherAt ??= 12 + this.companion.chance('weatherTalk')() * 40)) {
       this.weatherSaid = true;
       // The temperature is worth a word when it's frosty, cold or warm (and the rain still comes first); a mild day says nothing of it.
       const situation = weatherSituation(weather);

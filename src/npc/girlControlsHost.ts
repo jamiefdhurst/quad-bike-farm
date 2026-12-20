@@ -6,6 +6,7 @@ import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES, type TapFu
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { onTarmac } from './tarmac.ts';
+import { stream } from '../core/random.ts';
 
 interface Flat { x: number, z: number }
 
@@ -38,6 +39,7 @@ interface HandsGirl {
 
 /** The game as the girls' hands on the controls read it. */
 interface ControlsGame {
+  seed: number;
   riddenUnit: unknown;
   units: HandsUnit[];
   companions: HandsGirl[];
@@ -61,10 +63,13 @@ export function stoppingOnPurpose(drive: StopDrive | null | undefined): boolean 
 
 export class GirlControlsHost {
   declare g: ControlsGame;
+  /** what she forgets to put on or off, from the day's seed */
+  random: () => number;
 
   constructor(game: object) {
     if (!isControlsGame(game)) throw new TypeError('GirlControlsHost needs the vehicles and the girls');
     this.g = game;
+    this.random = stream(game.seed, 'girlHands');
   }
 
   /**
@@ -103,7 +108,7 @@ export class GirlControlsHost {
         stopping: stoppingOnPurpose(drive),
         speed: Math.abs(q.speed),
         youDist: Math.hypot(you.x - q.position.x, you.z - q.position.z),
-      });
+      }, this.random);
       // Each is said only for what the vehicle has, so the checks below never skip one.
       if (out.wipers && q.wipers) q.wipers.set(out.wipers);
       if (out.ignitionOff) q.engine.setIgnition(false);
@@ -120,7 +125,7 @@ export const girlControlsFeature = defineFeature({
   stage: 'farm features: faults',
   tier: 'tenth',
   why: 'notices',
-  needs: ['companions', 'player', 'riddenUnit', 'units', 'weather', 'workLight', 'world'],
+  needs: ['companions', 'player', 'riddenUnit', 'seed', 'units', 'weather', 'workLight', 'world'],
   field: 'girlControls',
   tuning: () => [tuningGroup(TUNE.girlsMoving, 'Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards
   setup: (game) => new GirlControlsHost(game),

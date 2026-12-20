@@ -5,6 +5,9 @@ import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { AMY_DOUGHNUT_LINES, JESS_DOUGHNUT_LINES } from '../src/npc/doughnutLines.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 describe('going round a circle', () => {
   // A little kinematic quad: forward at `v`, turning at up to v / minRadius.
@@ -104,7 +107,7 @@ describe('watching', () => {
 const pickOf = (p, kinds) => {
   const odds = boredOdds(p);
   const offers = kinds.map((key) => ({ key, weight: odds[key] / BORED_NORM })).filter((o) => o.weight > 0);
-  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }).pick?.key;
+  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }, luck).pick?.key;
 };
 
 describe('deciding to', () => {

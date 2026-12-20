@@ -3,6 +3,9 @@ import { MoverWatchHost } from '../src/npc/moverWatchHost.ts';
 import { MoverWatch, distanceToPath, watchSpot, DEFAULT_MOVER_WATCH_PARAMS } from '../src/npc/moverWatch.ts';
 import { bringPath } from '../src/farm/collection.ts';
 import { deliveryStop, RIG } from '../src/world/deliveryRoute.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 // A stand-in game (as tests/villageHost.test.js does): the mover's two hosts, two girls and what the watch host reads of them.
 function girl(id, { free = true, at = { x: 0, z: 0 }, ridden = 0, owner = false } = {}) {
@@ -58,7 +61,7 @@ const unit = { id: 'bruin', spec: {} };
 describe('the girls watching the mover in the game (#1349)', () => {
   it('reads a delivery stopped or unloading as arriving, a collection fetching, bringing or loading as leaving, and nothing else', () => {
     const g = game({ girls: [girl('amy')] });
-    const host = new MoverWatchHost(g, new MoverWatch());
+    const host = new MoverWatchHost(g, new MoverWatch(undefined, luck));
     const m = g.trafficHost.mover;
     const c = g.trafficHost.collector;
     expect(host.work()).toBe(null);
@@ -95,7 +98,7 @@ describe('the girls watching the mover in the game (#1349)', () => {
     const lineOf = (opts) => {
       const amy = girl('amy', opts);
       const g = game({ girls: [amy], collector: { visit: {}, job: { id: 'bruin' }, phase: 'load', unit } });
-      const host = new MoverWatchHost(g, new MoverWatch());
+      const host = new MoverWatchHost(g, new MoverWatch(undefined, luck));
       host.take({ girl: 'amy' });
       amy.arrive();
       host.update();

@@ -214,7 +214,7 @@ export class GroundGait {
   declare calm: number;
   declare forced: boolean | null;
 
-  constructor(random: () => number = Math.random) {
+  constructor(random: () => number) {
     this.random = random;
     this.now = { arms: 0, hunch: 0, lean: 0, head: 0, pace: 1, steps: 1 };
     this.feel = { rough: 0, slippery: 0 };

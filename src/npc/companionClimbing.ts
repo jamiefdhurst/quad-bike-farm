@@ -6,6 +6,7 @@ import { sampleMove, type Move, type SampledMove } from './poseMoves.ts';
 import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES, type ClimbGateway, type GateAhead } from './gateClimb.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _h = new THREE.Vector3();
@@ -41,6 +42,7 @@ export interface ClimbMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface ClimbGirl extends ClimbMixin {
+  chance: Chances;
   ground?: { climb?: ClimbParams } | null;
   carrying?: unknown;
   carry?: unknown;
@@ -121,7 +123,7 @@ export const climbMethods: ClimbMixin & ThisType<ClimbGirl> = {
 
   /** Starts going over the gate `ahead` (gateAhead): a vault if `style` says so or her `vaultChance` comes up, otherwise a climb. */
   beginClimb(ahead, style) {
-    const random = this.climbRandom ?? Math.random;
+    const random = this.climbRandom ?? this.chance('climb');
     style ??= this.forceClimbStyle ?? climbStyle(this.params.vaultChance ?? 0, random);
     this.forceClimbStyle = null;
     const plan = climbPlan(ahead, style, random() < 0.5 ? 1 : -1, this.climbP);

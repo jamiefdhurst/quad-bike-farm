@@ -99,7 +99,7 @@ export function nextJob(quads: Placed[], from: Flat, p: LineUpParams = DEFAULT_L
 }
 
 /** A slot left a bit off on purpose: shifted along the row and turned. */
-export function crookedSlot(slot: Placed, p: Pick<LineUpParams, 'crookedShift' | 'crookedYaw'> = DEFAULT_LINEUP_PARAMS, random: () => number = Math.random): Placed {
+export function crookedSlot(slot: Placed, p: Pick<LineUpParams, 'crookedShift' | 'crookedYaw'> = DEFAULT_LINEUP_PARAMS, random: () => number): Placed {
   const side = random() < 0.5 ? 1 : -1;
   return { x: slot.x, z: slot.z + side * p.crookedShift, yaw: slot.yaw + side * p.crookedYaw };
 }

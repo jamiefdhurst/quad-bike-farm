@@ -117,7 +117,7 @@ export function racesIn(spec: unknown): boolean {
   return !prop(spec, 'mower');
 }
 
-export function pickQuads(options: Record<string, string[]>, claims: Record<string, string | null | undefined>, random: () => number = Math.random): Picks | null {
+export function pickQuads(options: Record<string, string[]>, claims: Record<string, string | null | undefined>, random: () => number): Picks | null {
   const ids = Object.keys(options);
   const picks: Picks = {};
   for (const id of ids) {
@@ -232,7 +232,7 @@ export class Race {
   declare reported: Set<string> | null;
   declare youIn: boolean;
 
-  constructor(params: RaceParams = { ...DEFAULT_RACE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: RaceParams = { ...DEFAULT_RACE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

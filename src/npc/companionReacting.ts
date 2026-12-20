@@ -7,6 +7,7 @@ import { headingTo, type NoticeIn } from './attention.ts';
 import { solveTwoBone } from './armIK.ts';
 import type { CompanionParams } from './companionParams.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
@@ -38,6 +39,7 @@ export interface ReactingMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface ReactingGirl extends ReactingMixin {
+  chance: Chances;
   reaction: Reacting | null;
   reactTurn: number | null;
   params: CompanionParams;
@@ -97,7 +99,7 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
     const own = this.root.parent !== this.scene && !!this.quad?.unit && n.key === this.quad.unit.id;
     const dark = this.voice?.dark ?? 0;
     const ctx = { distance: Math.hypot(n.x - at.x, n.z - at.z), own, can: (t: string) => this.mayReact(t), current: this.reaction, dark };
-    const r = reactionTo(n, ctx, this.params);
+    const r = reactionTo(n, ctx, this.params, this.chance('reaction'));
     if (r && this.react(r.type, r) !== false) this.voice?.onDarkStartle?.(r.type);
   },
 

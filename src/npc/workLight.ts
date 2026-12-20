@@ -96,7 +96,7 @@ export class WorkLight {
   declare at: (Flat & { since: number }) | null;
   declare coolUntil: number;
 
-  constructor(p: WorkLightParams = { ...DEFAULT_WORK_LIGHT_PARAMS }, random: () => number = Math.random) {
+  constructor(p: WorkLightParams = { ...DEFAULT_WORK_LIGHT_PARAMS }, random: () => number) {
     this.p = p;
     this.random = random;
     this.clock = 0;

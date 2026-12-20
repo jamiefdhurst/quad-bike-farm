@@ -23,6 +23,7 @@ import type { DriveParams, DriveSkill, FollowWay, HerDriveOptions, HerOuting, Le
 import type { CompanionParams } from './companionParams.ts';
 import type { GirlData, GirlLook, GirlQuad, GirlState, WalkTarget } from './girlState.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 // Her driving a quad herself, as Companion states and methods: getting on the
 // front, driving (the logic is HerDrive in herDriving.js), shuffling between
@@ -108,7 +109,7 @@ export interface GirlDrive {
   follow: (() => Lead | null) | null;
   trip?: HerDrive['trip'];
   controls: { throttle: number, brake: number, steer: number, starter?: boolean, reverse?: boolean };
-  armSignal?: { fresh: boolean, way: string | null, out: boolean, k: number, update(dt: number, at: null): unknown, force?(way: string, seconds?: number): void };
+  armSignal?: { fresh: boolean, way: string | null, out: boolean, k: number, update(dt: number, at: null, random: () => number): unknown, force?(way: string, seconds?: number): void };
   /** HerDrive's: the lane's tarmac, where she gives arm signals, and backing up on demand (the debug panel) */
   lane?: ((x: number, z: number) => boolean) | null;
   forceReverse?(seconds?: number): boolean;
@@ -204,6 +205,7 @@ interface DriveFields {
 
 /** The girl the methods and states are mixed into, as they read her. */
 export interface DrivingGirl extends DrivingMixin {
+  chance: Chances;
   quad: GirlQuad;
   quads: GirlQuad[];
   drive: GirlDrive | null;
@@ -424,7 +426,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       this.driveExit = null;
       // How she feels about it this time: careful, confident or somewhere between.
       this.driveConfidence ??= this.params.driveConfidence;
-      const mood = pickConfidence(this.driveConfidence, this.params.driveMoodSwing);
+      const mood = pickConfidence(this.driveConfidence, this.params.driveMoodSwing, this.chance('driveMood'));
       this.driveMood = mood;
       // Giving you a ride: bigger loops, and she waits for you to get on.
       const ride = this.giveRide;
@@ -455,7 +457,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       const tow = this.towWanted;
       this.towWanted = null;
       if (tow?.rope.target === q) {
-        this.drive = new TowSteer(q, tow.rope, { params: this.towSteerParams ?? { ...DEFAULT_TOW_STEER_PARAMS }, horizon: this.params.towHorizon, distractChance: this.params.towDistractChance });
+        this.drive = new TowSteer(q, tow.rope, { random: this.chance('towSteer'), params: this.towSteerParams ?? { ...DEFAULT_TOW_STEER_PARAMS }, horizon: this.params.towHorizon, distractChance: this.params.towDistractChance });
         q.setDriver(this.drive);
         return;
       }
@@ -464,7 +466,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       // The mini moto: she is nervous at first and slow, braver the longer she is on it, and in the end comes off (motoGo.js).
       this.motoRide = !!q.unit?.spec.miniMoto && !this.refusesMoto(q);
       if (this.motoRide) {
-        this.motoNerve ??= new MotoNerve(this.motoParams);
+        this.motoNerve ??= new MotoNerve(this.motoParams, this.chance('motoNerve'));
         this.motoNerve.begin();
         const share = speedShare(this.motoNerve.nerve, this.motoParams);
         params.driveSpeedMax *= share;
@@ -513,6 +515,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       if (q.tractor || q.driverStand) this.goParams(params);
       this.drive = new HerDrive(q, {
         params,
+        random: this.chance('driving'),
         tractorStarting: this.tractorStartParams ?? DEFAULT_TRACTOR_START_PARAMS,
         passenger: () => !!q.passenger,
         skill: this.skillLevels,
@@ -596,7 +599,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
     },
     enter() {
       this.rig.play('Idle', { fade: 0.3 });
-      this.crankAttempt = new CrankAttempt(this.quad, this.character.id, { params: this.crankParams ?? DEFAULT_CRANK_ATTEMPT_PARAMS });
+      this.crankAttempt = new CrankAttempt(this.quad, this.character.id, { random: this.chance('crank'), params: this.crankParams ?? DEFAULT_CRANK_ATTEMPT_PARAMS });
       this.crankReach = 0;
     },
     update(dt, data) {
@@ -633,7 +636,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       this.pushReach = 0;
       this.setColliderEnabled(false);
       const mass = this.quad.physics.body.mass();
-      this.pushAttempt = new PushStart(this.quad, this.character.id, mass, { params: this.pushParams ?? DEFAULT_PUSH_PARAMS, skill: this.skillLevels?.bumpStart ?? 0.5 });
+      this.pushAttempt = new PushStart(this.quad, this.character.id, mass, { random: this.chance('pushStart'), params: this.pushParams ?? DEFAULT_PUSH_PARAMS, skill: this.skillLevels?.bumpStart ?? 0.5 });
     },
     update(dt) {
       const a = needs(this.pushAttempt, 'push');
@@ -951,13 +954,13 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     if (lift) this.lift = null;
     const arrived = !!lift && d.result === 'arrived' && !exit;
     let how = exit?.how;
-    if (!how) how = d.towing || d.result === 'parked' || d.result === 'arrived' || d.result === 'gaveUp' || d.result === 'rescued' || d.result === 'noRoom' || Math.random() >= p.driveBackChance ? 'off' : 'back';
+    if (!how) how = d.towing || d.result === 'parked' || d.result === 'arrived' || d.result === 'gaveUp' || d.result === 'rescued' || d.result === 'noRoom' || this.chance('driveDone')() >= p.driveBackChance ? 'off' : 'back';
     // Done, and getting off: most of the time she drives it back near the barn first, into clear ground east of the row (not at the end of a lift).
     if (how === 'off' && d.result !== 'arrived' && !d.park && !d.towing && !nick && !q.tractor && !q.driverStand) {
       const home = this.homeParams ?? DEFAULT_HOME_PARAMS;
       const lp = this.lineUpParams ?? DEFAULT_LINEUP_PARAMS;
-      const wants = bringsItHome({ result: d.result ?? '', pos: q.position, hasPassenger: !!q.passenger, asked: !!exit }, Math.random, home, lp);
-      const spot = wants ? pickHomeSpot(this.quads.filter((o) => o !== q).map((o) => ({ x: o.position.x, z: o.position.z })), Math.random, home, lp) : null;
+      const wants = bringsItHome({ result: d.result ?? '', pos: q.position, hasPassenger: !!q.passenger, asked: !!exit }, this.chance('driveDone'), home, lp);
+      const spot = wants ? pickHomeSpot(this.quads.filter((o) => o !== q).map((o) => ({ x: o.position.x, z: o.position.z })), this.chance('driveDone'), home, lp) : null;
       if (spot) {
         this.parkWanted = { route: parkRoute(spot, lp), yaw: spot.yaw, crooked: false, home: true };
         this.driveEvents.push('bringHome');
@@ -975,7 +978,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     }
     if (!exit) this.driveEvents.push('getOff');
     // Getting off, she nearly always leaves it running (on the tractor, switching it off is the stop knob).
-    if (q.engine.isRunning && !d.park?.light && Math.random() < p.driveKeyOffChance) { // brought round to light you (workLight.js), it stays running
+    if (q.engine.isRunning && !d.park?.light && this.chance('driveDone')() < p.driveKeyOffChance) { // brought round to light you (workLight.js), it stays running
       if (q.tractor) q.engine.stopKnob();
       else q.engine.setIgnition(false);
     }
@@ -1157,12 +1160,12 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const sights = road || to || !this.sightsNow ? null : {
       p: sightForced ? { ...sp, chance: 1 } : sp,
       forced: sightForced,
-      pick: (from: Flat) => pickSight(from, sightsFrom(from, needs(this.sightsNow, 'sights')(), sp), way, clear, this.driveRandom ?? Math.random, sp),
+      pick: (from: Flat) => pickSight(from, sightsFrom(from, needs(this.sightsNow, 'sights')(), sp), way, clear, this.driveRandom ?? this.chance('outing'), sp),
     };
     return {
       p,
       sights,
-      pick: (from: Flat) => pickOuting(from, spots(), way, clear, this.driveRandom ?? Math.random, p),
+      pick: (from: Flat) => pickOuting(from, spots(), way, clear, this.driveRandom ?? this.chance('outing'), p),
       back: (from: Flat) => way(from, origin),
     };
   },
@@ -1240,7 +1243,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     });
     // An arm out for a turn off the lane, on a quad with no indicators (girlControls.js, #195): eased off its grip, straight out to her side.
     const arm = this.drive?.armSignal;
-    if (arm && !arm.fresh) arm.update(dt, null);
+    if (arm && !arm.fresh) arm.update(dt, null, this.chance('driving'));
     if (arm) arm.fresh = false;
     const out = arm?.way ? smooth(arm.k) : 0; // leaving the driving seat, it eases in with the rest rather than snapping to the grip
     const outSide = arm?.way === 'left' ? 1 : -1;

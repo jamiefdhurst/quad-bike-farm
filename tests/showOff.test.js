@@ -5,6 +5,9 @@ import { HerDrive } from '../src/npc/herDriving.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { boredOdds, BORED_NORM } from '../src/npc/boredom.ts';
 import { choose } from '../src/npc/chooser.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const you = (o = {}) => ({ x: 0, z: 0, fx: 0, fz: 1, ...o }); // at the origin, looking along +z
 
@@ -150,7 +153,7 @@ describe('her drive mode', () => {
 const pickOf = (p, kinds) => {
   const odds = boredOdds(p);
   const offers = kinds.map((key) => ({ key, weight: odds[key] / BORED_NORM })).filter((o) => o.weight > 0);
-  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }).pick?.key;
+  return choose({ purpose: 1, excitement: 0.5 }, offers, { ...p, chooseWhim: 0, chooseMin: 0 }, luck).pick?.key;
 };
 
 describe('deciding to', () => {

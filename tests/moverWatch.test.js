@@ -4,6 +4,9 @@ import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverWatchLines.ts';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.ts';
 import { JESS_LINES } from '../src/npc/jessLines.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const delivery = { job: { specId: 'hornet' }, arriving: true };
 const collection = { job: { id: 'q3' }, arriving: false };
@@ -11,7 +14,7 @@ const girl = (id, over = {}) => ({ id, free: true, near: 10, weight: 1, ...over 
 
 describe('watching the vehicle mover (#1349)', () => {
   it('offers a free girl in the yard the chance to come and watch, and not one busy or elsewhere', () => {
-    const w = new MoverWatch();
+    const w = new MoverWatch(undefined, luck);
     const offers = w.offers({ work: delivery, girls: [girl('amy'), girl('jess', { free: false })] });
     expect(offers.map((o) => o.girl)).toEqual(['amy']);
     expect(offers[0].key).toBe('moverWatch');
@@ -21,7 +24,7 @@ describe('watching the vehicle mover (#1349)', () => {
   });
 
   it('never starts on its own, and a girl comes once to each job', () => {
-    const w = new MoverWatch();
+    const w = new MoverWatch(undefined, luck);
     expect(w.update(1, { work: delivery, girls: [{ id: 'amy', there: true, staying: true }] })).toEqual([]);
     expect(w.active).toBe(false);
     w.take({ girl: 'amy' }, delivery);

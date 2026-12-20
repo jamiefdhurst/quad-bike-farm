@@ -31,7 +31,7 @@ export class QuarryWatch {
   declare last: { near: number, stall: number };
   declare was: { near: boolean, running: boolean };
 
-  constructor(params: typeof DEFAULT_QUARRY_WATCH_PARAMS = { ...DEFAULT_QUARRY_WATCH_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_QUARRY_WATCH_PARAMS = { ...DEFAULT_QUARRY_WATCH_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

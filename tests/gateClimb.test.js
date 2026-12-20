@@ -7,7 +7,7 @@ import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_P
 import { Gate } from '../src/world/gates.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, chances } from '../src/core/random.ts';
 
 // Over a shut gate on foot (#191): her way goes over it rather than round, she climbs it (Jess sometimes vaults it), and it stays shut.
 
@@ -21,6 +21,7 @@ function gateway() {
 /** A stand-in girl on flat ground at height 0, walking with the real walkToward, nothing solid about but the gate. */
 function girl(params = {}, gws = [gateway().gw]) {
   const her = Object.assign(Object.create(Companion.prototype), {
+    chance: chances(1, 'test'),
     root: new THREE.Object3D(),
     heading: 0,
     world: { heightAt: () => 0, fields: { gateways: gws }, nextWaypoint: (from, to) => to },

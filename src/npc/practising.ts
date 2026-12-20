@@ -99,7 +99,7 @@ export class Practising {
   declare coolUntil: Record<string, number>;
   declare mine: Map<string, Session>;
 
-  constructor(params: typeof DEFAULT_PRACTISING_PARAMS = { ...DEFAULT_PRACTISING_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_PRACTISING_PARAMS = { ...DEFAULT_PRACTISING_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

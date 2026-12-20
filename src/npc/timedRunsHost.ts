@@ -85,7 +85,7 @@ const isTimedRunsGame = (g: object): g is TimedRunsGame => hasAll(g, READS);
 
 export class TimedRunsHost {
   late: LateGame<TimedRunsGame>;
-  /** whether she rides on after a climb or the cones, from a stream of the game's seed (Math.random in game.ts before) */
+  /** whether she rides on after a climb or the cones, from a stream of the game's seed */
   random: () => number;
 
   constructor(game: object, seed: number) {

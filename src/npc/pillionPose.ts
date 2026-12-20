@@ -3,6 +3,7 @@ import { PillionDynamics } from './pillionDynamics.ts';
 import { DEFAULT_PILLION_PARAMS } from './pillionParams.ts';
 import { solveTwoBone, orientHand } from './armIK.ts';
 import type { At } from './attention.ts';
+import type { Chances } from '../core/random.ts';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
@@ -65,6 +66,7 @@ export interface PillionRig {
 
 /** Her as the pose reads her: her rig and root, the quad she's on, her fidgets and how she sits. */
 export interface PillionGirl {
+  chance: Chances;
   rig: PillionRig;
   root: THREE.Object3D;
   quad: PillionQuad | null;
@@ -291,10 +293,11 @@ export class PillionPose {
         g.left -= dt;
         want = GLANCES[g.kind];
       } else if ((g.timer -= dt) <= 0) {
-        g.kind = GLANCE_LIST[Math.floor(Math.random() * GLANCE_LIST.length)];
-        g.side = Math.random() < 0.5 ? -1 : 1;
-        g.left = p.glanceHoldMin + Math.random() * Math.max(0, p.glanceHoldMax - p.glanceHoldMin);
-        g.timer = p.glanceEveryMin + Math.random() * Math.max(0, p.glanceEveryMax - p.glanceEveryMin);
+        const random = this.companion.chance('glance');
+        g.kind = GLANCE_LIST[Math.floor(random() * GLANCE_LIST.length)];
+        g.side = random() < 0.5 ? -1 : 1;
+        g.left = p.glanceHoldMin + random() * Math.max(0, p.glanceHoldMax - p.glanceHoldMin);
+        g.timer = p.glanceEveryMin + random() * Math.max(0, p.glanceEveryMax - p.glanceEveryMin);
       }
     }
     // Something has caught her eye (attention.js, set by the companion each frame): she turns to it instead, as far as sitting

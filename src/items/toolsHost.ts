@@ -37,6 +37,7 @@ import type { FeedBucket } from './feedBucket.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import { needs } from '../core/needs.ts';
+import { stream } from '../core/random.ts';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
 const ROCKS = [0.5, -1, 1, -0.5];
@@ -104,6 +105,7 @@ export interface ShelfPlacing {
 
 /** The game, as the tools read it. */
 export interface ToolsGame {
+  seed: number;
   camera: THREE.Object3D;
   companions: ToolGirl[];
   units: ToolUnit[];
@@ -408,8 +410,8 @@ export class ToolsHost {
       // Rolled as she got to it, if she walked round it before getting on (walkRoundAhead).
       const ahead = c.walkAhead?.quad === quad ? c.walkAhead : null;
       c.walkAhead = null;
-      if (ahead ? ahead.walks : Math.random() < this.g.walkParams.amyWalks) {
-        c.walkFound = ahead ? ahead.found : walkRound({ tyres: quad.tyres, faults: quad.faults }, this.g.walkParams);
+      if (ahead ? ahead.walks : this.walkRandom()() < this.g.walkParams.amyWalks) {
+        c.walkFound = ahead ? ahead.found : walkRound({ tyres: quad.tyres, faults: quad.faults, random: this.walkRandom() }, this.g.walkParams);
         if (driven) needs(c.knows, `what ${c.character.id} knows`).learn(driven.id, c.walkFound);
         const refused = driven ? c.wontRide(quad) : null;
         if (refused && !this.g.eventOn()) {
@@ -446,6 +448,12 @@ export class ToolsHost {
     }
   }
 
+  /** Whether Amy walks round a quad before she gets on, and what she finds. */
+  walkRandom(): () => number {
+    return (this.walks ??= stream(this.g.seed, 'walkRound'));
+  }
+  declare walks?: () => number;
+
   /**
    * Amy has walked up to a quad to drive it: whether she walks round it, and what she finds, settled now so she can be seen down at it
    * (npc/lookingLow.ts, #197) before she gets on; updateOilChecks says what she found once she's on. Returns { name, at } for her pose,
@@ -454,9 +462,9 @@ export class ToolsHost {
   walkRoundAhead(c: ToolGirl): { name: string, at: unknown } | null {
     const quad = c.quad;
     if (c.character.id !== 'amy' || !quad?.tyres || !quad.faults || c.oilChecked === quad) return null;
-    const walks = c.forceWalkRound || Math.random() < this.g.walkParams.amyWalks;
+    const walks = c.forceWalkRound || this.walkRandom()() < this.g.walkParams.amyWalks;
     c.forceWalkRound = false;
-    const found: string[] = walks ? walkRound({ tyres: quad.tyres, faults: quad.faults }, this.g.walkParams) : [];
+    const found: string[] = walks ? walkRound({ tyres: quad.tyres, faults: quad.faults, random: this.walkRandom() }, this.g.walkParams) : [];
     c.walkAhead = { quad, walks, found };
     if (!walks) return null;
     const name = walkRoundLow(found, { bowl: bowlNeedsDraining(quad.fuel) });

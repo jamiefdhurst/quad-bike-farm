@@ -63,7 +63,7 @@ export class Banter {
   declare running: { exchange: Exchange, index: number, wait: number } | null;
   declare moments: { trigger: Trigger, until: number }[];
 
-  constructor(exchanges: Exchange[], { random = Math.random }: { random?: () => number } = {}) {
+  constructor(exchanges: Exchange[], { random }: { random: () => number }) {
     this.exchanges = exchanges;
     this.random = random;
     this.time = 0;

@@ -56,7 +56,7 @@ export class CrankAttempt {
   declare kicked: boolean | undefined;
 
   /** @param quad  The Tor's or Crag's quad: engine, crank (CrankHandle), choke, helperPull, helperGrip. @param who 'amy' or 'jess' */
-  constructor(quad: CrankQuad, who: string, { random = Math.random, params = DEFAULT_CRANK_ATTEMPT_PARAMS } = {}) {
+  constructor(quad: CrankQuad, who: string, { random, params = DEFAULT_CRANK_ATTEMPT_PARAMS }: { random: () => number, params?: typeof DEFAULT_CRANK_ATTEMPT_PARAMS }) {
     this.quad = quad;
     this.random = random;
     this.p = params;

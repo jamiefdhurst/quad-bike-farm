@@ -66,6 +66,6 @@ export function sightsFrom(from: Flat, found: SightsFound, p: Pick<typeof DEFAUL
 
 /** Which sight she takes you to: { name, spot, path } as pickOuting gives (nearer ones likelier, only by a way she can drive), or null. */
 export function pickSight<P extends Flat>(from: Flat, sights: Sight[], route: (from: Flat, to: Sight) => P[], isClear: (a: Flat, b: P) => boolean,
-  random: () => number = Math.random, p: Pick<typeof DEFAULT_SIGHT_PARAMS, 'minDistance' | 'maxDistance'> = DEFAULT_SIGHT_PARAMS): Outing<Sight, P> | null {
+  random: () => number, p: Pick<typeof DEFAULT_SIGHT_PARAMS, 'minDistance' | 'maxDistance'> = DEFAULT_SIGHT_PARAMS): Outing<Sight, P> | null {
   return pickOuting(from, sights, route, isClear, random, p);
 }

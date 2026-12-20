@@ -81,7 +81,7 @@ export class Pranks {
   declare lastPrank: number;
   declare active: PrankPlayed[];
 
-  constructor(params: typeof DEFAULT_PRANK_PARAMS = { ...DEFAULT_PRANK_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_PRANK_PARAMS = { ...DEFAULT_PRANK_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

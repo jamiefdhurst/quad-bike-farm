@@ -93,7 +93,7 @@ export class Coats extends Jumpers {
   declare hoods: Record<string, boolean>;
   declare hoodHeld: Record<string, { up: boolean, until: number }>;
 
-  constructor(params: CoatParams = { ...DEFAULT_COAT_PARAMS }, random: () => number = Math.random, colours: (string | null | undefined)[] | null = null) {
+  constructor(params: CoatParams = { ...DEFAULT_COAT_PARAMS }, random: () => number, colours: (string | null | undefined)[] | null = null) {
     super(params, random, colours, COATS);
     this.key = 'coat';
     this.hoods = {}; // girl id -> true while her hood is up

@@ -52,7 +52,7 @@ export class Tea {
   declare pending: Record<string, { kind: 'place' | 'collect', spec: string, until: number } | undefined>;
   declare cooldownUntil: Record<string, number>;
 
-  constructor(params: typeof DEFAULT_TEA_PARAMS = { ...DEFAULT_TEA_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_TEA_PARAMS = { ...DEFAULT_TEA_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

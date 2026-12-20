@@ -8,6 +8,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { finishJob, DEFAULT_BENCH_PARAMS, type BenchParams } from '../workshop/benchJobs.ts';
 import { DEFAULT_SHED_PARAMS } from '../farm/shed.ts';
 import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob, type ShedEvent, type ShedFaults, type ShedJobAt, type ShedOffer } from './girlShed.ts';
+import { stream } from '../core/random.ts';
 
 const HOLD = 'shedWork';
 
@@ -87,6 +88,7 @@ interface ShedGirlRef {
 
 /** What the girls at the shed read of the game. */
 export interface GirlShedGame {
+  seed: number;
   companions: ShedGirlRef[];
   units: ShedUnit[];
   shed: { has(piece: string, day: number): boolean };
@@ -106,7 +108,7 @@ export class GirlShedHost {
   declare shed: GirlShed;
 
   // A stand-in game without a bench gets the bench's defaults, which GirlShed uses itself when given none.
-  constructor(game: GirlShedGame, shed: GirlShed = new GirlShed(undefined, game.bench?.params ?? DEFAULT_BENCH_PARAMS)) {
+  constructor(game: GirlShedGame, shed: GirlShed = new GirlShed(undefined, game.bench?.params ?? DEFAULT_BENCH_PARAMS, stream(game.seed, 'girlShed'))) {
     this.g = game;
     this.shed = shed;
     registerTuning(TUNE.items, 'Girl at the compressor and washer', shed.p, GIRL_SHED_PARAM_RANGES);

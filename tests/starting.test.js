@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from '../src/npc/startingAttempt.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 function seededRandom(seed) {
   return () => {
@@ -71,7 +74,7 @@ describe('her starting a quad', () => {
 
   it('says it has flooded once, after a failed go, when the plug is fouled', () => {
     const forgetful = { ...DEFAULT_STARTING_PARAMS, rememberChance: 0 };
-    const a = new StartingAttempt({ engine: Object.assign(new EngineModel({ initialTemperature: 1 }), { fouling: 0.8 }), fuel: new FuelSystem({ ...DEFAULT_FUEL_PARAMS, startTap: 'on' }), choke: 0 }, { params: forgetful });
+    const a = new StartingAttempt({ engine: Object.assign(new EngineModel({ initialTemperature: 1 }), { fouling: 0.8 }), fuel: new FuelSystem({ ...DEFAULT_FUEL_PARAMS, startTap: 'on' }), choke: 0 }, { random: luck, params: forgetful });
     a.rethink();
     expect(a.events).toContain('flooded');
     a.events = [];

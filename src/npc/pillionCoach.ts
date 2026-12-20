@@ -46,7 +46,7 @@ export class PillionCoach {
   declare pending: Advice | null;
   declare repeat: Advice | null;
 
-  constructor(params: typeof DEFAULT_PILLION_COACH_PARAMS = { ...DEFAULT_PILLION_COACH_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_PILLION_COACH_PARAMS = { ...DEFAULT_PILLION_COACH_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.pair = null; // 'coach>driver' while they're sharing

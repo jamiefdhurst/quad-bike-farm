@@ -5,6 +5,9 @@ import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.
 import { placesAt } from '../src/achievements/snapshot.ts';
 import { PLACES, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
 import { LAYOUT } from '../src/world/layout.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const girls = [{ id: 'amy', free: true, x: 0, z: 0 }, { id: 'jess', free: true, x: 5, z: 0 }];
 const step = (w, over = {}) => w.update(1, { you: { x: 0, z: 0 }, fromLip: 100, inPit: false, running: true, girls, ...over });
@@ -43,10 +46,10 @@ describe('what the girls say at the gravel pit', () => {
   });
 
   it('is said by whoever is near and free, Jess by the chance, and by nobody out of earshot or busy', () => {
-    expect(step(new QuarryWatch({ ...P, jessChance: 1 }), { fromLip: 5 })[0].girl).toBe('jess');
-    expect(step(new QuarryWatch({ ...P, jessChance: 0 }), { fromLip: 5 })[0].girl).toBe('amy');
-    expect(step(new QuarryWatch({ ...P }), { fromLip: 5, girls: [{ id: 'amy', free: false, x: 0, z: 0 }, { id: 'jess', free: true, x: 500, z: 0 }] })).toEqual([]);
-    expect(step(new QuarryWatch({ ...P, jessChance: 1 }), { fromLip: 5, girls: [{ id: 'amy', free: true, x: 0, z: 0 }, { id: 'jess', free: false, x: 1, z: 0 }] })[0].girl).toBe('amy');
+    expect(step(new QuarryWatch({ ...P, jessChance: 1 }, luck), { fromLip: 5 })[0].girl).toBe('jess');
+    expect(step(new QuarryWatch({ ...P, jessChance: 0 }, luck), { fromLip: 5 })[0].girl).toBe('amy');
+    expect(step(new QuarryWatch({ ...P }, luck), { fromLip: 5, girls: [{ id: 'amy', free: false, x: 0, z: 0 }, { id: 'jess', free: true, x: 500, z: 0 }] })).toEqual([]);
+    expect(step(new QuarryWatch({ ...P, jessChance: 1 }, luck), { fromLip: 5, girls: [{ id: 'amy', free: true, x: 0, z: 0 }, { id: 'jess', free: false, x: 1, z: 0 }] })[0].girl).toBe('amy');
   });
 
   it('gives both girls lines for each thing, in plain British English with no em dashes and none calling you he, she or they', () => {

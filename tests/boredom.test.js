@@ -3,6 +3,9 @@ import { nextBoredWait, driftRestlessness, boredOdds, driveAppetite, BORED_NORM 
 import { choose } from '../src/npc/chooser.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const P = DEFAULT_COMPANION_PARAMS;
 
@@ -83,7 +86,7 @@ describe('buzz-seeking', () => {
     const odds = boredOdds(p);
     const offers = ['buzz', 'wander'].map((key) => ({ key, weight: odds[key] / BORED_NORM }));
     let buzz = 0;
-    for (let i = 0; i < 200; i++) if (choose({ purpose: 1, excitement: 0.3 }, offers, p).pick?.key === 'buzz') buzz++;
+    for (let i = 0; i < 200; i++) if (choose({ purpose: 1, excitement: 0.3 }, offers, p, luck).pick?.key === 'buzz') buzz++;
     expect(buzz).toBeGreaterThan(150);
   });
 

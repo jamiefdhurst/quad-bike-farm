@@ -33,7 +33,7 @@ const isAskGame = (g: object): g is AskGame =>
 
 export class AskWatch {
   game: AskGame;
-  /** which offer the climb or the cones takes, from the game's seed (it was Math.random in game.ts) */
+  /** which offer the climb or the cones takes, from the game's seed */
   random: () => number;
 
   constructor(game: AskGame) {

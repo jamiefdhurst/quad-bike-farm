@@ -28,6 +28,6 @@ export function overallsOddsOf(id: string): number {
 }
 
 /** Whether she puts her suit on for this job: `odds` is her `overallsOdds` (0 never, 1 always), `random` a 0..1 draw. */
-export function suitsUp(odds = 0, random: () => number = Math.random): boolean {
+export function suitsUp(odds = 0, random: () => number): boolean {
   return odds > 0 && random() < odds;
 }

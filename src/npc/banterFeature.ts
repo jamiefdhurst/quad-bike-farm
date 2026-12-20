@@ -16,6 +16,7 @@ import type { FeelGirl, Menu, Point } from './feelingsGame.ts';
 const FRICTION_BANTER = ['idle', 'favoured', 'rivals', 'strengths', 'watching', 'sharing', 'riding', 'corrected', 'swapped', 'stuck'];
 
 import type { Trigger } from './banter.ts';
+import { stream } from '../core/random.ts';
 interface Riding { quad: { speed: number } }
 const isRiding = (r: object | null): r is Riding => !!r && 'quad' in r;
 type Speak = (speaker: string, text: string, opts?: object) => number;
@@ -36,6 +37,7 @@ interface BanterTalk { busy: boolean; update(dt: number, triggers: Trigger[], sp
 /** What an exchange that has just started was set off by, if it has. */
 const whenOf = (exchange: object | null): string | null => (exchange && 'when' in exchange && typeof exchange.when === 'string' ? exchange.when : null);
 interface BanterGame {
+  seed: number;
   companions: BanterGirl[];
   banter?: BanterTalk | null;
   banterWatch?: { triggers(dt: number, ctx: object): Trigger[] } | null;
@@ -66,7 +68,7 @@ interface BanterGame {
 }
 // game.dayEvents is made after the features are set up (farm/endOfDayHost.ts), so it is not asked for here; banter reads it once play starts.
 const isBanterGame = (g: object): g is BanterGame =>
-  ['companions', 'camera', 'menu', 'player', 'world', 'units', 'favour', 'pubVisit', 'race', 'strengthTruth', 'earlier', 'fallingOut',
+  ['seed', 'companions', 'camera', 'menu', 'player', 'world', 'units', 'favour', 'pubVisit', 'race', 'strengthTruth', 'earlier', 'fallingOut',
     'fallingOutEvents', 'talkFloor', 'gossip', 'comparing', 'strengthIds', 'noteFriction', 'girlSees', 'notice'].every((n) => n in g);
 
 export class BanterHost {
@@ -83,7 +85,7 @@ export class BanterHost {
     const g = this.game;
     const companions = g.companions;
     if (companions.length < 2) return;
-    const banter = g.banter ?? (g.banter = new Banter(BANTER));
+    const banter = g.banter ?? (g.banter = new Banter(BANTER, { random: stream(g.seed, 'banter') }));
     const watch = g.banterWatch ?? (g.banterWatch = new BanterWatch());
     let triggers = watch.triggers(dt, { companions, ridden, you: g.camera.position, wheelOpen: g.menu.isOpen, rivalry: g.favour.rivalry() });
     const byId = Object.fromEntries(companions.map((c) => [c.character.id, c]));
@@ -182,6 +184,7 @@ export const banterFeature = defineFeature({
   tier: 'tenth',
   why: 'talk',
   needs: [
+    'seed',
     'banter', 'banterWatch', 'camera', 'companions', 'comparing', 'convoySwapped', 'dayEvents', 'earlier', 'fallingOut', 'fallingOutEvents',
     'favour', 'girlSees', 'gossip', 'menu', 'noteFriction', 'notice', 'player', 'pubVisit', 'race', 'raceResult', 'strengthIds', 'strengthTruth',
     'talkFloor', 'units', 'world',

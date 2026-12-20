@@ -188,6 +188,7 @@ import { TractorMount } from './vehicle/tractorMount.ts';
 import { needs } from './core/needs.ts';
 import { pageElement } from './core/pageElement.ts';
 import { UtvRide } from './npc/utvRide.ts';
+import { streamOf } from './npc/menuGame.ts';
 
 /** Stands in a bench slot's `girl` while you are in that seat, so the girls' seat picking leaves it alone. */
 
@@ -252,7 +253,7 @@ export class Game {
     this.talkingTo = null; // the girl whose wheel is open: only she answers (interaction/girlWheel.ts openWheel)
     this.attentionWorld = null; // who and what is about, for what the girls look at, made each frame (npc/callingBack.ts watchNotices)
     this.farmKeeper = new FarmKeeper(this, () => Date.now()); // the save: when it is written, what it keeps, and the day put back (farm/farmKeeper.ts)
-    this.farmMarket = new FarmMarket(this, () => Math.random()); // buying and selling; its chance is only the debug panel's ads (farm/farmMarket.ts)
+    this.farmMarket = new FarmMarket(this, () => streamOf(this, 'panelAds')()); // buying and selling; its chance is only the debug panel's ads (farm/farmMarket.ts)
 
     window.addEventListener('resize', () => resizeView(this)); // core/view.ts
   }
@@ -374,13 +375,13 @@ export class Game {
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
     for (const c of this.companions) {
       c.walkParams = this.walkParams;
-      c.knows = new FaultKnowledge(Math.random, this.wontParams);
+      c.knows = new FaultKnowledge(c.chance('wontRide'), this.wontParams);
       c.motMinds = (specId: string) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.ts)
       // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.ts, #190).
       Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
-    this.tea = new Tea(); // tea left on the rear rack (npc/tea.ts)
-    this.dieselMistake = new DieselMistake(); // Jess pours red diesel into a quad (npc/dieselMistake.ts)
+    this.tea = new Tea(undefined, stream(this.seed, 'tea')); // tea left on the rear rack (npc/tea.ts)
+    this.dieselMistake = new DieselMistake(undefined, stream(this.seed, 'dieselMistake')); // Jess pours red diesel into a quad (npc/dieselMistake.ts)
     this.dieselJob = null; // her pouring: { spec, left }
     this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), this.tea.p.stainFor);
     this.teaMugs = {}; // girl id -> the mug on a rack
@@ -391,19 +392,19 @@ export class Game {
     this.lunch = new Lunch(); // lunch from the car and a biscuit from the tin (npc/lunch.ts)
     this.lunchWhere = {}; // girl id -> { bag, spot, where }: what she is eating and where
     this.biscuitTin = new BiscuitTinView({ scene: this.scene, world: this.world });
-    hangGirlsKit(this, Math.random); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsHost.ts)
+    hangGirlsKit(this, stream(this.seed, 'girlsKit')); // jumpers and coats on the barn rail and the helmets on their hooks, in this farm's colours (npc/girlsHost.ts)
     this.gogglesOverlay = new GogglesOverlay();
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.ts)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
     setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsHost.ts)
-    this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.ts)
+    this.warming = new Warming(undefined, stream(this.seed, 'warming')); // hands over an idling engine on a cold day (npc/warming.ts)
     this.readyWaiting = new ReadyWaiting(undefined, stream(this.seed, 'readyWaiting')); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.ts)
     this.warmSit = new WarmSit(undefined, stream(this.seed, 'warmSit')); // sat on your quad while it warms, for the shake (npc/warmSit.ts)
     this.practising = new Practising(undefined, stream(this.seed, 'practising')); // Jess on a parked manual, finding the bite point on her own (npc/practising.ts)
     this.practiseQuads = new Map(); // girl id -> the quad she is practising on
     this.numbParams = { ...DEFAULT_NUMB_PARAMS }; // legs gone tingly and a numb bum from a long sit on a shaking seat (npc/numbness.ts)
     this.comparing = new ComparingNotes(undefined, stream(this.seed, 'comparingNotes')); // the girls ranking the quads by their buzz (npc/comparingNotes.ts)
-    this.askAlong = new AskAlong(); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
+    this.askAlong = new AskAlong(undefined, stream(this.seed, 'askAlong')); // asking you along to what she's chosen, and what a no does (npc/askAlong.ts)
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
     this.pair = new Pair(); // the two as a pair: going over to each other, tagging along, letting you in (npc/pair.ts)
     this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet, putting a tool back (npc/tidyUp.ts)
@@ -1283,7 +1284,7 @@ export class Game {
     if (!a.free) return this.hud.toast(`${c.name} is busy (${a.why})`);
     if (this.phoneCalls.active) return this.hud.toast(`${this.phoneCalls.girl}'s phone is already going`);
     c.interrupt();
-    const bad = mood ?? Math.random() < (c.params.phoneMoodChance ?? 0);
+    const bad = mood ?? c.chance('phoneCall')() < (c.params.phoneMoodChance ?? 0);
     this.handlePhoneCall(this.phoneCalls.begin(id, 'asked', { mood: bad, moodSeconds: c.params.phoneMoodSeconds ?? 240 }));
   }
 
@@ -1297,8 +1298,8 @@ export class Game {
       if (!c.callSpot) {
         c.hold('phoneCall', 'on the phone');
         c.voice.say('phoneRing', { force: true });
-        const away = this.phoneCalls.p.awayMin + (this.phoneCalls.p.awayMax - this.phoneCalls.p.awayMin) * Math.random();
-        const spot = callSpot({ x: c.root.position.x, z: c.root.position.z }, this.player.position, away, (Math.random() - 0.5) * 1.6);
+        const away = this.phoneCalls.p.awayMin + (this.phoneCalls.p.awayMax - this.phoneCalls.p.awayMin) * c.chance('phoneCall')();
+        const spot = callSpot({ x: c.root.position.x, z: c.root.position.z }, this.player.position, away, (c.chance('phoneCall')() - 0.5) * 1.6);
         const target = c.keepToField(new THREE.Vector3(spot.x, 0, spot.z));
         c.callSpot = { x: target.x, z: target.z };
         c.walkTo(target, Math.atan2(target.x - this.player.position.x, target.z - this.player.position.z));
@@ -2160,7 +2161,7 @@ export class Game {
       this.dieselJob = { spec: e.spec, left: m.p.pourSeconds, rate: m.p.litres / m.p.pourSeconds, girl: e.girl };
       c.voice.say('dieselPour', { urgent: true, chance: 0.9 });
       const amy = this.companions.find((o) => o.character.id === 'amy');
-      if (amy && amy !== c && amy.root.position.distanceTo(quad.position) < m.p.amyRange && Math.random() < m.p.amyChance) {
+      if (amy && amy !== c && amy.root.position.distanceTo(quad.position) < m.p.amyRange && amy.chance('dieselCaught')() < m.p.amyChance) {
         const reply = () => this.later.add(3.5, () => c.voice.say('dieselCaughtReply', { force: true }));
         this.later.add(2.5, () => this.dieselJob && amy.voice.say('dieselCaught', { force: true }) && reply());
       }

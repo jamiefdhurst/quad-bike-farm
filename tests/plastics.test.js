@@ -7,8 +7,10 @@ import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.ts';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.ts';
 import { pickHistory } from '../src/vehicle/history.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 // Plastics that crack (#144): a hard knock cracks a mudguard or the front plastics, the bench ties it with cable ties, and Amy minds.
 
@@ -159,20 +161,20 @@ describe('Amy seeing a bodged plastic', () => {
 
   it('speaks up each time she comes up to it after being away, not every moment she is beside it', () => {
     const w = new BodgeWatch();
-    expect(w.update(1, [amy(50)], red)).toEqual([]);
-    expect(w.update(1, [amy(5)], red)).toEqual([{ girl: 'amy', quad: 'farm300' }]);
-    expect(w.update(1, [amy(4)], red)).toEqual([]); // still there
-    w.update(DEFAULT_BODGE_PARAMS.cooldown, [amy(60)], red); // goes off for a good while
-    expect(w.update(1, [amy(5)], red)).toEqual([{ girl: 'amy', quad: 'farm300' }]);
+    expect(w.update(1, [amy(50)], red, luck)).toEqual([]);
+    expect(w.update(1, [amy(5)], red, luck)).toEqual([{ girl: 'amy', quad: 'farm300' }]);
+    expect(w.update(1, [amy(4)], red, luck)).toEqual([]); // still there
+    w.update(DEFAULT_BODGE_PARAMS.cooldown, [amy(60)], red, luck); // goes off for a good while
+    expect(w.update(1, [amy(5)], red, luck)).toEqual([{ girl: 'amy', quad: 'farm300' }]);
   });
 
   it('keeps quiet about it coming straight back, busy, or as Jess', () => {
     const w = new BodgeWatch();
-    w.update(1, [amy(5)], red);
-    w.update(1, [amy(60)], red);
-    expect(w.update(1, [amy(5)], red)).toEqual([]); // back within the cooldown
-    expect(new BodgeWatch().update(1, [amy(5, false)], red)).toEqual([]);
-    expect(new BodgeWatch().update(1, [{ id: 'jess', x: 5, z: 0, free: true, keen: CHARACTERS.find((c) => c.id === 'jess').params.bodgeKeen }], red)).toEqual([]);
+    w.update(1, [amy(5)], red, luck);
+    w.update(1, [amy(60)], red, luck);
+    expect(w.update(1, [amy(5)], red, luck)).toEqual([]); // back within the cooldown
+    expect(new BodgeWatch().update(1, [amy(5, false)], red, luck)).toEqual([]);
+    expect(new BodgeWatch().update(1, [{ id: 'jess', x: 5, z: 0, free: true, keen: CHARACTERS.find((c) => c.id === 'jess').params.bodgeKeen }], red, luck)).toEqual([]);
     expect(CHARACTERS.find((c) => c.id === 'amy').params.bodgeKeen).toBe(1);
   });
 

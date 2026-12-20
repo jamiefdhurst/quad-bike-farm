@@ -15,7 +15,7 @@ export class RideOffer {
   declare left: number | null;
   declare resting: number;
 
-  constructor(params: OfferParams, random: () => number = Math.random) {
+  constructor(params: OfferParams, random: () => number) {
     this.p = params;
     this.random = random;
     this.left = null;
@@ -48,7 +48,7 @@ export class RideOffer {
 }
 
 /** Which free girl offers: usually the nearer one, but not always, and the one you favour more often. `girls` are { distance, favour = 1 } objects. */
-export function pickOfferer<G extends { distance: number, favour?: number }>(girls: G[], random: () => number = Math.random): G | null {
+export function pickOfferer<G extends { distance: number, favour?: number }>(girls: G[], random: () => number): G | null {
   if (!girls.length) return null;
   const weights = girls.map((g) => (g.favour ?? 1) / (1 + g.distance / 10));
   let r = random() * weights.reduce((a, b) => a + b, 0);

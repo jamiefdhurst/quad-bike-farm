@@ -57,7 +57,7 @@ export class HeadStart {
   declare coolUntil: Record<string, number | undefined>;
   declare window: { target: HeadStartQuad, d: number } | null;
 
-  constructor(params: typeof DEFAULT_HEADSTART_PARAMS = { ...DEFAULT_HEADSTART_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_HEADSTART_PARAMS = { ...DEFAULT_HEADSTART_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

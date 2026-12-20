@@ -12,12 +12,14 @@ import { DRILLS } from './lessons.ts';
 import { strengthOf } from '../vehicle/strength.ts';
 import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
 import { ownDriveOrNull } from './companionDriving.ts';
+import type { Chances } from '../core/random.ts';
 
 /** A sitting spot (sitSpots.js). */
 interface Spot { id?: string, kind?: string }
 
 /** A girl, as these acts also read her: where she rests, her drive and her buzz. */
 export interface TalkActGirl extends ActGirl {
+  chance: Chances;
   isResting?: boolean;
   restPhase?: string | null;
   pendingSpot?: Spot | null;
@@ -61,7 +63,7 @@ export interface TalkActGame {
   sunWarmth(): number;
 }
 
-/** Whether the favoured one crows: a stream of the game's seed for each game (it was Math.random in game.ts). */
+/** Whether the favoured one crows: a stream of the game's seed for each game. */
 const crowing = new WeakMap<object, () => number>();
 const crowRandom = (game: TalkActGame): (() => number) => {
   let r = crowing.get(game);
@@ -105,7 +107,7 @@ export function handlePlaceAction(game: TalkActGame, a: PlaceAction): void {
     else go();
   } else if (a.do === 'doze') {
     c.pendingSpot = a.spot;
-    if (c.goRest(a.spot, { stay: dozeStay(game.places.p), doze: true })) c.selfEvents.push('dozeGo');
+    if (c.goRest(a.spot, { stay: dozeStay(game.places.p, c.chance('doze')), doze: true })) c.selfEvents.push('dozeGo');
     else c.pendingSpot = null;
   } else if (a.do === 'leave') c.leaveRest();
 }

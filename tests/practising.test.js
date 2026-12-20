@@ -3,6 +3,9 @@ import { Practising, DEFAULT_PRACTISING_PARAMS as P } from '../src/npc/practisin
 import { Skills, DEFAULT_SKILL_PARAMS } from '../src/npc/skills.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
 import { AMY_PRACTISING_LINES, JESS_PRACTISING_LINES } from '../src/npc/practisingLines.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const seq = (values) => {
   let i = 0;
@@ -30,7 +33,7 @@ describe('offering to practise', () => {
   });
 
   it('is keener in Jess than Amy, and keener the worse she is at it', () => {
-    const w = new Practising(params());
+    const w = new Practising(params(), luck);
     const jess = w.offers(offerCtx())[0].weight;
     const amy = w.offers({ girls: [{ id: 'amy', free: true, unit: 'farm300', level: 0.45 }] })[0].weight;
     expect(jess).toBeGreaterThan(amy);
@@ -38,8 +41,8 @@ describe('offering to practise', () => {
   });
 
   it('offers nothing early on, when she is busy, with no quad, mid-sitting or cooling off', () => {
-    expect(new Practising({ ...P, startAfter: 90 }).offers(offerCtx())).toEqual([]);
-    const w = new Practising(params());
+    expect(new Practising({ ...P, startAfter: 90 }, luck).offers(offerCtx())).toEqual([]);
+    const w = new Practising(params(), luck);
     expect(w.offers(offerCtx({ free: false }))).toEqual([]);
     expect(w.offers(offerCtx({ unit: null }))).toEqual([]);
     const e = w.take(w.offers(offerCtx())[0]);

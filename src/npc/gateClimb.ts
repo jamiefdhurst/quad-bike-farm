@@ -120,7 +120,7 @@ export function overGate<G extends ClimbGap>(gateways: Iterable<ClimbGateway<G>>
 }
 
 /** Climb or vault: a vault `vaultChance` of the time (her param: Jess's, now and then; Amy's is 0). */
-export function climbStyle(vaultChance: number, random: () => number = Math.random): 'vault' | 'climb' {
+export function climbStyle(vaultChance: number, random: () => number): 'vault' | 'climb' {
   return vaultChance > 0 && random() < vaultChance ? 'vault' : 'climb';
 }
 

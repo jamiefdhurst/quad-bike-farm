@@ -82,7 +82,7 @@ export class HayRide {
   declare smoothFor: number;
   declare last: { bump: number, slide: number };
 
-  constructor(params: typeof DEFAULT_HAYRIDE_PARAMS = { ...DEFAULT_HAYRIDE_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_HAYRIDE_PARAMS = { ...DEFAULT_HAYRIDE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

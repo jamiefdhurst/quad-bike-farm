@@ -8,6 +8,9 @@ import { DEFAULT_FIRE_SIT_PARAMS } from '../src/npc/fireSit.ts';
 import { DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.ts';
 import { DEFAULT_COAT_PARAMS } from '../src/npc/coats.ts';
 import { DEFAULT_CAB_SHELTER_PARAMS } from '../src/npc/cabShelter.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const needs = (o = {}) => ({ warmth: 0, company: 0, excitement: 0, rest: 0, purpose: 0, ...o });
 const fixed = { ...P, chooseWhim: 0 };
@@ -30,19 +33,19 @@ describe('the chooser', () => {
 
   it('picks what meets her most pressing need', () => {
     const offers = [{ key: 'warmHands', weight: 1 }, { key: 'drive', weight: 1 }];
-    expect(choose(needs({ warmth: 0.9, purpose: 0.2 }), offers, fixed).pick.key).toBe('warmHands');
-    expect(choose(needs({ excitement: 0.9, purpose: 0.8 }), offers, fixed).pick.key).toBe('drive');
+    expect(choose(needs({ warmth: 0.9, purpose: 0.2 }), offers, fixed, luck).pick.key).toBe('warmHands');
+    expect(choose(needs({ excitement: 0.9, purpose: 0.8 }), offers, fixed, luck).pick.key).toBe('drive');
   });
 
   it('does nothing while nothing presses, or when nothing on offer helps enough', () => {
     const offers = [{ key: 'drive', weight: 1 }];
-    expect(choose(needs({ excitement: 0.2, purpose: 0.3 }), offers, fixed).pick).toBe(null);
-    expect(choose(needs({ warmth: 0.9 }), offers, fixed).pick).toBe(null);
-    expect(choose(needs({ purpose: 1 }), [], fixed).pick).toBe(null);
+    expect(choose(needs({ excitement: 0.2, purpose: 0.3 }), offers, fixed, luck).pick).toBe(null);
+    expect(choose(needs({ warmth: 0.9 }), offers, fixed, luck).pick).toBe(null);
+    expect(choose(needs({ purpose: 1 }), [], fixed, luck).pick).toBe(null);
   });
 
   it('keeps every score, best first, for the debug panel', () => {
-    const { scored } = choose(needs({ warmth: 0.9, purpose: 0.6 }), [{ key: 'wander', weight: 1 }, { key: 'warmHands', weight: 1 }], fixed);
+    const { scored } = choose(needs({ warmth: 0.9, purpose: 0.6 }), [{ key: 'wander', weight: 1 }, { key: 'warmHands', weight: 1 }], fixed, luck);
     expect(scored.map((s) => s.offer.key)).toEqual(['warmHands', 'wander']);
     expect(scored[0].score).toBeGreaterThan(scored[1].score);
   });
@@ -87,13 +90,13 @@ describe('a soaked girl gets dry first (#609)', () => {
 
   for (const [name, offer] of Object.entries(drying)) {
     it(`soaked and cold, she takes the ${name} over warming her hands`, () => {
-      expect(choose(soakedCold, [hands, offer], fixed).pick.key).toBe(offer.key);
-      expect(choose(soakedCold, [handsJoin, offer], fixed).pick.key).toBe(offer.key);
+      expect(choose(soakedCold, [hands, offer], fixed, luck).pick.key).toBe(offer.key);
+      expect(choose(soakedCold, [handsJoin, offer], fixed, luck).pick.key).toBe(offer.key);
     });
   }
 
   it('dry and cold, she still warms her hands rather than any of them', () => {
-    for (const offer of Object.values(drying)) expect(choose(dryCold, [hands, offer], fixed).pick.key, offer.key).toBe('warmHands');
+    for (const offer of Object.values(drying)) expect(choose(dryCold, [hands, offer], fixed, luck).pick.key, offer.key).toBe('warmHands');
   });
 
   it('every offer that dries her says so, and hand-warming counts for less the wetter she is', () => {

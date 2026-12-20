@@ -1,4 +1,5 @@
 import { sickness, sickEvidence, KeepAlive, DEFAULT_KEEPALIVE_PARAMS } from './keepAlive.ts';
+import type { Chances } from '../core/random.ts';
 
 // Her sat on the back of a sick quad with a hand on the throttle (keepAlive.js decides when and how). As Companion methods, mixed in
 // by companion.js; she is in the seated state, so everything that works on a girl on the back still does.
@@ -32,6 +33,7 @@ export interface KeepAliveMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface KeepAliveGirl extends KeepAliveMixin {
+  chance: Chances;
   keepParams?: KeepAliveParams | null;
   _keepAlive?: KeepAlive | null;
   readyHolding?: unknown;
@@ -52,7 +54,7 @@ export const keepAliveMethods: KeepAliveMixin & ThisType<KeepAliveGirl> = {
 
   /** Her hand on the throttle, made the first time it is wanted. */
   get keepAlive() {
-    this._keepAlive ??= new KeepAlive({ params: this.keepAliveParams });
+    this._keepAlive ??= new KeepAlive({ params: this.keepAliveParams, random: this.chance('keepAlive') });
     return this._keepAlive;
   },
 
@@ -121,7 +123,7 @@ export const keepAliveMethods: KeepAliveMixin & ThisType<KeepAliveGirl> = {
     if (!ka?.holding) return;
     const q = this.quad;
     const sick = this.quadSickness(q);
-    const stalls = q.engine.isRunning && (ka.heldFor ?? 0) >= this.keepAliveParams.letGoAfter && Math.random() < this.keepAliveParams.letGoStall * sick.score;
+    const stalls = q.engine.isRunning && (ka.heldFor ?? 0) >= this.keepAliveParams.letGoAfter && this.chance('letGo')() < this.keepAliveParams.letGoStall * sick.score;
     ka.reset();
     this.heldThrottleLast = false;
     q.helperThrottle = 0;

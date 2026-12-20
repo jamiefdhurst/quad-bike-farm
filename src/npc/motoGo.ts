@@ -58,7 +58,7 @@ export class MotoNerve {
   declare falls: number;
   declare go: { t: number, fallAt: number, phase: number } | null;
 
-  constructor(P: MotoParams = DEFAULT_MOTO_PARAMS, random: () => number = Math.random) {
+  constructor(P: MotoParams = DEFAULT_MOTO_PARAMS, random: () => number) {
     this.P = P;
     this.random = random;
     this.nerve = P.startNerve;

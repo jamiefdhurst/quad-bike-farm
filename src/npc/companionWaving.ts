@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { solveTwoBone } from './armIK.ts';
+import type { Chances } from '../core/random.ts';
 import { gestureFor, talkBeat, type Gesture } from './talkGestures.ts';
 import type { CharacterRig } from './characterRig.ts';
 
@@ -43,6 +44,7 @@ export interface WavingMixin {
 
 /** The girl the methods are mixed into, as they read her. */
 interface WavingGirl extends WavingMixin {
+  chance: Chances;
   waving: Waving | null;
   pointing: Pointing | null;
   talkHands: TalkHands | null;
@@ -132,7 +134,7 @@ export const wavingMethods: WavingMixin & ThisType<WavingGirl> = {
    */
   gestureWithLine(situation, entry, line, seconds, about = null) {
     const p = this.params;
-    const ctx = { handsFree: this.mayGesture(), from: this.root.position, you: this.voice?.listener ?? null, quad: about, facing: this.heading, chance: this.talkHandsForced ? 1 : p.talkHandsChance, minPoint: p.gesturePointMin, maxPoint: p.gesturePointMax, maxAngle: p.gesturePointArc, random: Math.random };
+    const ctx = { handsFree: this.mayGesture(), from: this.root.position, you: this.voice?.listener ?? null, quad: about, facing: this.heading, chance: this.talkHandsForced ? 1 : p.talkHandsChance, minPoint: p.gesturePointMin, maxPoint: p.gesturePointMax, maxAngle: p.gesturePointArc, random: this.chance('gesture') };
     this.talkHandsForced = false; // the debug panel's "talks with her hands" is for the one line
     const g = gestureFor(situation, entry, line, ctx);
     if (!g) return null;

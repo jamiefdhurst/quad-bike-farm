@@ -163,7 +163,7 @@ export class UtvRide {
   /**
    * `rear`: a back bench's seats, nearest the door first, where there is one (the 200TDi, the cars). `front`: the seats beside the driver.
    */
-  constructor(params: UtvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS }, random: () => number = Math.random,
+  constructor(params: UtvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS }, random: () => number,
     { rear = [], front = ['mid', 'left'] }: { rear?: string[], front?: string[] } = {}) {
     this.p = params;
     this.random = random;

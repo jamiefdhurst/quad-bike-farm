@@ -7,6 +7,7 @@ import type { GirlData, GirlLook, GirlState, RideSlot, RideMount, DoorSlot } fro
 import type { MoveAsk, Moving } from './companionMoves.ts';
 import type { SampledMove } from './poseMoves.ts';
 import type { CharacterRig } from './characterRig.ts';
+import type { Chances } from '../core/random.ts';
 
 // A girl on the bale trailer (hayRide.js decides when): walking over, climbing on, sitting up on the bales and holding on, lying back,
 // and going off the side into the mud. As Companion states and methods, mixed in by companion.js.
@@ -95,6 +96,7 @@ export interface HayRideMixin {
 
 /** The girl the methods and states are mixed into, as they read her. */
 export interface HayGirl extends HayRideMixin {
+  chance: Chances;
   hay: typeof DEFAULT_HAYSEAT_PARAMS;
   traSlot: RideSlot | null;
   trailer: RideMount | null;
@@ -209,7 +211,7 @@ export const hayRideMethods: HayRideMixin & ThisType<HayGirl> = {
   runSeatStart(dt, leaving) {
     const s = this.seatStart;
     if (!s) return;
-    s.attempt ??= new StartingAttempt(s.quad, { params: { ...DEFAULT_STARTING_PARAMS, settleAt: s.settleAt } });
+    s.attempt ??= new StartingAttempt(s.quad, { random: this.chance('seatStart'), params: { ...DEFAULT_STARTING_PARAMS, settleAt: s.settleAt } });
     const a = s.attempt;
     if (leaving || s.quad.rider || s.quad.isTipped) a.abandon();
     for (const e of a.update(dt)) this.startEvents.push(e);
@@ -440,7 +442,7 @@ export const hayRideStates: Record<string, GirlState<HayGirl>> = {
         this.root.quaternion.copy(yawQ).multiply(roll(k));
         if (t >= 1) {
           data.phase = 'lie';
-          data.lieFor = p.lieSeconds * (0.8 + Math.random() * 0.4);
+          data.lieFor = p.lieSeconds * (0.8 + this.chance('hayFall')() * 0.4);
           this.hayLanded = true;
         }
         return;

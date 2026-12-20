@@ -58,7 +58,7 @@ export class Gossip {
   declare caught: { by: string, wait: number } | null;
   declare ids: string[];
 
-  constructor(exchanges: Exchange[], params: typeof DEFAULT_GOSSIP_PARAMS = { ...DEFAULT_GOSSIP_PARAMS }, random: () => number = Math.random) {
+  constructor(exchanges: Exchange[], params: typeof DEFAULT_GOSSIP_PARAMS = { ...DEFAULT_GOSSIP_PARAMS }, random: () => number) {
     this.exchanges = exchanges;
     this.p = params;
     this.random = random;

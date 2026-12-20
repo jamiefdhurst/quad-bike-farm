@@ -12,6 +12,7 @@ import * as talk from '../src/npc/talkActs.ts';
 import * as prankActs from '../src/npc/prankActs.ts';
 import * as helmetActs from '../src/npc/helmetActs.ts';
 import { DEFAULT_PLACE_PARAMS } from '../src/npc/places.ts';
+import { chances } from '../src/core/random.ts';
 
 /** A girl, as the acts reach her: her states, where she stands, her voice and what she can be asked to do. */
 function girl(id, o = {}) {
@@ -271,8 +272,8 @@ describe('warming up and practising', () => {
 
 describe('places, favours, coaching, lessons and the quads', () => {
   const talkGame = () => {
-    const amy = girl('amy', { favourite: 'red', selfEvents: [], content: { buzz: 0.3 }, goRest: vi.fn(() => true), leaveRest: vi.fn((then) => then?.()), currentSpot: () => null });
-    const jess = girl('jess', { x: 2, selfEvents: [], content: { buzz: 0.6 }, goRest: vi.fn(() => false), leaveRest: vi.fn(), currentSpot: () => null });
+    const amy = girl('amy', { favourite: 'red', selfEvents: [], content: { buzz: 0.3 }, chance: chances(1, 'test'), goRest: vi.fn(() => true), leaveRest: vi.fn((then) => then?.()), currentSpot: () => null });
+    const jess = girl('jess', { x: 2, selfEvents: [], content: { buzz: 0.6 }, chance: chances(1, 'test'), goRest: vi.fn(() => false), leaveRest: vi.fn(), currentSpot: () => null });
     amy.others = () => [jess];
     jess.others = () => [amy];
     const red = Object.assign(unit('red'), { spec: { id: 'red' } });

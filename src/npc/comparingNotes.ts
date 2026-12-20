@@ -77,7 +77,7 @@ export class ComparingNotes {
   declare time: number;
   declare last: ComparePlan | null;
 
-  constructor(params = { ...DEFAULT_COMPARE_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_COMPARE_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

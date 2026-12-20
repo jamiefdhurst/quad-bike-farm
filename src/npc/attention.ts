@@ -259,7 +259,7 @@ export class Attention {
   declare current: Looking | null;
 
   /** `p` is her params (the attention* keys, companionParams.ts); `noticeParams` how much each kind catches the eye. */
-  constructor(p: AttentionParams, noticeParams: typeof DEFAULT_NOTICE_PARAMS = DEFAULT_NOTICE_PARAMS, random: () => number = Math.random) {
+  constructor(p: AttentionParams, noticeParams: typeof DEFAULT_NOTICE_PARAMS = DEFAULT_NOTICE_PARAMS, random: () => number) {
     this.p = p;
     this.noticeParams = noticeParams;
     this.random = random;

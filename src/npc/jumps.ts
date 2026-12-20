@@ -119,7 +119,7 @@ export class JumpRun {
   declare results: JumpRating[];
   declare lastRating: string | null;
 
-  constructor(ramp: Ramp, p: JumpParams = DEFAULT_JUMP_PARAMS, random: () => number = Math.random) {
+  constructor(ramp: Ramp, p: JumpParams = DEFAULT_JUMP_PARAMS, random: () => number) {
     this.ramp = ramp;
     this.p = p;
     this.random = random;
@@ -268,7 +268,7 @@ export class JumpWatch {
   declare turned: boolean;
   declare score: Record<string, { jumps: number, great: number, bails: number } | undefined>;
 
-  constructor(params: JumpParams = { ...DEFAULT_JUMP_PARAMS }, random: () => number = Math.random) {
+  constructor(params: JumpParams = { ...DEFAULT_JUMP_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

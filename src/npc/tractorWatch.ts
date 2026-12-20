@@ -41,7 +41,7 @@ export class TractorWatch {
   declare glowSaid: boolean;
   declare last: { key: number, glow: number, caught: number };
 
-  constructor(params: typeof DEFAULT_TRACTOR_WATCH_PARAMS = { ...DEFAULT_TRACTOR_WATCH_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_TRACTOR_WATCH_PARAMS = { ...DEFAULT_TRACTOR_WATCH_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

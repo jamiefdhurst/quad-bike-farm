@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from '../src/world/thunder.ts';
 import { Weather, WEATHER_KINDS, pickWeatherKind } from '../src/world/weather.ts';
 import { dealShift, SHIFTS, DEFAULT_FORECAST_PARAMS } from '../src/world/forecast.ts';
+import { stream } from '../src/core/random.ts';
+
+const luck = stream(1, 'test'); // a stream of the test's own, the same every run
 
 const seeded = (seed = 7) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const run = (t, seconds, storm = 1) => {
@@ -119,7 +122,7 @@ describe('the girls in a storm', async () => {
     const can = () => true;
     const p = { reactStartleChance: 1 };
     const at = { x: 0, y: 0, z: 0 };
-    expect(reactionTo({ kind: 'thunder', ...at, strength: 1.4 }, { distance: 20, can, current: null }, p)?.type).toBe('flinch');
-    expect(reactionTo({ kind: 'thunder', ...at, strength: 0.3 }, { distance: 20, can, current: null }, p)).toBeNull();
+    expect(reactionTo({ kind: 'thunder', ...at, strength: 1.4 }, { distance: 20, can, current: null }, p, luck)?.type).toBe('flinch');
+    expect(reactionTo({ kind: 'thunder', ...at, strength: 0.3 }, { distance: 20, can, current: null }, p, luck)).toBeNull();
   });
 });

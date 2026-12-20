@@ -10,6 +10,7 @@ import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLen
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { chances } from '../src/core/random.ts';
 
 // The inspection pit as a real hole (#329): the barn's floor is a heightfield, lowered under the pit, with the pit's own boxes over it. In a small
 // Rapier world built the same way: you walk down its steps, a quad driven carelessly into the open part drops in and stays, and one over the
@@ -303,6 +304,7 @@ describe('a girl walking into the pit and out, with her own walking (#329)', () 
     world.detour = World.prototype.detour.bind(world);
     world.standAt = World.prototype.standAt.bind(world);
     const girl = Object.assign(Object.create(Companion.prototype), {
+    chance: chances(1, 'test'),
       params: { ...DEFAULT_COMPANION_PARAMS }, world, root: { position: new THREE.Vector3(6, 0, 1.5), rotation: { y: 0 } }, tmpV: new THREE.Vector3(), lastPos: new THREE.Vector3(),
       heading: -Math.PI / 2, avoidTimer: 0, holdTimer: 0, stuckTimer: 0, avoidSide: 1, holdAngle: null, detourCorner: null, mayJog: false, jogging: false,
       paceBoost: 1, paceMul: 1, carryPace: 1, rig: { setTimeScale() {} }, blocked: () => false,

@@ -30,7 +30,7 @@ export class DrownOut {
   declare next: number;
   declare active: { start: number, told?: boolean } | null;
 
-  constructor(params = { ...DEFAULT_DROWNOUT_PARAMS }, random = Math.random) {
+  constructor(params = { ...DEFAULT_DROWNOUT_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

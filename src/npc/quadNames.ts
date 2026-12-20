@@ -82,7 +82,7 @@ export class QuadNames {
    * @param specIds  the quads in this game
    * @param opts { params, random }
    */
-  constructor(specIds: string[], { params = { ...DEFAULT_NAME_PARAMS }, random = Math.random }: { params?: typeof DEFAULT_NAME_PARAMS, random?: () => number } = {}) {
+  constructor(specIds: string[], { params = { ...DEFAULT_NAME_PARAMS }, random }: { params?: typeof DEFAULT_NAME_PARAMS, random: () => number }) {
     this.p = params;
     this.random = random;
     this.names = {};

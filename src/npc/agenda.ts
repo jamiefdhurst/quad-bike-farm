@@ -30,7 +30,7 @@ export function agendaLineSet(say: (id: string) => string[], make: (lines: strin
 }
 
 /** Deals one from her odds ({ id: weight }); ids that aren't agendas or have no weight are never dealt. */
-export function dealAgenda(odds: Odds | null | undefined, random: () => number = Math.random): string | null {
+export function dealAgenda(odds: Odds | null | undefined, random: () => number): string | null {
   const entries = Object.entries(odds ?? {}).filter((e): e is [string, number] => !!AGENDAS[e[0]] && e[1] !== undefined && e[1] > 0);
   const total = entries.reduce((s, [, w]) => s + w, 0);
   if (!total) return null;
@@ -51,7 +51,7 @@ export class Agenda {
   declare mentionIn: number;
 
   /** `odds`: her taste ({ id: weight }); `p`: agendaMention (seconds before she says so, on average). */
-  constructor(odds: Odds | null | undefined, p: Pick<AgendaParams, 'agendaMention'>, random: () => number = Math.random) {
+  constructor(odds: Odds | null | undefined, p: Pick<AgendaParams, 'agendaMention'>, random: () => number) {
     this.id = dealAgenda(odds, random);
     this.said = false;
     this.mentionIn = p.agendaMention * (0.5 + random()); // half to one and a half times the usual wait

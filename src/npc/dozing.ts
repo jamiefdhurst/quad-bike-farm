@@ -59,7 +59,7 @@ export function wakesOf(
 }
 
 /** How long she doses for at most. */
-export function dozeStay(p: { dozeStayMin: number, dozeStayMax: number }, random = Math.random): number {
+export function dozeStay(p: { dozeStayMin: number, dozeStayMax: number }, random: () => number): number {
   return p.dozeStayMin + random() * Math.max(0, p.dozeStayMax - p.dozeStayMin);
 }
 

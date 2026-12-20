@@ -91,7 +91,7 @@ export class Requests {
   declare rideQuad: string | null;
   declare sentFor?: string | null;
 
-  constructor(params: typeof DEFAULT_REQUEST_PARAMS = { ...DEFAULT_REQUEST_PARAMS }, random: () => number = Math.random) {
+  constructor(params: typeof DEFAULT_REQUEST_PARAMS = { ...DEFAULT_REQUEST_PARAMS }, random: () => number) {
     this.p = params;
     this.random = random;
     this.clock = 0;

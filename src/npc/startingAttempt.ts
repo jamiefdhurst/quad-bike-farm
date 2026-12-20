@@ -108,7 +108,7 @@ export class StartingAttempt {
   /**
    * @param quad  Anything with engine (EngineModel), fuel (FuelSystem) and choke.
    */
-  constructor(quad: StartQuad, { random = Math.random, params = DEFAULT_STARTING_PARAMS }: { random?: () => number, params?: StartingParams } = {}) {
+  constructor(quad: StartQuad, { random, params = DEFAULT_STARTING_PARAMS }: { random: () => number, params?: StartingParams }) {
     this.quad = quad;
     this.random = random;
     this.p = params;
