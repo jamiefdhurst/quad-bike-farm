@@ -55,8 +55,8 @@ export class TractorRemarks {
 export const tractorWatchFeature = defineFeature({
   name: 'updateTractorWatch',
   stage: 'farm features: remarks and rides',
-  tier: 'tenth',
-  why: 'talk',
+  tier: 'every',
+  why: 'event',
   when: (game) => isTractorWatchGame(game) && !!game.bigs.unitOf('tractor'),
   needs: ['bigs', 'companions', 'riddenUnit', 'seed'],
   setup: (game) => {

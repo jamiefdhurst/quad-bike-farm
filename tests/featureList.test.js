@@ -224,6 +224,17 @@ describe('the game\'s list (src/features.ts)', () => {
     for (const f of FEATURES) if (/^(building ahead|drawing):/.test(f.stage)) expect(f.tier, f.name).toBe('every');
   });
 
+  it('runs every frame any feature that reads a key press or an engine\'s events, which last a frame or a step', () => {
+    // The key board's keys are read by its close-up (handleInput, from game.ts), not by its update.
+    const readsKeysElsewhere = new Set(['updateKeyBoard']);
+    const fileOf = new Map([...listFile.matchAll(/import \{ (\w+) \} from '\.\/([^']+)'/g)].map((m) => [m[1], resolve('src', m[2])]));
+    for (const f of FEATURES) {
+      if (f.tier === 'every' || readsKeysElsewhere.has(f.name)) continue;
+      const file = [...fileOf.values()].find((path) => readFileSync(path, 'utf8').includes(`name: '${f.name}'`));
+      expect(readFileSync(file, 'utf8'), f.name).not.toMatch(/wasPressed\(|\.events\b/);
+    }
+  });
+
   it('plans the slower tiers once a frame of play, after the pause and photo mode have had their frames', () => {
     const at = frameBody.indexOf('this.features.beginFrame(');
     expect(at).toBeGreaterThan(frameBody.indexOf('this.photos.modeFrame('));
