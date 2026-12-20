@@ -30,8 +30,9 @@ export const CHROME_ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swift
 /** How long a page may take to reach "Ready": one limit for the smoke test and the budget run (CI's software GL has taken 79 to 134 s, #760). */
 export const LOAD_TIMEOUT_MS = 300000;
 
-/** How long Puppeteer lets one call into the page take. Its own 180 s cut off a slow load, and a slow stage of play, under the limits meant for them (#1950). */
-export const PROTOCOL_TIMEOUT_MS = 30 * 60000;
+/** How long Puppeteer lets one call into the page take. Its own 180 s cut off a slow load, and a slow stage of play, under the limits meant for them (#1950). Shorter on GitHub,
+ * whose smoke step is stopped at 12 minutes: a page that hangs is said to have, rather than the step ending with no reason. */
+export const PROTOCOL_TIMEOUT_MS = (process.env.CI ? 8 : 30) * 60000;
 
 /** Records the loading screen's steps with the time each first showed, in `window.__loadSteps`, so a slow load can say where it spent its time. */
 export const recordLoadSteps = () => {
