@@ -74,6 +74,7 @@ A session stops to ask Jamie only for what a later PR can't simply change back (
 - **A place that isn't on the plan** (`docs/farm-plan.md`, step 1): the plan changes first, in its own PR.
 - **A source to use as given that can't be reached** (#719, step 1).
 - **An issue that fails the lint** (#774, step 1).
+- **A kill line missed** (#1892): an issue's "or it is reverted" was written by a session, not Jamie, so a missed one is never reverted on its own. Keep the work on the branch, measured, and ask him with the numbers before and after, what fell short and why, and a recommendation: keep it below the line, or revert it and write it up.
 
 A recheck `ask` (step 8) is a stop only when it is one of these. Every stop gets "Before you stop" first.
 
