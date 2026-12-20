@@ -4406,6 +4406,21 @@ export function wearFitted(rig: BodyRig, name: string, gen: number, parts: THREE
   });
 }
 
+/**
+ * A pair of bottoms the worker made given its cloth before anything else patches its shader (fitter.js ready): it takes the shader over whole,
+ * so laid at the swap it came after her mud and her shake and wiped both off, and linked a program nothing had asked for (#1950). Stood under
+ * her body while it is, as its size is read off it there.
+ */
+export function clothAhead(rig: BodyRig, part: THREE.Object3D): void {
+  const steps: FinishStep[] = part.userData.finish ?? [];
+  const cloth = steps.filter((s) => s[0] === 'bottoms');
+  if (!cloth.length || !(part instanceof THREE.Mesh)) return;
+  parentOf(there(bodyMesh(rig), 'her body')).add(part);
+  for (const step of cloth) runFinish(pageRig(rig), part, step);
+  part.removeFromParent();
+  part.userData.finish = steps.filter((s) => s[0] !== 'bottoms');
+}
+
 /** Her garments as worn now, by name, and the meshes of each (for fitter.js to take up a fitting made on the page). */
 export function wornGarments(rig: { wardrobe?: Map<string, Garment> | null }): Map<string, Garment> {
   return rig.wardrobe ?? new Map();

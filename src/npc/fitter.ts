@@ -23,6 +23,7 @@ import {
   unpackBodyData,
   fitBodyRecorded,
   hoodAhead,
+  clothAhead,
   dropKeptOff,
   keptOffParts,
 } from './outfit.ts';
@@ -422,10 +423,12 @@ export class Fitter {
     this.last = r;
   }
 
-  /** A mesh readied before it goes on her, as `absorb` readies each (her mud, then her shake's weights, then its shaders). */
+  /** A mesh readied before it goes on her, as `absorb` readies each (its cloth, her mud, her shake's weights, the wind, then its shaders). */
   ready(m: THREE.Object3D): void {
+    clothAhead(this.rig, m); // first, as a pair of bottoms' cloth replaces what is there
     this.rig.mudAhead?.(m);
     this.rig.bodyShake?.weighAhead(m);
+    this.rig.clothWind?.windAhead(m); // after her shake, as the frame after the swap patches them
     this.rig.shadersAhead?.([m]); // last, once nothing else will patch its shader: its programs asked for (outfit.js readyGarmentShaders, #1805)
   }
 

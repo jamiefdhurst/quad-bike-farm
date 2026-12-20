@@ -16,6 +16,7 @@ export interface ShakeRig {
   bones: Partial<Record<string, THREE.Object3D>>,
   outfitParts?: THREE.Object3D[],
   shadersAhead?: ((meshes: THREE.Mesh[]) => void) | null,
+  clothWind?: { windAhead(mesh: THREE.Object3D): void },
 }
 
 /** Her body frame, and what shakeWeights needs from it (bodyFrame). */
@@ -157,6 +158,8 @@ export class BodyShake {
     for (const p of parts) p.traverse((o) => o instanceof THREE.SkinnedMesh && o.skeleton === body.skeleton && meshes.push(o));
     for (const m of meshes) if (!this.weighOne(m, body)) return; // her bones aren't all there: tried again next time her clothes change
     // Patched now, so its programs are asked for now (outfit.js readyGarmentShaders, #1805): one readied ahead (weighAhead) already has them.
+    // The wind's patch on an open shirt goes on first, or the one asked for would be a program it never draws with (#1950).
+    for (const m of meshes) this.rig.clothWind?.windAhead(m);
     this.rig.shadersAhead?.(meshes.filter((m) => !this.meshes.has(m)));
     for (const m of meshes) this.meshes.add(m);
     for (const m of this.meshes) if (!m.parent) this.meshes.delete(m);

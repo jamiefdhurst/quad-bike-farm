@@ -154,6 +154,11 @@ export class ClothWind {
     return this.bodyMesh;
   }
 
+  /** An open shirt's mesh patched before its programs are asked for (fitter.js, bodyShakeView.js), not the frame after: its weights come in `dress`. */
+  windAhead(mesh: THREE.Object3D): void {
+    if (mesh instanceof THREE.SkinnedMesh && mesh.userData.openFront) patch(mesh.material, this.uniform);
+  }
+
   /**
    * Weights and a patched material for the open shirt's meshes when her clothes change: worked out again only when the open shirt is new or
    * its points have moved (#1642: every change of clothes, the shirt kept or not).
