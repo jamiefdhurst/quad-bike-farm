@@ -279,7 +279,7 @@ describe('swallows and bats round the barn: where', () => {
       return n;
     };
     expect(count(2)).toBeGreaterThan(count(10) * 2);
-    const birds = new BarnBirds({ layout });
+    const birds = new BarnBirds({ layout, random: createRandom(9) });
     expect(birds.force('owl')).toBe(false);
     expect(birds.force('bats')).toBe(true);
     birds.update(0.05, { swallows: 0, bats: 0 }, { x: s.x, z: s.z });

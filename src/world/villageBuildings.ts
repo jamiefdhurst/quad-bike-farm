@@ -14,6 +14,7 @@ import type { VillageShape, GardenHouse } from './village.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { FixedBox } from './buildContext.ts';
+import { streamFor } from './propStreams.ts';
 import type { Random } from '../core/saveData.ts';
 import type { ShopItem, GaragePart } from './villageShop.ts';
 
@@ -785,6 +786,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   void isl;
   const colours = [{ grade: 'UNLEADED', band: '#2f8a46', price: '1.52', fuel: 'petrol' as const }, { grade: 'UNLEADED', band: '#2f8a46', price: '1.52', fuel: 'petrol' as const }, { grade: 'DIESEL', band: '#222', price: '1.58', fuel: 'diesel' as const }];
   const bollardMat = new THREE.MeshStandardMaterial({ map: bollardTexture(random), roughness: 0.6 });
+  const sideDirt = streamFor('pumpSides'); // the dirt splashed up the pumps, apart from the village's stream so nothing it deals moves
   const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcbe, roughness: 0.3, metalness: 0.8 });
   const skirt = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.6, metalness: 0.3 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
@@ -796,7 +798,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   xs.forEach((px, i) => {
     const c = colours[i];
     const face = lit(pumpFaceTexture(c.grade, c.band, c.price), 0.35);
-    const side = new THREE.MeshStandardMaterial({ map: pumpSideTexture(c.band), roughness: 0.45, metalness: 0.15 });
+    const side = new THREE.MeshStandardMaterial({ map: pumpSideTexture(sideDirt, c.band), roughness: 0.45, metalness: 0.15 });
     const header = lit(pumpHeaderTexture(c.band), 0.6);
     const body = new THREE.MeshStandardMaterial({ color: 0xdcdcd4, roughness: 0.4, metalness: 0.3 });
     const accent = new THREE.MeshStandardMaterial({ color: new THREE.Color(c.band), roughness: 0.5 });

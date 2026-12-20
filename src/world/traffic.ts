@@ -754,8 +754,8 @@ export class Traffic {
   declare forcedVisit: VisitorKind | null;
   declare ready: (body: BodyAsk) => boolean;
 
-  constructor({ places, params = DEFAULT_TRAFFIC_PARAMS, random = Math.random, postParams = DEFAULT_POST_PARAMS }: {
-    places: VisitPlaces, params?: TrafficParams, random?: () => number, postParams?: PostParams,
+  constructor({ places, params = DEFAULT_TRAFFIC_PARAMS, random, postParams = DEFAULT_POST_PARAMS }: {
+    places: VisitPlaces, params?: TrafficParams, random: () => number, postParams?: PostParams,
   }) {
     this.places = places;
     this.p = params;

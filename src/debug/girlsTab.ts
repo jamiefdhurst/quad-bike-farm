@@ -70,6 +70,7 @@ import { suitColour } from '../npc/overalls.ts';
 import { clothWindText } from '../npc/clothWind.ts';
 import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
 import { debugAnimals } from '../items/feedingHost.ts';
+import { stream } from '../core/random.ts';
 
 /** The game as the Girls tab reads it: as the console does, and what only the panel reads. */
 export type PanelGame = Omit<ConsoleGame, keyof PanelOwnGame> & PanelOwnGame;
@@ -556,12 +557,13 @@ export function buildGirlsTab(d: GirlsPanel): void {
 
   // The second-hand market: the purse and the classified ads in the barn (farm/classifieds.ts).
   const market = sub('Second-hand market');
+  const buyLuck = stream(g.seed, 'panelBuy'); // the ad each buy is made from
   show(market, 'the market', () => g.farmMarket.describeMarket());
   slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.farmMarket.debugSetPurse(v), 0, 5000, 10);
   button(market, 'Put ads up now', () => toast(`${g.farmMarket.debugDealAds()} ad(s) on the board`));
   button(market, 'Take the ads down', () => g.farmMarket.debugClearAds());
   for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody'], ['vauclair', 'a Vauclair for nobody'], ['ursa', 'an Ursa of our own'], ['plover', 'a running Plover']]) { // #1343, #1438
-    button(market, `Buy ${what}`, () => toast(debugBuy(g, model) ? `Bought ${what}: ${g.trafficHost.mover.status}` : (g.farm.seeded ? 'A seeded game keeps nothing, so it would never arrive' : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`)));
+    button(market, `Buy ${what}`, () => toast(debugBuy(g, model, buyLuck) ? `Bought ${what}: ${g.trafficHost.mover.status}` : (g.farm.seeded ? 'A seeded game keeps nothing, so it would never arrive' : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`)));
   }
   // The vehicle mover who brings what you bought (world/deliveryHost.ts, #1347).
   show(market, 'the mover', () => g.trafficHost.mover.status);

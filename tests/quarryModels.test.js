@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { stream } from '../src/core/random.ts';
 
 const random = () => 0.5;
 const fights = (group) => coplanarOverlaps(group, { gap: 0.003, minArea: 2e-5, textured: true }).map((f) => `${f.a}/${f.b} ${'xyz'[f.axis]}${f.dir > 0 ? '+' : '-'} at ${f.at.map((v) => v.toFixed(2))} area ${f.area.toFixed(4)}`);
@@ -138,7 +139,7 @@ describe('the drums, tyres and signs', () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildSign } = await import('../src/world/quarryDebris.ts');
     const { signTexture, SIGN_SIZE } = await import('../src/world/quarryTextures.ts');
-    const front = signTexture('DANGER', ['KEEP OUT']);
+    const front = signTexture(stream(1, 'test'), 'DANGER', ['KEEP OUT']);
     const sign = buildSign(front, new THREE.MeshStandardMaterial());
     const board = sign.getObjectByName('quarrySignBoard');
     expect(board.material.map).toBe(front);

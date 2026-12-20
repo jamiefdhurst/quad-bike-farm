@@ -153,21 +153,22 @@ export function setUpSky(game: object): void {
 /** The game as the weather's host reads it (weatherHost.ts), with what this puts on it. */
 interface HostGame extends WeatherHostGame {
   scene: Scene;
+  seed: number;
   weatherHost?: WeatherHost;
   autumnParams?: typeof DEFAULT_AUTUMN_PARAMS;
   leafFall?: LeafFall;
 }
-const isHostGame = (g: object): g is HostGame => hasAll(g, ['scene', 'weather']);
+const isHostGame = (g: object): g is HostGame => hasAll(g, ['scene', 'weather', 'seed']);
 
 /**
  * The weather's host (world/weatherHost.ts): its switches, the time of day, the wind, the snow coat and the snow the blade clears. A snowy
  * game is coated as it loads. Then the leaves coming down under the trees on an autumn day (world/autumn.js).
  */
 export function setUpWeatherHost(game: object): void {
-  if (!isHostGame(game)) throw new Error('the weather\'s host needs the scene and the weather');
+  if (!isHostGame(game)) throw new Error('the weather\'s host needs the scene, the weather and the seed');
   game.weatherHost = new WeatherHost(game);
   if (game.weather.cover > 0 || game.weather.snow > 0) game.weatherHost.coatSnow();
   game.autumnParams = { ...DEFAULT_AUTUMN_PARAMS };
   registerTuning(TUNE.world, 'Autumn', game.autumnParams, AUTUMN_PARAM_RANGES);
-  game.leafFall = new LeafFall(game.scene);
+  game.leafFall = new LeafFall(game.scene, stream(game.seed, 'leafFall'));
 }

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
+import { stream } from '../core/random.ts';
 import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.ts';
 import { HutView } from './hutView.ts';
 import { HutDoor, wantsShut } from './hutDoor.ts';
@@ -16,7 +17,6 @@ import type { HutShape, HutParams } from './hut.ts';
 import type { BuiltHut } from './hutBuild.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
 import { needs } from '../core/needs.ts';
-import { stream } from '../core/random.ts';
 
 /** A girl, as the hut sees her. */
 interface HutGirl {

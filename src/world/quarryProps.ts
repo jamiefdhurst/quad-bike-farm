@@ -835,9 +835,10 @@ function buildFence(
   // The signs: where the road comes in and over the pond, each on a post of its own, leaning a little. The third, a private sign in American wording on the
   // far side, went with the lane entrance's signs (#1002); its two draws are still taken, so everything dealt after it in the pit stands where it did.
   const road = quarry.pit.road;
+  const weathering = streamFor('quarrySigns'); // the signs' own, so the pit's stream deals what it did
   const signs = [
-    { a: road.from + road.dir * 0.35, back: 3.4, tex: signTexture('DANGER', ['UNSTABLE FACES', 'KEEP OUT']) },
-    { a: Math.atan2(quarry.pond.z - quarry.pit.z, quarry.pond.x - quarry.pit.x) - quarry.pit.yaw, back: 3.4, tex: signTexture('DANGER', ['DEEP WATER', 'NO SWIMMING']) },
+    { a: road.from + road.dir * 0.35, back: 3.4, tex: signTexture(weathering, 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']) },
+    { a: Math.atan2(quarry.pond.z - quarry.pit.z, quarry.pond.x - quarry.pit.x) - quarry.pit.yaw, back: 3.4, tex: signTexture(weathering, 'DANGER', ['DEEP WATER', 'NO SWIMMING']) },
   ];
   for (const sg of signs) {
     const p = quarry.frameAt(sg.a, quarry.rimAt(sg.a) + sg.back);

@@ -18,8 +18,8 @@ describe('the storm as a weather kind', () => {
     expect(WEATHER_KINDS.storm.weight).toBeLessThan(WEATHER_KINDS.snow.weight);
     expect(WEATHER_KINDS.storm.rain).toBeGreaterThan(WEATHER_KINDS.rain.rain);
     expect(WEATHER_KINDS.storm.wind).toBeGreaterThan(WEATHER_KINDS.rain.wind);
-    expect(new Weather('storm').storm).toBe(1);
-    expect(new Weather('rain').storm).toBe(0);
+    expect(new Weather('storm', luck).storm).toBe(1);
+    expect(new Weather('rain', luck).storm).toBe(0);
   });
 
   it('can be rolled', () => {
@@ -30,12 +30,12 @@ describe('the storm as a weather kind', () => {
   });
 
   it('eases in and out as the weather turns to it and from it', () => {
-    const w = new Weather('rain');
+    const w = new Weather('rain', luck);
     w.beginShift('storm', 100);
     w.update(50);
     expect(w.storm).toBeGreaterThan(0.3);
     expect(w.storm).toBeLessThan(0.7);
-    const v = new Weather('storm');
+    const v = new Weather('storm', luck);
     v.beginShift('rain', 100);
     v.update(50);
     expect(v.storm).toBeGreaterThan(0.3);

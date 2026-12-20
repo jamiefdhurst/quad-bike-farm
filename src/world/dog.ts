@@ -144,8 +144,8 @@ export class Dog {
   declare phase: number;
 
   /** `allowed(x, z)` where she may go; `groundAt(x, z)` the ground's height. */
-  constructor({ allowed, groundAt = () => 0, random = Math.random, params = { ...DEFAULT_DOG_PARAMS } }: {
-    allowed: (x: number, z: number) => boolean, groundAt?: (x: number, z: number) => number, random?: () => number, params?: DogParams,
+  constructor({ allowed, groundAt = () => 0, random, params = { ...DEFAULT_DOG_PARAMS } }: {
+    allowed: (x: number, z: number) => boolean, groundAt?: (x: number, z: number) => number, random: () => number, params?: DogParams,
   }) {
     this.allowed = allowed;
     this.groundAt = groundAt;

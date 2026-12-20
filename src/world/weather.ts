@@ -128,7 +128,7 @@ export const MILD_C = 12; // at and above this the cold doesn't bother an engine
 export const COLDEST_C = -5; // the coldest day there is: chill 1
 
 /** The day's temperature (a band, then a value in it to the nearest half degree) for a weather kind. */
-export function pickTemperature(kind: string, random: () => number = Math.random, season: Readonly<Record<string, number>> = {}): number {
+export function pickTemperature(kind: string, random: () => number, season: Readonly<Record<string, number>> = {}): number {
   const base = TEMPERATURE_ODDS[kind] ?? TEMPERATURE_ODDS.overcast;
   const odds = Object.fromEntries(Object.entries(base).map(([b, o]) => [b, o * (season[b] ?? (b === 'hot' ? 0 : 1))]));
   if (!Object.values(odds).some((o) => o > 0)) odds[Object.keys(base)[0]] = 1; // a season that rules out every band the kind has
@@ -157,7 +157,7 @@ export function bandOf(celsius: number): 'frosty' | 'cold' | 'warm' | 'mild' {
 const RAIN_SKY = WEATHER_KINDS.rain.sky;
 
 /** A kind at random, by weight (and by the season's multipliers on it). */
-export function pickWeatherKind(random: () => number = Math.random, season: Readonly<Record<string, number>> = {}): WeatherKind {
+export function pickWeatherKind(random: () => number, season: Readonly<Record<string, number>> = {}): WeatherKind {
   const kinds = Object.keys(WEATHER_KINDS).filter(isWeatherKind);
   const w = (k: WeatherKind): number => WEATHER_KINDS[k].weight * (season[k] ?? 1); // the season's multipliers (seasons.ts)
   const total = kinds.reduce((s, k) => s + w(k), 0);
@@ -219,7 +219,7 @@ export class Weather {
   declare turning: Turn | null;
   declare promise: { worse: boolean, to: string } | null;
 
-  constructor(kind = 'overcast', random: () => number = Math.random, celsius = MILD_C) {
+  constructor(kind = 'overcast', random: () => number, celsius = MILD_C) {
     this.kind = isWeatherKind(kind) ? kind : 'overcast';
     this.peak = celsius; // degrees C: the day's warmest (mid-afternoon)
     this.temperature = celsius; // degrees C now: the game moves it with the time of day (daylight.js)

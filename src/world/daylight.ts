@@ -174,7 +174,7 @@ export class Daylight {
   declare startHour: number;
   declare drop: number;
 
-  constructor(p: DaylightParams = { ...DEFAULT_DAYLIGHT_PARAMS }, { start = null, random = Math.random }: { start?: number | null, random?: () => number } = {}) {
+  constructor(p: DaylightParams = { ...DEFAULT_DAYLIGHT_PARAMS }, { start = null, random }: { start?: number | null, random: () => number }) {
     this.p = p;
     this.hour = start ?? p.startEarliest + (p.startLatest - p.startEarliest) * random();
     this.startHour = this.hour;

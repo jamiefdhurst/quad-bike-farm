@@ -115,7 +115,7 @@ export class FireHost {
     registerTuning(TUNE.girlsMoving, 'Sitting by the bonfire', sit.p, FIRE_SIT_PARAM_RANGES);
     const site = L.bonfire;
     const seats: Array<Spot & { yaw: number }> = logSeats(site);
-    g.bonfireView = new BonfireView({ scene: g.scene, site, seats, heightAt: (x: number, z: number) => g.world.heightAt(x, z), groundAt: (x: number, z: number) => g.world.groundHeightAt(x, z), params, random: stream(g.seed, 'bonfireSmoke') });
+    g.bonfireView = new BonfireView({ scene: g.scene, site, seats, heightAt: (x: number, z: number) => g.world.heightAt(x, z), groundAt: (x: number, z: number) => g.world.groundHeightAt(x, z), params, random: stream(g.seed, 'bonfireSparks') });
     // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
     g.fireSpots = this.spots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));
     const heaps: Heap[] = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: g.scene, world: g.world, x, z, yaw, random: stream(g.seed, 'brushwood', i) }));
