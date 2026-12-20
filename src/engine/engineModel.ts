@@ -249,9 +249,9 @@ export class EngineModel {
   /**
    * @param params  Overrides for DEFAULT_ENGINE_PARAMS. The object is
    *                copied, so pass the live object via `this.params` to tune.
-   * @param options.random  Source of randomness in [0, 1), injectable for tests.
+   * @param options.random  Source of randomness in [0, 1): the day's, one of the vehicle's own (vehicle/quadUnit.ts), or a test's.
    */
-  constructor(params: Partial<EngineParams> = {}, { random = Math.random }: { random?: () => number } = {}) {
+  constructor(params: Partial<EngineParams> = {}, { random }: { random: () => number }) {
     this.params = { ...DEFAULT_ENGINE_PARAMS, ...params };
     this.random = random;
     this.knack = new Knack(this.params);

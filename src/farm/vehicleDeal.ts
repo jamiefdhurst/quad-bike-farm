@@ -326,6 +326,7 @@ export class VehicleDeal {
       RAPIER: g.RAPIER,
       world: g.world,
       audioHub: g.audioHub,
+      seed: g.seed,
     }));
     // Each quad idles differently every game, within its spec's idleRange (same seed, same idles); on a farm that remembers, as it did
     // on the first day (still drawn, so the rest of today's stream is the same).
@@ -544,7 +545,7 @@ export class VehicleDeal {
     const g = this.game;
     const own = id ?? spec.id; // a second has its own streams (#1343)
     const random = stream(g.farmSeed, 'vehicle', own);
-    const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, look });
+    const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, seed: g.seed, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(g.farmSeed, 'vehicleTopRpm', own));
@@ -608,7 +609,7 @@ export class VehicleDeal {
       owner: undefined,
       plateNumber: undefined,
     };
-    const unit: DealUnit = new QuadUnit({ spec, spawn: g.world.layout.rusty, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub });
+    const unit: DealUnit = new QuadUnit({ spec, spawn: g.world.layout.rusty, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, seed: g.seed });
     const ranges: Spec = spec; // its donor's idle, roughness, fuel and top revs
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(ranges.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm], random));
     unit.variation = applyVariation(ranges, unit.engine.params, unit.quad.fuel, random);

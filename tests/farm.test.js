@@ -38,7 +38,7 @@ function memoryStorage() {
 
 /** A vehicle made of the real pure parts, as the game's QuadUnit holds them. */
 function unit(engineParams = { strokes: 2 }, spec = undefined) {
-  const engine = new EngineModel(engineParams);
+  const engine = new EngineModel(engineParams, { random: stream(1, 'test') });
   const fuel = new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1, startOil: 0.02 });
   return {
     spec,

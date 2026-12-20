@@ -108,7 +108,7 @@ export function buildDelivery(game: DeliveryGame, record: Bought, spawn: DealSpa
 /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
 export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec, id: string, look: UnitLook | null = null): DealUnit {
   const random = stream(game.farmSeed, 'lateQuad', id);
-  const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, look });
+  const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, seed: game.seed, look });
   const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
   unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, pickIdle(range, random));
   unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);

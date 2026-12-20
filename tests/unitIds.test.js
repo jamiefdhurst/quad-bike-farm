@@ -17,6 +17,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { isSource, readSource } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 /** A stand-in unit of a model, with the parts the farm save reads (as tests/saveCompat.test.js builds one). */
 function unit(model, id = model) {
@@ -25,7 +26,7 @@ function unit(model, id = model) {
     model,
     spec: { id: model },
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 4 }),
+    engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 0, odoMiles: 0 },
       faults: new Faults(),

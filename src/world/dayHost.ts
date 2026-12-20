@@ -140,11 +140,11 @@ const isSkyGame = (g: object): g is SkyGame => hasAll(g, ['seed', 'scene', 'weat
 export function setUpSky(game: object): void {
   if (!isSkyGame(game)) throw new Error('the sky needs the seed, the scene, the weather and the world');
   game.world.setWeather(game.weather);
-  game.rain = new Rain(game.scene);
+  game.rain = new Rain(game.scene, stream(game.seed, 'rainDrops'));
   game.thunderParams = { ...DEFAULT_THUNDER_PARAMS };
   registerTuning(TUNE.world, 'Thunderstorm', game.thunderParams, THUNDER_PARAM_RANGES);
   game.thunder = new Thunderstorm(game.thunderParams, stream(game.seed, 'thunder'));
-  game.snow = new Snow(game.scene);
+  game.snow = new Snow(game.scene, stream(game.seed, 'snowFlakes'));
   game.snowCoatParams = { ...DEFAULT_SNOW_COAT_PARAMS };
   registerTuning(TUNE.world, 'Snow coat', game.snowCoatParams, SNOW_COAT_PARAM_RANGES);
   game.worldSnow = new WorldSnow(game.snowCoatParams);

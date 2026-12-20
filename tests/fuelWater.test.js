@@ -104,7 +104,7 @@ describe('water in a tank', () => {
 
 describe('what it does to the engine', () => {
   const idle = (fuelWater, seconds, seed = 3) => {
-    const e = new EngineModel({ ...P }, seeded(seed));
+    const e = new EngineModel({ ...P }, { random: seeded(seed) });
     e.setIgnition(true);
     e.state = 'running';
     e.rpm = P.idleRpmWarm;

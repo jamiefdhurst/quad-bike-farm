@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from '../src/effects/exhaustSmoke.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { stream } from '../src/core/random.ts';
 
 const engine = (temperature, dayTemp) => ({
   params: DEFAULT_ENGINE_PARAMS, isRunning: true, temperature, dayTemp, throttle: 0, mixture: 0, fouling: 0, oilRich: 0, cylinders: 1, pulses: [], events: [], state: 'running',
@@ -9,7 +10,7 @@ const engine = (temperature, dayTemp) => ({
 
 /** Runs a smoke system for `seconds` and counts the drops in the air at the end of each frame. */
 function dropsSeen(temperature, dayTemp, seconds = 3) {
-  const smoke = new ExhaustSmoke(new THREE.Scene(), () => 0, { ...DEFAULT_SMOKE_PARAMS });
+  const smoke = new ExhaustSmoke(new THREE.Scene(), () => 0, { ...DEFAULT_SMOKE_PARAMS }, stream(1, 'test'));
   const tip = new THREE.Object3D();
   tip.position.set(0, 0.5, 0);
   tip.updateMatrixWorld(true);

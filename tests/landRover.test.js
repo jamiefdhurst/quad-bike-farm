@@ -9,6 +9,7 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { TOR_LAYOUT, CAB_GROUND_OFFSET } from '../src/vehicle/cabModel.ts';
+import { stream } from '../src/core/random.ts';
 
 describe('the Tor or Crag', () => {
   it('stands on its tyres at its size: the physics puts the ground where the model draws it, not inside the wheels', () => {
@@ -65,7 +66,7 @@ describe('the Tor or Crag', () => {
   });
 
   it('sounds a swing on its starting handle as a clunk, not the starter motor', () => {
-    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...L.engine, initialTemperature: 1 });
+    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...L.engine, initialTemperature: 1 }, { random: stream(1, 'test') });
     e.setIgnition(true);
     expect(e.pull(0.6)).not.toBeNull();
     e.update(1 / 60, { fuel: 1 });
@@ -75,7 +76,7 @@ describe('the Tor or Crag', () => {
   });
 
   it('still uses the starter motor on the key', () => {
-    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...L.engine, initialTemperature: 1 });
+    const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...L.engine, initialTemperature: 1 }, { random: stream(1, 'test') });
     e.setIgnition(true);
     e.update(1 / 60, { starter: true, fuel: 1 });
     expect(e.events.map((ev) => ev.type)).toContain('starterOn');

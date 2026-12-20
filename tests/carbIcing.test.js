@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CarbIcing, icingWeather, DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../src/vehicle/carbIcing.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { stream } from '../src/core/random.ts';
 
 const cold = { running: true, throttle: 0.4, revs: 0.4, temperature: 5, damp: 0.8, engineTemp: 0.5 };
 const run = (c, seconds, state) => {
@@ -74,7 +75,7 @@ describe('carb icing', () => {
 
   it('costs the engine power', () => {
     const power = (ice) => {
-      const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS });
+      const e = new EngineModel({ ...DEFAULT_ENGINE_PARAMS }, { random: stream(1, 'test') });
       e.update(0.016, { throttle: 0.5, ice });
       return e.power;
     };

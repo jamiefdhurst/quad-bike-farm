@@ -812,7 +812,7 @@ export class Game {
   addCab(spawn: DealSpawn, spec: DealSpec & UnitSpec, id: string | null = null, look: UnitLook | null = null): QuadUnit {
     const own = id ?? spec.id; // each its own streams, a second of a model too
     const random = stream(this.farmSeed, 'vehicle', own);
-    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, look });
+    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, seed: this.seed, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, stream(this.farmSeed, 'vehicleTopRpm', own));
@@ -1023,7 +1023,7 @@ export class Game {
     const plan = pickClassicFind(stream(this.farmSeed, 'classicFind'), spec, P);
     const random = stream(this.farmSeed, 'classicFindCondition');
     const damage = planDamage(stream(this.farmSeed, 'classicFindDamage'), spec.id); // patches, cracks and webs (it has no rack and no open intake for a nest)
-    const unit = new QuadUnit({ spec, spawn: this.world.layout.plover, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
+    const unit = new QuadUnit({ spec, spawn: this.world.layout.plover, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, seed: this.seed });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, random);

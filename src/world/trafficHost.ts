@@ -136,7 +136,7 @@ export class TrafficHost {
     this.postParams = { ...DEFAULT_POST_PARAMS };
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
     this.traffic = new Traffic({ places: this.places, params: this.params, random: stream(game.seed, 'traffic'), postParams: this.postParams });
-    this.van = new VanAudio(game.audioHub, this.vanSoundParams);
+    this.van = new VanAudio(game.audioHub, stream(game.seed, 'postVanEngine'), this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
     this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.ts); a fresh one on a new farm

@@ -14,12 +14,14 @@ export class Snow {
   declare flakes: Float32Array;
   declare points: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   declare wind: { x: number, z: number };
+  declare random: () => number;
   declare time: number;
 
-  constructor(scene: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, random: () => number) {
+    this.random = random; // the day's (world/dayHost.ts)
     this.pos = new Float32Array(FLAKES * 3);
     this.flakes = new Float32Array(FLAKES * 4); // each flake's x, y, z relative to the camera, and its own sway phase
-    for (let i = 0; i < FLAKES; i++) this.respawn(i, Math.random() * HEIGHT);
+    for (let i = 0; i < FLAKES; i++) this.respawn(i, this.random() * HEIGHT);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.points = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf2f5f8, size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -31,12 +33,12 @@ export class Snow {
   }
 
   respawn(i: number, y = HEIGHT): void {
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * RADIUS;
+    const a = this.random() * Math.PI * 2;
+    const r = Math.sqrt(this.random()) * RADIUS;
     this.flakes[i * 4] = Math.cos(a) * r;
     this.flakes[i * 4 + 1] = y - HEIGHT * 0.35;
     this.flakes[i * 4 + 2] = Math.sin(a) * r;
-    this.flakes[i * 4 + 3] = Math.random() * Math.PI * 2;
+    this.flakes[i * 4 + 3] = this.random() * Math.PI * 2;
   }
 
   /** `level` 0..1 how hard it's snowing; `wind` how windy (1 normal); `covered(x, z)` true under a roof: no snow falls there. */

@@ -33,6 +33,7 @@ import { ShowKeeper } from '../src/farm/showDay.ts';
 import { RoadLog } from '../src/farm/rollingRoad.ts';
 import { MotLog } from '../src/farm/mot.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 const DIR = new URL('./fixtures/saves/', import.meta.url);
 const fixtures = readdirSync(DIR)
@@ -47,7 +48,7 @@ function storageWith(save) {
 function unit() {
   return {
     dealtIdle: 1450,
-    engine: new EngineModel({ strokes: 2 }),
+    engine: new EngineModel({ strokes: 2 }, { random: stream(1, 'test') }),
     quad: {
       usage: { hours: 0, odoMiles: 0 },
       faults: new Faults(),
