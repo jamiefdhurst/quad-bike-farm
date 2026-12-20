@@ -30,6 +30,9 @@ export const CHROME_ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swift
 /** How long a page may take to reach "Ready": one limit for the smoke test and the budget run (CI's software GL has taken 79 to 134 s, #760). */
 export const LOAD_TIMEOUT_MS = 300000;
 
+/** How long Puppeteer lets one call into the page take. Its own 180 s cut off a slow load, and a slow stage of play, under the limits meant for them (#1950). */
+export const PROTOCOL_TIMEOUT_MS = 30 * 60000;
+
 /** Records the loading screen's steps with the time each first showed, in `window.__loadSteps`, so a slow load can say where it spent its time. */
 export const recordLoadSteps = () => {
   const steps = (window.__loadSteps = []);
@@ -56,6 +59,7 @@ export async function loadStepLines(page) {
 
 /** Waits for the game object, its companions and the "Ready" status. On a timeout the error names which of the three were missing and the steps' timeline. */
 export async function waitForReady(page, { timeout = LOAD_TIMEOUT_MS, polling = 250 } = {}) {
+  const began = Date.now();
   try {
     await page.waitForFunction(() => window.game?.companions && document.getElementById('overlay-status')?.textContent === 'Ready', { timeout, polling });
   } catch (err) {
@@ -67,7 +71,7 @@ export async function waitForReady(page, { timeout = LOAD_TIMEOUT_MS, polling = 
     })).catch(() => null);
     const missing = !got ? ['the page (gone)'] : [!got.game && 'the game object', !got.companions && 'the companions', got.status !== 'Ready' && `the Ready status (it says "${got.status}")`].filter(Boolean);
     const steps = await loadStepLines(page);
-    throw new Error(`still loading after ${Math.round(timeout / 1000)} s, missing: ${missing.join(', ')}${got ? ` (${got.href})` : ''}${steps.length ? `\nloading steps:\n${steps.join('\n')}` : ''}`, { cause: err });
+    throw new Error(`still loading after ${Math.round((Date.now() - began) / 1000)} s (${err.message}), missing: ${missing.join(', ')}${got ? ` (${got.href})` : ''}${steps.length ? `\nloading steps:\n${steps.join('\n')}` : ''}`, { cause: err });
   }
 }
 
@@ -76,7 +80,7 @@ export async function measureBuild({ dist = 'dist', root = '.', query = BUDGET_F
   const executablePath = chromePath();
   if (!executablePath) throw new Error('no Chrome found. Set CHROME_PATH.');
   const server = await preview({ root: resolve(root), build: { outDir: resolve(root, dist) }, preview: { port: 0, strictPort: false }, logLevel: 'error' });
-  const browser = await puppeteer.launch({ executablePath, headless: 'new', args: CHROME_ARGS });
+  const browser = await puppeteer.launch({ executablePath, headless: 'new', args: CHROME_ARGS, protocolTimeout: PROTOCOL_TIMEOUT_MS });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: 320, height: 200 });
