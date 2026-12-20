@@ -95,3 +95,10 @@ describe('the Deploy workflow', () => {
     expect(under(text, 'on').join('\n')).toMatch(/inputs:\n\s+version:/);
   });
 });
+
+describe('the Changes job\'s checkout (#2011)', () => {
+  it('holds the folders an issue may count, as the check that closes one counts them there', () => {
+    const lines = job(workflow('test.yml'), 'Changes').map((l) => l.trim());
+    for (const folder of ['tools', 'src', 'tests', 'docs', '.claude']) expect(lines, folder).toContain(folder);
+  });
+});

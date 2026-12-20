@@ -66,7 +66,7 @@ The pattern is a regular expression and finds only what it says, comments includ
 | `needsRun` | What makes a ticked line need a command; by default `(test)` or `(command)`. |
 | `notWork`, `notProse` | Headings and lines of an issue that aren't work. |
 | `commands` | What may be run: `starts`, `alone` if nothing may follow it, the `flags` allowed, a pattern for other `args`, what it `prints` when it did something, what it prints when it `fails` for one that exits 0 all the same, and `minutes` before it is stopped. |
-| `elsewhere` | Commands another check holds, with what holds them (`by`). They are named in the result and never counted as run. |
+| `elsewhere` | Commands another check holds, with what holds them (`by`). They are named in the result and never counted as run, so make sure the other check really has to pass before a merge. |
 
 Only a command in the config is run, never through a shell, with no flag that isn't listed and no path outside the project. An issue's text can come from anyone, so keep `commands` to ones that only look, and leave out one that only measures: it passes whatever the number is.
 

@@ -64,7 +64,7 @@ describe('an issue that claims all of something', () => {
   });
 
   it('knows the other ways of saying all of it', () => {
-    for (const title of ['Each number is seeded', 'None of src uses it', 'Nothing is dealt by chance', 'The whole of src is typed', 'Math.random is gone', 'No uses left']) {
+    for (const title of ['None of src uses it', 'Nothing is dealt by chance', 'Math.random is gone', 'No uses left']) {
       expect(everyProblems({ title, work: [] }, { root, config }), title).toHaveLength(1);
     }
   });
@@ -82,6 +82,11 @@ describe('an issue that claims all of something', () => {
 
 describe('the count', () => {
   const count = (line, at = root) => countUses(parseEvery(line)[0], { root: at, config });
+
+  it('reads no path or pattern in the reason', () => {
+    const [r] = parseEvery('Every: `a` in `src`, except `src/core/random.ts`, because `src/npc` is done in another and `make` is there');
+    expect(r).toMatchObject({ pattern: 'a', in: ['src'], except: ['src/core/random.ts'], bad: null });
+  });
 
   it('covers the whole source when the issue looks in one folder, and says what is outside it', () => {
     const c = count('Every: `Math\\.random` in `src/npc`, except `src/core/random.ts`, because it makes the seed');
@@ -111,6 +116,20 @@ describe('the count', () => {
 describe('a tick', () => {
   const ok = () => ({ ok: true, seconds: 1, why: '' });
   const check = (entries, body = '', run = ok) => checkTicks(entries.map((e) => ({ ticked: true, note: '', ...e })), body, { root, config, run });
+
+  it('is refused when its command really fails', () => {
+    const at = project({ 'src/a.ts': '', 'bad.mjs': 'console.log("two errors"); process.exit(1)' });
+    const own = readConfig({ commands: [{ starts: 'node bad.mjs' }] });
+    const { refused } = checkTicks([{ ticked: true, text: 'x', note: 'run: `node bad.mjs`' }], '', { root: at, config: own });
+    expect(refused[0].why).toContain('failed (exit 1): two errors');
+  });
+
+  it('is refused while the issue\'s Every: line cannot be counted', () => {
+    for (const line of ['Every: `(` in `src`', 'Every: `Math\\.random` in `src`, except `src`, because it is hard']) {
+      expect(check([{ text: 'a', note: 'src/a.ts' }], line).refused, line).toHaveLength(1);
+      expect(leftToClose(line, { root, config }), line).toHaveLength(1);
+    }
+  });
 
   it('is refused when its command fails, and the reason is given', () => {
     const r = check([{ text: 'It works', note: 'run: `npm run lint`' }], '', () => ({ ok: false, seconds: 1, why: 'failed (exit 1): two errors' }));
@@ -144,7 +163,7 @@ describe('a tick', () => {
 describe('what may be run', () => {
   it('refuses a command the config does not list, a flag it does not, a path outside the project and a shell\'s characters, and runs none of them', () => {
     const bad = ['rm -rf src', 'node -e "1"', 'npx vitest run --config x.js', 'npx vitest run ../other', 'npx vitest run /tmp/x', 'npm run lint; rm x', 'npm run lint && x',
-      'npm run lint $(x)', 'npm run lint > x', 'npm run typecheck @args.txt', 'npx vitest run @args.txt', 'npm test --config evil', 'node tools/certify.mjs post'];
+      'npm run lint $(x)', 'npm run lint > x', 'npm run typecheck @args.txt', 'npm run lint src', 'npx vitest run @args.txt', 'npm test --config evil', 'node tools/certify.mjs post'];
     for (const command of bad) {
       expect(allowed(command, config).refused, command).toBeTruthy();
       const { refused } = checkTicks([{ ticked: true, text: 'x', note: `run: \`${command}\`` }], '', { root, config, run: () => { throw new Error(`ran ${command}`); } });

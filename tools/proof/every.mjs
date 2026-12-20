@@ -19,7 +19,7 @@ function rule(said) {
   if (/^none\b/i.test(said)) return { none: true, bad: said.split(' ').length < 4 ? 'says "none" without why' : null };
   const got = { pattern: [], in: [], except: [] };
   let to = 'pattern';
-  for (const m of said.matchAll(/`([^`]+)`|\b(in|except)\b/gi)) {
+  for (const m of said.split(/\bbecause\b/i)[0].matchAll(/`([^`]+)`|\b(in|except)\b/gi)) {
     if (m[2]) to = m[2].toLowerCase();
     else got[to].push(m[1]);
   }
@@ -80,6 +80,13 @@ export function spellings(path, sameFile) {
   return ending ? sameFile.map((e) => path.slice(0, -ending.length) + e) : [path];
 }
 
+/** What is wrong with a rule, whoever is about to use it: `bad`, or leaving out everywhere it looks, which would count nothing. */
+export function ruleProblem(r, config) {
+  if (r.bad || r.none) return r.bad ?? null;
+  const whole = r.except.find((p) => [...config.source, ...r.in].some((s) => under(s, p)));
+  return whole ? `leaves out ${whole}, which is everywhere it looks` : null;
+}
+
 /** Counts a rule over the project: { folders: { folder: uses }, left, kept, outside: [folders], nowhere: [paths of the rule with no file] }. */
 export function countUses(r, { root, config }) {
   const files = sourceFiles(root, [...new Set([...config.source, ...r.in])]);
@@ -136,10 +143,9 @@ export function everyProblems({ title = '', body = '', work = [], doneWhen = [],
     rules = [fromGrep(doneWhen)].filter(Boolean);
   }
   for (const r of rules) {
-    const whole = (r.except ?? []).find((p) => [...config.source, ...r.in].some((s) => under(s, p)));
-    if (whole) found.push(`Every: line leaves out ${whole}, which is everywhere it looks`);
-    if (r.bad) found.push(`Every: line ${r.bad}: ${ask}`);
-    if (r.bad || r.none) continue;
+    const problem = ruleProblem(r, config);
+    if (problem) found.push(`Every: line ${problem}: ${ask}`);
+    if (problem || r.none) continue;
     const count = countUses(r, ctx);
     for (const p of count.nowhere) found.push(`Every: line names ${p}, which has no files`);
     if (draft && !count.left && !count.kept) found.push(`Every: pattern \`${r.pattern}\` finds nothing anywhere: check it`);

@@ -5,7 +5,7 @@
 //   → run: `npx vitest run tests/proof.test.js`
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { countUses, givesPattern, names, parseEvery } from './every.mjs';
+import { countUses, givesPattern, names, parseEvery, ruleProblem } from './every.mjs';
 
 /** A command as words, or null if it has a character that means something to a shell. Nothing here goes through one. */
 export function words(command) {
@@ -67,21 +67,26 @@ export function runCommand(all, known, root) {
   return { ok: !why, seconds, why };
 }
 
-/** The commit being checked, and whether anything on top of it isn't committed. */
-export function commitOf(root) {
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  return `${git('rev-parse', '--short', 'HEAD')}${git('status', '--porcelain') ? ' with changes not committed' : ''}`;
+const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+
+/** The files being checked: the tree of HEAD, which a rebase that changes nothing keeps, and any tracked file changed since. */
+export function stateOf(root) {
+  return { tree: git(root, 'rev-parse', 'HEAD^{tree}'), changed: git(root, 'diff', '--name-only', 'HEAD').split('\n').filter(Boolean) };
 }
+
+/** The commit being checked, and whether anything on top of it isn't committed. */
+const commitOf = (root) => `${git(root, 'rev-parse', '--short', 'HEAD')}${stateOf(root).changed.length ? ' with changes not committed' : ''}`;
 
 /**
  * Checks every ticked line of a list against an issue's body: { refused: [{ text, why }], shown: Map(entry → [what proves it]), word: [entries ticked
  * on somebody's word] }. `run` is given so a test can stand in for it.
  */
 export function checkTicks(entries, body, { root, config, run = runCommand }) {
-  const counts = parseEvery(body).filter((r) => !r.none && !r.bad).map((r) => ({ r, count: countUses(r, { root, config }) }));
+  const rules = parseEvery(body);
+  const counts = rules.filter((r) => !r.none && !ruleProblem(r, config)).map((r) => ({ r, count: countUses(r, { root, config }) }));
   const done = new Map();
   const at = commitOf(root);
-  const refused = [];
+  const refused = rules.map((r) => ruleProblem(r, config)).filter(Boolean).map((why) => ({ text: 'The issue\'s Every: line', why: `it ${why}, so nothing it claims can be counted` }));
   const shown = new Map();
   for (const entry of entries.filter((e) => e.ticked)) {
     const proof = [];
@@ -116,8 +121,9 @@ export function checkTicks(entries, body, { root, config, run = runCommand }) {
 
 /** What a pull request that would close the issue still leaves, counted in the files here rather than read from anybody's list. */
 export function leftToClose(body, ctx) {
-  return parseEvery(body).filter((r) => !r.none).flatMap((r) => {
-    if (r.bad) return [`Every: line ${r.bad}`];
+  return parseEvery(body).flatMap((r) => {
+    const problem = ruleProblem(r, ctx.config);
+    if (problem || r.none) return problem ? [`Every: line ${problem}`] : [];
     const count = countUses(r, ctx);
     return Object.entries(count.folders).map(([f, n]) => `\`${r.pattern}\` is still in ${f} (${n})`);
   });
