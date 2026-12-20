@@ -11,7 +11,7 @@ import { needs } from '../core/needs.ts';
 
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layGirlsBelts, #1818), as the wear's bake has
 const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.ts, #1801): a vehicle's look is built whole, then baked a piece at a time
-const CAP_MS = 60000; // the longest the start card finishes before "Ready": past it, whatever is left is let go and done in play
+const CAP_MS = 60000; // the longest the start card waits on one step before "Ready": past it, whatever is left is let go and done in play. A step, not all of them: a slow machine still getting on is not stuck (#1950)
 
 /** The game as the girls' belts are laid behind the card. */
 export interface BeltsGame {
@@ -52,8 +52,8 @@ export function layGirlsBelts(g: BeltsGame, ms: number): void {
 /**
  * The start card before "Ready" (#1429): each paused frame, which of its steps (finishing.ts) have finished, its line for them (`onStatus`,
  * set by main.ts), and once all have, "Ready" and the click let through (`playable`). Clicking in the moment "Ready" showed used to start play
- * with the shaders, the first view's ground, the wear, the still merge and the lane's traffic still to do. It is never stuck: past `CAP_MS`, or
- * if a step throws, it lets you play anyway and says so in the console.
+ * with the shaders, the first view's ground, the wear, the still merge and the lane's traffic still to do. It is never stuck: `CAP_MS` after the last
+ * step to finish, or if a step throws, it lets you play anyway and says so in the console.
  */
 export class StartCardHost {
   declare g: StartCardGame;
@@ -63,6 +63,7 @@ export class StartCardHost {
   declare coverBuilt: boolean;
   declare onStatus: ((line: string) => void) | null;
   declare since: number | null;
+  declare finished: number;
   declare preparing: Promise<unknown> | null;
   declare prepareAhead: (g: ShaderGame) => Promise<number> | null;
   declare readyAt: number;
@@ -74,7 +75,8 @@ export class StartCardHost {
     this.playable = false;
     this.coverBuilt = false; // the ground cover planted (main.ts, after World.buildLater)
     this.onStatus = null; // (line) => void: the card's line, from main.ts
-    this.since = null;
+    this.since = null; // when the last step finished, or the card's first frame
+    this.finished = 0; // how many had then
     this.preparing = null; // what was built ahead, its programs being prepared (aheadPrepared)
     this.prepareAhead = prepareAheadShaders; // (g) => a promise, or null when nothing new is waiting
   }
@@ -125,7 +127,11 @@ export class StartCardHost {
     const line = finishingStatus(done);
     if (line === 'Ready') return this.letPlay(), false;
     if (line !== this.line) this.onStatus?.((this.line = line));
-    if (performance.now() - (this.since ??= performance.now()) > CAP_MS) this.letPlay(`still at "${line}" after ${CAP_MS / 1000} s`);
+    if (done.size > this.finished) {
+      this.finished = done.size;
+      this.since = performance.now();
+    }
+    if (performance.now() - (this.since ??= performance.now()) > CAP_MS) this.letPlay(`still at "${line}" ${CAP_MS / 1000} s after the last step finished`);
     return !this.playable;
   }
 

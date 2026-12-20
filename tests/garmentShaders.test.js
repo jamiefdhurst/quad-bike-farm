@@ -102,10 +102,10 @@ describe("a garment's programs asked for before she wears it (#1805)", () => {
     expect(r.keys).toHaveLength(0);
   });
 
-  it('is the last thing done to a garment as it is readied, after her mud and her shake have patched its shader', () => {
+  it('is the last thing done to a garment as it is readied, after her mud, her shake and the wind have patched its shader', () => {
     const order = [];
-    const rig = { mudAhead: () => order.push('mud'), bodyShake: { weighAhead: () => order.push('shake') }, shadersAhead: () => order.push('shaders') };
+    const rig = { mudAhead: () => order.push('mud'), bodyShake: { weighAhead: () => order.push('shake') }, clothWind: { windAhead: () => order.push('wind') }, shadersAhead: () => order.push('shaders') };
     Fitter.prototype.ready.call({ rig }, new THREE.Mesh());
-    expect(order).toEqual(['mud', 'shake', 'shaders']);
+    expect(order).toEqual(['mud', 'shake', 'wind', 'shaders']);
   });
 });

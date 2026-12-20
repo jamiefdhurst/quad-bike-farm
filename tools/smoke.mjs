@@ -34,7 +34,7 @@ import { cpus, totalmem } from 'node:os';
 import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
-import { CHROME_ARGS, LOAD_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
+import { CHROME_ARGS, LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
@@ -76,6 +76,7 @@ else {
 const base = server.resolvedUrls.local[0];
 let closing = false; // set as the run closes Chrome itself, so only a Chrome that went away unasked is reported
 const browser = await puppeteer.launch({
+  protocolTimeout: PROTOCOL_TIMEOUT_MS,
   executablePath,
   headless: 'new',
   args: [...CHROME_ARGS, '--mute-audio'], // software GL, so it runs on a CI runner with no GPU; and whatever the game plays, nothing comes out
@@ -90,7 +91,11 @@ async function run() {
   const page = await browser.newPage();
   await page.setViewport({ width: 320, height: 200 });
   page.on('pageerror', (e) => note(`page error: ${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' | ').trim()}`));
-  page.on('console', (m) => { if (m.type() === 'error') note(`console.error: ${m.text().slice(0, 300)}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') note(`console.error: ${m.text().slice(0, 300)}`);
+    // Let go before it had finished, play builds what is left, and the check on that fails naming things that are not at fault (#1950).
+    else if (m.text().startsWith('The start card let you play')) console.log(`smoke: ${m.text()}`);
+  });
   // A tab that dies ends the run with only "Target closed", so say at once that it crashed and what Chrome gave as the reason (#1766).
   page.on('error', (e) => console.error(`smoke: the page crashed: ${e.message}`));
   browser.on('disconnected', () => { if (!closing) console.error('smoke: Chrome went away before the run was done'); });
@@ -229,7 +234,9 @@ async function play(page, note) {
           c.mind.thinkIn = 0;
           // Stood by the radio's vehicle with a trailer on it, a girl climbs back on, as the game has her do (not a slow machine, which game time covers):
           // down again every 5 game seconds she is found on it.
-          if (c.fsm.name === 'onTrailer' && Math.floor((smokeGameTime() - t0) / 5) > (c.smokeSettledAt ?? -1)) {
+          // On her way back to it counts too: round two parked vehicles that walk took 35 s of her 60 on a slow machine (#1950).
+          const aboard = c.fsm.name === 'onTrailer' || (c.fsm.name === 'walking' && c.fsm.data?.goal === 'board');
+          if (aboard && Math.floor((smokeGameTime() - t0) / 5) > (c.smokeSettledAt ?? -1)) {
             c.smokeSettledAt = Math.floor((smokeGameTime() - t0) / 5);
             g.settleGirl(c);
             c.settled.left = 0.1;
@@ -245,14 +252,14 @@ async function play(page, note) {
       hung,
       audio: g.audioHub.ctx?.state ?? 'no audio context',
       radio: heard() ? set.spec.id : null,
-      girls: g.companions.map((c) => ({ name: c.name, chose: c.mind.last?.key ?? null, state: c.fsm.name, waiting: c.mind.waiting })),
+      girls: g.companions.map((c) => ({ name: c.name, chose: c.mind.last?.key ?? null, state: c.fsm.name, goal: c.fsm.data?.goal, waiting: c.mind.waiting })),
     };
   }, MADE_TO_RUN_SECONDS);
   console.log(`made to run in ${madeToRun.seconds} s of game time: audio ${madeToRun.audio}, radio ${madeToRun.radio ?? 'not heard'}, ${madeToRun.girls.map((c) => `${c.name} chose ${c.chose}`).join(', ')}`);
   if (madeToRun.hung) note(`made to run: ${madeToRun.hung}`);
   if (madeToRun.audio !== 'running') note(`audio context is ${madeToRun.audio}, so the sound's code did not run`);
   if (!madeToRun.radio) note(`no radio was heard in ${MADE_TO_RUN_SECONDS} s of game time, so the radio's live path did not run`);
-  for (const c of madeToRun.girls) if (!c.chose) note(`${c.name} chose nothing in ${MADE_TO_RUN_SECONDS} s of game time (${c.state}${c.waiting ? `, ${c.waiting}` : ''})`);
+  for (const c of madeToRun.girls) if (!c.chose) note(`${c.name} chose nothing in ${MADE_TO_RUN_SECONDS} s of game time (${c.state}${c.goal ? ` to ${c.goal}` : ''}${c.waiting ? `, ${c.waiting}` : ''})`);
   // Then everything a player and the girls can do, each read from the game's own list (tools/smokeActions.mjs).
   const stages = [
     ['girl actions', doGirlActions, { wait: ACTION_WAIT_MS, leftOut: GIRL_ACTIONS_LEFT_OUT, vehicle: 'farm300' }],

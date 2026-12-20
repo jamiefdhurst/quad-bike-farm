@@ -749,6 +749,17 @@ describe('a merge again written into the geometry it had (#1804)', () => {
     expect(sm.spares().geometries).toBe(16); // no more than eight of a size are kept
   });
 
+  it('makes a spare each time it is asked, however late, so a slow machine gets through them (#1950)', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0, true);
+    sm.clock = () => 100; // the look before it has taken the whole of every frame's share
+    let frames = 0;
+    while (!sm.topUp(50) && frames < 100) frames++;
+    expect(frames).toBe(15); // the sixteenth call makes the last
+    expect(sm.spares().geometries).toBe(16);
+  });
+
   it('in play merges a root that went without again once a spare for each group it missed has come back to the pool', () => {
     const sm = new StaticMerge({ hold: 1 });
     const a = many().root;

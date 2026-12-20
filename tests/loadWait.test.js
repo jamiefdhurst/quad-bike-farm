@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LOAD_TIMEOUT_MS, loadStepLines, waitForReady } from '../tools/frameBudgetRun.mjs';
 
 // A stand-in page: waitForFunction times out, evaluate answers the two questions the timeout asks (what is there, and the steps seen).
@@ -14,8 +14,10 @@ describe('waiting for the game to load (#760)', () => {
 
   it('says which of the game object, the companions and the Ready status were missing', async () => {
     const p = page({ got: { game: true, companions: false, status: 'Building world…', href: 'http://x/?smoke' }, steps: [[1.2, 'Loading models…'], [2.4, 'Building world…']] });
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValueOnce(190000); // what it waited, not its limit: Puppeteer had ended it sooner (#1950)
     const err = await waitForReady(p, { timeout: 1000 }).catch((e) => e);
-    expect(err.message).toContain('still loading after 1 s');
+    now.mockRestore();
+    expect(err.message).toContain('still loading after 190 s (timed out)');
     expect(err.message).toContain('missing: the companions, the Ready status (it says "Building world…")');
     expect(err.message).not.toContain('the game object');
     expect(err.message).toContain('Building world…');

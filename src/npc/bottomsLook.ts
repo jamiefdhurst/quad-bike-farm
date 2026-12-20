@@ -150,7 +150,7 @@ ${flyX != null ? flyGlsl(flyX) : ''}
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, vMetalAt);');
     }
   };
-  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}-${flyX}-${m}`;
+  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}-${flyX?.toFixed(5) ?? null}-${m}`; // the fly as flyGlsl writes it: in full it differed by a hair as she turned, a new program each time (#1950)
   return uniforms;
 }
 

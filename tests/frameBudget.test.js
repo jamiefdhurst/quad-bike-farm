@@ -320,6 +320,21 @@ describe('counting the draws (#597)', () => {
       expect(b.spots.movers).toEqual(a.spots.movers);
     });
 
+    it("leaves out the lamp halos of whatever is out on the road, a kid's quad or a visitor, wherever on it they hang (#1950)", async () => {
+      const { all, bus, g, scene } = standIn();
+      const before = await measureInPage({ ...args, movers: true });
+      const quad = node('kidQuad', { isMesh: false });
+      const light = node('light', { isMesh: false });
+      const halos = [node('headlightHalo', { isSprite: true, isMesh: false }), node('taillightHalo', { isSprite: true, isMesh: false })];
+      scene.add(quad);
+      quad.add(light);
+      light.add(halos[0]);
+      bus.add(halos[1]);
+      all.push(quad, light, ...halos);
+      g.trafficHost.view.kidBikes.set('kid', { object: quad });
+      expect((await measureInPage({ ...args, movers: true })).spots.movers).toEqual(before.spots.movers);
+    });
+
     it('is not worked out unless asked (perf.mjs does not want it)', async () => {
       standIn();
       const r = await measureInPage(args);
