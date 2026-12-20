@@ -23,6 +23,12 @@ interface Drawn {
   mesh?: Object3D;
 }
 
+/** Someone on the lane with a rig of her own: a visitor, or one of the kids. */
+interface Rider { rig: { root: Object3D } }
+
+/** The lane's bodies and riders, as their shaders are prepared. */
+interface LaneView { masters: Map<string, { object: Object3D }>, rigs: Record<string, Rider | undefined>, kidRigs: (Rider | undefined)[] }
+
 /** The game as its shaders are prepared from it. `drawAhead`, `shaderPrep` and `preparedAhead` are the ones this gives it. */
 export interface ShaderGame extends RootsGame {
   renderer: WebGLRenderer;
@@ -34,7 +40,7 @@ export interface ShaderGame extends RootsGame {
   shaderPrep?: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
   preparedAhead?: WeakSet<Object3D>;
   moverRig?: { group: Object3D } | null;
-  trafficHost: { road: { model: Object3D | null, smoke?: Drawn | null }, view: { masters: Map<string, { object: Object3D }> } }; // the road's model: on a day it comes
+  trafficHost: { road: { model: Object3D | null, smoke?: Drawn | null }, view: LaneView }; // the road's model: on a day it comes
   looksAhead?: { looks: Map<string, GlassAhead & { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
 }
 
@@ -68,13 +74,17 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
 /**
  * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.ts, #1801), its programs and its
  * shadows' prepared apart once built: the mover's trailer, the rolling road and her smoke, each arriving vehicle's look and smoke, the lane's
- * masters and the effects, items and props (start/propsAhead.ts). Returns the promise, or null when nothing new is waiting.
+ * masters, the visitors and the kids, and the effects, items and props (start/propsAhead.ts). Returns the promise, or null when nothing new is waiting.
  */
 export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   const prepared = (g.preparedAhead ??= new WeakSet());
   const roots: unknown[] = [g.moverRig?.group, g.trafficHost.road.model, g.trafficHost.road.smoke?.points];
   // The lane's masters, never in the scene: their copies share their materials, so the shadows' are made here, not in the frame a copy casts.
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
+  // The visitors and the kids, built one a frame beside the scene's own pass (TrafficView.stockUp): one built after it had gone by was prepared
+  // nowhere, so the first kid out in a plaid shirt linked three programs in play (#1950).
+  const riders = [...Object.values(g.trafficHost.view.rigs), ...g.trafficHost.view.kidRigs].flatMap((r) => (r ? [r.rig.root] : [])).filter((r) => !prepared.has(r));
+  roots.push(...riders);
   // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.ts, #1806),
   // so the first look at one links no program of its own: the dip's pieces, the bench's parts, the batteries, the lunch bags and the rest.
   roots.push(...propsAheadRoots(g));
@@ -86,7 +96,15 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   const fresh = roots.filter((r): r is Object3D => isObject3D(r) && !prepared.has(r));
   if (!fresh.length) return null;
   for (const r of fresh) prepared.add(r);
-  return prepareApart(g.renderer, g.scene, g.camera, fresh);
+  const apart = prepareApart(g.renderer, g.scene, g.camera, fresh);
+  return riders.length ? apart.then(async (n) => n + await prepareCoated(g, riders)) : apart;
+}
+
+/** The snow coat's programs for `roots`, which the scene's own pass with the coat on may have missed. Resolves with how many were linked. */
+async function prepareCoated(g: ShaderGame, roots: Object3D[]): Promise<number> {
+  const before = g.renderer.info.programs?.length ?? 0;
+  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined });
+  return (g.renderer.info.programs?.length ?? 0) - before;
 }
 
 /** Whether a root is one of three's objects (a stand-in's `isObject3D` counts, as three's own checks do). */
