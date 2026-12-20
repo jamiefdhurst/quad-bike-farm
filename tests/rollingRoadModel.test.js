@@ -2,12 +2,13 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { RIG } from '../src/world/rollingRoadSite.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { stream } from '../src/core/random.ts';
 
 let buildRollingRoadModel, poseRamp, spinRollers, setRunning, RoadScreen, model;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the sign, stripes and lamps draw on canvases
   ({ buildRollingRoadModel, poseRamp, spinRollers, setRunning, RoadScreen } = await import('../src/world/rollingRoadModel.ts'));
-  model = buildRollingRoadModel();
+  model = buildRollingRoadModel(stream(1, 'test'));
 });
 
 const meshes = (o) => {

@@ -51,7 +51,7 @@ function box(w: number, h: number, d: number, mat: THREE.Material, x: number, y:
 }
 
 /** The shelf, named `bottleShelf`. `random` deals the grain, the stains and the paint's edges. */
-export function buildBottleShelfModel(random: () => number = Math.random): THREE.Group {
+export function buildBottleShelfModel(random: () => number): THREE.Group {
   const S = BOTTLE_SHELF;
   const g = new THREE.Group();
   g.name = 'bottleShelf';

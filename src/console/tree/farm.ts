@@ -9,6 +9,7 @@ import { group, type GroupNode } from '../shell.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 import type { TreeContext } from './context.ts';
 import { needs } from '../../core/needs.ts';
+import { stream } from '../../core/random.ts';
 
 type Describes = { describe(): unknown };
 /** A field job that may not be on this farm: its line for the console, and whether it is done. */
@@ -20,6 +21,7 @@ interface Sellable { unit: { model: string }, why?: unknown }
 
 /** The game as the farm's branches read it. */
 export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
+  seed: number;
   audioHub: RadiosGame['audioHub'] & FeedingGame['audioHub'];
   radioUnits(): (ReturnType<RadiosGame['radioUnits']>[number] & { quad: { radio: { on: boolean } | null } })[]; // each has one
   muck: { load: number, laid: number, done: boolean };
@@ -86,6 +88,7 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
 }
 
 export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { farm: GroupNode } {
+  const buyLuck = stream(g.seed, 'consoleBuy'); // the ad each buy is made from
   const farm = group(() => ({
     muck: num(() => g.muck.load, (v) => g.farmJobs.debugSetMuck(v), 0, 1, '', 'muck in the tipping trailer'),
     laid: ro(() => g.muck.laid, '', 'patches laid on the stubble this job'),
@@ -133,7 +136,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     tin: text(() => `£${g.market.purse} in the tin (${['a coin or two', 'change', 'stacks of coins', 'bundles of notes', 'notes over the rim'][tinLevel(g.market.purse)]}); ${g.market.ledger.length ? g.market.ledger.map(ledgerText).join('; ') : 'no deals yet'}`, 'what is in the money tin and the last few deals'),
     market: text(() => g.farmMarket.describeMarket(), 'the ads on the barn board and what you have bought (farm/classifieds.ts)'),
     ads: flag(() => g.market.ads.length > 0, (v) => (v ? g.farmMarket.debugDealAds() : g.farmMarket.debugClearAds()), 'there are ads on the barn board (setting it puts some up, or takes them down)'),
-    buy: choice(Object.keys(FOR_SALE), () => g.market.bought.at(-1)?.specId ?? 'none', (v) => debugBuy(g, v), 'buy one of a model now, as from the board, a second if the farm has one (#1343); the mover brings it later today, or it is here when the next day loads (mover bring sets her off now)'),
+    buy: choice(Object.keys(FOR_SALE), () => g.market.bought.at(-1)?.specId ?? 'none', (v) => debugBuy(g, v, buyLuck), 'buy one of a model now, as from the board, a second if the farm has one (#1343); the mover brings it later today, or it is here when the next day loads (mover bring sets her off now)'),
     delivery: text(() => g.trafficHost.mover.status, 'the vehicle mover (#1347): what she is bringing and where she is, or when the next is due (mover bring sets her off now)'),
     sell: choice(Object.keys(FOR_SALE), () => g.market.collections.at(-1)?.id ?? 'none', (v) => { const item = g.sellable().find((x) => x.unit.model === v && !x.why); if (item) g.sellUnit(item); }, 'sell one of a model on the farm now, as from the board (#1348): the mover collects it later today (mover collect sets her off now), or it goes in the morning'),
     collection: text(() => g.trafficHost.collector.status, 'the vehicle mover collecting what you sold (#1348): what she has come for, where she is with it and what she is waiting for, or when she is due (mover collect sets her off now)'),

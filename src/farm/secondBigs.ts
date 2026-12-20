@@ -25,7 +25,7 @@ export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair', 'plover'];
  * Debug (the console's `farm.buy`, the panel's market folder): buys one of `model` now, as if from the board, topping the tin up to its price, so
  * the mover brings it later today (#1347), or it turns up the next morning. Returns the record, or null in a seeded game or once you have bought as many as you may.
  */
-export function debugBuy(game: BuyGame, model: string, random: Random = Math.random): Bought | null {
+export function debugBuy(game: BuyGame, model: string, random: Random): Bought | null {
   const spec = game.specsById[model];
   if (!spec || game.farm.seeded) return null; // a seeded game keeps no sale, so it would never arrive
   const ad = makeAd(random, model, spec, 0, game.marketParams);

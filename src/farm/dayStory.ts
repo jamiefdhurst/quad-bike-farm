@@ -94,7 +94,7 @@ const QUIET = ['A quiet one. Mostly tea.', 'Nothing much happened. Nobody minded
  * The day's story: up to `p.storySentences` sentences. `events` is DayEvents.list, `totals` the day's counts, `random` picks between
  * the wordings. Events are picked by weight (the earliest wins a tie) and told in the order they happened, then the totals fill any room.
  */
-export function writeStory(events: DayEvent[], tot: Totals, p: Pick<FarmParams, 'storySentences'>, random: Random = Math.random): string[] {
+export function writeStory(events: DayEvent[], tot: Totals, p: Pick<FarmParams, 'storySentences'>, random: Random): string[] {
   const pick = (list: string[]): string => list[Math.floor(random() * list.length)];
   const ranked = events
     .map((e, i) => ({ e, i, w: WEIGHT[e.kind] ?? 0, tell: TELL[e.kind] }))

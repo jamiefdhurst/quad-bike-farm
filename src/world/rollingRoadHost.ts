@@ -351,7 +351,7 @@ export class RollingRoadHost {
       this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
     }
     if (!this.model) {
-      this.model = buildRollingRoadModel(); // kept out of the scene until she brings it, and kept for her next visit
+      this.model = buildRollingRoadModel(stream(this.g.farmSeed, 'rollingRoadWear')); // kept out of the scene until she brings it, and kept for her next visit
       // It is towed in and set up wherever she stops, so far detail measures it from where it stands at each look, not from where it was first seen (#823).
       this.model.userData.moves = true;
     }

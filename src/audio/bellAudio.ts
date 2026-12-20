@@ -15,8 +15,10 @@ export class BellAudio {
   declare panner: PannerNode;
   declare buffer?: AudioBuffer;
   declare builtFor?: string;
+  declare random: () => number;
 
-  constructor(hub: SoundHub, params: BellSoundParams, position: Where) {
+  constructor(hub: SoundHub, params: BellSoundParams, position: Where, random: () => number) {
+    this.random = random; // the strike's shimmer, the same each time it is made again
     this.hub = hub;
     this.p = params;
     this.position = position;
@@ -49,7 +51,7 @@ export class BellAudio {
     const ctx = liveContext(this.hub);
     const p = this.p;
     if (!this.buffer || this.builtFor !== `${p.pitch}/${p.ringSeconds}`) {
-      const samples = bellStrike(ctx.sampleRate, p);
+      const samples = bellStrike(ctx.sampleRate, p, this.random);
       this.buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       this.buffer.copyToChannel(samples, 0);
       this.builtFor = `${p.pitch}/${p.ringSeconds}`;

@@ -270,7 +270,7 @@ export class Neighbour {
   declare metBefore: boolean;
   declare watching: NeighbourTarget | null;
 
-  constructor(shape: { stand: XZ & { yaw: number } }, params = { ...DEFAULT_NEIGHBOUR_PARAMS }, random: () => number = Math.random) {
+  constructor(shape: { stand: XZ & { yaw: number } }, params = { ...DEFAULT_NEIGHBOUR_PARAMS }, random: () => number) {
     this.shape = shape;
     this.p = params;
     this.random = random;

@@ -140,7 +140,7 @@ function buildLeaf(m: ContainerMaterials, dir: number, { hasp }: { hasp: boolean
  * The container: `{ group, boxes }`. `boxes` are its colliders in its own frame ([x, y, z, half x, half y, half z]).
  * `random` deals the dents' places.
  */
-export function buildContainer(m: ContainerMaterials, random: () => number = Math.random): { group: THREE.Group, boxes: number[][], nearSide: number, leaves: number[] } {
+export function buildContainer(m: ContainerMaterials, random: () => number): { group: THREE.Group, boxes: number[][], nearSide: number, leaves: number[] } {
   const { length: L, width: W, height: H, lift } = CONTAINER;
   const top = lift + H;
   const p = new Parts();

@@ -136,8 +136,8 @@ export class Rabbits {
   declare rabbits: Rabbit[];
 
   /** `allowed(x, z)` where a rabbit may sit; `burrows` the hedge spots it can bolt to. */
-  constructor({ allowed, burrows, random = Math.random, params = { ...DEFAULT_WILDLIFE_PARAMS } }: {
-    allowed: (x: number, z: number) => boolean, burrows: HedgeSpot[], random?: () => number, params?: WildlifeParams,
+  constructor({ allowed, burrows, random, params = { ...DEFAULT_WILDLIFE_PARAMS } }: {
+    allowed: (x: number, z: number) => boolean, burrows: HedgeSpot[], random: () => number, params?: WildlifeParams,
   }) {
     this.allowed = allowed;
     this.burrows = burrows;
@@ -309,7 +309,7 @@ export class Pheasants {
   declare birds: Pheasant[];
 
   /** `spots` from hedgeSpots(): where one can lie hidden. */
-  constructor({ spots, random = Math.random, params = { ...DEFAULT_WILDLIFE_PARAMS } }: { spots: HedgeSpot[], random?: () => number, params?: WildlifeParams }) {
+  constructor({ spots, random, params = { ...DEFAULT_WILDLIFE_PARAMS } }: { spots: HedgeSpot[], random: () => number, params?: WildlifeParams }) {
     this.spots = spots;
     this.random = random;
     this.p = params;

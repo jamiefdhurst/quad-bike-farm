@@ -93,7 +93,7 @@ export class Forecast {
   declare begun: boolean;
 
   /** `kind` the weather starts as, `startHour` the game's start; `random` deals the turn and whether the board is right. */
-  constructor(kind: string, startHour: number, random: () => number = Math.random, p: ForecastParams = { ...DEFAULT_FORECAST_PARAMS }, { frozen = false }: { frozen?: boolean } = {}) {
+  constructor(kind: string, startHour: number, random: () => number, p: ForecastParams = { ...DEFAULT_FORECAST_PARAMS }, { frozen = false }: { frozen?: boolean } = {}) {
     this.p = p;
     this.start = kind;
     this.shift = frozen ? null : dealShift(kind, startHour, random, p);
@@ -112,7 +112,7 @@ export class Forecast {
   }
 
   /** Turns the weather now (the debug panel): deals a turn from `kind` if none is left, and returns it starting, or null if this kind has none. */
-  turnNow(kind: string, hour: number, random: () => number = Math.random): Turn | null {
+  turnNow(kind: string, hour: number, random: () => number): Turn | null {
     let shift = this.shift;
     if (this.begun || !shift) {
       shift = dealShift(kind, hour, random, this.p, true);

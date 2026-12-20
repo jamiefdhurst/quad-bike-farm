@@ -12,7 +12,7 @@ const ICE = new THREE.Color(0xc9dde6);
 const CRACKED = new THREE.Color(0xeaf3f6);
 
 /** A white web of cracks on clear, for the disc's map (made once, shared). */
-function crackTexture(random = Math.random): THREE.CanvasTexture {
+function crackTexture(random: () => number): THREE.CanvasTexture {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -46,9 +46,11 @@ export class PuddleIceView {
   declare ice: Pick<PuddleIce, 'isIce' | 'damage' | 'params' | 'thickness'>;
   declare keys: string[];
   declare cracks: THREE.CanvasTexture | null;
+  declare random: () => number;
 
-  /** `meshes` are the puddles' water discs, in the same order as the PuddleIce's puddles. */
-  constructor(meshes: PuddleDisc[], ice: Pick<PuddleIce, 'isIce' | 'damage' | 'params' | 'thickness'>) {
+  /** `meshes` are the puddles' water discs, in the same order as the PuddleIce's puddles. `random` draws the cracks, once. */
+  constructor(meshes: PuddleDisc[], ice: Pick<PuddleIce, 'isIce' | 'damage' | 'params' | 'thickness'>, random: () => number) {
+    this.random = random;
     this.meshes = meshes;
     this.ice = ice;
     this.keys = meshes.map(() => '');
@@ -68,7 +70,7 @@ export class PuddleIceView {
       mat.color.copy(WATER).lerp(cracked ? CRACKED : ICE, t);
       mat.roughness = 0.06 + 0.2 * t;
       mat.opacity = 0.88 + 0.1 * t;
-      mat.map = cracked ? (this.cracks ??= crackTexture()) : null;
+      mat.map = cracked ? (this.cracks ??= crackTexture(this.random)) : null;
       mat.needsUpdate = true;
     }
   }

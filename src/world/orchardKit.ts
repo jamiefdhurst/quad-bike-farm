@@ -58,7 +58,7 @@ function mergedByMaterial(group: THREE.Group): THREE.Group {
  * The hens' house: a raised timber house on four legs with a pitched tin roof, a pop-hole with a ramp and cleats, a nest box on the back with a hinged
  * lid, a hatch for you, a wire-covered vent, corner trims and fascia, and a perch and a hanging feeder in the run. About 1.6 by 1.1 m on the ground, 1.7 m high.
  */
-export function buildHenHouse(random = Math.random, merge = true): THREE.Group {
+export function buildHenHouse(random: () => number, merge = true): THREE.Group {
   const g = new THREE.Group();
   g.name = 'henHouse';
   const paint = textured(timberTexture(random, 'bare', [185, 87, 58]), [1, 1]); // red-oxide boards
@@ -124,7 +124,7 @@ export function buildHenHouse(random = Math.random, merge = true): THREE.Group {
  * The pig's ark: a timber-skidded shelter with a curved corrugated tin roof, a boarded back, a door frame with a lintel at the front and a drop-down board
  * across the foot of the doorway, a bed of straw inside and a hook for the chain it is towed by. 2.4 m long, 1.5 m wide, 1.35 m high.
  */
-export function buildPigArk(random = Math.random, merge = true): THREE.Group {
+export function buildPigArk(random: () => number, merge = true): THREE.Group {
   const g = new THREE.Group();
   g.name = 'pigArk';
   const wood = textured(timberTexture(random, 'bare', [122, 90, 58]), [1, 1]);

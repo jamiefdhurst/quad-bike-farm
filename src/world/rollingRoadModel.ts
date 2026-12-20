@@ -51,7 +51,7 @@ function canvasOf(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: n
 }
 
 /** Yellow and black diagonal hazard stripes, for the pit's edges. */
-function hazardMaterial(): THREE.MeshStandardMaterial {
+function hazardMaterial(random: () => number): THREE.MeshStandardMaterial {
   if (typeof document === 'undefined') return MAT.strap;
   const { texture } = canvasOf(128, 32, (g, w, h) => {
     g.fillStyle = '#d9b21c';
@@ -66,7 +66,7 @@ function hazardMaterial(): THREE.MeshStandardMaterial {
       g.fill();
     }
     g.fillStyle = 'rgba(60,40,10,0.18)';
-    for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 8, 1 + Math.random() * 2); // scuffs
+    for (let i = 0; i < 40; i++) g.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 2); // scuffs
   });
   texture.wrapS = THREE.RepeatWrapping;
   texture.repeat.set(8, 1);
@@ -74,14 +74,14 @@ function hazardMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** The signboard on the headboard: a made-up tuner, never a real firm. */
-function signMaterial(): THREE.MeshStandardMaterial {
+function signMaterial(random: () => number): THREE.MeshStandardMaterial {
   if (typeof document === 'undefined') return MAT.cream;
   const { texture } = canvasOf(512, 160, (g, w, h) => {
     g.fillStyle = '#e6dfc6';
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 90; i++) { // weathering
-      g.fillStyle = `rgba(90,70,40,${0.02 + Math.random() * 0.05})`;
-      g.fillRect(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 1 + Math.random() * 2);
+      g.fillStyle = `rgba(90,70,40,${0.02 + random() * 0.05})`;
+      g.fillRect(random() * w, random() * h, 20 + random() * 60, 1 + random() * 2);
     }
     g.fillStyle = '#26333d';
     g.fillRect(0, 0, w, 18);
@@ -185,7 +185,7 @@ function rollerMesh(len: number): THREE.Group {
   return g;
 }
 
-function addDeck(body: THREE.Object3D): void {
+function addDeck(body: THREE.Object3D, random: () => number): void {
   const chequer = chequerPlate();
   const half = RIG.deckHalf;
   const pitFront = RIG.cradleZ + 0.5;
@@ -205,7 +205,7 @@ function addDeck(body: THREE.Object3D): void {
   const pitLen = pitFront - pitBack;
   box(w - 0.02, 0.02, pitLen, MAT.pit, 0, 0.16, RIG.cradleZ, body);
   for (const s of [-1, 1]) box(0.03, DECK - 0.16, pitLen, MAT.darkSteel, s * (RIG.deckHalfWide - 0.04), (DECK + 0.16) / 2, RIG.cradleZ, body);
-  const hazard = hazardMaterial();
+  const hazard = hazardMaterial(random);
   for (const z of [pitFront - 0.03, pitBack + 0.03]) box(w - 0.1, 0.012, 0.06, hazard, 0, DECK + 0.004, z, body);
   for (const z of [pitFront, pitBack]) box(w - 0.04, DECK - 0.15, 0.025, MAT.darkSteel, 0, (DECK + 0.15) / 2, z, body); // the lining at the ends
   // Side rails: a steel angle along each edge (a toe rail), with the D-rings the straps hook to.
@@ -265,7 +265,7 @@ function addAxle(body: THREE.Object3D): void {
   }
 }
 
-function addHeadboard(body: THREE.Object3D): void {
+function addHeadboard(body: THREE.Object3D, random: () => number): void {
   const z = RIG.deckHalf - 0.12;
   for (const s of [-1, 1]) {
     box(0.06, 1.75, 0.06, MAT.chassis, s * 0.96, DECK + 0.875, z, body);
@@ -273,7 +273,7 @@ function addHeadboard(body: THREE.Object3D): void {
   }
   box(2.0, 0.06, 0.06, MAT.chassis, 0, DECK + 1.72, z, body);
   box(2.0, 0.05, 0.05, MAT.chassis, 0, DECK + 0.8, z, body);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 0.58), signMaterial());
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 0.58), signMaterial(random));
   mesh.rotation.y = Math.PI; // faces the ramp (-z)
   mesh.position.set(0, DECK + 1.25, z - 0.035);
   body.add(mesh);
@@ -520,8 +520,8 @@ function addPost(root: THREE.Object3D): THREE.Group {
   return g;
 }
 
-/** The whole rig's trailer. See the file header for the tree. */
-export function buildRollingRoadModel(): THREE.Group {
+/** The whole rig's trailer. See the file header for the tree. `random` scuffs its straps and weathers its signboard, once for the farm. */
+export function buildRollingRoadModel(random: () => number): THREE.Group {
   const root = new THREE.Group();
   root.name = 'rolling-road-trailer';
   const body = new THREE.Group();
@@ -529,8 +529,8 @@ export function buildRollingRoadModel(): THREE.Group {
   root.add(body);
   addChassis(body);
   addAxle(body);
-  addDeck(body);
-  addHeadboard(body);
+  addDeck(body, random);
+  addHeadboard(body, random);
   addToolChest(body);
   addReel(body);
   addStains(body);

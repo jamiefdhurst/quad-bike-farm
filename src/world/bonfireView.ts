@@ -72,13 +72,15 @@ export class BonfireView {
   declare noVel: { x: number, y: number, z: number };
   declare piled: number;
   declare state: string;
+  declare random: () => number;
 
   /** `site` is where the fire is, `seats` where the logs lie (bonfire.logSeats). */
-  constructor({ scene, site, seats, heightAt, groundAt = heightAt, params }: {
+  constructor({ scene, site, seats, heightAt, groundAt = heightAt, params, random }: {
     scene: THREE.Object3D, site: { x: number, z: number }, seats: Array<{ x: number, z: number, yaw: number }>, heightAt: (x: number, z: number) => number,
-    groundAt?: (x: number, z: number) => number, params: Pick<BonfireParams, 'lightReach' | 'lightCandela'>,
+    groundAt?: (x: number, z: number) => number, params: Pick<BonfireParams, 'lightReach' | 'lightCandela'>, random: () => number,
   }) {
     this.p = params;
+    this.random = random; // the sparks and the puffs of smoke
     this.site = site;
     this.heightAt = heightAt;
     this.y0 = heightAt(site.x, site.z);
@@ -247,13 +249,13 @@ export class BonfireView {
       const i = this.sparkNext;
       this.sparkNext = (this.sparkNext + 1) % SPARKS;
       const j = i * 3;
-      this.sparkPos[j] = this.site.x + (Math.random() - 0.5) * 0.5;
+      this.sparkPos[j] = this.site.x + (this.random() - 0.5) * 0.5;
       this.sparkPos[j + 1] = this.y0 + 0.9;
-      this.sparkPos[j + 2] = this.site.z + (Math.random() - 0.5) * 0.5;
-      this.sparkVel[j] = (Math.random() - 0.5) * 0.6 + env.wind.x * 0.5;
-      this.sparkVel[j + 1] = 1.2 + Math.random() * 1.5;
-      this.sparkVel[j + 2] = (Math.random() - 0.5) * 0.6 + env.wind.z * 0.5;
-      this.sparkLife[i] = 1 + Math.random() * 1.2;
+      this.sparkPos[j + 2] = this.site.z + (this.random() - 0.5) * 0.5;
+      this.sparkVel[j] = (this.random() - 0.5) * 0.6 + env.wind.x * 0.5;
+      this.sparkVel[j + 1] = 1.2 + this.random() * 1.5;
+      this.sparkVel[j + 2] = (this.random() - 0.5) * 0.6 + env.wind.z * 0.5;
+      this.sparkLife[i] = 1 + this.random() * 1.2;
     }
     for (let i = 0; i < SPARKS; i++) {
       if (this.sparkLife[i] <= 0) continue;
@@ -279,7 +281,7 @@ export class BonfireView {
     this.smoke.tipDir.set(0, 1, 0.1);
     while (this.smokeBudget >= 1) {
       this.smokeBudget -= 1;
-      this.smoke.spawn((fire.damp ? 0.45 : 0.28) * (0.6 + 0.4 * fire.smoke), fire.damp ? 0.78 : 0.4, 0.8 + Math.random() * 0.6, this.noVel, 0);
+      this.smoke.spawn((fire.damp ? 0.45 : 0.28) * (0.6 + 0.4 * fire.smoke), fire.damp ? 0.78 : 0.4, 0.8 + this.random() * 0.6, this.noVel, 0);
     }
     this.smoke.simulate(dt);
   }

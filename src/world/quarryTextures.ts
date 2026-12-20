@@ -432,7 +432,7 @@ export function cladding(
 export const SIGN_SIZE: { w: number; h: number; face: number } = { w: 512, h: 512, face: 360 };
 
 /** A hazard sign: black on yellow, a heading and up to three lines, readable on a flat face, with a strip of plain galvanised steel under it. */
-export function signTexture(heading: string, lines: string[], { bg = '#e8c52a', fg = '#1a1a1a' }: { bg?: string; fg?: string } = {}): Texture {
+export function signTexture(random: () => number, heading: string, lines: string[], { bg = '#e8c52a', fg = '#1a1a1a' }: { bg?: string; fg?: string } = {}): Texture {
   const { w: W, h: H, face: F } = SIGN_SIZE;
   return canvasTexture(W, H, (ctx: CanvasRenderingContext2D) => {
     ctx.fillStyle = '#d9d6cb';
@@ -450,15 +450,15 @@ export function signTexture(heading: string, lines: string[], { bg = '#e8c52a', 
     lines.forEach((l, i) => ctx.fillText(l, W / 2, 176 + i * 52));
     // Weathering and a bullet hole or two.
     for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = `rgba(80,60,30,${0.05 + Math.random() * 0.12})`;
-      ctx.fillRect(Math.random() * W, Math.random() * F, 3 + Math.random() * 30, 3 + Math.random() * 6);
+      ctx.fillStyle = `rgba(80,60,30,${0.05 + random() * 0.12})`;
+      ctx.fillRect(random() * W, random() * F, 3 + random() * 30, 3 + random() * 6);
     }
     // The galvanised strip: a dull grey with water stains.
     ctx.fillStyle = '#8b9093';
     ctx.fillRect(0, F, W, H - F);
     for (let i = 0; i < 30; i++) {
-      ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '60,60,56' : '200,204,206'},${0.05 + Math.random() * 0.12})`;
-      ctx.fillRect(Math.random() * W, F + Math.random() * (H - F), 6 + Math.random() * 40, 3 + Math.random() * 10);
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '60,60,56' : '200,204,206'},${0.05 + random() * 0.12})`;
+      ctx.fillRect(random() * W, F + random() * (H - F), 6 + random() * 40, 3 + random() * 10);
     }
   });
 }

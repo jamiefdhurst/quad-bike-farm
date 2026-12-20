@@ -40,7 +40,7 @@ export class Wind {
   declare scale: number;
 
   /** `heading` is the way the day's wind blows towards, radians from +z towards +x (as a girl's heading). */
-  constructor(random: () => number = Math.random, heading = 0, p: WindParams = { ...DEFAULT_WIND_PARAMS }) {
+  constructor(random: () => number, heading = 0, p: WindParams = { ...DEFAULT_WIND_PARAMS }) {
     this.random = random;
     this.p = p;
     this.base = heading;
@@ -109,6 +109,6 @@ export class Wind {
 }
 
 /** A heading for the day, from a random stream. Spread over the whole compass. */
-export function pickHeading(random: () => number = Math.random): number {
+export function pickHeading(random: () => number): number {
   return random() * TAU;
 }

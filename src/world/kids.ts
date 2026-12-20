@@ -195,7 +195,7 @@ export class Kids {
   declare nextIn: number;
   declare ready: (rig: { model: string; colour: number; kid: number }) => boolean;
 
-  constructor({ places, params = DEFAULT_KIDS_PARAMS, random = Math.random }: { places: KidsPlaces; params?: KidsParams; random?: () => number }) {
+  constructor({ places, params = DEFAULT_KIDS_PARAMS, random }: { places: KidsPlaces; params?: KidsParams; random: () => number }) {
     this.places = places;
     this.p = params;
     this.random = random;
