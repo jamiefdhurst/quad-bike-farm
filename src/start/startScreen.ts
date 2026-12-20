@@ -8,6 +8,7 @@ import { currentBuild, newSince } from './sinceLast.ts';
 import { browserStorage, continueInfo, wipeSave } from '../farm/farmSave.ts';
 import { reportAsked } from '../debug/frameReport.ts';
 import { pageElement } from '../core/pageElement.ts';
+import type { Random } from '../core/saveData.ts';
 
 /* global __GIT_LOG_HASHES__ */
 const GIT_LOG = typeof __GIT_LOG_HASHES__ === 'string' ? __GIT_LOG_HASHES__ : '';
@@ -20,14 +21,19 @@ pageElement('start-logo').innerHTML = logoSvg({ prefix: 'start' });
 const tipEl = pageElement('start-tip');
 /* global __FAQ_TIPS__ */
 const tips = typeof __FAQ_TIPS__ === 'object' ? __FAQ_TIPS__ : []; // from vite.config.js
-let order = tips.map((t, i): [number, number] => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+let order: number[] = []; // dealt by the game once it has its seed (dealTips), so no tip shows before
 let at = 0;
 function nextTip(): void {
-  if (!tips.length) return;
+  if (!order.length) return;
   tipEl.textContent = `Tip: ${tips[order[at % order.length]]}`;
   at++;
 }
-nextTip();
+/** Shuffles the tips with the day's stream and shows the first (#1893): main.ts calls it as the game's load makes its seed. */
+export function dealTips(random: Random): void {
+  order = tips.map((t, i): [number, number] => [random(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  at = 0;
+  nextTip();
+}
 setInterval(() => {
   if (!pageElement('overlay').classList.contains('hidden')) nextTip();
 }, TIP_EVERY * 1000);
