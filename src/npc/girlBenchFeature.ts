@@ -34,6 +34,8 @@ const isBenchGame = (g: object): g is BenchGame => hasAll(g, ASKS);
 export const girlBenchFeature = defineFeature({
   name: 'updateGirlBench',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'poses',
   when: (game, frame) => frame.auto || (isBenchGame(game) && (game.girlBench.active || !!game.girlBench.pending)),
   needs: ['bench', 'companions', 'girlBench', 'handleGirlBench', 'units', 'world'],
   setup: (game) => game,

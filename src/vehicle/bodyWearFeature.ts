@@ -47,6 +47,8 @@ export class BodyWear {
 export const bodyWearFeature = defineFeature({
   name: 'updateBodyWear',
   stage: 'world, weather and effects: weather',
+  tier: 'half',
+  why: 'wear',
   needs: ['bodyAgeParams', 'units', 'weather', 'world'],
   setup: (game) => {
     if (!isBodyWearGame(game)) throw new Error('updateBodyWear needs the units, the weather and the world');

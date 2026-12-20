@@ -129,6 +129,8 @@ export class FenceWatch {
 export const fenceFeature = defineFeature({
   name: 'updateFence',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'event',
   needs: [
     'boardUnit', 'companions', 'dares', 'fence', 'fenceAudio', 'fenceParams', 'herAtTheFront', 'herOnBack', 'hud', 'notice', 'player', 'scene', 'units',
     'world',

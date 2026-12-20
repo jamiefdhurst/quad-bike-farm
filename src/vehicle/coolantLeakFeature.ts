@@ -68,6 +68,8 @@ export class CoolantPatches {
 export const coolantLeakFeature = defineFeature({
   name: 'updateCoolantLeak',
   stage: 'farm features: faults',
+  tier: 'every',
+  why: 'event',
   needs: ['coolantLook', 'scene', 'units', 'world'],
   field: 'coolantLeak',
   setup: (game) => {

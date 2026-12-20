@@ -161,6 +161,8 @@ export class CabWatch {
 export const cabFeature = defineFeature({
   name: 'updateCab',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: ['audioHub', 'bigs', 'companions', 'firstFrameDone', 'handsFull', 'hayLater', 'hud', 'player', 'rearAccess', 'seatMoveHost', 'updateLooseBed'],
   setup: (game) => {
     if (!isCabGame(game)) throw new Error('updateCab needs the cabs, the girls, you and the HUD');

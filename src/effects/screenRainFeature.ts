@@ -56,6 +56,8 @@ export function rainOnScreens(game: ScreenRainGame, dt: number, ridden: object |
 export const screenRainFeature = defineFeature({
   name: 'updateScreenRain',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'moves',
   needs: ['camera', 'makeScreenRain', 'screenRainParams', 'screenRainRandom', 'units', 'weather', 'world'],
   setup: (game) => {
     if (!isScreenRainGame(game)) throw new Error('updateScreenRain needs the vehicles, the camera, the weather and the world');

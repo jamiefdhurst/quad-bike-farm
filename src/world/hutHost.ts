@@ -427,6 +427,8 @@ function askable(girl: HutGirl | null): HutGirl {
 export const hutFeature = defineFeature({
   name: 'updateHut',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   needs: [
     'achievements', 'audioHub', 'companions', 'daylight', 'favour', 'handsFull', 'hud', 'interaction', 'mindsHost', 'player', 'scene',
     'weather', 'wind', 'world',

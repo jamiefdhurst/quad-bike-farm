@@ -22,6 +22,8 @@ const finishCard = (g: CardGame, baked: boolean): void => {
 export const startCardFeature = defineFeature({
   name: 'startCard',
   stage: 'building ahead: card',
+  tier: 'every',
+  why: 'stage',
   when: (g) => 'paused' in g && g.paused === true && 'firstFrameDone' in g && g.firstFrameDone === true && isCardGame(g) && !g.card.playable,
   needs: ['card', 'firstFrameDone', 'paused'],
   setup: (game) => {

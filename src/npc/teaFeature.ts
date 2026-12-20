@@ -18,6 +18,8 @@ const isTeaGame = (g: object): g is TeaGame => hasAll(g, ['tea', 'mugs', 'teaCon
 export const teaFeature = defineFeature({
   name: 'updateTea',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   when: (game, frame) => frame.auto || (isTeaGame(game) && game.tea.forced),
   needs: ['handleTeaEvent', 'mugs', 'tea', 'teaContext'],
   setup: (game) => {

@@ -118,6 +118,8 @@ export class GirlControlsHost {
 export const girlControlsFeature = defineFeature({
   name: 'updateGirlControls',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'player', 'riddenUnit', 'units', 'weather', 'workLight', 'world'],
   field: 'girlControls',
   tuning: () => [tuningGroup(TUNE.girlsMoving, 'Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards

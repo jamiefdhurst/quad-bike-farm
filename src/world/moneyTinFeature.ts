@@ -26,6 +26,8 @@ export class MoneyTinLid {
 export const moneyTinFeature = defineFeature({
   name: 'updateMoneyTin',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'moves',
   needs: ['moneyTin'],
   setup: (game) => {
     if (!isTinGame(game)) throw new Error('updateMoneyTin needs the money tin');

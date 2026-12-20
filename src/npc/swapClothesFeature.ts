@@ -8,6 +8,8 @@ import { runSwaps } from './swapQueue.ts';
 export const swapClothesFeature = defineFeature({
   name: 'swapClothes',
   stage: 'building ahead: card',
+  tier: 'every',
+  why: 'stage',
   when: (g) => 'firstFrameDone' in g && g.firstFrameDone === true,
   needs: ['firstFrameDone'],
   update: () => {

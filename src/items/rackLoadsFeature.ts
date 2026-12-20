@@ -11,6 +11,8 @@ const isRackGame = (g: object): g is RackGame => 'rackLoads' in g;
 export const rackLoadsFeature = defineFeature({
   name: 'updateRackLoads',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'key',
   needs: ['rackLoads'],
   setup: (game) => game,
   update: (game, frame) => {

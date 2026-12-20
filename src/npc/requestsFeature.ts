@@ -41,6 +41,8 @@ export function updateRequests(game: RequestsGame, dt: number, ridden: TalkUnit 
 export const requestsFeature = defineFeature({
   name: 'updateRequests',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'talk',
   when: (_game, frame) => frame.auto,
   needs: ['companions', 'handleRequestEvent', 'player', 'requestContext', 'requests'],
   setup: (game) => {

@@ -184,6 +184,8 @@ export class SnowBladeHost {
 export const snowBladeFeature = defineFeature({
   name: 'updateSnowBlade',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'key',
   needs: ['audioHub', 'handsFull', 'interaction', 'player', 'snowClear', 'snowClearParams', 'trailerOf', 'units', 'weather', 'winchAudio'],
   field: 'snowBladeHost',
   setup: (game) => {

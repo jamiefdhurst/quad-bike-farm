@@ -176,6 +176,8 @@ function hudFrame(g: HudGame, dt: number): void {
 export const hudFeature = defineFeature({
   name: 'updateHud',
   stage: 'hud: bucket list',
+  tier: 'every',
+  why: 'key',
   needs: [
     'antiGelBottle', 'askNear', 'bench', 'bigs', 'boardUnit', 'bonfire', 'bonfireParams', 'can', 'coolantBottle', 'farmMap', 'feedBucket',
     'fieldWork', 'harrow', 'harrows', 'heldBrushwood', 'heldWood', 'herOn', 'hillClimb', 'hose', 'hud', 'input', 'interaction', 'leads',

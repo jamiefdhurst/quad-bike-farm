@@ -62,6 +62,8 @@ export class FarmAnimalsWatch {
 export const farmAnimalsFeature = defineFeature({
   name: 'updateFarmAnimals',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: ['animalAudio', 'animalParams', 'boardUnit', 'farmAnimals', 'farmAnimalsView', 'farmJobs', 'player', 'units'],
   setup: (game) => {
     if (!isAnimalsGame(game)) throw new Error('updateFarmAnimals needs the hens and the pig, the vehicles and you');

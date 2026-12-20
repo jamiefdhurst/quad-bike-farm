@@ -63,6 +63,8 @@ export class JumpTurns {
 export const jumpsFeature = defineFeature({
   name: 'updateJumps',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['companions', 'jumpWatch', 'sendToRamp', 'world'],
   setup: (game) => {
     if (!isJumpGame(game)) throw new Error('updateJumps needs the girls, the jump watch and the ramp');

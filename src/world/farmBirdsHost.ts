@@ -134,6 +134,8 @@ export class FarmBirdsHost {
 export const farmBirdsFeature = defineFeature({
   name: 'updateFarmBirds',
   stage: 'farm features: lane',
+  tier: 'tenth',
+  why: 'sound',
   needs: ['audioHub', 'camera', 'date', 'daylight', 'notice', 'pheasants', 'player', 'seed', 'weather', 'wildlifeAudio', 'wildlifeWatch', 'world'],
   field: 'farmBirdsHost',
   setup: (game) => new FarmBirdsHost(game),

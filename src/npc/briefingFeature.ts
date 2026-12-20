@@ -62,6 +62,8 @@ export class BriefingWatch {
 export const briefingFeature = defineFeature({
   name: 'updateBriefing',
   stage: 'girls: village',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['briefing', 'companions', 'firstFrameDone', 'paused', 'startBriefing'],
   setup: (game) => {
     if (!isBriefingGame(game)) throw new Error('updateBriefing needs the briefing and the girls');

@@ -29,6 +29,8 @@ export class ComparingWatch {
 export const comparingFeature = defineFeature({
   name: 'updateComparing',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'talk',
   when: (game, frame) => frame.auto,
   needs: ['comparing', 'comparingContext', 'runComparing'],
   setup: (game) => {

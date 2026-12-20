@@ -18,6 +18,8 @@ const stock = (g: StockGame): void => g.trafficHost.stockUp(g.paused);
 export const stockTrafficFeature = defineFeature({
   name: 'stockTraffic',
   stage: 'building ahead: traffic',
+  tier: 'every',
+  why: 'stage',
   when: (g) => 'firstFrameDone' in g && g.firstFrameDone === true,
   needs: ['firstFrameDone', 'paused', 'trafficHost'],
   setup: (game) => new LateGame(game, isStockGame, 'stockTraffic needs the lane\'s traffic'),

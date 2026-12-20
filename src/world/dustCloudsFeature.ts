@@ -29,6 +29,8 @@ export function breatheDust(game: DustGame): void {
 export const dustCloudsFeature = defineFeature({
   name: 'updateDustClouds',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'drift',
   needs: ['units', 'world'],
   setup: (game) => {
     if (!isDustGame(game)) throw new Error('updateDustClouds needs the units and the world');

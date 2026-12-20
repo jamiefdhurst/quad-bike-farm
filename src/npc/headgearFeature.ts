@@ -37,6 +37,8 @@ const isRidden = (x: object | null): x is Ridden | null => x === null || ('model
 export const headgearFeature = defineFeature({
   name: 'updateHeadgear',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'poses',
   needs: ['companions', 'favour', 'girlRide', 'gogglesOverlay', 'handleHeadgearEvent', 'headgear', 'headgearContext', 'menu', 'player', 'syncHelmets'],
   setup: (game) => {
     if (!isHeadgearGame(game)) throw new Error('updateHeadgear needs the helmets, the girls and you');

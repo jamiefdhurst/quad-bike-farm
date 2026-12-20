@@ -21,6 +21,8 @@ const isSteamGame = (g: object): g is SteamGame => hasAll(g, ['weather', 'teaMug
 export const steamFeature = defineFeature({
   name: 'updateSteam',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   needs: ['flaskSet', 'mugs', 'tea', 'teaMugs', 'weather', 'wind'],
   setup: (game) => {
     if (!isSteamGame(game)) throw new Error('updateSteam needs the weather, the tea and the mugs');

@@ -39,6 +39,8 @@ export function updatePillionCoach(game: PillionCoachGame, dt: number): void {
 export const pillionCoachFeature = defineFeature({
   name: 'updatePillionCoach',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['applyCoaching', 'companions', 'pillionCoach'],
   setup: (game) => {
     if (!isPillionCoachGame(game)) throw new Error('updatePillionCoach needs the girls and their coaching');

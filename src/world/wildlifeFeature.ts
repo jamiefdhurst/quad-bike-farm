@@ -74,6 +74,8 @@ export class WildlifeWatch {
 export const wildlifeFeature = defineFeature({
   name: 'updateWildlife',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: ['companions', 'daylight', 'notice', 'pheasants', 'player', 'rabbits', 'units', 'wildlifeAudio', 'wildlifeParams', 'wildlifeView', 'world'],
   field: 'wildlifeWatch',
   setup: (game) => {

@@ -64,6 +64,8 @@ export class BackNaps {
 export const backNapsFeature = defineFeature({
   name: 'updateBackNaps',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'poses',
   needs: ['companions', 'menu', 'napWoke', 'seed'],
   setup: (game) => {
     if (!isNapGame(game)) throw new Error('updateBackNaps needs the girls and the wheel');

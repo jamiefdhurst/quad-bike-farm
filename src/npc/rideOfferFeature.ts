@@ -67,6 +67,8 @@ export class RideOfferWatch {
 export const rideOfferFeature = defineFeature({
   name: 'updateRideOffer',
   stage: 'vehicles: passenger',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['boardUnit', 'companions', 'favour', 'herOn', 'menu', 'passengerPlan', 'player'],
   setup: (game) => {
     if (!isRideOfferGame(game)) throw new Error('updateRideOffer needs the girls, you on the back and their favour');

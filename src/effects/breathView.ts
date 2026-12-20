@@ -133,6 +133,8 @@ export class BreathView {
 export const breathFeature = defineFeature({
   name: 'updateBreath',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'moves',
   needs: ['camera', 'companions', 'player', 'renderer', 'scene', 'weather', 'wind', 'world'],
   field: 'breathView',
   tuning: (view) => [tuningGroup(TUNE.girlsDo, 'Breath in the cold', view.p, BREATH_PARAM_RANGES)],

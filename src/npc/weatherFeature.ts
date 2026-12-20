@@ -178,6 +178,8 @@ export class WeatherFrame {
 export const weatherFeature = defineFeature({
   name: 'updateWeather',
   stage: 'world, weather and effects: weather',
+  tier: 'every',
+  why: 'moves',
   needs: [
     'audioHub', 'barnFumesHost', 'bonfireView', 'breathView', 'camera', 'companions', 'date', 'daylight', 'generator', 'generatorSmoke', 'hazeHost',
     'hutHost', 'mistHost', 'rain', 'seed', 'shedView', 'snow', 'trafficHost', 'units', 'updateLeafFall', 'updateStorm', 'weather', 'weatherHost',

@@ -621,6 +621,8 @@ export { LANE_KINDS, VISITOR_KINDS };
 export const trafficFeature = defineFeature({
   name: 'updateTraffic',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: [
     'RAPIER', 'audioHub', 'camera', 'companions', 'daylight', 'drag', 'farm', 'farmSeed', 'hud', 'interaction', 'looksAhead', 'market',
     'models', 'notice', 'physics', 'player', 'refreshMarketViews', 'renderer', 'roles', 'scene', 'seed', 'spares', 'specsById', 'units',

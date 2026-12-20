@@ -69,6 +69,8 @@ export class DoughnutJoin {
 export const doughnutsFeature = defineFeature({
   name: 'updateDoughnuts',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'doughnutWatch', 'freeToTake', 'girlUnits', 'later'],
   setup: (game) => {
     if (!isDoughnutGame(game)) throw new Error('updateDoughnuts needs the girls, their quads and the doughnut watch');

@@ -36,6 +36,8 @@ export class DontFixWatch {
 export const dontFixFeature = defineFeature({
   name: 'updateDontFix',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'dontFix', 'girlUnits', 'player'],
   setup: (game) => {
     if (!isDontFixGame(game)) throw new Error('updateDontFix needs the girls, their quads and the watch on a fix');

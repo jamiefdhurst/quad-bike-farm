@@ -105,6 +105,8 @@ export class PractiseWatch {
 export const practisingFeature = defineFeature({
   name: 'updatePractising',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'sound',
   needs: ['companions', 'player', 'practiseQuads', 'practising', 'skills'],
   setup: (game) => {
     if (!isPractiseGame(game)) throw new Error('updatePractising needs the girls, the practising and their skills');

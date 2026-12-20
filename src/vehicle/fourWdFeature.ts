@@ -72,6 +72,8 @@ export class FourWdHabit {
 export const fourWdFeature = defineFeature({
   name: 'updateFourWd',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'seed', 'world'],
   setup: (game) => {
     if (!isFourWdGame(game)) throw new Error('updateFourWd needs the girls, the world and the seed');

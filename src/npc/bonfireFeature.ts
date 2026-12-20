@@ -79,6 +79,8 @@ const isRidden = (x: object | null): x is { quad: { position: Point } } | null =
 export const bonfireFeature = defineFeature({
   name: 'updateBonfire',
   stage: 'farm features: practising',
+  tier: 'every',
+  why: 'moves',
   needs: ASKS,
   setup: (game) => new FireWatch(game),
   update: (host, frame) => host.update(frame.dt, isRidden(frame.ridden) ? frame.ridden : null),

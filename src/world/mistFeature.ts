@@ -70,6 +70,8 @@ export class HollowMist {
 export const mistFeature = defineFeature({
   name: 'updateMist',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'moves',
   needs: ['camera', 'daylight', 'girlUnits', 'scene', 'seed', 'weather', 'world'],
   field: 'mistHost',
   tuning: (host: HollowMist) => [tuningGroup(TUNE.world, 'Mist', host.mist.p, MIST_PARAM_RANGES), tuningGroup(TUNE.world, 'Rainbows', host.rainbow.p, RAINBOW_PARAM_RANGES)],

@@ -16,6 +16,8 @@ const chain = (g: ChainGame): void => g.towing.updateChain();
 export const chainFeature = defineFeature({
   name: 'updateChain',
   stage: 'player and items: tow',
+  tier: 'every',
+  why: 'moves',
   needs: ['towing'],
   setup: (game) => new LateGame(game, isChainGame, 'updateChain needs the tow host'),
   update: (late) => chain(late.get()),

@@ -19,6 +19,8 @@ const audio = (g: AudioGame, dt: number): void => {
 export const audioFeature = defineFeature({
   name: 'updateAudio',
   stage: 'audio: hub',
+  tier: 'every',
+  why: 'sound',
   needs: ['audioHub', 'camera', 'footsteps'],
   setup: (game) => {
     if (!isAudioGame(game)) throw new Error('updateAudio needs the sound hub, the camera and the footsteps');

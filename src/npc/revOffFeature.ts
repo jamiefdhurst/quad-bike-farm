@@ -50,6 +50,8 @@ export function updateRevOff(game: RevOffGame, dt: number, ridden: TalkUnit | nu
 export const revOffFeature = defineFeature({
   name: 'updateRevOff',
   stage: 'farm features: remarks and rides',
+  tier: 'every',
+  why: 'sound',
   when: (_game, frame) => frame.auto,
   needs: ['companions', 'menu', 'player', 'revOff', 'revOffQuad', 'rockPrank'],
   setup: (game) => {

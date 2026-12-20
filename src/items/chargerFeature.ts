@@ -16,6 +16,8 @@ const charger = (g: ChargerGame, dt: number): void => g.power.updateCharger(dt);
 export const chargerFeature = defineFeature({
   name: 'updateCharger',
   stage: 'player and items: power',
+  tier: 'tenth',
+  why: 'timer',
   needs: ['power'],
   setup: (game) => new LateGame(game, isChargerGame, 'updateCharger needs the power host'),
   update: (late, frame) => charger(late.get(), frame.dt),

@@ -45,6 +45,8 @@ export class YourCar {
 export const yourCarFeature = defineFeature({
   name: 'updateYourCar',
   stage: 'farm features: remarks and rides',
+  tier: 'tenth',
+  why: 'talk',
   needs: ['bigs', 'companions', 'riddenUnit', 'seed'],
   setup: (game) => {
     if (!isYourCarGame(game)) throw new Error('updateYourCar needs your car, the girls and the seed');

@@ -47,6 +47,8 @@ export class HandbrakeWatch {
 export const handbrakeFeature = defineFeature({
   name: 'updateHandbrake',
   stage: 'farm features: faults',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'units'],
   setup: (game) => {
     if (!isHandbrakeGame(game)) throw new Error('updateHandbrake needs the units and the girls');

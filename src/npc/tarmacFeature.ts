@@ -63,6 +63,8 @@ export class TarmacTalk {
 export const tarmacFeature = defineFeature({
   name: 'updateTarmac',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'notices',
   needs: ['companions', 'riddenUnit', 'world'],
   setup: (game) => {
     if (!isTarmacGame(game)) throw new Error('updateTarmac needs the girls and the farm road');

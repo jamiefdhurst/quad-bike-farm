@@ -25,6 +25,8 @@ const trailerGuide = (g: TrailerGuideGame, dt: number): void => {
 export const trailerGuideFeature = defineFeature({
   name: 'updateTrailerGuide',
   stage: 'world, weather and effects: lights',
+  tier: 'tenth',
+  why: 'talk',
   needs: NEEDS,
   setup: (game) => {
     if (!isTrailerGuideGame(game)) throw new Error('updateTrailerGuide needs the girls and the trailer guide');

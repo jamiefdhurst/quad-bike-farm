@@ -27,6 +27,8 @@ const isDieselGame = (g: object): g is DieselGame => hasAll(g, ['companions', 'd
 export const dieselMistakeFeature = defineFeature({
   name: 'updateDieselMistake',
   stage: 'farm features: practising',
+  tier: 'tenth',
+  why: 'timer',
   when: (game, frame) => frame.auto || (isDieselGame(game) && game.dieselMistake.forced),
   needs: ['companions', 'dieselContext', 'dieselJob', 'dieselMistake', 'girlUnits', 'handleDieselEvent'],
   setup: (game) => {

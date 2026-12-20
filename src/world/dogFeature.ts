@@ -126,6 +126,8 @@ export class DogWatch {
 export const dogFeature = defineFeature({
   name: 'updateDog',
   stage: 'farm features: lane',
+  tier: 'every',
+  why: 'moves',
   needs: ['boardUnit', 'companions', 'dog', 'dogAudio', 'dogParams', 'dogView', 'herOnBack', 'places', 'player', 'quadUser', 'snoreAudio', 'units'],
   field: 'dogWatch',
   setup: (game) => {

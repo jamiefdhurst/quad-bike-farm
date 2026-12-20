@@ -114,6 +114,8 @@ export class CabMistHost {
 export const cabMistFeature = defineFeature({
   name: 'updateCabMist',
   stage: 'girls: village',
+  tier: 'every',
+  why: 'moves',
   needs: ['cabMistParams', 'camera', 'companions', 'daylight', 'makeCabMist', 'seed', 'units', 'weather', 'world'],
   setup: (game) => {
     if (!isCabMistGame(game)) throw new Error('updateCabMist needs the vehicles, the girls, the camera, the weather and the world');

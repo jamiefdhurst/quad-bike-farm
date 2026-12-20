@@ -541,6 +541,8 @@ export class ToolBoard {
 export const toolBoardFeature = defineFeature({
   name: 'updateToolBoard',
   stage: 'world, weather and effects: boards',
+  tier: 'every',
+  why: 'moves',
   needs: NEEDS,
   field: 'toolBoard',
   setup: (game) => {

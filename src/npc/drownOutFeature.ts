@@ -59,6 +59,8 @@ export class DrownOutWatch {
 export const drownOutFeature = defineFeature({
   name: 'updateDrownOut',
   stage: 'farm features: air',
+  tier: 'every',
+  why: 'sound',
   needs: ['companions', 'menu', 'revOff', 'revOffQuad', 'rockPrank'],
   setup: (game) => {
     if (!isDrownGame(game)) throw new Error('updateDrownOut needs the girls, the rev-offs and the wheel');

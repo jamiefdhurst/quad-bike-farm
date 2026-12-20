@@ -30,6 +30,8 @@ export class MergeAhead {
 export const mergeAheadFeature = defineFeature({
   name: 'mergeAhead',
   stage: 'building ahead: card',
+  tier: 'every',
+  why: 'stage',
   when: (g, frame) => frame.baked && 'paused' in g && g.paused === true,
   needs: ['camera', 'paused', 'world'],
   setup: (game) => {

@@ -412,6 +412,8 @@ export class KeyBoard {
 export const keyBoardFeature = defineFeature({
   name: 'updateKeyBoard',
   stage: 'world, weather and effects: boards',
+  tier: 'tenth',
+  why: 'record',
   needs: NEEDS,
   field: 'keyBoard',
   setup: (game) => {

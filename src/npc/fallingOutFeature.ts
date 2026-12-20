@@ -104,6 +104,8 @@ export class FallingOutWatch {
 export const fallingOutFeature = defineFeature({
   name: 'updateFallingOut',
   stage: 'farm features: air',
+  tier: 'tenth',
+  why: 'talk',
   when: (game, frame) => frame.auto || (isFallingOutOn(game) && game.fallingOut.active),
   needs: ['banter', 'companions', 'fallingOut', 'handleFallingOut', 'makeUp', 'menu', 'player', 'talkFloor', 'world'],
   setup: (game) => {
