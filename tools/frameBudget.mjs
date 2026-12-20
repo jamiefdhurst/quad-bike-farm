@@ -175,7 +175,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       // The stutter figures (#373) are missing from a build of main from before they existed, which perf.mjs --main measures too.
       const low = g.frameStats.since?.(from);
       const causes = (g.stutters?.log.items ?? []).filter((x) => x.at >= from).map((x) => `${Math.round(x.ms)} ms, ${x.cause}`);
-      Object.assign(r, { ms: t.ms, worstMs: t.worstMs, ...low, causes, slowest: g.guard.slowest(3), stages: g.frameBreakdown.summary().map((s) => [s.name, Math.round(s.ms * 100) / 100]) });
+      Object.assign(r, { ms: t.ms, worstMs: t.worstMs, ...low, causes, slowest: g.guard.slowest(15), stages: g.frameBreakdown.summary().map((s) => [s.name, Math.round(s.ms * 100) / 100]) });
     }
     return r;
   };
