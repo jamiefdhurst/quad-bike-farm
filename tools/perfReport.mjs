@@ -28,7 +28,7 @@ export const LOCAL_BUDGETS = {
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
-export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, mirrorsMs: 0.05, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
+export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, mirrorsMs: 0.05, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10, stageMs: 0.15 };
 
 /** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
  * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
@@ -114,6 +114,9 @@ export function combineRuns(runs) {
     for (const k of ['calls', 'triangles', 'ms', 'worstMs', 'p99Ms', 'longFrames']) s[k] = median(all.map((x) => x[k]));
     const near = [...all].sort((a, b) => Math.abs((a.ms ?? 0) - (s.ms ?? 0)) - Math.abs((b.ms ?? 0) - (s.ms ?? 0)))[0];
     if (near?.slowest) s.slowest = near.slowest;
+    // Where each frame's JS time goes (`--stages`): each stage the median of the runs, so --compare can hold a stage to a kill line (#1892).
+    const names = [...new Set(all.flatMap((x) => (x.stages ?? []).map(([n]) => n)))];
+    if (names.length) s.stages = names.map((n) => [n, median(all.map((x) => x.stages?.find(([m]) => m === n)?.[1]).filter((v) => v !== undefined))]);
     const causes = all.flatMap((x) => x.causes ?? []);
     if (causes.length) s.causes = causes.slice(-3);
     spots[spot] = s;
@@ -266,7 +269,13 @@ export function report(after, before) {
   if (alloc.length) lines.push('', `Allocated: ${alloc.join('; ')}.`);
   const play = playReport(after.play, before?.play);
   if (play.length) lines.push('', ...play);
-  const slow = Object.entries(after.spots).filter(([, s]) => s.slowest?.length).map(([spot, s]) => `${spot}: ${s.slowest.map((f) => `${f.name} ${f.ms.toFixed(2)}`).join(', ')}`);
+  // The two stages the features run in (`--stages`, #1892), before and after.
+  const stageOf = (s, n) => s?.stages?.find(([m]) => m === n)?.[1];
+  for (const n of ['farm features', 'girls']) {
+    const at = Object.entries(after.spots).filter(([, s]) => stageOf(s, n) !== undefined).map(([spot, s]) => `${spot} ${cell(stageOf(s, n), stageOf(before?.spots?.[spot], n), NOISE.stageMs, s2)}`);
+    if (at.length) lines.push('', `"${n}" ms a frame: ${at.join(', ')}.`);
+  }
+  const slow = Object.entries(after.spots).filter(([, s]) => s.slowest?.length).map(([spot, s]) => `${spot}: ${s.slowest.slice(0, 3).map((f) => `${f.name} ${f.ms.toFixed(2)}`).join(', ')}`);
   if (slow.length) lines.push('', `Slowest features (ms): ${slow.join('; ')}.`);
   const stutter = Object.entries(after.spots).filter(([, s]) => s.causes?.length).map(([spot, s]) => `${spot}: ${s.causes.join(' / ')}`);
   if (stutter.length) lines.push('', `Long frames and what caused them: ${stutter.join('; ')}.`);
