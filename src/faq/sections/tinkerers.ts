@@ -152,6 +152,12 @@ export const TINKERERS = {
           console says the same in a line.`,
     },
     {
+      q: 'Does everything on the farm work itself out every frame?',
+      a: `No. What you see move, and anything that answers a key, is worked out every frame; what the girls notice, decide and say, and slow things like mud drying, run about
+          ten or two times a second, sharing a fixed slice of each frame (1.5 ms to start, "featureSliceMs" in the Tune tab's Graphics). When the farm is busy they run a little
+          less often rather than the frame taking longer. The "Frame time" folder shows how many run at each rate and how often each really ran in the last second.`,
+    },
+    {
       q: 'Why does the game stop at 60 frames a second?',
       a: `So it runs cool and quiet on a laptop. The physics works in sixtieths of a second anyway, so a faster screen only got extra in-between frames
           for twice the work. It also draws at 1.5 times the screen's points on a Retina screen rather than 2, and the grass and stubble stop about 70 m
