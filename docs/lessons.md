@@ -14,6 +14,8 @@ Add to it when something is learnt the hard way. A lesson is only worth keeping 
 
 **An issue has to be ready, and all of it is the job.** `tools/issueLint.mjs` refuses an issue with a question in it, no **Done when**, or more work than one session holds, and `tools/issueCheck.mjs` refuses a pull request that closes an issue with a line unanswered. Why it worked: sessions stalled or finished short on what an issue left to be guessed, and the fix was a tool on every path (`tools/fileIssue.mjs`, with a hook that refuses the other way in), not a reminder.
 
+**A claim of "every" is counted, and a command decides a tick.** `tools/proof/` counts what an issue claims all of over the whole project, runs what its ticked lines name, and counts again before the merge (#2011). Why it was needed: a session counted one folder, called the job clean, and its reviewer had been told where it looked. Take the folder as it is; its README says how, and what it can't catch.
+
 **Decisions written where they were made.** `docs/decisions/` has about 10,000 lines of what was chosen, why, and what was measured. Why it worked: the performance work could be reread and its wrong turns found, which is where most of the second half of this page comes from.
 
 **One feature's error does not stop the frame, and each is timed.** `FeatureGuard` runs every feature's update, logs an error once and carries on, and times each one. Why it worked: the game kept running while broken, and the slowest feature was always known.

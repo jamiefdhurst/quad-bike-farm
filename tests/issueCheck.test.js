@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict, MARK } from '../tools/issueCheck.mjs';
+import { requirements, parseList, writeList, refresh, judge, unplanned, commentBody, postedComment, canClose, prVerdict, closedByCommits, MARK, PROVED } from '../tools/issueCheck.mjs';
 
 const BODY = `What happens for the player.
 
@@ -135,9 +135,12 @@ describe('a line done another way', () => {
   });
 });
 
+// A list as `post` leaves it: every tick looked at, here with nothing but a word behind each.
+const checked = (entries) => commentBody(entries, new Map(entries.filter((e) => e.ticked).map((e) => [e, []])));
+
 describe('whether a PR can close an issue', () => {
   const issue = (comments, extra) => ({ number: 7, title: 'T', body: '- One\n- Two', labels: [], comments, ...extra });
-  const posted = (entries) => [{ body: 'A chat about it' }, { body: commentBody(entries), url: 'x#issuecomment-1' }];
+  const posted = (entries) => [{ body: 'A chat about it' }, { body: checked(entries), url: 'x#issuecomment-1' }];
 
   it('passes with every line answered in the comment', () => {
     expect(canClose(issue(posted([done('One'), done('Two')])))).toMatchObject({ ok: true });
@@ -174,7 +177,7 @@ describe('whether a PR can close an issue', () => {
 
   it('reads the latest comment when there are several', () => {
     const old = commentBody([done('One'), { ticked: false, text: 'Two', note: 'later' }]);
-    const comments = [{ body: old }, { body: commentBody([done('One'), done('Two')]) }];
+    const comments = [{ body: old }, { body: checked([done('One'), done('Two')]) }];
     expect(postedComment(comments).body).toContain('2 of 2');
     expect(canClose(issue(comments))).toMatchObject({ ok: true });
   });
@@ -219,7 +222,7 @@ describe('a plan for every line (#775)', () => {
 
 // A `/todo batch` PR closes several issues at once, so the check reads each and fails on any one with a line unanswered (#1180).
 describe('a PR that closes several issues', () => {
-  const posted = (entries) => [{ body: commentBody(entries), url: 'x#issuecomment-1' }];
+  const posted = (entries) => [{ body: checked(entries), url: 'x#issuecomment-1' }];
   const issue = (number, entries) => ({ number, title: 'T', body: '- One\n- Two', labels: [], comments: posted(entries) });
 
   it('passes with every line of every issue answered', () => {
@@ -257,9 +260,22 @@ describe('what stands behind a tick (#2011)', () => {
   });
 
   it('cannot close an issue while what it counts is still there, however its list is ticked', () => {
-    const issue = { number: 9, title: 't', body: '- a', labels: [], comments: [{ body: `${MARK}\n- [x] a\n  → src/a.ts` }] };
+    const issue = { number: 9, title: 't', body: '- a', labels: [], comments: [{ body: `${MARK}\n${PROVED}\n- [x] a\n  → src/a.ts` }] };
     expect(canClose(issue, () => []).ok).toBe(true);
     expect(canClose(issue, () => ['`x` is still in src/photos (2)'])).toMatchObject({ ok: false, say: expect.stringContaining('src/photos (2)') });
     expect(prVerdict([issue], () => ['`x` is still in src/photos (2)']).ok).toBe(false);
+  });
+
+  it('cannot close on a list `plan` posted, or one from somebody who may not write here', () => {
+    const issue = (c) => ({ number: 9, title: 't', body: '- a', labels: [], comments: [c] });
+    const list = [{ ticked: true, text: 'a', note: 'src/a.ts' }];
+    expect(canClose(issue({ body: commentBody(list) })).say).toContain('without its commands being run');
+    const proved = commentBody(list, new Map([[list[0], []]]));
+    expect(canClose(issue({ body: proved, authorAssociation: 'OWNER' })).ok).toBe(true);
+    expect(canClose(issue({ body: proved, authorAssociation: 'NONE' })).ok).toBe(false);
+  });
+
+  it('sees an issue a commit would close', () => {
+    expect(closedByCommits([{ messageHeadline: 'Hang the gate', messageBody: 'Fixes #12, part of #13' }, { messageHeadline: 'closes: #14' }])).toEqual([12, 14]);
   });
 });

@@ -7,10 +7,9 @@
   "notProse": "^(depends on:|builds on:|every:|was todo\\b|\\||>|<!--|---)",
   "commands": [
     { "starts": "npx vitest run", "flags": ["-t"], "prints": "Tests\\s.*\\b[1-9]\\d* passed", "minutes": 10 },
-    { "starts": "npm run lint" },
-    { "starts": "npm run typecheck" },
-    { "starts": "node tools/cost.mjs" },
-    { "starts": "tools/consolePath.sh" }
+    { "starts": "npm run lint", "alone": true },
+    { "starts": "npm run typecheck", "alone": true },
+    { "starts": "tools/consolePath.sh", "prints": "^ok ", "fails": "^(NO|skip) " }
   ],
   "elsewhere": [
     { "starts": "node tools/certify.mjs", "by": "the certified run, which the pull request's checks ask for" },

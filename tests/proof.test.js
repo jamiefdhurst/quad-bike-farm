@@ -34,7 +34,7 @@ afterAll(() => temps.forEach((t) => rmSync(t, { recursive: true, force: true }))
 
 const ISSUE = readFileSync(join(REPO, 'tests/fixtures/issue-1893.md'), 'utf8'); // as it was first filed
 const TITLE = 'Every random number comes from the game\'s seed, and the seed is shown so the same game can be had again';
-const EVERY = 'Every: `Math\\.random` in `src`, except `src/core/random.ts`';
+const EVERY = 'Every: `Math\\.random` in `src`, except `src/core/random.ts`, because a new seed is made there';
 
 let root;
 beforeAll(() => {
@@ -63,10 +63,18 @@ describe('an issue that claims all of something', () => {
     expect(everyProblems({ title: 'A gate that does not squeak at all', work: [] }, { root, config })).toEqual([]);
   });
 
+  it('knows the other ways of saying all of it', () => {
+    for (const title of ['Each number is seeded', 'None of src uses it', 'Nothing is dealt by chance', 'The whole of src is typed', 'Math.random is gone', 'No uses left']) {
+      expect(everyProblems({ title, work: [] }, { root, config }), title).toHaveLength(1);
+    }
+  });
+
   it('refuses a pattern that cannot be trusted: one that finds nothing in a draft, matches anything, or looks where there is no file', () => {
     const draft = (line) => everyProblems({ title: 'x', body: line, work: [], draft: true }, { root, config });
     expect(draft('Every: `Math\\.randmo` in `src`')[0]).toContain('finds nothing');
     expect(draft('Every: `x*` in `src`')[0]).toContain('matches anything');
+    expect(draft('Every: `Math\\.random` in `src`, except `src/core/random.ts`')[0]).toContain('say why');
+    expect(draft('Every: `Math\\.random` in `src`, except `src`, because it is hard')[0]).toContain('everywhere it looks');
     expect(draft('Every: `(` in `src`')[0]).toContain('regular expression');
     expect(draft('Every: `Math\\.random` in `src/nps`')[0]).toContain('src/nps');
   });
@@ -76,7 +84,7 @@ describe('the count', () => {
   const count = (line, at = root) => countUses(parseEvery(line)[0], { root: at, config });
 
   it('covers the whole source when the issue looks in one folder, and says what is outside it', () => {
-    const c = count('Every: `Math\\.random` in `src/npc`, except `src/core/random.ts`');
+    const c = count('Every: `Math\\.random` in `src/npc`, except `src/core/random.ts`, because it makes the seed');
     expect(c.left).toBe(NAMED.length + MISSED.length);
     expect(c.kept).toBe(1);
     expect(c.outside).not.toContain('src/npc');
@@ -136,7 +144,7 @@ describe('a tick', () => {
 describe('what may be run', () => {
   it('refuses a command the config does not list, a flag it does not, a path outside the project and a shell\'s characters, and runs none of them', () => {
     const bad = ['rm -rf src', 'node -e "1"', 'npx vitest run --config x.js', 'npx vitest run ../other', 'npx vitest run /tmp/x', 'npm run lint; rm x', 'npm run lint && x',
-      'npm run lint $(x)', 'npm run lint > x'];
+      'npm run lint $(x)', 'npm run lint > x', 'npm run typecheck @args.txt', 'npx vitest run @args.txt', 'npm test --config evil', 'node tools/certify.mjs post'];
     for (const command of bad) {
       expect(allowed(command, config).refused, command).toBeTruthy();
       const { refused } = checkTicks([{ ticked: true, text: 'x', note: `run: \`${command}\`` }], '', { root, config, run: () => { throw new Error(`ran ${command}`); } });
@@ -154,6 +162,11 @@ describe('what may be run', () => {
     const { refused } = checkTicks([{ ticked: true, text: 'x', note: 'run: `node quiet.mjs`' }], '', { root: at, config: own });
     expect(refused[0].why).toContain('without showing it did anything');
   });
+
+  it('does not take one that says it failed and exits 0, as the console line checker does', () => {
+    const { refused } = checkTicks([{ ticked: true, text: 'x', note: 'run: `tools/consolePath.sh nonsense.zz`' }], '', { root: REPO, config });
+    expect(refused[0].why).toContain('NO');
+  }, 30000);
 
   it('stops on a setting it has never heard of', () => {
     expect(() => readConfig({ comands: [] })).toThrow('comands');

@@ -199,8 +199,14 @@ export function claimParts({ number, title = '', body = '' }) {
   return { title, body, work: ownWork(body), doneWhen: text === null ? [] : requirements(text, ''), draft: number === undefined };
 }
 
+/** Counts what an issue claims all of, in this checkout. It is `lint`'s default, so a caller that forgets it still gets it. */
+function countClaims(parts) {
+  const root = resolve(import.meta.dirname, '..');
+  return everyProblems(parts, { root, config: loadConfig(root) });
+}
+
 /** Every check on one issue ({ number, title, body, labels: [names] }): [{ check, text }]. */
-export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined, every = () => [] } = {}) {
+export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined, every = countClaims } = {}) {
   const { number, title = '', body = '' } = issue;
   const labels = (issue.labels ?? []).map((l) => l.name ?? l);
   if (labels.includes(QUESTION)) return [];
@@ -290,13 +296,11 @@ function main(args) {
   }
   const lookup = args[0] === '--all' ? lookupFrom(open) : ghLookup();
   const verdict = consoleVerdicts([...new Set(issues.flatMap((i) => consoleLines(i.body)))]);
-  const root = resolve(import.meta.dirname, '..');
-  const config = loadConfig(root);
   const counts = {};
   let bad = 0;
   for (const issue of issues) {
     const held = args[0] !== '--all' || issue.number >= EVERY_FROM;
-    const found = lint(issue, { verdict, lookup, every: held ? (parts) => everyProblems(parts, { root, config }) : undefined });
+    const found = lint(issue, { verdict, lookup, every: held ? countClaims : () => [] });
     for (const f of found) {
       counts[f.check] = (counts[f.check] ?? 0) + 1;
       console.log(`${issue.number ? `#${issue.number}` : 'draft'}: ${f.text}`);

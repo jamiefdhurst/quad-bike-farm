@@ -44,11 +44,11 @@ A project with its own issue tools imports `everyProblems`, `checkTicks` and `le
 In the issue, on a line of its own:
 
 ```
-Every: `Math\.random` in `src`, except `src/core/random.ts`
+Every: `Math\.random` in `src`, except `src/core/random.ts`, because a new game's seed is made there
 Every: none, because a look can't be counted
 ```
 
-The pattern is a regular expression and finds only what it says, comments included. Use two `Every:` lines for two spellings. In the list, a ticked line with what shows it:
+The pattern is a regular expression and finds only what it says, comments included. "In" says where you expect it, and the tool tells you what it finds outside that; it can't close with any left there either. Use two `Every:` lines for two spellings. In the list, a ticked line with what shows it:
 
 ```
 - [x] The gate shuts behind her (test)
@@ -65,14 +65,16 @@ The pattern is a regular expression and finds only what it says, comments includ
 | `claims` | What makes a title or a "Done when" line a claim about all of something. |
 | `needsRun` | What makes a ticked line need a command; by default `(test)` or `(command)`. |
 | `notWork`, `notProse` | Headings and lines of an issue that aren't work. |
-| `commands` | What may be run: `starts`, the `flags` allowed, a pattern for other `args`, what it `prints` when it did something, and `minutes` before it is stopped. |
+| `commands` | What may be run: `starts`, `alone` if nothing may follow it, the `flags` allowed, a pattern for other `args`, what it `prints` when it did something, what it prints when it `fails` for one that exits 0 all the same, and `minutes` before it is stopped. |
 | `elsewhere` | Commands another check holds, with what holds them (`by`). They are named in the result and never counted as run. |
 
-Only a command in the config is run, never through a shell, with no flag that isn't listed and no path outside the project. An issue's text can come from anyone, so keep `commands` to ones that only look.
+Only a command in the config is run, never through a shell, with no flag that isn't listed and no path outside the project. An issue's text can come from anyone, so keep `commands` to ones that only look, and leave out one that only measures: it passes whatever the number is.
 
 ## What it can't catch
 
 - A pattern too narrow for what was meant. Have the reviewer search by other spellings.
 - A test that passes and proves the wrong thing.
-- A claim that doesn't use a word like "every" or "all".
+- A claim that doesn't use a word like "every" or "all", or is made outside the title and "Done when".
+- A poor reason after "because", or a line edited out of the issue before it closes. A person has to notice those.
+- A list written by hand to look like a checked one, by somebody who may write to the project.
 - A look, a sound or a feel.

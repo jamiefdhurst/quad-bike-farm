@@ -1,6 +1,6 @@
 // Holds a claim about "every" or "all" of something to a count of the whole project, by folder.
 //
-//   Every: `Math\.random` in `src`, except `src/core/random.ts`
+//   Every: `Math\.random` in `src`, except `src/core/random.ts`, because a new game's seed is made there
 //   Every: none, because <why nothing can be counted>
 //
 // The pattern is a regular expression. The count always covers the whole of the project's source, so a use outside the places the line gives is found
@@ -25,6 +25,7 @@ function rule(said) {
   }
   const r = { pattern: got.pattern[0], in: got.in.map(clean), except: got.except.map(clean), bad: null };
   if (got.pattern.length !== 1) return { ...r, bad: 'needs one pattern in backticks, then "in" and "except" with their paths in backticks' };
+  if (r.except.length && !/\bbecause \S/i.test(said)) return { ...r, bad: 'leaves something out with "except" and doesn\'t say why, after "because"' };
   try {
     if (new RegExp(r.pattern).test('')) r.bad = `has a pattern that matches anything: ${r.pattern}`;
   } catch (e) {
@@ -125,7 +126,7 @@ export function tell(r, count) {
  */
 export function everyProblems({ title = '', body = '', work = [], doneWhen = [], draft = false }, ctx) {
   const { config } = ctx;
-  const ask = 'add "Every: `pattern` in `folder`, except `file`", or "Every: none" and why nothing can be counted';
+  const ask = 'add "Every: `pattern` in `folder`, except `file`, because ...", or "Every: none" and why nothing can be counted';
   let rules = parseEvery(body);
   const found = [];
   if (!rules.length) {
@@ -135,6 +136,8 @@ export function everyProblems({ title = '', body = '', work = [], doneWhen = [],
     rules = [fromGrep(doneWhen)].filter(Boolean);
   }
   for (const r of rules) {
+    const whole = (r.except ?? []).find((p) => [...config.source, ...r.in].some((s) => under(s, p)));
+    if (whole) found.push(`Every: line leaves out ${whole}, which is everywhere it looks`);
     if (r.bad) found.push(`Every: line ${r.bad}: ${ask}`);
     if (r.bad || r.none) continue;
     const count = countUses(r, ctx);
@@ -142,7 +145,7 @@ export function everyProblems({ title = '', body = '', work = [], doneWhen = [],
     if (draft && !count.left && !count.kept) found.push(`Every: pattern \`${r.pattern}\` finds nothing anywhere: check it`);
     for (const [folder, n] of Object.entries(count.folders)) {
       if (!work.some((l) => names(l, folder, config))) {
-        found.push(`\`${r.pattern}\` is in ${folder} ${n} time${n === 1 ? '' : 's'} and no line of work names it: add a line for it, or put it after "except" with why`);
+        found.push(`\`${r.pattern}\` is in ${folder} ${n} time${n === 1 ? '' : 's'} and no line of work names it: add a line for it, or put it after "except" with why, after "because"`);
       }
     }
   }

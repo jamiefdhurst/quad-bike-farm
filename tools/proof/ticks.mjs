@@ -27,16 +27,17 @@ const starts = (all, known) => {
 };
 
 // No flag unless the config lists it, and nothing outside the project.
-const PLAIN = /^(?!-|\/|~)(?!.*\.\.)[^\0]+$/;
+const PLAIN = /^(?!-|\/|~|@)(?!.*\.\.)[^\0]+$/;
 
 /** What the config makes of a command: { run, words }, { elsewhere } or { refused }. */
 export function allowed(command, config) {
   const all = words(command);
   if (!all) return { refused: 'it has a shell\'s characters in it' };
-  for (const e of config.elsewhere) if (starts(all, e.starts)) return { elsewhere: e.by };
+  for (const e of config.elsewhere) if (starts(all, e.starts)?.length === 0) return { elsewhere: e.by };
   for (const known of config.commands) {
     const args = starts(all, known.starts);
     if (!args) continue;
+    if (known.alone && args.length) return { refused: `${known.starts} is run with nothing after it` };
     const bad = args.find((a) => !(known.flags ?? []).includes(a) && !(known.args ? new RegExp(known.args) : PLAIN).test(a));
     return bad === undefined ? { run: known, words: all } : { refused: `the config doesn't allow "${bad}" with ${known.starts}` };
   }
@@ -61,7 +62,8 @@ export function runCommand(all, known, root) {
   let why = '';
   if (r.error) why = r.error.code === 'ETIMEDOUT' ? `was still going after ${known.minutes ?? 5} minutes` : r.error.message;
   else if (r.status !== 0) why = `failed (exit ${r.status ?? r.signal}): ${out.trim().split('\n').slice(-12).join('\n')}`;
-  else if (known.prints && !new RegExp(known.prints).test(out)) why = `passed without showing it did anything (nothing in what it printed matches ${known.prints})`;
+  else if (known.fails && new RegExp(known.fails, 'm').test(out)) why = `failed: ${new RegExp(`.*(?:${known.fails}).*`, 'm').exec(out)[0]}`;
+  else if (known.prints && !new RegExp(known.prints, 'm').test(out)) why = `passed without showing it did anything (nothing in what it printed matches ${known.prints})`;
   return { ok: !why, seconds, why };
 }
 

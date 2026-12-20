@@ -38,7 +38,7 @@ export function withoutCheck(comments = []) {
 }
 
 /** A comment in which a session says what it did or decided, rather than one that says what is wanted. */
-export const isAccount = (c) => /^\W*(decided without you|recheck count)\b/i.test(c.body ?? '');
+export const isAccount = (c) => /^\W*(decided without you|recheck count|counted)\b/i.test(c.body ?? '');
 
 /** What the session says it did, for the reviewer once it has searched for itself. */
 export function accountText({ issue, list, branch }) {

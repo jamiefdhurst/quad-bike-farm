@@ -29,6 +29,9 @@ export { parseList };
 
 export const MARK = '<!-- issue-check -->';
 
+/** On a list whose ticks `post` ran and counted. `plan` posts the same list without it, and one without it closes nothing (#2011). */
+export const PROVED = '<!-- proved -->';
+
 // Evidence names something that can be looked at: a file, an issue or PR, or anything in backticks (a test's name, a command).
 const EVIDENCE = /^context:\s*\S|[\w./-]+\.(js|mjs|ts|md|sh|ya?ml|json|html|svg|glsl|py)\b|#\d+|`[^`]+`/i;
 
@@ -103,12 +106,20 @@ export function commentBody(given, shown) {
   const other = entries.filter((e) => e.differently);
   const agreed = other.filter((e) => AGREED.test(e.note)).length;
   const differently = other.length ? ` ${other.length} done differently: ${agreed} agreed by Jamie, ${other.length - agreed} waiting for him.` : '';
-  return `${MARK}\n**Checked against the issue:** ${done} of ${entries.length} lines done.${shown ? standing(shown) : ''}${differently}\n\n${writeList(entries)}`;
+  return `${MARK}\n${shown ? `${PROVED}\n` : ''}**Checked against the issue:** ${done} of ${entries.length} lines done.${shown ? standing(shown) : ''}${differently}\n\n${writeList(entries)}`;
 }
 
-/** The latest list posted on an issue, from `gh issue view --json comments`. */
+const MAY_WRITE = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+
+/** The latest list posted on an issue, from `gh issue view --json comments`, by somebody who may write to the project: anyone can comment. */
 export function postedComment(comments = []) {
-  return [...comments].reverse().find((c) => c.body?.includes(MARK)) ?? null;
+  return [...comments].reverse().find((c) => c.body?.includes(MARK) && (c.authorAssociation === undefined || MAY_WRITE.includes(c.authorAssociation))) ?? null;
+}
+
+/** The issues a pull request's commits would close by their own messages, which GitHub doesn't list with the ones its body closes. */
+export function closedByCommits(commits = []) {
+  const said = commits.map((c) => `${c.messageHeadline ?? ''}\n${c.messageBody ?? ''}`).join('\n');
+  return [...new Set([...said.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)/gi)].map((m) => Number(m[1])))];
 }
 
 /**
@@ -123,6 +134,7 @@ export function canClose(issue, left = () => []) {
   if (still.length) return { ok: false, say: `#${number}: this PR would close it with some of what it counts still there:\n${still.map((l) => `  - ${l}`).join('\n')}\nFinish them, or say "Part of" rather than "Closes".` };
   const posted = postedComment(issue.comments);
   if (!posted) return { ok: false, say: `#${number}: this PR would close it, but no one has checked it line by line. ${again}` };
+  if (!posted.body.includes(PROVED)) return { ok: false, say: `#${number}: its list was posted without its commands being run or its counts taken. ${again}` };
   const verdict = judge(requirements(issue.body, issue.title), parseList(posted.body));
   if (verdict.complete) return { ok: true, say: `#${number}: every line done` };
   const list = [
@@ -212,8 +224,16 @@ function post(n) {
 }
 
 function pr(n) {
-  const { closingIssuesReferences: closes } = JSON.parse(gh('pr', 'view', String(n), '--json', 'closingIssuesReferences'));
-  const { ok, says } = prVerdict(closes.map((c) => readIssue(c.number)), (body) => leftToClose(body, { root: ROOT, config: CONFIG }));
+  const { closingIssuesReferences, commits } = JSON.parse(gh('pr', 'view', String(n), '--json', 'closingIssuesReferences,commits'));
+  const closes = [...new Set([...closingIssuesReferences.map((c) => c.number), ...closedByCommits(commits)])];
+  const left = (body) => {
+    try {
+      return leftToClose(body, { root: ROOT, config: CONFIG });
+    } catch (e) {
+      return [`it can't be counted here: ${e.message}`]; // said against its own issue, so the others still get their answer
+    }
+  };
+  const { ok, says } = prVerdict(closes.map(readIssue), left);
   for (const say of says) console.log(say);
   if (!ok) process.exit(1);
 }
