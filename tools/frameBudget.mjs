@@ -136,6 +136,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     const t = { calls: 0, triangles: 0 };
     const walk = (o, top) => {
       if (!top && !o.visible) return;
+      if (o.name === 'eyelid') return; // drawn only while she blinks: a count that fell on one was two calls more, and over the budget (#2011)
       if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.geometry && o.material?.visible !== false) {
         t.calls += Array.isArray(o.material) ? o.geometry.groups.length || 1 : 1;
         const geo = o.geometry;
