@@ -168,9 +168,9 @@ describe('girlsWays', () => {
 describe('hangGirlsKit', () => {
   it('hangs the jumpers and coats in the colours this farm dealt, and the helmets on the hooks', () => {
     const colours = {
-      1: { jumpers: ['#cfc4a8', '#3d4a62'], coats: ['#4b4a32', '#2b3141'] },
-      42: { jumpers: ['#6b7c93', '#cfc4a8'], coats: ['#2b3141', '#6b6f52'] },
-      12345: { jumpers: ['#6d7442', '#3d4a62'], coats: ['#4b4a32', '#6b6f52'] },
+      1: { jumpers: ['#3f5a46', '#3d4a62'], coats: ['#2b3141', '#5a4630'] },
+      42: { jumpers: ['#4b4c50', '#6b7c93'], coats: ['#5a4630', '#4b4a32'] },
+      12345: { jumpers: ['#6d7442', '#8d5337'], coats: ['#6b6f52', '#5a4630'] },
     };
     for (const [seed, want] of Object.entries(colours)) {
       const game = standInGame({ farmSeed: +seed, world: { ...standInGame().world, layout: LAYOUT }, companions: [] }); // her helmet needs her model
@@ -205,15 +205,15 @@ describe('dressGirls', () => {
 
   // claimed quad : top : polo buttons undone, for Amy then Jess, by seed / day / the day's warmest
   const PINNED = {
-    '1/1/6': 'rb300:polo:1 hornet:shirtTie:4', '1/1/14': 'rb300:polo:1 hornet:shirtTie:4', '1/1/26': 'rb300:polo:1 hornet:shirtTie:4',
-    '1/6/6': 'rb300:polo:1 hornet:polo:4', '1/6/14': 'rb300:polo:1 hornet:polo:4', '1/6/26': 'rb300:polo:1 hornet:polo:4',
-    '42/1/6': 'adder:cardigan:0 bruin:polo:3', '42/1/14': 'adder:cardigan:0 bruin:polo:3', '42/1/26': 'adder:polo:0 bruin:polo:3',
-    '42/6/6': 'adder:polo:0 bruin:shirtTie:3', '42/6/14': 'adder:polo:0 bruin:shirtTie:3', '42/6/26': 'adder:polo:0 bruin:shirtTie:3',
-    '12345/1/6': 'farm300:polo:1 adder:cardigan:1', '12345/1/14': 'farm300:polo:1 adder:cardigan:1', '12345/1/26': 'farm300:polo:1 adder:polo:1',
-    '12345/6/6': 'farm300:doublePolo:1 adder:rugby:1', '12345/6/14': 'farm300:doublePolo:1 adder:rugby:1',
-    '12345/6/26': 'farm300:doublePolo:1 adder:doublePolo:1',
-    '987654/1/6': 'rb300:rugby:0 farm300:rugby:3', '987654/1/14': 'rb300:rugby:0 farm300:rugby:3', '987654/1/26': 'rb300:doublePolo:0 farm300:shirtTie:3',
-    '987654/6/6': 'rb300:plaid:0 farm300:plaid:3', '987654/6/14': 'rb300:plaid:0 farm300:plaid:3', '987654/6/26': 'rb300:plaid:0 farm300:plaid:3',
+    '1/1/6': 'bruin:doublePolo:0 hornet:polo:3', '1/1/14': 'bruin:doublePolo:0 hornet:polo:3', '1/1/26': 'bruin:doublePolo:0 hornet:polo:3',
+    '1/6/6': 'bruin:doublePolo:0 hornet:polo:3', '1/6/14': 'bruin:doublePolo:0 hornet:polo:3', '1/6/26': 'bruin:doublePolo:0 hornet:polo:3',
+    '42/1/6': 'hornet:polo:1 rb300:cardigan:4', '42/1/14': 'hornet:polo:1 rb300:cardigan:4', '42/1/26': 'hornet:polo:1 rb300:polo:4',
+    '42/6/6': 'hornet:shirtTie:1 rb300:shirtTie:4', '42/6/14': 'hornet:shirtTie:1 rb300:shirtTie:4', '42/6/26': 'hornet:shirtTie:1 rb300:shirtTie:4',
+    '12345/1/6': 'rb300:polo:0 hornet:plaid:1', '12345/1/14': 'rb300:polo:0 hornet:plaid:1', '12345/1/26': 'rb300:polo:0 hornet:plaid:1',
+    '12345/6/6': 'rb300:rugby:0 hornet:polo:1', '12345/6/14': 'rb300:rugby:0 hornet:polo:1',
+    '12345/6/26': 'rb300:doublePolo:0 hornet:polo:1',
+    '987654/1/6': 'farm300:doublePolo:1 adder:polo:3', '987654/1/14': 'farm300:doublePolo:1 adder:polo:3', '987654/1/26': 'farm300:doublePolo:1 adder:polo:3',
+    '987654/6/6': 'farm300:plaid:1 adder:polo:3', '987654/6/14': 'farm300:plaid:1 adder:polo:3', '987654/6/26': 'farm300:plaid:1 adder:polo:3',
   };
 
   it('deals whose quad is whose, what each has on and her polo\'s buttons as game.ts did, for each seed, day and weather', () => {
@@ -225,14 +225,14 @@ describe('dressGirls', () => {
       expect(game.companions.map((c) => `${c.claimedSpec}:${c.outfit.style.kind}:${c.outfit.poloOpen}`).join(' '), key).toBe(PINNED[key]);
     }
     // Everything each girl has on, to the colour, against main's.
-    expect(fnv(JSON.stringify(all))).toBe('645ccae6');
+    expect(fnv(JSON.stringify(all))).toBe('4331db68');
   });
 
   it('puts her shirt in her own quad\'s colour, and her voice, names and borrowing on her', () => {
     const game = dressed(42, 1, 18);
     const amy = game.companions[0];
-    expect(amy.voice.favourite).toBe('adder');
-    expect(amy.shirt).toBe(game.girlUnits.find((u) => u.id === 'adder').spec.bodyColor);
+    expect(amy.voice.favourite).toBe('hornet');
+    expect(amy.shirt).toBe(game.girlUnits.find((u) => u.id === 'hornet').spec.bodyColor);
     expect(amy.voice.names).toBe(game.quadNames);
     expect(typeof amy.borrowPick).toBe('function');
     expect(amy.rig.bodyShake.params).toBe(game.bodyShakeParams);

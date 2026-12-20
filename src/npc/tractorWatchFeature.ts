@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { TractorWatch, TRACTOR_WATCH_PARAM_RANGES } from './tractorWatch.ts';
 import { girlOf, type RideGirl } from './rideGame.ts';
 
@@ -28,7 +28,7 @@ export class TractorRemarks {
 
   constructor(game: TractorWatchGame) {
     this.game = game;
-    this.watch = new TractorWatch(undefined, createRandom(game.seed ^ 0x7a7c));
+    this.watch = new TractorWatch(undefined, stream(game.seed, 'tractorWatch'));
   }
 
   update(dt: number): void {

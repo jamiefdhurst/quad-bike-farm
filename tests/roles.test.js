@@ -1,17 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { ROLES, dressFor, dealRole, roleOutfit, roleLayers, roleRandom, RolesToday, topsFor, dayWeather, COAT_IN_RAIN } from '../src/npc/roles.ts';
 import { dealOutfit, cardiganDay, OUTFIT_KINDS } from '../src/npc/outfits.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { dealPonytail } from '../src/npc/ponytail.ts';
 import { weatherWear } from '../src/npc/accessories.ts';
 import { KIDS_TOPS } from '../src/world/kids.ts';
 import { postieOutfit } from '../src/world/postRound.ts';
 import { tunerOutfit } from '../src/world/tunerLook.ts';
 import { neighbourOutfit } from '../src/world/neighbourLook.ts';
-import { isSource } from '../tools/sourceFiles.mjs';
 
 // Everyone else dressed from the girls' wardrobe (#867): each role's clothes dealt each day as the girls' are, from a farm-seed stream of its own.
 
@@ -130,42 +127,30 @@ describe('dressFor', () => {
 });
 
 describe('nobody else\'s deal moves', () => {
-  it('gives each role a farm-seed stream of its own, used by nothing else', () => {
+  it('gives each role a stream of its own', () => { // and no other stream has its name: tests/randomStreams.test.js
     const streams = Object.values(ROLES).map((r) => r.stream);
     expect(new Set(streams).size).toBe(streams.length);
-    const files = [];
-    const walk = (dir) => {
-      for (const f of readdirSync(dir)) {
-        const p = join(dir, f);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (isSource(p)) files.push(p);
-      }
-    };
-    walk(new URL('../src', import.meta.url).pathname);
-    const used = new Set();
-    for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/farmSeed \^ \(?(0x[0-9a-f]+)/gi)) used.add(Number(m[1]));
-    for (const s of streams) expect(used.has(s), s.toString(16)).toBe(false);
   });
 
-  // The girls' clothes dealt as game.ts deals them (with the cardigan and rugby shirt, #868, #869), pinned from main before roles existed
-  // (#867): the same on these farms and days after.
+  // The girls' clothes dealt as game.ts deals them (with the cardigan and rugby shirt, #868, #869), pinned from before roles existed
+  // (#867) and again when the streams were named (#1893): the same on these farms and days after.
   it('leaves the girls\' clothes on a given seed and day as they were', () => {
     const PINNED = [
-      [3, 1, 'amy', 'cardigan', true, 'jeans', '#1f3a2c'],
-      [3, 1, 'jess', 'polo', false, 'leggings', '#1f3a2c'],
+      [3, 1, 'amy', 'cardigan', true, 'jeans', null],
+      [3, 1, 'jess', 'polo', false, 'leggings', null],
       [77, 4, 'amy', 'doublePolo', false, 'shorts', null],
-      [77, 4, 'jess', 'plaid', false, 'shorts', null],
-      [12345, 9, 'amy', 'polo', true, 'jeans', null],
-      [12345, 9, 'jess', 'polo', false, 'jeans', '#46472f'],
+      [77, 4, 'jess', 'polo', false, 'shorts', null],
+      [12345, 9, 'amy', 'rugby', true, 'joggers', '#1f3a2c'],
+      [12345, 9, 'jess', 'plaid', false, 'leggings', '#1f3a2c'],
     ];
     const seen = [];
     for (const [farmSeed, day, peak, kind] of [[3, 1, 12, 'overcast'], [77, 4, 19, 'sunny'], [12345, 9, 2, 'rain']]) {
       new RolesToday(farmSeed, day, () => ({ peak, rain: 0 })).describe(); // every role dealt and dressed first
-      const outfitRandom = createRandom((farmSeed ^ 0x0f17) + day * 7919);
-      const shirtTieRandom = createRandom((farmSeed ^ 0x7e1e) + day * 7919);
-      const cardiganRandom = createRandom((farmSeed ^ 0xca2d) + day * 7919);
-      const rugbyRandom = createRandom((farmSeed ^ 0x2b9e) + day * 7919);
-      const ponytailRandom = createRandom((farmSeed ^ 0x9a17) + day * 7919);
+      const outfitRandom = stream(farmSeed, 'outfit', day);
+      const shirtTieRandom = stream(farmSeed, 'shirtTie', day);
+      const cardiganRandom = stream(farmSeed, 'cardigan', day);
+      const rugbyRandom = stream(farmSeed, 'rugby', day);
+      const ponytailRandom = stream(farmSeed, 'ponytail', day);
       const wear = weatherWear(farmSeed, day, { peak, kind, temperature: peak, rain: kind === 'rain' ? 0.6 : 0 });
       for (const c of CHARACTERS) {
         const style = dealOutfit(outfitRandom, c.outfitOdds, {

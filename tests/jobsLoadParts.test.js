@@ -384,12 +384,13 @@ describe('the farm jobs and the boards (jobsHost.ts)', () => {
 
   it('deals the board main dealt for a seed, the feed on top, and the ads for the day', () => {
     const g = jobsGame();
+    g.farmSeed = 7; // a farm where the animals want feeding that day
     setUpFarmJobs(g);
-    expect(g.jobBoard.lines().map((l) => l.id)).toEqual(['harrow', 'spray', 'feed']);
+    expect(g.jobBoard.lines().map((l) => l.id)).toEqual(['muck', 'spray', 'feed']);
     expect(g.fireHost).toBeInstanceOf(FireHost);
     expect(names().slice(0, 3)).toEqual(['MuckView', 'TractorWorkHost', 'BonfireView']); // the muck, the tractor's tools, then the fire, as the load had them
     setUpPayAndNotices(g);
-    expect(g.market.ads.map((a) => [a.specId, a.price])).toEqual([['hornet', 390]]);
+    expect(g.market.ads.map((a) => [a.specId, a.price])).toEqual([['farm300', 380]]);
   });
 
   it('pays for a job ticked off, and puts E on each board', () => {

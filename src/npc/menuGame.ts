@@ -3,7 +3,7 @@
 // stand-in games in tests/menusLoadParts.test.js need no more.
 
 import type * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import type { GirlQuad } from './girlState.ts';
 import type { Companion } from './companion.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
@@ -57,15 +57,15 @@ export interface Later { add(seconds: number, fn: () => void): void }
 /** The one of `girls` with this id. */
 export const girlOf = <G extends { character: { id: string } }>(girls: G[], id: string): G | undefined => girls.find((c) => c.character.id === id);
 
-const streams = new WeakMap<object, Map<number, () => number>>();
+const streams = new WeakMap<object, Map<string, () => number>>();
 /**
- * A stream of the game's seed for one kind of chance (`salt`), made the first time it is asked for and kept with the game: these were
+ * A stream of the game's seed for one kind of chance (`name`), made the first time it is asked for and kept with the game: these were
  * Math.random in game.ts, which a new file may not use.
  */
-export function streamOf(game: { seed: number }, salt: number): () => number {
+export function streamOf(game: { seed: number }, name: string): () => number {
   let all = streams.get(game);
   if (!all) streams.set(game, (all = new Map()));
-  let s = all.get(salt);
-  if (!s) all.set(salt, (s = createRandom(game.seed ^ salt)));
+  let s = all.get(name);
+  if (!s) all.set(name, (s = stream(game.seed, name)));
   return s;
 }

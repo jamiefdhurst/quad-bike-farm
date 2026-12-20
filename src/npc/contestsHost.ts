@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './doughnuts.ts';
 import { JumpWatch, type Ramp } from './jumps.ts';
 import { Convoy, CONVOY_PARAM_RANGES } from './convoy.ts';
@@ -100,7 +100,7 @@ export function setUpContests(game: object): void {
   game.recordParams = recordParams;
   const hillGates = climbGates(L.hill.climb);
   game.climbGates = hillGates;
-  const hillClimb = new HillClimb(hillGates, { ...DEFAULT_CLIMB_PARAMS }, createRandom(game.seed ^ 0x5c1b));
+  const hillClimb = new HillClimb(hillGates, { ...DEFAULT_CLIMB_PARAMS }, stream(game.seed, 'hillClimb'));
   game.hillClimb = hillClimb;
   buildClimbCones(scene, heightAt, hillGates);
   registerTuning(TUNE.girlsDo, 'Hill climb', hillClimb.p, CLIMB_PARAM_RANGES);
@@ -116,7 +116,7 @@ export function setUpContests(game: object): void {
   const gates = coneGates(L.coneCourse);
   game.coneGates = gates;
   const coneParams = { ...DEFAULT_CONE_PARAMS }; // the course's own (its `p`), which the cones read too
-  const coneCourse = new ConeCourse(gates, coneParams, createRandom(game.seed ^ 0x3c0e));
+  const coneCourse = new ConeCourse(gates, coneParams, stream(game.seed, 'coneCourse'));
   game.coneCourse = coneCourse;
   const coneField = new ConeField(coneSpots(gates), coneParams);
   game.coneField = coneField;

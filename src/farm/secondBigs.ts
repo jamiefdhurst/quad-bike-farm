@@ -3,7 +3,6 @@
 // built by `secondBigs` (farm/vehicleDeal.ts). A bought car has no owner and no spot on the pad: it stands on the big spawn it was dealt, and
 // either girl or you may take it (npc/carGo.ts mayDriveCar).
 
-import { modelOf } from '../vehicle/unitIds.ts';
 import { makeAd, type Bought, type Market, type MarketParams, type MarketSpec } from './classifieds.ts';
 import type { Random } from '../core/saveData.ts';
 
@@ -21,13 +20,6 @@ export interface BuyGame {
 
 /** Unit ids that stay taken whether or not the vehicle is here today: the girls' cars (one may be at home), yours, and the barn's old bike (#1438). */
 export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair', 'plover'];
-
-/** What a unit's random streams are offset by: nothing for the first of a model (so a seed keeps its farm), a step for each after it. */
-export function unitStream(id: unknown): number {
-  if (typeof id !== 'string' || modelOf(id) === id) return 0;
-  const n = /-(\d+)$/.exec(id); // always there: modelOf took it off
-  return n ? (Number(n[1]) - 1) * 0x10000 : 0;
-}
 
 /**
  * Debug (the console's `farm.buy`, the panel's market folder): buys one of `model` now, as if from the board, topping the tin up to its price, so

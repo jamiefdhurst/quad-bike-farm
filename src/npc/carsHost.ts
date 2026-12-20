@@ -4,7 +4,7 @@
 // of these that the chooser, the wheel, the panel and the console call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
 import type * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { CAR_KINDS, CarGo, Borrowing } from './carGo.ts';
 import { GO_KINDS, TractorGo } from './tractorGo.ts';
 import { DEFAULT_TRACTOR_GO_DRIVE, DEFAULT_UTV_GO_DRIVE, DEFAULT_CAB_GO_DRIVE } from './companionDriving.ts';
@@ -394,19 +394,19 @@ const isCarsDayGame = (g: object): g is CarsDayGame => ['seed', 'farmSeed', 'far
  */
 export function setUpCarsDay(game: object): void {
   if (!isCarsDayGame(game)) throw new Error('the cars need the seeds and the day');
-  game.tractorGo = new TractorGo(undefined, createRandom(game.seed ^ 0x70c0));
+  game.tractorGo = new TractorGo(undefined, stream(game.seed, 'tractorGo'));
   game.tractorDrive = { ...DEFAULT_TRACTOR_GO_DRIVE };
   game.tractorStartParams = { ...DEFAULT_TRACTOR_START_PARAMS };
   game.noviceParams = { ...DEFAULT_NOVICE_PARAMS };
   game.utvDrive = { ...DEFAULT_UTV_GO_DRIVE }; // and the same for the UTV and the Tor or Crag (the same ranges)
   game.cabDrive = { ...DEFAULT_CAB_GO_DRIVE };
-  const carGo = new CarGo(undefined, createRandom(game.seed ^ 0x0ca9));
+  const carGo = new CarGo(undefined, stream(game.seed, 'carGo'));
   game.carGo = carGo;
   game.borrowing = Object.fromEntries(CAR_KINDS.map((k) => [k, new Borrowing(carGo.p)]));
   game.goingHome = new GoingHome();
   game.homeKinds = {}; // girl id -> the car she is driving home in
   game.homeVia = {}; // girl id -> 'lane' or 'backLane': which way she drives out (npc/goingHome.ts)
-  game.lPlates = new LPlates(undefined, createRandom(game.seed ^ 0x1b1a));
-  game.drivingTest = new DrivingTest(undefined, createRandom((game.farmSeed ^ 0x7e57) + game.farm.day * 7919));
+  game.lPlates = new LPlates(undefined, stream(game.seed, 'lPlates'));
+  game.drivingTest = new DrivingTest(undefined, stream(game.farmSeed, 'drivingTest', game.farm.day));
   game.carsHost = new CarsHost(game);
 }

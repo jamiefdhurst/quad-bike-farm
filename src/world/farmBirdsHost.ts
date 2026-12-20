@@ -8,7 +8,7 @@ import { OUTLINE_PLAN, fromPlan } from './layout.ts';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.ts';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import type { BirdHedge, FarmBirdParams, FarSoundParams } from './farmBirds.ts';
 import type { BarnLayout } from './barn.ts';
@@ -60,17 +60,17 @@ export class FarmBirdsHost {
     const L = game.world.layout;
     this.params = { ...DEFAULT_FARM_BIRD_PARAMS };
     const trees = [...(L.hill?.hedgeOaks ?? []), ...L.fieldLandmarks.flatMap((l) => l.trees ?? [])];
-    this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
-    this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
+    this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: stream(game.seed, 'farmBirds') });
+    this.barn = new BarnBirds({ layout: L, params: this.params, random: stream(game.seed, 'barnBirds') });
     this.night = new NightBirds({
       trees: trees.map(([x, z]) => ({ x, z })),
       hedgeSpots: songSpots(f.hedges, f.inGap),
       params: this.params,
-      random: createRandom(game.seed ^ 0x0e1f0),
+      random: stream(game.seed, 'nightBirds'),
     });
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
     this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
-    this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map((p: number[]) => fromPlan([p[0], p[1]]))), params: this.farParams, random: createRandom(game.seed ^ 0xfa70f) });
+    this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map((p: number[]) => fromPlan([p[0], p[1]]))), params: this.farParams, random: stream(game.seed, 'farSounds') });
     this.farAudio = new FarSoundsAudio(game.audioHub, this.farParams);
   }
 

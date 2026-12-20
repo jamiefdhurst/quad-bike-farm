@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './quarryWatch.ts';
 import { girlOf, type Point, type TalkGirl, type TalkUnit } from './talkGame.ts';
 
@@ -29,7 +29,7 @@ export class QuarryRemarks {
 
   constructor(game: QuarryGame) {
     this.game = game;
-    this.watch = new QuarryWatch(undefined, createRandom(game.seed ^ 0x9a17));
+    this.watch = new QuarryWatch(undefined, stream(game.seed, 'quarryWatch'));
   }
 
   update(dt: number): void {

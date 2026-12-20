@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.ts';
 import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.ts';
@@ -111,7 +111,7 @@ export class NeighbourHost {
     this.params = { ...DEFAULT_NEIGHBOUR_PARAMS };
     this.active = !!this.shape && !!props;
     if (!this.shape || !props) return;
-    this.random = createRandom(game.seed ^ 0x4e1b);
+    this.random = stream(game.seed, 'neighbour');
     this.neighbour = new Neighbour(this.shape, this.params, this.random);
     this.sounds = new CompanionSounds(game.audioHub, { voiceBank: NEIGHBOUR_VOICE.voiceBank });
     this.rig = null;
@@ -129,7 +129,7 @@ export class NeighbourHost {
     this.dairyGround = game.world.groundHeightAt((this.shape.outline.minX + this.shape.outline.maxX) / 2, (this.shape.outline.minZ + this.shape.outline.maxZ) / 2);
     this.dairy = new DairyAudio(game.audioHub, this.dairyParams);
     this.dairyForced = {}; // sound name -> s it is kept going for (debugDairy)
-    this.dairyRandom = createRandom(game.seed ^ 0x965d);
+    this.dairyRandom = stream(game.seed, 'dairy');
     this.dairyPlan = null;
   }
 

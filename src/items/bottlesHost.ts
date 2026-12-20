@@ -14,7 +14,7 @@ import { fuelText } from '../engine/diesel.ts';
 import { buildBottleShelfModel } from '../world/bottleShelfModel.ts';
 import { BOTTLE_SHELF } from '../world/bottleShelf.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 
 /** A bottle's place on the shelf (world/bottleShelf.js): where it stands, facing which way, and the height of its board. */
 interface ShelfSpot {
@@ -75,7 +75,7 @@ export class BottlesHost {
     const L = g.world.layout;
     const own = barnLocal(L).bottleShelf;
     const floor = g.world.heightAt(L.barn.x, L.barn.z);
-    this.shelf = buildBottleShelfModel(createRandom(g.seed ^ 0xb071));
+    this.shelf = buildBottleShelfModel(stream(g.seed, 'bottles'));
     placeInBarn(L, this.shelf, own.x, floor, own.z);
     g.scene.add(this.shelf);
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(BOTTLE_SHELF.length, BOTTLE_SHELF.height, BOTTLE_SHELF.depth + 0.2), new THREE.MeshBasicMaterial({ visible: false }));

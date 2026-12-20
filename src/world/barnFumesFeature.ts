@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { BarnFumes, FUMES_PARAM_RANGES } from './barnFumes.ts';
 import { barnShape, barnFrame, outsideDoor } from './barn.ts';
 import { HazeLayer } from '../effects/hazeLayer.ts';
@@ -42,7 +42,7 @@ export class BarnFumesHost {
     this.game = game;
     const bs = barnShape(game.world.layout);
     this.ground = (x, z) => game.world.groundHeightAt(x, z);
-    this.layer = new HazeLayer(game.scene, { x: bs.x, z: bs.z }, 2.8, createRandom(game.seed ^ 0x51c3), { size: [3.5, 3], height: [2.6, 2.2], wander: 0.8 });
+    this.layer = new HazeLayer(game.scene, { x: bs.x, z: bs.z }, 2.8, stream(game.seed, 'barnFumes'), { size: [3.5, 3], height: [2.6, 2.2], wander: 0.8 });
   }
 
   update(dt: number): void {

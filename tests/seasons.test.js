@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
 import { createRandom } from '../src/core/random.ts';
+import { describe, it, expect } from 'vitest';
 import {
   SEASONS, MONTH_DAYS, YEAR_DAYS, farmDate, startDayOfYear, dateToday, daylightFor, daylightParams, summerness,
   weatherWeights, temperatureBandWeights, groundFor,
@@ -28,22 +28,22 @@ describe('the farm calendar', () => {
   });
 
   it('starts a farm on a date dealt from its seed, the same every time and different between farms', () => {
-    expect(startDayOfYear(123, createRandom)).toBe(startDayOfYear(123, createRandom));
+    expect(startDayOfYear(123)).toBe(startDayOfYear(123));
     const starts = new Set();
     for (let i = 1; i <= 200; i++) {
-      const s = startDayOfYear(i * 7919, createRandom);
+      const s = startDayOfYear(i * 7919);
       expect(s).toBeGreaterThanOrEqual(0);
       expect(s).toBeLessThan(YEAR_DAYS);
       starts.add(s);
     }
     expect(starts.size).toBeGreaterThan(100);
-    const seasons = new Set(Array.from({ length: 200 }, (_, i) => dateToday({ farmSeed: i * 7919, day: 1, createRandom }).season));
+    const seasons = new Set(Array.from({ length: 200 }, (_, i) => dateToday({ farmSeed: i * 7919, day: 1 }).season));
     expect(seasons.size).toBe(4);
   });
 
   it('can be forced to a season, and keeps to it', () => {
-    for (const s of SEASONS) expect(dateToday({ farmSeed: 1, day: 5, forced: s, createRandom }).season).toBe(s);
-    expect(dateToday({ farmSeed: 1, day: 5, forced: 'nonsense', createRandom }).season).toBe(dateToday({ farmSeed: 1, day: 5, createRandom }).season);
+    for (const s of SEASONS) expect(dateToday({ farmSeed: 1, day: 5, forced: s }).season).toBe(s);
+    expect(dateToday({ farmSeed: 1, day: 5, forced: 'nonsense' }).season).toBe(dateToday({ farmSeed: 1, day: 5 }).season);
   });
 });
 

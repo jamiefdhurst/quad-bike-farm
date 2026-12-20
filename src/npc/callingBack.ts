@@ -10,7 +10,7 @@ import { NoticeWatch } from './noticeWatch.ts';
 import { CAR_KINDS } from './carGo.ts';
 import { DEFAULT_GOING_HOME_PARAMS, homeVia, turnedCar, type HomeLayout } from './goingHome.ts';
 import { GO_KINDS } from './tractorGo.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { girlOf, streamOf } from './menuGame.ts';
 import type { Hud, MenuGirl, MenuUnit, Vec } from './menuGame.ts';
 import { needs } from '../core/needs.ts';
@@ -151,7 +151,7 @@ export function ringBell(game: RecallGame): void {
   r.left = 120;
   if (!r.said) return;
   const late = game.companions.filter((c, i) => !recallArrived(c, r.spots[i]));
-  late[Math.floor(streamOf(game, 0xbe11)() * late.length)]?.voice.say('bellAgain', { chance: 0.6 }); // which of them was Math.random
+  late[Math.floor(streamOf(game, 'bellAgain')() * late.length)]?.voice.say('bellAgain', { chance: 0.6 }); // which of them was Math.random
 }
 
 interface HomeEntry { unit?: MenuUnit | null; spec: { owner?: string | null } }
@@ -196,7 +196,7 @@ export function sendGirlsHome(game: HomeGame): boolean {
   if (!girls.length) return false;
   const driving = girls.flatMap((g) => (g.kind ? [{ id: g.id, kind: g.kind }] : []));
   game.homeKinds = Object.fromEntries(driving.map((g) => [g.id, g.kind]));
-  const dealRoute = createRandom(game.seed ^ 0xb4c1a);
+  const dealRoute = stream(game.seed, 'homeRoute');
   game.homeVia = Object.fromEntries(driving.map((g) => [g.id, homeVia(game.world.layout, g.id, dealRoute(), game.goingHome.p)]));
   const gate = game.trafficHost.gate('road');
   gate?.set(true, []);

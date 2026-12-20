@@ -3,7 +3,7 @@
 // romanceFeature.ts; the game keeps a one-line method for each of these, as the chooser, the wheel and the feature call them there. Tested
 // on a stand-in game in tests/girlsActs.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Tryst, type DEFAULT_ROMANCE_PARAMS } from './romance.ts';
 import { girlOf, type ActGirl, type ActQuad, type ActUnit, type Later, type WheelOption } from './actsGame.ts';
 
@@ -39,7 +39,7 @@ export interface RomanceGame {
 const teasing = new WeakMap<object, () => number>();
 const teaseRandom = (game: RomanceGame): (() => number) => {
   let r = teasing.get(game);
-  if (!r) teasing.set(game, (r = createRandom(game.seed ^ 0x7ea5e)));
+  if (!r) teasing.set(game, (r = stream(game.seed, 'teasing')));
   return r;
 };
 

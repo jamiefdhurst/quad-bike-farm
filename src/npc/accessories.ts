@@ -6,7 +6,7 @@
 
 import { WEATHER_KINDS } from '../world/weather.ts';
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { dealBottoms, bottomsDay } from './bottoms.ts';
 import type { BottomOdds } from './bottoms.ts';
 
@@ -160,9 +160,9 @@ export function weatherWear(
   weather: { peak: number, kind: string },
   params: typeof DEFAULT_WEATHER_WEAR_PARAMS = DEFAULT_WEATHER_WEAR_PARAMS,
 ): (character: { accessoryOdds?: AccessoryOdds, bottomOdds?: BottomOdds, giletOdds?: object }) => object {
-  const accessoryRandom = createRandom((farmSeed ^ 0xacc5) + day * 7919);
-  const bottomsRandom = createRandom((farmSeed ^ 0xb077) + day * 7919);
-  const giletRandom = createRandom((farmSeed ^ 0x9113) + day * 7919); // a gilet on a cool day (gilet.js, #184), on its own stream too
+  const accessoryRandom = stream(farmSeed, 'accessories', day);
+  const bottomsRandom = stream(farmSeed, 'bottoms', day);
+  const giletRandom = stream(farmSeed, 'gilet', day); // a gilet on a cool day (gilet.js, #184), on its own stream too
   const accessories = accessoryDay(weather, params);
   const bottoms = bottomsDay(weather, params);
   const gilet = giletDay(weather, params);

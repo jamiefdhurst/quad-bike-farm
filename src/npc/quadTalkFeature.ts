@@ -5,7 +5,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Hearing, EAR_PARAM_RANGES } from './earing.ts';
 import { quadKey } from './quadNames.ts';
 import { girlOf, isUnit, type Later, type TalkGirl, type TalkUnit } from './talkGame.ts';
@@ -52,7 +52,7 @@ export class QuadTalk {
   constructor(game: QuadTalkGame) {
     this.game = game;
     this.hearing = new Hearing();
-    this.random = createRandom(game.seed ^ 0x7a1c);
+    this.random = stream(game.seed, 'quadTalk');
   }
 
   update(dt: number, ridden: TalkUnit | null): void {

@@ -4,7 +4,7 @@
 // stories stay on the game, where the save, the banter, the pause and the calendar's own view read them. Tested on a stand-in game in
 // tests/jobsLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { endOfDay, DayFade } from './endOfDay.ts';
 import { dayRecap, todaysLog, DayRecap } from './dayRecap.ts';
 import { DayEvents, writeStory, keepStory, validStories, type Story } from './dayStory.ts';
@@ -179,7 +179,7 @@ export class DayEndHost {
   /** The show: your quad and each girl's are judged against the others, the girls ride the slow race, and the result is kept (rosette, favour, bucket list). */
   judgeShow(): Show {
     const g = this.game;
-    const show: Show = runShow({ entries: this.showEntries(), farmSeed: g.farmSeed, date: g.date, rnd: createRandom((g.farmSeed ^ (g.farm.day * 7919)) >>> 0)(), p: g.showParams });
+    const show: Show = runShow({ entries: this.showEntries(), farmSeed: g.farmSeed, date: g.date, rnd: stream(g.farmSeed, 'show', g.farm.day)(), p: g.showParams });
     if (show.place) {
       g.showKeeper.add(g.farm.day, g.date, show);
       g.trophyShelf.show(g.showKeeper.shelf());
@@ -233,7 +233,7 @@ export class DayEndHost {
     const a = g.achievements;
     const lines = g.jobBoard.lines();
     const totals = { metres: a.n('metres'), bogs: a.n('bogged'), jobs: lines.filter((l) => l.done).length, jobsCleared: g.jobBoard.cleared };
-    return writeStory(g.dayEvents?.list ?? [], totals, g.farmParams, createRandom((g.farmSeed ^ (g.farm.day * 104729)) >>> 0));
+    return writeStory(g.dayEvents?.list ?? [], totals, g.farmParams, stream(g.farmSeed, 'dayStory', g.farm.day));
   }
 
   /** The card over the dark: Amy's logbook for today, what was ticked off, and each girl's sign-off. */

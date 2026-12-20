@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { TractorRunaway, TRACTOR_RUNAWAY_PARAM_RANGES } from './tractorRunaway.ts';
 import { girlOf, type LaterLine, type Point, type RideGirl } from './rideGame.ts';
 
@@ -40,7 +40,7 @@ export class RunawayWatch {
 
   constructor(game: RunawayGame) {
     this.game = game;
-    this.runaway = new TractorRunaway(undefined, createRandom(game.seed ^ 0x7c4e));
+    this.runaway = new TractorRunaway(undefined, stream(game.seed, 'tractorRunaway'));
   }
 
   update(dt: number, ridden: object | null): void {

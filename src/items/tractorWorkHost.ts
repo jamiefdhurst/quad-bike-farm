@@ -5,7 +5,7 @@
 // the one rig of bales moves to the one you drive; the one log splitter is fitted to whichever tractor you fit it to (the first, from a save).
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { towEffect, towLoad, type DEFAULT_TOW_PARAMS } from '../vehicle/towing.ts';
 import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.ts';
@@ -231,7 +231,7 @@ export class TractorWorkHost {
     g.splitterFitted = !!prop(g.farm.save?.logs, 'fitted');
     this.splitterOn = g.splitterFitted ? this.tractors()[0] : null; // the save says only whether, so it goes back on the first
     this.splitterPush = false;
-    const random = createRandom(g.seed ^ 0x10c5);
+    const random = stream(g.seed, 'tractorWork');
     const world = g.world;
     g.rounds = [];
     yard.piles.forEach(([x, z]) => {

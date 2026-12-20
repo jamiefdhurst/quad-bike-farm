@@ -2,7 +2,7 @@
 // clean, tidy and running sweet, against a few other entries, and the girls ride the slow race between themselves. Pure (the game says
 // what the quad is like), tested in tests/showDay.test.js. docs/decisions/world.md, "A show day (#34, was TODO 139)".
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { MONTH_DAYS } from '../world/seasons.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
@@ -151,7 +151,7 @@ export function previewText(label: string, marks: Marks): string {
 
 /** The other entries, dealt the same way every time for a given farm and month: [{ name, total }], best first. */
 export function rivalEntries(farmSeed: number | null | undefined, date: FarmDate, p: ShowParams = DEFAULT_SHOW_PARAMS): Rival[] {
-  const rnd = createRandom(((farmSeed ?? 0) ^ 0x5a0d) + date.year * 31 + date.month * 7);
+  const rnd = stream(farmSeed ?? 0, 'showRivals', date.year, date.month);
   const names = [...RIVAL_NAMES];
   const out: Rival[] = [];
   const better = Math.max(0, date.year - 1) * p.rivalYearly;

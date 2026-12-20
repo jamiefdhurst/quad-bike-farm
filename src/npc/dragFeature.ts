@@ -4,7 +4,7 @@
 // tests/contestFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { onDragGrid } from './drag.ts';
 import { stripFrame, stripPoint } from '../world/layout.ts';
 import { aboutIt, byIdOf, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later } from './contestGame.ts';
@@ -71,7 +71,7 @@ export class DragWatch {
 
   constructor(game: DragGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0xd7a9);
+    this.random = stream(game.seed, 'drag');
   }
 
   /** Your part: lined up on your side of the grid. */

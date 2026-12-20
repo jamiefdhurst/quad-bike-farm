@@ -4,7 +4,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { FINDING_OF_FAULT } from '../npc/wontRide.ts';
 import { Logbook, DEFAULT_LOGBOOK_PARAMS, LOGBOOK_PARAM_RANGES, shortName, startingCandidates, startingEntries, type LogWhat, type LogbookParams } from './logbook.ts';
 import { buildNotebookModel } from './notebookModel.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import type { Input } from '../core/input.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
@@ -70,7 +70,7 @@ export class Notebook {
     } else {
       // What she had already written down before the first day: some of what is true of the quads at the start, from the seed.
       const candidates = game.units.flatMap((u) => startingCandidates({ name: u.name, history: game.history.quads[u.id], quirks: u.quad.quirks.kinds }));
-      const starting = startingEntries(candidates, createRandom(game.seed ^ 0x109b), this.params);
+      const starting = startingEntries(candidates, stream(game.seed, 'notebook'), this.params);
       this.book.seed(starting);
       // Faults she wrote down are faults she knows about, so she won't ride those quads until they're put right (npc/wontRide.ts).
       for (const e of starting) {

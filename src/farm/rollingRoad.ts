@@ -3,7 +3,7 @@
 // quad's stock one. Pure: no Three.js or DOM, the game feeds it the engine and draws what it says. Tested in tests/rollingRoad.test.js.
 // docs/decisions/vehicles.md, "A rolling road day (#62, was TODO 167)".
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { isFiniteNumber, prop } from '../core/saveData.ts';
 
 export const DEFAULT_ROAD_PARAMS = {
@@ -207,7 +207,7 @@ export function isRoadDay(day: number, farmSeed: number, p: Pick<RoadParams, 'ev
   if (every <= 0) return false;
   if (day === 1) return true;
   const block = Math.floor((day - 1) / every);
-  const pick = Math.floor(createRandom((farmSeed ^ 0x2d0a) + block * 7919)() * every);
+  const pick = Math.floor(stream(farmSeed, 'roadDay', block)() * every);
   return (day - 1) % every === pick;
 }
 

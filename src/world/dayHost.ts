@@ -5,7 +5,7 @@
 // tests/worldLoadParts.test.js.
 
 import type { Scene } from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { hasAll } from '../core/lateGame.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { VehicleLights } from '../effects/vehicleLights.ts';
@@ -43,7 +43,7 @@ const isDateGame = (g: object): g is DateGame => hasAll(g, ['seed']);
 /** The farm's date and season (world/seasons.ts), from its own calendar, started on a date dealt from its seed; `?season=` forces one. */
 export function setUpDate(game: object, farmPeek: FarmPeek, search: string): void {
   if (!isDateGame(game)) throw new Error('the date needs the game\'s seed');
-  const date = dateToday({ farmSeed: farmPeek.farmSeed ?? game.seed, day: farmPeek.day, forced: new URLSearchParams(search).get('season'), createRandom });
+  const date = dateToday({ farmSeed: farmPeek.farmSeed ?? game.seed, day: farmPeek.day, forced: new URLSearchParams(search).get('season') });
   game.date = date;
   game.season = date.season;
   game.autumn = isAutumn(date.season);
@@ -66,7 +66,7 @@ export function setUpTimeOfDay(game: object, search: string): void {
   if (!isTimeGame(game)) throw new Error('the time of day needs the seed, the date and the scene');
   const forcedTime = new URLSearchParams(search).get('time');
   const start = forcedTime !== null && Number.isFinite(+forcedTime) ? +forcedTime : null;
-  game.daylight = new Daylight(daylightParams(DEFAULT_DAYLIGHT_PARAMS, game.date), { random: createRandom(game.seed ^ 0xc10c), start });
+  game.daylight = new Daylight(daylightParams(DEFAULT_DAYLIGHT_PARAMS, game.date), { random: stream(game.seed, 'daylight'), start });
   registerTuning(TUNE.world, 'Time of day', game.daylight.p, DAYLIGHT_PARAM_RANGES);
   game.vehicleLights = new VehicleLights(game.scene);
 }
@@ -97,7 +97,7 @@ export function dealWeather(game: object, random: () => number, search: string):
   const kind = forced ?? pickWeatherKind(random, weatherWeights(game.season));
   const forcedTemp = params.get('temp');
   // The picked temperature is the day's warmest; ?temp= sets it as it is when the game starts.
-  const celsius = forcedTemp !== null && forcedTemp !== '' && Number.isFinite(+forcedTemp) ? game.daylight.peakFor(+forcedTemp) : pickTemperature(kind, createRandom(game.seed ^ 0x7e3b), temperatureBandWeights(game.season));
+  const celsius = forcedTemp !== null && forcedTemp !== '' && Number.isFinite(+forcedTemp) ? game.daylight.peakFor(+forcedTemp) : pickTemperature(kind, stream(game.seed, 'temperature'), temperatureBandWeights(game.season));
   const weather = Object.assign(new Weather(kind, random, celsius), { season: game.season }); // the season for the girls' remark on the time of year (companionVoice.watchWeather)
   game.weather = weather;
   weather.groundWet = groundFor(game.season).wet; // the ground never dries below the season's damp: winter's mud, spring's soft going
@@ -108,10 +108,10 @@ export function dealWeather(game: object, random: () => number, search: string):
   // A forced weather stays put.
   const forecastParams = (game.forecastParams = { ...DEFAULT_FORECAST_PARAMS });
   registerTuning(TUNE.world, 'Forecast', forecastParams, FORECAST_PARAM_RANGES);
-  game.forecastRandom = createRandom(game.seed ^ 0x2c9d);
+  game.forecastRandom = stream(game.seed, 'forecast');
   game.forecast = new Forecast(kind, game.daylight.hour, game.forecastRandom, forecastParams, { frozen: forced !== null });
   weather.promise = game.forecast.promise();
-  const windRandom = createRandom(game.seed ^ 0x817d);
+  const windRandom = stream(game.seed, 'wind');
   game.wind = new Wind(windRandom, pickHeading(windRandom), { ...DEFAULT_WIND_PARAMS });
   registerTuning(TUNE.world, 'Wind', game.wind.p, WIND_PARAM_RANGES);
   game.wind.update(0, weather.wind);
@@ -142,7 +142,7 @@ export function setUpSky(game: object): void {
   game.rain = new Rain(game.scene);
   game.thunderParams = { ...DEFAULT_THUNDER_PARAMS };
   registerTuning(TUNE.world, 'Thunderstorm', game.thunderParams, THUNDER_PARAM_RANGES);
-  game.thunder = new Thunderstorm(game.thunderParams, createRandom(game.seed ^ 0x7d1f));
+  game.thunder = new Thunderstorm(game.thunderParams, stream(game.seed, 'thunder'));
   game.snow = new Snow(game.scene);
   game.snowCoatParams = { ...DEFAULT_SNOW_COAT_PARAMS };
   registerTuning(TUNE.world, 'Snow coat', game.snowCoatParams, SNOW_COAT_PARAM_RANGES);

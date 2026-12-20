@@ -2,7 +2,7 @@ import './sparesShelf.css';
 import { TUNE } from '../core/tuning.ts';
 import './keyBoard.css';
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { createRandom, stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { seen, type DEFAULT_LOST_PARAMS } from '../items/lostThings.ts';
@@ -89,7 +89,7 @@ export class KeyBoard {
   constructor(game: KeyBoardGame) {
     this.game = game;
     this.params = { ...DEFAULT_KEY_PARAMS };
-    this.keys = new Keys(this.params, createRandom(game.farmSeed ^ 0x6b3e));
+    this.keys = new Keys(this.params, stream(game.farmSeed, 'keys'));
     const L = game.world.layout;
     this.spot = barnLocal(L).keyBoard;
     this.floor = game.world.heightAt(L.barn.x, L.barn.z);

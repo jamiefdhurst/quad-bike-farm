@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from '../src/world/dayHost.ts';
 import { seasonText, sunWarmth, updateLeafFall, describeQuarry } from '../src/world/dayReads.ts';
@@ -18,7 +18,7 @@ import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.ts';
 vi.mock('../src/effects/lensMudView.ts', () => ({ LensMudView: class {} }));
 
 // The world's part of Game.load and the helpers that went with it (#1890, the last line): each on a stand-in game. The numbers a seed deals
-// were taken from main's load() before the move (the same calls, in the same order, on the same streams), so a change to what a seed deals fails.
+// were taken from load() before the move, and again when the streams were named (#1893), so a change to what a seed deals fails.
 
 /** A stand-in game as far as the day's set-up has got: the seed, the date and the time of day, and a world to set the weather on. */
 function dayGame(seed, farmSeed, day) {
@@ -39,24 +39,24 @@ const layoutStream = (seed) => {
 
 describe('the day as the game loads', () => {
   it('deals the date, the time of day, the weather, the forecast and the wind as main did for a seed', () => {
-    const game = dayGame(1234, 99, 3);
-    expect(game.date.dayOfYear).toBe(51);
+    const game = dayGame(1234, 5, 3);
+    expect(game.date.dayOfYear).toBe(354);
     expect(game.season).toBe('winter');
     expect(game.autumn).toBe(false);
-    expect(game.daylight.hour).toBeCloseTo(9.970847841585055, 12);
-    expect(game.daylight.drop).toBeCloseTo(5.9869475001469254, 12);
-    expect(game.daylight.p.moonPhase).toBeCloseTo(0.18496908503584564, 12);
+    expect(game.daylight.hour).toBeCloseTo(11.99157079035649, 12);
+    expect(game.daylight.drop).toBeCloseTo(6.162098255939782, 12);
+    expect(game.daylight.p.moonPhase).toBeCloseTo(0.4700530059635639, 12);
     expect(game.vehicleLights.pool.length).toBeGreaterThan(0);
     const random = layoutStream(1234);
     dealWeather(game, random, '');
     expect(game.weather.name).toBe('snowing');
     expect(game.weather.season).toBe('winter');
-    expect(game.weather.temperature).toBe(1.9);
+    expect(game.weather.temperature).toBe(2.9);
     expect(game.weather.wet).toBe(0.4);
     expect(game.weather.cover).toBe(0.45);
     expect(game.weather.promise).toBe(null);
-    expect(game.wind.heading).toBeCloseTo(4.15389672859781, 12);
-    expect(game.wind.nextGust).toBeCloseTo(7.123757218010724, 12);
+    expect(game.wind.heading).toBeCloseTo(3.1766767060671173, 12);
+    expect(game.wind.nextGust).toBeCloseTo(5.812505632638931, 12);
     // The weather takes as many draws from the layout's stream as it did, so what is dealt after it is the same.
     expect(random()).toBeCloseTo(0.04096397617831826, 12);
     expect(game.world.props.moor.setDate).toHaveBeenCalledWith(game.date);
@@ -66,14 +66,14 @@ describe('the day as the game loads', () => {
 
   it('deals a summer farm\'s day as main did', () => {
     const game = dayGame(77, 4242, 40);
-    expect(game.date.dayOfYear).toBe(188);
+    expect(game.date.dayOfYear).toBe(173);
     expect(game.season).toBe('summer');
-    expect(game.daylight.hour).toBeCloseTo(13.3102445602417, 12);
+    expect(game.daylight.hour).toBeCloseTo(10.082360026543029, 12);
     const random = layoutStream(77);
     dealWeather(game, random, '');
     expect(game.weather.name).toBe('sunny intervals');
-    expect(game.weather.temperature).toBe(17.9);
-    expect(game.wind.heading).toBeCloseTo(2.5232079270637953, 12);
+    expect(game.weather.temperature).toBe(18.9);
+    expect(game.wind.heading).toBeCloseTo(5.2140002196490824, 12);
     expect(random()).toBeCloseTo(0.1157626323401928, 12);
   });
 
@@ -96,7 +96,7 @@ describe('the day as the game loads', () => {
     dealWeather(game, layoutStream(77), '');
     setUpSky(game);
     expect(game.world.setWeather).toHaveBeenCalledWith(game.weather);
-    expect(game.thunder.strike().distance).toBeCloseTo(2155.921661156144, 9);
+    expect(game.thunder.strike().distance).toBeCloseTo(1835.7646653034512, 9);
     expect(game.rain).toBeTruthy();
     expect(game.snow).toBeTruthy();
     expect(game.worldSnow.p).toBe(game.snowCoatParams);
@@ -112,8 +112,8 @@ describe('the day as the game loads', () => {
 
 describe('the day as the game reads it', () => {
   it('says the date in a line', () => {
-    const game = dayGame(1234, 99, 3);
-    expect(seasonText(game)).toMatch(/^21 February, year 1: winter \(.+\); daylight [\d.]+-[\d.]+$/);
+    const game = dayGame(1234, 5, 3);
+    expect(seasonText(game)).toMatch(/^21 December, year 1: winter \(.+\); daylight [\d.]+-[\d.]+$/);
   });
 
   it('warms with the sun, not in rain', () => {
@@ -151,8 +151,8 @@ describe('the glass', () => {
   it('sets up the lens, the screens\' rain and the cabs\' mist on streams of the seed', () => {
     const game = glassGame();
     expect(game.lens.splats).toEqual([]);
-    expect(game.lensRandom()).toBe(createRandom(3 ^ 0x1e45)());
-    expect(game.screenRainRandom()).toBe(createRandom(3 ^ 0x5c4e)());
+    expect(game.lensRandom()).toBe(stream(3, 'lens')());
+    expect(game.screenRainRandom()).toBe(stream(3, 'screenRain')());
     expect(game.cabMistParams).toBeTruthy();
   });
 

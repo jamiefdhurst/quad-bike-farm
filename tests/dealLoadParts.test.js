@@ -4,7 +4,7 @@ import { FarmKeeper } from '../src/farm/farmKeeper.ts';
 import { FarmMarket } from '../src/farm/farmMarket.ts';
 import { Market, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
 import { Shed, DEFAULT_SHED_PARAMS } from '../src/farm/shed.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { pickBurner, startLevel, DEFAULT_SUMP_PARAMS } from '../src/vehicle/sump.ts';
 import { pickWornGearbox } from '../src/vehicle/manualDrivetrain.ts';
 import { dealWax, DEFAULT_DIESEL_WAX_PARAMS } from '../src/vehicle/dieselWax.ts';
@@ -71,7 +71,7 @@ describe('the load\'s deal (#1890)', () => {
     const g = game(units, { sumpParams: { ...DEFAULT_SUMP_PARAMS } });
     new VehicleDeal(g).sumps();
     // game.ts's load before the move: one stream, the burner first, then each sump's level in turn
-    const r = createRandom(1234 ^ 0x0115);
+    const r = stream(1234, 'sumps');
     const burner = pickBurner(['a', 'c', 'd'], r);
     for (const id of ['a', 'c', 'd']) {
       const s = units.find((u) => u.id === id).quad.sump;
@@ -84,7 +84,7 @@ describe('the load\'s deal (#1890)', () => {
   it('wears one manual gearbox from its own stream, never a brand-new one\'s', () => {
     const units = [unit('m1', { gears: 5 }), unit('cvt'), unit('m2', { gears: 4 }), unit('new', { gears: 5, brandNew: true })];
     new VehicleDeal(game(units)).wearGearbox();
-    const pick = pickWornGearbox([{ id: 'm1', gears: 5 }, { id: 'm2', gears: 4 }], createRandom(1234 ^ 0x6ea4));
+    const pick = pickWornGearbox([{ id: 'm1', gears: 5 }, { id: 'm2', gears: 4 }], stream(1234, 'wornGearbox'));
     const worn = units.find((u) => u.id === pick.id).quad.drivetrain.worn;
     expect(worn).toEqual({ gear: pick.gear, wear: pick.wear });
     expect(units.filter((u) => u.quad.drivetrain.worn).length).toBe(1);
@@ -111,14 +111,14 @@ describe('the load\'s deal (#1890)', () => {
     const g = game(units, {
       weather: { frost: 0.7, seatFrost: 0.4, temperature: -6 },
       dieselWaxParams: { ...DEFAULT_DIESEL_WAX_PARAMS, startChance: 1 },
-      dieselWaxRandom: createRandom(7 ^ 0x3a9e),
-      frozenCableRandom: createRandom(7 ^ 0xf205),
+      dieselWaxRandom: stream(7, 'dieselWax'),
+      frozenCableRandom: stream(7, 'frozenCable'),
     });
     new VehicleDeal(g).frost();
     expect(units.map((u) => u.quad.seatFrost)).toEqual([0.4, 0.4]);
     expect(units[0].quad.fuel.wax).toBeUndefined();
-    expect(units[1].quad.fuel.wax).toBe(dealWax(createRandom(7 ^ 0x3a9e), -6, false, g.dieselWaxParams));
-    const cables = createRandom(7 ^ 0xf205);
+    expect(units[1].quad.fuel.wax).toBe(dealWax(stream(7, 'dieselWax'), -6, false, g.dieselWaxParams));
+    const cables = stream(7, 'frozenCable');
     expect(units.map((u) => u.quad.iceCable.dealt)).toEqual([{ first: cables(), frost: 0.7, covered: false }, { first: cables(), frost: 0.7, covered: false }]);
   });
 
@@ -141,12 +141,12 @@ describe('the load\'s deal (#1890)', () => {
 
 describe('the load\'s big vehicles and one-offs (#1890)', () => {
   /** What the old addTractor and addUtv drew, in their order: idle, roughness, top revs on its own stream, hours, then the odometer. */
-  function expectedBig(spec, own, top, id = null) {
+  function expectedBig(spec, id) {
     const { engine, vehicle, fuel } = bigEngine();
-    const r = createRandom(1234 ^ own);
+    const r = stream(1234, 'vehicle', id);
     const idleRpm = applyIdle(engine.params, vehicle, pickIdle(spec.idleRange, r));
     const variation = applyVariation(spec, engine.params, fuel, r);
-    const topRpm = applyTopRpm(spec, engine.params, createRandom(1234 ^ top));
+    const topRpm = applyTopRpm(spec, engine.params, stream(1234, 'vehicleTopRpm', id));
     const hours = pickReading(spec.hoursRange, r);
     const [lo, hi] = spec.hoursRange;
     const odoMiles = pickRelatedReading(spec.odoRange, (hours - lo) / (hi - lo), r);
@@ -157,17 +157,17 @@ describe('the load\'s big vehicles and one-offs (#1890)', () => {
     const g = game([]);
     const deal = new VehicleDeal(g);
     const tractor = deal.addTractor({ where: 'by the barn' }, HARTLEY_SPEC);
-    const want = expectedBig(HARTLEY_SPEC, 0x7ac70, 0x70b6);
+    const want = expectedBig(HARTLEY_SPEC, 'hartley');
     expect(tractor).toMatchObject({ idleRpm: want.idleRpm, variation: want.variation, topRpm: want.topRpm, where: 'by the barn' });
     expect(tractor.quad.usage).toEqual({ hours: want.hours, odoMiles: want.odoMiles });
     expect(tractor.quad.handSetting).toBe(pickReading(HARTLEY_SPEC.handStartRange, want.r)); // the hand throttle last
     const utv = deal.addUtv({ where: 'in the yard' }, YAK_SPEC);
-    const wantUtv = expectedBig(YAK_SPEC, 0x07c5, 0x07c6);
+    const wantUtv = expectedBig(YAK_SPEC, 'yak');
     expect(utv).toMatchObject({ idleRpm: wantUtv.idleRpm, variation: wantUtv.variation, topRpm: wantUtv.topRpm });
     expect(utv.quad.usage).toEqual({ hours: wantUtv.hours, odoMiles: wantUtv.odoMiles });
     expect(utv.quad.parkBrake).toBe(true);
     const second = deal.addTractor({}, HARTLEY_SPEC, 'hartley-2');
-    expect(second.idleRpm).toBe(expectedBig(HARTLEY_SPEC, 0x7ac70 + 0x10000, 0x70b6 + 0x10000).idleRpm);
+    expect(second.idleRpm).toBe(expectedBig(HARTLEY_SPEC, 'hartley-2').idleRpm);
     expect(g.units.map((u) => u.id)).toEqual(['hartley', 'yak', 'hartley-2']);
   });
 
@@ -193,13 +193,13 @@ describe('the load\'s big vehicles and one-offs (#1890)', () => {
     });
     new VehicleDeal(g).wear();
     vi.restoreAllMocks();
-    const main = createRandom(1234 ^ 0x2b6d);
+    const main = stream(1234, 'coolant');
     for (const id of ['farm300', 'tz65', 'new']) {
       const u = units.find((x) => x.id === id);
       const leak = pickLeak(main, cooled);
       expect([u.engine.coolantLeak, u.engine.coolant, u.engine.thermostat], id).toEqual([leak.leak, leak.level, pickThermostat(main, cooled)]);
     }
-    const gained = createRandom(1234 ^ 0x2b6e);
+    const gained = stream(1234, 'coolantGained');
     expect(units[1].engine.coolantLeak).toBe(pickLeak(gained, cooled).leak);
     expect([...g.carbDrip.state.keys()]).toEqual(['farm300', 'bruin', 'tz65']);
     expect(dealBoughtCondition.mock.calls.map(([u, game]) => [u.id, game])).toEqual(units.map((u) => [u.id, g]));
@@ -218,12 +218,12 @@ describe('the load\'s big vehicles and one-offs (#1890)', () => {
     podRack.fit('digital', units[0].id);
     const g = game(units, { podRack });
     new VehicleDeal(g).quirks();
-    const blown = dealBlownBulb(units.slice(1, 3).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle })), createRandom(1234 ^ 0xb01b));
+    const blown = dealBlownBulb(units.slice(1, 3).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle })), stream(1234, 'blownBulb'));
     for (const u of units) expect(u.quad.quirks.blownLamp, u.id).toBe(blown && u.id === blown.id ? blown.lamp : null);
-    const bodged = dealBodges(units.slice(0, 3).map((u) => u.id), createRandom(1234 ^ 0xb0d6));
+    const bodged = dealBodges(units.slice(0, 3).map((u) => u.id), stream(1234, 'bodges'));
     for (const u of units) expect(u.quad.giveBodges.mock.calls.length, u.id).toBe(bodged && u.id === bodged.id ? 1 : 0);
-    const sticky = dealSticky(units.slice(0, 3).map((u) => u.id), createRandom(1234 ^ 0x57c4), { ...DEFAULT_STICKY_PARAMS });
-    const first = createRandom(7 ^ 0x57c5)();
+    const sticky = dealSticky(units.slice(0, 3).map((u) => u.id), stream(1234, 'stickyStarter'), { ...DEFAULT_STICKY_PARAMS });
+    const first = stream(7, 'stickyStarterToday')();
     for (const u of units) {
       const [on, r] = u.quad.giveSticky.mock.calls[0];
       expect(on, u.id).toBe(u.id === sticky);

@@ -3,7 +3,7 @@
 // The per-frame part is daresFeature.ts; the game keeps a one-line method for each of these, as the chooser, the panel, the console and the
 // feature call them there. Tested on a stand-in game in tests/girlsActs.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { DARE_KINDS } from './dares.ts';
 import { fieldOf, girlOf, type ActGirl } from './actsGame.ts';
 
@@ -34,7 +34,7 @@ export interface DareGame {
 const picking = new WeakMap<object, () => number>();
 const pickRandom = (game: DareGame): (() => number) => {
   let r = picking.get(game);
-  if (!r) picking.set(game, (r = createRandom(game.seed ^ 0xda2e)));
+  if (!r) picking.set(game, (r = stream(game.seed, 'darePick')));
   return r;
 };
 

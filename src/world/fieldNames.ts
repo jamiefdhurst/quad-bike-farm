@@ -2,7 +2,7 @@
 // is dealt its own from its seed (so the same farm has the same names every day, and `?seed=N` repeats them), no name twice on one farm, and a
 // name only goes to a field it makes sense for: no "Brook Meadow" without water, no "Hill Pasture" on the flat. Pure: no Three.js, no DOM.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { keptFieldNames } from '../farm/farmSave.ts';
 
 /**
@@ -55,7 +55,6 @@ export const DEALT_KINDS = ['arable', 'pasture', 'hay', 'ley', 'rough'];
 const fits = (name: FieldName, field: NamedField): boolean => name.kinds.includes(field.kind) && name.needs.every((t) => (field.traits ?? []).includes(t));
 
 /** Mixed into the farm's seed, so the names are their own stream and move nothing else the seed deals. */
-const NAMES_STREAM = 0xf1e1d5;
 
 const firstWord = (name: string): string => name.split(' ')[0];
 
@@ -99,7 +98,7 @@ export const usableFieldNames = keptFieldNames;
 export function namedLayout<F extends NamedField, L extends { fields: F[] }>(layout: L, farmSeed: number, saved: unknown): L & { dealtFieldNames: Record<string, string> } {
   const dealable = layout.fields.filter((f) => !f.fixed && DEALT_KINDS.includes(f.kind));
   const kept = usableFieldNames(saved, dealable);
-  const dealt = dealFieldNames(dealable.filter((f) => !(f.name in kept)), createRandom((farmSeed ^ NAMES_STREAM) >>> 0), Object.values(kept));
+  const dealt = dealFieldNames(dealable.filter((f) => !(f.name in kept)), stream(farmSeed, 'fieldNames'), Object.values(kept));
   const names: Record<string, string> = Object.fromEntries(dealable.map((f) => [f.name, kept[f.name] ?? dealt[f.name]]));
   return { ...layout, fields: layout.fields.map((f) => (f.name in names ? { ...f, label: names[f.name] } : f)), dealtFieldNames: names };
 }

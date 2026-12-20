@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { sourceFiles } from '../tools/sourceFiles.mjs';
 import { stream, streamSeed } from '../src/core/random.ts';
 
 const take = (random, n = 8) => Array.from({ length: n }, () => random());
@@ -28,5 +30,22 @@ describe('named streams (#1893)', () => {
     }
     expect(starts.size).toBe(1200);
     expect(firsts.reduce((s, v) => s + v, 0) / firsts.length).toBeCloseTo(0.5, 1);
+  });
+});
+
+describe('the streams the game uses (#1893)', () => {
+  // Built in two places (the load, and when one is delivered or bought), each with the vehicle's id or its place after the name.
+  const SHARED = ['vehicle', 'vehicleTopRpm', 'faults', 'riders'];
+  const files = sourceFiles('src').filter((f) => f !== 'src/core/random.ts').map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]);
+
+  it('gives every kind of chance a name no other has: on a farm\'s first day both seeds are the same, so a shared name would deal the same', () => {
+    const uses = new Map();
+    for (const [f, text] of files) for (const m of text.matchAll(/\bstream(?:Of)?\((?:[^()',]|\([^()]*\))+, '(\w+)'/g)) uses.set(m[1], [...(uses.get(m[1]) ?? []), f]);
+    expect(uses.size).toBeGreaterThan(130); // the search still finds them
+    expect([...uses].filter(([name, at]) => at.length > 1 && !SHARED.includes(name))).toEqual([]);
+  });
+
+  it('numbers none by hand', () => {
+    expect(files.filter(([, text]) => /seed(?: \?\? 0\))? \^/i.test(text)).map(([f]) => f)).toEqual([]);
   });
 });

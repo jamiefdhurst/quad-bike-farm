@@ -4,7 +4,7 @@
 // Tested on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { ASK_PATIENCE, askLine } from './asking.ts';
 import type { Hud } from './contestGame.ts';
 
@@ -38,7 +38,7 @@ export class AskWatch {
 
   constructor(game: AskGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0xa5c4);
+    this.random = stream(game.seed, 'ask');
   }
 
   update(dt: number, ridden: object | null): void {

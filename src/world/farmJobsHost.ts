@@ -3,7 +3,7 @@
 // job (world/farmJobs.js, workshop/service.ts, npc/farmJobLines.ts). game.ts builds this as `this.farmJobs`; the board, the muck and the
 // service job themselves stay on the game for the rest of the code to read.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { jobFieldLabel } from './jobFields.ts';
 import { shortName } from '../workshop/logbook.ts';
 import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf, type ServiceUnit } from '../workshop/service.ts';
@@ -281,7 +281,7 @@ export class FarmJobsHost {
     const quads = g.units
       .filter((u) => !u.barnFind && u.quad.faults && u.engine)
       .map((u) => ({ id: u.id, name: shortName(u.name), plan: servicePlan(factsOf(u)), state: stateOf(u) }));
-    const pick = pickServiceJob(quads, createRandom(g.seed ^ 0x5e71), g.bench?.serviceParams);
+    const pick = pickServiceJob(quads, stream(g.seed, 'serviceJob'), g.bench?.serviceParams);
     if (!pick) return;
     g.serviceJob = new ServiceJob(pick);
     g.jobBoard.add(`service:${pick.id}`, {

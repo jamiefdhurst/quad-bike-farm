@@ -3,7 +3,7 @@
 // debug panel shows and starts it. Every frame. Tested on a stand-in game in tests/feelingsFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { girlOf, isRidden, type FeelGirl, type Menu, type Ridden } from './feelingsGame.ts';
 
 interface GrabQuad { engine: { isRunning: boolean }; forwardSpeed: number; handThrottle: number }
@@ -28,7 +28,7 @@ export class ThrottleGrabber {
 
   constructor(game: GrabGame) {
     this.game = game;
-    this.random = createRandom(game.seed ^ 0x7a6b);
+    this.random = stream(game.seed, 'throttleGrab');
   }
 
   update(dt: number, ridden: Ridden<GrabQuad> | null): void {

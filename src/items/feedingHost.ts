@@ -4,7 +4,7 @@
 
 import type * as R from '@dimforge/rapier3d';
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.ts';
 import { FarmAnimalsView } from '../world/farmAnimalsView.ts';
 import { FeedBucket, FeedBin } from './feedBucket.ts';
@@ -68,7 +68,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
   const scene = game.scene;
   const params = { ...DEFAULT_ANIMAL_PARAMS };
   game.animalParams = params;
-  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: createRandom(game.farmSeed ^ 0x4e45), params });
+  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), params });
   game.farmAnimals = a;
   game.farmAnimalsView = new FarmAnimalsView({ scene, animals: a, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), physics: game.physics, RAPIER: game.RAPIER });
   game.animalAudio = new AnimalAudio(game.audioHub);

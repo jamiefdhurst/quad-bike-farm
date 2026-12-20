@@ -6,7 +6,7 @@
 // line here. Pure: the dressing is outfit.js's, in the hosts that hold each rig.
 
 import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOURS, type OutfitOdds, type OutfitTop } from './outfits.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { KIDS_TOPS } from '../world/kids.ts';
 import { postieOutfit, POSTIE } from '../world/postRound.ts';
 import { tunerOutfit, TUNER } from '../world/tunerLook.ts';
@@ -27,7 +27,7 @@ export interface Dressed { outfit: RoleOutfit, wears: string[] }
 /** One role (see ROLES). */
 export interface Role {
   label: string;
-  stream: number;
+  stream: string;
   height: number;
   slots?: number;
   odds: OutfitOdds;
@@ -59,7 +59,7 @@ export interface RoleDeal { style: OutfitTop, polo: string | null, jumper: strin
 export const ROLES: Record<string, Role> = {
   neighbour: {
     label: 'the neighbour',
-    stream: 0x8e16,
+    stream: 'neighbour',
     height: NEIGHBOUR_HEIGHT,
     // A dairy farmer: her polo most days, a plaid over it often, now and then two polos; never a shirt and tie in the yard.
     odds: { polo: 0.4, plaid: 0.45, doublePolo: 0.15, shirtTie: 0 },
@@ -77,7 +77,7 @@ export const ROLES: Record<string, Role> = {
   },
   post: {
     label: 'Bev, the post',
-    stream: 0x8e17,
+    stream: 'post',
     height: POSTIE.height,
     // The post's red polo (postRound.js), its navy fleece when cool and red jacket when cold or wet: a uniform, so always the polo.
     odds: { polo: 1 },
@@ -90,7 +90,7 @@ export const ROLES: Record<string, Role> = {
   },
   tuner: {
     label: 'the tuner',
-    stream: 0x8e18,
+    stream: 'tuner',
     height: TUNER.height,
     // The Hargreave's slate polo, its softshell when cold or wet (tunerLook.ts): a uniform. Its short work placket done up, or the top one undone.
     odds: { polo: 1 },
@@ -103,7 +103,7 @@ export const ROLES: Record<string, Role> = {
   },
   mover: {
     label: 'the vehicle mover',
-    stream: 0x8e19,
+    stream: 'mover',
     height: 1.7,
     // Hi-vis orange: her polo, and a jacket of it in the cold or wet; a plaid over the polo some days, and the dealer's shirt and tie now and then.
     odds: { polo: 0.7, plaid: 0.3, shirtTie: 0.1 },
@@ -121,7 +121,7 @@ export const ROLES: Record<string, Role> = {
   },
   kid: {
     label: 'a lane kid',
-    stream: 0x8e1a,
+    stream: 'kid',
     height: 1.3, // a ten-year-old
     slots: 3,
     // A polo in one of the kids' colours, a plaid over it some days, two polos now and then; never a shirt and tie (their school look is #547).
@@ -142,9 +142,9 @@ export const ROLES: Record<string, Role> = {
   },
 };
 
-/** Today's stream for one of a role (`slot`: a kid's place in the line): the farm seed's own for that role, moved on by the day. */
+/** Today's stream for one of a role (`slot`: a kid's place in the line): the farm seed's own for that role and day. */
 export function roleRandom(farmSeed: number, day: number, role: Pick<Role, 'stream'>, slot = 0): () => number {
-  return createRandom((farmSeed ^ role.stream) + day * 7919 + slot * 104729);
+  return stream(farmSeed, 'clothes', role.stream, day, slot);
 }
 
 const pick = (list: string[], x: number) => (list.length ? list[Math.min(list.length - 1, Math.floor(x * list.length))] : null);

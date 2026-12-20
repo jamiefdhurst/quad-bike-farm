@@ -3,7 +3,7 @@
 // (climbFeature.ts, conesFeature.ts, world/pitClimbFeature.ts, world/challengesFeature.ts); the game keeps a line for each of these that the
 // chooser, the wheel, the board, the panel and the console call. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
 import { knockRoute } from './coneCourse.ts';
@@ -90,7 +90,7 @@ export class TimedRunsHost {
 
   constructor(game: object, seed: number) {
     this.late = new LateGame(game, isTimedRunsGame, 'the timed runs need the girls, the quads, the board and the runs');
-    this.random = createRandom(seed ^ 0xc11b);
+    this.random = stream(seed, 'timedRuns');
   }
 
   get game(): TimedRunsGame { return this.late.get(); }

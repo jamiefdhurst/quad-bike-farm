@@ -4,7 +4,7 @@
 // so nothing here moves another deal. Tested on a stand-in game in tests/ridingLoadParts.test.js.
 
 import type * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { MUD_STATE_RANGES } from '../effects/quadMud.ts';
 import { WEAR_LOOK_RANGES } from '../effects/mudCoat.ts';
@@ -92,11 +92,9 @@ function buildBenches(game: RidingKitGame): void {
     // have two seats in front and two behind (CARS), reached past a tipped front seat as the 200TDi's are.
     const rear: Record<string, { door: string }> = l.car ? cars[l.kind].rear : tor ? {} : CRAG_REAR_SEATS;
     const nth = game.bigs.list.filter((b) => b.kind === l.kind).indexOf(l); // a second of a kind has its own stream and shares the first's tunings
-    const seeds: Record<string, number> = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d };
-    const seed = seeds[l.kind] + nth * 0x100;
     const first = nth > 0 ? game.bigs.first(l.kind)?.ride : null;
     const p = first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 };
-    const ride = new UtvRide(p, createRandom(game.seed ^ seed), { rear: Object.keys(rear), front: l.car ? ['left'] : undefined });
+    const ride = new UtvRide(p, stream(game.seed, 'riders', l.kind, nth), { rear: Object.keys(rear), front: l.car ? ['left'] : undefined });
     l.ride = ride;
     if (!first) { // the first of a kind is the one the panel tunes; a second shares its numbers
       const names: Record<string, string> = { tor: 'Tor riders', crag: 'Crag riders', finch: 'Finch riders', vauclair: 'Vauclair riders' };
@@ -138,7 +136,7 @@ export function buildRides(game: RidingKitGame): Rides {
   game.bigs.all('utv').forEach((b, i) => {
     if (!b.unit) return;
     b.bed = b.unit.quad.tipBed = new UtvBed(utvBedParams); // the quad holds it too: its engine is under the bed (bonnet.js bedAccess, #924)
-    b.ride = new UtvRide(utvRideParams, createRandom(game.seed ^ (0x07c9 + i * 0x100))); // the first on the stream it always had
+    b.ride = new UtvRide(utvRideParams, stream(game.seed, 'riders', b.kind, i));
     b.mount = new UtvMount(b.unit.quad, ground);
     b.petrolSaid = false; // the girls have remarked on it running badly on petrol
     addUtvCargo(game, b);

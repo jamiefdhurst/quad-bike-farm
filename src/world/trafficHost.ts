@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { stripPoint } from './layout.ts';
 import { TurnRoundHost } from './turnRoundHost.ts';
@@ -135,7 +135,7 @@ export class TrafficHost {
     // The post (#122): Bev, her round and the van's sound, and the running joke with Jess the farm keeps (postRound.js).
     this.postParams = { ...DEFAULT_POST_PARAMS };
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
-    this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c), postParams: this.postParams });
+    this.traffic = new Traffic({ places: this.places, params: this.params, random: stream(game.seed, 'traffic'), postParams: this.postParams });
     this.van = new VanAudio(game.audioHub, this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
@@ -145,7 +145,7 @@ export class TrafficHost {
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
     this.gridAlong = null; // the van's distance to the cattle grid last frame, for its axles' rattle
     this.kidsParams = { ...DEFAULT_KIDS_PARAMS };
-    this.kids = new Kids({ places: this.places, params: this.kidsParams, random: createRandom(game.seed ^ 0x61d5) });
+    this.kids = new Kids({ places: this.places, params: this.kidsParams, random: stream(game.seed, 'kids') });
     this.view = new TrafficView(game.scene, (x, z) => world.groundHeightAt(x, z), game.models.companion, (object) => {
       const restore = showHidden(object); // three.js prepares only what it would draw
       try {

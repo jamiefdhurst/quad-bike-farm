@@ -63,14 +63,14 @@ describe('the animals made in the load (world/animalsHost.ts)', () => {
       };
     };
     expect(deal(7, 11)).toEqual({
-      flocks: [[9, -247.974, 253.24], [5, -229.417, 127.42]],
-      pheasants: [[7, -309.824, -275.879], [35, -278.27, -331.094]],
-      cat: [-18.444, -19.029],
+      flocks: [[9, -151.404, 459.948], [5, -286.505, 184.898]],
+      pheasants: [[154, 121.5, 460], [165, 296.119, 289.313]],
+      cat: [7.196, -17.301],
     });
     expect(deal(12345, 678)).toEqual({
-      flocks: [[9, -213.507, 399.393], [5, -283.739, 118.163]],
-      pheasants: [[181, 200.198, 293.228], [147, 121.5, 412]],
-      cat: [4.719, -16.513],
+      flocks: [[9, -276.414, 466.612], [5, -141.034, 126.271]],
+      pheasants: [[206, 363.5, 354], [58, -135.689, -336.747]],
+      cat: [-9.723, -7.1],
     });
   });
 
@@ -146,7 +146,7 @@ describe('the hens and the pig, and feeding them (items/feedingHost.ts)', () => 
 
   it('deals the hens where main dealt them for the farm\'s seed', () => {
     const g = feedGame();
-    expect(g.farmAnimals.hens.map((h) => [r(h.x), r(h.z)])).toEqual([[-30.166, -89.63], [-33.22, -88.663], [-31.95, -89.662], [-30.523, -90.093]]);
+    expect(g.farmAnimals.hens.map((h) => [r(h.x), r(h.z)])).toEqual([[-32.432, -88.762], [-30.163, -92.956], [-30.856, -89.008], [-31.886, -89.365]]);
   });
 
   it('says at the run what to do, and feeding both lots ticks the job off the board', () => {

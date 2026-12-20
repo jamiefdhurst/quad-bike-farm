@@ -4,7 +4,7 @@
 // called in the load decides nothing about where an animal starts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, type FlockHill } from './flock.ts';
 import { FlockView, setUpMoorFlock, type MoorFlockGame } from './flockView.ts';
 import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS, type HedgeLine } from './wildlife.ts';
@@ -129,7 +129,7 @@ export function setUpFlock(game: AnimalsSetUpGame): void {
   const allowed = hillFlockAllowed(hill, game.world.layout.hill.foot, fence, half);
   game.hillFlockAllowed = allowed; // the flock scene looks for ground by the same rule
   const p = hill.pasture;
-  const random = createRandom(game.seed ^ 0x5eed);
+  const random = stream(game.seed, 'wildlife');
   const spot = findFlockSpot(allowed, { minX: p.minX + 8, maxX: p.maxX - 8, minZ: p.minZ + 20, maxZ: p.maxZ - 8 }, random);
   if (!spot) return;
   const flock = new Flock({ allowed, random, params });
@@ -163,7 +163,7 @@ export function setUpWildlife(game: AnimalsSetUpGame): void {
   const world = game.world;
   const f = world.fields;
   const L = world.layout;
-  const random = createRandom(game.seed ^ 0xb1ed5);
+  const random = stream(game.seed, 'birds');
   const params = { ...DEFAULT_WILDLIFE_PARAMS }; // tuned and moved by its feature (world/wildlifeFeature.ts)
   game.wildlifeParams = params;
   const clear = (x: number, z: number): boolean =>
@@ -202,7 +202,7 @@ export function setUpCat(game: AnimalsSetUpGame): void {
   };
   const frame = barnFrame(L);
   const home = { ...frame.toWorld(b.x - 1.5, b.z + 2.2), via: outsideDoor(L, 1.2) };
-  const random = createRandom(game.farmSeed ^ 0xca7);
+  const random = stream(game.farmSeed, 'cat');
   const cat = new Cat({ allowed, home, inHome: (x: number, z: number) => inside(x, z, 0.1), groundAt: (x: number, z: number) => world.groundHeightAt(x, z), random, params });
   game.cat = cat;
   // Starts somewhere in the yard, off the barn's wall, as the farm's seed has it.
@@ -260,7 +260,7 @@ export function setUpDog(game: AnimalsSetUpGame): void {
     if (inside(x, z) || inDoor(x, z)) return true;
     return !world.inBarn(x, z, 0.4) && !world.outbuildings.builtAt(x, z, 0.5) && !hedged(x, z);
   };
-  const dog = new Dog({ allowed, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), random: createRandom(game.farmSeed ^ 0xd06), params });
+  const dog = new Dog({ allowed, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), random: stream(game.farmSeed, 'dog'), params });
   game.dog = dog;
   game.dogView = new DogView(game.scene, dog, (x: number, z: number) => world.groundHeightAt(x, z));
   game.dogAudio = new DogAudio(game.audioHub);

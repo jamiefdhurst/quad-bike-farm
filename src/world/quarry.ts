@@ -7,7 +7,7 @@
 // its rim is, which wall is the climb wall (the long, gentle one you can ride straight up) and where the buttresses (the spurs you can't) are,
 // which way the haul road winds, where the pond and the heaps are.
 
-import { createRandom } from '../core/random.ts';
+import { createRandom, stream } from '../core/random.ts';
 import { dealPlant, inPlantsWay, plantPadWeight, type Pit } from './plantSite.ts';
 import { polygonEdges, pointInPolygon, outsidePolygon, polygonBounds, outsideBounds } from './polygons.ts';
 import { laneGateOf, spoilBankOf, bankRise, type PitGate } from './pitEntrance.ts';
@@ -223,7 +223,7 @@ export function quarryOf(layout: { quarry?: QuarryData | null }): (QuarryData & 
 /** The layout with this farm's own pit dealt into it (the farm's seed keeps the pit the same day after day). */
 export function dealtLayout<L extends { quarry?: QuarryData | null }>(layout: L, farmSeed: number): L {
   if (!layout.quarry) return layout;
-  return { ...layout, quarry: { ...layout.quarry, pit: dealPit(layout.quarry, createRandom((farmSeed ^ 0x6a17) >>> 0)) } };
+  return { ...layout, quarry: { ...layout.quarry, pit: dealPit(layout.quarry, stream(farmSeed, 'pit')) } };
 }
 
 /**

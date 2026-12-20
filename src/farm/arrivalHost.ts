@@ -3,7 +3,7 @@
 // (arrivalFeature.ts), and the dealing and the morning itself are arrival.ts. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { createRandom } from '../core/random.ts';
+import { stream } from '../core/random.ts';
 import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, Arrival } from './arrival.ts';
 import { girlsLeftOut } from '../npc/leftOut.ts';
 import { CHARACTERS } from '../npc/characters.ts';
@@ -44,7 +44,7 @@ export function addCars(game: object): void {
   const p = { ...DEFAULT_ARRIVAL_PARAMS };
   game.arrivalParams = p;
   registerTuning(TUNE.girlsDo, 'Arriving in your car', p, ARRIVAL_PARAM_RANGES);
-  const deal = dealArrival(createRandom(game.seed ^ 0x2291), girlsLeftOut(location.search) ? [] : CHARACTERS.map((ch) => ch.id), p);
+  const deal = dealArrival(stream(game.seed, 'arrival'), girlsLeftOut(location.search) ? [] : CHARACTERS.map((ch) => ch.id), p);
   game.arrivalDeal = deal;
   const carSpecs: Record<string, { owner?: string }> = { finch: FINCH_SPEC, griffin: GRIFFIN_SPEC };
   const away: string[] = carsAway(deal, (g: string) => CAR_KINDS.find((k) => carSpecs[k]?.owner === g));
