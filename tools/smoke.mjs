@@ -90,7 +90,11 @@ async function run() {
   const page = await browser.newPage();
   await page.setViewport({ width: 320, height: 200 });
   page.on('pageerror', (e) => note(`page error: ${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' | ').trim()}`));
-  page.on('console', (m) => { if (m.type() === 'error') note(`console.error: ${m.text().slice(0, 300)}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') note(`console.error: ${m.text().slice(0, 300)}`);
+    // Let go before it had finished, play builds what is left, and the check on that fails naming things that are not at fault (#1950).
+    else if (m.text().startsWith('The start card let you play')) console.log(`smoke: ${m.text()}`);
+  });
   // A tab that dies ends the run with only "Target closed", so say at once that it crashed and what Chrome gave as the reason (#1766).
   page.on('error', (e) => console.error(`smoke: the page crashed: ${e.message}`));
   browser.on('disconnected', () => { if (!closing) console.error('smoke: Chrome went away before the run was done'); });

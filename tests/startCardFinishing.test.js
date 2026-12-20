@@ -89,6 +89,28 @@ describe('the start card before "Ready" (#1429)', () => {
   });
 });
 
+describe('a slow machine that is still getting on (#1950)', () => {
+  it('is given the cap for each step, not for all of them, so nothing is left for play', () => {
+    const { h } = standIn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    warn.mockClear();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    h.card.update(false);
+    now.mockReturnValue(51000);
+    h.card.coverBuilt = true;
+    h.card.update(false);
+    now.mockReturnValue(101000); // 100 s in, 50 s after the last step finished
+    h.card.update(false);
+    expect(h.card.playable).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    now.mockReturnValue(112000); // nothing more in 61 s
+    h.card.update(false);
+    expect(h.card.playable).toBe(true);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('60 s after the last step finished'));
+    now.mockRestore();
+  });
+});
+
 describe('what was built ahead, its programs prepared before "Ready" (#1805)', () => {
   it('is not done until the scene is prepared and the roots built ahead are, and is done once nothing new is waiting', async () => {
     const { h } = standIn();
