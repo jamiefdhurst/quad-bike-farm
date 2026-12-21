@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import * as THREE from 'three';
+import { headlessContext } from './helpers/worldModels.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
 import { createRandom } from '../src/core/random.ts';
 import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.ts';
 import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.ts';
@@ -9,6 +14,12 @@ import { timberTexture, TIMBER_KINDS } from '../src/world/kits/timber.ts';
 import { drystoneWall, DRYSTONE } from '../src/world/kits/walls.ts';
 import { oilStainTexture, STAIN_KINDS, gratePieces, GRATE_KINDS } from '../src/world/kits/ground.ts';
 import { isSource } from '../tools/sourceFiles.mjs';
+
+// The walls kit's drystone wall, watched, so a test can see which of the village's walls it built (#1906); it builds as it always does.
+vi.mock('../src/world/kits/walls.ts', async (original) => {
+  const kit = await original();
+  return { ...kit, drystoneWall: vi.fn(kit.drystoneWall) };
+});
 
 // The second of anything goes into a kit by thing in src/world/kits/ (the rule of two, #1413), and this holds it (#1414): an exported function whose
 // name has a kit word, outside the kits, fails unless tools/kitWords.json lists it as a one-off (`allowed`, with why) or still to move (`toGo`, with
@@ -168,5 +179,61 @@ describe('the timber, walls and ground kits (#1416)', () => {
     expect(boxes.every(([x]) => Math.abs(x - 13) >= 1.5)).toBe(true);
     const tops = boxes.map(([x, y, , , hy]) => y + hy);
     expect(Math.max(...tops)).toBeGreaterThan(2.6 + DRYSTONE.height - 0.1); // it climbs the slope with the ground
+  });
+});
+
+describe('the village\'s walls from the walls kit (#1906)', () => {
+  it('lays a drystone wall otherwise by its look, in the materials given, with the caller\'s colliders or none', () => {
+    let draws = 0;
+    const random = () => (draws++, 0.5);
+    const stone = new THREE.MeshStandardMaterial();
+    const pieces = [];
+    const boxes = [];
+    const look = { height: 1.2, thickness: 0.5, piece: 6, sink: 0.6, tile: 0.8, coping: 0.16, copingOver: 0.16, copingLonger: 0.04, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false };
+    const wall = drystoneWall({
+      sides: [{ from: [0, 0], to: [13, 0] }], heights: { heightAt: (x) => x * 0.1 }, fixedBox: (...a) => boxes.push(a), random,
+      look, stone, cap: stone, collider: (p) => pieces.push(p),
+    });
+    expect(draws).toBe(0); // no stone of its own drawn and no through-stones: nothing dealt after it moves
+    expect(boxes).toEqual([]); // the caller's collider in place of the kit's
+    expect(pieces.map((p) => [p.length.toFixed(2), p.ground.toFixed(3), (p.top - p.bottom).toFixed(2)])).toEqual([
+      ['4.35', '0.217', '1.80'], ['4.35', '0.650', '1.80'], ['4.35', '1.083', '1.80'], // 13 m in three pieces of at most 6, each on the ground at its middle
+    ]);
+    expect(wall.children.map((m) => m.material)).toEqual([stone]); // a coping of the wall's own stone in the stone's mesh
+    const box = new THREE.Box3().setFromObject(wall);
+    expect(box.min.y).toBeCloseTo(0.217 - 0.6, 3); // 60 cm into the ground under the first piece
+    expect(box.max.y).toBeCloseTo(1.083 + 1.2 + 0.14, 3); // the last piece's coping, 16 cm deep sitting 2 cm into its top
+    expect(box.max.z - box.min.z).toBeCloseTo(0.5 + 0.16, 5); // the coping 8 cm proud of each face
+    const none = drystoneWall({ sides: [{ from: [0, 0], to: [13, 0] }], heights: { heightAt: () => 0 }, fixedBox: (...a) => boxes.push(a), random, look, stone, collider: null });
+    expect(boxes).toEqual([]); // no collider at all
+    expect(none.children.length).toBe(2); // the stone, and the kit's own grey coping
+  });
+
+  it('builds the small farm\'s yard wall and the closed village\'s boundary walls with it', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    try {
+      const { buildVillage } = await import('../src/world/villageProps.ts');
+      const built = (layout) => {
+        const scene = new THREE.Scene();
+        drystoneWall.mockClear();
+        buildVillage({ ...headlessContext(), scene, layout });
+        return { scene, walls: drystoneWall.mock.results.map((r) => r.value) };
+      };
+      // The game's: the yard wall round the small farm on the lane, its north and south walls and its east and west 2 cm lower.
+      const open = built(LAYOUT);
+      const farm = open.scene.getObjectByName('village-farm-walls');
+      expect(open.walls.length).toBe(2);
+      expect(open.walls.every((w) => w.parent === farm)).toBe(true);
+      expect(open.scene.getObjectByName('village-walls')).toBeUndefined();
+      // The first farm's village, its street shut by a gate at its end, is walled in on three sides as well.
+      const street = roadNetwork(LAYOUT).road('street').samples;
+      const [a, b] = street.slice(-2);
+      const beyond = [0, 10, 20, 30].map((d) => [b.x + (b.x - a.x) * d, b.z + (b.z - a.z) * d + d * 0.2]);
+      const closed = built({ ...LAYOUT, village: { ...LAYOUT.village, end: { beyond, back: 6, rise: 1.5 } } });
+      expect(closed.walls.length).toBe(3);
+      expect(closed.walls[2].parent).toBe(closed.scene.getObjectByName('village-walls'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
