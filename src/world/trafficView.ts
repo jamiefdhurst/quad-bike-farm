@@ -190,6 +190,7 @@ export class TrafficView {
   declare copiedInPlay: number;
   declare shown: Map<TrafficVehicle | ShownVisit, TrafficBody>;
   declare parcels: THREE.Object3D[];
+  declare parcel: THREE.Group;
   declare kidRigs: KidRig[];
   declare kidBikes: Map<KidRider, TrafficBody>;
   declare rigs: VisitorRigs;
@@ -221,7 +222,12 @@ export class TrafficView {
     this.most = new Map(); // key -> the most of them out at once (#1827), which `spares` is set from
     this.copiedInPlay = 0; // copies made because a pool ran short in play: the lane busier than it has been seen
     this.shown = new Map(); // simulation vehicle -> body
-    this.parcels = [];
+    this.parcels = []; // the parcel at the barn door while there is one
+    // The one parcel left at the barn door, made here at load and moved to it each time, as one made at the door was built in a frame of play (#2038).
+    this.parcel = new THREE.Group();
+    const box = parcelModel(); // the one she carried from the van (postieView.ts)
+    box.position.y = PARCEL.h / 2;
+    this.parcel.add(box);
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
@@ -562,13 +568,10 @@ export class TrafficView {
     this.parcels = [];
   }
 
-  /** A parcel left at the barn door. Only the latest stays. */
+  /** A parcel left at the barn door. Only the latest stays: the one parcel, moved there, never one built in play (#2038). */
   addParcel(x: number, z: number, yaw: number): void {
     this.clearParcel();
-    const g = new THREE.Group();
-    const box = parcelModel(); // the one she carried from the van (postieView.ts)
-    box.position.y = PARCEL.h / 2;
-    g.add(box);
+    const g = this.parcel;
     g.position.set(x, this.groundAt(x, z), z);
     g.rotation.y = yaw;
     this.scene.add(g);

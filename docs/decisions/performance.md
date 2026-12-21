@@ -774,3 +774,8 @@ The sections below are the record, oldest first. A new decision goes at the end.
 - **What depends on the build alone**, not built: the vehicles' models (the quads 0.4 s, the other vehicles 0.4 s, built from code each load, their wear dealt after) and the props' meshes without their scatter could be built once when the game is built and loaded as models, saving at most about 3 s of the first load as well as later ones. The shaders cannot: a compiled program belongs to the machine's driver.
 - **What leads instead.** The shaders' 13.5 to 17 s, filed as an issue of its own, and the girls' 3.6 s of dressing on the page, added to #1242.
 
+
+## The parcel at the barn door made once (#2038)
+
+- The postie's parcel at the barn door was built where she left it, two geometries in the frame she did. A delivery inside the smoke test's play part failed it (`built in play: parcelModel`), on GitHub and on the Mac, during the `hairrain` scene both times, which held up #1899.
+- `TrafficView` now makes the one parcel with itself at load and moves it to the door, as only the latest is ever kept; `clearParcel` takes it out of the scene. Its card and tape materials were already shared.

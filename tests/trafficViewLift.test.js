@@ -22,3 +22,26 @@ describe('vehicles on the lane', () => {
     expect(place(view, { x: 5, z: 0 })).toBeCloseTo(10.35, 6);
   });
 });
+
+describe('the parcel at the barn door (#2038)', () => {
+  it('is the one parcel made at load, moved there each time, never one built in play', () => {
+    const scene = new THREE.Scene();
+    const view = new TrafficView(scene, () => 10, null);
+    const made = view.parcel;
+    const geometries = [];
+    made.traverse((o) => { if (o.isMesh) geometries.push(o.geometry); });
+    view.addParcel(1, 2, 0.5);
+    view.addParcel(3, 4, 0.4); // a second delivery: only the latest stays
+    expect(view.parcels).toEqual([made]);
+    expect(scene.children.filter((c) => c === made)).toHaveLength(1);
+    expect(made.position.x).toBe(3);
+    expect(made.position.y).toBe(10);
+    expect(made.rotation.y).toBeCloseTo(0.4);
+    const now = [];
+    made.traverse((o) => { if (o.isMesh) now.push(o.geometry); });
+    expect(now).toEqual(geometries);
+    view.clearParcel();
+    expect(view.parcels).toEqual([]);
+    expect(made.parent).toBe(null);
+  });
+});
