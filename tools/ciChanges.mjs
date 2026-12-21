@@ -10,6 +10,7 @@ export const READ_BY_TESTS = [
   'docs/architecture/README.md', // and the folder's every page, below, by tests/architectureDocs.test.js and tests/noOldFarm.test.js
   '.claude/commands/todo.md', '.claude/commands/tidy.md', '.claude/commands/perf.md', '.claude/commands/recheck.md', '.claude/commands/test.md', 'CLAUDE.md',
   'tests/fixtures/issue-1893.md',
+  'docs/kits.md', // by tests/kitCatalogue.test.js, which fails when it is behind the kits (#1895)
 ];
 
 /** Folders whose every Markdown file the unit tests read, found by listing the folder rather than by name. */
