@@ -47,3 +47,7 @@ Offered beside the backstory's issues (#1995 to #2005), when Jamie asked for mor
 - The girls' wages paid from the tin on Fridays, so that ringing both has a cost.
 - The neighbour calling by on your second day to see who is at Ruth's, and mentioning the girls.
 - Ruth ringing the barn's phone on a Sunday evening to ask how things are.
+
+## A replay from recorded inputs (#1900, 2026-12-21)
+
+- Recording a session's inputs with its seed so a game can be played back exactly: every feature would have to step at a fixed rate and nothing could run by the real clock, a change across most of `src`, for a game only Jamie plays. Written down for the next game instead (`docs/decisions/process.md`, "A replay from recorded inputs: not for this game (#1900)"). Raise it again only if a bug can't be found without it.
