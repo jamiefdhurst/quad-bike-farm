@@ -42,6 +42,16 @@ describe('perf report', () => {
     expect(t).toContain('Overall: better.');
   });
 
+  it('says which load of the farm each side was, so a second load shows against the first (#1897)', () => {
+    const first = { load: { readyS: 35.42, mb: 30.1 }, spots: {} };
+    const second = { load: { readyS: 33.17, mb: 0.6 }, spots: {}, again: true, query: '' };
+    expect(report(second, first)).toContain('Load (the second load against the first load): 35.42 → 33.17 (-2.25, -6%) s to Ready');
+    expect(report({ ...second, query: 'nocache' }, second)).toContain('(the second load with ?nocache against the second load)');
+    expect(report(second)).toContain('Load (the second load): 33.17 s to Ready');
+    expect(report(first, first)).toContain('Load: 35.42');
+    expect(incomparable(first, second)).toBe('');
+  });
+
   it('keeps the 1% low and the long frames, and says what caused them', () => {
     const run = (p99, long) => ({ load: {}, spots: { spawn: { ...spot(2000, 6), p99Ms: p99, longFrames: long, causes: [`${p99} ms, drawing`] } } });
     const m = combineRuns([run(10, 0), run(40, 3), run(12, 1)]);
