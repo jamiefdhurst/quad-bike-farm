@@ -1,6 +1,6 @@
 import { describe as suite, expect, it } from 'vitest';
 import {
-  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, stillARun, summary, takeTurn,
+  CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, stillARun, summary, takeTurn,
   toPost, verdict,
 } from '../tools/certify.mjs';
 
@@ -25,6 +25,8 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     posted: [],
     said: [],
     say: (line) => io.said.push(line),
+    reported: [],
+    report: (lines) => io.reported.push(lines),
     turn: {
       pid: ME,
       worktree: '/work/mine',
@@ -60,6 +62,19 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
       during(io, step);
       return step.name === fail ? 1 : 0;
     },
+    // The frame's time (#1899): main 20 ms a frame at each spot, the branch the same, or 40 when the frame step is the one that fails.
+    measured: [],
+    measureFrame(which) {
+      io.measured.push(which);
+      if (which === 'main') {
+        io.ran.push('frame');
+        during(io, { name: 'frame' });
+      }
+      const ms = which === 'branch' && fail === 'frame' ? 40 : 20;
+      return { spots: Object.fromEntries(['spawn', 'yard', 'village'].map((spot) => [spot, { ms, worstMs: ms, stages: [['drawing', ms / 2]] }])) };
+    },
+    othersCpu: () => 0,
+    issueBody: () => '',
     unitTests: () => 5210,
     save(record) {
       io.saved = record;
@@ -86,7 +101,7 @@ suite('which parts a change needs', () => {
   });
   it('runs what CI runs, in the order its jobs do, with the smoke test on the build and then on the dev server', () => {
     const list = steps({ unit: true, smoke: true }, '/tmp/unit.json');
-    expect(list.map((s) => s.name)).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play']);
+    expect(list.map((s) => s.name)).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
     expect(list[0].args).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
     expect(list[1].args).toEqual(['run', 'lint']);
     expect(list[2].args).toEqual(['run', 'typecheck']);
@@ -131,12 +146,12 @@ suite('the run', () => {
     const io = standIn();
     const result = certify(io);
     expect(result.ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
     expect(io.saved).toMatchObject({
       tree: TREE,
       head: HEAD,
       unit: { passed: true, tests: 5210, seconds: { unit: 2 } },
-      smoke: { passed: true, seconds: { build: 2, load: 2, play: 2 } },
+      smoke: { passed: true, seconds: { build: 2, load: 2, play: 2, frame: 2 } },
     });
   });
   it('runs the unit tests alone, and records no smoke part, for a change that cannot reach the game', () => {
@@ -151,7 +166,7 @@ suite('the run', () => {
     expect(io.ran).toEqual([]);
     expect(io.saved).toBe(null);
   });
-  it.each(['unit', 'lint', 'typecheck', 'build', 'load', 'play'])('stops at %s if it fails, and records nothing', (fail) => {
+  it.each(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame'])('stops at %s if it fails, and records nothing', (fail) => {
     const io = standIn({ fail });
     const result = certify(io);
     expect(result.ok).toBe(false);
@@ -180,7 +195,7 @@ suite('one run at a time', () => {
   it('starts at once with nobody ahead, says nothing, and gives its ticket back', () => {
     const io = standIn();
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
     expect(io.turn.wrote).toHaveLength(1);
     expect(io.turn.slept).toEqual([TURN.settle]); // only the pause before its first look
     expect(io.said).toEqual([]);
@@ -199,7 +214,7 @@ suite('one run at a time', () => {
     expect(steps).toEqual([0, 0, 0, 0]);
     expect(io.turn.slept).toEqual([TURN.settle, TURN.every, TURN.every, TURN.every]);
     expect(io.said).toEqual(['certify: waiting for its turn, 1 run ahead. Running now: /work/other']);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
     expect(io.turn.list()).toEqual([]);
   });
   it('says so again when the run ahead changes', () => {
@@ -536,5 +551,85 @@ suite('what the Changes job puts out', () => {
     expect(text).toContain(`| local/unit | tree ${TREE} 5210 tests in 31 s | ${OWNER} | 2026-12-02T10:00:00Z |`);
     expect(text).toContain('| local/smoke |');
     expect(summary(judge([]))).toBe('');
+  });
+});
+
+suite("the frame's time (#1899)", () => {
+  /** A stand-in for the frame step alone: `branchMs` the branch's ms a frame at every spot, one number a measurement in turn; main's is 20. */
+  const frameIo = ({ branchMs = [20], cpu = 0, body = '' } = {}) => {
+    const io = standIn();
+    let n = 0;
+    io.measureFrame = (which) => {
+      io.measured.push(which);
+      const ms = which === 'main' ? 20 : branchMs[Math.min(n++, branchMs.length - 1)];
+      return { spots: Object.fromEntries(['spawn', 'yard', 'village'].map((spot) => [spot, { ms, worstMs: ms, stages: [['drawing', 10], ['farm features', ms - 10]] }])) };
+    };
+    io.othersCpu = () => cpu;
+    io.issueBody = () => body;
+    return io;
+  };
+
+  it('measures main and the branch once and passes the same frame, with no table', () => {
+    const io = frameIo();
+    const r = frameStep(io);
+    expect(r.code).toBe(0);
+    expect(io.measured).toEqual(['main', 'branch']);
+    expect(r.frame).toMatchObject({ busy: false, failures: [], table: '' });
+    expect(r.frame.main.spawn.ms).toBe(20);
+  });
+
+  it('measures a slower branch once more, and fails naming the spot and the stage when it is slower again', () => {
+    const io = frameIo({ branchMs: [26, 26] });
+    const r = frameStep(io);
+    expect(io.measured).toEqual(['main', 'branch', 'main', 'branch']);
+    expect(r.code).toBe(1);
+    expect(r.why).toMatch(/^spawn: 26\.0 ms a frame as the laptop against main's 20\.0, 30% slower/);
+    expect(r.why).toContain('"farm features" grew most, 6.00 ms');
+    expect(io.reported.join('\n')).toContain('measuring once more before it counts');
+  });
+
+  it('passes when the second measurement is within the noise, and keeps what the first found', () => {
+    const r = frameStep(frameIo({ branchMs: [26, 20.2] }));
+    expect(r.code).toBe(0);
+    expect(r.frame.firstFailures).toHaveLength(3);
+  });
+
+  it('only reports on a busy Mac too noisy to judge', () => {
+    const r = frameStep(frameIo({ branchMs: [26], cpu: 900 }));
+    expect(r.code).toBe(0);
+    expect(r.frame.busy).toBe(true);
+    expect(r.frame.notes[0]).toMatch(/not failed: the Mac was busy/);
+  });
+
+  it("allows what the issue's Cost: line names", () => {
+    const r = frameStep(frameIo({ branchMs: [26], body: 'Cost: the sheep 8 ms a frame as the laptop; built before play.' }));
+    expect(r.code).toBe(0);
+    expect(r.frame.allowMs).toBe(8);
+  });
+
+  it('keeps the table for the PR when the frame moved beyond the noise, and fails the run with the step', () => {
+    const quicker = frameIo({ branchMs: [15] });
+    const r = frameStep(quicker);
+    expect(r.frame.table).toMatch(/^\| Spot \|/);
+    expect(r.frame.table).toContain('20.0 → 15.0');
+    const io = standIn({ fail: 'frame' });
+    const result = certify(io);
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/^certify: frame failed \(spawn: 40\.0 ms/);
+    expect(io.saved).toBe(null);
+  });
+
+  it('prints the table from the record for the PR body, and nothing when the frame did not move', () => {
+    const io = standIn({ saved: { tree: TREE, frame: { table: '| Spot |' } } });
+    expect(table(io).message).toBe('### The frame as the laptop, main → this branch\n\n| Spot |');
+    io.saved = { tree: TREE, frame: { table: '' } };
+    expect(table(io)).toEqual({ ok: true, message: '' });
+    io.saved = null;
+    expect(table(io).ok).toBe(false);
+  });
+
+  it("counts the CPU of every process outside the run's own tree", () => {
+    const ps = ' 1 0 10.0\n 50 1 120.5\n 100 1 5.0\n 101 100 300.0\n 102 101 80.0\n 7 1 30\n';
+    expect(othersCpu(ps, 100)).toBeCloseTo(160.5);
   });
 });
