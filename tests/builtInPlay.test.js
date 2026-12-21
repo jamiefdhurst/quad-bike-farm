@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { KINDS, KNOWN_MAKERS, builtSummary, checkBuilt, installBuildCounter, programWords, readBuilt, seedRandom } from '../tools/builtInPlay.mjs';
+import { KINDS, KNOWN_MAKERS, SPAWN_FILE, builtSummary, checkBuilt, installBuildCounter, programWords, readBuilt, seedRandom } from '../tools/builtInPlay.mjs';
 
 const rec = (maker, kind = 'geometry', frame = 1, doing = '') => ({ maker, kind, frame, doing });
 
@@ -15,6 +15,16 @@ describe('what is built in a frame of play (#1787)', () => {
     const r = checkBuilt({ records: [rec('fitBelts src/npc/belts.js')] }, known);
     expect(r.failures).toEqual([]);
     expect(r.stale).toEqual([]);
+  });
+
+  it('leaves out what the console\'s spawn builds on purpose, and still fails the same maker built by anything else (#2006)', () => {
+    const spawned = { ...rec('QuadUnit src/vehicle/quadUnit.ts', 'geometry', 1, 'spawning'), spawn: true };
+    const r = checkBuilt({ records: [spawned, spawned, rec('QuadUnit src/vehicle/quadUnit.ts', 'material', 2, 'delivering')], frames: 10 }, {});
+    expect(r.failures).toEqual(['built in play: QuadUnit src/vehicle/quadUnit.ts made 1 material in 1 frames, while delivering']);
+    expect(r.total).toBe(1);
+    expect(r.spawned).toBe(2);
+    expect(builtSummary(r, {})).toContain('2 more built by `spawn` on purpose, not counted (#2006).');
+    expect(checkBuilt({ records: [spawned] }, {}).failures).toEqual([]);
   });
 
   it('fails the lines of an issue none of whose files built anything, so the list only shrinks', () => {
@@ -167,6 +177,9 @@ describe('what is built in a frame of play (#1787)', () => {
       expect(window.__built.makerOf('Error\n    at get mesh (http://localhost:5180/src/world/b.js?t=1:2:3)')).toBe('get mesh src/world/b.js');
       expect(window.__built.makerOf('Error\n    at new Foo (http://localhost:5180/src/world/c.js:3:4)')).toBe('Foo src/world/c.js');
       expect(window.__built.makerOf('Error\n    at x (http://localhost:5180/node_modules/three.js:1:1)')).toBe('(not the game)');
+      // The spawn's own (#2006): its file anywhere on the stack, however deep the vehicle's builders are below it; nothing else.
+      expect(window.__built.spawnOf(`Error\n    at new QuadUnit (http://localhost:5180/src/vehicle/quadUnit.ts:1:1)\n    at spawnVehicle (http://localhost:5180${SPAWN_FILE}?t=3:9:9)`)).toBe(true);
+      expect(window.__built.spawnOf('Error\n    at new QuadUnit (http://localhost:5180/src/vehicle/quadUnit.ts:1:1)\n    at buildDelivery (http://localhost:5180/src/farm/deliveryJoin.ts:9:9)')).toBe(false);
     });
   });
 });
