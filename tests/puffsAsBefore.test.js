@@ -15,7 +15,6 @@ import { digest } from './helpers/fakeAudioHub.js';
 // the smoke's (exp(-1.2 dt) for 1 - 1.2 dt), within 2 cm over a puff's life (12 mm at most on this run; a puff is 1 to 3.5 m across).
 
 const EXPECTED = resolve(import.meta.dirname, 'fixtures/puffsAsBefore.json');
-const STILL = { x: 0, y: 0, z: 0 };
 const ground = (x, z) => 0.2 * Math.sin(x * 0.7) + 0.1 * Math.cos(z * 1.3); // a ground with a lift, so rolling on it shows
 
 const engine = (frame) => ({
