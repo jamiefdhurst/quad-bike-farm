@@ -1,7 +1,7 @@
 // The smoke test loads one seed twice and compares what was dealt (#1893): the comparison names every difference, and the summary reads
 // the fleet, the weather and the girls from a game as the page holds them.
 import { describe, it, expect, afterEach } from 'vitest';
-import { dealtSummary, dealtDifferences, dealtLine } from '../tools/smokeDealt.mjs';
+import { dealtSummary, dealtDifferences, dealtHoles, dealtLine } from '../tools/smokeDealt.mjs';
 
 const game = (over = {}) => ({
   seed: 3, farmSeed: 3, farm: { day: 1 }, date: { year: 1, dayOfYear: 120 },
@@ -36,5 +36,14 @@ describe('what a seed dealt (#1893)', () => {
       'dealt.weather.kind: "sunny", then "rain"',
       'dealt.girls.0.clothes.kind: "polo", then "plaid"',
     ]);
+  });
+});
+
+describe('a summary with nothing to compare (#1893)', () => {
+  it('names each field that read as empty, so a rename fails the run rather than comparing the same', () => {
+    globalThis.window = { game: game() };
+    expect(dealtHoles(dealtSummary())).toEqual([]);
+    globalThis.window = { game: game({ units: [], wind: undefined, companions: [{ character: { id: 'jess' }, outfit: {}, agenda: undefined }] }) };
+    expect(dealtHoles(dealtSummary())).toEqual(['no vehicles', 'no peak, temperature or wind', 'no clothes for jess']);
   });
 });

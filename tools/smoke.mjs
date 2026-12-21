@@ -39,7 +39,7 @@ import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPT
 import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
-import { dealtDifferences, dealtLine, dealtSummary } from './smokeDealt.mjs';
+import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -187,16 +187,22 @@ async function run() {
 // The same farm loaded again in a browser of its own, so nothing saved carries over, must deal what the first load did (#1893): the
 // fleet and where each was parked, the date and the weather, the girls' clothes and what each has in mind. Only to Ready, before any play.
 async function loadAgain(first, note) {
+  for (const h of dealtHoles(first)) note(`what the seed dealt can't be compared: ${h}`);
+  // The first load's own seed, so a SMOKE_QUERY with none (which makes a new seed each load) compares the same farm.
+  const query = new URLSearchParams(QUERY);
+  query.set('seed', String(first.seeds.day));
   const context = await browser.createBrowserContext();
   try {
     const page = await context.newPage();
     await page.setViewport({ width: 320, height: 200 });
     page.on('pageerror', (e) => note(`page error on the second load: ${e.message}`));
     page.on('console', (m) => m.type() === 'error' && note(`console.error on the second load: ${m.text().slice(0, 300)}`));
+    page.on('error', (e) => console.error(`smoke: the second load's page crashed: ${e.message}`));
+    if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) });
     await page.evaluateOnNewDocument(stubDraws);
     await page.evaluateOnNewDocument(recordLoadSteps);
     const began = Date.now();
-    await page.goto(`${base}?smoke&${QUERY}`, { waitUntil: 'load' });
+    await page.goto(`${base}?smoke&${query}`, { waitUntil: 'load' });
     await waitForReady(page);
     const diffs = dealtDifferences(first, await page.evaluate(dealtSummary));
     console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);

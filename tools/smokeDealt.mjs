@@ -23,6 +23,22 @@ export function dealtDifferences(a, b, path = 'dealt') {
   return keys.flatMap((k) => dealtDifferences(a[k], b[k], `${path}.${k}`));
 }
 
+/**
+ * What the summary should hold and doesn't: a field renamed or gone reads as empty on both loads and would compare the same, so the run
+ * fails on it rather than checking nothing. Pure.
+ */
+export function dealtHoles(s) {
+  const holes = [];
+  if (!s.fleet.length) holes.push('no vehicles');
+  if (!s.girls.length) holes.push('no girls');
+  if (!s.seeds.date || s.seeds.farmDay === null) holes.push('no date or farm day');
+  if (!Number.isFinite(s.weather.peak) || !Number.isFinite(s.weather.temperature) || !Number.isFinite(s.weather.wind)) holes.push('no peak, temperature or wind');
+  for (const u of s.fleet) if (u.at.some((n) => !Number.isFinite(n))) holes.push(`no spawn for ${u.id}`);
+  // An agenda may be null (nothing in particular), so only her clothes are held to being there.
+  for (const g of s.girls) if (!Object.keys(g.clothes).length || g.poloOpen === null) holes.push(`no clothes for ${g.who}`);
+  return holes;
+}
+
 /** One line saying what was compared, for the log, so a run that compared nothing can't pass unnoticed. Pure. */
 export function dealtLine(s) {
   return `${s.fleet.length} vehicles, ${s.girls.length} girls, ${s.weather.kind} at ${s.weather.temperature} °C, farm day ${s.seeds.farmDay}`;
