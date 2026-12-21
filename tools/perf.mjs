@@ -27,6 +27,10 @@
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
 //
+// Memory, on every run (#1894): the JavaScript heap after a forced collection at "Ready", after each spot and with --play at the click and at the
+// end of the play, and what the graphics card holds (tools/gpuMemory.mjs, worked out in the page) at the same points but the spots' own, with
+// the twenty biggest textures and geometries listed after the table. Held to `LOCAL_BUDGETS.heapMb`, `graphicsMb` and `growthMbMin`.
+//
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -35,7 +39,8 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
-import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, report } from './perfReport.mjs';
+import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, memoryLists, report } from './perfReport.mjs';
+import { gpuMemory } from './gpuMemory.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
 
 const args = process.argv.slice(2);
@@ -119,6 +124,7 @@ try {
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
   console.log((refitsOnly ? '' : report(result)) + (result.refitDay ? `\nRefits on a ${result.refitDay} day` : '') + refitReport(result.refits));
   for (const [place, a] of Object.entries(result.alloc ?? {})) console.log(`\n${allocLists(place, a)}`);
+  if (result.memory) console.log(`\n${memoryLists(result.memory)}`);
 } finally {
   if (throwaway) {
     git('worktree', 'remove', '--force', throwaway);
@@ -173,6 +179,44 @@ async function openGame(root) {
   }
 }
 
+/** The heap after a forced collection, in MB, read from outside the page (#1894): Chrome's own figure, not the coarse `performance.memory`. */
+async function heapNow(page) {
+  page.heapSession ??= await page.createCDPSession();
+  await page.heapSession.send('HeapProfiler.collectGarbage');
+  const { usedSize } = await page.heapSession.send('Runtime.getHeapUsage');
+  return usedSize / 1e6;
+}
+
+/** The heap and what the graphics card holds, at one point (#1894). */
+async function memoryAt(page) {
+  return { heapMb: await heapNow(page), graphics: await page.evaluate(graphicsInPage, gpuMemory.toString()) };
+}
+
+/**
+ * `gpuMemory` run on the game's scene, with the render targets it can't find there: each vehicle's mirrors' pictures (made when you first sit
+ * in it, and kept while it is out of the scene) and the sky's cube and the environment filtered from it. Given the function's text, as the
+ * page has none of the tool's modules.
+ */
+function graphicsInPage(source) {
+  const gpuMemory = (0, eval)(`(${source})`);
+  const g = window.game;
+  const targets = [];
+  for (const u of g.units ?? []) for (const gl of g.mirrorViewOf?.(u)?.glasses ?? []) if (gl.target) targets.push({ target: gl.target, kind: 'mirror', name: `${u.id} mirror` });
+  const env = g.world?.sky?.env;
+  if (env?.cube) targets.push({ target: env.cube, kind: 'target', name: 'sky cube' });
+  if (env?.target) targets.push({ target: env.target, kind: 'target', name: 'sky environment' });
+  // The filter's own scratch picture, the environment's size, which three.js keeps between bakes.
+  const pingPong = env?.pmrem?._pingPongRenderTarget;
+  if (pingPong) targets.push({ target: pingPong, kind: 'target', name: 'sky filter' });
+  const canvas = g.renderer.domElement;
+  const gl = g.renderer.getContext();
+  const samples = gl.getParameter(gl.SAMPLES); // the screen's own antialiasing samples, 0 without
+  // Sent to the card: three.js marks a texture, and a render target's, with `__webglTexture` when it makes it. `has` first, as `get` adds an entry.
+  const props = g.renderer.properties;
+  const onCard = (t) => !!t && props.has(t) && props.get(t).__webglTexture !== undefined;
+  return gpuMemory(g.scene, { targets, screen: { width: canvas.width, height: canvas.height, samples }, info: g.renderer.info.memory, onCard });
+}
+
 async function close({ browser, server }) {
   await browser.close();
   await (server.close?.() ?? server.httpServer.close());
@@ -210,17 +254,23 @@ async function measureOnce(root, profileFor, showSteps) {
       for (const [n, ms] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`perf: ${(ms / 1000).toFixed(2).padStart(6)} s  ${n}`);
     }
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
+    const memory = { ready: await memoryAt(page) };
     // A minute of play starts at the click (#1799): the first seconds are what a player feels most (#1429), and the settling wait hid them.
     await clickThrough(page, !playSeconds);
+    // The memory at the click, before the play is timed, so the collection it forces isn't one of its long frames.
+    if (playSeconds) Object.assign(memory, { start: await memoryAt(page), seconds: playSeconds });
     // With --play, the profile is of the play's first seconds, from the click, so it names what makes them long.
     const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds, drive ? DRIVE : null) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
+    if (playSeconds) memory.end = await memoryAt(page);
     if (profileFor && !playSeconds) await profile(page, profileFor);
-    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
+    await page.exposeFunction('perfHeap', () => heapNow(page)); // measureInPage's heap after each spot
+    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false, heap: true });
+    if (!refitsOnly) memory.spots = await memoryAt(page);
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES, day: refitDay }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, ...(played ? { play: played } : {}) };
+    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, memory, ...(played ? { play: played } : {}) };
   } finally {
     await close(opened);
   }

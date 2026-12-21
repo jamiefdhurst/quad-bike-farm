@@ -19,7 +19,7 @@ export const MEASURE_ARGS: {
 };
 
 /** What one spot cost: its draw calls and triangles, and with a dwell its timings and slowest features. */
-export interface SpotCost { calls: number; triangles: number; ms?: number; worstMs?: number; p99Ms?: number; longFrames?: number; causes?: string[] }
+export interface SpotCost { calls: number; triangles: number; ms?: number; worstMs?: number; p99Ms?: number; longFrames?: number; causes?: string[]; heapMb?: number }
 
 /** Stands you at each spot in the page and counts what it draws (tools/frameBudget.mjs). */
 export function measureInPage(args: {
@@ -32,4 +32,5 @@ export function measureInPage(args: {
   views?: Record<string, ViewSpot>;
   viewDistances?: number[];
   onSpot?: ((name: string) => void) | null;
+  heap?: boolean;
 }): Promise<{ error: string, spots?: undefined, notes?: undefined } | { error?: undefined, notes: string[], spots: Record<string, SpotCost> }>;

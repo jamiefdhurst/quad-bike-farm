@@ -73,13 +73,25 @@ export const SPOTS = Object.keys(BUDGETS).filter((k) => k !== 'movers');
  * slowest features, the worst view's kept. The draws are counted with everything that moves held still and out of sight (#597), so the count is the
  * farm's and the same on every run; the timing, if asked for, is with it all moving as in play.
  * @param {{ spots: string[], headings: number[], frames: number, dwell?: number, viewHeight?: number, movers?: boolean,
- *   views?: Record<string, { from: string, yaw: number }>, viewDistances?: number[], onSpot?: ((name: string) => void) | null }} args
+ *   views?: Record<string, { from: string, yaw: number }>, viewDistances?: number[], onSpot?: ((name: string) => void) | null, heap?: boolean }} args
  * @returns {Promise<{ error: string, spots?: undefined, notes?: undefined } | { error?: undefined, notes: string[], spots: Record<string,
- *   { calls: number, triangles: number, ms?: number, worstMs?: number, p99Ms?: number, longFrames?: number, causes?: string[] }> }>} */
-export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null }) {
+ *   { calls: number, triangles: number, ms?: number, worstMs?: number, p99Ms?: number, longFrames?: number, causes?: string[], heapMb?: number }> }>} */
+export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null, heap = false }) {
   const g = window.game;
+  const out = {};
+  // With `heap` (tools/perf.mjs, #1894), the heap after a forced collection once each spot is done, as `heapMb`: `window.perfHeap` is the
+  // tool's own, run from outside the page, so it is read after the spot's timing and before the next spot's count.
+  let current = null;
+  const heapAfter = async () => {
+    if (heap && current && out[current] && window.perfHeap) out[current].heapMb = await window.perfHeap();
+    current = null;
+  };
   // `onSpot(name)` as each spot is begun, for the frame report's card (src/debug/frameReportRun.ts, #1780); a puppeteer caller can't pass one.
-  const begin = (name) => onSpot?.(name);
+  const begin = async (name) => {
+    await heapAfter();
+    current = name;
+    onSpot?.(name);
+  };
   await g.world.buildLater?.(); // the ground cover built behind the start screen (#1107)
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   const settle = async (n) => { for (let i = 0; i < n; i++) await frame(); };
@@ -190,7 +202,6 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
   };
   g.world.farDetail.viewHeight = viewHeight; // what is too small to see depends on the window, and the check's may be tiny: count as in one this high
   const layout = g.world.layout;
-  const out = {};
   const notes = [];
   // You start the day sat in your car (#229), and the spots are stood at on foot: get out first, as you would. The spawn view is from beside it.
   if (g.player.isRiding) {
@@ -234,16 +245,16 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       out.movers = moverDraws();
     }
     if (spots.includes('spawn')) {
-      begin('spawn');
+      await begin('spawn');
       out.spawn = await count(); // the view the game opens on, as it is
     }
     if (spots.includes('yard')) {
-      begin('yard');
+      await begin('yard');
       out.yard = await lookFrom(layout.yard.x, layout.yard.z);
     }
     if (spots.includes('village')) {
       if (g.villageHost?.active) {
-        begin('village');
+        await begin('village');
         g.villageHost.debugGoTo('shop'); // the village street
         let w = { calls: 0, triangles: 0 };
         g.player.pitch = 0;
@@ -256,7 +267,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     }
     if (spots.includes('wood')) {
       if (layout.woods) {
-        begin('wood');
+        await begin('wood');
         out.wood = await lookFrom(layout.woods.gate.x, layout.woods.leadIn[1][1]);
       }
       else notes.push('no wood on this farm');
@@ -266,14 +277,14 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       if (['spawn', 'yard', 'village', 'wood', 'hilltop', 'barnLit'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
       const at = layout.budgetSpots?.[name];
       if (at) {
-        begin(name);
+        await begin(name);
         out[name] = await lookFrom(at.x, at.z);
       } else notes.push(`no spot called ${name} in the layout`);
     }
     if (spots.includes('hilltop')) {
       if (layout.hill) {
         const best = hilltopAt();
-        begin('hilltop');
+        await begin('hilltop');
         out.hilltop = await lookFrom(best.x, best.z);
       } else notes.push('no hill on this farm');
     }
@@ -285,7 +296,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
         notes.push(`no ${v.from} spot on this farm for ${name}`);
         continue;
       }
-      begin(name);
+      await begin(name);
       standAt(at.x, at.z);
       g.player.pitch = 0;
       g.player.yaw = v.yaw;
@@ -299,6 +310,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     }
     // Inside the barn at night with its lamps lit (#465), the `barnlights` scene: only perf.mjs --barn asks for it, and last, as it moves the clock on.
     if (spots.includes('barnLit')) {
+      await begin('barnLit');
       for (const line of ['weather sunny', 'weather.time 21', 'generator.fuel 5']) g.console.shell.run(line);
       for (let i = 0; i < 12 && !g.generator.powered; i++) {
         g.console.shell.run('generator.running true'); // it may not catch first pull, and a pull takes a second or so of the game's time
@@ -307,6 +319,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       if (!g.generator.powered) notes.push('the generator would not start: barnLit measured unlit');
       out.barnLit = await lookFrom(layout.barn.x, layout.barn.z);
     }
+    await heapAfter();
   } finally {
     holdStill(false);
     if (viewDistance !== undefined) g.graphics.viewDistance = viewDistance;
