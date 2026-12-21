@@ -4,7 +4,7 @@
 // who sings where and when. The barn's swallows twitter and the bats tick as they fly (#1246), the panner moved along each one's path. At
 // night a tawny owl pair calls from two trees (Hollow Wood's hoot and "ke-wick", audio/woodsAudio.ts) and a vixen screams from a hedge (#1248).
 
-import { owlHoot, owlKewick } from './woodsAudio.ts';
+import { owlHoot, owlKewick } from './soundKit.ts';
 import type { WildlifeAudio } from './wildlifeAudio.ts';
 import type { Random } from '../core/saveData.ts';
 

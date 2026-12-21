@@ -158,7 +158,7 @@ export class WeatherFrame {
     if (tunerSmoke) Object.assign(tunerSmoke.params, { windX: wind.x, windZ: wind.z });
     for (const unit of game.units) {
       for (const fx of [unit.smoke, unit.steam, unit.heatSteam]) dim(fx?.material, 'uLight');
-      dim(unit.dustCloud?.material, 'uColor');
+      dim(unit.dustCloud?.material, 'uLight');
       dim(unit.mud?.spray?.material, 'uLight');
       const s = unit.smoke.params;
       s.windX = wind.x;

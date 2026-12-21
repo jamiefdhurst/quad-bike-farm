@@ -51,9 +51,15 @@ describe('the kit catalogue (#1895)', () => {
     expect(kit, `${file} exports no KIT`).toBeTruthy();
     expect(kit.name, file).toBeTruthy();
     expect(kit.about, file).toBeTruthy();
-    if (!kit.pieces.length) expect(kit.noPieces, `${file} has no pieces and doesn't say why`).toBeTruthy();
+    if (!kit.pieces.length && !kit.heard) expect(kit.noPieces, `${file} has no pieces and doesn't say why`).toBeTruthy();
     const helpers = kit.helpers ?? {};
     const pieces = new Set(kit.pieces.map((p) => p.name));
+    for (const [name, about] of Object.entries(kit.heard ?? {})) { // a kit of sounds' pieces (#1896)
+      expect(typeof mod[name], `${file} lists a sound ${name} it doesn't export`).toBe('function');
+      expect(about, `${file} ${name}: say what it is`).toBeTruthy();
+      expect(pieces.has(name) || name in helpers, `${file} ${name} is listed twice`).toBe(false);
+      pieces.add(name);
+    }
     for (const [name, why] of Object.entries(helpers)) {
       expect(typeof mod[name], `${file} names a helper ${name} it doesn't export`).toBe('function');
       expect(why, `${file} ${name}: say why it isn't a piece`).toBeTruthy();

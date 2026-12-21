@@ -6,7 +6,7 @@ Written by `node tools/kitCatalogue.mjs` from each kit module's `KIT` list (`src
 
 Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display's, not its own.
 
-46 kit modules, 185 pieces.
+48 kit modules, 195 pieces.
 
 ## Kits by thing
 
@@ -517,3 +517,33 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildWinchUnit` | The winch laid along x with the drum's axis through the origin, +z the way the rope pays out, in one mesh per material | { mats, drumR, drumW, layers } |  |  | 13 | 2,912 | 6 | 3 |
 | `addWinchHook` | The rope's end: a rope from `a` to `b`, a hook stop and a latched hook hanging at `b`, added to a parent | parent, a, b, { steel }, hookName |  |  | 3 | 342 | 2 | 4 |
+
+## Effects
+
+### Puffs
+
+`src/effects/puffKit.ts`: One pool of soft particles that rise, spread, fade and take a colour, kept off the ground: a new smoke, steam or dust is a pool of these.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `PuffPool` | A pool of puffs drawn as one set of points, by shape: the smoke's (steam, fires and breath too) or the dust's | scene, groundAt, params, random, shape | smoke, dust |  | 1 | 0 | 1 | 2 |
+
+## Sound
+
+### Sounds
+
+`src/audio/soundKit.ts`: A place's bed of sounds, the way out for a creature's call, and the calls more than one place makes: a new place's sound is settings for these.
+
+Heard, not seen: not stood in the line-up or priced.
+
+| Piece | What it is | Files |
+| --- | --- | ---: |
+| `PlaceBed` | A place's bed: looped layers of filtered noise (or a source of their own), each from a panner or all round, and one-off calls on their own clocks, played from what its heard function says | 3 |
+| `WorldCaller` | The way out for a call from a point in the world: heard within so far, through a panner there, duller the further off (the sheep's, the wildlife's) | 2 |
+| `noiseBuffer` | Seconds of white noise, looped by a bed and cut from for knocks and washes | 2 |
+| `owlKewick` | The female tawny owl's sharp "ke-wick" | 2 |
+| `owlHoot` | The male tawny owl's hoot, the long "hoo", a pause, and the wavering "hoo-oo-oo-oo" | 2 |
+| `pondDrip` | A drop into a pond, a quick falling plink | 2 |
+| `frogCroak` | A common frog's low purring croak or two | 2 |
+| `rookCaw` | A rook's hoarse, drawn-out "kaah" or two | 3 |
+| `carPassing` | A car passing on a lane, a low wash of tyres that swells and dies | 2 |

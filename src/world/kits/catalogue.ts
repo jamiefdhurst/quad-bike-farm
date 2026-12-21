@@ -39,6 +39,11 @@ export interface Kit {
    * or builds a whole place): tests/kitCatalogue.test.js fails an export that is neither, so a new builder can't be left off the catalogue.
    */
   helpers?: Readonly<Record<string, string>>;
+  /**
+   * What a kit of sounds holds, by name, with what each is (#1896): heard, not seen, so listed on the page with the files that use it but not
+   * stood in the line-up or priced. tests/kitCatalogue.test.js holds each to an export, as it does a piece.
+   */
+  heard?: Readonly<Record<string, string>>;
 }
 
 /** The fixed stream every sample draws from, so a sample is the same each time it is built and moves no game stream. */

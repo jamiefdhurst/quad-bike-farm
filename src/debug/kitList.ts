@@ -1,5 +1,5 @@
 // Every kit module and its list of pieces (#1895), in the order the catalogue (docs/kits.md) and the kit line-up (`scene kits`) give them: the kits
-// by thing, the buildings', the places' and the vehicles' detail kit. tests/kitCatalogue.test.js fails a kit module that isn't here.
+// by thing, the buildings', the places', the vehicles' detail kit, the effects' and the sound's. tests/kitCatalogue.test.js fails a kit module that isn't here.
 
 import type { Kit } from '../world/kits/catalogue.ts';
 import { KIT as concrete } from '../world/kits/concrete.ts';
@@ -48,6 +48,8 @@ import { KIT as treadDetail } from '../vehicle/detail/tread.ts';
 import { KIT as trimDetail } from '../vehicle/detail/trim.ts';
 import { KIT as wearDetail } from '../vehicle/detail/wear.ts';
 import { KIT as winchesDetail } from '../vehicle/detail/winches.ts';
+import { KIT as puffKit } from '../effects/puffKit.ts';
+import { KIT as soundKit } from '../audio/soundKit.ts';
 
 /** A kit module by its path from the project's root, and what it holds. */
 export interface KitModule { file: string, kit: Kit }
@@ -103,4 +105,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/trim.ts', kit: trimDetail },
   { file: 'src/vehicle/detail/wear.ts', kit: wearDetail },
   { file: 'src/vehicle/detail/winches.ts', kit: winchesDetail },
+  // The effects' and the sound's (#1896)
+  { file: 'src/effects/puffKit.ts', kit: puffKit },
+  { file: 'src/audio/soundKit.ts', kit: soundKit },
 ];
