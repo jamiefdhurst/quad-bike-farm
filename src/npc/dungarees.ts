@@ -55,9 +55,9 @@ export type DungareesBody = ShortsBody & { boneSkins?: number[][] };
 export interface RimmedShape { points: V3[], tris: number[][], rim: number[] }
 
 /** A mesh for rays: with each triangle's bounds when boxed, and where her own body's points start in it when it has them. */
-type Ground = GarmentMesh & { boxes?: Float32Array, bodyFrom?: number };
-type Boxed = GarmentMesh & { boxes: Float32Array };
-const isBoxed = (m: Ground): m is Boxed => !!m.boxes;
+type Ground = GarmentMesh & { boxes?: Float32Array, rounds?: Float64Array, bodyFrom?: number };
+type Boxed = GarmentMesh & { boxes: Float32Array, rounds: Float64Array };
+const isBoxed = (m: Ground): m is Boxed => !!m.boxes && !!m.rounds;
 
 /** Where a ray met: the point as a vertex of what it met, the face's normal towards the ray, and whether it is on her body. */
 interface Hit { v: GarmentVert, n: V3, onBody: boolean }
@@ -141,7 +141,7 @@ function hitOn(ground: Ground, origin: V3, dir: V3): Hit | null {
  * A mesh made ready for many rays (`boxes`: each triangle's bounds), so `along` can hand rayHit only the triangles a ray's first metre passes
  * near: every ray here starts well within that of what it meets. Fitting her dungarees took 3 to 5 s with every ray trying every triangle.
  */
-function boxed<M extends GarmentMesh>(mesh: M): M & { boxes: Float32Array } {
+function boxed<M extends GarmentMesh>(mesh: M): M & Pick<Boxed, 'boxes' | 'rounds'> {
   const boxes = new Float32Array(mesh.tris.length * 6);
   mesh.tris.forEach((t, k) => {
     const [a, b, c] = t.map((i) => mesh.verts[i].rest);
@@ -150,7 +150,14 @@ function boxed<M extends GarmentMesh>(mesh: M): M & { boxes: Float32Array } {
       boxes[k * 6 + 3 + e] = Math.max(a[e], b[e], c[e]);
     }
   });
-  return { ...mesh, boxes };
+  // Each box's middle and the square of its half-diagonal, worked out once rather than for every ray (#2008): the same numbers.
+  const rounds = new Float64Array(mesh.tris.length * 4);
+  for (let k = 0; k < mesh.tris.length; k++) {
+    const o = k * 6;
+    const r = Math.hypot(boxes[o + 3] - boxes[o], boxes[o + 4] - boxes[o + 1], boxes[o + 5] - boxes[o + 2]) / 2;
+    rounds.set([(boxes[o] + boxes[o + 3]) / 2, (boxes[o + 1] + boxes[o + 4]) / 2, (boxes[o + 2] + boxes[o + 5]) / 2, r * r], k * 4);
+  }
+  return { ...mesh, boxes, rounds };
 }
 
 /** The triangles of a boxed mesh near a ray's first metre (`reach`), as a mesh for rayHit. */
@@ -158,17 +165,24 @@ function along(mesh: Boxed, origin: V3, dir: V3, reach = 1): GarmentMesh {
   const end = add(origin, scale(dir, reach));
   const lo = [0, 1, 2].map((e) => Math.min(origin[e], end[e]) - 1e-4);
   const hi = [0, 1, 2].map((e) => Math.max(origin[e], end[e]) + 1e-4);
-  const { boxes } = mesh;
+  const { boxes, rounds } = mesh;
+  const [ox, oy, oz] = origin;
+  const [dx, dy, dz] = dir;
   const tris: number[][] = [];
   // A ray's box is long only along it, so test against the ray's own line too: the triangle's box must reach within its half-diagonal of it.
+  // Written out on numbers, as rayHit is: with a vector made for each step, this was most of the time a fitting of her dungarees took (#2008).
   for (let k = 0; k < mesh.tris.length; k++) {
     const o = k * 6;
     if (boxes[o] > hi[0] || boxes[o + 3] < lo[0] || boxes[o + 1] > hi[1] || boxes[o + 4] < lo[1] || boxes[o + 2] > hi[2] || boxes[o + 5] < lo[2]) continue;
-    const c = [(boxes[o] + boxes[o + 3]) / 2, (boxes[o + 1] + boxes[o + 4]) / 2, (boxes[o + 2] + boxes[o + 5]) / 2];
-    const r = Math.hypot(boxes[o + 3] - boxes[o], boxes[o + 4] - boxes[o + 1], boxes[o + 5] - boxes[o + 2]) / 2;
-    const w = sub(c, origin);
-    const off = sub(w, scale(dir, dot(w, dir)));
-    if (dot(off, off) > r * r) continue;
+    const q = k * 4;
+    const wx = rounds[q] - ox;
+    const wy = rounds[q + 1] - oy;
+    const wz = rounds[q + 2] - oz;
+    const s = wx * dx + wy * dy + wz * dz;
+    const fx = wx - dx * s;
+    const fy = wy - dy * s;
+    const fz = wz - dz * s;
+    if (fx * fx + fy * fy + fz * fz > rounds[q + 3]) continue;
     tris.push(mesh.tris[k]);
   }
   return { verts: mesh.verts, tris };
