@@ -26,6 +26,8 @@ import { wantsBank } from './bankWant.ts';
 import { built, liveContext, type Where } from './soundHub.ts';
 import type { EngineEvent, EnginePulse } from '../engine/engineModel.ts';
 import type { DoorBuffers, RideBuffers } from './rideAudio.ts';
+import type { Random } from '../core/saveData.ts';
+import type { Chances } from '../core/random.ts';
 
 // Recorded pulse banks in public/audio/, made by tools/slice_engine_audio.py and tools/wav_to_flac.py. Only the ones a vehicle near
 // the start uses load behind the loading screen; any other loads the first time a voice asks for it (`requestBank`).
@@ -50,7 +52,7 @@ function audioContextClass(): typeof AudioContext | undefined {
 }
 
 /** The echo of the barn: a couple of seconds of noise that dies away fast, duller as it goes (tin and brick, not a cathedral). */
-function barnImpulse(ctx: BaseAudioContext, seconds = 1.6): AudioBuffer {
+function barnImpulse(ctx: BaseAudioContext, seconds = 1.6, random: Random): AudioBuffer {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
@@ -58,7 +60,7 @@ function barnImpulse(ctx: BaseAudioContext, seconds = 1.6): AudioBuffer {
     let lp = 0;
     for (let i = 0; i < len; i++) {
       const t = i / len;
-      lp += (0.55 - 0.45 * t) * (Math.random() * 2 - 1 - lp);
+      lp += (0.55 - 0.45 * t) * (random() * 2 - 1 - lp);
       d[i] = lp * Math.pow(1 - t, 3.2) * (i < 400 ? i / 400 : 1);
     }
   }
@@ -66,16 +68,16 @@ function barnImpulse(ctx: BaseAudioContext, seconds = 1.6): AudioBuffer {
 }
 
 /** Raindrops on tin: sparse sharp ticks, each a short ring, looped. */
-function tinRain(ctx: BaseAudioContext, seconds = 3): AudioBuffer {
+function tinRain(ctx: BaseAudioContext, seconds = 3, random: Random): AudioBuffer {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
   const drops = Math.floor(seconds * 520);
   for (let n = 0; n < drops; n++) {
-    const at = Math.floor(Math.random() * len);
-    const amp = 0.15 + Math.random() ** 3 * 0.9;
-    const ring = 0.0015 + Math.random() * 0.004;
-    const f = 2200 + Math.random() * 2600;
+    const at = Math.floor(random() * len);
+    const amp = 0.15 + random() ** 3 * 0.9;
+    const ring = 0.0015 + random() * 0.004;
+    const f = 2200 + random() * 2600;
     for (let k = 0; k < ring * ctx.sampleRate * 5 && at + k < len; k++) {
       d[at + k] += amp * Math.sin((2 * Math.PI * f * k) / ctx.sampleRate) * Math.exp(-k / (ring * ctx.sampleRate));
     }
@@ -83,13 +85,13 @@ function tinRain(ctx: BaseAudioContext, seconds = 3): AudioBuffer {
   return buf;
 }
 
-function brownNoise(ctx: BaseAudioContext, seconds: number): AudioBuffer {
+function brownNoise(ctx: BaseAudioContext, seconds: number, random: Random): AudioBuffer {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
   let last = 0;
   for (let i = 0; i < len; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    last = (last + 0.02 * (random() * 2 - 1)) / 1.02;
     d[i] = last * 3.5;
   }
   return buf;
@@ -97,6 +99,9 @@ function brownNoise(ctx: BaseAudioContext, seconds: number): AudioBuffer {
 
 export class AudioHub {
   declare params: SoundParams;
+  /** The day's sounds' own streams, by name (#1893): the wind's, the ambiences', the ride's shared buffers. */
+  declare chance: Chances;
+  declare random: Random;
   declare ctx: AudioContext | null;
   declare ready: boolean;
   declare banks: Record<string, PulseBank>;
@@ -140,8 +145,10 @@ export class AudioHub {
   /** The doors' buffers, made once for every vehicle by rideAudio.ts. */
   declare doorBuffers?: DoorBuffers;
 
-  constructor(params: SoundParams = { ...DEFAULT_SOUND_PARAMS }) {
+  constructor(chance: Chances, params: SoundParams = { ...DEFAULT_SOUND_PARAMS }) {
     this.params = params;
+    this.chance = chance;
+    this.random = chance('hubSounds');
     this.ctx = null;
     this.ready = false;
     this.banks = {}; // recorded pulse banks by name, filled in as they load
@@ -204,7 +211,7 @@ export class AudioHub {
 
     // Ambient wind, not positional.
     const wind = ctx.createBufferSource();
-    wind.buffer = brownNoise(ctx, 4);
+    wind.buffer = brownNoise(ctx, 4, this.random);
     wind.loop = true;
     this.windFilter = ctx.createBiquadFilter();
     this.windFilter.type = 'lowpass';
@@ -213,13 +220,13 @@ export class AudioHub {
     this.windGain.gain.value = 0;
     wind.connect(this.windFilter).connect(this.windGain).connect(this.master);
     wind.start();
-    this.windPhase = Math.random() * 10;
+    this.windPhase = this.random() * 10;
 
     // Fuel pouring: white noise through a band-pass that glugs about.
     const len = ctx.sampleRate * 2;
     const noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noise.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < len; i++) d[i] = this.random() * 2 - 1;
     const pour = ctx.createBufferSource();
     pour.buffer = noise;
     pour.loop = true;
@@ -259,7 +266,7 @@ export class AudioHub {
     rain.start();
     // Rain on the barn's tin roof, only heard under it.
     const tin = ctx.createBufferSource();
-    tin.buffer = tinRain(ctx);
+    tin.buffer = tinRain(ctx, 3, this.random);
     tin.loop = true;
     this.tinGain = ctx.createGain();
     this.tinGain.gain.value = 0;
@@ -267,7 +274,7 @@ export class AudioHub {
     tin.start();
     // The yard's loose tin: the same ticks put through a band that opens with the wind, only heard in the yard (`setYard`).
     const yardTin = ctx.createBufferSource();
-    yardTin.buffer = tinRain(ctx, 4);
+    yardTin.buffer = tinRain(ctx, 4, this.random);
     yardTin.loop = true;
     yardTin.playbackRate.value = 0.37;
     const yardBand = ctx.createBiquadFilter();
@@ -281,7 +288,7 @@ export class AudioHub {
     this.nextDrip = 0;
     // The barn's echo: every quad's sound path can send into this (propagation.ts).
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = barnImpulse(ctx);
+    this.reverb.buffer = barnImpulse(ctx, 1.6, this.random);
     this.reverbOut = ctx.createGain();
     this.reverb.connect(this.reverbOut).connect(this.master);
     this.glugTimer = 0;
@@ -347,7 +354,7 @@ export class AudioHub {
     if (!this.ready || this.params.muted || level < 0.01 || !STEP_KINDS.includes(kind)) return;
     const ctx = liveContext(this);
     const stepBuffers = (this.stepBuffers ??= {});
-    const variant = Math.floor(Math.random() * 3);
+    const variant = Math.floor(this.random() * 3);
     const key = `${kind}${variant}`;
     if (!stepBuffers[key]) {
       const samples = stepSamples(kind, ctx.sampleRate, variant);
@@ -356,7 +363,7 @@ export class AudioHub {
     }
     const src = ctx.createBufferSource();
     src.buffer = stepBuffers[key];
-    src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    src.playbackRate.value = 0.92 + this.random() * 0.16;
     const gain = ctx.createGain();
     gain.gain.value = this.params.footstepVolume * level;
     src.connect(gain);
@@ -388,7 +395,7 @@ export class AudioHub {
     }
     const src = ctx.createBufferSource();
     src.buffer = useBuffers[kind];
-    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    src.playbackRate.value = 0.94 + this.random() * 0.12;
     const gain = ctx.createGain();
     gain.gain.value = this.params.useVolume;
     src.connect(gain).connect(this.master);
@@ -446,35 +453,35 @@ export class AudioHub {
   setMoor(moor: MoorHeard | null, wind: number): void {
     const bed = moorBed(moor?.level ?? 0, moor?.birds ?? { curlew: 0, lark: 0 }, wind);
     this.moorWind = bed.wind;
-    this.moorAudio ??= new MoorAudio(this);
+    this.moorAudio ??= new MoorAudio(this, this.chance('moorBirds'));
     this.moorAudio.update(bed, this.params.moorVolume);
   }
 
   /** The river (#999): `heard` is `world.riverHeard`'s (null with no river): its babble and murmur from its nearest point, the willows and the birds by day. */
   setRiver(heard: Parameters<RiverAudio['update']>[0]): void {
     if (!this.ready) return;
-    this.riverAudio ??= new RiverAudio(this);
+    this.riverAudio ??= new RiverAudio(this, this.chance('riverSounds'));
     this.riverAudio.update(heard, this.params.riverVolume, this.params.riverBirdVolume);
   }
 
   /** Hollow Wood (#980): `heard` is `world.woodsHeardFrom`'s (null with no wood): its birds, the canopy, the leaves under you, the pond and the owl. */
   setWoods(heard: Parameters<WoodsAudio['update']>[0]): void {
     if (!this.ready) return;
-    this.woodsAudio ??= new WoodsAudio(this);
+    this.woodsAudio ??= new WoodsAudio(this, this.chance('woodsSounds'));
     this.woodsAudio.update(heard, this.params.woodsVolume);
   }
 
   /** The gravel pit (#1005): `heard` is `world.pitHeardFrom`'s (null with no pit): the wind over the lip, its birds, the plant's tin, the cabin door, the pond and the lane. */
   setPit(heard: Parameters<PitAudio['update']>[0]): void {
     if (!this.ready) return;
-    this.pitAudio ??= new PitAudio(this);
+    this.pitAudio ??= new PitAudio(this, this.chance('pitSounds'));
     this.pitAudio.update(heard, this.params.pitVolume);
   }
 
   /** Nether Thornby (#1027): `heard` is `villageHeard`'s (world/villageBed.ts), `compressorOn` the share of the garage's hours its compressor runs. */
   setVillage(heard: Parameters<VillageAudio['update']>[0], compressorOn: number): void {
     if (!this.ready) return;
-    this.villageAudio ??= new VillageAudio(this);
+    this.villageAudio ??= new VillageAudio(this, this.chance('villageSounds'));
     this.villageAudio.update(heard, this.params.villageVolume, compressorOn);
   }
 
@@ -490,11 +497,11 @@ export class AudioHub {
     this.yardGain.gain.setTargetAtTime(this.params.yardVolume * bed.tin, t, 0.6);
     const drip = tap ? yardBed(tap.level, wind, rain).dripEvery : Infinity;
     if (!tap || t < this.nextDrip || drip === Infinity) return;
-    this.nextDrip = t + drip * (0.6 + Math.random() * 0.8);
+    this.nextDrip = t + drip * (0.6 + this.random() * 0.8);
     // A drop into water: a small bubble that rings up in pitch as it closes (not down, which reads as a bell), with a soft knock of the drop under it.
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
-    const f = 900 + Math.random() * 400;
+    const f = 900 + this.random() * 400;
     osc.frequency.setValueAtTime(f, t);
     osc.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.035);
     env.gain.setValueAtTime(0.0001, t);
@@ -524,9 +531,9 @@ export class AudioHub {
     // A glug every so often: the pitch jumps and the level swells.
     this.glugTimer -= dt;
     if (this.glugTimer <= 0) {
-      this.glugTimer = 0.09 + Math.random() * 0.12;
-      this.pourFilter.frequency.setTargetAtTime(450 + Math.random() * 700, t, 0.02);
-      this.pourGain.gain.setTargetAtTime(this.params.pourVolume * (0.6 + Math.random() * 0.6), t, 0.03);
+      this.glugTimer = 0.09 + this.random() * 0.12;
+      this.pourFilter.frequency.setTargetAtTime(450 + this.random() * 700, t, 0.02);
+      this.pourGain.gain.setTargetAtTime(this.params.pourVolume * (0.6 + this.random() * 0.6), t, 0.03);
     }
   }
 
@@ -625,6 +632,7 @@ export class EngineAudio {
   declare hub: AudioHub;
   declare params: EngineSoundParams;
   declare node: AudioWorkletNode | null;
+  declare random: Random;
   declare bankSent: string | null;
   declare path: SoundPath;
   declare panner: PannerNode;
@@ -632,8 +640,9 @@ export class EngineAudio {
   /** Set by the quad's unit while you're riding it. */
   declare onBoard?: boolean;
 
-  constructor(hub: AudioHub, params: EngineSoundParams = { ...DEFAULT_AUDIO_PARAMS }) {
+  constructor(hub: AudioHub, random: Random, params: EngineSoundParams = { ...DEFAULT_AUDIO_PARAMS }) {
     this.hub = hub;
+    this.random = random;
     this.params = params;
     this.node = null;
     this.bankSent = null; // name of the bank the worklet has
@@ -649,7 +658,8 @@ export class EngineAudio {
       // Travel delay (Doppler), air absorption and panning; the ride sounds join it too.
       this.path = new SoundPath(hub, { refDistance: p.refDistance, rolloff: p.rolloff });
       this.panner = this.path.panner;
-      this.node = new AudioWorkletNode(ctx, 'engine-processor', { numberOfInputs: 0, outputChannelCount: [1] });
+      // Its chances are seeded once, here, from this voice's own stream: the audio thread can't be handed a function (#1893).
+      this.node = new AudioWorkletNode(ctx, 'engine-processor', { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { seed: Math.floor(this.random() * 2 ** 32) } });
       this.node.onprocessorerror = () => console.error(`Engine sound processor failed (${ctx.currentTime.toFixed(0)} s in)`);
       this.node.port.onmessage = (e) => e.data?.warn && console.warn(e.data.warn);
       this.node.connect(this.path.input);
@@ -703,8 +713,8 @@ export class EngineAudio {
         // A couple of uneven coughs as it dies (the synth uses these; the recorded engine plays its own run-down).
         const v = p.coughVolume;
         events.push({ time, type: 'cough', strength: 0.9 * v });
-        events.push({ time: time + 0.1 + Math.random() * 0.06, type: 'cough', strength: 0.55 * v });
-        events.push({ time: time + 0.27 + Math.random() * 0.08, type: 'cough', strength: 0.3 * v });
+        events.push({ time: time + 0.1 + this.random() * 0.06, type: 'cough', strength: 0.55 * v });
+        events.push({ time: time + 0.27 + this.random() * 0.08, type: 'cough', strength: 0.3 * v });
       }
       events.push({ time, type: e.type, strength: e.type === 'slap' ? engine.slap : e.type === 'blow' ? engine.blow : e.strength }); // (a pop's and a spit-back's strength: without it their loudness was NaN)
     }

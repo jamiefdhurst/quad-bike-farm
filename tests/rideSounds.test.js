@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dopplerFactor, TravelDelay, airCutoff, distanceLevel, SPEED_OF_SOUND } from '../src/audio/propagation.ts';
 import { RideEvents, createSurfaceSampler } from '../src/audio/rideEvents.ts';
 import { DEFAULT_SOUND_PARAMS } from '../src/audio/audioParams.ts';
+import { stream } from '../src/core/random.ts';
 
 const c = SPEED_OF_SOUND;
 const still = { x: 0, y: 0, z: 0 };
@@ -131,11 +132,11 @@ describe('ride events', () => {
   });
 
   it('splashes into a puddle at speed but not at a crawl', () => {
-    const fast = new RideEvents(p);
+    const fast = new RideEvents(p, { random: stream(1, 'test') });
     fast.step(dt, { wheels: wheels(true), vy: 0, speed: 6, surface: grass, jolts: [] });
     fast.step(dt, { wheels: wheels(true, 0.3, 0.9), vy: 0, speed: 6, surface: grass, jolts: [] });
     expect(types(fast.take()).filter((t) => t === 'splash').length).toBe(4);
-    const slow = new RideEvents(p);
+    const slow = new RideEvents(p, { random: stream(1, 'test') });
     slow.step(dt, { wheels: wheels(true), vy: 0, speed: 0.5, surface: grass, jolts: [] });
     slow.step(dt, { wheels: wheels(true, 0.3, 0.9), vy: 0, speed: 0.5, surface: grass, jolts: [] });
     expect(slow.take()).toEqual([]);
@@ -143,7 +144,7 @@ describe('ride events', () => {
 
   it('makes small bumps by the metre, more on the track than on grass', () => {
     const count = (surface) => {
-      const r = new RideEvents(p);
+      const r = new RideEvents(p, { random: stream(1, 'test') });
       for (let k = 0; k < 600; k++) r.step(dt, { wheels: wheels(true), vy: 0, speed: 10, surface, jolts: null });
       return r.take().filter((e) => e.type === 'bump').length;
     };
@@ -156,7 +157,7 @@ describe('ride events', () => {
   });
 
   it('leaves the small bumps to the vibration model when it gives them', () => {
-    const r = new RideEvents(p);
+    const r = new RideEvents(p, { random: stream(1, 'test') });
     for (let k = 0; k < 120; k++) r.step(dt, { wheels: wheels(true), vy: 0, speed: 10, surface: grass, jolts: [] });
     expect(r.take()).toEqual([]);
   });

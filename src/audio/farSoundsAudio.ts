@@ -5,6 +5,7 @@
 
 import { tractorCurve, planeLoud, type TractorLeg } from '../world/farmBirds.ts';
 import { liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const FAR = 1e5; // a panner reference distance no sound here reaches, so the panner only places it
 const STEP = 0.5; // seconds between the points a curve is written in
@@ -30,13 +31,15 @@ export function farTractorLevel(d: number): { gain: number, cutoff: number } {
 
 export class FarSoundsAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare p: { tractorVolume: number, planeVolume: number };
   declare noise: AudioBuffer | null;
   declare tractor: FarTractor | null;
 
   /** `hub` the game's AudioHub; `params` the far sounds' (read live). */
-  constructor(hub: SoundHub, params: { tractorVolume: number, planeVolume: number }) {
+  constructor(hub: SoundHub, random: Random, params: { tractorVolume: number, planeVolume: number }) {
     this.hub = hub;
+    this.random = random;
     this.p = params;
     this.noise = null;
     this.tractor = null; // the drone playing now: { gain, filter, x, z, end, stop }
@@ -50,7 +53,7 @@ export class FarSoundsAudio {
       const d = this.noise.getChannelData(0);
       let last = 0;
       for (let i = 0; i < len; i++) {
-        last = last * 0.97 + (Math.random() * 2 - 1) * 0.03;
+        last = last * 0.97 + (this.random() * 2 - 1) * 0.03;
         d[i] = last * 6;
       }
     }
@@ -157,7 +160,7 @@ export class FarSoundsAudio {
     const roar = ctx.createBufferSource();
     roar.buffer = this.noiseBuffer(ctx);
     roar.loop = true;
-    roar.playbackRate.value = 0.8 + Math.random() * 0.3;
+    roar.playbackRate.value = 0.8 + this.random() * 0.3;
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
     low.Q.value = 0.5;

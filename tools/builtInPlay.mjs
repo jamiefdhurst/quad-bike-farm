@@ -141,8 +141,8 @@ export function installBuildCounter(kinds) {
 }
 
 /**
- * The page's `Math.random` seeded, installed before the game loads, so the traffic, the visitors and the rest that draw from it build much the
- * same things on each run (a run's timing still moves when each draw is made). mulberry32.
+ * The page's `Math.random` seeded, installed before the game loads, so the game's seed, which deals the traffic, the visitors and the rest
+ * (#1893), is the same on each run and they build much the same things (a run's timing still moves when each draw is made). mulberry32.
  */
 export function seedRandom(seed) {
   let a = seed >>> 0;

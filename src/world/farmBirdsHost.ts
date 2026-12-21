@@ -71,7 +71,7 @@ export class FarmBirdsHost {
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
     this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
     this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map((p: number[]) => fromPlan([p[0], p[1]]))), params: this.farParams, random: stream(game.seed, 'farSounds') });
-    this.farAudio = new FarSoundsAudio(game.audioHub, this.farParams);
+    this.farAudio = new FarSoundsAudio(game.audioHub, stream(game.seed, 'farSoundCalls'), this.farParams);
   }
 
   /** Every frame: which birds are due at this hour, season and rain, and the ones that start now played from where they are. */

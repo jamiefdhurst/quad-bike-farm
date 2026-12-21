@@ -2,6 +2,7 @@
 // fairlead through a panner, louder the harder the cable works. Same shape as coinAudio.ts.
 
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** One groan as samples: a 70 to 120 Hz scrape rising and falling over 0.6 s with a rasp of noise. Deterministic. */
 export function creakSamples(rate: number): Float32Array<ArrayBuffer> {
@@ -25,13 +26,15 @@ export function creakSamples(rate: number): Float32Array<ArrayBuffer> {
 
 export class WinchAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare volume: number;
   declare out: GainNode | null;
   declare panner: PannerNode;
   declare buffer: AudioBuffer;
 
-  constructor(hub: SoundHub, volume = 0.5) {
+  constructor(hub: SoundHub, random: Random, volume = 0.5) {
     this.hub = hub;
+    this.random = random;
     this.volume = volume;
     this.out = null;
   }
@@ -64,7 +67,7 @@ export class WinchAudio {
     } else this.panner.setPosition(at.x, at.y, at.z);
     const src = ctx.createBufferSource();
     src.buffer = this.buffer;
-    src.playbackRate.value = 0.85 + strength * 0.3 + Math.random() * 0.15;
+    src.playbackRate.value = 0.85 + strength * 0.3 + this.random() * 0.15;
     const gain = ctx.createGain();
     gain.gain.value = this.volume * (0.2 + 0.8 * strength);
     src.connect(gain).connect(built(this.out, 'the winch\'s output'));

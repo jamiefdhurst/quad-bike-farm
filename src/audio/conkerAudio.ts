@@ -2,6 +2,7 @@
 // you. Same shape as coinAudio.ts, but the place changes with each throw.
 
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** One thock as samples: a 420 Hz knock dying in 60 ms with a click of noise on the front. Deterministic. */
 export function thockSamples(rate: number): Float32Array<ArrayBuffer> {
@@ -21,12 +22,14 @@ export function thockSamples(rate: number): Float32Array<ArrayBuffer> {
 
 export class ConkerAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare volume: number;
   declare panner: PannerNode | null;
   declare buffer: AudioBuffer;
 
-  constructor(hub: SoundHub, volume = 0.7) {
+  constructor(hub: SoundHub, random: Random, volume = 0.7) {
     this.hub = hub;
+    this.random = random;
     this.volume = volume;
     this.panner = null;
   }
@@ -59,7 +62,7 @@ export class ConkerAudio {
     } else panner.setPosition(at.x, at.y, at.z);
     const src = ctx.createBufferSource();
     src.buffer = this.buffer;
-    src.playbackRate.value = 0.9 + Math.random() * 0.25;
+    src.playbackRate.value = 0.9 + this.random() * 0.25;
     const gain = ctx.createGain();
     gain.gain.value = this.volume * (0.3 + 0.7 * strength);
     src.connect(gain).connect(panner);

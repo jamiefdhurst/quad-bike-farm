@@ -2,6 +2,7 @@
 // overhead. Each is a call through a stereo pan and a soft low-pass, placed at a random side of you. `MoorAudio` schedules them from `moorBed` (world/moorBed.ts).
 
 import { liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** One curlew call at `t`: a rising whistle, then the bubbling trill that runs on and quickens. */
 export function curlewCall(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
@@ -26,13 +27,13 @@ export function curlewCall(ctx: BaseAudioContext, dest: AudioNode, t: number, vo
 }
 
 /** One skylark song at `t`: a warble of quick jumps in a high band, `len` seconds, swelling and fading. */
-export function larkSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4): number {
+export function larkSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4, random: Random): number {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   osc.type = 'sine';
   let f = 3600;
   for (let s = 0; s < len; s += 0.045) {
-    f = Math.min(5600, Math.max(2600, f + (Math.random() - 0.5) * 1500));
+    f = Math.min(5600, Math.max(2600, f + (random() - 0.5) * 1500));
     osc.frequency.setValueAtTime(f, t + s);
   }
   env.gain.setValueAtTime(0.0001, t);
@@ -47,11 +48,13 @@ export function larkSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volu
 
 export class MoorAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare nextCurlew: number;
   declare nextLark: number;
 
-  constructor(hub: SoundHub) {
+  constructor(hub: SoundHub, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.nextCurlew = 0;
     this.nextLark = 0;
   }
@@ -60,7 +63,7 @@ export class MoorAudio {
   out(far: number): BiquadFilterNode {
     const ctx = liveContext(this.hub);
     const pan = ctx.createStereoPanner();
-    pan.pan.value = (Math.random() * 2 - 1) * 0.9;
+    pan.pan.value = (this.random() * 2 - 1) * 0.9;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 7000 - far * 3500;
@@ -76,13 +79,13 @@ export class MoorAudio {
     const t = ctx.currentTime;
     if (bed.curlewEvery === Infinity) this.nextCurlew = 0;
     else if (t >= this.nextCurlew) {
-      if (this.nextCurlew) { const far = 0.3 + Math.random() * 0.7; curlewCall(ctx, this.out(far), t, volume * (1 - far * 0.6)); }
-      this.nextCurlew = t + bed.curlewEvery * (0.6 + Math.random() * 0.8);
+      if (this.nextCurlew) { const far = 0.3 + this.random() * 0.7; curlewCall(ctx, this.out(far), t, volume * (1 - far * 0.6)); }
+      this.nextCurlew = t + bed.curlewEvery * (0.6 + this.random() * 0.8);
     }
     if (bed.larkEvery === Infinity) this.nextLark = 0;
     else if (t >= this.nextLark) {
-      if (this.nextLark) larkSong(ctx, this.out(0.6), t, volume * 0.6, 3 + Math.random() * 3);
-      this.nextLark = t + bed.larkEvery * (0.6 + Math.random() * 0.8);
+      if (this.nextLark) larkSong(ctx, this.out(0.6), t, volume * 0.6, 3 + this.random() * 3, this.random);
+      this.nextLark = t + bed.larkEvery * (0.6 + this.random() * 0.8);
     }
   }
 }

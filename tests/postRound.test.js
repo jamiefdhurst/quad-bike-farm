@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createRandom, stream } from '../src/core/random.ts';
+import { chances, createRandom } from '../src/core/random.ts';
 import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.ts';
 import {
   POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, validJoke, tellJoke, JOKE_STEPS, LOOP_TO,
@@ -194,7 +194,7 @@ describe('her call at the barn (#122)', () => {
   });
 
   it('keeps the van\'s engine idling stood at the barn for as long as she is out (found testing #1204)', () => {
-    const van = new VanAudio(null, stream(1, 'test'));
+    const van = new VanAudio(null, chances(1, 'test'));
     van.voice = { update: () => {} }; // no sound in a test
     van.arrive();
     for (let t = 0; t < 120; t += 1 / 30) van.update(1 / 30, { speed: 0 }, { x: 0, y: 0, z: 0 });

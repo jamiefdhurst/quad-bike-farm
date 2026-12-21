@@ -2,6 +2,7 @@
 // being handled while it is fitted. Each made once and played where it happens through one panner. Same shape as conkerAudio.ts.
 
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** How a bit of steel rings: its length, its partials ([Hz, decay, level]), the strike's noise and a seed. */
 interface Steel { seconds: number; partials: number[][]; noise: { bright: number, decay: number, level: number }; seed?: number }
@@ -47,12 +48,14 @@ const MAKERS: [string, (rate: number) => Float32Array<ArrayBuffer>][] = [['clank
 
 export class ChainAudio {
   declare hub: SoundHub | null | undefined;
+  declare random: Random;
   declare volume: number;
   declare panner: PannerNode | null;
   declare buffers: Record<string, AudioBuffer>;
 
-  constructor(hub: SoundHub | null | undefined, volume = 0.5) {
+  constructor(hub: SoundHub | null | undefined, random: Random, volume = 0.5) {
     this.hub = hub;
+    this.random = random;
     this.volume = volume;
     this.panner = null;
   }
@@ -88,7 +91,7 @@ export class ChainAudio {
     } else panner.setPosition(at.x, at.y, at.z);
     const src = ctx.createBufferSource();
     src.buffer = this.buffers[kind];
-    src.playbackRate.value = 0.85 + Math.random() * 0.3;
+    src.playbackRate.value = 0.85 + this.random() * 0.3;
     const gain = ctx.createGain();
     gain.gain.value = this.volume * (0.25 + 0.75 * strength);
     src.connect(gain).connect(panner);

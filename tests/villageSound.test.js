@@ -9,6 +9,7 @@ import { categoryInSource } from './helpers/tuneSource.js';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
+import { stream } from '../src/core/random.ts';
 
 // Nether Thornby's own sound (#1027): villageHeard (world/villageBed.ts) says how much of each part to play where you stand, VillageAudio plays it.
 const brook = createBrook(LAYOUT);
@@ -163,7 +164,7 @@ function fakeHub(now = 100) {
 describe('VillageAudio', () => {
   it('makes nothing until the village is first heard, nor while the sound is not ready or paused', () => {
     const f = fakeHub();
-    const a = new VillageAudio(f.hub);
+    const a = new VillageAudio(f.hub, stream(1, 'test'));
     a.update(villageHeard(spots, -2000, -2000), 0.06);
     a.update(null, 0.06);
     expect(f.started).toEqual([]);
@@ -176,7 +177,7 @@ describe('VillageAudio', () => {
 
   it('plays every place\'s sounds through the hub\'s master, and makes a panner a place, not one a sound', () => {
     const f = fakeHub();
-    const a = new VillageAudio(f.hub);
+    const a = new VillageAudio(f.hub, stream(1, 'test'));
     a.update(at(places.pumps), 0.06);
     expect(f.started).toContain('noise');
     expect(f.toMaster.length).toBeGreaterThan(0);
@@ -200,7 +201,7 @@ describe('VillageAudio', () => {
 
   it('swells the pub\'s murmur while its door stands open, then lets it fall back', () => {
     const f = fakeHub();
-    const a = new VillageAudio(f.hub);
+    const a = new VillageAudio(f.hub, stream(1, 'test'));
     const h = at(places.pubdoor, { hour: 20 });
     a.update(h, 0.06);
     a.next.door = 1; // the door's clock has run once, so the next call due opens it
@@ -216,7 +217,7 @@ describe('VillageAudio', () => {
 
   it('runs the compressor a share of the garage\'s hours, cutting in and out', () => {
     const f = fakeHub();
-    const a = new VillageAudio(f.hub);
+    const a = new VillageAudio(f.hub, stream(1, 'test'));
     let on = 0;
     const steps = 20000;
     for (let i = 0; i < steps; i++) if (a.compressorRunning(i, 0.3)) on++;

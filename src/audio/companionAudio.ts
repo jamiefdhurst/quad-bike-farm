@@ -6,6 +6,7 @@
 
 import { VoiceChunks, bankFiles, chunkOf } from './voiceChunks.ts';
 import { liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 // Most natural first. Matched against the start of each voice's name.
 const PREFERRED_VOICES = [
@@ -189,7 +190,7 @@ export class CompanionSounds {
   }
 
   /** Plays a random sound of a kind (sigh, hum...); returns its length in seconds, or 0. */
-  play(kind: string, position: Where, volume = 1, { rolloff = 1.2 } = {}, random: () => number = Math.random): number {
+  play(kind: string, position: Where, volume = 1, { rolloff = 1.2 } = {}, random: Random): number {
     const sounds = this.banks.sounds;
     const list = sounds?.clips[kind];
     if (!sounds || !list?.length) return 0;

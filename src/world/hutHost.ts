@@ -105,7 +105,7 @@ export class HutHost {
     if (!shape || !props) return; // (`active` is false)
     const ground = props.parts.ground;
     this.view = new HutView({ scene: game.scene, shape, parts: props.parts, heightAt: (x: number, z: number) => game.world.heightAt(x, z), groundAt: (x: number, z: number) => game.world.groundHeightAt(x, z), params: this.params, random: stream(game.seed, 'hutSmoke') });
-    this.audio = new HutAudio(game.audioHub);
+    this.audio = new HutAudio(game.audioHub, stream(game.seed, 'hutSound'));
     this.stovePos = new THREE.Vector3(shape.stove.x, ground + shape.floor + 0.5, shape.stove.z);
     // Rest spots for the bunk's two places: stable objects, since a girl's restSpot is compared by identity. She climbs the steps and goes in the
     // door by the `via` points (companionResting.js, npc/restPath.ts), and sits with her hips on the bunk's edge.

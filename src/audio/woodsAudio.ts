@@ -4,18 +4,19 @@
 // `muted` hold for it.
 
 import { built, liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** One wren's song at `t`: a loud run of fast high notes with a trill in it, about two seconds. */
-export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   osc.type = 'sine';
   let at = t;
-  const notes = 14 + Math.floor(Math.random() * 8);
+  const notes = 14 + Math.floor(random() * 8);
   for (let i = 0; i < notes; i++) {
     const trill = i > notes * 0.45 && i < notes * 0.75; // the rattle in the middle
-    osc.frequency.setValueAtTime(trill ? 4200 + (i % 2) * 900 : 3800 + Math.random() * 2600, at);
-    at += trill ? 0.035 : 0.075 + Math.random() * 0.04;
+    osc.frequency.setValueAtTime(trill ? 4200 + (i % 2) * 900 : 3800 + random() * 2600, at);
+    at += trill ? 0.035 : 0.075 + random() * 0.04;
   }
   env.gain.setValueAtTime(0.0001, t);
   env.gain.linearRampToValueAtTime(volume, t + 0.05);
@@ -28,13 +29,13 @@ export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volu
 }
 
 /** A chiffchaff at `t`: "chiff chaff chiff chaff", two notes a few tones apart, over and over. */
-export function chiffchaffSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function chiffchaffSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   let at = t;
-  const notes = 6 + Math.floor(Math.random() * 6);
+  const notes = 6 + Math.floor(random() * 6);
   for (let i = 0; i < notes; i++) {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
-    const f = (i + (Math.random() < 0.2 ? 1 : 0)) % 2 ? 4300 : 5300; // now and then two the same, as the bird does
+    const f = (i + (random() < 0.2 ? 1 : 0)) % 2 ? 4300 : 5300; // now and then two the same, as the bird does
     osc.type = 'sine';
     osc.frequency.setValueAtTime(f + 300, at);
     osc.frequency.exponentialRampToValueAtTime(f - 400, at + 0.09);
@@ -44,7 +45,7 @@ export function chiffchaffSong(ctx: BaseAudioContext, dest: AudioNode, t: number
     osc.connect(env).connect(dest);
     osc.start(at);
     osc.stop(at + 0.12);
-    at += 0.38 + Math.random() * 0.08;
+    at += 0.38 + random() * 0.08;
   }
   return at;
 }
@@ -95,8 +96,8 @@ export function woodpeckerDrum(ctx: BaseAudioContext, dest: AudioNode, t: number
 }
 
 /** A tawny owl at `t`: the male's long "hoo", a pause, a short "hu", then the wavering "hoo-oo-oo-oo"; now and then the female's sharp "ke-wick" instead. */
-export function owlCall(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
-  return Math.random() < 0.3 ? owlKewick(ctx, dest, t, volume) : owlHoot(ctx, dest, t, volume);
+export function owlCall(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
+  return random() < 0.3 ? owlKewick(ctx, dest, t, volume) : owlHoot(ctx, dest, t, volume);
 }
 
 /** The female tawny's "ke-wick" at `t`: a sharp, rising then falling nasal call, about 0.4 s. The farm's night owls answer with it too (#1248). */
@@ -157,10 +158,10 @@ export function owlHoot(ctx: BaseAudioContext, dest: AudioNode, t: number, volum
 }
 
 /** A drop into the pond at `t`: a quick falling plink. */
-export function pondDrip(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function pondDrip(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
-  osc.frequency.setValueAtTime(1300 + Math.random() * 900, t);
+  osc.frequency.setValueAtTime(1300 + random() * 900, t);
   osc.frequency.exponentialRampToValueAtTime(600, t + 0.07);
   env.gain.setValueAtTime(volume, t);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
@@ -171,9 +172,9 @@ export function pondDrip(ctx: BaseAudioContext, dest: AudioNode, t: number, volu
 }
 
 /** A common frog at `t`: a low, soft purring croak or two, rolled by a quick flutter. */
-export function frogCroak(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function frogCroak(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   let at = t;
-  const croaks = 1 + Math.floor(Math.random() * 3);
+  const croaks = 1 + Math.floor(random() * 3);
   for (let i = 0; i < croaks; i++) {
     const osc = ctx.createOscillator();
     const roll = ctx.createOscillator();
@@ -182,7 +183,7 @@ export function frogCroak(ctx: BaseAudioContext, dest: AudioNode, t: number, vol
     const env = ctx.createGain();
     const band = ctx.createBiquadFilter();
     osc.type = 'square';
-    osc.frequency.setValueAtTime(260 + Math.random() * 60, at);
+    osc.frequency.setValueAtTime(260 + random() * 60, at);
     roll.frequency.value = 22;
     rolled.gain.value = 0.6;
     rollDepth.gain.value = 0.4;
@@ -195,16 +196,16 @@ export function frogCroak(ctx: BaseAudioContext, dest: AudioNode, t: number, vol
     roll.connect(rollDepth).connect(rolled.gain);
     osc.connect(band).connect(rolled).connect(env).connect(dest);
     for (const o of [osc, roll]) { o.start(at); o.stop(at + 0.45); }
-    at += 0.5 + Math.random() * 0.3;
+    at += 0.5 + random() * 0.3;
   }
   return at;
 }
 
 /** Two seconds of white noise, looped by the beds. */
-function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+function noiseBuffer(ctx: BaseAudioContext, random: Random): AudioBuffer {
   const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
   return buf;
 }
 
@@ -229,11 +230,13 @@ type CallKey = 'bird' | 'drip' | 'frog' | 'owl';
 
 export class WoodsAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare nodes: WoodsNodes | null;
   declare next: Record<CallKey, number>;
 
-  constructor(hub: SoundHub) {
+  constructor(hub: SoundHub, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.nodes = null;
     this.next = { bird: 0, drip: 0, frog: 0, owl: 0 };
   }
@@ -242,7 +245,7 @@ export class WoodsAudio {
   build(): WoodsNodes {
     const ctx = liveContext(this.hub);
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(ctx);
+    src.buffer = noiseBuffer(ctx, this.random);
     src.loop = true;
     const bed = (type: BiquadFilterType, freq: number, q: number, swayHz: number, swayDepth: number): GainNode => {
       const filter = ctx.createBiquadFilter();
@@ -283,7 +286,7 @@ export class WoodsAudio {
   out(far: number): BiquadFilterNode {
     const ctx = liveContext(this.hub);
     const pan = ctx.createStereoPanner();
-    pan.pan.value = (Math.random() * 2 - 1) * 0.85;
+    pan.pan.value = (this.random() * 2 - 1) * 0.85;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 8000 - far * 4500;
@@ -294,12 +297,12 @@ export class WoodsAudio {
   /** One wood bird's song now: the wren and the chiffchaff most, then the pigeon, then the woodpecker's drum. */
   bird(t: number, volume: number): void {
     const ctx = liveContext(this.hub);
-    const far = Math.random() * 0.8;
+    const far = this.random() * 0.8;
     const dest = this.out(far);
     const v = volume * (1 - far * 0.5);
-    const r = Math.random();
-    if (r < 0.35) wrenSong(ctx, dest, t, v * 0.5);
-    else if (r < 0.65) chiffchaffSong(ctx, dest, t, v * 0.45);
+    const r = this.random();
+    if (r < 0.35) wrenSong(ctx, dest, t, v * 0.5, this.random);
+    else if (r < 0.65) chiffchaffSong(ctx, dest, t, v * 0.45, this.random);
     else if (r < 0.88) pigeonCoo(ctx, dest, t, v * 0.9);
     else woodpeckerDrum(ctx, dest, t, v * 0.8);
   }
@@ -323,7 +326,7 @@ export class WoodsAudio {
     if (every === Infinity) { this.next[key] = 0; return false; }
     if (t < this.next[key]) return false;
     const play = this.next[key] > 0;
-    this.next[key] = t + every * (0.5 + Math.random());
+    this.next[key] = t + every * (0.5 + this.random());
     return play;
   }
 
@@ -345,8 +348,8 @@ export class WoodsAudio {
     if (h.pondAt) this.placePond(h.pondAt, t);
     // (Each share comes with its clock, so a call due has its share; `Number` reads a missing one as JavaScript's arithmetic did.)
     if (this.due('bird', h.birdsEvery ?? Infinity, t)) this.bird(t, volume * Number(h.birds));
-    if (this.due('owl', h.owlEvery ?? Infinity, t)) owlCall(ctx, this.out(0.4 + Math.random() * 0.5), t, volume * 0.9 * Number(h.owl));
-    if (this.due('drip', h.dripEvery ?? Infinity, t)) pondDrip(ctx, n.pondPan, t, volume * 0.5 * Number(h.pond));
-    if (this.due('frog', h.frogsEvery ?? Infinity, t)) frogCroak(ctx, n.pondPan, t, volume * 0.9 * Number(h.pond));
+    if (this.due('owl', h.owlEvery ?? Infinity, t)) owlCall(ctx, this.out(0.4 + this.random() * 0.5), t, volume * 0.9 * Number(h.owl), this.random);
+    if (this.due('drip', h.dripEvery ?? Infinity, t)) pondDrip(ctx, n.pondPan, t, volume * 0.5 * Number(h.pond), this.random);
+    if (this.due('frog', h.frogsEvery ?? Infinity, t)) frogCroak(ctx, n.pondPan, t, volume * 0.9 * Number(h.pond), this.random);
   }
 }

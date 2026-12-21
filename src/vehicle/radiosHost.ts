@@ -4,6 +4,7 @@
 
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { RadioAudio, type RadioHub } from '../audio/radioAudio.ts';
+import { stream } from '../core/random.ts';
 import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from '../audio/radioStation.ts';
 import { pickMusicFiles } from '../audio/pickMusic.ts';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './radio.ts';
@@ -22,6 +23,7 @@ interface NowPlaying { kind: string; title: string; left: number }
 /** The game as its radios are made and switched. */
 export interface RadiosGame {
   audioHub: RadioHub;
+  seed: number;
   radioAudio?: { p: object, nowPlaying(station: string): NowPlaying | null, addMusic(station: string, files: File[]): Promise<number> };
   hud: { toast(text: string, seconds?: number): void };
   radioUnits(): RadioUnit[];
@@ -29,7 +31,7 @@ export interface RadiosGame {
 
 /** The radios' sound and their three groups in the Tune tab. */
 export function setUpRadios(game: RadiosGame): void {
-  const audio = new RadioAudio(game.audioHub);
+  const audio = new RadioAudio(game.audioHub, stream(game.seed, 'radioCrackle'));
   game.radioAudio = audio;
   registerTuning(TUNE.world, 'Radio', RADIO_PARAMS, RADIO_PARAM_RANGES);
   registerTuning(TUNE.world, 'Radio: stations', STATION_PARAMS, STATION_PARAM_RANGES);

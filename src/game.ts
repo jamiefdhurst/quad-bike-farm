@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.ts'; // first, before any material is made: every material drawn in one pass (#1784)
 import type * as RapierModule from '@dimforge/rapier3d';
 import { Input } from './core/input.ts';
-import { startSeed, stream } from './core/random.ts';
+import { chances, startSeed, stream } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.ts';
@@ -278,9 +278,9 @@ export class Game {
     lap('game · world');
     this.player = new Player<Quad>({ physics, RAPIER, camera, input, world: this.world, params: { ...DEFAULT_PLAYER_PARAMS } });
 
-    this.audioHub = new AudioHub({ ...DEFAULT_SOUND_PARAMS });
+    this.audioHub = new AudioHub(chances(this.seed, 'sound'), { ...DEFAULT_SOUND_PARAMS });
     this.input.on('firstinteraction', () => this.audioHub.unlock());
-    this.rideWind = new RideWind(this.audioHub);
+    this.rideWind = new RideWind(this.audioHub, stream(this.seed, 'rideWind'));
 
     // Where things start varies a little each game; ?seed=N repeats a layout.
     // The farm that remembers (farm/farmSave.ts): each load is the next day on the same farm, unless ?seed= is in the URL. What the farm
@@ -331,8 +331,8 @@ export class Game {
     setUpWeatherHost(this); // the weather's host and the leaves coming down (world/dayHost.ts)
     // Jess's conkers (npc/conkers.ts): only on an autumn day.
     this.conkers = new Conkers(this.autumnParams, stream(this.farmSeed, 'conkers'));
-    this.conkerAudio = new ConkerAudio(this.audioHub);
-    this.splitAudio = new SplitAudio(this.audioHub);
+    this.conkerAudio = new ConkerAudio(this.audioHub, stream(this.seed, 'conkerSound'));
+    this.splitAudio = new SplitAudio(this.audioHub, stream(this.seed, 'splitSound'));
     this.conkerMesh = null; // the conker in the air, made when the first one is thrown
     console.info(`Date: ${this.date.dom} ${this.date.monthName}, ${this.season}. Time: ${this.daylight.text()}, falling ${this.daylight.drop.toFixed(1)} °C into the night. Weather: ${this.weather.name}, ${this.weather.temperature} °C (${this.weather.band}), chill ${this.weather.chill.toFixed(2)}, frost ${this.weather.frost.toFixed(2)} (add ?temp=<degrees> to the URL to force it)`);
     // She starts beside a random quad in the yard; the player starts facing it.

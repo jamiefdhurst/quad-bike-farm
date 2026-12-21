@@ -165,7 +165,7 @@ describe('her voice read for her mouth', () => {
         soundParams: { muted: true, masterVolume: 0 },
         head: { distanceTo: () => 2 },
         listener: {},
-        companion: {},
+        companion: { chance: () => () => 0.5 },
         name: 'Amy',
         chatter: { holdFor() {}, lines: {} },
         floor: { left: 0 },

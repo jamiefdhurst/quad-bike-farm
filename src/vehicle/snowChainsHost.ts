@@ -61,7 +61,7 @@ export class SnowChainsHost {
   constructor(game: ChainsGame) {
     this.game = game;
     this.clinks = stream(game.seed, 'chainClinks'); // when and on which wheel the links clink and clank
-    this.audio = new ChainAudio(game.audioHub);
+    this.audio = new ChainAudio(game.audioHub, stream(game.seed, 'chainSound'));
     this.clinkIn = 0;
     this.clankIn = 0;
   }

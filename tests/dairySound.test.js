@@ -4,7 +4,7 @@ import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { milkingAt, DEFAULT_MILKING_PARAMS } from '../src/world/dairyDay.ts';
 import { dairySpots, dairyPlan, keepSound, muffleFor, buildingAt, outsideYard, describeDairy, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, DEFAULT_DAIRY_SOUND_PARAMS as P } from '../src/world/dairySound.ts';
 import { DairyAudio } from '../src/audio/dairyAudio.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 
 // The neighbour's dairy yard, heard (#965): the milking clock, what is going when, where each sound sits, and that none is made beyond its reach.
 
@@ -176,7 +176,7 @@ describe('the sounds made', () => {
 
   it('makes nothing at all from across the lane and beyond, however long you stand there', () => {
     const { hub, made } = fakeHub();
-    const audio = new DairyAudio(hub, { ...P });
+    const audio = new DairyAudio(hub, stream(1, 'test'), { ...P });
     run(audio, hub, { x: S.outline.minX - 85, y: 1.6, z: S.gateway.z }, 120);
     expect(audio.madeCount).toBe(0);
     expect(made).toEqual({ panners: 0, oscillators: 0, sources: 0 });
@@ -185,7 +185,7 @@ describe('the sounds made', () => {
 
   it('makes every loop and plays every one-shot in the middle of her yard, and drops the loops again as you walk away', () => {
     const { hub } = fakeHub();
-    const audio = new DairyAudio(hub, { ...P });
+    const audio = new DairyAudio(hub, stream(1, 'test'), { ...P });
     run(audio, hub, { x: (S.outline.minX + S.outline.maxX) / 2, y: 1.6, z: (S.outline.minZ + S.outline.maxZ) / 2 - 8 }, 60);
     for (const n of loops) expect(audio.loops[n], n).toBeTruthy();
     for (const n of onces) expect(audio.played[n] ?? 0, n).toBeGreaterThan(0);
@@ -195,7 +195,7 @@ describe('the sounds made', () => {
 
   it('makes only what is in reach: the radio, heard within 35 m, is not made from the far side of the yard', () => {
     const { hub } = fakeHub();
-    const audio = new DairyAudio(hub, { ...P });
+    const audio = new DairyAudio(hub, stream(1, 'test'), { ...P });
     const at = { x: spots.radio.x, y: 1.6, z: spots.radio.z + 50 };
     run(audio, hub, at, 2);
     expect(audio.loops.radio).toBeUndefined();
@@ -205,7 +205,7 @@ describe('the sounds made', () => {
   it('makes nothing while the game is paused', () => {
     const { hub, made } = fakeHub();
     hub.paused = true;
-    const audio = new DairyAudio(hub, { ...P });
+    const audio = new DairyAudio(hub, stream(1, 'test'), { ...P });
     run(audio, hub, { x: S.gateway.x + 20, y: 1.6, z: S.gateway.z }, 30);
     expect(made.panners).toBe(0);
   });

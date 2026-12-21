@@ -69,7 +69,8 @@ export function bankFor(path) {
   return { ...banks.get(path), data: banks.get(`${path}#data`) };
 }
 
-// The worklet in a sandbox with the audio thread's globals, its Math.random replaced by a seeded stream.
+// The worklet in a sandbox with the audio thread's globals, its chances drawn from a seeded stream: handed to the processor, which
+// draws from its own (#1893), and put in for Math.random too, which an older worklet (WORKLET=) draws from.
 function newProcessor(bankPath, seed) {
   workletSource ??= `${process.env.WORKLET ? readFileSync(process.env.WORKLET, 'utf8') : readScript('src/audio/engineWorklet.ts')}\n;this.EngineProcessor = EngineProcessor;`;
   const sandbox = {
@@ -87,6 +88,7 @@ function newProcessor(bankPath, seed) {
   vm.runInContext('Math.random = seededRandom;', sandbox);
   vm.runInContext(workletSource, sandbox);
   const proc = new sandbox.EngineProcessor();
+  proc.random = sandbox.seededRandom;
   proc.onMessage({ bank: bankFor(bankPath) });
   return { proc, sandbox };
 }

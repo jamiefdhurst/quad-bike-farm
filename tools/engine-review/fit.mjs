@@ -62,10 +62,11 @@ export function note(x, rpm, revsPerFiring) {
 export function play(bankMsg, params, revsPerFiring, rpm, seconds = 1.6, seed = 1) {
   const sb = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: () => {} }; } } };
   vm.createContext(sb);
-  // The worklet's own random choices, seeded, so a score repeats.
+  // The worklet's own random choices, seeded, so a score repeats: handed to the processor (#1893), and as Math.random for an older one.
   vm.runInContext(`{ let s = ${seed * 7919}; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; }`, sb);
   vm.runInContext(`${WORKLET}\n;this.EngineProcessor = EngineProcessor;`, sb);
   const proc = new sb.EngineProcessor();
+  proc.random = vm.runInContext('Math.random', sb);
   proc.onMessage({ bank: bankMsg });
   const out = new Float32Array(Math.round(seconds * SR));
   const block = new Float32Array(128);

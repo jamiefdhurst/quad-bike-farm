@@ -8,6 +8,7 @@ import { categoryInSource } from './helpers/tuneSource.js';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
+import { stream } from '../src/core/random.ts';
 
 const woods = createWoods(LAYOUT);
 const pond = woods.pond;
@@ -140,7 +141,7 @@ function fakeHub(now = 100) {
 describe('WoodsAudio', () => {
   it('makes nothing until the wood is first heard, nor while the sound is not ready or paused', () => {
     const f = fakeHub();
-    const a = new WoodsAudio(f.hub);
+    const a = new WoodsAudio(f.hub, stream(1, 'test'));
     a.update(at(outward(1)), 0.06);
     a.update(null, 0.06);
     expect(f.started).toEqual([]);
@@ -153,7 +154,7 @@ describe('WoodsAudio', () => {
 
   it('plays everything through the hub\'s master, so its volume and muted hold for it', () => {
     const f = fakeHub();
-    const a = new WoodsAudio(f.hub);
+    const a = new WoodsAudio(f.hub, stream(1, 'test'));
     a.update(at(deep, { autumn: true, speed: 5, darkness: 0.7 }), 0.06);
     expect(f.started).toContain('noise');
     expect(f.toMaster.length).toBeGreaterThan(0);

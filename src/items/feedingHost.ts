@@ -34,6 +34,7 @@ export interface FeedingGame {
   physics: R.World;
   RAPIER: typeof R;
   audioHub: SoundHub;
+  seed: number;
   farmSeed: number;
   camera: THREE.Camera;
   interaction: { add(o: Interactable): void };
@@ -71,7 +72,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
   const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), params });
   game.farmAnimals = a;
   game.farmAnimalsView = new FarmAnimalsView({ scene, animals: a, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), physics: game.physics, RAPIER: game.RAPIER });
-  game.animalAudio = new AnimalAudio(game.audioHub);
+  game.animalAudio = new AnimalAudio(game.audioHub, stream(game.seed, 'animalSound'));
   const bin = new FeedBin({ scene, world, position: L.bin, yaw: L.bin.yaw });
   const bucket = new FeedBucket({ scene, world, position: L.bucket, yaw: L.bucket.yaw });
   game.feedBin = bin;

@@ -205,7 +205,7 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
   // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.ts).
   const tin: Board & { position: Where } = new MoneyTinView({ game: g, market: g.market });
   g.moneyTin = tin;
-  g.coinAudio = new CoinAudio(g.audioHub, tin.position);
+  g.coinAudio = new CoinAudio(g.audioHub, stream(g.seed, 'tinCoinSound'), tin.position);
   const shedView: Board = new ShedView({ game: g, shed: g.shed, market: g.market }); // the catalogue under the board, and what it has bought
   g.shedView = shedView;
   const talkParams = { ...DEFAULT_MARKET_TALK_PARAMS };
