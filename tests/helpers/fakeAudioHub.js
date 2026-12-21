@@ -1,5 +1,5 @@
 // A stand-in audio hub that makes no sound and writes down everything asked of it (#1896): each node made, each value set on its params,
-// where it is connected, and when it starts and stops. `graph()` gives the whole of it as one number that doesn't depend on the order the
+// the noise a source plays, where it is connected, and when it starts and stops. `graph()` gives the whole of it as one number that doesn't depend on the order the
 // nodes were made in (a node is known by what was done to it and what it feeds, all the way to the master), so a place's sound moved into
 // the sound kit (src/audio/soundKit.ts) can be held to what it was before the move, however the kit orders its making.
 
@@ -40,7 +40,14 @@ export function recordingHub(now = 100) {
     n.start = (...a) => n.events.push(`start(${a.map(num).join(',')})`);
     n.stop = (...a) => n.events.push(`stop(${a.map(num).join(',')})`);
     n.setPosition = (...a) => n.events.push(`at(${a.map(num).join(',')})`);
-    const proxy = new Proxy(n, { set(o, k, v) { if (typeof v !== 'function' && typeof v !== 'object') o.events.push(`${String(k)}=${num(v)}`); o[k] = v; return true; } });
+    const proxy = new Proxy(n, {
+      set(o, k, v) {
+        if (typeof v !== 'function' && typeof v !== 'object') o.events.push(`${String(k)}=${num(v)}`);
+        else if (k === 'buffer' && v?.data) o.events.push(`buffer=${v.data.length}:${digest(Array.from(v.data, num).join(','))}`); // what it plays, sample by sample
+        o[k] = v;
+        return true;
+      },
+    });
     nodes.push(n);
     return proxy;
   };
