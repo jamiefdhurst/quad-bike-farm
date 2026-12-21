@@ -6,6 +6,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { villageShape } from '../src/world/village.ts';
 import { createRandom } from '../src/core/random.ts';
 import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.ts';
 import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.ts';
@@ -207,6 +208,14 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
     const none = drystoneWall({ sides: [{ from: [0, 0], to: [13, 0] }], heights: { heightAt: () => 0 }, fixedBox: (...a) => boxes.push(a), random, look, stone, collider: null });
     expect(boxes).toEqual([]); // no collider at all
     expect(none.children.length).toBe(2); // the stone, and the kit's own grey coping
+    // On the highest of the ground at its middle and its ends: 8 m in two pieces, up a slope, so each stands on its upper end.
+    pieces.length = 0;
+    const highest = drystoneWall({
+      sides: [{ from: [0, 0], to: [8, 0] }], heights: { heightAt: (x) => x * 0.1 }, fixedBox: (...a) => boxes.push(a), random,
+      look: { ...look, piece: 4, footing: 'highest' }, stone, cap: stone, collider: (p) => pieces.push(p),
+    });
+    expect(pieces.map((p) => p.ground.toFixed(3))).toEqual(['0.400', '0.800']);
+    expect(new THREE.Box3().setFromObject(highest).min.y).toBeCloseTo(0.4 - 0.6, 3);
   });
 
   it('builds the small farm\'s yard wall and the closed village\'s boundary walls with it', async () => {
@@ -215,9 +224,11 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const { buildVillage } = await import('../src/world/villageProps.ts');
       const built = (layout) => {
         const scene = new THREE.Scene();
+        const colliders = [];
+        const context = headlessContext();
         drystoneWall.mockClear();
-        buildVillage({ ...headlessContext(), scene, layout });
-        return { scene, walls: drystoneWall.mock.results.map((r) => r.value) };
+        buildVillage({ ...context, scene, layout, fixedBox: (...a) => colliders.push(a) });
+        return { scene, colliders, heights: context.heights, walls: drystoneWall.mock.results.map((r) => r.value) };
       };
       // The game's: the yard wall round the small farm on the lane, its north and south walls and its east and west 2 cm lower.
       const open = built(LAYOUT);
@@ -225,6 +236,17 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       expect(open.walls.length).toBe(2);
       expect(open.walls.every((w) => w.parent === farm)).toBe(true);
       expect(open.scene.getObjectByName('village-walls')).toBeUndefined();
+      // Its own collider a piece, never turned: as thick as the coping across the wall, from 10 cm under the ground at its middle to 10 cm over the top.
+      const { yard, wall, wallHeight } = villageShape(LAYOUT).v.approach.farm;
+      const across = (wall + 0.16) / 2;
+      const ups = [wallHeight / 2 + 0.1, (wallHeight - 0.02) / 2 + 0.1];
+      const yardBoxes = open.colliders.filter(([, , , hx, hy, hz, yaw]) => yaw === undefined && ups.some((u) => Math.abs(hy - u) < 1e-9) && (Math.abs(hx - across) < 1e-9 || Math.abs(hz - across) < 1e-9));
+      expect(yardBoxes.length).toBe(30);
+      for (const [x, y, z, hx, hy, hz] of yardBoxes) {
+        const eastOrWest = Math.abs(x - yard.minX) < 1e-6 || Math.abs(x - yard.maxX) < 1e-6;
+        expect(eastOrWest ? hx : hz).toBeCloseTo(across, 9); // across the wall, whichever way it runs
+        expect(y).toBeCloseTo(open.heights.heightAt(x, z) + hy - 0.1, 6);
+      }
       // The first farm's village, its street shut by a gate at its end, is walled in on three sides as well.
       const street = roadNetwork(LAYOUT).road('street').samples;
       const [a, b] = street.slice(-2);
