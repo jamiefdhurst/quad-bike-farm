@@ -1121,7 +1121,7 @@ export function benchMenu(g: SceneGame): string[] {
   const bay = g.world.layout.bay;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   setTimeout(() => g.bench.open(), 500); // once a frame has moved the quad's position to the bay, which the bench reads
-  return [`the ${u.label} is in the bay and the bench menu opens on it: W, [S] and the arrows move through it, [B] closes it (it needs the toolbox on the bench)`];
+  return [`the ${u.label} is in the bay and the bench menu opens on it: [W], [S] and the arrows move through it, [B] closes it (it needs the toolbox on the bench)`];
 }
 
 /** The Farm 300 parked in the small bay, switched off, and its plug job started by hand (#220): the guide on screen and the cap glowing. */

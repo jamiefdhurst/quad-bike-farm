@@ -24,7 +24,7 @@ export function animalsBranches({ g }: Pick<TreeContext<AnimalsTreeGame>, 'g'>):
     mode: text(() => `${g.cat.mode}${g.cat.perchId != null ? ` on ${g.cat.perchId}` : ''}`, 'what the cat is doing (sit, walk, seek, sleep, flee, hide, greeted, curl...) and what it is on'),
     purring: ro(() => (g.cat.purring ? 1 : 0), '', 'whether the cat is purring'),
     call: flag(() => false, (v) => v && debugCat(g, 'call'), 'set to true: the cat is put down a few metres in front of you'),
-    shoo: flag(() => false, (v) => v && debugCat(g, 'shoo'), 'set to true: shoo the cat as if you had pressed E at it'),
+    shoo: flag(() => false, (v) => v && debugCat(g, 'shoo'), 'set to true: shoo the cat as if you had pressed [E] at it'),
     perch: flag(() => false, (v) => v && debugCat(g, 'perch'), 'set to true: warm the nearest open vehicle and put the cat asleep on it'),
     shelter: flag(() => g.catForceShelter, (v) => debugCat(g, 'shelter', v), 'keep the cat in the barn whatever the weather'),
   }), 'the barn cat');

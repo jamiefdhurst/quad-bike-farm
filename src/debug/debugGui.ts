@@ -465,7 +465,7 @@ export class DebugGui {
       show(r, 'rain on the windscreen (0 clear)', () => { const rain = unit().screenRain; return round(rain ? screenCover(rain.glass) : 0); });
       if (u.quad.model.userData.cabin) show(r, 'mist on the windscreen (0 clear)', () => { const mist = unit().cabMist; return round(mist ? cabMistCover(mist.grid) : 0); });
     }
-    if (u.quad.drivetrain.hasLow) r.add({ get v() { return unit().quad.drivetrain.range; }, set v(x) { setRange(unit().quad, x); } }, 'v', RANGES).name('range (G; low brings 4WD)').listen();
+    if (u.quad.drivetrain.hasLow) r.add({ get v() { return unit().quad.drivetrain.range; }, set v(x) { setRange(unit().quad, x); } }, 'v', RANGES).name('range (low brings 4WD)').listen();
     if (u.quad.drive) r.add({ get v(): string | undefined { return unit().quad.drive?.mode; }, set v(x: string) { const drive = unit().quad.drive; if (drive) drive.mode = unit().quad.drivetrain?.range === 'low' && x === '2wd' ? '4wd' : x; } }, 'v', u.quad.drive.hasLock ? DRIVE_MODES : ['2wd', '4wd']).name('drive').listen();
     show(r, 'mixture', () => round(unit().engine.mixture));
     show(r, 'roughness', () => round(unit().engine.roughness));
