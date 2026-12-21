@@ -197,7 +197,7 @@ describe('memory (#1894)', () => {
   const graphics = (mb, extra = {}) => ({
     mb, geometries: { count: 10, mb: 100 }, textures: { count: 20, mb: mb - 100 }, shadows: { count: 1, mb: 0 }, mirrors: { count: 0, mb: 0 },
     targets: { count: 0, mb: 0 }, screen: { count: 1, mb: 0 }, three: { geometries: 12, textures: 22 },
-    biggestTextures: [{ name: 'grass', width: 2048, height: 2048, mb: 22.4 }], biggestGeometries: [{ name: 'terrain', mb: 9.5 }], ...extra,
+    biggestTextures: [{ name: 'grass', width: 2048, height: 2048, mb: 22.4 }], biggestGeometries: [{ name: 'terrain', mb: 9.5 }], notOnCard: { count: 3, mb: 12 }, ...extra,
   });
   const point = (heapMb, mb) => ({ heapMb, graphics: graphics(mb) });
   const run = (heap, gpu, { play = 0, grow = 0, spot = heap } = {}) => ({
@@ -213,9 +213,11 @@ describe('memory (#1894)', () => {
     expect(m.memory.growth).toEqual({ seconds: 30, heapMb: 2, graphicsMb: 4, heapMbMin: 4, graphicsMbMin: 8 }); // the end's median less the start's
     const text = report(m);
     expect(text).toContain('Heap after a collection: 310 MB after Ready, 310 MB after the spots; 312 MB at most, after the play.');
-    expect(text).toContain('Graphics card: 410 MB at Ready, 410 MB after the spots (geometries 100, textures 310; 10 geometries and 20 textures counted, three.js has 12 geometries and 22 textures on the card).');
+    expect(text).toContain('Graphics card: 410 MB at Ready, 410 MB after the spots (geometries 100, textures 310; 10 geometries and 20 textures counted, three.js has 12 geometries and 22 textures on the card). Not yet on the card: 12 MB of textures in the scene.');
     expect(text).toContain('Growth over 30 s of play: heap 310 → 312 MB, +4.0 MB a minute; graphics 410 → 414 MB, +8.0 MB a minute.');
     expect(text).toContain('Over budget: graphics grew 8.0 MB a minute in play > 5.'); // the heap's 4 a minute is inside its limit
+    expect(text).toContain('| Frames over 33 ms | Heap MB |');
+    expect(text).toContain('| yard | 900 | 1.00M |  |  |  |  | 310 |'); // the heap at each spot
   });
 
   it('says "Over budget" for the heap, the graphics card and growth past their budgets', () => {
@@ -237,6 +239,11 @@ describe('memory (#1894)', () => {
     expect(text).toContain('Graphics card: 600 → 500 (-100, -17%) MB at Ready');
     expect(verdict(after, before)).toBe('better');
     expect(report(after, { load: {}, spots: {} })).toContain('Heap after a collection: 300 MB after Ready'); // a before from before #1894
+    expect(text).toContain('| 400 → 300 (-100, -25%) |'); // the spot's heap column, before and after
+    const leak = combineRuns([run(300, 500, { play: 60, grow: 20 })]);
+    const mended = combineRuns([run(300, 500, { play: 60, grow: 1 })]);
+    expect(verdict(mended, leak)).toBe('better'); // a leak stopped reads as better
+    expect(report({ load: {}, spots: { yard: spot(900, 6) } })).not.toContain('Heap MB'); // no column for a result without it
   });
 
   it('lists the biggest textures and geometries by name', () => {

@@ -2,17 +2,20 @@
 // self-contained (no imports, no helpers outside it: puppeteer sends only the function's own text) and reads three.js's objects by their marks
 // (`isMesh`, `isTexture`, `renderTarget`), not by class. Tested on a made-up scene in tests/gpuMemory.test.js.
 //
-// It counts what can be reached: every geometry and texture in the scene (shown or not, as one hidden may still be on the card), each render
-// target once (a shadow map, a mirror's picture, the sky's), and the screen's own buffers. What the game keeps out of the scene and three.js
-// has uploaded (a spare body in a pool) is not reachable, so three.js's own counts are given beside, and a gap between them says how much.
+// It counts what can be reached: every geometry in the scene (shown or not, as one hidden may still be on the card), every texture and render
+// target in it that `onCard` says three.js has sent to the card (it sends one at its first draw), each picture once however many textures
+// share it, and the screen's own buffers; textures in the scene not yet sent are given apart, as `notOnCard`. What the game keeps out of the
+// scene and three.js has uploaded (a spare body in a pool) is not reachable, so three.js's own counts are given beside, and a gap between them
+// says how much. Whether a geometry has been sent can't be read from outside three.js, so every one in the scene is counted.
 
 /**
- * The bytes on the graphics card, by what holds them: { mb, geometries, textures, shadows, mirrors, targets, screen (each { count, mb }),
- * three: { geometries, textures }, biggestTextures, biggestGeometries } with the `top` biggest of each by name.
+ * The bytes on the graphics card, by what holds them: { mb, geometries, textures, shadows, mirrors, targets, screen, notOnCard (each
+ * { count, mb }), three: { geometries, textures }, biggestTextures, biggestGeometries } with the `top` biggest of each by name.
  * `targets` are render targets not reachable from the scene, each `{ target, kind, name }` ('mirror' or 'target'); `screen` is the drawing
- * buffer's size in pixels and whether it is antialiased; `info` is `renderer.info.memory`.
+ * buffer's size in pixels and its antialiasing samples (0 for none); `info` is `renderer.info.memory`; `onCard(texture)` says whether three.js
+ * has sent a texture, or a render target's texture, to the card (everything, if not given).
  */
-export function gpuMemory(scene, { targets = [], screen = null, info = null, top = 20 } = {}) {
+export function gpuMemory(scene, { targets = [], screen = null, info = null, top = 20, onCard = () => true } = {}) {
   const MB = 1e6;
   // Bytes a texel by format (three.js's constants), and a channel by type. RGB is stored padded to four on the cards we aim at.
   const CHANNELS = { 1021: 1, 1022: 4, 1023: 4, 1024: 1, 1025: 2, 1026: 1, 1027: 1, 1028: 1, 1029: 1, 1030: 2, 1031: 2, 1032: 4, 1033: 4 };
@@ -25,6 +28,7 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
 
   const tally = () => ({ count: 0, bytes: 0 });
   const sums = { geometries: tally(), textures: tally(), shadows: tally(), mirrors: tally(), targets: tally() };
+  const notOnCard = tally();
   const texList = [];
   const geoList = [];
   const seenTex = new Set();
@@ -40,7 +44,7 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
 
   /** One render target, once: each of its colour textures, its depth (a texture or a buffer) and its antialiased copies. */
   const addTarget = (rt, kind, name) => {
-    if (!rt || seenTarget.has(rt)) return;
+    if (!rt || seenTarget.has(rt) || !onCard(rt.texture)) return;
     seenTarget.add(rt);
     const layers = rt.isWebGLCubeRenderTarget ? 6 : rt.depth ?? 1;
     const px = rt.width * rt.height * layers;
@@ -62,7 +66,11 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
   const addTexture = (t, where) => {
     if (!t?.isTexture || seenTex.has(t)) return;
     if (t.renderTarget) return addTarget(t.renderTarget, 'targets', t.name || where);
+    // Textures made from one picture (a clone) share one copy on the card: the picture is counted once.
+    const picture = t.source ?? t;
+    if (seenTex.has(picture)) return;
     seenTex.add(t);
+    seenTex.add(picture);
     let bytes = 0;
     if (t.isCompressedTexture || (t.mipmaps?.length && t.mipmaps[0]?.data)) {
       for (const m of t.mipmaps) bytes += m.data?.byteLength ?? 0;
@@ -76,6 +84,11 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
     }
     const { w, h } = sizeOf(t.isCubeTexture ? t.image?.[0] : t.image);
     const src = typeof t.image?.src === 'string' ? t.image.src.replace(/.*\//, '').replace(/\?.*/, '') : '';
+    if (!onCard(t)) {
+      notOnCard.count++;
+      notOnCard.bytes += bytes;
+      return;
+    }
     sums.textures.count++;
     sums.textures.bytes += bytes;
     texList.push({ name: t.name || src || where, width: w, height: h, mb: bytes / MB });
@@ -138,7 +151,7 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
   });
 
   // The screen: its back buffer's colour and depth at each antialiasing sample, and the colour it resolves to and shows.
-  const screenBytes = screen ? screen.width * screen.height * ((4 + 4) * (screen.antialias ? 4 : 1) + 4 * 2) : 0;
+  const screenBytes = screen ? screen.width * screen.height * ((4 + 4) * Math.max(1, screen.samples ?? 0) + 4 * 2) : 0;
   const mb = (t) => ({ count: t.count, mb: t.bytes / MB });
   const total = Object.values(sums).reduce((s, t) => s + t.bytes, 0) + screenBytes;
   const biggest = (xs) => xs.sort((a, b) => b.mb - a.mb).slice(0, top);
@@ -150,6 +163,7 @@ export function gpuMemory(scene, { targets = [], screen = null, info = null, top
     mirrors: mb(sums.mirrors),
     targets: mb(sums.targets),
     screen: { count: screen ? 1 : 0, mb: screenBytes / MB },
+    notOnCard: mb(notOnCard),
     three: { geometries: info?.geometries, textures: info?.textures },
     biggestTextures: biggest(texList),
     biggestGeometries: biggest(geoList),

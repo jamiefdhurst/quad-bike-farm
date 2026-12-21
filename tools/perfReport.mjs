@@ -111,7 +111,7 @@ export function combineMemory(mems) {
     out[at] = {
       heapMb: median(all.map((p) => p.heapMb)),
       graphicsMb,
-      ...(first ? { parts: Object.fromEntries(['geometries', 'textures', 'shadows', 'mirrors', 'targets', 'screen'].map((k) => [k, first[k]?.mb ?? 0])), counted: { geometries: first.geometries?.count, textures: first.textures?.count }, three: first.three } : {}),
+      ...(first ? { parts: Object.fromEntries(['geometries', 'textures', 'shadows', 'mirrors', 'targets', 'screen'].map((k) => [k, first[k]?.mb ?? 0])), notOnCardMb: first.notOnCard?.mb, counted: { geometries: first.geometries?.count, textures: first.textures?.count }, three: first.three } : {}),
     };
   }
   const played = mems.filter((m) => m.start && m.end && m.seconds);
@@ -157,7 +157,9 @@ export function memoryReport(after, before) {
     const ours = g.counted?.geometries !== undefined ? `; ${n0(g.counted.geometries)} geometries and ${n0(g.counted.textures)} textures counted` : '';
     const three = g.three?.geometries !== undefined ? `${ours || ';'}${ours ? ',' : ''} three.js has ${n0(g.three.geometries)} geometries and ${n0(g.three.textures)} textures on the card` : ours;
     const ready = m.ready?.graphicsMb !== undefined && m.spots ? `${cell(m.ready.graphicsMb, b?.ready?.graphicsMb, NOISE.graphicsMb, mb)} MB at Ready, ` : '';
-    lines.push(`Graphics card: ${ready}${cell(g.graphicsMb, gb?.graphicsMb, NOISE.graphicsMb, mb)} MB ${m.spots ? 'after the spots' : 'at Ready'} (${parts}${three}).`);
+    // Textures in the scene that three.js hasn't sent to the card yet (it sends one at its first draw), not in the total.
+    const waiting = g.notOnCardMb > 0 ? ` Not yet on the card: ${mb(g.notOnCardMb)} MB of textures in the scene.` : '';
+    lines.push(`Graphics card: ${ready}${cell(g.graphicsMb, gb?.graphicsMb, NOISE.graphicsMb, mb)} MB ${m.spots ? 'after the spots' : 'at Ready'} (${parts}${three}).${waiting}`);
   }
   if (m.growth) {
     const gr = m.growth;
@@ -335,6 +337,8 @@ export function verdict(after, before) {
   const [pa, pb] = [memoryPeaks(after.memory, after.spots), memoryPeaks(before.memory, before.spots)];
   cmp(pa.heap?.[0], pb.heap?.[0], NOISE.heapMb);
   cmp(pa.graphics?.[0], pb.graphics?.[0], NOISE.graphicsMb);
+  cmp(after.memory?.growth?.heapMbMin, before.memory?.growth?.heapMbMin, NOISE.growthMbMin);
+  cmp(after.memory?.growth?.graphicsMbMin, before.memory?.growth?.graphicsMbMin, NOISE.growthMbMin);
   return better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same';
 }
 
@@ -350,11 +354,13 @@ const cell = (now, before, noise, fmt) => {
 
 /** The markdown table for a PR body and the decisions file: each spot and the load, before and after (or just now, with no `before`). */
 export function report(after, before) {
-  const lines = ['| Spot | Draw calls | Triangles | ms a frame | Worst frame ms | 1% low ms | Frames over 33 ms |', '| --- | --- | --- | --- | --- | --- | --- |'];
+  // The heap after a collection at each spot (#1894), a column only when the result has it.
+  const heap = Object.values(after.spots).some((s) => s.heapMb !== undefined);
+  const lines = [`| Spot | Draw calls | Triangles | ms a frame | Worst frame ms | 1% low ms | Frames over 33 ms |${heap ? ' Heap MB |' : ''}`, `| --- | --- | --- | --- | --- | --- | --- |${heap ? ' --- |' : ''}`];
   for (const [spot, s] of Object.entries(after.spots)) {
     const b = before?.spots?.[spot] ?? {};
     lines.push(
-      `| ${spot} | ${cell(s.calls, b.calls, NOISE.calls, n0)} | ${cell(s.triangles, b.triangles, NOISE.triangles, tri)} | ${cell(s.ms, b.ms, NOISE.ms, ms1)} | ${cell(s.worstMs, b.worstMs, NOISE.worstMs, ms1)} | ${cell(s.p99Ms, b.p99Ms, NOISE.p99Ms, ms1)} | ${cell(s.longFrames, b.longFrames, NOISE.longFrames, n0)} |`,
+      `| ${spot} | ${cell(s.calls, b.calls, NOISE.calls, n0)} | ${cell(s.triangles, b.triangles, NOISE.triangles, tri)} | ${cell(s.ms, b.ms, NOISE.ms, ms1)} | ${cell(s.worstMs, b.worstMs, NOISE.worstMs, ms1)} | ${cell(s.p99Ms, b.p99Ms, NOISE.p99Ms, ms1)} | ${cell(s.longFrames, b.longFrames, NOISE.longFrames, n0)} |${heap ? ` ${cell(s.heapMb, b.heapMb, NOISE.heapMb, n0)} |` : ''}`,
     );
   }
   const l = after.load ?? {};

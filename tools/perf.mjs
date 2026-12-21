@@ -205,9 +205,16 @@ function graphicsInPage(source) {
   const env = g.world?.sky?.env;
   if (env?.cube) targets.push({ target: env.cube, kind: 'target', name: 'sky cube' });
   if (env?.target) targets.push({ target: env.target, kind: 'target', name: 'sky environment' });
+  // The filter's own scratch picture, the environment's size, which three.js keeps between bakes.
+  const pingPong = env?.pmrem?._pingPongRenderTarget;
+  if (pingPong) targets.push({ target: pingPong, kind: 'target', name: 'sky filter' });
   const canvas = g.renderer.domElement;
-  const antialias = !!g.renderer.getContext().getContextAttributes()?.antialias;
-  return gpuMemory(g.scene, { targets, screen: { width: canvas.width, height: canvas.height, antialias }, info: g.renderer.info.memory });
+  const gl = g.renderer.getContext();
+  const samples = gl.getParameter(gl.SAMPLES); // the screen's own antialiasing samples, 0 without
+  // Sent to the card: three.js marks a texture, and a render target's, with `__webglTexture` when it makes it. `has` first, as `get` adds an entry.
+  const props = g.renderer.properties;
+  const onCard = (t) => !!t && props.has(t) && props.get(t).__webglTexture !== undefined;
+  return gpuMemory(g.scene, { targets, screen: { width: canvas.width, height: canvas.height, samples }, info: g.renderer.info.memory, onCard });
 }
 
 async function close({ browser, server }) {

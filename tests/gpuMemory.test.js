@@ -35,12 +35,22 @@ function madeUpScene() {
   // A mirror's picture, 128 by 64 with a depth buffer, shown on the glass: named as a mirror, not counted again through the glass's material.
   const mirror = new THREE.WebGLRenderTarget(128, 64, { depthBuffer: true });
   scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mirror.texture })));
-  return { scene, mirror };
+  // A clone of the bark, as a prop made from the same picture: one copy on the card.
+  const clone = bark.clone();
+  clone.name = 'bark again';
+  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: clone })));
+  // A picture nothing has drawn yet, 32 square: in the scene but not on the card.
+  const unseen = new THREE.Texture({ width: 32, height: 32 });
+  unseen.generateMipmaps = false;
+  unseen.name = 'unseen';
+  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: unseen })));
+  return { scene, mirror, unseen };
 }
 
 describe('what the graphics card holds (#1894)', () => {
-  const { scene, mirror } = madeUpScene();
-  const m = gpuMemory(scene, { targets: [{ target: mirror, kind: 'mirror', name: 'mirror' }], screen: { width: 100, height: 50, antialias: true }, info: { geometries: 2, textures: 5 } });
+  const { scene, mirror, unseen } = madeUpScene();
+  const onCard = (t) => t !== unseen;
+  const m = gpuMemory(scene, { targets: [{ target: mirror, kind: 'mirror', name: 'mirror' }], screen: { width: 100, height: 50, samples: 4 }, info: { geometries: 2, textures: 5 }, onCard });
 
   it('counts each geometry once, its instances beside it', () => {
     expect(m.geometries.count).toBe(2);
@@ -54,6 +64,13 @@ describe('what the graphics card holds (#1894)', () => {
     expect(m.biggestTextures.map((t) => t.name)).toEqual(['sun shadow', 'bark', 'mirror', 'heights']); // the targets listed with the textures
   });
 
+  it('counts a picture shared by two textures once, and leaves out one not yet on the card', () => {
+    expect(m.biggestTextures.some((t) => t.name === 'bark again')).toBe(false);
+    expect(m.notOnCard).toEqual({ count: 1, mb: (32 * 32 * 4) / 1e6 });
+    expect(gpuMemory(scene, { onCard: () => false }).textures.count).toBe(0);
+    expect(gpuMemory(scene, { onCard: () => false }).shadows.count).toBe(0); // a target three.js hasn't made isn't counted either
+  });
+
   it('counts the shadow maps and the mirrors apart, each target once', () => {
     expect(m.shadows).toEqual({ count: 1, mb: (512 * 512 * 4 * 2) / 1e6 });
     expect(m.mirrors).toEqual({ count: 1, mb: (128 * 64 * 4 * 2) / 1e6 });
@@ -63,7 +80,7 @@ describe('what the graphics card holds (#1894)', () => {
   it('adds the screen and gives three.js\'s own counts beside', () => {
     expect(m.screen.mb * 1e6).toBe(100 * 50 * (8 * 4 + 8));
     expect(m.three).toEqual({ geometries: 2, textures: 5 });
-    const parts = ['geometries', 'textures', 'shadows', 'mirrors', 'targets', 'screen'].reduce((s, k) => s + m[k].mb, 0);
+    const parts = ['geometries', 'textures', 'shadows', 'mirrors', 'targets', 'screen'].reduce((s, k) => s + m[k].mb, 0); // not `notOnCard`
     expect(m.mb).toBeCloseTo(parts, 9);
   });
 
