@@ -169,8 +169,8 @@ export const through = (rig, outerRe, innerRe, { angles, from, to, outside = tru
 };
 
 // Changes of clothes one after another, each held to a fresh fitting. A long run of them is split between files that run side by side
-// (#2008): each part starts from a fresh fitting of the step before its first change, and a part after the first starts one change before
-// the last part ended, so every change is made from the one before it as it was, and once with a change of history behind it.
+// (#2008): a part goes through the steps before its own as the whole run does, without holding her to a fresh fitting at each, so it starts
+// with all the run's history behind it (a layer taken off is kept built and put back on later, #1835).
 
 /** A day of changes in the worker (#1641, #1642): her tops, layers, gilet and overalls, ending in a shirt and tie under her coat. */
 export function workerDay(base, lib) {
@@ -215,14 +215,15 @@ export function buttonDay(base, kind) {
 }
 
 /**
- * Amy fitted afresh in `steps[from]`, then changed in the worker through each step to `steps[to]`, and after each change exactly as `ref`
- * fitted afresh in it. `each(outfit, i)` looks at her after each change, before she is held to the fresh fitting. The fitter, its swaps
- * looked at.
+ * Amy fitted afresh in `steps[0]` and changed in the worker through each step to `steps[to]`, as the whole run does, and after each change
+ * from `steps[from]` on exactly as `ref` fitted afresh in it. `each(outfit, i)` looks at her after each of those changes, before she is held
+ * to the fresh fitting. The fitter, its swaps looked at.
  */
 export async function changesInWorker({ amy, ref, lib, fitterFor }, steps, [from, to], each = () => {}) {
-  lib.refitOutfit(amy.rig, steps[from], { fresh: true });
+  lib.refitOutfit(amy.rig, steps[0], { fresh: true });
   const fitter = fitterFor(amy.rig);
-  await fitter.adopt(steps[from]);
+  await fitter.adopt(steps[0]);
+  for (let i = 1; i <= from; i++) await fitter.refit(steps[i]); // the run so far, held to a fresh fitting in an earlier part
   for (let i = from + 1; i <= to; i++) {
     await fitter.refit(steps[i]);
     each(steps[i], i);

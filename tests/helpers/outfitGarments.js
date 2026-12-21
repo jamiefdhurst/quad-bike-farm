@@ -91,6 +91,7 @@ export function cardiganSuite(want) {
       // From in front, where the collar and the cardigan's V or its bands lie within a centimetre of each other, the collar is the nearer.
       // (Round her sides the collar's stand is inside its wide neck, as it should be: seen from a little to one side at the height of her
       // Neck bone, up to 9% of the rays meet the band rising round the stand first, by up to 7 mm.)
+      expect(girls.filter((g) => g.id === id), id).toHaveLength(1);
       for (const girl of girls.filter((g) => g.id === id)) {
         for (const [name, style] of LOOKS) {
           dress(girl, style);
@@ -630,6 +631,7 @@ export function dungareesSuite(want) {
       ['the wax jacket', { coat: '#4a4a32' }, /^coat(Placket)?$/],
     ].entries()) {
       for (const id of want.through?.[k] ?? []) it(`do not come through ${name} over them, bib or straps (${id})`, () => {
+        expect(girls.filter((g) => g.id === id), id).toHaveLength(1);
         for (const girl of girls.filter((g) => g.id === id)) {
           for (const style of [{}, { kind: 'plaid', plaidOpen: true, strapDown: true }]) {
             dress(girl, style, layers);

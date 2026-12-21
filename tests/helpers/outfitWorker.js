@@ -107,7 +107,7 @@ export function workerSuite(want) {
         const steps = workerDay(base, lib);
         amy.rig.hoodIsUp = ref.rig.hoodIsUp = true;
         const fitter = await changesInWorker(kit, steps, [from, to]);
-        expect(fitter.swaps).toHaveLength(to - from);
+        expect(fitter.swaps).toHaveLength(to); // one for each change, the run so far's included
         amy.rig.hoodIsUp = ref.rig.hoodIsUp = false;
       }, 240000);
     }

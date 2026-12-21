@@ -93,6 +93,7 @@ export function poloSuite(want) {
       // Looking down an open neck from above, you see past the V's edges into the gap between the cloth and her, and down between
       // her breasts behind the cloth bridged across them, where her body is painted the polo's colour (#1726).
       const { bodyData, bodyMesh } = await import('../../src/npc/outfit.ts');
+      expect(girls.filter((g) => g.id === who), who).toHaveLength(1);
       for (const { id, rig, data } of girls.filter((g) => g.id === who)) {
         const covered = { ...bodyData(rig, bodyMesh(rig), { cover: true }), paint: () => 'skin' };
         for (let open = 1; open <= 5; open++) {
@@ -299,6 +300,7 @@ export function poloSuite(want) {
 
     for (const who of want.shirt ?? []) it(`opens the shirt all the way down, wider with each, its edge outside her and the tie in front of her (${who})`, async () => {
       const { SHIRT_ROLLED } = await import('../../src/npc/polo.ts');
+      expect(girls.filter((g) => g.id === who), who).toHaveLength(1);
       for (const { id, own, data } of girls.filter((g) => g.id === who)) {
         const zAt = surface(own);
         let wide = 0;
