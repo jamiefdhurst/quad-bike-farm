@@ -1,14 +1,12 @@
 // The wildlife's sounds, made on the spot (nothing recorded): a pheasant bursting out is a hoarse double "kok-kok" and a clatter of
 // wings, its crow from the hedge a harsher "korr-kok" with a flutter after it, and a rabbit bolting sometimes thumps the ground once.
-// All played from where it happens through a panner, duller the further off.
+// All played from where it happens through the sound kit's caller (soundKit.ts, #1896), duller the further off.
 
-import { liveContext, type SoundHub } from './soundHub.ts';
+import { WorldCaller, noiseBuffer, type CallerParams, type WildOut } from './soundKit.ts';
+import type { SoundHub } from './soundHub.ts';
 import type { Random } from '../core/saveData.ts';
 
-const HEARD_WITHIN = 120; // m beyond which a sound isn't worth starting
-
-/** A sound's way out into the world: the context, the node to connect it to, and its panner. */
-export interface WildOut { ctx: AudioContext; node: BiquadFilterNode; panner: PannerNode }
+export type { WildOut };
 
 /** Where a creature is, and how hard it went (a pheasant's burst). */
 interface Spot { x: number; y: number; z: number; strength?: number }
@@ -16,49 +14,28 @@ interface Spot { x: number; y: number; z: number; strength?: number }
 export class WildlifeAudio {
   declare hub: SoundHub;
   declare random: Random;
-  declare p: { volume: number, refDistance: number };
+  declare p: CallerParams & { volume: number };
   declare noise: AudioBuffer | null;
+  declare caller: WorldCaller;
 
   constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
     this.hub = hub;
     this.random = random;
-    this.p = { volume: 0.5, refDistance: 6, ...params };
+    // Heard within 120 m (beyond it a sound isn't worth starting), the top taken off by 60 Hz a metre down to 1500 Hz.
+    this.p = { volume: 0.5, refDistance: 6, within: 120, dullPerMetre: 60, dullest: 1500, ...params };
     this.noise = null;
+    this.caller = new WorldCaller(hub, this.p);
   }
 
   /** The panned, low-passed output for a sound at (x, y, z); null if it is too far or the audio isn't running. */
   out(x: number, y: number, z: number, gain: number): WildOut | null {
-    const hub = this.hub;
-    if (!hub.ready || hub.paused) return null;
-    const l = hub.listenerPosition;
-    const d = l ? Math.hypot(l.x - x, l.y - y, l.z - z) : 0;
-    if (d > HEARD_WITHIN) return null;
-    const ctx = liveContext(hub);
-    const panner = ctx.createPanner();
-    panner.panningModel = 'HRTF';
-    panner.distanceModel = 'inverse';
-    panner.refDistance = this.p.refDistance;
-    panner.maxDistance = 400;
-    if (panner.positionX) {
-      panner.positionX.value = x;
-      panner.positionY.value = y;
-      panner.positionZ.value = z;
-    } else panner.setPosition(x, y, z);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = Math.max(1500, 9000 - d * 60);
-    const g = ctx.createGain();
-    g.gain.value = this.p.volume * gain;
-    filter.connect(g).connect(panner).connect(hub.master);
-    return { ctx, node: filter, panner };
+    const d = this.caller.heard(x, y, z);
+    return d === null ? null : this.caller.out(x, y, z, d, this.p.volume * gain);
   }
 
+  /** A second of noise for the wings, made once. */
   noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
-    if (!this.noise) {
-      this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const a = this.noise.getChannelData(0);
-      for (let i = 0; i < a.length; i++) a[i] = this.random() * 2 - 1;
-    }
+    this.noise ??= noiseBuffer(ctx, this.random, 1);
     return this.noise;
   }
 
