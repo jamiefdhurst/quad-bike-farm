@@ -15,7 +15,8 @@ export const TARGET_MS = LOCAL_BUDGETS.laptopMs;
  * (docs/decisions/performance.md, "A pull request's frame time in the certified run (#1899)"): `idle` with the Mac otherwise quiet, `busy` with
  * one other session working beside it (a unit-test run on half the cores, the rest of the Mac at 900 to 1,160% CPU), each rounded up to a whole
  * point. Quiet: spawn 1.0%, yard 6.1%, village 3.1%. Busy: spawn 16.1%, yard 13.7%, village 9.5%, and every frame 30 to 40% slower than quiet.
- * A branch slower than main by more than this at a spot is slower, not unlucky.
+ * (`--laptop`, the load slowed too, read 10.5% quiet and 15.0% busy at its worst spot.) A branch slower than main by more than this at a spot is
+ * slower, not unlucky.
  */
 export const NOISE = { idle: 0.07, busy: 0.17 };
 
