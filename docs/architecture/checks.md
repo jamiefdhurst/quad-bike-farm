@@ -5,7 +5,7 @@ What tells you a change hasn't broken anything, from the quickest to the slowest
 ```mermaid
 flowchart LR
   edit[a change] --> related[npx vitest related<br/>while building]
-  related --> certify[tools/certify.mjs<br/>lint, type check, npm test, build, smoke]
+  related --> certify[tools/certify.mjs<br/>lint, type check, npm test, build, smoke, frame]
   certify --> push[push and post the certificate]
   push --> ci[CI: Changes, then Unit and Smoke<br/>where not certified]
   ci --> merge[merge, and a release]
@@ -45,7 +45,7 @@ Because the frame guard hides an error from the player, the smoke test is the on
 
 ## The certified run: `node tools/certify.mjs`
 
-Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test`, the lint and the type check, and where the change can reach the game the build and both smoke parts. Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
+Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test`, the lint and the type check, and where the change can reach the game the build, both smoke parts and the frame: main's build and the branch's timed on the Mac's GPU as the laptop (`node tools/perf.mjs --short`), the branch held to `tools/frameCheck.mjs`, which fails it over the laptop's 33 ms where main is under or slower than main beyond the measured noise (#1899). Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
 
 ## CI: `.github/workflows/`
 

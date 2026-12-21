@@ -165,17 +165,20 @@ export function takeTurn(io) {
 
 /**
  * The frame's time (#1899): main's build and the branch's each measured once with `perf.mjs --short`, and the branch held to `frameVerdict`. A
- * failure is measured once more and counts only if it fails again; a busy Mac (`othersCpu` over `BUSY_CPU` before or after) is held to the busy
+ * failure is measured once more and counts only if it fails again; a busy Mac (`othersCpu` over `BUSY_CPU` before, between or after) is held to the busy
  * noise, or only reported if that is too wide to judge. It prints with `io.report`. `io.measureFrame('main' | 'branch')` gives a result or null, `io.othersCpu()` the CPU used
  * outside the run and `io.issueBody()` the branch's issue, for its Cost: line. Returns `{ code, frame, why }`, `frame` for the record.
  */
 export function frameStep(io) {
   const allowMs = costAllowance(io.issueBody());
   const once = () => {
-    const cpu0 = io.othersCpu();
+    // `ps` gives a decaying average over up to a minute, so it is read before, between and after the two: a run of somebody's tests during one side shows.
+    const cpus = [io.othersCpu()];
     const main = io.measureFrame('main');
+    cpus.push(io.othersCpu());
     const branch = main && io.measureFrame('branch');
-    const cpu = Math.round(Math.max(cpu0, io.othersCpu()));
+    cpus.push(io.othersCpu());
+    const cpu = Math.round(Math.max(...cpus));
     if (!main || !branch) return { error: `perf.mjs --short failed on ${main ? 'the branch' : 'main'}` };
     const busy = cpu > BUSY_CPU;
     return { main, branch, busy, cpu, verdict: frameVerdict({ branch, main, busy, allowMs }) };

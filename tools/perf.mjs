@@ -34,7 +34,6 @@
 //   extra collections. The load and the click are not slowed, as only the frames at the spots are measured: the CPU is slowed just before them.
 //   About a minute. tools/certify.mjs runs it on the branch and on main's build and holds the branch to tools/frameCheck.mjs)
 //   --at <commit> (with --main: that commit rather than origin/main, as certify measures the commit its branch is on)
-//   --root <dir> (measure the build in another checkout's dist/, as certify does for main's)
 //
 // Memory, on every run (#1894): the JavaScript heap after a forced collection at "Ready", after each spot and with --play at the click and at the
 // end of the play, and what the graphics card holds (tools/gpuMemory.mjs, worked out in the page) at the same points but the spots' own, with
@@ -101,7 +100,7 @@ const screen = laptop ? LAPTOP.screen : MAC_SCREEN;
 const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim();
 
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
-let root = arg('--root') ? resolve(arg('--root')) : here;
+let root = here;
 let throwaway = null;
 const onlySpots = short ? SHORT_SPOTS : arg('--spots')?.split(',');
 const unknownSpot = onlySpots?.find((s) => !MEASURE_ARGS.spots.includes(s));
