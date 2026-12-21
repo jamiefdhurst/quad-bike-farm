@@ -83,14 +83,14 @@ export function setUpFuel(game: object, random: () => number): void {
   g.bottlesHost = new BottlesHost(g); // the four bottles, the cans' prompts and the bottle shelf (#246)
   g.interaction.add({
     target: fuelTank.proxy,
-    prompt: () => tankPrompt(g.can, 'Petrol tank: bring the jerry can to fill it', 'Hold E to fill the jerry can'),
+    prompt: () => tankPrompt(g.can, 'Petrol tank: bring the jerry can to fill it', 'Hold [E] to fill the jerry can'),
     feedback: 'hold',
     interact: () => {},
     hold: (dt: number) => g.can.held && g.can.fill(g.can.params.fillRate * dt) > 0,
   });
   g.interaction.add({
     target: bowser.proxy,
-    prompt: () => tankPrompt(g.can, 'Red diesel, for the tractor: bring a jerry can to fill it', 'Hold E to fill the jerry can with red diesel'),
+    prompt: () => tankPrompt(g.can, 'Red diesel, for the tractor: bring a jerry can to fill it', 'Hold [E] to fill the jerry can with red diesel'),
     feedback: 'hold',
     interact: () => {},
     hold: (dt: number) => g.can.held && g.can.fill(g.can.params.fillRate * dt, 0, 1) > 0,

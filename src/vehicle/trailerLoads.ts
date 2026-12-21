@@ -245,7 +245,7 @@ export function updateTrailerLoad(game: TrailerLoadGame, ridden: LoadUnit | null
   if (near && t.rampsOpen && input.isDown('KeyX') && !game.handsFull && looked !== game.winch?.unit && game.bigs.of(looked)?.kind !== 'tractor') {
     const out = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     if (t.load && (t.load.mode !== 'aboard' || !t.load.strapped)) ctx.winch = out ? -1 : 1;
-    else if (t.load?.strapped && input.wasPressed('KeyX')) game.hud.toast('Undo the strap first (E on the quad)', 2);
+    else if (t.load?.strapped && input.wasPressed('KeyX')) game.hud.toast('Undo the strap first ([E] on the quad)', 2);
     else if (!t.load && !out) {
       const fits = game.units
         .filter((u) => t.inReach(u.quad) && !u.quad.pinned) // not one on the mover's trailer
@@ -275,7 +275,7 @@ export function handleLoadEvents(game: LoadingGame, events: string[] = []): void
   const say = (key: string) => loadVoice(game, key, t.model.position);
   for (const e of events) {
     if (e === 'aboard') {
-      game.hud.toast('It is on: E on the quad to strap it down', 2.4);
+      game.hud.toast('It is on: [E] on the quad to strap it down', 2.4);
       say('loadAboard');
     } else if (e === 'released') game.hud.toast('Let go at the foot of the ramp', 1.6);
     else if (e === 'thump') game.hud.toast('It slid into the front. Strap it down', 2);
@@ -289,7 +289,7 @@ export function handleLoadEvents(game: LoadingGame, events: string[] = []): void
 /** What E on a quad on the bale trailer says: wind it up, strap it down or undo the strap. */
 export function loadedPrompt(game: { trailer: BaleTrailer, units: LoadUnit[] }, quad: LoadQuad): string | { text: string } {
   const l = game.trailer.load;
-  if (!l || l.mode !== 'aboard') return { text: 'On the ramps   ·   hold X to wind it up (Shift X to pay out), V to push it up' };
+  if (!l || l.mode !== 'aboard') return { text: 'On the ramps   ·   hold [X] to wind it up (Shift [X] to pay out), [V] to push it up' };
   if (l.strapped) return 'Undo the strap';
   return `Strap the ${game.units.find((u) => u.quad === quad)?.label ?? 'quad'} down`;
 }

@@ -107,7 +107,7 @@ export function findDismountSpot(game: GetOnOffGame, quad: RideQuad, candidates:
 export function hintHandbrake(game: GetOnOffGame, quad: RideQuad): void {
   if (quad.parkBrake || game.handbrakeHinted) return;
   game.handbrakeHinted = true;
-  game.hud.toast('Space sets the parking brake, or it will roll off a slope', 3);
+  game.hud.toast('[Space] sets the parking brake, or it will roll off a slope', 3);
 }
 
 /** Off at speed or into the air, taken before you leave the seat: clear of the vehicle towards `spot`, still looking where you were. */

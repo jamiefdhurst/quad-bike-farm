@@ -366,7 +366,7 @@ export function zoomBack(g: SceneGame): string[] {
   if (!u) return ['this farm has no Farm 300'];
   if (!g.canSitOnBack(u.quad)) return ['the Farm 300 has someone on it, is moving or tipped, or your hands are full: scene end, then reset it'];
   g.sitOnBack(u);
-  return ['you are on the back of the Farm 300: hold V (LT on a pad) to look closer, and a girl comes to drive you about within half a minute'];
+  return ['you are on the back of the Farm 300: hold [V] (LT on a pad) to look closer, and a girl comes to drive you about within half a minute'];
 }
 
 /** At the wheel of the Crag (or the Tor, the Yak or a car), the handbrake on, to look across and move seats with E (#917). */
@@ -376,7 +376,7 @@ export function seatMove(g: SceneGame): string[] {
   if (u.quad.rider || u.quad.driver || u.quad.passenger) return [`the ${u.label} has someone in it already: scene end, then reset it`];
   g.mount(u);
   u.quad.parkBrake = true;
-  return [`you are at the wheel of the ${u.label}: look across at the passenger seat (or back at the back seats) and press E to move to it, and look at the empty wheel to move back`];
+  return [`you are at the wheel of the ${u.label}: look across at the passenger seat (or back at the back seats) and press [E] to move to it, and look at the empty wheel to move back`];
 }
 
 /**
@@ -664,7 +664,7 @@ export function splitter(g: SceneGame, say: Say): string[] {
   const me = g.tractorWork.beamSide();
   say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round(me.heading)}`);
   return [
-    loaded ? 'the tractor is running with its brake on and a round on the splitter: hold E at the beam to push the ram through it' : 'no round left in the piles to put on the beam (the Farm tab\'s "Empty the log stack (rounds dealt back)" deals them again)',
+    loaded ? 'the tractor is running with its brake on and a round on the splitter: hold [E] at the beam to push the ram through it' : 'no round left in the piles to put on the beam (the Farm tab\'s "Empty the log stack (rounds dealt back)" deals them again)',
     'listen for the pump\'s whine as the ram moves, the strain as it meets the round, and the hiss as it comes back',
   ];
 }
@@ -718,7 +718,7 @@ export function bonnet(g: SceneGame, say: Say): string[] {
   say(`tp ${u.id} to yard`);
   say(`bonnet open ${u.id}`);
   say(`tp me ${u.id}`);
-  return [`the ${u.label}'s bonnet is up: walk round to the front to look in, E there drops it and lifts it again, then get in to see past it`];
+  return [`the ${u.label}'s bonnet is up: walk round to the front to look in, [E] there drops it and lifts it again, then get in to see past it`];
 }
 
 /** The Yak in the yard with its bed tipped up and its bonnet up, and you beside it (#924). */
@@ -729,7 +729,7 @@ export function yakBay(g: SceneGame, say: Say): string[] {
   say(`vehicle.${u.id}.bedUp true`);
   say(`bonnet open ${u.id}`);
   say(`tp me ${u.id}`);
-  return [`the ${u.label}'s bed is tipped and its bonnet is up: look down under the bed at the diesel, and round at the front at the radiator, the coolant's tank and the brake fluid; T lets the bed down, E at the front drops the bonnet`];
+  return [`the ${u.label}'s bed is tipped and its bonnet is up: look down under the bed at the diesel, and round at the front at the radiator, the coolant's tank and the brake fluid; [T] lets the bed down, [E] at the front drops the bonnet`];
 }
 
 /** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
@@ -759,7 +759,7 @@ export function bodges(g: SceneGame, say: Say): string[] {
   }
   say(`vehicle.${u.id}.ignition off`);
   say(`tp me ${u.id}`);
-  return [`you are by the ${u.label}, the bodged quad: start it to hear the loud exhaust, ride with the bars straight to feel the odd tyre pull, and with the key off press 9 for the light bar`];
+  return [`you are by the ${u.label}, the bodged quad: start it to hear the loud exhaust, ride with the bars straight to feel the odd tyre pull, and with the key off press [9] for the light bar`];
 }
 
 /** The tipping trailer backed up to the log stack, its tub full of logs, and you beside it to tip them out with T (#342). Not lines alone,
@@ -779,8 +779,8 @@ export function woodTrailer(g: SceneGame, say: Say): string[] {
   const heading = ((Math.atan2(t.model.position.x - side.x, t.model.position.z - side.z) * 180) / Math.PI + 360) % 360;
   say(`tp me ${side.x.toFixed(1)} ${side.z.toFixed(1)} ${Math.round(heading)}`);
   return [
-    `the tipping trailer is backed up to the log stack with ${loaded} logs in its tub: press T beside it to tip them out at the stack's foot`,
-    'look at a log in the tub and press E to take one out by hand, or with one in your hands, E at the tub to put it back',
+    `the tipping trailer is backed up to the log stack with ${loaded} logs in its tub: press [T] beside it to tip them out at the stack's foot`,
+    'look at a log in the tub and press [E] to take one out by hand, or with one in your hands, [E] at the tub to put it back',
   ];
 }
 
@@ -801,7 +801,7 @@ export function lowrangeauto(g: SceneGame, say: Say): string[] {
   say(`start ${u.id}`);
   say(`tp me ${u.id}`);
   const lever = u.model === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
-  return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake (S) and press G (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
+  return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake ([S]) and press [G] (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
 }
 
 /**
@@ -1029,7 +1029,7 @@ export function transporter(g: SceneGame, say: Say): string[] {
 export function notebook(g: SceneGame): string[] {
   g.showBucketList();
   g.turnBucketPage(1);
-  return ['the notebook is open at its second spread: the arrows turn its pages, Tab closes it'];
+  return ['the notebook is open at its second spread: the arrows turn its pages, [Tab] closes it'];
 }
 
 /**
@@ -1121,7 +1121,7 @@ export function benchMenu(g: SceneGame): string[] {
   const bay = g.world.layout.bay;
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   setTimeout(() => g.bench.open(), 500); // once a frame has moved the quad's position to the bay, which the bench reads
-  return [`the ${u.label} is in the bay and the bench menu opens on it: W, S and the arrows move through it, B closes it (it needs the toolbox on the bench)`];
+  return [`the ${u.label} is in the bay and the bench menu opens on it: W, [S] and the arrows move through it, [B] closes it (it needs the toolbox on the bench)`];
 }
 
 /** The Farm 300 parked in the small bay, switched off, and its plug job started by hand (#220): the guide on screen and the cap glowing. */
@@ -1146,7 +1146,7 @@ export function handTyre(g: SceneGame): string[] {
   if (!f.started.puncture) f.leave('puncture', 0.5);
   f.tyre = f.tyreWheels.includes(2) ? 2 : f.tyre; // the rear left, beside you at the bench
   setTimeout(() => g.bench.hand.debugStart('tyre'), 500); // once a frame has moved the quad to the bay, which the bench reads
-  return ['the Farm 300 is in the bay with a puncture and "Fix a tyre" started by hand: E on the wheel to jack it, the socket set on the wheel nuts, the tyre levers on the tyre lying on the floor, the socket set again, the foot pump on the valve'];
+  return ['the Farm 300 is in the bay with a puncture and "Fix a tyre" started by hand: [E] on the wheel to jack it, the socket set on the wheel nuts, the tyre levers on the tyre lying on the floor, the socket set again, the foot pump on the valve'];
 }
 
 /**
@@ -1175,7 +1175,7 @@ export function handCarb(g: SceneGame, say: Say): string[] {
   u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
   say('farm.washer true');
   setTimeout(() => g.bench.hand.debugStart('degum'), 500); // once a frame has moved the quad to the bay, which the bench reads
-  return ['the Farm 300 is in the bay with "Strip and dip the gummed carb" started by hand: the flat screwdriver on the carb takes it off, then E at the parts washer to soak it and blow it through, then the screwdriver on the carb again; byhand carb, byhand tap for the other two'];
+  return ['the Farm 300 is in the bay with "Strip and dip the gummed carb" started by hand: the flat screwdriver on the carb takes it off, then [E] at the parts washer to soak it and blow it through, then the screwdriver on the carb again; byhand carb, byhand tap for the other two'];
 }
 
 /** A car's carb by hand (#1460): the Tor or the Finch in the big bay with its bonnet up and "Clean the carb" started by hand. */
@@ -1199,7 +1199,7 @@ export function handFuel(g: SceneGame, say: Say): string[] {
   }
   say(`tp me ${u.id}`);
   startByHand(g, u, 'fuel', jobSpec('plover', 'fuel'));
-  return ['the old bike with its tarp off and its varnished fuel drain started by hand: E on the fuel line for the can, the flat screwdriver on its clip takes it off, E at the fuel tap runs fresh fuel through (let go in time), the screwdriver puts the line back'];
+  return ['the old bike with its tarp off and its varnished fuel drain started by hand: [E] on the fuel line for the can, the flat screwdriver on its clip takes it off, [E] at the fuel tap runs fresh fuel through (let go in time), the screwdriver puts the line back'];
 }
 
 /**
@@ -1234,37 +1234,37 @@ const handTopUp = (model: string, bayName: keyof SceneBays, kind: string, says: 
   setTimeout(() => startByHand(g, u, kind, isTuneKind(kind) ? g.bench.hand.tuneSpec(u, kind) : jobSpec(u.model, kind)), 500);
   return [`the ${u.label} is in the bay with ${says}`];
 };
-export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, E held on it pours the oil (let go at the click), E on the handlebars rocks it to mix, the cap back on');
-export const handSump = handTopUp('farm300', 'bay', 'sump', '"Top up the engine oil" started by hand: the dipstick out on its filler cap, E held there pours (let go at the click), give it a few seconds to settle, dip it again, the cap back on');
+export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, [E] held on it pours the oil (let go at the click), [E] on the handlebars rocks it to mix, the cap back on');
+export const handSump = handTopUp('farm300', 'bay', 'sump', '"Top up the engine oil" started by hand: the dipstick out on its filler cap, [E] held there pours (let go at the click), give it a few seconds to settle, dip it again, the cap back on');
 // The air jobs by hand (#1462), set up as the topping up is: the vehicle in its bay, its bonnet up if it has one, and the job started.
-export const handFilter = handTopUp('farm300', 'bay', 'filter', '"Clean the air filter" started by hand: lift the seat off (E at the back), the air box clips by hand, E on the filter holds it up, E at the parts washer puts it in, hold E there to wash it, then again to oil it (let go at the click), the filter back in and the lid on');
-export const handBoot = handTopUp('finch', 'bay2', 'boot', 'its bonnet up and "Renew the intake boot" started by hand: the air cleaner off by hand, E on the boot sprays round it, the flat screwdriver held on its clips takes the old one off and does the new one up (let go at the click), the air cleaner back on');
-export const handSnorkel = handTopUp('tor', 'bay2', 'snorkel', 'its bonnet up and "Fit a snorkel" started by hand: the 13 mm spanner held on the base on the left wing (the 10 mm slips), E on the pipe up the screen\'s side, the flat screwdriver held on the joint at its foot and on the clamp at the air cleaner (let go at the click)');
+export const handFilter = handTopUp('farm300', 'bay', 'filter', '"Clean the air filter" started by hand: lift the seat off ([E] at the back), the air box clips by hand, [E] on the filter holds it up, [E] at the parts washer puts it in, hold [E] there to wash it, then again to oil it (let go at the click), the filter back in and the lid on');
+export const handBoot = handTopUp('finch', 'bay2', 'boot', 'its bonnet up and "Renew the intake boot" started by hand: the air cleaner off by hand, [E] on the boot sprays round it, the flat screwdriver held on its clips takes the old one off and does the new one up (let go at the click), the air cleaner back on');
+export const handSnorkel = handTopUp('tor', 'bay2', 'snorkel', 'its bonnet up and "Fit a snorkel" started by hand: the 13 mm spanner held on the base on the left wing (the 10 mm slips), [E] on the pipe up the screen\'s side, the flat screwdriver held on the joint at its foot and on the clamp at the air cleaner (let go at the click)');
 // The exhaust jobs by hand (#1463): a two-stroke quad's silencer at the bench, the Tor over the open pit, the tractor's upright exhaust.
-export const handPacking = handTopUp('hornet', 'bay', 'packing', '"Repack the silencer" started by hand: the 10 mm spanner held on the silencer under the tail undoes its bolts (the 13 mm slips), E on it pulls the burnt packing out, E held stuffs the new in (let go at the click, or it is rammed), the 10 mm spanner bolts it back on');
-export const handPatch = handTopUp('tor', 'bay2', 'exhaust', '"Patch the holed silencer" started by hand over the open pit: walk down the steps and look up at the silencer under the right side, E on it looks along it, the 13 mm spanner held on the clamp where the tailpipe goes in, E held on the silencer wraps the bandage (let go at the click), the 13 mm spanner does the clamp up');
-export const handJoint = handTopUp('hartley', 'bay2', 'exhaustJoint', '"Seal the exhaust joint" started by hand: E at the foot of the upright exhaust holds the rag over the joint, the 13 mm spanner held slackens its clamp (the 10 mm slips), E pastes it, E pushes it home, the 13 mm spanner does the clamp up (let go at the click)');
+export const handPacking = handTopUp('hornet', 'bay', 'packing', '"Repack the silencer" started by hand: the 10 mm spanner held on the silencer under the tail undoes its bolts (the 13 mm slips), [E] on it pulls the burnt packing out, [E] held stuffs the new in (let go at the click, or it is rammed), the 10 mm spanner bolts it back on');
+export const handPatch = handTopUp('tor', 'bay2', 'exhaust', '"Patch the holed silencer" started by hand over the open pit: walk down the steps and look up at the silencer under the right side, [E] on it looks along it, the 13 mm spanner held on the clamp where the tailpipe goes in, [E] held on the silencer wraps the bandage (let go at the click), the 13 mm spanner does the clamp up');
+export const handJoint = handTopUp('hartley', 'bay2', 'exhaustJoint', '"Seal the exhaust joint" started by hand: [E] at the foot of the upright exhaust holds the rag over the joint, the 13 mm spanner held slackens its clamp (the 10 mm slips), [E] pastes it, [E] pushes it home, the 13 mm spanner does the clamp up (let go at the click)');
 // Inside the engine by hand (#1464): the Hornet's top end and its big-bore kit, the Farm 300's valves and the tractor's.
-export const handTopEnd = handTopUp('hornet', 'bay', 'topEnd', '"Rebuild the top end" started by hand: the socket set held on the head nuts (a spanner slips), E held on the barrel eases it off and the old piston comes up to look at, E lays it down, E fits the new one, E held eases the barrel back over the rings (let go at the click, or a ring snaps), the socket set does the head nuts up');
-export const handBore = handTopUp('hornet', 'bay', 'bore', '"Fit the big-bore kit" started by hand: the socket set held on the head nuts, E slides the old barrel off, E rings the kit\'s piston, E held eases the kit\'s barrel on (let go at the click, or a ring snaps), the socket set does the head nuts up');
+export const handTopEnd = handTopUp('hornet', 'bay', 'topEnd', '"Rebuild the top end" started by hand: the socket set held on the head nuts (a spanner slips), [E] held on the barrel eases it off and the old piston comes up to look at, [E] lays it down, [E] fits the new one, [E] held eases the barrel back over the rings (let go at the click, or a ring snaps), the socket set does the head nuts up');
+export const handBore = handTopUp('hornet', 'bay', 'bore', '"Fit the big-bore kit" started by hand: the socket set held on the head nuts, [E] slides the old barrel off, [E] rings the kit\'s piston, [E] held eases the kit\'s barrel on (let go at the click, or a ring snaps), the socket set does the head nuts up');
 export const handValves = handTopUp('farm300', 'bay', 'valves', '"Set the valve clearances" started by hand: the 10 mm spanner on the tappet covers, the socket set held on the crank nut on the right turns it to the top, the feeler gauge in on the adjusters, the 10 mm on the locknuts, the flat screwdriver held on the adjusters (let go at the click, or they are tight), the locknuts done up, the covers back');
 // The engine out and in by hand (#1465): the mounts on the Farm 300 and the tractor, the sump gasket on the Tor over the pit, the barn
 // find's engine out and the Farm 300's put back in.
-export const handMounts = handTopUp('farm300', 'bay', 'mounts', '"Renew the engine mounts" started by hand: E on the sump puts the jack under it, the socket set held on the engine mounts undoes them (a spanner slips), E on them drops the new rubbers in, E on the sump lets the jack down, the socket set does them up (let go at the click, or a bolt strips)');
+export const handMounts = handTopUp('farm300', 'bay', 'mounts', '"Renew the engine mounts" started by hand: [E] on the sump puts the jack under it, the socket set held on the engine mounts undoes them (a spanner slips), [E] on them drops the new rubbers in, [E] on the sump lets the jack down, the socket set does them up (let go at the click, or a bolt strips)');
 export const handTractorMounts = handTopUp('hartley', 'bay2', 'mounts', '"Renew the engine mounts" started by hand: the jack under the sump, the socket set on the mounts low on the block\'s side, the rubbers, the jack down and the mounts done up, as on a quad');
-export const handGasket = handTopUp('tor', 'bay2', 'gasket', '"Renew the sump gasket" started by hand over the open pit: down the steps, E on the sump looks for the weep, E held drains it into the tray, the 10 mm spanner held undoes the sump bolts (the 13 mm slips), the flat screwdriver held scrapes the old gasket off, E lays the new one, the 10 mm does the bolts up in order (let go at the click), E pours the oil back');
-export const handPull = handTopUp('rusty', 'bay', 'pull', '"Take the engine out" started by hand: E held on the sump drains it, the 13 mm spanner held on the exhaust joint, the socket set held on the engine mounts, E held on the top of the engine lifts it on the hoist (let go at the click, or it swings), E stands it down');
-export const handSwap = handTopUp('farm300', 'bay', 'swap', '"Fit the spare engine" started by hand with its own engine out on the floor: E on the engine mounts wheels the hoist over, E held on the top of the engine lets it down (let go at the click, or it knocks the frame), the socket set held on the mounts, the 13 mm spanner held on the exhaust joint, E on the engine fills it with oil');
+export const handGasket = handTopUp('tor', 'bay2', 'gasket', '"Renew the sump gasket" started by hand over the open pit: down the steps, [E] on the sump looks for the weep, [E] held drains it into the tray, the 10 mm spanner held undoes the sump bolts (the 13 mm slips), the flat screwdriver held scrapes the old gasket off, [E] lays the new one, the 10 mm does the bolts up in order (let go at the click), [E] pours the oil back');
+export const handPull = handTopUp('rusty', 'bay', 'pull', '"Take the engine out" started by hand: [E] held on the sump drains it, the 13 mm spanner held on the exhaust joint, the socket set held on the engine mounts, [E] held on the top of the engine lifts it on the hoist (let go at the click, or it swings), [E] stands it down');
+export const handSwap = handTopUp('farm300', 'bay', 'swap', '"Fit the spare engine" started by hand with its own engine out on the floor: [E] on the engine mounts wheels the hoist over, [E] held on the top of the engine lets it down (let go at the click, or it knocks the frame), the socket set held on the mounts, the 13 mm spanner held on the exhaust joint, [E] on the engine fills it with oil');
 // The drive by hand (#1466): the Hornet's chain at the bench and the farm bike's at the washer, the Bruin's belt, the Farm 300's throttle
 // cable and the tractor's at its hand throttle, and the T185's clutch.
-export const handChain = handTopUp('hornet', 'bay', 'chain', '"Adjust and oil the chain" started by hand: the 10 mm spanner on the chainguard, E on the chain holds it up to see its slack, the socket set held on the rear axle nuts (a spanner slips), the 13 mm held on the chain adjuster (let go at the click, or it is bar tight), E held oils it, the socket set does the nuts up, the guard back on');
-export const handChainWash = handTopUp('shepherd', 'bay', 'chainWash', '"Wash and oil the chain" started by hand: the 10 mm spanner on the chainguard, E on the chain flexes the links, E held at the parts washer swills it, E held again oils it (let go at the click), the guard back on');
-export const handBelt = handTopUp('bruin', 'bay', 'newBelt', '"Change the drive belt" started by hand: the socket set held on the belt cover on the left of the engine (a spanner slips), E on the belt works the old one off, E fits a new one from the shelf, the socket set does the cover up (let go at the click, or a bolt strips)');
-export const handCable = handTopUp('farm300', 'bay', 'cable', '"Free and oil the throttle cable" started by hand: the pliers on the cable at the thumb throttle, E held drips oil down it (let go at the click), E opens the throttle and lets go, the 10 mm spanner held on the adjuster sets the free play (let go at the click, or there is none)');
+export const handChain = handTopUp('hornet', 'bay', 'chain', '"Adjust and oil the chain" started by hand: the 10 mm spanner on the chainguard, [E] on the chain holds it up to see its slack, the socket set held on the rear axle nuts (a spanner slips), the 13 mm held on the chain adjuster (let go at the click, or it is bar tight), [E] held oils it, the socket set does the nuts up, the guard back on');
+export const handChainWash = handTopUp('shepherd', 'bay', 'chainWash', '"Wash and oil the chain" started by hand: the 10 mm spanner on the chainguard, [E] on the chain flexes the links, [E] held at the parts washer swills it, [E] held again oils it (let go at the click), the guard back on');
+export const handBelt = handTopUp('bruin', 'bay', 'newBelt', '"Change the drive belt" started by hand: the socket set held on the belt cover on the left of the engine (a spanner slips), [E] on the belt works the old one off, [E] fits a new one from the shelf, the socket set does the cover up (let go at the click, or a bolt strips)');
+export const handCable = handTopUp('farm300', 'bay', 'cable', '"Free and oil the throttle cable" started by hand: the pliers on the cable at the thumb throttle, [E] held drips oil down it (let go at the click), [E] opens the throttle and lets go, the 10 mm spanner held on the adjuster sets the free play (let go at the click, or there is none)');
 export const handTractorCable = handTopUp('hartley', 'bay2', 'cable', '"Free and oil the throttle cable" started by hand at the hand throttle under the steering wheel: the pliers, the oil, the throttle opened and let go, the free play set with the 10 mm spanner, as on a quad');
-export const handClutch = handTopUp('t185', 'bay', 'clutch', '"Fit a new clutch plate" started by hand: the 10 mm spanner on the big clutch cover on the right, E on the plates measures them, the 10 mm held undoes the springs, held again does them up on the new plates (let go at the click, or a bolt strips), the cover back on');
+export const handClutch = handTopUp('t185', 'bay', 'clutch', '"Fit a new clutch plate" started by hand: the 10 mm spanner on the big clutch cover on the right, [E] on the plates measures them, the 10 mm held undoes the springs, held again does them up on the new plates (let go at the click, or a bolt strips), the cover back on');
 export const handTractorValves = handTopUp('hartley', 'bay2', 'valves', '"Set the valve clearances" started by hand: the 10 mm spanner on the rocker cover on top of the engine, the socket set held on the crank nut on the fan belt pulley, then the gauge, the locknuts, the adjusters and the cover as on a quad');
-export const handCoolant = handTopUp('tor', 'bay2', 'coolant', 'its bonnet up and "Top up the coolant" started by hand: the radiator cap off, the flat screwdriver on the hose clip (let go at the click), the 10 mm spanner on the thermostat housing, pour at the cap (let go at the click), then E on the cap bleeds it and puts it back');
+export const handCoolant = handTopUp('tor', 'bay2', 'coolant', 'its bonnet up and "Top up the coolant" started by hand: the radiator cap off, the flat screwdriver on the hose clip (let go at the click), the 10 mm spanner on the thermostat housing, pour at the cap (let go at the click), then [E] on the cap bleeds it and puts it back');
 
 /** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
 export function handPoints(g: SceneGame, say: Say): string[] {
@@ -1289,7 +1289,7 @@ export function handBrake(g: SceneGame, say: Say): string[] {
   }
   say(`tp me ${u.id}`);
   startByHand(g, u, 'brake', g.bench.hand.specFor(u, 'brake'));
-  return ['the old bike with its tarp off and "Free the seized brake" started by hand on its rear wheel: E under the frame jacks it, the socket set held on the axle nut takes the wheel out, E on the brake drum soaks it, the hammer taps it, the 13 mm spanner held works the cam free (let go at the click, or it bends), E greases it, the socket set puts the wheel back, E on the handlebars squeezes the lever'];
+  return ['the old bike with its tarp off and "Free the seized brake" started by hand on its rear wheel: [E] under the frame jacks it, the socket set held on the axle nut takes the wheel out, [E] on the brake drum soaks it, the hammer taps it, the 13 mm spanner held works the cam free (let go at the click, or it bends), [E] greases it, the socket set puts the wheel back, [E] on the handlebars squeezes the lever'];
 }
 
 /**
@@ -1310,9 +1310,9 @@ const handWheel = (model: string, bayName: keyof SceneBays, kind: string, fault:
   setTimeout(() => startByHand(g, u, kind, g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
   return [`the ${u.label} is in the bay with ${says}`];
 };
-export const handBrakeWash = handWheel('farm300', 'bay', 'brakeWash', 'brakeMud', '"Wash the caked brakes" started by hand: E under the frame jacks it, the socket set held on the wheel nuts takes the wheel off, E on the caliper behind it looks at the pads, E held at the parts washer scrubs them (let go at the click, or they soak), E refits them, the socket set held does the nuts up (let go at the click, or one strips)');
-export const handCaliper = handWheel('tor', 'bay2', 'caliper', 'caliper', '"Free the dragging caliper" started by hand over the open pit, on its rear left wheel: down the steps, E on the wheel feels it hot, the 13 mm spanner held on the caliper behind it undoes its bolts (the 10 mm slips), E held works the piston back with the clamp (let go at the click, or its seal tears), the 13 mm spanner does it up again (let go at the click, or a bolt strips)');
-export const handBearing = handWheel('hartley', 'bay2', 'bearing', 'bearing', '"Replace the worn wheel bearing" started by hand over the open pit, on its rear left wheel: E on the wheel listens for the grumble, the socket set held on the hub nut takes the wheel and hub off, the hammer on the bearing drifts the old one out, E held presses the new one in at the vice (let go at the click, or its race cracks), E packs it with grease, the socket set does the hub nut up (let go at the click, or it runs hot)');
+export const handBrakeWash = handWheel('farm300', 'bay', 'brakeWash', 'brakeMud', '"Wash the caked brakes" started by hand: [E] under the frame jacks it, the socket set held on the wheel nuts takes the wheel off, [E] on the caliper behind it looks at the pads, [E] held at the parts washer scrubs them (let go at the click, or they soak), [E] refits them, the socket set held does the nuts up (let go at the click, or one strips)');
+export const handCaliper = handWheel('tor', 'bay2', 'caliper', 'caliper', '"Free the dragging caliper" started by hand over the open pit, on its rear left wheel: down the steps, [E] on the wheel feels it hot, the 13 mm spanner held on the caliper behind it undoes its bolts (the 10 mm slips), [E] held works the piston back with the clamp (let go at the click, or its seal tears), the 13 mm spanner does it up again (let go at the click, or a bolt strips)');
+export const handBearing = handWheel('hartley', 'bay2', 'bearing', 'bearing', '"Replace the worn wheel bearing" started by hand over the open pit, on its rear left wheel: [E] on the wheel listens for the grumble, the socket set held on the hub nut takes the wheel and hub off, the hammer on the bearing drifts the old one out, [E] held presses the new one in at the vice (let go at the click, or its race cracks), [E] packs it with grease, the socket set does the hub nut up (let go at the click, or it runs hot)');
 
 /**
  * The body and kit by hand (#1469): the Farm 300 in the bay with its front right track rod bent, or its front left mudguard cracked; the
@@ -1327,9 +1327,9 @@ const handBody = (model: string, kind: string, hurt: (q: SceneUnit['quad']) => u
   setTimeout(() => startByHand(g, u, kind, g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
   return [`the ${u.label} is in the bay with ${says}`];
 };
-export const handCrash = handBody('farm300', 'crash', (q) => q.faults.damage('rod', 0.7, q.faults.steerWheels.at(-1) ?? 1), 'its front right track rod bent and "Mend the crash damage" started by hand on that wheel: E under the frame jacks it, E on the wheel spins it and sights along the rod, the socket set held on the wheel nuts takes it off, E held on the track rod behind it trues it at the vice (let go at the click, or it kinks), E puts the wheel back, the socket set does the nuts up (let go at the click, or one strips)');
-export const handPlastic = handBody('farm300', 'plasticTie', (q) => q.faults.damage('plastic', 0.5, 0), 'its front left mudguard cracked and "Cable-tie the cracked plastic" started by hand: E on the crack looks it over, E held drills the holes (let go at the click, or the crack runs on), E held pulls the cable ties tight (let go at the click, or one snaps), the pliers snip the tails');
-export const handSnowBlade = handBody('rb300', 'snowBlade', (q) => q.snowBlade.fitted && q.snowBlade.remove(), '"Fit the snow blade" started by hand: the socket set held on the mount plate between the front wheels (a spanner slips), E slides the push frame on to its hinge, the 13 mm spanner held on the angle pin (let go at the click, or it strips), E hooks the lift strap on the winch');
+export const handCrash = handBody('farm300', 'crash', (q) => q.faults.damage('rod', 0.7, q.faults.steerWheels.at(-1) ?? 1), 'its front right track rod bent and "Mend the crash damage" started by hand on that wheel: [E] under the frame jacks it, [E] on the wheel spins it and sights along the rod, the socket set held on the wheel nuts takes it off, [E] held on the track rod behind it trues it at the vice (let go at the click, or it kinks), [E] puts the wheel back, the socket set does the nuts up (let go at the click, or one strips)');
+export const handPlastic = handBody('farm300', 'plasticTie', (q) => q.faults.damage('plastic', 0.5, 0), 'its front left mudguard cracked and "Cable-tie the cracked plastic" started by hand: [E] on the crack looks it over, [E] held drills the holes (let go at the click, or the crack runs on), [E] held pulls the cable ties tight (let go at the click, or one snaps), the pliers snip the tails');
+export const handSnowBlade = handBody('rb300', 'snowBlade', (q) => q.snowBlade.fitted && q.snowBlade.remove(), '"Fit the snow blade" started by hand: the socket set held on the mount plate between the front wheels (a spanner slips), [E] slides the push frame on to its hinge, the 13 mm spanner held on the angle pin (let go at the click, or it strips), [E] hooks the lift strap on the winch');
 
 /** The old bike's tarp and its seized kickstart by hand (#1469), beside it, as its bench rows would start them. */
 const handFind = (kind: string, says: string) => (g: SceneGame, say: Say): string[] => {
@@ -1345,8 +1345,8 @@ const handFind = (kind: string, says: string) => (g: SceneGame, say: Say): strin
   startByHand(g, u, kind, g.bench.hand.specFor(u, kind));
   return [`the old bike with ${says}`];
 };
-export const handTarp = handFind('tarp', '"Take the tarp off" started by hand: E on the tarp unties the ropes, E held drags it off, E folds it up');
-export const handKick = handFind('kick', 'its tarp off and "Free the seized kickstart" started by hand: the 10 mm spanner on the clutch cover takes it off (the 13 mm slips), E on the kickstart soaks it, the hammer taps it, E held works it (let go at the click, or it bends), E greases it, the 10 mm held does the cover up (let go at the click, or a bolt strips), E kicks it through');
+export const handTarp = handFind('tarp', '"Take the tarp off" started by hand: [E] on the tarp unties the ropes, [E] held drags it off, [E] folds it up');
+export const handKick = handFind('kick', 'its tarp off and "Free the seized kickstart" started by hand: the 10 mm spanner on the clutch cover takes it off (the 13 mm slips), [E] on the kickstart soaks it, the hammer taps it, [E] held works it (let go at the click, or it bends), [E] greases it, the 10 mm held does the cover up (let go at the click, or a bolt strips), [E] kicks it through');
 
 /** The workshop manual (#221): the Farm 300 in the small bay, Amy stood by the bench, the steps on the card off and the bench opened on it. */
 export function manualAmy(g: SceneGame, say: Say): string[] {
@@ -1381,7 +1381,7 @@ export function carBonnet(model: string): (g: SceneGame, say: Say) => string[] {
     if (!taken) say(`tp ${u.id} to yard`);
     say(`bonnet open ${u.id}`);
     say(`tp me ${u.id}`);
-    return [`the ${u.label}'s bonnet is up${taken ? ' where it stands, as someone is sitting in it' : ''}: walk round to its nose to look in, E there drops it and lifts it again, then get in to see past it`];
+    return [`the ${u.label}'s bonnet is up${taken ? ' where it stands, as someone is sitting in it' : ''}: walk round to its nose to look in, [E] there drops it and lifts it again, then get in to see past it`];
   };
 }
 
@@ -1396,27 +1396,27 @@ export function seatOff(g: SceneGame, say: Say): string[] {
   say(`tp ${u.id} to yard`);
   say(`seat off ${u.id}`);
   say(`tp me ${u.id}`);
-  return [`${u.model === 'farm300' ? '' : 'no Farm 300 here, so '}the ${u.label}'s seat is off on the ground beside it: walk round to its back to look in at the battery and the air box, E there puts it back and takes it off again`];
+  return [`${u.model === 'farm300' ? '' : 'no Farm 300 here, so '}the ${u.label}'s seat is off on the ground beside it: walk round to its back to look in at the battery and the air box, [E] there puts it back and takes it off again`];
 }
 
 /** The shed catalogue open on the workbench (#1387), to see each piece's picture beside its row. */
 export function shedCatalogue(g: SceneGame): string[] {
   setTimeout(() => g.shedView.open(), 500); // once the tp has landed you at the bench
-  return ['the shed catalogue is open: each piece has its picture beside its row, greyed with a row you can\'t buy now; B closes it'];
+  return ['the shed catalogue is open: each piece has its picture beside its row, greyed with a row you can\'t buy now; [B] closes it'];
 }
 
 /** The small ads card open in the barn (#1392), to see each ad's photo beside it and, a page on, each of yours. */
 export function smallAds(g: SceneGame): string[] {
   setTimeout(() => g.classifiedsView.open(), 500); // once the tp has landed you in the barn
-  return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
+  return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, [B] closes it'];
 }
 
 // The electrics by hand (#1468): the Tor's bulbs, blades and horn, the Farm 300's battery out from under its seat, the Tor's back in under
 // its bonnet, and a pair of spotlamps on the Farm 300.
-export const handElectrics = handTopUp('tor', 'bay2', 'electrics', '"Fit new bulbs, blades and horn" started by hand: the cross-head screwdriver held on the left headlamp\'s rim (the flat one cams out), E swaps the bulbs and puts the rim back, E on the wipers clips new blades on, the wire brush held on the horn behind the grille, the 10 mm spanner held on its terminal (let go at the click, or it strips)');
-export const handBatteryOut = handTopUp('farm300', 'bay', 'chargeOn', '"Take the battery out" started by hand: E on the seat takes it off, the 10 mm spanner held on the black terminal first and then the red (the red first is refused), E on the battery lifts it out into your hands');
-export const handBatteryIn = handTopUp('tor', 'bay2', 'chargeOff', 'its battery in your hands and "Fit the battery you are carrying" started by hand: E on the bonnet lifts it, E on the tray lowers the battery in, the 10 mm spanner held on the hold-down, the red terminal and then the black, each let go at the click, and E on the bonnet shuts it');
-export const handSpotlamps = handTopUp('farm300', 'bay', 'spotlamps', '"Fit a pair of spotlamps" started by hand: the 13 mm spanner held on the stalks by the headlamps (the 10 mm slips), E mounts the lamps, the seat off and the 10 mm held on the red terminal (let go at the click), E held on the lamps aims them (let go at the click, or they point at the ground)');
+export const handElectrics = handTopUp('tor', 'bay2', 'electrics', '"Fit new bulbs, blades and horn" started by hand: the cross-head screwdriver held on the left headlamp\'s rim (the flat one cams out), [E] swaps the bulbs and puts the rim back, [E] on the wipers clips new blades on, the wire brush held on the horn behind the grille, the 10 mm spanner held on its terminal (let go at the click, or it strips)');
+export const handBatteryOut = handTopUp('farm300', 'bay', 'chargeOn', '"Take the battery out" started by hand: [E] on the seat takes it off, the 10 mm spanner held on the black terminal first and then the red (the red first is refused), [E] on the battery lifts it out into your hands');
+export const handBatteryIn = handTopUp('tor', 'bay2', 'chargeOff', 'its battery in your hands and "Fit the battery you are carrying" started by hand: [E] on the bonnet lifts it, [E] on the tray lowers the battery in, the 10 mm spanner held on the hold-down, the red terminal and then the black, each let go at the click, and [E] on the bonnet shuts it');
+export const handSpotlamps = handTopUp('farm300', 'bay', 'spotlamps', '"Fit a pair of spotlamps" started by hand: the 13 mm spanner held on the stalks by the headlamps (the 10 mm slips), [E] mounts the lamps, the seat off and the 10 mm held on the red terminal (let go at the click), [E] held on the lamps aims them (let go at the click, or they point at the ground)');
 // The air filter from the toolbox in the yard (#1613): the Farm 300 outside the barn, its seat off, and the job started as its button does.
 function yardFilterScene(g: SceneGame, say: Say): string[] {
   const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.engine.isRunning);
@@ -1498,17 +1498,17 @@ export const yardPodOff = (g: SceneGame, say: Say): string[] => {
 };
 
 // The toolbox's fuel jobs by hand (#1613), set up as the topping up is, with air, the wrong fuel or water in it to see go.
-export const handBleed = handTopUp('crag', 'bay2', 'bleed', '"Bleed the fuel at the lift pump" started by hand, its line full of air: the 10 mm spanner held on the bleed screw on the fuel filter (the 13 mm slips), hold E on the lift pump to work its lever a stroke at a time with the line read out, let go once it runs clear, the bleed screw done up (let go at the click)');
-export const handPumpOut = handTopUp('farm300', 'bay', 'pumpOut', '"Pump out the tank and carb" started by hand, red diesel in its petrol: the tank cap off by hand, hold E there to pump it out into a can, the cross-head held on the float bowl\'s drain screw, then held again to do it up (let go at the click), the cap back on');
-export const handWater = handTopUp('farm300', 'bay', 'water', '"Drain the water at the tap" started by hand, water in its sediment bowl: E puts a tray under the bowl, the flat screwdriver held on its drain screw until it runs clean, then held to do it up (let go at the click)');
+export const handBleed = handTopUp('crag', 'bay2', 'bleed', '"Bleed the fuel at the lift pump" started by hand, its line full of air: the 10 mm spanner held on the bleed screw on the fuel filter (the 13 mm slips), hold [E] on the lift pump to work its lever a stroke at a time with the line read out, let go once it runs clear, the bleed screw done up (let go at the click)');
+export const handPumpOut = handTopUp('farm300', 'bay', 'pumpOut', '"Pump out the tank and carb" started by hand, red diesel in its petrol: the tank cap off by hand, hold [E] there to pump it out into a can, the cross-head held on the float bowl\'s drain screw, then held again to do it up (let go at the click), the cap back on');
+export const handWater = handTopUp('farm300', 'bay', 'water', '"Drain the water at the tap" started by hand, water in its sediment bowl: [E] puts a tray under the bowl, the flat screwdriver held on its drain screw until it runs clean, then held to do it up (let go at the click)');
 // The toolbox's adjustments by hand (#1470), set up as the topping up is.
-export const tuneIdle = handTopUp('farm300', 'bay', 'idleUp', '"Wind the idle up" started by hand: the flat screwdriver on the idle screw on the carb, hold E and it winds in a click at a time, the tickover read out under the crosshair; let go where you want it, or hold on at the end and the thread strips');
-export const tuneTractorIdle = handTopUp('hartley', 'bay2', 'idleUp', '"Wind the idle up" started by hand on the injection pump\'s idle screw by the hand throttle: hold E with the flat screwdriver');
-export const tuneJet = handTopUp('hornet', 'bay', 'jetBigger', '"Fit a bigger main jet" started by hand: the cross-head on the float bowl, the flat screwdriver on the jet, hold E to go up a size at a time from the jet kit, screw it in (let go at the click), the bowl back');
+export const tuneIdle = handTopUp('farm300', 'bay', 'idleUp', '"Wind the idle up" started by hand: the flat screwdriver on the idle screw on the carb, hold [E] and it winds in a click at a time, the tickover read out under the crosshair; let go where you want it, or hold on at the end and the thread strips');
+export const tuneTractorIdle = handTopUp('hartley', 'bay2', 'idleUp', '"Wind the idle up" started by hand on the injection pump\'s idle screw by the hand throttle: hold [E] with the flat screwdriver');
+export const tuneJet = handTopUp('hornet', 'bay', 'jetBigger', '"Fit a bigger main jet" started by hand: the cross-head on the float bowl, the flat screwdriver on the jet, hold [E] to go up a size at a time from the jet kit, screw it in (let go at the click), the bowl back');
 export const tuneStop = handTopUp('farm300', 'bay', 'stopOut', '"Wind the throttle stop out" started by hand: the 10 mm on its locknut at the thumb throttle, the flat screwdriver held on the stop screw a turn at a time, the locknut back up (let go at the click)');
 export const tuneRevs = handTopUp('farm300', 'bay', 'revsUp', '"Raise the rev limiter" started by hand: its plug pulled apart by the plug lead, the flat screwdriver held on the dial a click at a time, the plug pushed back');
-export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit stiffer clutch springs" started by hand: the clutch cover and the spring bolts off with the 10 mm, hold E to swap to stiffer springs a step at a time, the bolts back up (let go at the click) and the cover on');
-export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
+export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit stiffer clutch springs" started by hand: the clutch cover and the spring bolts off with the 10 mm, hold [E] to swap to stiffer springs a step at a time, the bolts back up (let go at the click) and the cover on');
+export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold [E] and read the gauge, let go at the pressure you want (a tap leaves it)');
 export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
 
 /**

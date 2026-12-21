@@ -134,16 +134,16 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
       }
       if (q().snowBlade?.canFit) {
         out.snowBlade = flag(() => q().snowBlade.fitted, (v) => (v ? q().snowBlade.fit(false) : q().snowBlade.remove()), 'is the snow blade fitted? (the bench job fits one; set true or false here)');
-        out.snowBladeDown = flag(() => q().snowBlade.lowered, (v) => (q().snowBlade.lowered = v && q().snowBlade.fitted), 'is the snow blade let down? (T from the seat; the winch takes it there)');
-        out.snowBladeAngle = choice(Object.keys(BLADE_ANGLE_OF), () => angleName(q().snowBlade.angle), (v) => (q().snowBlade.angle = BLADE_ANGLE[v]), 'which way the angle pin sets it (E at the blade on foot)');
+        out.snowBladeDown = flag(() => q().snowBlade.lowered, (v) => (q().snowBlade.lowered = v && q().snowBlade.fitted), 'is the snow blade let down? ([T] from the seat; the winch takes it there)');
+        out.snowBladeAngle = choice(Object.keys(BLADE_ANGLE_OF), () => angleName(q().snowBlade.angle), (v) => (q().snowBlade.angle = BLADE_ANGLE[v]), 'which way the angle pin sets it ([E] at the blade on foot)');
         out.snowBladeSloppy = flag(() => q().snowBlade.sloppy, (v) => (q().snowBlade.sloppy = v && q().snowBlade.fitted), 'is its angle pin sloppy, so it rattles? (a botched fitting; "Put it right" tightens it)');
       }
-      if (q().liftSeat) out.seatOff = flag(() => liftSeat().off, (v) => liftSeat().set(!!v), 'is its seat off, on the ground beside it? (E at the back takes it off or puts it back; `seat off` and `seat on` too)');
-      if (q().bonnet) out.bonnet = flag(() => bonnet().open, (v) => bonnet().set(!!v), 'is its bonnet up? (E at the front lifts it or drops it; `bonnet open` and `bonnet close` too)');
-      if (q().tipBed) out.bedUp = flag(() => tipBed().want, (v) => tipBed().set(!!v), 'is the Yak\'s bed going up or up? Set true and it is all the way up at once (T beside it or from the seat works the ram; its engine is under it, #924)');
+      if (q().liftSeat) out.seatOff = flag(() => liftSeat().off, (v) => liftSeat().set(!!v), 'is its seat off, on the ground beside it? ([E] at the back takes it off or puts it back; `seat off` and `seat on` too)');
+      if (q().bonnet) out.bonnet = flag(() => bonnet().open, (v) => bonnet().set(!!v), 'is its bonnet up? ([E] at the front lifts it or drops it; `bonnet open` and `bonnet close` too)');
+      if (q().tipBed) out.bedUp = flag(() => tipBed().want, (v) => tipBed().set(!!v), 'is the Yak\'s bed going up or up? Set true and it is all the way up at once ([T] beside it or from the seat works the ram; its engine is under it, #924)');
       if (q().snowChains?.canFit) {
         const chains = () => q().snowChains;
-        out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold E at a wheel on foot to fit or take off one; set true or false here for all four)');
+        out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold [E] at a wheel on foot to fit or take off one; set true or false here for all four)');
         out.snowChainWheels = text(() => chainWheels(chains()), 'which wheels have a snow chain on');
         out.snowChainWear = num(() => Math.max(...chains().wear), (v) => chains().wear.fill(v), 0, 1, '', 'how worn the snow chains are, 0 new to 1 worn through (driven off the snow); sets all four; "Put it right" sets it to 0');
       }
@@ -165,12 +165,12 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
         out.radioState = text(() => `${radio().describe()}, signal ${radio().signal.toFixed(2)}`, 'what the radio is doing');
       }
       if (u().spec.mower) {
-        out.blade = flag(() => q().bladeOn, (v) => q().bladeOn !== !!v && g.toggleBlade(u()), 'the blade lever is forward (T in the game; the engine must be running)');
+        out.blade = flag(() => q().bladeOn, (v) => q().bladeOn !== !!v && g.toggleBlade(u()), 'the blade lever is forward ([T] in the game; the engine must be running)');
         out.bladeDull = num(() => g.bladeOf(u()).dull, (v) => (g.bladeOf(u()).dull = v), 0, 1, '', 'how blunt the blade is, 0 sharp to 1 blunt (gravel and tarmac blunt it; "Put it right" sharpens it)');
       }
       if (q().signals) out.indicators = choice(SIGNAL_MODES, () => signals().mode, (v) => signals().set(v), 'the indicators and hazards');
       if (q().wipers) {
-        out.wipers = choice(wipers().positions(), () => wipers().setting, (v) => wipers().set(v), 'the windscreen wipers\' stalk (X from the seat steps it on)');
+        out.wipers = choice(wipers().positions(), () => wipers().setting, (v) => wipers().set(v), 'the windscreen wipers\' stalk ([X] from the seat steps it on)');
         out.screenRain = ro(() => { const sr = u().screenRain; return sr ? screenCover(sr.glass) : 0; }, '', 'how much of the windscreen has rain on it, 0 to 1');
         if (q().model.userData.cabin) out.screenMist = ro(() => { const ms = u().cabMist; return ms ? cabMistCover(ms.grid) : 0; }, '', 'how much of the windscreen is misted on the inside, 0 to 1');
       }
@@ -252,7 +252,7 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
       if (q().canBodge) {
         quirks.exhaustBodge = flag(() => q().bodges.has('exhaust'), (v) => setBodge(q(), 'exhaust', v), 'a previous owner\'s loud aftermarket exhaust: louder, and a little more drive');
         quirks.lightBar = flag(() => q().bodges.has('lightBar'), (v) => setBodge(q(), 'lightBar', v), 'a light bar on the front rack, wired past the key: it lights only with the key off');
-        quirks.lightBarOn = flag(() => q().bodges.barOn, (v) => { if (q().bodges.has('lightBar')) q().bodges.barOn = !!v; }, 'the light bar\'s toggle (9)');
+        quirks.lightBarOn = flag(() => q().bodges.barOn, (v) => { if (q().bodges.has('lightBar')) q().bodges.barOn = !!v; }, 'the light bar\'s toggle ([9])');
         quirks.oddTyre = choice(['none', 'rear left', 'rear right'], () => oddTyreName(q()), (v) => setOddTyre(q(), v), 'a smaller tyre on one back corner: it pulls to that side');
       }
       out.quirks = group(() => quirks, 'tick one to give it that quirk');

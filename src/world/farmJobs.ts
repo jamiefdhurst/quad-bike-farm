@@ -181,25 +181,25 @@ export const FARM_JOBS: JobDefs = {
   logs: {
     label: 'Split and stack logs',
     chalk: 'Split some logs and stack them at the wood',
-    hint: 'Fit the log splitter on the tractor, put a round on the beam and hold E to push it through, then carry the logs to the stack by the hedge',
+    hint: 'Fit the log splitter on the tractor, put a round on the beam and hold [E] to push it through, then carry the logs to the stack by the hedge',
     needs: 'logYard',
   },
   feed: {
     label: 'Feed the animals',
     chalk: 'Feed the hens and the pig',
-    hint: 'Fill the bucket from the feed bin by the barn, then hold E at the hens\' run and again at the pig\'s sty',
+    hint: 'Fill the bucket from the feed bin by the barn, then hold [E] at the hens\' run and again at the pig\'s sty',
     needs: 'farmAnimals',
   },
   mow: {
     label: 'Mow the lawns',
     chalk: 'Mow the yard lawn and the paddock with the mower',
-    hint: 'Start the mower, push the blade lever forward (T) and mow both lawns in stripes. Blade off on the gravel and the road',
+    hint: 'Start the mower, push the blade lever forward ([T]) and mow both lawns in stripes. Blade off on the gravel and the road',
     needs: 'lawns',
   },
   clearSnow: {
     label: 'Clear the snow',
     chalk: 'Clear the snow off the yard and the drive',
-    hint: 'Fit the snow blade on the RB300 at the workbench, let it down with T and push the snow off the yard and along the drive',
+    hint: 'Fit the snow blade on the RB300 at the workbench, let it down with [T] and push the snow off the yard and along the drive',
     needs: 'road',
   }, // only on a morning under snow (snowJobWanted), on top of the day's jobs like feeding
   spray: SPRAY_JOB, // only on the board while the field wants it (the game leaves it off for the days a spray lasts)

@@ -158,7 +158,7 @@ describe('the hens and the pig, and feeding them (items/feedingHost.ts)', () => 
     expect(feedPrompt(g, 'hens').text).toBe('The bucket is empty: fill it at the feed bin by the barn');
     g.feedBucket.setFeed(1);
     g.player.position.set((pen.minX + pen.maxX) / 2, 0, pen.minZ - 0.3);
-    expect(feedPrompt(g, 'hens').text).toBe('Hold E to feed the hens');
+    expect(feedPrompt(g, 'hens').text).toBe('Hold [E] to feed the hens');
     for (let i = 0; i < 200 && !g.farmAnimals.fed.hens; i++) feedAnimals(g, 'hens', 0.1);
     expect(g.hud.toast).toHaveBeenCalledWith('The hens swarm the feed', 2.5);
     expect(g.farmJobs.say).toHaveBeenCalledWith('feedStart', false, g.feedBin.model.position);
@@ -184,7 +184,7 @@ describe('the hens and the pig, and feeding them (items/feedingHost.ts)', () => 
     bucket.interact();
     expect(g.feedBucket.held).toBe(true);
     const bin = g.added.find((o) => o.target === g.feedBin.proxy);
-    expect(bin.prompt()).toEqual({ text: 'Hold E to fill the bucket with feed' });
+    expect(bin.prompt()).toEqual({ text: 'Hold [E] to fill the bucket with feed' });
     expect(g.added).toHaveLength(4); // the run, the sty, the bin and the bucket
   });
 });

@@ -41,8 +41,8 @@ describe('FieldWorkHost', () => {
   it('says what the sprayer and harrows are doing to whoever is pulling them', () => {
     const { host } = standIn();
     expect(host.sprayStatus()).toContain('50% in the tank');
-    expect(host.sprayStatus()).toContain('T to fold the boom out');
-    expect(host.harrowStatus()).toContain('T to lower the tines');
+    expect(host.sprayStatus()).toContain('[T] to fold the boom out');
+    expect(host.harrowStatus()).toContain('[T] to lower the tines');
   });
 
   it('notes the hay made and ticks the job off when the last stage is over', () => {

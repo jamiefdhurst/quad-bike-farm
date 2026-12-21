@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { barnShape, placeInBarn } from '../world/barn.ts';
 import { boardFont } from '../world/boardFont.ts';
 import type { PhotoWall, Print } from './photos.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const BOARD_W = 1.3; // metres
 const BOARD_H = 1;
@@ -11,7 +12,7 @@ const PX_H = 800;
 const PRINT_W = 220; // pixels: white border included
 const PRINT_H = 176;
 /** What the close-up says with nothing pinned: the camera is 7 (game.ts), as the controls list says. */
-export const EMPTY_BOARD = 'Nothing pinned yet. Press 7 to take a photo.';
+export const EMPTY_BOARD = 'Nothing pinned yet. Press [7] to take a photo.';
 
 export const HEADING = 'PHOTOS'; // lettered across the top of the cork
 const PIN_COLOURS = ['#c43a2e', '#2f6fb5', '#e0b42c', '#3f9a4c'];
@@ -79,7 +80,7 @@ export class PhotoBoardView {
   }
 
   prompt(): string {
-    return this.wall.photos.length ? 'Look at the photos' : 'The cork board (take a photo with 7)';
+    return this.wall.photos.length ? 'Look at the photos' : 'The cork board (take a photo with [7])';
   }
 
   open(): void {
@@ -205,6 +206,6 @@ export class PhotoBoardView {
       div.append(img, cap);
       return div;
     });
-    this.gridEl?.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: EMPTY_BOARD })]));
+    this.gridEl?.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: keysIn(EMPTY_BOARD) })]));
   }
 }

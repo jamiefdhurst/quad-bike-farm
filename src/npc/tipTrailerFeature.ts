@@ -86,7 +86,7 @@ export class TipTrailerWatch {
       // With muck in the tub T tilts it just enough to spread and holds it there; Shift+T tips it all the way out in one heap.
       const spread = !g.muck.empty && !(input.isDown('ShiftLeft') || input.isDown('ShiftRight'));
       const note = t.toggleTip(spread ? g.muckParams.spreadTipTo : 1);
-      if (!note && spread && t.bed.want) g.hud.toast('Tub tilted to spread: drive on slowly. T lowers it, Shift+T tips the lot out', 3);
+      if (!note && spread && t.bed.want) g.hud.toast('Tub tilted to spread: drive on slowly. [T] lowers it, Shift+[T] tips the lot out', 3);
       if (note) g.achievements.note('tipped');
       if (note) g.hud.toast(note.replace('the bed', 'the tub'), 2);
     }

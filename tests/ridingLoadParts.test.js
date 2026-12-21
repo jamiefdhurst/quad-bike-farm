@@ -127,11 +127,11 @@ describe('the sprayer, the harrows and E at the tipping trailer (buildFieldTrail
 
   it('says what E there does', () => {
     const t = { cargo: [], bed: { tip: 0 }, freeCargoSpot: () => 0 };
-    expect(tipTrailerPrompt(game(), t)).toEqual({ text: 'The little tipping trailer   ·   T to tip it' });
-    expect(tipTrailerPrompt(game({ farmJobs: { canForkMuck: () => true } }), t)).toEqual({ text: 'Hold E to fork muck into the trailer' });
+    expect(tipTrailerPrompt(game(), t)).toEqual({ text: 'The little tipping trailer   ·   [T] to tip it' });
+    expect(tipTrailerPrompt(game({ farmJobs: { canForkMuck: () => true } }), t)).toEqual({ text: 'Hold [E] to fork muck into the trailer' });
     expect(tipTrailerPrompt(game({ heldLoad: () => ({}) }), t)).toBe('Put the jerry can in the trailer');
-    expect(tipTrailerPrompt(game({ heldLoad: () => ({}) }), { ...t, bed: { tip: 0.5 } })).toEqual({ text: 'The tub is up   ·   G put the jerry can down' });
-    expect(tipTrailerPrompt(game({ heldLoad: () => ({}) }), { ...t, freeCargoSpot: () => null })).toEqual({ text: 'The trailer is full   ·   G put the jerry can down' });
+    expect(tipTrailerPrompt(game({ heldLoad: () => ({}) }), { ...t, bed: { tip: 0.5 } })).toEqual({ text: 'The tub is up   ·   [G] put the jerry can down' });
+    expect(tipTrailerPrompt(game({ heldLoad: () => ({}) }), { ...t, freeCargoSpot: () => null })).toEqual({ text: 'The trailer is full   ·   [G] put the jerry can down' });
   });
 });
 
@@ -227,7 +227,7 @@ describe('trailers and their loads (trailerLoads)', () => {
       companions: [{ root: { position: new THREE.Vector3(1, 0, 0) }, voice: { say } }, { root: { position: new THREE.Vector3(200, 0, 0) }, voice: { say: vi.fn() } }],
     };
     handleLoadEvents(g, ['aboard', 'released', 'slid']);
-    expect(g.hud.toast.mock.calls.map((c) => c[0])).toEqual(['It is on: E on the quad to strap it down', 'Let go at the foot of the ramp', 'It slid off the back']);
+    expect(g.hud.toast.mock.calls.map((c) => c[0])).toEqual(['It is on: [E] on the quad to strap it down', 'Let go at the foot of the ramp', 'It slid off the back']);
     expect(say.mock.calls.map((c) => c[0])).toEqual(['loadAboard', 'loadSlid']);
     const quad = q();
     const units = [{ quad, label: 'Farm 300' }];
@@ -236,7 +236,7 @@ describe('trailers and their loads (trailerLoads)', () => {
     expect(strap.strapped).toBe(true);
     expect(say).toHaveBeenLastCalledWith('loadStrap', { urgent: false });
     expect(loadedPrompt({ trailer: g.trailer, units }, quad)).toBe('Undo the strap');
-    expect(loadedPrompt({ trailer: { load: { mode: 'ramp' } }, units }, quad)).toEqual({ text: 'On the ramps   ·   hold X to wind it up (Shift X to pay out), V to push it up' });
+    expect(loadedPrompt({ trailer: { load: { mode: 'ramp' } }, units }, quad)).toEqual({ text: 'On the ramps   ·   hold [X] to wind it up (Shift [X] to pay out), [V] to push it up' });
   });
 
   it('hands the bale trailer the winch\'s way and the push: X winches the nearest quad on, Shift X pays out, and a forced load holds', () => {
@@ -450,10 +450,10 @@ describe('E on a vehicle (unitPrompt)', () => {
   });
 
   it('says what you are holding would do to it first', () => {
-    expect(unitPrompt(game({ hose: { held: true } }), unit())).toEqual({ text: 'Hold E to wash the Farm 300 (40% muddy)   ·   G put the hose back' });
-    expect(unitPrompt(game({ can: { held: true, litres: 5 } }), unit({}, quad({ fuel: { level: 1, space: 0, params: {} } })))).toEqual({ text: 'The Farm 300 is full   ·   G put the can down' });
-    expect(unitPrompt(game({ leads: { held: true, ends: [] } }), unit())).toBe('Clamp the jump leads on the Farm 300   ·   G put them down');
-    expect(unitPrompt(game(), unit({}, quad({ speed: 5 })))).toEqual({ text: 'The Farm 300 is going too fast to get on   ·   K ignition' });
+    expect(unitPrompt(game({ hose: { held: true } }), unit())).toEqual({ text: 'Hold [E] to wash the Farm 300 (40% muddy)   ·   [G] put the hose back' });
+    expect(unitPrompt(game({ can: { held: true, litres: 5 } }), unit({}, quad({ fuel: { level: 1, space: 0, params: {} } })))).toEqual({ text: 'The Farm 300 is full   ·   [G] put the can down' });
+    expect(unitPrompt(game({ leads: { held: true, ends: [] } }), unit())).toBe('Clamp the jump leads on the Farm 300   ·   [G] put them down');
+    expect(unitPrompt(game(), unit({}, quad({ speed: 5 })))).toEqual({ text: 'The Farm 300 is going too fast to get on   ·   [K] ignition' });
     expect(unitPrompt(game({ herDriving: () => ({ name: 'Jess' }) }), unit({}, quad({ speed: 5 })))).toBe('Ask Jess to stop and let you on');
     expect(unitPrompt(game(), unit({}, quad({ isTipped: true })))).toBe('Right the Farm 300');
   });

@@ -27,6 +27,7 @@ import type { TrafficView } from './trafficView.ts';
 import type { PostParams } from './traffic.ts';
 import type { AudioHub } from '../audio/engineAudio.ts';
 import type { SmokeParams } from '../effects/exhaustSmoke.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 type XZ = { x: number, z: number };
 
@@ -520,7 +521,7 @@ export class RollingRoadHost {
       return;
     }
     const on = this.onTheRollers();
-    s.show([{ text: 'ROLLING ROAD', size: 22, bold: true }, { text: price, size: 20 }, { text: on ? 'READY: press E' : 'Ride a quad on', size: 18, colour: on ? '#9ad08a' : '#f2b134' }, { text: 'Engine running,', size: 15 }, { text: 'out of gear.', size: 15 }]);
+    s.show([{ text: 'ROLLING ROAD', size: 22, bold: true }, { text: price, size: 20 }, { text: on ? keysIn('READY: press [E]') : 'Ride a quad on', size: 18, colour: on ? '#9ad08a' : '#f2b134' }, { text: 'Engine running,', size: 15 }, { text: 'out of gear.', size: 15 }]);
   }
 
   updateRun(dt: number): void {

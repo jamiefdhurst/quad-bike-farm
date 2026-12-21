@@ -43,12 +43,12 @@ export const COMBED_ALONG_X = 2; // the mat went mostly east to west
 export const HARROW_JOB: { label: string, chalk: string, hint: string, needs: string } = {
   label: 'Harrow the field',
   chalk: 'Harrow the field inside the track with the chain harrows',
-  hint: 'Hitch the harrows to the tractor or a quad with a rack with J, lower the tines with T and drag them up and down the field in overlapping lines',
+  hint: 'Hitch the harrows to the tractor or a quad with a rack with [J], lower the tines with [T] and drag them up and down the field in overlapping lines',
   needs: 'harrowField',
 };
 
 export const HARROW_PHASE_TEXT = {
-  lower: 'Lower the tines with T',
+  lower: 'Lower the tines with [T]',
   harrow: 'Drag the harrows up and down the field in overlapping lines',
   done: 'The field is harrowed',
 };

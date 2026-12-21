@@ -65,7 +65,7 @@ export type HayEvent = { type: 'cut' | 'baled', cells: number[] } | { type: 'cut
 export const HAY_PHASE_TEXT: Record<string, string> = {
   cut: 'Mow the hay meadow south of the yard with the tractor',
   bale: 'Drive over the cut hay and the baler leaves bales behind you',
-  load: 'Bring the trailer to the bales: the girls carry them up, or press E to heave one on',
+  load: 'Bring the trailer to the bales: the girls carry them up, or press [E] to heave one on',
   stack: 'Take the trailer into the Dutch barn',
   done: 'The hay is in',
 };

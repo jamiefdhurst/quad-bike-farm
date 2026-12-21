@@ -18,7 +18,7 @@ export function endOfDay(
   const away = girls.filter((g) => !g.home);
   if (away.length === 1) return { ok: false, text: `${away[0].name} isn't back at the barn yet: ring the bell` };
   if (away.length > 1) return { ok: false, text: 'Ring the bell to bring the girls back to the barn first' };
-  return { ok: true, text: `Press E to call it a day: day ${day} ends, and day ${day + 1} starts in the morning` };
+  return { ok: true, text: `Press [E] to call it a day: day ${day} ends, and day ${day + 1} starts in the morning` };
 }
 
 /** The fade to black: it darkens over `fade` seconds, holds black for `hold`, then it is done and the page reloads. */

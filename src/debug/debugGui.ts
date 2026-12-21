@@ -437,19 +437,19 @@ export class DebugGui {
     if (u.quad.spotlamps.canFit) {
       // Fitted at the bench in the game; here either way. 9 switches them.
       tick(r, 'spotlamps fitted (the bench job)', () => unit().quad.spotlamps.fitted, (v) => (v ? unit().quad.spotlamps.fit(1) : unit().quad.spotlamps.remove()));
-      tick(r, 'spotlamps on (9)', () => unit().quad.spotlamps.on, (v) => (unit().quad.spotlamps.on = v && unit().quad.spotlamps.fitted));
+      tick(r, 'spotlamps on', () => unit().quad.spotlamps.on, (v) => (unit().quad.spotlamps.on = v && unit().quad.spotlamps.fitted));
       show(r, 'spotlamps burning (0 to 1)', () => round(unit().quad.spotlamps.level));
     }
     if (u.quad.snorkel.canFit) tick(r, 'snorkel fitted (the bench job)', () => unit().quad.snorkel.fitted, (v) => (v ? unit().quad.snorkel.fit(1) : unit().quad.snorkel.remove()));
     if (u.quad.snowChains?.canFit) {
       // Fitted at each wheel in the game by holding E on foot; here all four at once.
-      tick(r, 'snow chains on all four (hold E at a wheel)', () => unit().quad.snowChains.count === 4, (v) => unit().quad.snowChains.setAll(v));
+      tick(r, 'snow chains on all four (fitted at a wheel on foot)', () => unit().quad.snowChains.count === 4, (v) => unit().quad.snowChains.setAll(v));
       show(r, 'snow chains on', () => chainWheels(unit().quad.snowChains));
     }
     if (u.quad.snowBlade?.canFit) {
       // Fitted at the bench in the game; here either way. T from the seat lets it down, E at it on foot moves the angle pin.
       tick(r, 'snow blade fitted (the bench job)', () => unit().quad.snowBlade.fitted, (v) => (v ? unit().quad.snowBlade.fit(false) : unit().quad.snowBlade.remove()));
-      tick(r, 'snow blade let down (T)', () => unit().quad.snowBlade.lowered, (v) => (unit().quad.snowBlade.lowered = v && unit().quad.snowBlade.fitted));
+      tick(r, 'snow blade let down', () => unit().quad.snowBlade.lowered, (v) => (unit().quad.snowBlade.lowered = v && unit().quad.snowBlade.fitted));
       r.add({ get v() { return angleName(unit().quad.snowBlade.angle); }, set v(x) { unit().quad.snowBlade.angle = BLADE_ANGLE_OF[x]; } }, 'v', Object.keys(BLADE_ANGLE_OF)).name('snow blade angle (the pin)').listen();
     }
     if (u.quad.radio) {
@@ -461,7 +461,7 @@ export class DebugGui {
     }
     if (u.quad.signals) r.add({ get v(): string | undefined { return unit().quad.signals?.mode; }, set v(x: string) { unit().quad.signals?.set(x); } }, 'v', SIGNAL_MODES).name('indicators').listen();
     if (u.quad.wipers) {
-      r.add({ get v(): string | undefined { return unit().quad.wipers?.setting; }, set v(x: string) { unit().quad.wipers?.set(x); } }, 'v', u.quad.wipers.positions()).name('wipers (X)').listen();
+      r.add({ get v(): string | undefined { return unit().quad.wipers?.setting; }, set v(x: string) { unit().quad.wipers?.set(x); } }, 'v', u.quad.wipers.positions()).name('wipers').listen();
       show(r, 'rain on the windscreen (0 clear)', () => { const rain = unit().screenRain; return round(rain ? screenCover(rain.glass) : 0); });
       if (u.quad.model.userData.cabin) show(r, 'mist on the windscreen (0 clear)', () => { const mist = unit().cabMist; return round(mist ? cabMistCover(mist.grid) : 0); });
     }
@@ -644,7 +644,7 @@ export class DebugGui {
     row(one, 'Hook the tow rope on it / take it off', () => toast(g.towing.debugTowRope(this.unit())));
     row(one, 'Jack-knife the trailer on it', () => toast(g.debugJackknife(this.unit())));
     row(one, 'Straighten the trailer on it', () => toast(g.debugJackknife(this.unit(), false)));
-    row(one, 'Pull its dipstick and hold it up read, as Y does by hand', () => toast(g.tools.debugDip(this.unit(), 'oil')));
+    row(one, 'Pull its dipstick and hold it up read, as you do by hand', () => toast(g.tools.debugDip(this.unit(), 'oil')));
     row(one, 'Take its tank cap off and look in', () => toast(g.tools.debugDip(this.unit(), 'look')));
     row(one, 'Dip its tank and hold the stick up', () => toast(g.tools.debugDip(this.unit(), 'tank')));
     row(one, 'Put the dipstick or the tank cap back', () => toast(g.tools.debugDip(this.unit(), 'down')));

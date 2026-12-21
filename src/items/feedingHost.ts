@@ -98,7 +98,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
   game.interaction.add({
     target: bin.proxy,
     isAvailable: () => !game.player.isRiding,
-    prompt: () => (bucket.held ? { text: bucket.full ? 'The feed bucket is full' : 'Hold E to fill the bucket with feed' } : { text: 'The feed bin: bring the bucket to fill it' }),
+    prompt: () => (bucket.held ? { text: bucket.full ? 'The feed bucket is full' : 'Hold [E] to fill the bucket with feed' } : { text: 'The feed bin: bring the bucket to fill it' }),
     feedback: 'hold',
     interact: () => {},
     hold: (dt) => bucket.held && bucket.fill(dt),
@@ -124,7 +124,7 @@ export function feedPrompt(game: FeedingGame, which: Which): { text: string } {
   if (bucket.empty) return { text: 'The bucket is empty: fill it at the feed bin by the barn' };
   const p = game.player.position;
   if (!a.canFeed(which, p.x, p.z)) return { text: `Go right up to the fence to feed the ${name}` };
-  return { text: `Hold E to feed the ${name}` };
+  return { text: `Hold [E] to feed the ${name}` };
 }
 
 /** Holding E at the run or the sty with the bucket: feeds them. Returns whether feed went (the pouring sound). */

@@ -7,6 +7,7 @@ import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import { adSpec, type PictureSpec } from '../vehicle/vehiclePictures.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { BarnLayout } from './barn.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** An ad on the board (farm/classifieds.ts), as the board shows it. */
 export interface BoardAd { id: string, specId: string, colour: number, price: number, wear: number, bodyWear?: number, text: string }
@@ -302,7 +303,7 @@ export class ClassifiedsView {
     });
     const bought = m.bought.length ? `On the way or bought: ${m.bought.length}` : '';
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing for sale today.' })]));
-    this.keysEl.textContent = `${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   B to step back`;
+    this.keysEl.textContent = keysIn(`${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   [B] to step back`, true);
   }
 
   /** A row of the card: the vehicle's photo to the left of its lines (an empty space its size until the photo is shot), as the shed catalogue's. */
@@ -336,7 +337,7 @@ export class ClassifiedsView {
       ]);
     });
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing here a buyer would take.' })]));
-    this.keysEl.textContent = 'A number to sell it   ·   ← the ads for sale   ·   B to step back';
+    this.keysEl.textContent = keysIn('A number to sell it   ·   ← the ads for sale   ·   [B] to step back', true);
   }
 }
 

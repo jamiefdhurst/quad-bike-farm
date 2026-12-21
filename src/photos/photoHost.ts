@@ -162,7 +162,7 @@ export class PhotoHost {
     this.modeActive = true;
     this.girlsPosing = false;
     this.pending = null;
-    g.hud.toast('Photo mode: WASD fly, Space and C up and down, wheel zooms, Enter takes it, E poses the girls, H hides the HUD, B to leave', 4);
+    g.hud.toast('Photo mode: [W][A][S][D] fly, [Space] and [C] up and down, wheel zooms, [Enter] takes it, [E] poses the girls, [H] hides the HUD, [B] to leave', 4);
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.pause();
     return true;
   }

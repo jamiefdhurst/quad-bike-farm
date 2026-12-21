@@ -330,7 +330,7 @@ export class Workshop {
   /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   prompt(unit: WorkshopUnit): { text: string } | { action: string, keys: [string, string][] } {
     const e = unit.engine;
-    if (e.isRunning || e.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   K ignition   ·   G put the toolbox down` };
+    if (e.isRunning || e.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` };
     if (unit.quad.speed > 0.5) return { text: `Wait for the ${unit.label} to stop` };
     const petrol = unit.engine.params.runsOnDiesel && this.game.utvTainted(unit) ? ": there's petrol in it" : '';
     return { action: `Open the toolbox by the ${unit.label}${petrol}`, keys: [['G', 'Put it down shut']] };

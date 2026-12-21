@@ -66,12 +66,12 @@ const stateAt = (v: number): SprayState => STATES[v] ?? UNSPRAYED;
 export const SPRAY_JOB = {
   label: 'Spray the field',
   chalk: 'Spray the wheat stubble in the south field',
-  hint: 'Hitch the sprayer to the green quad with J, fold the boom out with T and drive slowly up and down in overlapping lines. Fill the tank with the hose',
+  hint: 'Hitch the sprayer to the green quad with [J], fold the boom out with [T] and drive slowly up and down in overlapping lines. Fill the tank with the hose',
   needs: 'sprayField',
 };
 
 export const SPRAY_PHASE_TEXT = {
-  fold: 'Fold the boom out with T',
+  fold: 'Fold the boom out with [T]',
   spray: 'Drive slowly up and down the field in overlapping lines',
   fill: 'The tank is empty: fill it from the hose',
   done: 'The field is sprayed',

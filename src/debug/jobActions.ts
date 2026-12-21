@@ -190,7 +190,7 @@ export function jobActions(g: JobsGame): { jobs: Job[], find: (id: unknown) => J
 
   add('photos', 'Photos', () => (g.photos.modeActive ? `photo mode on${g.photos.hudHidden ? ', HUD hidden' : ''}${g.photos.girlsPosing ? ', girls posing' : ''}` : 'photo mode off'), [
     a('take', 'Take a photo now', () => (g.photos.press() ? undefined : 'The camera is not ready')),
-    a('mode', 'Photo mode on or off (8)', () => g.photos.toggleMode()),
+    a('mode', 'Photo mode on or off', () => g.photos.toggleMode()),
     a('clear', 'Take all the photos down', () => g.photos.clear()),
   ]);
 

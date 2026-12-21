@@ -325,7 +325,7 @@ export class TractorWorkHost {
     const g = this.g;
     const sp = this.splitter();
     if (g.heldWood) return sp.canLoad() ? 'Put the round on the splitter' : { text: 'The splitter already has a round on it' };
-    if (sp.loaded) return this.splitterPowered() ? 'Hold E to push the ram through the round' : { text: 'Start the tractor and put its brake on, then hold E to split' };
+    if (sp.loaded) return this.splitterPowered() ? 'Hold [E] to push the ram through the round' : { text: 'Start the tractor and put its brake on, then hold [E] to split' };
     return sp.canLoad() ? 'Take the log splitter off and fit the bale spike' : { text: 'Let the ram come back' };
   }
 
@@ -347,7 +347,7 @@ export class TractorWorkHost {
       this.splitterPiece = held;
       if (!this.splitterHinted) {
         this.splitterHinted = true;
-        g.hud.toast(this.splitterPowered() ? 'Hold E to push the ram through' : 'Start the tractor and put its brake on, then hold E to split', 3.5);
+        g.hud.toast(this.splitterPowered() ? 'Hold [E] to push the ram through' : 'Start the tractor and put its brake on, then hold [E] to split', 3.5);
       }
     } else if (!sp.loaded && sp.canLoad()) this.fitSplitter(false);
   }

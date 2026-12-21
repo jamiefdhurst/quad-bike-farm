@@ -8,6 +8,7 @@ import type { BoardInput } from './classifiedsView.ts';
 import type { Records } from './records.ts';
 import type { Challenges } from './challenges.ts';
 import type { JobBoard } from './farmJobs.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** The game, as the chalkboards read it: the barn they hang in, the scene, whether you can move, and the two challenges they start. */
 export interface JobBoardGame {
@@ -136,6 +137,8 @@ export class JobBoardView {
   }
 
   open(): void {
+    const keys = this.el.querySelector('.jb-keys');
+    if (keys) keys.textContent = keysIn('[1] starts the cold-start clock, [2] judges the line-up. [B] to step back', true);
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('jobboard-open');
@@ -246,7 +249,7 @@ export class JobBoardView {
     const el = document.createElement('div');
     el.className = 'jobboard';
     el.style.display = 'none';
-    el.innerHTML = '<div class="jb-card"><div class="jb-title">Today\'s jobs</div><div class="jb-body"></div><div class="jb-title jb-records-title">Records</div><div class="jb-records"></div><div class="jb-title jb-records-title">Challenges</div><div class="jb-records jb-challenges"></div><div class="jb-keys">1 starts the cold-start clock, 2 judges the line-up. B to step back</div></div>';
+    el.innerHTML = '<div class="jb-card"><div class="jb-title">Today\'s jobs</div><div class="jb-body"></div><div class="jb-title jb-records-title">Records</div><div class="jb-records"></div><div class="jb-title jb-records-title">Challenges</div><div class="jb-records jb-challenges"></div><div class="jb-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.bodyEl = elementIn(el, '.jb-body');
@@ -259,7 +262,7 @@ export class JobBoardView {
       const row = document.createElement('div');
       row.className = l.done ? 'jb-job jb-done' : 'jb-job';
       const name = Object.assign(document.createElement('div'), { textContent: `${l.done ? '✓ ' : ''}${l.text}` });
-      row.append(name, Object.assign(document.createElement('div'), { className: 'jb-hint', textContent: l.done ? 'Done.' : (l.hint ?? null) }));
+      row.append(name, Object.assign(document.createElement('div'), { className: 'jb-hint', textContent: l.done ? 'Done.' : (l.hint ? keysIn(l.hint) : null) }));
       return row;
     });
     this.recordsEl.replaceChildren(
@@ -275,7 +278,7 @@ export class JobBoardView {
         const row = Object.assign(document.createElement('div'), { className: l.set ? 'jb-record' : 'jb-record jb-unset' });
         const live = l.kind === 'coldStart' && cold.active ? `  (running: ${Math.floor(cold.time)} s, ${cold.left.size} left)` : '';
         row.append(Object.assign(document.createElement('span'), { textContent: l.label, title: l.blurb }), Object.assign(document.createElement('span'), { textContent: l.text + live }));
-        return [row, Object.assign(document.createElement('div'), { className: 'jb-hint', textContent: l.blurb })];
+        return [row, Object.assign(document.createElement('div'), { className: 'jb-hint', textContent: keysIn(l.blurb) })];
       }),
     );
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing on today.' })]));

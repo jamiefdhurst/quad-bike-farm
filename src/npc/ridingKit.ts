@@ -177,12 +177,12 @@ export interface TipTrailerGame {
 export function tipTrailerPrompt(game: TipTrailerGame, t: TipTub): string | { text: string } {
   const item = game.heldLoad();
   if (!item) {
-    if (game.farmJobs.canForkMuck()) return { text: game.muck.full ? 'The tub is full of muck   ·   T to tip it' : 'Hold E to fork muck into the trailer' };
-    return { text: t.cargo.length || t.bed.tip > 0.02 || !game.muck.empty ? 'T to tip the trailer' : 'The little tipping trailer   ·   T to tip it' };
+    if (game.farmJobs.canForkMuck()) return { text: game.muck.full ? 'The tub is full of muck   ·   [T] to tip it' : 'Hold [E] to fork muck into the trailer' };
+    return { text: t.cargo.length || t.bed.tip > 0.02 || !game.muck.empty ? '[T] to tip the trailer' : 'The little tipping trailer   ·   [T] to tip it' };
   }
   const what = game.loadName(item);
-  if (t.bed.tip > 0.02) return { text: `The tub is up   ·   G put the ${what} down` };
-  if (t.freeCargoSpot() === null) return { text: `The trailer is full   ·   G put the ${what} down` };
+  if (t.bed.tip > 0.02) return { text: `The tub is up   ·   [G] put the ${what} down` };
+  if (t.freeCargoSpot() === null) return { text: `The trailer is full   ·   [G] put the ${what} down` };
   return `Put the ${what} in the trailer`;
 }
 

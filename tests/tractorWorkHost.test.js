@@ -29,9 +29,9 @@ function standIn({ fitted = true, loaded = false, canLoad = true, running = true
 describe('TractorWorkHost', () => {
   it('tells you what the splitter wants of the tractor before it will split', () => {
     const idle = standIn({ loaded: true, running: false });
-    expect(idle.host.splitterPrompt()).toEqual({ text: 'Start the tractor and put its brake on, then hold E to split' });
+    expect(idle.host.splitterPrompt()).toEqual({ text: 'Start the tractor and put its brake on, then hold [E] to split' });
     const ready = standIn({ loaded: true });
-    expect(ready.host.splitterPrompt()).toBe('Hold E to push the ram through the round');
+    expect(ready.host.splitterPrompt()).toBe('Hold [E] to push the ram through the round');
     expect(standIn({ canLoad: false }).host.splitterPrompt()).toEqual({ text: 'Let the ram come back' });
     expect(standIn().host.splitterPrompt()).toBe('Take the log splitter off and fit the bale spike');
   });

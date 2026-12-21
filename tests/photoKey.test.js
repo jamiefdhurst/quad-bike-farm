@@ -12,7 +12,7 @@ describe('the photo board names the camera\'s key', () => {
   });
 
   it('says that key when nothing is pinned, as the controls list does', () => {
-    expect(EMPTY_BOARD).toContain(`Press ${key} `);
+    expect(EMPTY_BOARD).toContain(`Press [${key}] `); // its token, which the board shows as the key that takes a photo now (#1898)
     expect(readSource('src/hud/controls.ts')).toContain(`<kbd>${key}</kbd> raise the camera`);
   });
 });

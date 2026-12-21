@@ -557,7 +557,7 @@ export class Game {
   setFlying(on: boolean): void {
     if (on && this.player.isRiding) return this.hud.toast('Get off first');
     this.player.flying = on;
-    this.hud.toast(on ? 'Flying: WASD, Space up, C down, Shift fast' : 'Walking', 1.6);
+    this.hud.toast(on ? 'Flying: [W][A][S][D], [Space] up, [C] down, Shift fast' : 'Walking', 1.6);
   }
 
   /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.ts, #372, #1805). Resolves
@@ -842,8 +842,8 @@ export class Game {
     const c = needs(quad.crank, 'a starting handle'); // asked only at a vehicle with one
     if (!c.ready) return 'Your hand hurts. Give it a moment';
     const grip = c.grip === 'round' ? 'thumb round the handle' : 'thumb alongside your fingers';
-    const key = quad.engine.ignitionOn ? '' : '   ·   K ignition first';
-    return `Starting handle (${grip})   ·   hold P, let go to swing   ·   1 thumb round   ·   2 thumb alongside${key}`;
+    const key = quad.engine.ignitionOn ? '' : '   ·   [K] ignition first';
+    return `Starting handle (${grip})   ·   hold [P], let go to swing   ·   [1] thumb round   ·   [2] thumb alongside${key}`;
   }
 
   /** You asked her into a Tor or Crag: she goes at once and stays until you ask her out. `back`: the 200TDi's back bench. */
@@ -875,7 +875,7 @@ export class Game {
       return;
     }
     if (q.parkBrake) {
-      q.say('The parking brake is on (Space to take it off)');
+      q.say('The parking brake is on ([Space] to take it off)');
       return;
     }
     this.pushing = unit;

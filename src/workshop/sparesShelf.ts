@@ -12,6 +12,7 @@ import { engineName, familyWords } from '../vehicle/engineSwap.ts';
 import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount, rackPartFor, type SparesParams, type SpareEngine } from './spares.ts';
 import { needs } from '../core/needs.ts';
 import { prop } from '../core/saveData.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** The keys, as a card open on the screen reads them. */
 export type CardKeys = Pick<Input, 'takeWheelSteps' | 'wasPressed'>;
@@ -251,6 +252,6 @@ export class SparesShelf {
       const full = this.spares.total(id) + this.spares.pack(id) > this.params.maxOnShelf;
       return `<div class="sp-row${this.spares.has(id) ? '' : ' none'}"><span class="key">${i + 1}</span>${PARTS[id].many[0].toUpperCase()}${PARTS[id].many.slice(1)}: ${this.spares.line(id)}${full ? '' : ` <em>(order ${this.spares.pack(id)})</em>`}</div>`;
     }).join('') + (this.mode === 'parts' ? this.engineRows() : '');
-    this.keysEl.textContent = 'Press a number to order a pack   ·   the post van brings it   ·   B step away';
+    this.keysEl.textContent = keysIn('Press a number to order a pack   ·   the post van brings it   ·   [B] step away', true);
   }
 }

@@ -120,7 +120,7 @@ export class BottlesHost {
         if (!g.handsFull) return 'Pick up the oil bottle';
         if (!g.can.held) return { text: 'Engine oil: bring a jerry can to add some to the pre-mix' };
         if (g.can.space < 0.01) return { text: 'The jerry can is full' };
-        return { text: `Hold E to add oil to the can (${fuelText(g.can.oil, g.can.diesel, g.can.water, g.can.additive)})` };
+        return { text: `Hold [E] to add oil to the can (${fuelText(g.can.oil, g.can.diesel, g.can.water, g.can.additive)})` };
       },
       feedback: 'pickUp',
       interact: () => {

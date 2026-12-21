@@ -7,6 +7,7 @@ import { createHost, type HostGame } from './gameHost.ts';
 import { padStatus } from '../input/gamepad.ts';
 import { pageElement } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const MAX_LINES = 300;
 
@@ -41,7 +42,7 @@ export class GameConsole {
     this.recall = -1; // where the up arrow has got to in the history
     this.draft = '';
     this.build();
-    this.print('Console. help lists every command, Tab completes, backslash or Esc shuts it.', 'info');
+    this.print('Console. help lists every command, [Tab] completes, backslash or [Esc] shuts it.', 'info');
     // Whether a pad was seen as the game loaded (a browser only lists one once a button has been pressed on it), and when one comes or goes.
     this.print(game.input.padStatus(), 'info');
     game.input.on('padchange', (names) => this.print(padStatus(Array.isArray(names) ? names.map(String) : []), 'info'));
@@ -78,7 +79,7 @@ export class GameConsole {
 
   print(text: string, kind = 'out'): void {
     const line = document.createElement('div');
-    line.textContent = text;
+    line.textContent = keysIn(text); // a command's help or a scene's note names a key by its token (#1898)
     line.style.color = kind === 'error' ? '#f88' : kind === 'echo' ? '#7cf' : kind === 'info' ? '#9a9' : '';
     this.out.appendChild(line);
     while (this.out.childNodes.length > MAX_LINES && this.out.firstChild) this.out.removeChild(this.out.firstChild);
@@ -156,7 +157,7 @@ export class GameConsole {
 
   /** While typing, every choice for the word you are on, including straight after a '.' or a space. */
   showHint(): void {
-    this.hint.textContent = hintChoices(this.shell, this.input.value).join('   ');
+    this.hint.textContent = keysIn(hintChoices(this.shell, this.input.value).join('   '));
   }
 
   walkHistory(dir: number): void {

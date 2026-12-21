@@ -69,8 +69,8 @@ export function addBedCargo(
     prompt: () => {
       const what = game.loadName(game.heldLoad());
       const why = blocked();
-      if (why) return { text: `${why}   ·   G put the ${what} down` };
-      if (hold.freeSpot() === null) return { text: `It is full   ·   G put the ${what} down` };
+      if (why) return { text: `${why}   ·   [G] put the ${what} down` };
+      if (hold.freeSpot() === null) return { text: `It is full   ·   [G] put the ${what} down` };
       return `Put the ${what} in the ${name}`;
     },
     feedback: 'putDown',
@@ -104,7 +104,7 @@ export function addCabCargo(game: CargoGame, l: CargoEntry): void {
   const defYaws: Record<string, number | undefined> = DEF_LOAD_YAWS;
   const cargo = addBedCargo(game, quad, {
     name: crag ? "Crag's load space" : "Tor's tub",
-    blocked: () => (crag && !open() ? 'The back door is shut   ·   T to open it' : null),
+    blocked: () => (crag && !open() ? 'The back door is shut   ·   [T] to open it' : null),
     yawFor: crag ? (item) => defYaws[item.model.name] ?? DEF_LOAD_YAW : () => BED_CARGO_YAW,
     host: quad.model,
   });
