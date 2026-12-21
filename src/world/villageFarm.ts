@@ -7,6 +7,7 @@ import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
 import { frameFor, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { shellAndRoof, windowAt, type Frame } from './villageKit.ts';
+import { drystoneWall, type WallSide } from './kits/walls.ts';
 import type { VillageShape } from './village.ts';
 
 /** The small farm as the village's layout has it: its yard, wall and gateway, and its house and barn. */
@@ -103,34 +104,23 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
   return f;
 }
 
-/** A drystone wall piece `len` long along x, `d` thick, standing on the ground at (x, z) with `h` above it, with a rounded coping of through-stones, solid. */
-function wallPiece(ctx: VillageContext, root: THREE.Object3D, x: number, z: number, len: number, d: number, h: number, alongZ: boolean): void {
-  const { M, heights } = ctx;
-  const gy = heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, gy, z);
-  if (alongZ) g.rotation.y = Math.PI / 2;
-  const base = new THREE.Mesh(worldBox(len, h + 0.6, d, 0.8), M.stone);
-  base.position.y = (h - 0.6) / 2;
-  g.add(base);
-  const cope = new THREE.Mesh(worldBox(len + 0.04, 0.16, d + 0.16, 0.5), M.stone);
-  cope.position.y = h + 0.06;
-  g.add(cope);
-  root.add(g);
-  ctx.groups.push(g);
-  if (alongZ) ctx.fixedBox(x, gy + h / 2, z, (d + 0.16) / 2, h / 2 + 0.1, len / 2);
-  else ctx.fixedBox(x, gy + h / 2, z, len / 2, h / 2 + 0.1, (d + 0.16) / 2);
-}
-
-/** A wall along a straight line from (x0, z0) to (x1, z1) in pieces no longer than 6 m, so it follows the ground. */
-function wallRun(ctx: VillageContext, x0: number, z0: number, x1: number, z1: number, d: number, h: number): void {
-  const alongZ = Math.abs(z1 - z0) > Math.abs(x1 - x0);
-  const len = Math.hypot(x1 - x0, z1 - z0);
-  const n = Math.max(1, Math.ceil(len / 6));
-  for (let k = 0; k < n; k++) {
-    const t = (k + 0.5) / n;
-    wallPiece(ctx, ctx.root, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, len / n + 0.02, d, h, alongZ);
-  }
+/**
+ * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,
+ * in pieces no longer than 6 m standing on the ground at their middles with 60 cm in it, under a rounded coping of the same stone 16 cm deep and 8 cm proud of
+ * each face, and solid a piece from 10 cm under the ground to 10 cm over the wall's top, as thick as the coping.
+ */
+function wallRun(ctx: VillageContext, sides: readonly WallSide[], d: number, h: number): THREE.Group {
+  const { M, heights, fixedBox, random } = ctx;
+  return drystoneWall({
+    sides, heights, fixedBox, random, stone: M.stone, cap: M.stone,
+    look: { height: h, thickness: d, piece: 6, sink: 0.6, tile: 0.8, coping: 0.16, copingOver: 0.16, copingLonger: 0.04, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
+    collider: (p) => {
+      const along = p.length / 2;
+      const across = (d + 0.16) / 2;
+      const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
+      fixedBox(p.x, p.ground + h / 2, p.z, alongZ ? across : along, h / 2 + 0.1, alongZ ? along : across);
+    },
+  });
 }
 
 /** A stone gatepier: a squared block with a capstone, 0.6 m square and `h` tall, standing on the ground. */
@@ -182,12 +172,18 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   ctx.groups.push(apron);
   // At each corner the north and south walls run on to the outside of the corner and the east and west walls stand 2 cm lower, so their copings, which overlap
   // there, are never in one plane: they flickered at every corner when they were (found testing #1204).
+  // The east and west walls are laid north to south, which turns their stone's texture the way it has always lain.
   const past = (wall + 0.16) / 2;
-  wallRun(ctx, y.minX - past, y.minZ, y.maxX + past, y.minZ, wall, h);
-  wallRun(ctx, y.minX - past, y.maxZ, y.maxX + past, y.maxZ, wall, h);
-  wallRun(ctx, y.maxX, y.minZ, y.maxX, y.maxZ, wall, h - 0.02);
-  wallRun(ctx, y.minX, y.minZ, y.minX, gz - half - 0.3, wall, h - 0.02);
-  wallRun(ctx, y.minX, gz + half + 0.3, y.minX, y.maxZ, wall, h - 0.02);
+  const walls = new THREE.Group();
+  walls.name = 'village-farm-walls';
+  walls.add(wallRun(ctx, [{ from: [y.minX - past, y.minZ], to: [y.maxX + past, y.minZ] }, { from: [y.minX - past, y.maxZ], to: [y.maxX + past, y.maxZ] }], wall, h));
+  walls.add(wallRun(ctx, [
+    { from: [y.maxX, y.maxZ], to: [y.maxX, y.minZ] },
+    { from: [y.minX, gz - half - 0.3], to: [y.minX, y.minZ] },
+    { from: [y.minX, y.maxZ], to: [y.minX, gz + half + 0.3] },
+  ], wall, h - 0.02));
+  ctx.root.add(walls);
+  ctx.groups.push(walls);
   pier(ctx, y.minX, gz - half - 0.3, 1.9);
   pier(ctx, y.minX, gz + half + 0.3, 1.9);
   // The gate, open and tied back to the wall inside: five bars on two ends and a diagonal brace. It hangs on the north pier's inside face at its gateway corner,

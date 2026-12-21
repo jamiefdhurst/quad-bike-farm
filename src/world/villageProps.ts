@@ -15,6 +15,7 @@ import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, ap
 import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
+import { drystoneWall, type WallSide } from './kits/walls.ts';
 import { enableShadows } from './assets.ts';
 import { cone } from './startLine.ts';
 import { buildFarVersion } from './farVersion.ts';
@@ -243,14 +244,18 @@ function green(ctx: VillageContext): void {
   ctx.fixedBox(mx, my + 1.3, mz, 0.8, 1.3, 0.8);
 }
 
-/** Drystone walls along the village's north, south and west edges, in runs of 4 m that follow the ground, capped; the lane's own barrier is the east. */
+/**
+ * Drystone walls along the village's north, south and west edges, the walls kit's: in runs of 4 m standing on the highest of the ground at their middles and
+ * ends, 60 cm in it, under a plain coping 5 cm proud all round, with no through-stones; the lane's own barrier is the east. A collider a wall, not a piece.
+ */
 function boundaryWalls(ctx: VillageContext): void {
-  const { M, S, heights } = ctx;
+  const { M, S, heights, fixedBox, random } = ctx;
   const t = 0.55;
   const h = 1.25;
   const run = 4;
   const cap = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: 0.95 });
   const group = ctx.rootGroup('village-walls');
+  const sides: WallSide[] = [];
   for (const w of S.walls) {
     const alongX = w.hx > w.hz;
     const len = (alongX ? w.hx : w.hz) * 2;
@@ -261,26 +266,14 @@ function boundaryWalls(ctx: VillageContext): void {
     const crossing = Math.abs(alongX ? q.z - w.z : q.x - w.x) < 1 ? (alongX ? q.x : q.z) - mid : null;
     const gap = S.roadHalfWidth + BEYOND_OUTER - 0.1;
     const spans = crossing === null ? [[-len / 2, len / 2]] : [[-len / 2, crossing - gap], [crossing + gap, len / 2]].filter(([lo, hi]) => hi - lo > 0.05);
-    for (const [lo, hi] of spans) {
-      const n = Math.ceil((hi - lo) / run);
-      const l = (hi - lo) / n;
-      for (let i = 0; i < n; i++) {
-        const c = lo + (i + 0.5) * l;
-        const px = alongX ? w.x + c : w.x;
-        const pz = alongX ? w.z : w.z + c;
-        const gy = Math.max(heights.heightAt(px, pz), heights.heightAt(px + (alongX ? l / 2 : 0), pz + (alongX ? 0 : l / 2)), heights.heightAt(px - (alongX ? l / 2 : 0), pz - (alongX ? 0 : l / 2)));
-        const bw = alongX ? l + 0.02 : t;
-        const bd = alongX ? t : l + 0.02;
-        const stone = new THREE.Mesh(worldBox(bw, h + 0.6, bd, 1), M.stone);
-        stone.position.set(px, gy - 0.6 + (h + 0.6) / 2, pz);
-        group.add(stone);
-        const top = new THREE.Mesh(worldBox(bw + 0.1, 0.1, bd + 0.1, 1), cap);
-        top.position.set(px, gy + h + 0.05, pz);
-        group.add(top);
-      }
-    }
-    ctx.fixedBox(w.x, heights.heightAt(w.x, w.z) + 1, w.z, w.hx, 1.5, w.hz);
+    // A wall along z is laid north to south, which turns its stone's texture the way it has always lain.
+    for (const [lo, hi] of spans) sides.push(alongX ? { from: [w.x + lo, w.z], to: [w.x + hi, w.z] } : { from: [w.x, w.z + hi], to: [w.x, w.z + lo] });
+    fixedBox(w.x, heights.heightAt(w.x, w.z) + 1, w.z, w.hx, 1.5, w.hz);
   }
+  group.add(drystoneWall({
+    sides, heights, fixedBox, random, stone: M.stone, cap, collider: null,
+    look: { height: h, thickness: t, piece: run, sink: 0.6, tile: 1, coping: 0.1, copingOver: 0.1, copingLonger: 0.1, copingSink: 0, copingTile: 1, footing: 'highest', throughStones: false },
+  }));
 }
 
 /** Rows of vertices { x, y, z, u, v } (the same count in each) joined into a sheet added to `parts` under its material (drawn both sides). */
