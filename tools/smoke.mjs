@@ -26,7 +26,7 @@
 //   npm run smoke                  SMOKE_SECONDS=10 npm run smoke   shorter phases
 //   SMOKE_CPU_THROTTLE=6 npm run smoke   the CPU slowed six times, as a starved machine is: every wait counts game time (#770), so this passes
 //   CHROME_PATH=/path/to/chrome    to use a particular Chrome (else a system Chrome is looked for)
-//   SMOKE_PART=load                only load, measure the frame budget and run the phases (CI's Smoke load job, on the build)
+//   SMOKE_PART=load                only load, measure the frame budget, run the phases and load the seed again to compare what it dealt (CI's Smoke load job, on the build)
 //   SMOKE_PART=play                only load, make the girls and sound run, do every action, ride and scene, and measure what that reached (CI's Smoke play job, SMOKE_DEV=1)
 // With no SMOKE_PART it runs both parts in one load, as before the split (#1182). Each part fails on the same errors, so neither job is blind to a fault.
 import { existsSync, writeFileSync } from 'node:fs';
@@ -39,6 +39,7 @@ import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPT
 import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
+import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -118,6 +119,7 @@ async function run() {
     throw err;
   }
   const loaded = Date.now();
+  const dealt = LOADS ? await page.evaluate(dealtSummary) : null; // what the seed dealt, before any play, for a second load to match (#1893)
   console.log(`loading steps (seconds from the page's start):\n${(await loadStepLines(page)).join('\n')}`);
   await page.evaluate(() => {
     const o = document.getElementById('overlay');
@@ -175,10 +177,39 @@ async function run() {
     for (const l of close) process.env.CI ? console.log(`close to its floor: ${l}`) : note(`reach: ${l}`);
   } else console.log('reached: not measured (it needs the dev server: SMOKE_DEV=1)');
   await page.close();
+  if (dealt) await loadAgain(dealt, note);
   const bad = [...seen].map(([k, n]) => `${n}x ${k}`);
-  const did = [LOADS && 'the frame budget', PLAYS && 'every action, ride and scene', LOADS && PHASES.map((p) => p.name).join(', then ')].filter(Boolean).join('; ');
+  const did = [LOADS && 'the frame budget', PLAYS && 'every action, ride and scene', LOADS && PHASES.map((p) => p.name).join(', then '), LOADS && 'the seed loaded again'].filter(Boolean).join('; ');
   console.log(`${bad.length ? 'FAIL' : 'ok  '} ${PART || 'both parts'}: ${did} (loaded in ${Math.round((loaded - t0) / 1000)} s, ${Math.round((Date.now() - loaded) / 1000)} s played)${bad.length ? '\n  ' + bad.join('\n  ') : ''}`);
   if (bad.length) problems.push('smoke');
+}
+
+// The same farm loaded again in a browser of its own, so nothing saved carries over, must deal what the first load did (#1893): the
+// fleet and where each was parked, the date and the weather, the girls' clothes and what each has in mind. Only to Ready, before any play.
+async function loadAgain(first, note) {
+  for (const h of dealtHoles(first)) note(`what the seed dealt can't be compared: ${h}`);
+  // The first load's own seed, so a SMOKE_QUERY with none (which makes a new seed each load) compares the same farm.
+  const query = new URLSearchParams(QUERY);
+  query.set('seed', String(first.seeds.day));
+  const context = await browser.createBrowserContext();
+  try {
+    const page = await context.newPage();
+    await page.setViewport({ width: 320, height: 200 });
+    page.on('pageerror', (e) => note(`page error on the second load: ${e.message}`));
+    page.on('console', (m) => m.type() === 'error' && note(`console.error on the second load: ${m.text().slice(0, 300)}`));
+    page.on('error', (e) => console.error(`smoke: the second load's page crashed: ${e.message}`));
+    if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) });
+    await page.evaluateOnNewDocument(stubDraws);
+    await page.evaluateOnNewDocument(recordLoadSteps);
+    const began = Date.now();
+    await page.goto(`${base}?smoke&${query}`, { waitUntil: 'load' });
+    await waitForReady(page);
+    const diffs = dealtDifferences(first, await page.evaluate(dealtSummary));
+    console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);
+    for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
+  } finally {
+    await context.close();
+  }
 }
 
 // Sat in the car at the spawn, mirrors on, nothing changing: no material's program worked out again on frame after frame (#1784, programWork.mjs).
