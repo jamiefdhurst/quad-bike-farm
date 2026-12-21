@@ -11,6 +11,9 @@
 //
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
+//   --again (the second load of the same farm in the same browser is the one measured: the first is loaded to "Ready" and the page loaded again,
+//   as a player's second visit, with what the game keeps between loads and the browser's own caches warm; #1897. `--query nocache` with it
+//   is the same second load with the game's store left out, which shows what the browser's caches alone do)
 //   --barn (adds `barnLit`: inside the barn at 21:00 with the generator running and its lamps lit, measured last; #465)
 //   --refits (each girl's clothes changed six ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
 //   --day jeans or --day dungarees (with --refits: both girls in that for the day first, over the same top, to compare the two; #1761)
@@ -65,6 +68,7 @@ const profileSeconds = Number(arg('--profile', 0));
 const dev = args.includes('--dev');
 const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to measure a flag
 const steps = args.includes('--steps');
+const again = args.includes('--again');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
 const refitDay = args.includes('--day') ? args[args.indexOf('--day') + 1] : null;
@@ -117,7 +121,7 @@ try {
     }
     all.push(r);
   }
-  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, click: clickAfter, ...combineRuns(all) };
+  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, again, query, click: clickAfter, ...combineRuns(all) };
   if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (refits && refitDay) result.refitDay = refitDay;
@@ -159,7 +163,7 @@ async function openGame(root) {
       localStorage.clear();
     });
     page.on('response', (r) => { opened.bytes += Number(r.headers()['content-length'] || 0); });
-    const t0 = Date.now();
+    let t0 = Date.now();
     // The loading screen's steps as they show, so "Ready" is timed when it appears (the page's load event can come later).
     await page.exposeFunction('perfStep', (s) => opened.marks.push([(Date.now() - t0) / 1000, s]));
     await page.evaluateOnNewDocument(() => {
@@ -169,9 +173,15 @@ async function openGame(root) {
         if (s !== last) window.perfStep?.((last = s));
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
-    await page.goto(`${server.resolvedUrls.local[0]}?smoke&${BUDGET_FARM}${query ? `&${query}` : ''}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.game?.companions && document.getElementById('overlay-status')?.textContent === 'Ready', { timeout: LOAD_TIMEOUT_MS, polling: 50 });
-    opened.readyS = opened.marks.find(([, s]) => s === 'Ready')?.[0] ?? (Date.now() - t0) / 1000;
+    // With --again the first load is only to fill what is kept between loads (#1897): the second, in the same browser, is the one measured.
+    for (let pass = again ? 2 : 1; pass > 0; pass--) {
+      t0 = Date.now();
+      opened.marks = [];
+      opened.bytes = 0;
+      await page.goto(`${server.resolvedUrls.local[0]}?smoke&${BUDGET_FARM}${query ? `&${query}` : ''}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => window.game?.companions && document.getElementById('overlay-status')?.textContent === 'Ready', { timeout: LOAD_TIMEOUT_MS, polling: 50 });
+      opened.readyS = opened.marks.find(([, s]) => s === 'Ready')?.[0] ?? (Date.now() - t0) / 1000;
+    }
     return opened;
   } catch (e) {
     await close(opened);

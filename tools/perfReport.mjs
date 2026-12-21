@@ -365,7 +365,10 @@ export function report(after, before) {
   }
   const l = after.load ?? {};
   const lb = before?.load ?? {};
-  if (after.load) lines.push('', `Load: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
+  // Which load of the farm each was (#1897): `--again` measures the second, in the same browser, with what is kept between loads.
+  const which = (m) => `${m.again ? 'second' : 'first'} load${/(^|&)nocache\b/.test(m.query ?? '') ? ' with ?nocache' : ''}`;
+  const loads = before && which(before) !== which(after) ? ` (the ${which(after)} against the ${which(before)})` : after.again ? ` (the ${which(after)})` : '';
+  if (after.load) lines.push('', `Load${loads}: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
   // What the game allocates (`--alloc`, #1785): MB a second and KB a frame at each place, before and after.
   const alloc = Object.entries(after.alloc ?? {}).map(([place, a]) => {
     const b = before?.alloc?.[place] ?? {};
