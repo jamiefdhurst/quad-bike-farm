@@ -4,9 +4,9 @@ What every kit holds: look here before building anything you will see, and take 
 Written by `node tools/kitCatalogue.mjs` from each kit module's `KIT` list (`src/world/kits/catalogue.ts`, #1895), so don't edit it by hand: `tests/kitCatalogue.test.js` fails when it is behind the kits.
 `scene kits` stands every piece in the game in rows by kit, its name beside it.
 
-Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` other than the kit name it.
+Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display's, not its own.
 
-46 kit modules, 180 pieces.
+46 kit modules, 185 pieces.
 
 ## Kits by thing
 
@@ -16,13 +16,13 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 15 |
+| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 14 |
 
 ### Concrete paint
 
 `src/world/kits/concretePaint.ts`: The brush work under the concrete textures.
 
-No pieces of its own: Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit..
+No pieces of its own: Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit.
 
 ### Fencing
 
@@ -30,6 +30,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `addPost` | A line post of a post-and-wire fence, put into a `Parts` standing at (x, y, z) | parts, mats, x, y, z, { lean, slant, ... } |  |  | 1 | 12 | 1 | 1 |
+| `addSpan` | The three strands of barbed wire from one post to the next, put into a `Parts` | parts, mats, a, b, random, slack |  |  | 1 | 12 | 1 | 1 |
 | `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 3 |
 | `fenceRailGeometry` | One rail of a post-and-rail fence, `span` m long | span, kind | sawn, board, heavy, stout |  | 1 | 12 | 1 | 3 |
 | `wireFenceRun` | A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three strands of barbed wire | { parts, mats, points, gaps, groundY, fixedBox, random } |  |  | 3 | 108 | 3 | 2 |
@@ -46,7 +48,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 3 |
 | `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 2 |
-| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 6 |
+| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 4 |
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 7 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 7 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
@@ -70,7 +72,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 10 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 22 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 10 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 1 |
 
 ### Nature
@@ -80,8 +82,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `plantAtlas` | The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves | nothing |  |  | 1 | 2 | 1 | 0 |
-| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 6 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 136 |
+| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 2 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 1 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 2 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
@@ -110,8 +112,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards |  | 1 | 2 | 1 | 30 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 18 |
+| `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
+| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards |  | 1 | 2 | 1 | 29 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 6 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
 
 ### Walls
@@ -134,12 +137,12 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `shellAndRoof` | The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes | frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters } |  |  | 25 | 508 | 6 | 3 |
 | `gableGeometry` | A gable end: a triangle standing on y = 0 facing along x, its uvs tiled | width, rise, depth, tile, vOffset |  |  | 1 | 8 | 1 | 0 |
-| `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 33 | 716 | 8 | 8 |
+| `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 33 | 716 | 8 | 2 |
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 26 | 424 | 10 | 3 |
 | `flowerBox` | A window box of flowers: a trough with a row of bright blooms and trailing green | frame, materials, x, y, z, w, face |  |  | 17 | 332 | 6 | 1 |
 | `bayWindow` | A three-sided bay window on a stone base under a lead hood | frame, materials, { x, w, depth, h, base, wallZ, face, lit } |  |  | 22 | 264 | 5 | 2 |
-| `doorAt` | A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp } |  |  | 15 | 400 | 7 | 5 |
-| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, wallZ, face, roofMat } |  |  | 12 | 140 | 5 | 4 |
+| `doorAt` | A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp } |  |  | 15 | 400 | 7 | 2 |
+| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, wallZ, face, roofMat } |  |  | 12 | 140 | 5 | 2 |
 | `dormer` | A dormer in the front slope: cheeks, a little gabled roof and a window in its face | frame, materials, { x, b, roofInfo, lit, roofMat } |  |  | 34 | 612 | 8 | 2 |
 | `crossGable` | A gabled wing standing out of the front wall with its own pitched roof sunk into the main slope | frame, materials, { x, w, projection, wallZ, wallHeight, ridge, roofMat, mainRidge, roofInfo } |  |  | 33 | 600 | 6 | 1 |
 
@@ -149,6 +152,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 32 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 37 |
 
@@ -199,11 +203,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `ironTexture` | Black wrought iron, hammered and pitted, with a brown rust bloom | random |  |  | 1 | 2 | 1 | 2 |
 | `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 1 |
-| `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 1 |
+| `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 0 |
 | `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
-| `buildYardGates` | The steel field gates at the yard's ways out, hung open on stone or timber posts; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,280 | 4 | 2 |
-| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 16 | 6,360 | 10 | 4 |
-| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,188 | 4 | 2 |
+| `buildYardGates` | The steel field gates at the yard's ways out, hung open on stone or timber posts; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,280 | 4 | 1 |
+| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 16 | 6,360 | 10 | 1 |
+| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,188 | 4 | 1 |
 
 ### The dairy farm
 
@@ -245,7 +249,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `buddleiaMaterials` | Buddleia's grey-green lance leaves, its purple flower spikes, woody stems and last year's brown spikes | nothing |  |  | 4 | 1,152 | 4 | 1 |
 | `addBuddleia` | A buddleia bush: arching stems, pairs of long leaves and a drooping purple flower spike at the end of each | parts, materials, x, y, z, height, random |  |  | 4 | 816 | 4 | 1 |
 | `litterMaterials` | The litter's materials: a faded can, a packet, a carrier bag and a green bottle | random |  |  | 4 | 1,152 | 4 | 1 |
-| `addLitter` | One bit of litter (a can, packet, bag or bottle; all four shown) lying or snagged as it fell | parts, materials, kind, x, y, z, yaw, tip 0..1 |  |  | 4 | 308 | 4 | 2 |
+| `addLitter` | One bit of litter (a can, packet, bag or bottle; all four shown) lying or snagged as it fell | parts, materials, kind, x, y, z, yaw, tip 0..1 |  |  | 4 | 308 | 4 | 1 |
 | `drapeGeometry` | A drape over the ground along a way, with a skirt down into the ground along its edges, for a broken surface; here 6 m long and 4 m wide | rows [{ u, left, right }], { frame, groundY, lift, dip, cols, uvOf, skirt, endSkirt } |  |  | 1 | 200 | 1 | 1 |
 | `tarmacChunkGeometry` | A loose lump of broken tarmac with a ragged outline, about `size` m across and 4 cm thick | size, shape 0..1 |  |  | 1 | 52 | 1 | 1 |
 
@@ -255,7 +259,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `hazardTexture` | Concrete with diagonal yellow and black hazard stripes, worn through at the corners and the top | random |  |  | 1 | 2 | 1 | 1 |
+| `hazardTexture` | Concrete with diagonal yellow and black hazard stripes, worn through at the corners and the top | random |  |  | 1 | 2 | 1 | 0 |
 | `buildBayKit` | The kit for each bay: a wheel stop at the back, a kerb at each corner, an oil stain and a drip tray, in the barn's frame (x along the barn) | { bays: [{ x, z, halfX, halfZ }], floorY, random } |  |  | 5 | 334 | 5 | 1 |
 
 ### The relics
@@ -265,7 +269,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `streakMaterial` | The rust streaks' material: see-through, drawn over the face it hangs on | random |  |  | 1 | 288 | 1 | 1 |
-| `relicMaterials` | The kit's materials: rust streaks, weathered ply and planks, rusty steel, dark fixings, weathered plastic | random |  |  | 6 | 1,728 | 6 | 2 |
+| `relicMaterials` | The kit's materials: rust streaks, weathered ply and planks, rusty steel, dark fixings, weathered plastic | random |  |  | 6 | 1,728 | 6 | 1 |
 | `addRustStreaks` | Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z | parts, material, streaks |  |  | 2 | 16 | 2 | 1 |
 | `brokenPaneGeometry` | A pane broken through with a jagged hole, the glass left round it, flat in x-y facing +z with uvs 0..1 | w, h, random, { hole, size } |  |  | 1 | 18 | 1 | 1 |
 | `shardsGeometry` | A scatter of glass shards lying flat | random, count, spread |  |  | 1 | 8 | 1 | 1 |
@@ -278,7 +282,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 `src/vehicle/detail/beltFit.ts`: Lays a seat belt over whoever sits in it: guides, a triangle soup of the body and the path laid across it.
 
-No pieces of its own: Pure fitting maths for laying belt webbing over a body: guides, spatial hashing and ray tests, nothing a place builds or sees..
+No pieces of its own: Pure fitting maths for laying belt webbing over a body: guides, spatial hashing and ray tests, nothing a place builds or sees.
 
 ### Belts
 
@@ -288,7 +292,7 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 1,740 | 4 | 6 |
 | `buildBuckledBelt` | A three-point belt with woven stitched webbing, a steel tongue, D-loop, inertia reel and a buckle with its red button | name, { top, low, buckle, hip, faceZ, stowedRun, mats } |  |  | 19 | 3,081 | 7 | 1 |
-| `ribbonGeometry` | A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 3 |
+| `ribbonGeometry` | A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 1 |
 | `seatBeltWornGeometry` | The worn webbing of a seat belt in the seat's own shape, before anyone is laid in it | { top, low, buckle, hip, lapOnly } |  |  | 1 | 224 | 1 | 1 |
 | `webbingMaterial` | The belt webbing's material: a dark grey twill with stitched edges, u across the strip and v along it | base colour |  |  | 1 | 2 | 1 | 6 |
 | `tongueGeometry` | The steel tongue plate with its webbing slot and latch hole, its top at y 0 and the plate hanging down | { w, h, t } |  |  | 2 | 548 | 1 | 0 |
@@ -301,13 +305,13 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `discGeometry` | A brake disc with its drilled holes and hat, optionally with a wavy edge, and the dark spots that stand for the holes; axle along x | { r, thick, holes, wave, hat } |  |  | 2 | 688 | 2 | 2 |
 | `caliperGeometry` | A caliper gripping the edge of a disc, with one or two pistons and a bleed nipple, in the disc's own frame | { r, thick, angle, pistons, side } |  |  | 1 | 156 | 1 | 2 |
-| `drumGeometry` | A finned drum brake and its backing plate with the brake arm and cable stop; axle along x | { r, width, fins, side } |  |  | 2 | 1,228 | 2 | 4 |
+| `drumGeometry` | A finned drum brake and its backing plate with the brake arm and cable stop; axle along x | { r, width, fins, side } |  |  | 2 | 1,228 | 2 | 2 |
 
 ### Vehicle budgets
 
 `src/vehicle/detail/budgets.ts`: The triangle budget each class of vehicle model is held to.
 
-No pieces of its own: Numbers only: the triangle budgets and the lookup that picks one for a vehicle spec..
+No pieces of its own: Numbers only: the triangle budgets and the lookup that picks one for a vehicle spec.
 
 ### Cab controls
 
@@ -326,6 +330,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `TIE_MATERIAL` | The ties' black nylon | nothing |  |  | 1 | 288 | 1 | 1 |
 | `cableTies` | Ties added to a parent, each lying on the surface with the strap across it (strap along x, out of the surface +y) | parent, [{ at, along, normal, length, tail }], { material, name } |  |  | 5 | 1,308 | 1 | 2 |
 
 ### Cables
@@ -366,7 +371,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 680 | 1 | 1 |
 | `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 388 | 1 | 0 |
 | `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 3,302 | 2 | 4 |
-| `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 940 | 2 | 9 |
+| `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 940 | 2 | 8 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
 
 ### Fixings
@@ -417,7 +422,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 10 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 82 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 14 |
 
 ### Radios
 
@@ -431,7 +436,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 `src/vehicle/detail/realSizes.ts`: How big each vehicle's real counterpart is, and the measures that check a model against it.
 
-No pieces of its own: Only measures: the real sizes, a model's measurement and its proportion errors. Nothing here is built to be seen..
+No pieces of its own: Only measures: the real sizes, a model's measurement and its proportion errors. Nothing here is built to be seen.
 
 ### Road wheels
 
@@ -476,7 +481,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 `src/vehicle/detail/touchWear.ts`: Where hands, feet and knees wear a vehicle's paint, found from the names of its parts.
 
-No pieces of its own: Only finders and packers of numbers: the touch points a model's named parts give. Nothing here is built to be seen..
+No pieces of its own: Only finders and packers of numbers: the touch points a model's named parts give. Nothing here is built to be seen.
 
 ### Tread
 
@@ -502,7 +507,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `bakeWear` | The wear attributes for one geometry: each crease's wear, and a zeroed nook for the nook bake | geometry, params |  |  | 1 | 12 | 1 | 3 |
+| `bakeWear` | The wear attributes for one geometry: each crease's wear, and a zeroed nook for the nook bake | geometry, params |  |  | 1 | 12 | 1 | 0 |
 
 ### Winches
 

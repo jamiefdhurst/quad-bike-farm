@@ -102,6 +102,10 @@ export function buildLamp(kind = 'round', { r = 0.09, w = 0.18, h = 0.11, mats =
 export const KIT: Kit = {
   name: 'Lamps',
   about: 'Head, tail, indicator and work lamps for the vehicles, each lens named for the light code',
+  helpers: {
+    reflectorProfile: 'a reflector\'s profile, as numbers',
+    lensFlutes: 'a lens\'s fluting, as numbers',
+  },
   pieces: [
     {
       name: 'buildLamp', about: 'A lamp facing +z, its lens named `lens` (or `lens_<part>` on a tail cluster) for the light code',

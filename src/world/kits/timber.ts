@@ -167,6 +167,15 @@ export const KIT: Kit = {
   about: 'Timber textures, planks and the boards over a window',
   pieces: [
     {
+      name: 'addBoards', about: 'A boarded window\'s boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them', takes: 'parts, { fixing }, boards, matrix',
+      sample: (): THREE.Object3D => {
+        const mat = sampleMaterial();
+        const parts = new Parts();
+        addBoards(parts, { fixing: mat }, boardedWindow({ ply: mat, plank: mat }, 1, 1.2, sampleRandom(), { kind: 'planks' }), new THREE.Matrix4().makeTranslation(0, 0.9, 0));
+        return parts.build();
+      },
+    },
+    {
       name: 'timberTexture', about: 'Bare, painted or boarded timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
     },

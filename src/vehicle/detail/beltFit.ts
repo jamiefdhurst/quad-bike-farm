@@ -334,6 +334,18 @@ export function* fitWornBeltSteps(
 export const KIT: Kit = {
   name: 'Belt fit',
   about: 'Lays a seat belt over whoever sits in it: guides, a triangle soup of the body and the path laid across it',
+  helpers: {
+    denser: 'fitting a belt over a girl: numbers and paths, no model',
+    drain: 'fitting a belt over a girl: numbers and paths, no model',
+    soup: 'fitting a belt over a girl: numbers and paths, no model',
+    soupSteps: 'fitting a belt over a girl: numbers and paths, no model',
+    firstHit: 'fitting a belt over a girl: numbers and paths, no model',
+    acrossLine: 'fitting a belt over a girl: numbers and paths, no model',
+    fitPath: 'fitting a belt over a girl: numbers and paths, no model',
+    fitPathSteps: 'fitting a belt over a girl: numbers and paths, no model',
+    fitWornBelt: 'fitting a belt over a girl: numbers and paths, no model',
+    fitWornBeltSteps: 'fitting a belt over a girl: numbers and paths, no model',
+  },
   pieces: [],
   noPieces: 'Pure fitting maths for laying belt webbing over a body: guides, spatial hashing and ray tests, nothing a place builds or sees.',
 };

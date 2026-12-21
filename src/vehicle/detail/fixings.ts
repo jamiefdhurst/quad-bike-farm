@@ -101,6 +101,10 @@ export function boltsMesh(points: readonly Xyz[], normal: Xyz | readonly Xyz[], 
 export const KIT: Kit = {
   name: 'Fixings',
   about: 'Bolts, nuts and washers, singly or in a row or circle, for the vehicles\' flanges and panels',
+  helpers: {
+    boltCircle: 'where bolts go round a circle, as points for boltsMesh',
+    boltRow: 'where bolts go along a row, as points for boltsMesh',
+  },
   pieces: [
     {
       name: 'boltGeometry', about: 'One bolt head, its axis along +y, of `kind`, with a washer if asked',

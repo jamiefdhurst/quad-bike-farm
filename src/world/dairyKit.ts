@@ -433,6 +433,9 @@ const sampleDairy = (): DairyMaterials => dairyMaterials(sampleRandom(), sampleM
 export const KIT: Kit = {
   name: 'The dairy farm',
   about: 'A small British dairy farm\'s yard, built from boxes and tubes: the milking parlour, collecting yard, bulk tank room and slurry store',
+  helpers: {
+    piece: 'a geometry bag the dairy\'s builders fill',
+  },
   pieces: [
     {
       name: 'dairyMaterials', about: 'The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs',

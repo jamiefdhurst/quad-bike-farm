@@ -109,6 +109,9 @@ export function buildBayKit({ bays, floorY, random }: { bays: Bay[]; floorY: num
 export const KIT: Kit = {
   name: 'The bays',
   about: 'The barn\'s working bays marked the way a farm would: hazard-striped wheel stops and corner kerbs, an oil stain and a drip tray',
+  helpers: {
+    bayPlaces: 'where the bays fall, as positions',
+  },
   pieces: [
     {
       name: 'hazardTexture', about: 'Concrete with diagonal yellow and black hazard stripes, worn through at the corners and the top', takes: 'random',

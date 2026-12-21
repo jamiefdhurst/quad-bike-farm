@@ -314,6 +314,14 @@ export function pieces(geometry: THREE.BufferGeometry): Int32Array {
 export const KIT: Kit = {
   name: 'Wear',
   about: 'Baking the wear of edges and nooks into a vehicle\'s geometry, for the paint to wear through',
+  helpers: {
+    findCreases: 'finds a model\'s creases, as numbers',
+    bakeNooks: 'bakes the nooks into a model handed in',
+    hash01: 'a number from a position',
+    bakeNooksSteps: 'bakes the nooks into a model handed in, a step at a time',
+    bakeModelSteps: 'bakes the wear into a model handed in, a step at a time',
+    pieces: 'splits a model handed in into its pieces for the bake',
+  },
   pieces: [
     {
       name: 'bakeWear', about: 'The wear attributes for one geometry: each crease\'s wear, and a zeroed nook for the nook bake', takes: 'geometry, params',

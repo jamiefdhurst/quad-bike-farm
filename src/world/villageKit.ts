@@ -442,6 +442,9 @@ function sampleHouse(build: (f: Frame, m: KitMaterials, b: KitBuilding) => void)
 export const KIT: Kit = {
   name: 'Buildings',
   about: 'The village\'s house parts, built in a building\'s own frame (+z the front): the shell and roof, chimneys, windows, doors, porches, dormers',
+  helpers: {
+    Frame: 'the frame of axes a building\'s pieces are placed in',
+  },
   pieces: [
     {
       name: 'shellAndRoof', about: 'The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes',

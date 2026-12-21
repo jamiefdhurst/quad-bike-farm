@@ -75,6 +75,9 @@ export function linkChainGeometry(points: THREE.Vector3[], { link = 0.026, wire 
 export const KIT: Kit = {
   name: 'Link chain',
   about: 'A chain of oval steel links laid along a path as one geometry: snow chains, a tow chain, a gate chain',
+  helpers: {
+    alongPath: 'a point along a path',
+  },
   pieces: [
     {
       name: 'linkChainGeometry', about: 'The links along a polyline as one geometry, each turned a quarter from the one before',

@@ -144,6 +144,10 @@ export function buildWindowSeal({ w = 0.6, h = 0.4, r = 0.04, thick = 0.008, mat
 export const KIT: Kit = {
   name: 'Fittings',
   about: 'Door handles, grab handles, bonnet catches, hinges, grilles, wipers and window seals for the cabs and bodies',
+  helpers: {
+    grilleBars: 'a grille\'s bars, as positions',
+    sealPath: 'a seal\'s path, as points',
+  },
   pieces: [
     {
       name: 'buildDoorHandle', about: 'A door handle of `kind`, facing +z',

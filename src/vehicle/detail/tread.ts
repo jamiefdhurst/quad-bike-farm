@@ -209,6 +209,12 @@ export function outerRadius(geo: THREE.BufferGeometry): number {
 export const KIT: Kit = {
   name: 'Tread',
   about: 'Tyres with their tread drawn the way the real ones are: chevrons, knobs and bar lugs, new or worn',
+  helpers: {
+    carcassProfile: 'a tyre\'s profile, as numbers',
+    treadBlocks: 'where the tread blocks go, as numbers',
+    wearLook: 'which worn look a tread depth gives, a number',
+    outerRadius: 'a tyre\'s radius, a number',
+  },
   pieces: [
     {
       name: 'treadTyre', about: 'A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius`',

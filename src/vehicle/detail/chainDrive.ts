@@ -182,6 +182,10 @@ export function buildChainDrive(
 export const KIT: Kit = {
   name: 'Chain drive',
   about: 'The chain and sprockets on a chain-driven model, worn and spun by the quad\'s own code',
+  helpers: {
+    chainGeometry: 'the chain from links laid by chainShape; buildChainDrive is how a vehicle takes one',
+    layChain: 'where the links lie, as positions',
+  },
   pieces: [
     {
       name: 'buildChainDrive', about: 'A chain drive between two sprockets with the job marks on it, added to a parent: sprockets, one mesh of chain, `set` and `spin`',

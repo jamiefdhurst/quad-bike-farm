@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { Kit } from '../../world/kits/catalogue.ts';
+import { materialBall, type Kit } from '../../world/kits/catalogue.ts';
 
 // Black cable ties pulled tight across a crack (#144): a flat strap lying on the surface, the square head at one end, and its tail, cut
 // short or left long and sticking out past the head. The RB300's own tied mudguard and a plastic cracked in play both use it.
@@ -60,6 +60,7 @@ export const KIT: Kit = {
   name: 'Cable ties',
   about: 'Black cable ties laid across a crack or round a harness, each a strap, a head and sometimes a cut tail',
   pieces: [
+    { name: 'TIE_MATERIAL', about: 'The ties\' black nylon', takes: 'nothing', sample: (): THREE.Object3D => materialBall(TIE_MATERIAL()) },
     {
       name: 'cableTies', about: 'Ties added to a parent, each lying on the surface with the strap across it (strap along x, out of the surface +y)',
       takes: 'parent, [{ at, along, normal, length, tail }], { material, name }', sample: (): THREE.Object3D => {

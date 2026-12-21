@@ -125,6 +125,11 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
 export const KIT: Kit = {
   name: 'Steering wheels',
   about: 'Steering wheels for the cab, each with its spokes and where the hands go',
+  helpers: {
+    spokeAngles: 'the spokes\' angles, as numbers',
+    wheelGrips: 'where the hands grip, as positions',
+    rimArcs: 'the rim\'s arcs, as numbers',
+  },
   pieces: [
     {
       name: 'buildSteeringWheel', about: 'A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column',

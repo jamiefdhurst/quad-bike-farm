@@ -135,6 +135,11 @@ export const PROPORTION_TOLERANCE = 0.08;
 export const KIT: Kit = {
   name: 'Real sizes',
   about: 'How big each vehicle\'s real counterpart is, and the measures that check a model against it',
+  helpers: {
+    realWheels: 'real sizes, as numbers',
+    measureModel: 'measures a model, as numbers',
+    proportionErrors: 'how far a model is out, as numbers',
+  },
   pieces: [],
   noPieces: 'Only measures: the real sizes, a model\'s measurement and its proportion errors. Nothing here is built to be seen.',
 };

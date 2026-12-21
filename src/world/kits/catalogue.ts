@@ -1,7 +1,7 @@
 // What every kit holds (#1895): each kit module exports `KIT`, a list of its pieces, so a session sees what is there before it builds its own.
 // `node tools/kitCatalogue.mjs` prints them all into docs/kits.md with each piece's price and how many files use it, the kit line-up scene
 // (`scene kits`, debug/kitLineup.ts) stands every piece in rows by kit, and tests/kitCatalogue.test.js fails a kit module without its list or
-// a page that is behind the kits.
+// a page that is behind the kits, and an exported function that is neither a piece nor a helper with why.
 //
 // A piece is one thing a place takes from the kit: a model, a set of pieces for `addPieces`, a texture or a material. Its `sample` builds one
 // of it the way a place would, standing on the ground at its origin, to be priced and looked at; a texture or a material is shown on a panel.
@@ -34,6 +34,11 @@ export interface Kit {
   pieces: readonly KitPiece[];
   /** Why a kit module has no piece of its own to show (a module of measures or of what the others share), when `pieces` is empty. */
   noPieces?: string;
+  /**
+   * Every other function the module exports, by name, with why it isn't a piece (it returns numbers or a layout, paints onto a canvas handed in,
+   * or builds a whole place): tests/kitCatalogue.test.js fails an export that is neither, so a new builder can't be left off the catalogue.
+   */
+  helpers?: Readonly<Record<string, string>>;
 }
 
 /** The fixed stream every sample draws from, so a sample is the same each time it is built and moves no game stream. */

@@ -290,6 +290,12 @@ export function paintSlabWear(
 export const KIT: Kit = {
   name: 'Concrete paint',
   about: 'The brush work under the concrete textures',
+  helpers: {
+    raggedFactors: 'numbers for a ragged outline',
+    raggedPath: 'traces an outline onto a canvas handed in',
+    paintConcrete: 'paints onto the concrete kit\'s canvas',
+    paintSlabWear: 'paints a slab\'s wear onto the concrete kit\'s canvas',
+  },
   pieces: [],
   noPieces: 'Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit.',
 };

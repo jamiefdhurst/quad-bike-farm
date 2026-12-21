@@ -93,6 +93,10 @@ const SAMPLE_RUN = [[0, 0.1, 0], [0.15, 0.25, 0.1], [0.3, 0.1, 0.2], [0.45, 0.2,
 export const KIT: Kit = {
   name: 'Cables',
   about: 'Throttle and brake cables, wiring looms and hoses run through anchor points, as geometry for the model\'s own materials',
+  helpers: {
+    cablePath: 'a cable\'s path, as points',
+    pathLength: 'a path\'s length, a number',
+  },
   pieces: [
     {
       name: 'cableGeometry', about: 'A cable of radius `r` sagging through its anchors',

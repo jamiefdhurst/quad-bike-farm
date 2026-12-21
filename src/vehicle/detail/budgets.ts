@@ -30,6 +30,9 @@ export function budgetFor(spec: BudgetSpec): number {
 export const KIT: Kit = {
   name: 'Vehicle budgets',
   about: 'The triangle budget each class of vehicle model is held to',
+  helpers: {
+    budgetFor: 'a vehicle\'s triangle budget, a number',
+  },
   pieces: [],
   noPieces: 'Numbers only: the triangle budgets and the lookup that picks one for a vehicle spec.',
 };

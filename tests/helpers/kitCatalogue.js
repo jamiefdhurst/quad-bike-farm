@@ -3,7 +3,7 @@
 // to it, and `node tools/kitCatalogue.mjs` writes the page from it. Builders draw on canvases, so the caller stubs `document` first.
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pieceCost } from './worldModels.js';
 import { sourceFiles } from '../../tools/sourceFiles.mjs';
 
@@ -27,20 +27,25 @@ export const FAMILIES = [
 ];
 export const familyOf = (file) => FAMILIES.find(([, is]) => is(file))?.[0] ?? 'Other';
 
-/** How many files in src, beyond the kit's own and the list, name the piece: the places that take it. */
-export function usesOf(name, ownFile, root) {
+/** The files in src that import `kitFile` (resolving each relative import), so a common word in another file isn't counted as a use. */
+export function importersOf(kitFile, root) {
+  const want = kitFile.replace(/\.ts$/, '');
+  return sourceFiles('src', root).filter((f) => f !== kitFile && f !== LIST && [...readFileSync(join(root, f), 'utf8').matchAll(/from\s+'(\.[^']+)'/g)]
+    .some((m) => join(dirname(f), m[1]).replace(/\.(ts|js)$/, '') === want));
+}
+
+/** How many of the files that import the kit name the piece: the places that take it. */
+export function usesOf(name, importers, root) {
   const word = new RegExp(`\\b${name.replace(/[$]/g, '\\$')}\\b`);
-  return sourceFiles('src', root).filter((f) => f !== ownFile && f !== LIST && word.test(readFileSync(join(root, f), 'utf8'))).length;
+  return importers.filter((f) => word.test(readFileSync(join(root, f), 'utf8'))).length;
 }
 
 /** Every kit with each piece priced and counted: [{ file, family, kit, pieces: [{ piece, cost, uses }] }]. */
 export function catalogue(kits, root) {
-  return kits.map(({ file, kit }) => ({
-    file,
-    family: familyOf(file),
-    kit,
-    pieces: kit.pieces.map((piece) => ({ piece, cost: pieceCost(piece.sample(piece.kinds?.[0])), uses: usesOf(piece.name, file, root) })),
-  }));
+  return kits.map(({ file, kit }) => {
+    const importers = importersOf(file, root);
+    return { file, family: familyOf(file), kit, pieces: kit.pieces.map((piece) => ({ piece, cost: pieceCost(piece.sample(piece.kinds?.[0])), uses: usesOf(piece.name, importers, root) })) };
+  });
 }
 
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -56,7 +61,7 @@ export function renderPage(rows) {
     `Written by \`node tools/kitCatalogue.mjs\` from each kit module's \`KIT\` list (\`src/world/kits/catalogue.ts\`, #1895), so don't edit it by hand: \`tests/kitCatalogue.test.js\` fails when it is behind the kits.`,
     '`scene kits` stands every piece in the game in rows by kit, its name beside it.',
     '',
-    'Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` other than the kit name it.',
+    'Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display\'s, not its own.',
     '',
     `${rows.length} kit modules, ${pieces} pieces.`,
   ];
@@ -65,9 +70,9 @@ export function renderPage(rows) {
     if (!these.length) continue;
     out.push('', `## ${family}`);
     for (const r of these) {
-      out.push('', `### ${r.kit.name}`, '', `\`${r.file}\`: ${r.kit.about}.`);
+      out.push('', `### ${r.kit.name}`, '', `\`${r.file}\`: ${r.kit.about.replace(/\.$/, '')}.`);
       if (!r.pieces.length) {
-        out.push('', `No pieces of its own: ${r.kit.noPieces}.`);
+        out.push('', `No pieces of its own: ${r.kit.noPieces.replace(/\.$/, '')}.`);
         continue;
       }
       out.push('', '| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |', '| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |');

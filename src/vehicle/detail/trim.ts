@@ -99,6 +99,9 @@ export function trimMaterial(kind: string, colour: THREE.ColorRepresentation, { 
 export const KIT: Kit = {
   name: 'Trim',
   about: 'Interior trim drawn in code: vinyl, cloth, carpet, rubber mats, headlining and door cards',
+  helpers: {
+    trimPattern: 'a trim\'s grey levels, as numbers',
+  },
   pieces: [
     {
       name: 'trimTexture', about: 'A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared', takes: 'kind',

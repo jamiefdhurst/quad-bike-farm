@@ -45,13 +45,22 @@ describe('the kit catalogue (#1895)', () => {
   });
 
   // One test a module, so `-t <file>` checks one kit's list while it is written.
-  it.each(kitFiles)('%s exports KIT: a name and a line, and pieces it exports, each with a line, what it takes and a sample of each kind', async (file) => {
+  it.each(kitFiles)('%s exports KIT: a name and a line, and pieces it exports, each with a line, what it takes and a sample of each kind, and every other export a helper with why', async (file) => {
     const mod = await import(join(ROOT, file));
     const kit = mod.KIT;
     expect(kit, `${file} exports no KIT`).toBeTruthy();
     expect(kit.name, file).toBeTruthy();
     expect(kit.about, file).toBeTruthy();
     if (!kit.pieces.length) expect(kit.noPieces, `${file} has no pieces and doesn't say why`).toBeTruthy();
+    const helpers = kit.helpers ?? {};
+    const pieces = new Set(kit.pieces.map((p) => p.name));
+    for (const [name, why] of Object.entries(helpers)) {
+      expect(typeof mod[name], `${file} names a helper ${name} it doesn't export`).toBe('function');
+      expect(why, `${file} ${name}: say why it isn't a piece`).toBeTruthy();
+      expect(pieces.has(name), `${file} ${name} is both a piece and a helper`).toBe(false);
+    }
+    const neither = Object.keys(mod).filter((k) => typeof mod[k] === 'function' && !pieces.has(k) && !(k in helpers));
+    expect(neither, `${file} exports these and lists them neither as pieces nor as helpers with why (KIT.helpers)`).toEqual([]);
     for (const p of kit.pieces) {
       const at = `${file} ${p.name}`;
       expect(typeof mod[p.name], `${at} is not exported by its module`).toBe('function');

@@ -573,6 +573,9 @@ const plantSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, p
 export const KIT: Kit = {
   name: 'Nature',
   about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
+  helpers: {
+    drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
+  },
   pieces: [
     { name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves', takes: 'nothing', sample: () => texturePanel(plantAtlas(), 1.5, 1.5) },
     { name: 'plantMaterial', about: 'The plants\' material: the atlas cut out, both faces, tinted by vertex colour', takes: 'nothing', sample: () => materialBall(plantMaterial()) },

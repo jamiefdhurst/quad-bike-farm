@@ -134,6 +134,9 @@ export function buildGlovebox({ w = 0.3, h = 0.14, mats = {} }: { w?: number; h?
 export const KIT: Kit = {
   name: 'Switchgear',
   about: 'Switches, knobs, lamp lenses, gauge bezels, vents and a glovebox for a dash',
+  helpers: {
+    switchRow: 'where a row of switches goes, as positions',
+  },
   pieces: [
     { name: 'buildToggle', about: 'A toggle switch, on or off', takes: '{ on, mats }', sample: () => sideBySide([buildToggle({ on: false }), buildToggle({ on: true })]) },
     { name: 'buildRocker', about: 'A rocker switch, on or off', takes: '{ on, w, h, mats }', sample: () => sideBySide([buildRocker({ on: false }), buildRocker({ on: true })]) },

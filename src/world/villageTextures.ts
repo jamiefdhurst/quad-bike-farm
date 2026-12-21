@@ -1069,6 +1069,9 @@ const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => te
 export const KIT: Kit = {
   name: 'Village textures',
   about: 'The village\'s drawn textures: brick, tiles and thatch, signwriting and road signs, the pumps, the shop and the garage',
+  helpers: {
+    carParkBays: 'where the car park\'s bays fall, as numbers',
+  },
   pieces: [
     { name: 'brickTexture', about: 'Red brick in stretcher bond for the houses and walls', takes: 'random', sample: () => panelOf(brickTexture(sampleRandom()), 1.2) },
     { name: 'clayTileTexture', about: 'Clay roof tiles in courses', takes: 'random', sample: () => panelOf(clayTileTexture(sampleRandom()), 1.2) },

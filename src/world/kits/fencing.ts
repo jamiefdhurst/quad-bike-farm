@@ -281,6 +281,18 @@ export const KIT: Kit = {
   about: 'Fence posts, rails and the post-and-wire fence with its barbed wire, by kind',
   pieces: [
     {
+      name: 'addPost', about: 'A line post of a post-and-wire fence, put into a `Parts` standing at (x, y, z)', takes: 'parts, mats, x, y, z, { lean, slant, ... }',
+      sample: (): THREE.Object3D => addPost(new Parts(), wireFenceMaterials(sampleRandom()), 0, 0, 0).build(),
+    },
+    {
+      name: 'addSpan', about: 'The three strands of barbed wire from one post to the next, put into a `Parts`', takes: 'parts, mats, a, b, random, slack',
+      sample: (): THREE.Object3D => {
+        const parts = new Parts();
+        addSpan(parts, wireFenceMaterials(sampleRandom()), [0, 0, 0], [3, 0, 0], sampleRandom());
+        return parts.build();
+      },
+    },
+    {
       name: 'fencePostPieces', about: 'A fence post as pieces for `addPieces`, standing at its origin', takes: 'kind, { lean, slant, ... } (FencePostOpts)',
       kinds: FENCE_POST_KINDS, sample: (kind = 'line'): THREE.Object3D => {
         const post = wireFenceMaterials(sampleRandom()).post;

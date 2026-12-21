@@ -128,6 +128,9 @@ export function pedalLayout(n: number, { x = 0, spacing = 0.08 }: { x?: number; 
 export const KIT: Kit = {
   name: 'Cab controls',
   about: 'Knobs, floor levers, handbrakes and pedals for the cabs, each pivoting at its group\'s origin for a poser to swing',
+  helpers: {
+    pedalLayout: 'where the pedals go, as positions',
+  },
   pieces: [
     {
       name: 'knobGeometry', about: 'A gear or lever knob of `kind`, sitting on the origin',

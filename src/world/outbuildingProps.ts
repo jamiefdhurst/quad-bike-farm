@@ -434,7 +434,17 @@ function buildMuckHeap({ scene, layout, heights, physics, RAPIER, random }: Buil
 export const KIT: Kit = {
   name: 'Outbuilding props',
   about: 'The tin sheet and the world-scaled box the farm\'s outbuildings, sheds and the village are made from',
+  helpers: {
+    buildOutbuildings: 'builds the farmstead\'s outbuildings whole from the game\'s build context (physics, the bales): the place, not a piece',
+  },
   pieces: [
+    {
+      name: 'canvasTexture', about: 'A repeating texture drawn by the function handed in, the start of every canvas texture the kits make', takes: 'w, h, draw(ctx, w, h)',
+      sample: (): THREE.Object3D => texturePanel(canvasTexture(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#8a8478';
+        ctx.fillRect(0, 0, w, h);
+      })),
+    },
     {
       name: 'corrugatedTexture', about: 'Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down', takes: 'random, base colour, rust 0..1',
       sample: () => texturePanel(corrugatedTexture(sampleRandom(), '#8d9294', 0.5), 1.2, 3),

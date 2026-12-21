@@ -279,6 +279,12 @@ export function decalMesh(kind: string, opts: DecalOpts = {}, { width = 0.2, rou
 export const KIT: Kit = {
   name: 'Decals',
   about: 'Maker badges, stripes, warning labels, chassis plates, race numbers and the dealer\'s sticker, drawn on a canvas, never with a real maker\'s name',
+  helpers: {
+    chassisNumber: 'a chassis number, a string',
+    decalLayout: 'a decal\'s layout, as numbers',
+    decalText: 'a decal\'s words, a string',
+    drawDecal: 'paints a decal onto a canvas handed in',
+  },
   pieces: [
     {
       name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared',

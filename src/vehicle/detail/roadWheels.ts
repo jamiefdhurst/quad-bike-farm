@@ -99,6 +99,10 @@ export function buildRoadWheel(
 export const KIT: Kit = {
   name: 'Road wheels',
   about: 'Road wheels for the vehicles: pressed steel, slotted, holed, hubcapped, trimmed and alloy, each with its nuts',
+  helpers: {
+    faceOpenings: 'a wheel face\'s openings, as numbers',
+    alloySpokes: 'an alloy\'s spokes, as numbers',
+  },
   pieces: [
     {
       name: 'buildRoadWheel', about: 'A road wheel with its axle along x, its face on the +x side (`side` flips it), without the tyre',

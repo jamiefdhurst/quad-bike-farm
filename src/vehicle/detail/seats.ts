@@ -113,6 +113,9 @@ export function buildSeat(kind: string, opts: SeatOpts = {}): THREE.Group {
 export const KIT: Kit = {
   name: 'Seats',
   about: 'Seats for the cab: pleated buckets, benches, singles and bare pans',
+  helpers: {
+    seatDims: 'a seat\'s sizes, as numbers',
+  },
   pieces: [
     {
       name: 'buildSeat', about: 'A seat facing +z with its \'cushion\' and \'back\' groups, pleated with piping and a frame under it',

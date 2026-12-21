@@ -91,6 +91,11 @@ export function findTouchPoints(model: THREE.Object3D, frame: THREE.Object3D): T
 export const KIT: Kit = {
   name: 'Touch wear',
   about: 'Where hands, feet and knees wear a vehicle\'s paint, found from the names of its parts',
+  helpers: {
+    touchPoints: 'where hands and boots touch, as positions',
+    packTouch: 'packs the touch points into numbers for the shader',
+    findTouchPoints: 'finds the touch points on a model, as positions',
+  },
   pieces: [],
   noPieces: 'Only finders and packers of numbers: the touch points a model\'s named parts give. Nothing here is built to be seen.',
 };

@@ -103,6 +103,11 @@ export function keepGroup(name?: string): THREE.Group {
 export const KIT: Kit = {
   name: 'Parts',
   about: 'The cab and interior kit\'s default materials and the rounded box its small parts are made of',
+  helpers: {
+    merge: 'merges geometries handed in',
+    mesh: 'makes a mesh from a geometry and material handed in',
+    keepGroup: 'a group the far detail keeps',
+  },
   pieces: [
     {
       name: 'cabMats', about: 'The kit\'s default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared', takes: 'nothing',

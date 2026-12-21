@@ -57,6 +57,9 @@ export function buildMirror(kind = 'door', { side = 1, w = 0.16, h = 0.1, mats =
 export const KIT: Kit = {
   name: 'Mirrors',
   about: 'Door, arm, wing and interior mirrors for the cabs',
+  helpers: {
+    mirrorOffset: 'where a mirror sits, a position',
+  },
   pieces: [
     {
       name: 'buildMirror', about: 'A mirror of `kind`, its glass facing +z, mounted at its origin',

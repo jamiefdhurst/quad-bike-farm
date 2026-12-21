@@ -460,6 +460,16 @@ const SAMPLE_BELT = { top: [0.2, 1.0, -0.2], low: [0.2, 0.2, -0.2], buckle: [-0.
 export const KIT: Kit = {
   name: 'Belts',
   about: 'Seat belts for the vehicles: webbing ribbons, the tongue, a stowed and a worn belt with its loop, reel and buckle',
+  helpers: {
+    beltRun: 'a belt\'s run, as points',
+    ribbonCorners: 'a ribbon\'s corners, as numbers',
+    ribbonIndex: 'a ribbon\'s index, as numbers',
+    wornBeltGeometry: 'laid over the girl wearing it from her fitting, not built by a place',
+    WornBelt: 'the worn belt laid over a girl each frame, not built by a place',
+    curvePoint: 'a point on a curve',
+    flatNormals: 'normals, as numbers',
+    beltShown: 'whether a belt shows, a yes or no',
+  },
   pieces: [
     {
       name: 'buildSeatBelt', about: 'A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle',
