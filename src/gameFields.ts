@@ -39,6 +39,7 @@ import type { PlayLogWatch } from './core/playLogWatch.ts';
 import type { StutterWatch } from './core/stutters.ts';
 import type { DebugGui } from './debug/debugGui.ts';
 import type { RoleLineup } from './debug/roleLineup.ts';
+import type { KitLineup } from './debug/kitLineup.ts';
 import type { Transporter } from './debug/sceneSetups.ts';
 import type { BreathView } from './effects/breathView.ts';
 import type { DEFAULT_CAB_MIST_PARAMS } from './effects/cabMist.ts';
@@ -698,6 +699,7 @@ export interface GameFields {
   power: PowerHost;
   practiseQuads: Map<string, Quad>;
   practising: Practising;
+  kitLineup: KitLineup;
   pranks: Pranks;
   premixCan: JerryCan;
   preparedAhead?: WeakSet<THREE.Object3D>;
