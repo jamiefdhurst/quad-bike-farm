@@ -6,12 +6,16 @@
 // on its own and writes the numbers (CI does that for main); `node tools/budget.mjs --summary <pr.json> [main.json]` prints the markdown
 // table for the job summary, with the change from main. This file is the pure part (and the in-page measuring), tested in tests/frameBudget.test.js.
 //
-// A budget is raised only on purpose, with a line in docs/decisions/performance.md saying why (.claude/rules/checking.md).
+// A budget is a number that is lowered when work wins room and raised only on Jamie's word, with a line in docs/decisions/performance.md saying
+// why (#1899). It is no longer set about 8% over the last measurement, which let it follow the game up rather than hold it: the Smoke job's
+// summary shows the room left at each spot instead. The frame's time, which these counts stood in for, is held in the certified run
+// (tools/frameCheck.mjs).
 /** The farm every count and timing is made on (#1780 shares it with the frame report): the seed, the weather and the hour, as the page's
  * address query. A seeded farm never loads or writes the save (src/farm/farmSave.ts). */
 export const BUDGET_FARM = 'seed=3&weather=sunny&time=15.5';
 
-/** Per spot: the most draw calls and triangles a frame may take there. */
+/** Per spot: the most draw calls and triangles a frame may take there. Lowered when work wins room, raised only on Jamie's word (#1899); the
+ * history below is how each came to be, from when each was set about 8% over what it measured. */
 export const BUDGETS = {
   // Every spot on the farm everybody plays (#692), measured with tools/budget.mjs on the build (seed 3, sunny, 15.5), the same on every run, and held to about 8% over:
   // spawn 731 calls and 1.74M triangles (the dev server CI's smoke test measures on; the build has 718 and 1.29M), the yard 1,815 and 1.94M, the village street 2,143 and 2.49M, the wood's gate 1,486 and 3.46M, the hilltop 1,370 and 2.03M,
@@ -367,19 +371,27 @@ const delta = (now, before, fmt) => {
   return ` (${d > 0 ? '+' : '-'}${fmt(Math.abs(d))})`;
 };
 
+/** The room left under a spot's budget, calls and triangles, as a share of it: what a change there may still add (#1899). */
+export function room(r) {
+  const share = (left, budget) => `${Math.round((left / budget) * 100)}%`;
+  const calls = r.budget.calls - r.calls;
+  const triangles = r.budget.triangles - r.triangles;
+  return `${calls < 0 ? '-' : ''}${n0(Math.abs(calls))} calls (${share(calls, r.budget.calls)}), ${triangles < 0 ? '-' : ''}${tri(Math.abs(triangles))} (${share(triangles, r.budget.triangles)})`;
+}
+
 /** The job summary: a markdown table of each spot's numbers against its budget, and the change from main when its numbers are given. */
 export function summary(measured, main, budgets = BUDGETS, knownOver = KNOWN_OVER) {
   const { rows, failures, missing } = check(measured, budgets, knownOver);
-  const lines = ['### Frame budget', '', '| Spot | Draw calls | Triangles | Budget | |', '| --- | --- | --- | --- | --- |'];
+  const lines = ['### Frame budget', '', '| Spot | Draw calls | Triangles | Budget | Room left | |', '| --- | --- | --- | --- | --- | --- |'];
   for (const r of rows) {
     const b = main?.[r.spot];
     const status = r.over.length ? (r.known ? 'over, known overrun' : 'OVER') : 'ok';
     lines.push(
-      `| ${r.spot} | ${n0(r.calls)}${delta(r.calls, b?.calls, n0)} | ${tri(r.triangles)}${delta(r.triangles, b?.triangles, tri)} | ${n0(r.budget.calls)} calls, ${tri(r.budget.triangles)} | ${status} |`,
+      `| ${r.spot} | ${n0(r.calls)}${delta(r.calls, b?.calls, n0)} | ${tri(r.triangles)}${delta(r.triangles, b?.triangles, tri)} | ${n0(r.budget.calls)} calls, ${tri(r.budget.triangles)} | ${room(r)} | ${status} |`,
     );
   }
   if (missing.length) lines.push('', `Not measured: ${missing.join(', ')}.`);
-  if (failures.length) lines.push('', `Over budget: ${failures.join('; ')}. Bring it back under, or raise the budget on purpose with a line in docs/decisions/performance.md.`);
+  if (failures.length) lines.push('', `Over budget: ${failures.join('; ')}. Bring it back under: a budget is raised only on Jamie's word, with a line in docs/decisions/performance.md.`);
   if (!main) lines.push('', 'No numbers from main to compare with.');
   return lines.join('\n');
 }

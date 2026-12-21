@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BUDGETS, BUILT_IN_SPOTS, VIEW_SPOTS, VIEW_DISTANCES, KNOWN_OVER, MEASURE_ARGS, SPOTS, check, measureInPage, summary } from '../tools/frameBudget.mjs';
+import { BUDGETS, BUILT_IN_SPOTS, VIEW_SPOTS, VIEW_DISTANCES, KNOWN_OVER, MEASURE_ARGS, SPOTS, check, measureInPage, room, summary } from '../tools/frameBudget.mjs';
 import { LAYOUT } from '../src/world/layout.ts';
 
 const under = () => Object.fromEntries(Object.keys(BUDGETS).map((s) => [s, { calls: BUDGETS[s].calls - 10, triangles: BUDGETS[s].triangles - 1000 }]));
@@ -78,6 +78,13 @@ describe('the frame budget', () => {
     expect(text).toContain('(+100)');
     expect(text).toContain('(same)');
     expect(text).not.toContain('No numbers from main');
+  });
+
+  it('shows the room left under each budget (#1899)', () => {
+    const r = { calls: 900, triangles: 1.8e6, budget: { calls: 1000, triangles: 2e6 } };
+    expect(room(r)).toBe('100 calls (10%), 0.20M (10%)');
+    expect(room({ ...r, calls: 1100 })).toBe('-100 calls (-10%), 0.20M (10%)');
+    expect(summary(under())).toContain('| Room left |');
   });
 
   it('says so without main\'s numbers, and flags what is over', () => {

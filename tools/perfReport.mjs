@@ -54,6 +54,8 @@ export function incomparable(before, after) {
   const a = measuredWith(before);
   const b = measuredWith(after);
   if (a !== b) return `the before was measured with ${a} and the after with ${b}; measure both the same way`;
+  // `--short` (#1899) slows the CPU only at the spots, so its frames aren't a `--laptop` run's, which slows the load and the click too.
+  if (!!before.short !== !!after.short) return `one was measured with --short (the CPU slowed only at the spots) and the other without; measure both the same way`;
   if (!!before.play?.drive !== !!after.play?.drive) return `one minute of play was spent driving the lane (--drive) and the other sat at the spawn; measure both the same way`;
   return '';
 }

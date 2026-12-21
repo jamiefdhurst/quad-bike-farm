@@ -6,6 +6,10 @@
 //   node tools/certify.mjs         runs what CI would for this branch's changes, and saves a record if all of it passed
 //   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
 //   node tools/certify.mjs check <pr>   says whether CI may skip Unit and Smoke for the PR, from those statuses (the Changes job runs it, #1523)
+//   node tools/certify.mjs table   prints the frame's before-and-after table for HEAD's tree, for the PR's body, when it moved beyond the noise
+//
+// A change that can reach the game also has its frame timed (#1899), last: main's build and the branch's, each with `node tools/perf.mjs --short`
+// on this Mac's GPU as the laptop, held to tools/frameCheck.mjs. CI draws in software and can't time a frame, so this is the only place it is held.
 //
 // The record is kept under the repo's git directory, never in the tree, so making one doesn't change what was tested. This is the only thing that
 // posts a `local/` status: one posted by hand certifies nothing.
@@ -19,6 +23,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { needsChecks, needsSmoke } from './ciChanges.mjs';
+import { BUSY_CPU, confirmed, costAllowance, frameLines, frameVerdict } from './frameCheck.mjs';
+import { report } from './perfReport.mjs';
 
 /** The commit status each part is posted as. */
 export const CONTEXTS = { unit: 'local/unit', smoke: 'local/smoke' };
@@ -69,6 +75,8 @@ export function steps(parts, unitJson = '') {
       // SMOKE_DEV set in the shell would play the dev server and never the build: taken out for this step.
       { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'load', SMOKE_DEV: undefined } },
       { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'play', SMOKE_DEV: '1' } },
+      // The frame's time on this Mac's GPU, main's and the branch's (#1899): not a command but `frameStep`, which runs perf.mjs twice or four times.
+      { part: 'smoke', name: 'frame', cmd: 'node', args: ['tools/perf.mjs', '--short'], env: {} },
     );
   }
   return list;
@@ -155,6 +163,53 @@ export function takeTurn(io) {
   return () => q.remove(mine);
 }
 
+/**
+ * The frame's time (#1899): main's build and the branch's each measured once with `perf.mjs --short`, and the branch held to `frameVerdict`. A
+ * failure is measured once more and counts only if it fails again; a busy Mac (`othersCpu` over `BUSY_CPU` before, between or after) is held to the busy
+ * noise, or only reported if that is too wide to judge. It prints with `io.report`. `io.measureFrame('main' | 'branch')` gives a result or null, `io.othersCpu()` the CPU used
+ * outside the run and `io.issueBody()` the branch's issue, for its Cost: line. Returns `{ code, frame, why }`, `frame` for the record.
+ */
+export function frameStep(io) {
+  const allowMs = costAllowance(io.issueBody());
+  const once = () => {
+    // `ps` gives a decaying average over up to a minute, so it is read before, between and after the two: a run of somebody's tests during one side shows.
+    const cpus = [io.othersCpu()];
+    const main = io.measureFrame('main');
+    cpus.push(io.othersCpu());
+    const branch = main && io.measureFrame('branch');
+    cpus.push(io.othersCpu());
+    const cpu = Math.round(Math.max(...cpus));
+    if (!main || !branch) return { error: `perf.mjs --short failed on ${main ? 'the branch' : 'main'}` };
+    const busy = cpu > BUSY_CPU;
+    return { main, branch, busy, cpu, verdict: frameVerdict({ branch, main, busy, allowMs }) };
+  };
+  let run = once();
+  let first = [];
+  if (run.verdict?.failures.length) {
+    first = run.verdict.failures;
+    io.report(`certify: frame: slower than allowed:\n${frameLines(run).join('\n')}\ncertify: frame: measuring once more before it counts`);
+    const again = once();
+    run = again.error ? again : { ...again, verdict: confirmed(run.verdict, again.verdict) };
+  }
+  if (run.error) return { code: 1, why: run.error };
+  const { main, branch, busy, cpu, verdict } = run;
+  io.report(`certify: frame:\n${frameLines(run).join('\n')}`);
+  const frame = {
+    main: main.spots,
+    branch: branch.spots,
+    busy,
+    cpu,
+    allowMs,
+    noise: verdict.noise,
+    failures: verdict.failures,
+    notes: verdict.notes,
+    ...(first.length ? { firstFailures: first } : {}),
+    // The table for the PR's body (`certify.mjs table`), as /perf writes it, only when something moved beyond the noise.
+    table: verdict.moved ? report(branch, main) : '',
+  };
+  return { code: verdict.failures.length ? 1 : 0, frame, why: verdict.failures.join('; ') };
+}
+
 const changedParts = (io) => partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
 const PROSE_ALONE = { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
 
@@ -185,8 +240,9 @@ function runNow(io) {
   const record = { tree, head, at: new Date(io.now()).toISOString() };
   for (const step of steps(parts, io.unitJson)) {
     const started = io.now();
-    const code = io.exec(step);
-    if (code !== 0) return { ok: false, message: `certify: ${step.name} failed (exit ${code}), so nothing is recorded for ${tree}.` };
+    const { code, frame, why } = step.name === 'frame' ? frameStep(io) : { code: io.exec(step) };
+    if (code !== 0) return { ok: false, message: `certify: ${step.name} failed (${why || `exit ${code}`}), so nothing is recorded for ${tree}.` };
+    if (frame) record.frame = frame;
     record[step.part] ??= { passed: true, seconds: {} };
     record[step.part].seconds[step.name] = Math.round((io.now() - started) / 1000);
     if (step.name === 'unit') record.unit.tests = io.unitTests();
@@ -197,7 +253,16 @@ function runNow(io) {
   if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
   io.save(record);
   const ran = Object.keys(CONTEXTS).filter((part) => record[part]).map((part) => describe(tree, part, record[part]).replace(`tree ${tree} `, `${part}: `));
-  return { ok: true, record, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}\nPush, then: node tools/certify.mjs post` };
+  const table = record.frame?.table ? '\nThe frame moved beyond the noise: put `node tools/certify.mjs table` in the PR\'s body.' : '';
+  return { ok: true, record, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}${table}\nPush, then: node tools/certify.mjs post` };
+}
+
+/** The frame's table from the record for HEAD's tree, for the PR's body (#1899): '' when nothing moved beyond the noise or nothing was timed. */
+export function table(io) {
+  const record = io.load(where(io).tree);
+  if (!record) return { ok: false, message: 'certify: no record for this tree. Run node tools/certify.mjs first.' };
+  const t = record.frame?.table;
+  return { ok: true, message: t ? `### The frame as the laptop, main → this branch\n\n${t}` : '' };
 }
 
 /** Posts the saved record for HEAD's tree as commit statuses on HEAD. Returns `{ ok, message, posted? }`. */
@@ -313,6 +378,17 @@ function realCheckIo(pr) {
   };
 }
 
+/** The CPU used by every process outside `pid` and what it started, from `ps -Ao pid=,ppid=,%cpu=` (100 is one core). */
+export function othersCpu(ps, pid) {
+  const rows = ps.split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((r) => r.length === 3 && r.every(Number.isFinite));
+  const ours = new Set([pid]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [p, parent] of rows) if (!ours.has(p) && ours.has(parent)) ours.add(p), (grew = true);
+  }
+  return rows.filter(([p]) => !ours.has(p)).reduce((sum, [, , cpu]) => sum + cpu, 0);
+}
+
 /** The real git, npm, gh and files. */
 function realIo() {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
@@ -325,6 +401,7 @@ function realIo() {
     unitJson,
     now: () => Date.now(),
     say: (line) => console.log(line),
+    report: (lines) => console.log(lines),
     turn: {
       pid: process.pid,
       worktree: git(['rev-parse', '--show-toplevel']).trim(),
@@ -344,6 +421,26 @@ function realIo() {
       alive: (pid) => stillARun(spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' })),
       // Waits without spinning: the run is synchronous from end to end (its steps are `spawnSync`).
       sleep: (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+    },
+    measureFrame(which) {
+      const out = join(tmpdir(), `certify-frame-${process.pid}-${which}.json`);
+      // Main is the commit the branch is on, not whatever origin/main has moved to since: a throwaway worktree of it, built (perf.mjs --main).
+      const where = which === 'main' ? ['--main', '--at', git(['merge-base', 'HEAD', 'origin/main']).trim()] : ['--no-build'];
+      console.log(`\ncertify: frame, ${which} (node tools/perf.mjs --short ${where.join(' ')})`);
+      const ran = spawnSync('node', ['tools/perf.mjs', '--short', ...where, '--out', out], { stdio: 'inherit' });
+      try {
+        return ran.status === 0 ? JSON.parse(readFileSync(out, 'utf8')) : null;
+      } catch {
+        return null;
+      } finally {
+        rmSync(out, { force: true });
+      }
+    },
+    othersCpu: () => othersCpu(spawnSync('ps', ['-Ao', 'pid=,ppid=,%cpu='], { encoding: 'utf8' }).stdout ?? '', process.pid),
+    issueBody() {
+      const n = /^issue-(\d+)/.exec(git(['rev-parse', '--abbrev-ref', 'HEAD']).trim())?.[1];
+      const got = n ? spawnSync('gh', ['issue', 'view', n, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' }) : null;
+      return got?.status === 0 ? got.stdout : '';
     },
     exec(step) {
       console.log(`\ncertify: ${step.name} (${step.cmd} ${step.args.join(' ')})`);
@@ -394,9 +491,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${outputs(result)}\n`);
     process.exit(0);
   }
-  const commands = { run: certify, post };
+  const commands = { run: certify, post, table };
   if (!commands[command]) {
-    console.error('usage: node tools/certify.mjs [post | check <pr>]');
+    console.error('usage: node tools/certify.mjs [post | table | check <pr>]');
     process.exit(2);
   }
   const result = commands[command](realIo());

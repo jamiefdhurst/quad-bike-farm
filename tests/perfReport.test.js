@@ -129,6 +129,8 @@ describe('perf report', () => {
     expect(incomparable(mac, lap)).toContain('the before was measured with the CPU unslowed at 1600 by 1000, 2x and the after with the CPU slowed 2 times');
     expect(incomparable(lap, { ...lap, throttle: 6, laptop: false })).toContain('slowed 6 times');
     expect(incomparable(macNow, { ...macNow, screen: LAPTOP.screen })).toContain('1920 by 1080');
+    expect(incomparable(lap, { ...lap, short: true })).toContain('--short'); // #1899
+    expect(incomparable({ ...lap, short: true }, { ...lap, short: true })).toBe('');
   });
 
   // A minute of play at the spawn (#1799): every long frame's cause as the game names it, kept across runs and tallied without its ms.

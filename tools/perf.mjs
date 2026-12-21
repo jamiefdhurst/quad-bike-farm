@@ -29,6 +29,11 @@
 //   --drive (with --play: the play is spent driving the lane rather than sat at the spawn: the car you sit in is put on it and carried along it
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
+//   --spots spawn,yard (only those of the frame budget's spots)
+//   --short (the certified run's measurement, #1899: as the laptop, at `SHORT_SPOTS` only, one load, with the stages and none of the memory's
+//   extra collections. The load and the click are not slowed, as only the frames at the spots are measured: the CPU is slowed just before them.
+//   About a minute. tools/certify.mjs runs it on the branch and on main's build and holds the branch to tools/frameCheck.mjs)
+//   --at <commit> (with --main: that commit rather than origin/main, as certify measures the commit its branch is on)
 //
 // Memory, on every run (#1894): the JavaScript heap after a forced collection at "Ready", after each spot and with --play at the click and at the
 // end of the play, and what the graphics card holds (tools/gpuMemory.mjs, worked out in the page) at the same points but the spots' own, with
@@ -44,6 +49,7 @@ import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
 import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, memoryLists, report } from './perfReport.mjs';
 import { gpuMemory } from './gpuMemory.mjs';
+import { SHORT_SPOTS } from './frameCheck.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
 
 const args = process.argv.slice(2);
@@ -62,7 +68,9 @@ if (args.includes('--compare')) {
 }
 
 const here = resolve(dirname(new URL(import.meta.url).pathname), '..');
-const runs = Number(arg('--runs', 2));
+// --short (#1899): the certified run's own, as the laptop at three spots in one load, with their stages.
+const short = args.includes('--short');
+const runs = Number(arg('--runs', short ? 1 : 2));
 const dwell = Number(arg('--dwell', 1.5));
 const profileSeconds = Number(arg('--profile', 0));
 const dev = args.includes('--dev');
@@ -79,11 +87,12 @@ const clickAfter = Number(arg('--click', 5));
 const drive = args.includes('--drive');
 // Where and how fast --drive goes: from 30 m along the lane, about 30 mph.
 const DRIVE = { from: 30, speed: 13 };
+if (args.includes('--short') && (playSeconds || args.includes('--alloc') || args.includes('--refits'))) throw new Error('--short measures the spots alone: leave out --play, --alloc and --refits');
 if (drive && !playSeconds) throw new Error('--drive drives the lane during --play: give --play <seconds> too');
 if (!(clickAfter >= 0)) throw new Error(`--click takes a number of seconds after "Ready", not ${arg('--click')}`);
 if (!(playSeconds >= 0)) throw new Error(`--play takes a number of seconds, not ${arg('--play')}`);
 // What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
-const laptop = args.includes('--laptop');
+const laptop = short || args.includes('--laptop');
 const throttle = Number(arg('--throttle', laptop ? LAPTOP.throttle : 1));
 if (!(throttle >= 1)) throw new Error(`--throttle takes a number of times to slow the CPU, 1 or more, not ${arg('--throttle')}`);
 if (laptop && throttle !== LAPTOP.throttle) throw new Error(`--laptop is --throttle ${LAPTOP.throttle}; give one or the other`);
@@ -93,18 +102,21 @@ const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).tr
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
 let root = here;
 let throwaway = null;
+const onlySpots = short ? SHORT_SPOTS : arg('--spots')?.split(',');
+const unknownSpot = onlySpots?.find((s) => !MEASURE_ARGS.spots.includes(s));
+if (unknownSpot) throw new Error(`--spots: no spot ${unknownSpot} (${MEASURE_ARGS.spots.join(', ')})`);
 if (args.includes('--main')) {
   git('fetch', '-q', 'origin', 'main');
   throwaway = resolve(here, '..', `${here.split('/').pop()}-perf-main`);
   if (existsSync(throwaway)) git('worktree', 'remove', '--force', throwaway);
-  git('worktree', 'add', '-q', '--detach', throwaway, 'origin/main');
+  git('worktree', 'add', '-q', '--detach', throwaway, arg('--at', 'origin/main'));
   symlinkSync(resolve(here, 'node_modules'), resolve(throwaway, 'node_modules'));
   root = throwaway;
 }
 
 try {
   if (!dev && (!args.includes('--no-build') || !existsSync(resolve(root, 'dist')))) {
-    console.error(`perf: building ${root === here ? 'this checkout' : 'origin/main'}...`);
+    console.error(`perf: building ${root === here ? 'this checkout' : arg('--at', 'origin/main')}...`);
     execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
   }
   const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -121,7 +133,8 @@ try {
     }
     all.push(r);
   }
-  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, again, query, click: clickAfter, ...combineRuns(all) };
+  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, again, query, click: clickAfter, ...(short ? { short } : {}), ...combineRuns(all) };
+  if (short) delete result.load; // its load is unslowed and not what it measures
   if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (refits && refitDay) result.refitDay = refitDay;
@@ -156,7 +169,8 @@ async function openGame(root) {
     const page = (opened.page = await browser.newPage());
     await page.setViewport(screen);
     // Slowed from before the page loads, so "Ready" is the slowed machine's too (tools/smoke.mjs does the same for SMOKE_CPU_THROTTLE).
-    if (throttle > 1) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: throttle });
+    opened.slow = async () => (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: throttle });
+    if (throttle > 1 && !short) await opened.slow();
     page.on('pageerror', (e) => console.error('perf: page error:', e.message));
     await page.evaluateOnNewDocument(() => {
       speechSynthesis.speak = () => {};
@@ -235,14 +249,15 @@ async function close({ browser, server }) {
 /** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532).
  * Each wait is as many times longer as the CPU is slowed, so a slowed run settles as far as an unslowed one. */
 async function clickThrough(page, settle = true) {
-  await new Promise((ok) => setTimeout(ok, clickAfter * 1000 * throttle));
+  const slowedBy = short ? 1 : throttle; // --short slows the CPU only after the click
+  await new Promise((ok) => setTimeout(ok, clickAfter * 1000 * slowedBy));
   await page.evaluate(() => {
     const o = document.getElementById('overlay');
     o.classList.add('hidden');
     o.style.display = 'none';
     game.audioHub.params.muted = true;
   });
-  if (settle) await new Promise((ok) => setTimeout(ok, 4000 * throttle)); // shaders and the first frames' building settle
+  if (settle) await new Promise((ok) => setTimeout(ok, 4000 * slowedBy)); // shaders and the first frames' building settle
 }
 
 /** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
@@ -264,7 +279,7 @@ async function measureOnce(root, profileFor, showSteps) {
       for (const [n, ms] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`perf: ${(ms / 1000).toFixed(2).padStart(6)} s  ${n}`);
     }
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
-    const memory = { ready: await memoryAt(page) };
+    const memory = short ? undefined : { ready: await memoryAt(page) };
     // A minute of play starts at the click (#1799): the first seconds are what a player feels most (#1429), and the settling wait hid them.
     await clickThrough(page, !playSeconds);
     // The memory at the click, before the play is timed, so the collection it forces isn't one of its long frames.
@@ -274,12 +289,14 @@ async function measureOnce(root, profileFor, showSteps) {
     if (playSeconds) memory.end = await memoryAt(page);
     if (profileFor && !playSeconds) await profile(page, profileFor);
     await page.exposeFunction('perfHeap', () => heapNow(page)); // measureInPage's heap after each spot
-    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false, heap: true });
-    if (!refitsOnly) memory.spots = await memoryAt(page);
+    if (short && throttle > 1) await opened.slow();
+    const spots = [...(onlySpots ?? MEASURE_ARGS.spots), ...(args.includes('--barn') ? ['barnLit'] : [])];
+    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots, frames: 10, dwell, movers: false, heap: !short });
+    if (!refitsOnly && memory) memory.spots = await memoryAt(page);
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES, day: refitDay }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
-    if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
+    if (args.includes('--stages') || short) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
     return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, memory, ...(played ? { play: played } : {}) };
   } finally {
     await close(opened);
