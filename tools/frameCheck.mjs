@@ -18,7 +18,9 @@ export const TARGET_MS = LOCAL_BUDGETS.laptopMs;
  * (`--laptop`, the load slowed too, read 10.5% quiet and 15.0% busy at its worst spot.) A branch slower than main by more than this at a spot is
  * slower, not unlucky.
  */
-export const NOISE = { idle: 0.07, busy: 0.17 };
+// Quiet is wider than five runs in a row showed: in the certified run itself, main's build and the branch's, the same game, read 23.0 and 20.3 ms
+// at the spawn (11.7%), as the Mac drifts from one minute to the next, so it is set at 12%.
+export const NOISE = { idle: 0.12, busy: 0.17 };
 
 /** A machine noisier than this when busy is only reported on, never failed (the issue's 15%). */
 export const NOISY_OVER = 0.15;
