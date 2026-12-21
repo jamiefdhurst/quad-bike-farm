@@ -13,6 +13,8 @@ import { KITS } from './kitList.ts';
 export interface KitLineupGame {
   world: { heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
+  renderer?: Pick<THREE.WebGLRenderer, 'compile'> | null;
+  camera?: THREE.Camera | null;
 }
 
 /** One thing in the line-up before it is placed: its footprint (m across in x and deep in z) and whether it is small enough for a plinth. */
@@ -183,6 +185,9 @@ export class KitLineup {
     }
     this.root.visible = true;
     g.scene.add(this.root);
+    // Its shader programs now, with this file on the stack, as `spawn` does: left to the next frame they are linked in the render, where the
+    // built-in-play check (tools/builtInPlay.mjs, LINEUP_FILE) counts them against the game.
+    if (g.renderer && g.camera && g.scene instanceof THREE.Scene) g.renderer.compile(this.root, g.camera, g.scene);
     const kits = KITS.length;
     return [`${this.count} pieces of ${kits} kits stand in rows ahead of you, a kit to a row, each named on its board; docs/kits.md lists them`];
   }
