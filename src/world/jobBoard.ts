@@ -138,7 +138,7 @@ export class JobBoardView {
 
   open(): void {
     const keys = this.el.querySelector('.jb-keys');
-    if (keys) keys.textContent = keysIn('[1] starts the cold-start clock, [2] judges the line-up. [B] to step back', true);
+    if (keys) keys.textContent = keysIn('[1] starts the cold-start clock, [2] judges the line-up. [B] to step back', 'notebook');
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('jobboard-open');

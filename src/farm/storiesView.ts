@@ -1,5 +1,6 @@
 import '../world/classifieds.css';
 import type { Story } from './dayStory.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** What the card reads of the game: you, held still while it is up, and the kept stories. */
 interface StoriesGame { player: { moveEnabled: boolean }, stories?: Story[] }
@@ -18,7 +19,7 @@ export class StoriesView {
     const el = document.createElement('div');
     el.className = 'classifieds day-stories';
     el.style.display = 'none';
-    el.innerHTML = '<div class="cl-card"><div class="cl-title">The last few days</div><div class="cl-body"></div><div class="cl-keys">B to close</div></div>';
+    el.innerHTML = '<div class="cl-card"><div class="cl-title">The last few days</div><div class="cl-body"></div><div class="cl-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.bodyEl = el.querySelector('.cl-body');
@@ -29,6 +30,8 @@ export class StoriesView {
   }
 
   open(): void {
+    const keys = this.el.querySelector('.cl-keys');
+    if (keys) keys.textContent = keysIn('[B] to close', 'notebook'); // the key that closes it now, or the pad's (#1898)
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('classifieds-open');

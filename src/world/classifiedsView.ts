@@ -303,7 +303,7 @@ export class ClassifiedsView {
     });
     const bought = m.bought.length ? `On the way or bought: ${m.bought.length}` : '';
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing for sale today.' })]));
-    this.keysEl.textContent = keysIn(`${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   [B] to step back`, true);
+    this.keysEl.textContent = keysIn(`${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   [B] to step back`, 'notebook');
   }
 
   /** A row of the card: the vehicle's photo to the left of its lines (an empty space its size until the photo is shot), as the shed catalogue's. */
@@ -337,7 +337,7 @@ export class ClassifiedsView {
       ]);
     });
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing here a buyer would take.' })]));
-    this.keysEl.textContent = keysIn('A number to sell it   ·   ← the ads for sale   ·   [B] to step back', true);
+    this.keysEl.textContent = keysIn('A number to sell it   ·   ← the ads for sale   ·   [B] to step back', 'notebook');
   }
 }
 

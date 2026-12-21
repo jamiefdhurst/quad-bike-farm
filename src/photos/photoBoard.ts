@@ -84,6 +84,8 @@ export class PhotoBoardView {
   }
 
   open(): void {
+    const keys = this.el.querySelector('.pb-keys');
+    if (keys) keys.textContent = keysIn('[B] to step back', 'notebook'); // the key that closes it now, or the pad's (#1898)
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('photoboard-open');
@@ -182,7 +184,7 @@ export class PhotoBoardView {
     const el = document.createElement('div');
     el.className = 'photoboard';
     el.style.display = 'none';
-    el.innerHTML = '<div class="pb-card"><div class="pb-title">The cork board</div><div class="pb-grid"></div><div class="pb-keys">B to step back</div></div>';
+    el.innerHTML = '<div class="pb-card"><div class="pb-title">The cork board</div><div class="pb-grid"></div><div class="pb-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.gridEl = el.querySelector('.pb-grid');

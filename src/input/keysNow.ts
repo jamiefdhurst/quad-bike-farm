@@ -18,13 +18,16 @@ export function setPadNow(mode: string | null): void {
   padMode = mode;
 }
 
-/** The pad's place now, or null on the keyboard: on a close-up screen (`screen`) a pad works with its menu buttons. */
-export function padNow(screen = false): string | null {
-  return padMode && (screen ? 'menu' : padMode);
+/** A close-up the pad works its own way: 'menu' the bench or the girls' wheel, 'notebook' any other close-up (padLabels.ts PAD_BUTTONS). */
+export type ScreenPad = 'menu' | 'notebook';
+
+/** The pad's place now, or null on the keyboard: on a close-up screen (`screen`) a pad works with that screen's buttons. */
+export function padNow(screen: ScreenPad | null = null): string | null {
+  return padMode && (screen ?? padMode);
 }
 
 /** A message with its key tokens as the keys that do them now, or the pad's buttons. `screen` for a close-up screen's or the wheel's text. */
-export function keysIn(text: string, screen = false): string {
+export function keysIn(text: string, screen: ScreenPad | null = null): string {
   return keyText(text, bindings, padNow(screen));
 }
 

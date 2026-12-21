@@ -11,14 +11,16 @@ const LEAD = String.raw`(?:Enter|Space|Esc|Tab|[B-HJ-Z])(?![\w\]'’])`;
 /** The patterns that find a key named in words; each one's first group is the key. */
 export const KEY_WORDS = [
   // "Hold E", "press Enter", "tap Y", "holding X"
-  new RegExp(String.raw`(?<=\b(?:[Hh]old|[Pp]ress|[Tt]ap|[Hh]olding|[Pp]ressing|[Ww]ith)\s+)(?<!\[)(${KEY})`, 'g'),
+  new RegExp(String.raw`(?<=\b(?:[Hh]old|[Pp]ress|[Tt]ap|[Hh]olding|[Pp]ressing|[Pp]ressed|[Ww]ith)\s+)(?<!\[)(${KEY})`, 'g'),
   // "then G", at the end of a message too (not I: "then I will")
   new RegExp(String.raw`(?<=\b[Tt]hen\s+)(?<!\[)(${LEAD})`, 'g'),
   // "G put it down", "· E knock on the window", "\nT to tip it", "(E at the back)", ", J to unhitch", "Space and C up"
   // (a string's start only right at it: a template's piece starting " L gone" follows a number, litres)
-  new RegExp(String.raw`(?<=^|(?:·|\n|[(,:;.\]]|\bthen|\band|\bor|\bwith|\bas|\bShift)\s*)(?<!\[)(?!L plate)(${LEAD})(?=\s+(?:\[?[A-Z0-9]\]?\s+)?[a-z])`, 'g'),
+  new RegExp(String.raw`(?<=^|(?:·|\n|[(,:;.\]>]|\bthen|\band|\bor|\bwith|\bas|\bShift)\s*)(?<!\[)(?!L plate)(${LEAD})(?=\s+(?:\[?[A-Z0-9]\]?\s+)?[a-z])`, 'g'),
   // "hold the brake (S)", "(Space)"
   new RegExp(String.raw`(?<=\()(?<!\[)(${KEY})(?=\))`, 'g'),
+  // "(A or D)"
+  new RegExp(String.raw`(?<=\()(${KEY})(?= or )|(?<=\(\[?[A-Z0-9]\]? or )(${KEY})(?=\))`, 'g'),
   // "Shift+T"
   new RegExp(String.raw`(?<=Shift\+)(${KEY})`, 'g'),
   // "WASD", the four keys as one word

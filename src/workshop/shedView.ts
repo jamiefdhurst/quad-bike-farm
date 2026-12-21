@@ -243,7 +243,7 @@ export class ShedView {
       return row;
     });
     this.bodyEl.replaceChildren(...rows);
-    this.keysEl.textContent = keysIn('A number twice to buy that piece: it turns up tomorrow morning   ·   [B] to step back', true);
+    this.keysEl.textContent = keysIn('A number twice to buy that piece: it turns up tomorrow morning   ·   [B] to step back', 'notebook');
   }
 }
 

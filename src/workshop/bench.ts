@@ -957,7 +957,7 @@ export class Bench {
     const guide = gi >= 0 && needs(this.manual, 'the workshop manual').guide; // (the row is only there with the manual)
     if (gi >= 0) html += `<div class="bn-row bn-guide${this.row === gi ? ' picked' : ''}" data-row="${gi}">Steps on the card: ${guide ? 'on' : 'off'}<div class="bn-sub">${guide ? 'Off, the workshop manual is the only place they are' : 'Read them in the workshop manual open beside the card'}</div></div>`;
     this.bodyEl.innerHTML = html;
-    this.keysEl.textContent = keysIn('[W] [S] pick a job   ·   ← → another group   ·   [E] start it   ·   [B] step away', true);
+    this.keysEl.textContent = keysIn('[W] [S] pick a job   ·   ← → another group   ·   [E] start it   ·   [B] step away', 'menu');
     this.bodyEl.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' }); // the list scrolls on a short screen, so W and S reach every row
   }
 
@@ -984,7 +984,7 @@ export class Bench {
     if (held) {
       this.holdEl.style.display = 'none';
       this.bodyEl.innerHTML = PUT_CHOICES.map((c, i) => `<div class="bn-row${this.row === i ? ' picked' : ''}" data-row="${i}">${putText(c, held.part)}</div>`).join('');
-      this.keysEl.textContent = keysIn('[W] [S] pick   ·   [E] do it   ·   [B] step away', true);
+      this.keysEl.textContent = keysIn('[W] [S] pick   ·   [E] do it   ·   [B] step away', 'menu');
       return;
     }
     const run = job.service ? this.services.get(unit.id) : null;
@@ -1012,6 +1012,6 @@ export class Bench {
       this.fillEl.style.width = '0%';
     }
     const turn = this.manual ? '   ·   ← → turn the manual' : '';
-    this.keysEl.textContent = keysIn((s.kind === 'press' ? '[E] do it' : s.limit ? 'Hold [E], and let go in the green' : 'Hold [E] until it is done') + turn + '   ·   [B] step away', true);
+    this.keysEl.textContent = keysIn((s.kind === 'press' ? '[E] do it' : s.limit ? 'Hold [E], and let go in the green' : 'Hold [E] until it is done') + turn + '   ·   [B] step away', 'menu');
   }
 }

@@ -7,7 +7,7 @@ import { normalisePrompt, promptSignature } from '../interaction/prompt.ts';
 import type { NormalPrompt, RawPrompt } from '../interaction/prompt.ts';
 import { CONTROLS, controlsHtml } from './controls.ts';
 import { KEYS_EVENT, isBindings, keyNow, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.ts';
-import { bindingsNow, keysIn, setBindingsNow } from '../input/keysNow.ts';
+import { bindingsNow, keysIn, padNow, setBindingsNow } from '../input/keysNow.ts';
 import type { Bindings } from '../input/keyMap.ts';
 
 /** The bucket list's tally (Achievements.score) and the things learnt's (Discoveries). */
@@ -31,8 +31,10 @@ export function helpHtml(bindings: Bindings = {}): string {
  */
 export function promptKeys(normal: NormalPrompt | null, rewrite: ((p: NormalPrompt | null) => NormalPrompt | null | undefined) | false | null = null): NormalPrompt | null {
   if (!normal) return null;
-  const keyed = rewrite ? rewrite(normal) : { ...normal, keys: normal.keys.map(([key, label]): [string, string] => [keyNow(key, bindingsNow()), label]) };
-  if (!keyed) return null;
+  const rewritten = rewrite ? rewrite(normal) : normal;
+  if (!rewritten) return null;
+  // Each chip's key is the pad's button where it has one there, otherwise the key the player chose (padPrompt alone keeps the usual letter).
+  const keyed = { ...rewritten, keys: normal.keys.map(([key, label]): [string, string] => [keyNow(key, bindingsNow(), padNow()), label]) };
   const main = keyed.keyLabel ?? keyNow(keyed.key ?? 'E', bindingsNow());
   return {
     ...keyed,
@@ -182,7 +184,7 @@ export class Hud {
     const learning = left?.title === 'Things I\'ve learnt' && learnt;
     this.bucket.innerHTML =
       `<div class="nb-title"><h2>${esc(left?.title ?? 'Bucket list')}</h2><span>${learning ? `${learnt.count} of ${learnt.totalCount} found` : `${score.count} of ${score.totalCount} done &middot; ${score.points} of ${score.total} points`}</span></div>` +
-      `<div class="nb-foot">${at > 0 ? '&larr; ' : ''}turn the page${at < all.length - 1 ? ' &rarr;' : ''} &middot; [Tab] to close</div>` +
+      `<div class="nb-foot">${at > 0 ? '&larr; ' : ''}turn the page${at < all.length - 1 ? ' &rarr;' : ''} &middot; ${esc('[Tab] to close')}</div>` +
       `<div class="nb-spread">${page(left, at * 2 + 1)}${page(right, at * 2 + 2)}</div>`;
     this.bucket.style.display = 'block';
     return { spread: at, count: all.length };

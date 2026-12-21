@@ -13,12 +13,14 @@ export interface PadPromptLike {
   keyLabel?: string;
 }
 
-// Key code -> button, per place. 'foot' is on foot; 'ride' is driving, or on the back; 'menu' a close-up screen or the girls' wheel, which
-// the pad works with buttons of its own (gamepad.js menuKeys): A presses, B backs out, the D-pad picks.
+// Key code -> button, per place. 'foot' is on foot; 'ride' is driving, or on the back; 'menu' the bench or the girls' wheel, which the pad
+// works with buttons of its own (gamepad.js menuKeys): A presses, B backs out, the D-pad picks; 'notebook' every other close-up, where A
+// and B only close it (padHost.ts context).
 export const PAD_BUTTONS: Record<string, Record<string, string>> = {
   foot: { KeyE: 'A', KeyG: 'B', Enter: 'RB', KeyX: 'X', Space: 'Y', KeyV: 'LT', ArrowLeft: 'D-pad left', ArrowRight: 'D-pad right' },
   ride: { KeyE: 'B', Enter: 'A', KeyL: 'X', Space: 'Y', KeyB: 'RB', KeyC: 'L3', KeyW: 'RT', KeyS: 'LT' },
   menu: { KeyE: 'A', KeyB: 'B', Escape: 'B', KeyW: 'D-pad up', KeyS: 'D-pad down', ArrowLeft: 'D-pad left', ArrowRight: 'D-pad right' },
+  notebook: { KeyB: 'B', Escape: 'B' },
 };
 
 /** The code a prompt's key letter stands for: 'G' is KeyG, '6' Digit6, 'Enter' itself. */
@@ -34,7 +36,7 @@ export function padButton(label: string, mode: string): string | null {
   const code = keyCode(label);
   const own = PAD_BUTTONS[mode]?.[code];
   if (own) return own;
-  return mode !== 'menu' && radialItems(mode).some((i) => i.key === code) ? 'R3 ring' : null; // a screen has no ring
+  return mode !== 'menu' && mode !== 'notebook' && radialItems(mode).some((i) => i.key === code) ? 'R3 ring' : null; // a screen has no ring
 }
 
 /**

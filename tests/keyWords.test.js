@@ -1,12 +1,12 @@
 // A key named in a message comes from the key map (#1898): no string in src types a key's name ("Hold E", "G put it down"); a message
 // names it by its token ('Hold [E] to fill it'), and the HUD puts in the key that does it now, or the pad's button.
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { keysInWords, sourceStrings } from './helpers/keyWords.js';
 import { KEY_TOKEN, keyText, rebind } from '../src/input/keyMap.ts';
 import { PAD_BUTTONS, keyCode } from '../src/input/padLabels.ts';
-import { setBindingsNow, setPadNow } from '../src/input/keysNow.ts';
-import { promptKeys } from '../src/hud/hud.ts';
+import { keysIn, setBindingsNow, setPadNow } from '../src/input/keysNow.ts';
+import { Hud, promptKeys } from '../src/hud/hud.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';
 
 const ALL = sourceStrings();
@@ -41,7 +41,8 @@ describe('a key named in a message', () => {
 
   it('fails a string that types a key, in each of the ways it finds one', () => {
     for (const t of ['Hold E to fill it', 'press Enter to talk', 'The can   ·   G put it down', 'Hose\nT to tip it', 'hold the brake (S)',
-      'Flying: WASD', 'Shift+T tips it', '·   1 thumb round', 'Fold the boom out with T']) expect(keysInWords(t), t).not.toEqual([]);
+      'Flying: WASD', 'Shift+T tips it', '·   1 thumb round', 'Fold the boom out with T', '<div class="cl-keys">B to close</div>',
+      'as if you had pressed E at it', 'turn the bars (A or D)', 'stop, then G']) expect(keysInWords(t), t).not.toEqual([]);
     for (const t of ['A number to buy it', 'L plates', '3.2 L gone', 'I can hear it', 'Hold [E] to fill it', '[G] put it down', 'Shift+[T]'])
       expect(keysInWords(t), t).toEqual([]);
   });
@@ -69,10 +70,56 @@ describe('the prompt names its keys as they are now', () => {
     expect(promptKeys(normalisePrompt({ action: 'Talk to Amy', key: 'Enter' })).keyLabel).toBe('Enter');
   });
 
+  it("a chip's key on a pad: its button there, or the key the player chose where it has none", () => {
+    setBindingsNow(rebind({}, 'KeyP', 'KeyO'));
+    setPadNow('foot');
+    const p = promptKeys(normalisePrompt({ info: 'The starting handle', keys: [['P', 'Swing it'], ['G', 'Put it down']] }), (q) => q);
+    expect(p.keys).toEqual([['O', 'Swing it'], ['B', 'Put it down']]);
+  });
+
   it('a token in the words of a prompt, on a pad', () => {
     setPadNow('foot');
     expect(promptKeys(normalisePrompt('Unhook the winch   ·   hold [V] by the RB300 to wind in')).action).toBe('Unhook the winch, hold LT by the RB300 to wind in');
     setPadNow('ride');
     expect(promptKeys(normalisePrompt({ text: 'On the ramps   ·   hold [V] to push it up' })).info).toBe('On the ramps, hold V to push it up'); // no button for V riding
+  });
+});
+
+describe('toasts, the status line and the close-ups', () => {
+  // The HUD on a bare stand-in for the page: elements are objects that keep what is written to them.
+  const saved = {};
+  beforeEach(() => {
+    for (const k of ['document', 'window']) saved[k] = globalThis[k];
+    const el = () => ({ className: '', style: {}, textContent: '', innerHTML: '', appendChild() {}, replaceChildren() {} });
+    globalThis.document = { createElement: el };
+    globalThis.window = {};
+    setPadNow(null);
+  });
+  afterEach(() => {
+    for (const k of ['document', 'window']) globalThis[k] = saved[k];
+    setBindingsNow({});
+    setPadNow(null);
+  });
+
+  it('a toast and the status line name a moved key, and the pad\'s button', () => {
+    const hud = new Hud({ appendChild() {} });
+    hud.showKeys(E_MOVED);
+    hud.toast('The pile is made: [E] to light it');
+    hud.setStatus('Hose\nHold [E] to spray, [G] to put it back');
+    expect(hud.toastEl.textContent).toBe('The pile is made: Q to light it');
+    expect(hud.status.textContent).toBe('Hose\nHold Q to spray, G to put it back');
+    setPadNow('foot');
+    hud.toast('The pile is made: [E] to light it');
+    expect(hud.toastEl.textContent).toBe('The pile is made: A to light it');
+  });
+
+  it("a close-up's hint line names only the buttons that work there on a pad", () => {
+    setPadNow('foot');
+    expect(keysIn('[W] [S] pick a job   ·   [E] start it   ·   [B] step away', 'menu')).toBe('D-pad up D-pad down pick a job   ·   A start it   ·   B step away');
+    // On the key board, the manual and the rest, A and B only close the screen.
+    expect(keysIn('[W] [S] pick a hook   ·   [E] take or hang back   ·   [B] step away', 'notebook')).toBe('W S pick a hook   ·   E take or hang back   ·   B step away');
+    setPadNow(null);
+    setBindingsNow(rebind({}, 'KeyB', 'KeyK'));
+    expect(keysIn('[B] to close', 'notebook')).toBe('K to close');
   });
 });

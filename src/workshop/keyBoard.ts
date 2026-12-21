@@ -348,12 +348,12 @@ export class KeyBoard {
     const spare = this.keys.spares[id];
     const act = this.keys.boardAct(id);
     const doing = act ? DOING[act] : undefined;
-    return `${this.nameOf(id)}: ${placeWords(String(k?.at), k?.at === 'grass' ? k.last : null)}${spare !== 'board' ? `; the spare is ${placeWords(String(spare))}` : ''}${doing ? ` <em>(${keysIn(doing, true)})</em>` : ''}`;
+    return `${this.nameOf(id)}: ${placeWords(String(k?.at), k?.at === 'grass' ? k.last : null)}${spare !== 'board' ? `; the spare is ${placeWords(String(spare))}` : ''}${doing ? ` <em>(${keysIn(doing, 'notebook')})</em>` : ''}`;
   }
 
   render(): void {
     this.bodyEl.innerHTML = this.ids.map((id, i) => `<div class="sp-row${i === this.picked ? ' picked' : ''}${this.keys.keys[id]?.at === 'board' ? '' : ' none'}">${this.rowText(id)}</div>`).join('');
-    this.keysEl.textContent = keysIn('[W] [S] pick a hook   ·   [E] take or hang back   ·   [B] step away', true);
+    this.keysEl.textContent = keysIn('[W] [S] pick a hook   ·   [E] take or hang back   ·   [B] step away', 'notebook');
   }
 
   // The farm save, the debug panel and the console ----------------------------
