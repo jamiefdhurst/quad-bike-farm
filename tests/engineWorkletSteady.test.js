@@ -5,7 +5,8 @@ import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, F
 import { readScript } from '../tools/sourceFiles.mjs';
 
 // The pulse sound's steadiness and each cylinder's own character (#854), in the worklet run in a sandbox as
-// tests/engineWorkletNaN.test.js runs it, with its random choices seeded so every run plays the same firings.
+// tests/engineWorkletNaN.test.js runs it, with its random choices seeded so every run plays the same firings: the stream is made in the
+// sandbox as it always was and handed to the engine, which draws from its own (#1893), so the same firings play as before.
 const SR = 48000;
 function loadWorklet(seed = 1) {
   const sandbox = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class {} };
@@ -41,8 +42,8 @@ function makeBank() {
 
 // Plays even firings at `rpm` for `seconds`, `firings` a cycle, and returns the output and the grain each firing played.
 function play(sets, rpm, { firings = 1, seconds = 0.8, seed = 1 } = {}) {
-  const { RecordedEngine } = loadWorklet(seed);
-  const rec = new RecordedEngine(makeBank());
+  const sandbox = loadWorklet(seed);
+  const rec = new sandbox.RecordedEngine(makeBank(), vm.runInContext('Math.random', sandbox));
   const p = { ...DEFAULT_AUDIO_PARAMS, engineSound: 'pulse', ...sets };
   const period = 120 / rpm / firings;
   const out = new Float32Array(Math.round(seconds * SR));
