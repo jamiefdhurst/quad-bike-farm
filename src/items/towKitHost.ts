@@ -60,7 +60,7 @@ export function setUpTowKit(game: object): void {
   g.winchReel = false;
   if (winch) {
     winch.anchors = g.world.props.anchors ?? [];
-    const audio: { creak(strength: number, at: THREE.Vector3): void } = new WinchAudio(g.audioHub);
+    const audio: { creak(strength: number, at: THREE.Vector3): void } = new WinchAudio(g.audioHub, stream(g.seed, 'winchSound'));
     g.winchAudio = audio;
     winch.onCreak = (strength) => audio.creak(strength, winch.leadPosition(new THREE.Vector3()));
   }

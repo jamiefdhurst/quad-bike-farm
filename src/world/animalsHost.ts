@@ -138,7 +138,7 @@ export function setUpFlock(game: AnimalsSetUpGame): void {
   const view = new FlockView(game.scene, flock, (x: number, z: number) => game.world.groundHeightAt(x, z));
   game.flockView = view;
   flocks.push({ flock, view });
-  game.sheepAudio = new SheepAudio(game.audioHub);
+  game.sheepAudio = new SheepAudio(game.audioHub, stream(game.seed, 'sheepSound'));
   setUpFieldFlock(game, hill, params, flocks, random);
   setUpMoorFlock(game, random, params, flocks); // and the Moor's summer flock (#821): `params` and `flocks` are the game's `flockParams` and `flocks`
 }
@@ -178,7 +178,7 @@ export function setUpWildlife(game: AnimalsSetUpGame): void {
   game.rabbits = rabbits;
   game.pheasants = pheasants;
   game.wildlifeView = new WildlifeView(game.scene, rabbits, pheasants, (x: number, z: number) => world.groundHeightAt(x, z));
-  game.wildlifeAudio = new WildlifeAudio(game.audioHub);
+  game.wildlifeAudio = new WildlifeAudio(game.audioHub, stream(game.seed, 'wildlifeSound'));
 }
 
 /**
@@ -218,7 +218,7 @@ export function setUpCat(game: AnimalsSetUpGame): void {
   }
   const view = new CatView(game.scene, cat, (x: number, z: number) => world.groundHeightAt(x, z));
   game.catView = view;
-  game.catAudio = new CatAudio(game.audioHub);
+  game.catAudio = new CatAudio(game.audioHub, stream(game.seed, 'catSound'));
   game.catForceShelter = false;
   game.interaction.add({
     target: view.proxy,
@@ -263,8 +263,8 @@ export function setUpDog(game: AnimalsSetUpGame): void {
   const dog = new Dog({ allowed, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), random: stream(game.farmSeed, 'dog'), params });
   game.dog = dog;
   game.dogView = new DogView(game.scene, dog, (x: number, z: number) => world.groundHeightAt(x, z));
-  game.dogAudio = new DogAudio(game.audioHub);
-  game.snoreAudio = new SnoreAudio(game.audioHub);
+  game.dogAudio = new DogAudio(game.audioHub, stream(game.seed, 'dogSound'));
+  game.snoreAudio = new SnoreAudio(game.audioHub, stream(game.seed, 'snoreSound'));
 }
 
 /** The electric fence across the hill pasture (world/electricFence.js): it ticks, and a quad's nose or tail or your feet on the wire get a jolt. */
@@ -274,7 +274,7 @@ export function setUpFence(game: AnimalsSetUpGame): void {
   game.fenceParams = params;
   game.fence = new ElectricFence(fence, params);
   game.fenceAudio = new FenceAudio(game.audioHub);
-  game.thunderAudio = new ThunderAudio(game.audioHub);
+  game.thunderAudio = new ThunderAudio(game.audioHub, stream(game.seed, 'thunderSound'));
   game.phoneAudio = new PhoneAudio(game.audioHub);
 }
 

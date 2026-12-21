@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { blackbirdSong, robinSong, wrenSong, rookCaw, swallowTwitter, batFlit, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.ts';
 import { WildlifeAudio } from '../src/audio/wildlifeAudio.ts';
 import { DEFAULT_FARM_BIRD_PARAMS } from '../src/world/farmBirds.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 
 // The farm's birds' voices (#124), through a stand-in audio context that makes nothing: it keeps each oscillator's pitches and each ramp's target.
 
@@ -82,7 +82,7 @@ describe('FarmBirdsAudio', () => {
 
   it('plays a song from its spot in the hedge, and a flock\'s caws high up along its line, each from where it is', () => {
     const f = fakeCtx();
-    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx)), { ...DEFAULT_FARM_BIRD_PARAMS });
+    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx), stream(1, 'test')), { ...DEFAULT_FARM_BIRD_PARAMS });
     birds.play({ kind: 'song', species: 'robin', x: 20, z: -10, len: 2 }, () => 3);
     expect(f.panners).toHaveLength(1);
     expect([f.panners[0].positionX.value, f.panners[0].positionY.value, f.panners[0].positionZ.value]).toEqual([20, 5.5, -10]);
@@ -95,7 +95,7 @@ describe('FarmBirdsAudio', () => {
   it('makes nothing beyond earshot, with the volume at nothing, or for a bird it doesn\'t know', () => {
     const f = fakeCtx();
     const params = { ...DEFAULT_FARM_BIRD_PARAMS };
-    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx)), params);
+    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx), stream(1, 'test')), params);
     birds.play({ kind: 'song', species: 'wren', x: 400, z: 0, len: 4 }, () => 0);
     birds.play({ kind: 'song', species: 'owl', x: 4, z: 0, len: 4 }, () => 0);
     params.volume = 0;
@@ -126,7 +126,7 @@ describe('swallows and bats', () => {
   it('moves the sound along the flight, from the ground at the barn up, and leaves out one whose volume is nothing', () => {
     const f = fakeCtx();
     const params = { ...DEFAULT_FARM_BIRD_PARAMS };
-    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx)), params);
+    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx), stream(1, 'test')), params);
     const path = [{ t: 0, x: 10, y: 4, z: 0 }, { t: 0.5, x: 14, y: 4.5, z: 2 }, { t: 1, x: 18, y: 3, z: 0 }];
     birds.play({ kind: 'swallow', path, len: 1 }, () => 2);
     expect(f.panners).toHaveLength(1);

@@ -59,7 +59,7 @@ export class BellAudio {
     this.panner.refDistance = p.refDistance;
     const src = ctx.createBufferSource();
     src.buffer = this.buffer;
-    src.playbackRate.value = 0.99 + Math.random() * 0.02;
+    src.playbackRate.value = 0.99 + this.random() * 0.02;
     const gain = ctx.createGain();
     gain.gain.value = p.volume * (0.35 + 0.65 * strength);
     src.connect(gain).connect(built(this.out, 'the bell\'s output'));

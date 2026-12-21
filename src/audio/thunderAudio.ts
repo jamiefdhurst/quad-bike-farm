@@ -2,14 +2,17 @@
 // the rumble, lower and softer. Procedural, no recordings. Heard the same indoors (the barn's roof only dulls it a little).
 
 import { liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 export class ThunderAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare p: { volume: number };
   declare buffer: AudioBuffer | null;
 
-  constructor(hub: SoundHub, params: { volume?: number } = {}) {
+  constructor(hub: SoundHub, random: Random, params: { volume?: number } = {}) {
     this.hub = hub;
+    this.random = random;
     this.p = { volume: 0.9, ...params };
     this.buffer = null;
   }
@@ -22,7 +25,7 @@ export class ThunderAudio {
       const d = this.buffer.getChannelData(0);
       let last = 0;
       for (let i = 0; i < len; i++) {
-        last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; // brown-ish noise: mostly low rumble
+        last = last * 0.97 + (this.random() * 2 - 1) * 0.03; // brown-ish noise: mostly low rumble
         d[i] = last * 6;
       }
     }
@@ -38,7 +41,7 @@ export class ThunderAudio {
     const seconds = 2.5 + 4 * (1 - loud) + (cracks ? 0.5 : 1.5);
     const src = ctx.createBufferSource();
     src.buffer = this.noise();
-    src.playbackRate.value = 0.7 + 0.5 * Math.random();
+    src.playbackRate.value = 0.7 + 0.5 * this.random();
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
     low.frequency.setValueAtTime((cracks ? 900 : 380) * (1 - 0.5 * indoor), t);
@@ -52,7 +55,7 @@ export class ThunderAudio {
     g.gain.exponentialRampToValueAtTime(peak * 0.8, t + seconds * 0.42);
     g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
     src.connect(low).connect(g).connect(hub.master);
-    src.start(t, Math.random() * 3);
+    src.start(t, this.random() * 3);
     src.stop(t + seconds + 0.05);
     if (cracks) {
       // The crack itself: a short burst of bright noise on the front.
@@ -65,7 +68,7 @@ export class ThunderAudio {
       cg.gain.setValueAtTime(this.p.volume * loud * 0.8 * (1 - 0.5 * indoor), t);
       cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
       crack.connect(hi).connect(cg).connect(hub.master);
-      crack.start(t, Math.random() * 3);
+      crack.start(t, this.random() * 3);
       crack.stop(t + 0.4);
     }
   }

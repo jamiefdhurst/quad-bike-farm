@@ -29,7 +29,7 @@ A vehicle's or a girl's lasting condition (wear, a fault, a level she has learnt
 
 ## The seeds, and what each deals
 
-Chance comes from a named stream off a seed (`stream(seed, 'quirks')` in `src/core/random.ts`), never `Math.random`, which the lint refuses in new code in `src`; the modules still to be moved over are on its list (#1893). A stream hangs on its seed and its name alone, so adding one moves no other, and `tests/randomStreams.test.js` fails two kinds of chance with one name. There are three kinds of seed:
+Chance comes from a named stream off a seed (`stream(seed, 'quirks')` in `src/core/random.ts`), never `Math.random`, which the lint refuses everywhere in `src` but the line in `src/core/random.ts` that makes a new game's seed (#1893). The engine's worklet, which runs on the audio thread and can be handed no function, is given a seed from its voice's stream as its node is made. A stream hangs on its seed and its name alone, so adding one moves no other, and `tests/randomStreams.test.js` fails two kinds of chance with one name. There are three kinds of seed:
 
 ```mermaid
 flowchart LR

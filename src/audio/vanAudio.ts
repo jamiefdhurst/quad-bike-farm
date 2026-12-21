@@ -11,6 +11,8 @@ import { rideBuffers, type RideBuffers } from './rideAudio.ts';
 import { CRAG_SPEC } from '../vehicle/quadSpecs.ts';
 import { VanDriver } from '../world/vanEngine.ts';
 import { built, liveContext, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
+import type { Chances } from '../core/random.ts';
 
 export const DEFAULT_VAN_SOUND = {
   doorVolume: 0.9, // the doors' open, shut and slam
@@ -68,6 +70,7 @@ interface VanBuffers { open: AudioBuffer[]; shut: AudioBuffer[]; slam: AudioBuff
 
 export class VanAudio {
   declare hub: AudioHub;
+  declare random: Random;
   declare p: typeof DEFAULT_VAN_SOUND;
   declare engine: EngineModel;
   declare voice: EngineAudio;
@@ -79,11 +82,13 @@ export class VanAudio {
   declare ride?: RideBuffers;
   declare at?: Where;
 
-  constructor(hub: AudioHub, random: () => number, params: typeof DEFAULT_VAN_SOUND = { ...DEFAULT_VAN_SOUND }) {
+  /** `chance` deals the van's own streams in the day, from the host that sounds her: her engine's, its voice's and her rattles' (#1893). */
+  constructor(hub: AudioHub, chance: Chances, params: typeof DEFAULT_VAN_SOUND = { ...DEFAULT_VAN_SOUND }) {
     this.hub = hub;
+    this.random = chance('rattles');
     this.p = params;
-    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine }, { random }); // the day's, from the host that sounds her
-    this.voice = new EngineAudio(hub, { ...DEFAULT_AUDIO_PARAMS, ...CRAG_SPEC.audio });
+    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine }, { random: chance('engine') });
+    this.voice = new EngineAudio(hub, chance('voice'), { ...DEFAULT_AUDIO_PARAMS, ...CRAG_SPEC.audio });
     this.driver = new VanDriver();
     this.starting = 0; // s she has had the key turned
     this.on = false; // a van on the map
@@ -166,7 +171,7 @@ export class VanAudio {
   play(kind: string): void {
     if (!this.build()) return;
     const b = built(this.buffers, 'the van sounds');
-    const pick = (list: AudioBuffer[]): AudioBuffer | undefined => list[Math.floor(Math.random() * list.length)];
+    const pick = (list: AudioBuffer[]): AudioBuffer | undefined => list[Math.floor(this.random() * list.length)];
     const p = this.p;
     if (kind === 'doorOpen' || kind === 'backOpen') this.oneShot(pick(b.open), p.doorVolume, kind === 'backOpen' ? 0.85 : 1);
     else if (kind === 'doorShut') this.oneShot(pick(b.shut), p.doorVolume, 1);
@@ -184,10 +189,10 @@ export class VanAudio {
     const bars = 4;
     for (let i = 0; i < bars; i++) {
       const knocks = this.ride.knocks;
-      this.oneShot(knocks[Math.floor(Math.random() * knocks.length)], this.p.gridVolume * 0.5 * k, 1.4 + Math.random() * 0.5, (i * 0.16) / Math.max(1, speed));
+      this.oneShot(knocks[Math.floor(this.random() * knocks.length)], this.p.gridVolume * 0.5 * k, 1.4 + this.random() * 0.5, (i * 0.16) / Math.max(1, speed));
     }
     const rattles = this.ride.rattles;
-    this.oneShot(rattles[Math.floor(Math.random() * rattles.length)], this.p.gridVolume * 0.6 * k, 0.9 + Math.random() * 0.2, 0.02);
+    this.oneShot(rattles[Math.floor(this.random() * rattles.length)], this.p.gridVolume * 0.6 * k, 0.9 + this.random() * 0.2, 0.02);
   }
 
   /**

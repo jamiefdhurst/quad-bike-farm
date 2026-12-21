@@ -5,7 +5,7 @@
 // the results go up on the barn wall. TrafficHost builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { stream } from '../core/random.ts';
+import { chances, stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.ts';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.ts';
@@ -137,7 +137,7 @@ export class RollingRoadHost {
     this.visit = null;
     // Her Crag on its own engine and recordings, its doors, handbrake, tyres and the grid (audio/vanAudio.ts, #1507), sounded by the traffic host
     // (trafficHost.ts `vanSound`), and its exhaust smoke, made the first time she comes.
-    this.van = new VanAudio(game.audioHub, stream(game.seed, 'rollingRoadVanEngine'), traffic.vanSoundParams);
+    this.van = new VanAudio(game.audioHub, chances(game.seed, 'rollingRoadVan'), traffic.vanSoundParams);
     this.grid = { gridAlong: null };
     this.smokeParams = { ...TUNER_SMOKE };
     registerTuning(TUNE.world, 'Tuner smoke', this.smokeParams, SMOKE_PARAM_RANGES);

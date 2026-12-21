@@ -8,6 +8,7 @@ import { categoryInSource } from './helpers/tuneSource.js';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
+import { stream } from '../src/core/random.ts';
 
 // The gravel pit's own sound (#1005): pitHeard (world/pitBed.ts) says how much of each part to play where you stand, PitAudio plays it.
 const quarry = [1, 3, 77, 1234, 9001].map((seed) => createQuarry(dealtLayout(LAYOUT, seed))).find((q) => q.pit.plant);
@@ -138,7 +139,7 @@ function fakeHub(now = 100) {
 describe('PitAudio', () => {
   it('makes nothing until the pit is first heard, nor while the sound is not ready or paused', () => {
     const f = fakeHub();
-    const a = new PitAudio(f.hub);
+    const a = new PitAudio(f.hub, stream(1, 'test'));
     a.update(at(throughGate(-80)), 0.06);
     a.update(null, 0.06);
     expect(f.started).toEqual([]);
@@ -151,7 +152,7 @@ describe('PitAudio', () => {
 
   it('plays everything through the hub\'s master, so its volume and muted hold for it', () => {
     const f = fakeHub();
-    const a = new PitAudio(f.hub);
+    const a = new PitAudio(f.hub, stream(1, 'test'));
     const plant = { x: pit.plant.x, z: pit.plant.z };
     a.update(at(plant, { wind: 1, month: 5 }), 0.06);
     expect(f.started).toContain('noise');

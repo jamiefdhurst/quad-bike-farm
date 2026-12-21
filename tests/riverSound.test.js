@@ -7,6 +7,7 @@ import { RiverAudio } from '../src/audio/riverAudio.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 import { TUNE } from '../src/core/tuning.ts';
 import { categoryInSource } from './helpers/tuneSource.js';
+import { stream } from '../src/core/random.ts';
 
 // The river's sound (#999): from its nearest point, loudest at the crossing, louder when the stream is up and in rain, nothing from 40 m; and by day the
 // rooks, the wagtail, the moorhen and the willows. Nothing here makes a sound: the audio is a stand-in that only counts what it was asked to start.
@@ -124,7 +125,7 @@ function fakeHub(now = 100) {
 describe('the river\'s audio (#999)', () => {
   it('makes nothing until the river is first heard, then its beds from one noise source', () => {
     const { hub, started } = fakeHub();
-    const a = new RiverAudio(hub);
+    const a = new RiverAudio(hub, stream(1, 'test'));
     a.update(at(off(40, 200)), 0.06, 0.05);
     expect(started).toEqual([]);
     a.update(at(off(40, 5)), 0.06, 0.05);
@@ -133,7 +134,7 @@ describe('the river\'s audio (#999)', () => {
 
   it('turns its water up near the river and down to nothing out of earshot', () => {
     const { hub, targets } = fakeHub();
-    const a = new RiverAudio(hub);
+    const a = new RiverAudio(hub, stream(1, 'test'));
     a.update(at(off(cross.x, 3)), 0.06, 0.05);
     expect(Math.max(...targets)).toBeGreaterThan(0);
     targets.length = 0;
@@ -143,14 +144,14 @@ describe('the river\'s audio (#999)', () => {
 
   it('calls a bird by day when one is due, and none at night', () => {
     const day = fakeHub();
-    const a = new RiverAudio(day.hub);
+    const a = new RiverAudio(day.hub, stream(1, 'test'));
     a.update(at(off(40, 5), { darkness: 0 }), 0.06, 0.05);
     day.ctx.currentTime += 1000;
     const before = day.started.length;
     a.update(at(off(40, 5), { darkness: 0 }), 0.06, 0.05);
     expect(day.started.length).toBeGreaterThan(before);
     const night = fakeHub();
-    const b = new RiverAudio(night.hub);
+    const b = new RiverAudio(night.hub, stream(1, 'test'));
     b.update(at(off(40, 5), { darkness: 1 }), 0.06, 0.05);
     const made = night.started.length;
     night.ctx.currentTime += 1000;

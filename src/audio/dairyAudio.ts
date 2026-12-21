@@ -8,6 +8,7 @@ import { WildlifeAudio, type WildOut } from './wildlifeAudio.ts';
 import { DogAudio } from './dogAudio.ts';
 import { DAIRY_SOUNDS, DEFAULT_DAIRY_SOUND_PARAMS, keepSound, muffleFor } from '../world/dairySound.ts';
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const SCHEDULE_AHEAD = 0.25; // s of a loop's rhythm put on the audio clock at a time
 const FADE = 0.3; // s a loop fades in and out over
@@ -71,8 +72,8 @@ export class DairyAudio extends WildlifeAudio {
   declare levelNow: number;
   declare played: Record<string, number | undefined>;
 
-  constructor(hub: SoundHub, params = DEFAULT_DAIRY_SOUND_PARAMS) {
-    super(hub, { volume: 1, refDistance: 5 });
+  constructor(hub: SoundHub, random: Random, params = DEFAULT_DAIRY_SOUND_PARAMS) {
+    super(hub, random, { volume: 1, refDistance: 5 });
     this.params = params;
     this.loops = {}; // name -> the loop's nodes while it is made
     this.next = {}; // name -> s until the next one-shot
@@ -97,8 +98,8 @@ export class DairyAudio extends WildlifeAudio {
    * Every frame. `spots` from dairySpots (y above the yard's `ground`), `plan` from dairyPlan, `listenerIn` the building you are in (buildingAt),
    * `outside` how far you are beyond her yard's wall (outsideYard), `random` the host's stream.
    */
-  update(dt: number, { spots, plan, listenerIn, outside = 0, ground = 0, random = Math.random }: {
-    spots: Record<string, DairySpot | null | undefined>, plan: DairyPlan, listenerIn?: string | null, outside?: number, ground?: number, random?: () => number,
+  update(dt: number, { spots, plan, listenerIn, outside = 0, ground = 0, random }: {
+    spots: Record<string, DairySpot | null | undefined>, plan: DairyPlan, listenerIn?: string | null, outside?: number, ground?: number, random: Random,
   }): void {
     const hub = this.hub;
     const running = hub.ready && !hub.paused;
@@ -132,7 +133,7 @@ export class DairyAudio extends WildlifeAudio {
   }
 
   /** One of the one-shots, now, from where it happens (a cow anywhere in the collecting yard). */
-  play(name: string, at: DairySpot, ground: number, muffle: number, random: () => number = Math.random): boolean {
+  play(name: string, at: DairySpot, ground: number, muffle: number, random: Random): boolean {
     const p = this.params;
     this.muffleNow = muffle;
     this.levelNow = p.volume;
@@ -323,7 +324,7 @@ export class DairyAudio extends WildlifeAudio {
     g.gain.setValueAtTime(0.25, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     src.connect(g).connect(built(loop.speaker, 'the radio'));
-    src.start(t, Math.random() * 0.5, 0.07);
+    src.start(t, this.random() * 0.5, 0.07);
   }
 
   /** The wind in the sheeting: a hollow roar that swells with the gusts, and the sheets' loose corners clacking as one comes. */
@@ -352,7 +353,7 @@ export class DairyAudio extends WildlifeAudio {
   // The one-shots ------------------------------------------------------------
 
   /** A cow lowing: a long low buzzy note that rises and falls, through two mouth bands, with a wobble. */
-  moo({ x, y, z }: Where, random: () => number = Math.random): boolean {
+  moo({ x, y, z }: Where, random: Random): boolean {
     const o = this.out(x, y, z, 0.6);
     if (!o) return false;
     const { ctx, node } = o;
@@ -387,7 +388,7 @@ export class DairyAudio extends WildlifeAudio {
   }
 
   /** A cow or two shifting on the concrete: a few dull knocks of hoof, each a thud with a scrape of grit. */
-  hooves({ x, y, z }: Where, random: () => number = Math.random): boolean {
+  hooves({ x, y, z }: Where, random: Random): boolean {
     const o = this.out(x, y, z, 0.5);
     if (!o) return false;
     const { ctx, node } = o;
@@ -419,13 +420,13 @@ export class DairyAudio extends WildlifeAudio {
   }
 
   /** Her dog at its kennel: the farm dog's bark (audio/dogAudio.ts), sometimes twice. */
-  bark(at: Where, random: () => number = Math.random): boolean {
+  bark(at: Where, random: Random): boolean {
     DogAudio.prototype.bark.call(this, at, random() < 0.3);
     return true;
   }
 
   /** The trough's ball valve letting water in: a rushing hiss that settles to a trickle and stops. */
-  trough({ x, y, z }: Where, random: () => number = Math.random): boolean {
+  trough({ x, y, z }: Where, random: Random): boolean {
     const o = this.out(x, y, z, 0.5);
     if (!o) return false;
     const { ctx, node } = o;
@@ -458,7 +459,7 @@ export class DairyAudio extends WildlifeAudio {
   }
 
   /** Her tractor ticking over: a four-cylinder diesel's idle, a low knock at 25 firings a second and its clatter, for a few seconds. */
-  tractor({ x, y, z }: Where, random: () => number = Math.random): boolean {
+  tractor({ x, y, z }: Where, random: Random): boolean {
     const o = this.out(x, y, z, 0.55);
     if (!o) return false;
     const { ctx, node } = o;

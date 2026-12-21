@@ -79,9 +79,10 @@ describe('the streams the game uses (#1893)', () => {
   const SHARED = ['vehicle', 'vehicleTopRpm', 'faults', 'riders'];
   const files = sourceFiles('src').filter((f) => f !== 'src/core/random.ts').map((f) => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')]);
 
-  // Not streams of the game's: `streamOf` itself, which hands its name on, and the Moor's stream of water.
+  // Not streams of the game's: `streamOf` itself, which hands its name on, and the Moor's stream of water. A dealer's name (`chances`) is
+  // counted with the streams', as `chances(seed, 'postVan')('engine')` is the stream `postVan/engine`.
   const NOT_NAMED = ['src/npc/menuGame.ts', 'src/world/moor.ts'];
-  const NAMED = /\bstream(?:Of)?\((?:[^()',]|\([^()]*\))+, '(\w+)'/g;
+  const NAMED = /\b(?:stream(?:Of)?|chances)\((?:[^()',]|\([^()]*\))+, '(\w+)'/g;
 
   it('gives every kind of chance a name no other has: on a farm\'s first day both seeds are the same, so a shared name would deal the same', () => {
     const uses = new Map();
@@ -92,7 +93,7 @@ describe('the streams the game uses (#1893)', () => {
 
   it('writes each name as plain text, so the search above misses none', () => {
     const calls = (text, re) => [...text.matchAll(re)].length;
-    expect(files.filter(([f, text]) => !NOT_NAMED.includes(f) && calls(text, /(?<![.\w])stream(?:Of)?\(/g) !== calls(text, NAMED)).map(([f]) => f)).toEqual([]);
+    expect(files.filter(([f, text]) => !NOT_NAMED.includes(f) && calls(text, /(?<![.\w])(?:stream(?:Of)?|chances)\(/g) !== calls(text, NAMED)).map(([f]) => f)).toEqual([]);
   });
 
   it('numbers none by hand, nor draws from a seed with no name', () => {

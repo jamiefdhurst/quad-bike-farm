@@ -388,8 +388,8 @@ export class QuadUnit {
     if (seatCopy) this.quad.seatMaterial = seatCopy;
     this.bodyAge = new BodyAge(spec.bodyWear ?? 0); // the body's wear, grown with use from what the spec dealt (vehicle/bodyAge.ts)
     this.mud.coat.look.wear = this.bodyAge.wear;
-    this.audio = new EngineAudio(audioHub, { ...DEFAULT_AUDIO_PARAMS, ...spec.audio });
-    this.ride = new RideAudio(audioHub, this, world);
+    this.audio = new EngineAudio(audioHub, luck('engineSound'), { ...DEFAULT_AUDIO_PARAMS, ...spec.audio });
+    this.ride = new RideAudio(audioHub, this, world, luck('rideSound'));
     this.listenerOnBoard = false; // set by the game while you're riding this one
 
     const folder = this.name;

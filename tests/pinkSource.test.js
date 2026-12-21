@@ -4,6 +4,7 @@ import { EngineAudio } from '../src/audio/engineAudio.ts';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
+import { stream } from '../src/core/random.ts';
 
 const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -19,7 +20,7 @@ function engine(metalC) {
 
 /** One vehicle's sound, with its worklet stood in for: what it is sent is kept. */
 function sound(hub) {
-  const a = new EngineAudio(hub, { ...DEFAULT_AUDIO_PARAMS });
+  const a = new EngineAudio(hub, stream(1, 'test'), { ...DEFAULT_AUDIO_PARAMS });
   a.sent = [];
   a.node = { port: { postMessage: (m) => a.sent.push(m) } };
   a.panner = {};

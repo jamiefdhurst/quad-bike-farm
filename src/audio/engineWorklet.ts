@@ -24,7 +24,24 @@ declare const currentFrame: number;
 declare class AudioWorkletProcessor {
   readonly port: MessagePort;
 }
-declare function registerProcessor(name: string, processor: new () => AudioWorkletProcessor): void;
+declare function registerProcessor(name: string, processor: new (options?: EngineOptions) => AudioWorkletProcessor): void;
+
+/** What the page hands the processor as its node is made: the seed of its own chances (#1893). */
+interface EngineOptions { processorOptions?: { seed?: number } }
+
+/**
+ * The processor's chances: the game's generator (`createRandom`, core/random.ts), written again here as the audio thread imports
+ * nothing. Seeded once as the node is made, from the vehicle's own stream, so the same seed deals the same grains, pops and pings.
+ */
+function seeded(start: number): () => number {
+  let s = start >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 const TWO_PI = Math.PI * 2;
 
@@ -257,6 +274,7 @@ type Active =
  * of another, blended across a band of rpm. Cranking is a looped recording.
  */
 class RecordedEngine {
+  declare random: () => number;
   declare data: Float32Array;
   declare sourceGain: Record<string, number>;
   declare crankRpm: number;
@@ -285,7 +303,8 @@ class RecordedEngine {
   declare pulseCount?: number;
   declare cylIndex?: number;
 
-  constructor(bank: Bank) {
+  constructor(bank: Bank, random: () => number) {
+    this.random = random;
     this.data = bank.data;
     const sr = sampleRate;
     this.sourceGain = bank.sourceGain;
@@ -390,7 +409,7 @@ class RecordedEngine {
     keyed.sort((a, b) => a.d - b.d);
     for (let i = 0; i < pool.length; i++) pool[i] = keyed[i].g;
     const near = pool.slice(0, 8).filter((g) => g !== this.last);
-    const g = near[Math.floor(Math.random() * near.length)] ?? pool[0];
+    const g = near[Math.floor(this.random() * near.length)] ?? pool[0];
     this.last = g;
     return g;
   }
@@ -499,7 +518,7 @@ class RecordedEngine {
     // pulseBurstFollow takes part of that shortening (1 all of it); pulseRateJitter varies each firing's speed a little at random once
     // it is shortened, as a real engine never fires two alike. The random draw only where it is set, so 0 plays exactly as before.
     let fit = bare ? Math.pow(Math.max(1, (model.burst * sampleRate) / cycle), p.pulseBurstFollow ?? 1) : 1;
-    if (fit > 1 && p.pulseRateJitter > 0) fit *= 1 + (Math.random() * 2 - 1) * p.pulseRateJitter * Math.min(1, (fit - 1) * 4);
+    if (fit > 1 && p.pulseRateJitter > 0) fit *= 1 + (this.random() * 2 - 1) * p.pulseRateJitter * Math.min(1, (fit - 1) * 4);
     const rate = (natural <= 1 ? Math.max(p.pulseSlowest ?? 0.45, Math.pow(natural, p.pulseStretch)) : Math.pow(natural, p.pulsePitchFollow)) * fit;
     const xfade = Math.max(0.0015 * sampleRate, Math.min(0.008 * sampleRate, cycle * p.pulseCrossfade));
     // Length in recorded samples: the whole grain, or as much as fits before the next firing.
@@ -675,7 +694,7 @@ class RecordedEngine {
             // as a real engine's revs repeat firing to firing, so they ring as one note that climbs. None of it at idle.
             const steady = (p.pulseSteady ?? 0) * smoothstep(1.4 * idleRpm, 2.5 * idleRpm, cycleRpm);
             // The random draw only where there is steadiness, so an engine without it plays exactly the firings it did before.
-            const stay = steady > 0 && Math.random() < steady;
+            const stay = steady > 0 && this.random() < steady;
             if (cur?.whole && cur.kind === idleKinds[0]) {
               // Cut into firings: carry on through the recording in order, a cycle's firings one after another and on into the next
               // cycle where it followed on; a fresh one, picked by the revs, only where the recording breaks. Steady, a cycle's end
@@ -705,14 +724,14 @@ class RecordedEngine {
                 cg = Math.pow(10, ((p.pulseCylGain ?? 0) * uneven * CYL_PATTERN[this.cylIndex % 6]) / 20);
                 lateBy = uneven * (p.pulseCylTime ?? 0) * (0.5 + 0.5 * CYL_PATTERN[(this.cylIndex + 2) % 6]) * periodS;
               }
-              if (p.pulseFireJitter > 0) lateBy += uneven * Math.random() * p.pulseFireJitter * periodS;
-              if (p.pulseStrengthJitter > 0) cg *= 1 + uneven * (Math.random() * 2 - 1) * p.pulseStrengthJitter;
+              if (p.pulseFireJitter > 0) lateBy += uneven * this.random() * p.pulseFireJitter * periodS;
+              if (p.pulseStrengthJitter > 0) cg *= 1 + uneven * (this.random() * 2 - 1) * p.pulseStrengthJitter;
             }
             this.playPulse(g, cycleRpm, gain * louder * (1 - revW) * cg, period, attack, p, 'low', lateBy, p.pulseModel ? this.modelFor(idleKinds[0]) : null);
           }
           if (revW > 0.001) {
             // Open throttle mostly plays revs rising, a shut one revs falling, where the bank has both.
-            const rising = !this.byKind.decel || Math.random() < smoothstep(0.08, 0.45, throttle);
+            const rising = !this.byKind.decel || this.random() < smoothstep(0.08, 0.45, throttle);
             const kind = rising ? 'accel' : 'decel';
             // With pulseRevFollow, carry on to the firing after the last one while it's near enough the revs, so the
             // recording plays as one engine revving; a firing picked afresh each time, from anywhere, sounds gritty.
@@ -721,7 +740,7 @@ class RecordedEngine {
             // Steady here too, once the revs are past the firing last played, so a blend into real revs (the Hornet's) rings as well.
             const last = this.cursor.high;
             const steadyHigh = last ? (p.pulseSteady ?? 0) * smoothstep(1, 1.3, cycleRpm / (last.rpm || cycleRpm)) : 0;
-            const stay = steadyHigh > 0 && Math.random() < steadyHigh;
+            const stay = steadyHigh > 0 && this.random() < steadyHigh;
             this.playPulse(stay ? last : follow ? next : this.pick([kind], cycleRpm), cycleRpm, gain * louder * revW * p.pulseRevGain, period, attack, p, 'high');
           }
           return true;
@@ -736,7 +755,7 @@ class RecordedEngine {
             this.skip.high--;
           } else {
             // The more throttle, the more likely a grain comes from revs rising rather than falling back.
-            const rising = Math.random() < smoothstep(0.08, 0.45, throttle);
+            const rising = this.random() < smoothstep(0.08, 0.45, throttle);
             const kinds = rising ? ['accel', 'idle3', 'idle2'] : ['decel', 'idle3', 'idle2'];
             this.playGrain(this.pickFor('high', kinds, cycleRpm), rpm, gain * w * p.recRevGain, 'high', ev.period, attack);
           }
@@ -869,6 +888,7 @@ class RecordedEngine {
 }
 
 class EngineProcessor extends AudioWorkletProcessor {
+  declare random: () => number;
   declare p: Params | null;
   declare queue: EngineEvent[];
   declare active: Active[];
@@ -915,8 +935,9 @@ class EngineProcessor extends AudioWorkletProcessor {
   declare modelLow?: Biquad;
   declare modelMid?: Biquad;
 
-  constructor() {
+  constructor(options?: EngineOptions) {
     super();
+    this.random = seeded(options?.processorOptions?.seed ?? 1); // a fixed one where nothing is handed it: the tests and the renders
     this.p = null;
     this.queue = []; // scheduled events, sorted by sample time
     this.active = []; // sounding exhaust events
@@ -994,7 +1015,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.updateFilters();
     }
     if (msg.state) this.state = msg.state;
-    if (msg.bank) this.recorded = new RecordedEngine(msg.bank);
+    if (msg.bank) this.recorded = new RecordedEngine(msg.bank, this.random);
     if (msg.events) {
       for (const ev of msg.events) {
         ev.sample = Math.max(currentFrame, Math.round(ev.time * sampleRate));
@@ -1052,7 +1073,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'fire':
       case 'sputter': {
         // No two combustion events are quite the same, even in a healthy engine.
-        const vary = 1 + (Math.random() - 0.5) * p.combustionJitter;
+        const vary = 1 + (this.random() - 0.5) * p.combustionJitter;
         const amp = ev.strength * pressure * vary * (ev.type === 'sputter' ? 0.6 : 1);
         // Harder pulses under load rasp more.
         this.addExhaust(amp, cycle, 1, p.turbulence * (1 + p.turbulenceThrottle * throttle));
@@ -1064,7 +1085,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       }
       case 'overrunPop':
         // Unburnt fuel going off in the pipe on a closed throttle at speed (the engine model decides when).
-        this.active.push({ kind: 'pop', age: -Math.round((0.004 + Math.random() * 0.012) * sr), amp: p.popVolume * (0.5 + (ev.strength ?? 0.5)) });
+        this.active.push({ kind: 'pop', age: -Math.round((0.004 + this.random() * 0.012) * sr), amp: p.popVolume * (0.5 + (ev.strength ?? 0.5)) });
         break;
       case 'spitBack':
         // A lean, cold engine's flame going back up the intake: a soft, wide 'whuff' from the airbox, not the pipe's sharp crack.
@@ -1072,7 +1093,7 @@ class EngineProcessor extends AudioWorkletProcessor {
         break;
       case 'misfire':
         this.addExhaust(0.12 * pressure, cycle, 0.3, p.turbulence * 2);
-        if (Math.random() < p.popChance * 2) this.active.push({ kind: 'pop', age: -Math.round(0.01 * sr), amp: p.popVolume * 0.6 });
+        if (this.random() < p.popChance * 2) this.active.push({ kind: 'pop', age: -Math.round(0.01 * sr), amp: p.popVolume * 0.6 });
         break;
       case 'compression':
         // Air pushed through with no combustion: a breathy whoosh.
@@ -1092,25 +1113,25 @@ class EngineProcessor extends AudioWorkletProcessor {
         break;
       case 'pink':
         // Pinking: a quick metallic rattle of pings, a little different each time.
-        for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) {
-          this.active.push({ kind: 'ping', age: -Math.round((k * 0.011 + Math.random() * 0.006) * sr), amp: p.pingVolume * (0.5 + Math.random() * 0.5), freq: 2600 + Math.random() * 1400 });
+        for (let k = 0; k < 2 + Math.floor(this.random() * 3); k++) {
+          this.active.push({ kind: 'ping', age: -Math.round((k * 0.011 + this.random() * 0.006) * sr), amp: p.pingVolume * (0.5 + this.random() * 0.5), freq: 2600 + this.random() * 1400 });
         }
         break;
       case 'slap':
         // Piston slap: a hollow clack as the piston rocks across the bore, low and dull beside a tappet's tick.
-        this.active.push({ kind: 'slap', age: 0, amp: p.slapVolume * (0.4 + 0.6 * (ev.strength ?? 0.5)) * (0.7 + Math.random() * 0.6), freq: 340 + Math.random() * 120 });
+        this.active.push({ kind: 'slap', age: 0, amp: p.slapVolume * (0.4 + 0.6 * (ev.strength ?? 0.5)) * (0.7 + this.random() * 0.6), freq: 340 + this.random() * 120 });
         break;
       case 'blow': {
         // An exhaust joint leaking: a sharp tick when it is a little, a soft chuff of gas as it gets worse (the event carries how bad it is just now).
         const bad = ev.strength ?? 0.5;
-        const amp = p.blowVolume * (0.5 + 0.5 * bad) * (0.7 + Math.random() * 0.6);
-        if (Math.random() < 0.3 + 0.6 * bad) this.active.push({ kind: 'chuff', age: 0, amp, freq: 150 + Math.random() * 60 });
-        else this.active.push({ kind: 'ping', age: 0, amp: amp * 1.6, freq: 1800 + Math.random() * 900, ring: 0.7 });
+        const amp = p.blowVolume * (0.5 + 0.5 * bad) * (0.7 + this.random() * 0.6);
+        if (this.random() < 0.3 + 0.6 * bad) this.active.push({ kind: 'chuff', age: 0, amp, freq: 150 + this.random() * 60 });
+        else this.active.push({ kind: 'ping', age: 0, amp: amp * 1.6, freq: 1800 + this.random() * 900, ring: 0.7 });
         break;
       }
       case 'coolTick':
         // The metal contracting as it cools: one small, higher, ringing tick.
-        this.active.push({ kind: 'ping', age: 0, amp: p.pingVolume * (0.35 + Math.random() * 0.4), freq: 3600 + Math.random() * 1800, ring: 2.2 });
+        this.active.push({ kind: 'ping', age: 0, amp: p.pingVolume * (0.35 + this.random() * 0.4), freq: 3600 + this.random() * 1800, ring: 2.2 });
         break;
       case 'starterOff':
       case 'ignitionOn':
@@ -1127,7 +1148,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     const target = this.state.fan ? 1 : 0;
     this.fanGain += (target - this.fanGain) * (1 / (0.6 * sampleRate));
     if (this.fanGain < 0.0005 && !target) return 0;
-    this.fanLp += 0.12 * (Math.random() * 2 - 1 - this.fanLp);
+    this.fanLp += 0.12 * (this.random() * 2 - 1 - this.fanLp);
     this.fanPhase += (TWO_PI * (170 + 40 * this.fanGain)) / sampleRate;
     if (this.fanPhase > TWO_PI * 1000) this.fanPhase -= TWO_PI * 1000;
     return this.fanGain * this.params().fanVolume * (this.fanLp * 1.6 + 0.25 * Math.sin(this.fanPhase));
@@ -1156,7 +1177,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     if (this.turboPhase > TWO_PI * 1000) this.turboPhase -= TWO_PI * 1000;
     const whistle = Math.sin(this.turboPhase) + 0.3 * Math.sin(2.003 * this.turboPhase);
     if ((this.turboTick++ & 63) === 0) this.turboAir.set('bandpass', 0.6 * f, 0.9, sr);
-    const air = this.turboAir.run(Math.random() * 2 - 1);
+    const air = this.turboAir.run(this.random() * 2 - 1);
     // The flutter: the air in bursts at about 14 a second, fading as the boost goes.
     this.turboFlutterPhase += (TWO_PI * 14) / sr;
     const flutter = this.turboSurge * Math.max(0, Math.sin(this.turboFlutterPhase)) ** 3 * air * 3;
@@ -1233,7 +1254,7 @@ class EngineProcessor extends AudioWorkletProcessor {
             const blow = (1 - Math.exp(-a / blowRise)) * Math.exp(-a / blowTau);
             const t = a / e.open;
             const flow = t < 1 ? (1 - t) * (1 - t) * 0.35 : 0;
-            const noise = Math.random() * 2 - 1;
+            const noise = this.random() * 2 - 1;
             v = e.amp * (e.blow * blow + flow + noise * e.turbulence * (0.5 * blow + flow) * 0.5);
             exc += v;
             done = a > e.life && a > 8 * blowTau;
@@ -1241,63 +1262,63 @@ class EngineProcessor extends AudioWorkletProcessor {
           }
           case 'pop': {
             const env = Math.exp(-a / (0.003 * sr));
-            exc += e.amp * (Math.random() * 2 - 1) * env * 2 + e.amp * env;
+            exc += e.amp * (this.random() * 2 - 1) * env * 2 + e.amp * env;
             done = a > 0.03 * sr;
             break;
           }
           case 'spit': {
             const env = Math.min(1, a / (0.004 * sr)) * Math.exp(-a / (0.035 * sr));
-            e.lp += ((Math.random() * 2 - 1) - e.lp) * 0.18;
+            e.lp += ((this.random() * 2 - 1) - e.lp) * 0.18;
             dry += e.amp * env * (e.lp * 2.2 + Math.sin((TWO_PI * 130 * a) / sr) * 0.5);
             done = a > 0.2 * sr;
             break;
           }
           case 'intake': {
             const env = Math.exp(-a / (0.006 * sr));
-            this.intakeIn = (this.intakeIn || 0) + (Math.random() * 2 - 1) * e.amp * env;
+            this.intakeIn = (this.intakeIn || 0) + (this.random() * 2 - 1) * e.amp * env;
             done = a > 0.04 * sr;
             break;
           }
           case 'tick': {
             const env = Math.exp(-a / (0.00025 * sr));
-            this.tickIn = (this.tickIn || 0) + (Math.random() * 2 - 1) * e.amp * env;
+            this.tickIn = (this.tickIn || 0) + (this.random() * 2 - 1) * e.amp * env;
             done = a > 0.004 * sr;
             break;
           }
           case 'slap': {
             const env = Math.exp(-a / (0.009 * sr));
-            dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + (a < 0.0012 * sr ? (Math.random() * 2 - 1) * 0.7 : 0));
+            dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + (a < 0.0012 * sr ? (this.random() * 2 - 1) * 0.7 : 0));
             done = a > 0.06 * sr;
             break;
           }
           case 'chuff': {
             // A puff of gas past the joint: a burst of noise with a soft low thud under it, gone in about 30 ms.
             const env = Math.exp(-a / (0.008 * sr));
-            dry += e.amp * env * ((Math.random() * 2 - 1) * 0.8 + Math.sin((TWO_PI * e.freq * a) / sr));
+            dry += e.amp * env * ((this.random() * 2 - 1) * 0.8 + Math.sin((TWO_PI * e.freq * a) / sr));
             done = a > 0.04 * sr;
             break;
           }
           case 'clunk': {
             const env = Math.exp(-a / (0.035 * sr));
-            dry += e.amp * (Math.sin((TWO_PI * 85 * a) / sr) * env + (a < 0.003 * sr ? (Math.random() * 2 - 1) * 0.6 : 0));
+            dry += e.amp * (Math.sin((TWO_PI * 85 * a) / sr) * env + (a < 0.003 * sr ? (this.random() * 2 - 1) * 0.6 : 0));
             done = a > 0.25 * sr;
             break;
           }
           case 'click': {
             const env = Math.exp(-a / (0.0015 * sr));
-            dry += e.amp * (Math.random() * 2 - 1) * env;
+            dry += e.amp * (this.random() * 2 - 1) * env;
             done = a > 0.02 * sr;
             break;
           }
           case 'ping': {
             const env = Math.exp(-a / ((0.004 * (e.ring ?? 1)) * sr));
-            dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + 0.3 * (Math.random() * 2 - 1) * (a < 0.0015 * sr ? 1 : 0));
+            dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + 0.3 * (this.random() * 2 - 1) * (a < 0.0015 * sr ? 1 : 0));
             done = a > 0.05 * sr;
             break;
           }
           case 'pump': {
             const env = Math.min(1, a / (0.04 * sr)) * (a < 0.7 * sr ? 1 : Math.max(0, 1 - (a - 0.7 * sr) / (0.2 * sr)));
-            dry += e.amp * env * (Math.sin((TWO_PI * 1450 * a) / sr) + 0.3 * (Math.random() * 2 - 1));
+            dry += e.amp * env * (Math.sin((TWO_PI * 1450 * a) / sr) + 0.3 * (this.random() * 2 - 1));
             done = a > 0.9 * sr;
             break;
           }
@@ -1327,7 +1348,7 @@ class EngineProcessor extends AudioWorkletProcessor {
       this.tickIn = 0;
 
       // Mechanical clatter bed: valvetrain and piston noise, louder with revs.
-      if (st.running) s += this.clatterBp.run(Math.random() * 2 - 1) * p.mechVolume * (0.3 + rpmNorm);
+      if (st.running) s += this.clatterBp.run(this.random() * 2 - 1) * p.mechVolume * (0.3 + rpmNorm);
 
       // Primary gear whine, faint.
       this.gearPhase += (TWO_PI * gearHz) / sr;
@@ -1350,8 +1371,8 @@ class EngineProcessor extends AudioWorkletProcessor {
         const whine =
           (Math.sin(ph) * 0.5 + Math.sin(2 * ph) * 0.3 + Math.sin(3 * ph) * 0.18 + Math.sin(7 * ph) * 0.1) *
           (1 + 0.4 * Math.sin(p.commutatorSegments * ph));
-        const brush = this.brushBp.run(Math.random() * 2 - 1) * p.starterBrush;
-        const mesh = this.gearBp.run((Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(this.crankPhase))) * p.starterMesh;
+        const brush = this.brushBp.run(this.random() * 2 - 1) * p.starterBrush;
+        const mesh = this.gearBp.run((this.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(this.crankPhase))) * p.starterMesh;
         const speedNorm = Math.min(1.2, this.starterSpeed / 300);
         s += this.starterGain * p.starterVolume * (whine * 0.35 * speedNorm + brush * speedNorm + mesh);
       }
@@ -1430,25 +1451,25 @@ class EngineProcessor extends AudioWorkletProcessor {
         if (a < 0) continue;
         let done = true;
         if (e.kind === 'click') {
-          dry += e.amp * (Math.random() * 2 - 1) * Math.exp(-a / (0.0015 * sr));
+          dry += e.amp * (this.random() * 2 - 1) * Math.exp(-a / (0.0015 * sr));
           done = a > 0.02 * sr;
         } else if (e.kind === 'pop') {
           // The recorded engine has no pipe to ring in, so a pop is a sharp crack with a short thump under it.
           const env = Math.exp(-a / (0.003 * sr));
-          dry += e.amp * 0.5 * ((Math.random() * 2 - 1) * env * 1.4 + Math.sin((TWO_PI * 90 * a) / sr) * Math.exp(-a / (0.012 * sr)));
+          dry += e.amp * 0.5 * ((this.random() * 2 - 1) * env * 1.4 + Math.sin((TWO_PI * 90 * a) / sr) * Math.exp(-a / (0.012 * sr)));
           done = a > 0.06 * sr;
         } else if (e.kind === 'spit') {
           const env = Math.min(1, a / (0.004 * sr)) * Math.exp(-a / (0.035 * sr));
-          e.lp += ((Math.random() * 2 - 1) - e.lp) * 0.18;
+          e.lp += ((this.random() * 2 - 1) - e.lp) * 0.18;
           dry += e.amp * env * (e.lp * 2.2 + Math.sin((TWO_PI * 130 * a) / sr) * 0.5);
           done = a > 0.2 * sr;
         } else if (e.kind === 'ping') {
           const env = Math.exp(-a / (0.004 * (e.ring ?? 1) * sr));
-          dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + 0.3 * (Math.random() * 2 - 1) * (a < 0.0015 * sr ? 1 : 0));
+          dry += e.amp * env * (Math.sin((TWO_PI * e.freq * a) / sr) + 0.3 * (this.random() * 2 - 1) * (a < 0.0015 * sr ? 1 : 0));
           done = a > 0.05 * sr;
         } else if (e.kind === 'pump') {
           const env = Math.min(1, a / (0.04 * sr)) * (a < 0.7 * sr ? 1 : Math.max(0, 1 - (a - 0.7 * sr) / (0.2 * sr)));
-          dry += e.amp * env * (Math.sin((TWO_PI * 1450 * a) / sr) + 0.3 * (Math.random() * 2 - 1));
+          dry += e.amp * env * (Math.sin((TWO_PI * 1450 * a) / sr) + 0.3 * (this.random() * 2 - 1));
           done = a > 0.9 * sr;
         }
         if (done) this.active.splice(k, 1);

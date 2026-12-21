@@ -3,6 +3,7 @@
 // All played from where it happens through a panner, duller the further off.
 
 import { liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const HEARD_WITHIN = 120; // m beyond which a sound isn't worth starting
 
@@ -14,11 +15,13 @@ interface Spot { x: number; y: number; z: number; strength?: number }
 
 export class WildlifeAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare p: { volume: number, refDistance: number };
   declare noise: AudioBuffer | null;
 
-  constructor(hub: SoundHub, params: { volume?: number, refDistance?: number } = {}) {
+  constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
     this.hub = hub;
+    this.random = random;
     this.p = { volume: 0.5, refDistance: 6, ...params };
     this.noise = null;
   }
@@ -54,7 +57,7 @@ export class WildlifeAudio {
     if (!this.noise) {
       this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const a = this.noise.getChannelData(0);
-      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < a.length; i++) a[i] = this.random() * 2 - 1;
     }
     return this.noise;
   }

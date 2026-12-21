@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ramSound, whineSamples, strainSamples, hissSamples, crackSamples, RAM_SOUND, SplitAudio } from '../src/audio/splitAudio.ts';
 import { DEFAULT_SOUND_PARAMS as S, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
 import { LogSplitter, DEFAULT_SPLITTER_PARAMS as P } from '../src/items/logSplitter.ts';
+import { stream } from '../src/core/random.ts';
 
 const out = { powered: true, dir: 1, pressing: false, gnarled: false };
 
@@ -116,7 +117,7 @@ describe('SplitAudio.ram', () => {
 
   it('makes nothing while the ram is still, then starts the two loops once and follows them', () => {
     const { made, hub } = stubHub();
-    const a = new SplitAudio(hub);
+    const a = new SplitAudio(hub, stream(1, 'test'));
     a.ram(0.1, still, at);
     expect(made.sources).toHaveLength(0);
     for (let i = 0; i < 5; i++) a.ram(0.1, out, at);
@@ -128,7 +129,7 @@ describe('SplitAudio.ram', () => {
 
   it('hisses once as the ram starts back, and stops the loops after a second of quiet', () => {
     const { made, hub } = stubHub();
-    const a = new SplitAudio(hub);
+    const a = new SplitAudio(hub, stream(1, 'test'));
     a.ram(0.1, out, at);
     const before = made.sources.length;
     for (let i = 0; i < 5; i++) a.ram(0.1, { ...out, dir: -1 }, at);
@@ -142,7 +143,7 @@ describe('SplitAudio.ram', () => {
 
   it('forgets which way the ram was going while the tractor is off, so it hisses again when it starts back', () => {
     const { made, hub } = stubHub();
-    const a = new SplitAudio(hub);
+    const a = new SplitAudio(hub, stream(1, 'test'));
     a.ram(0.1, { ...out, dir: -1 }, at);
     const n = made.sources.length;
     a.ram(0.1, { ...out, dir: -1, powered: false }, at);

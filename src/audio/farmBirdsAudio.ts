@@ -6,6 +6,7 @@
 
 import { owlHoot, owlKewick } from './woodsAudio.ts';
 import type { WildlifeAudio } from './wildlifeAudio.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** A whistled note on `osc` and its envelope `env`: from `f0` to `f1` Hz over `len` s at `t`, rising to `vol` and back. */
 function whistle(osc: OscillatorNode, env: GainNode, t: number, len: number, f0: number, f1: number, vol: number): void {
@@ -30,10 +31,10 @@ function voice(ctx: BaseAudioContext, dest: AudioNode, t: number, end: number): 
 }
 
 /** A call or a song: written into `dest` from `t` at `volume`, about `len` s; returns when it ends. */
-type Call = (ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len?: number, random?: () => number) => number;
+type Call = (ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len: number | undefined, random: Random) => number;
 
 /** A blackbird at `t`: four to seven low fluted notes that slide and warble, then a quick high twitter to end. About `len` s. */
-export function blackbirdSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 2.5, random: () => number = Math.random): number {
+export function blackbirdSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 2.5, random: Random): number {
   const { osc, env } = voice(ctx, dest, t, t + len);
   let s = 0;
   const notes = 4 + Math.floor(random() * 4);
@@ -49,7 +50,7 @@ export function blackbirdSong(ctx: BaseAudioContext, dest: AudioNode, t: number,
 }
 
 /** A robin at `t`: a thin, high, liquid run of short notes, leaping about between 2.5 and 7 kHz with short pauses, `len` s. */
-export function robinSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 2, random: () => number = Math.random): number {
+export function robinSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 2, random: Random): number {
   const { osc, env } = voice(ctx, dest, t, t + len);
   for (let s = 0; s < len - 0.08; ) {
     const n = 0.05 + random() * 0.12;
@@ -61,7 +62,7 @@ export function robinSong(ctx: BaseAudioContext, dest: AudioNode, t: number, vol
 }
 
 /** A wren at `t`: loud for its size, a fast run of high notes (about 14 a second) with a rattle of quicker ones in the middle, `len` s. */
-export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4, random: () => number = Math.random): number {
+export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4, random: Random): number {
   const { osc, env } = voice(ctx, dest, t, t + len);
   const rattle = [len * (0.35 + random() * 0.15), len * (0.6 + random() * 0.1)];
   for (let s = 0; s < len - 0.05; ) {
@@ -75,7 +76,7 @@ export function wrenSong(ctx: BaseAudioContext, dest: AudioNode, t: number, volu
 }
 
 /** A rook's caw at `t`: a hoarse falling "kaah", a buzzing sawtooth through two throat formants with breath in it; `double` for a second one after. */
-export function rookCaw(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, double = false, random: () => number = Math.random): number {
+export function rookCaw(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, double = false, random: Random): number {
   const one = (at: number, len: number, f: number): void => {
     const osc = ctx.createOscillator();
     osc.type = 'sawtooth';
@@ -117,7 +118,7 @@ export function rookCaw(ctx: BaseAudioContext, dest: AudioNode, t: number, volum
 }
 
 /** A swallow at `t`: quick "vit-vit" calls, runs of warbling twitter and now and then a dry rattle, with short breaths between, `len` s. */
-export function swallowTwitter(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 3, random: () => number = Math.random): number {
+export function swallowTwitter(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 3, random: Random): number {
   const { osc, env } = voice(ctx, dest, t, t + len);
   for (let s = 0.02; s < len - 0.1; ) {
     const kind = random();
@@ -152,7 +153,7 @@ export function swallowTwitter(ctx: BaseAudioContext, dest: AudioNode, t: number
 }
 
 /** A bat at `t`: faint, high, dry ticks a dozen a second or so as it hunts, and the odd thin squeak dropping in pitch, `len` s. */
-export function batFlit(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4, random: () => number = Math.random): number {
+export function batFlit(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, len = 4, random: Random): number {
   const { osc, env } = voice(ctx, dest, t, t + len);
   for (let s = 0.02; s < len - 0.06; ) {
     if (random() < 0.12) {
@@ -173,7 +174,7 @@ export function batFlit(ctx: BaseAudioContext, dest: AudioNode, t: number, volum
  * A vixen's scream at `t`, `len` s: a sudden, hoarse, high "waaagh", leaping up in pitch, held and falling away, with a rasp through it. Two
  * buzzing sawtooths a little apart (the roughness), shaken at 50 to 70 Hz (the rasp) with breath, through the throat's three formants.
  */
-export function foxScream(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, len = 0.9, random: () => number = Math.random): number {
+export function foxScream(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, len = 0.9, random: Random): number {
   const f = 520 + random() * 160;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -270,11 +271,11 @@ export class FarmBirdsAudio {
       const [song, gain] = SONGS[e.species] ?? [];
       if (!song || gain === undefined) return;
       const o = this.wildlife.out(e.x, groundAt(e.x, e.z) + 2.5, e.z, gain * vol);
-      if (o) song(o.ctx, o.node, o.ctx.currentTime + 0.02, 1, e.len);
+      if (o) song(o.ctx, o.node, o.ctx.currentTime + 0.02, 1, e.len, this.wildlife.random);
     } else if (e.kind === 'flock') {
       for (const c of e.caws) {
         const o = this.wildlife.out(c.x, groundAt(c.x, c.z) + e.height, c.z, 0.7 * vol);
-        if (o) rookCaw(o.ctx, o.node, o.ctx.currentTime + c.at, 1, this.wildlife.noiseBuffer(o.ctx), c.double);
+        if (o) rookCaw(o.ctx, o.node, o.ctx.currentTime + c.at, 1, this.wildlife.noiseBuffer(o.ctx), c.double, this.wildlife.random);
       }
     } else if (e.kind === 'owls') {
       const own = this.p.owlVolume ?? 1;
@@ -290,7 +291,7 @@ export class FarmBirdsAudio {
       const o = this.wildlife.out(e.x, groundAt(e.x, e.z) + 0.4, e.z, 1.1 * vol * own);
       if (!o) return;
       const t0 = o.ctx.currentTime + 0.02;
-      for (const s of e.screams) foxScream(o.ctx, o.node, t0 + s.at, 1, this.wildlife.noiseBuffer(o.ctx), s.len);
+      for (const s of e.screams) foxScream(o.ctx, o.node, t0 + s.at, 1, this.wildlife.noiseBuffer(o.ctx), s.len, this.wildlife.random);
     } else {
       const flyer = FLYERS[e.kind];
       if (!flyer || !e.path?.length) return;
@@ -302,7 +303,7 @@ export class FarmBirdsAudio {
       if (!o) return;
       const t0 = o.ctx.currentTime + 0.02;
       follow(o.panner, e.path, ground, t0);
-      call(o.ctx, o.node, t0, 1, e.len);
+      call(o.ctx, o.node, t0, 1, e.len, this.wildlife.random);
     }
   }
 }

@@ -7,6 +7,7 @@ import { moorHeard, moorBirds, moorBed, MOOR_FADE } from '../src/world/moorBed.t
 import { MoorAudio } from '../src/audio/moorAudio.ts';
 import { AudioHub } from '../src/audio/engineAudio.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.ts';
+import { chances, stream } from '../src/core/random.ts';
 
 // The Moor's sound (#821): wind always, curlews and larks in spring, only on the common and by day. Nothing here makes a sound.
 const two = LAYOUT;
@@ -79,7 +80,7 @@ describe('MoorAudio', () => {
   const spring = moorBed(1, moorBirds({ month: 4 }, 0), 0.5);
   it('calls a bird now and then in spring, never the first moment you arrive, and nothing in winter', () => {
     const { hub, ctx, started } = fakeHub();
-    const birds = new MoorAudio(hub);
+    const birds = new MoorAudio(hub, stream(1, 'test'));
     birds.update(spring, 0.05);
     expect(started).toHaveLength(0); // it only schedules the first call
     ctx.currentTime += 200;
@@ -93,11 +94,11 @@ describe('MoorAudio', () => {
   it('is not driven by the hub until it is ready, and is silent on a farm with no Moor', () => {
     const { hub, ctx, started } = fakeHub();
     hub.ready = false;
-    const birds = new MoorAudio(hub);
+    const birds = new MoorAudio(hub, stream(1, 'test'));
     ctx.currentTime += 500;
     birds.update(spring, 0.05);
     expect(started).toHaveLength(0);
-    const off = { ready: true, moorWind: 0, params: DEFAULT_SOUND_PARAMS, ctx, master: hub.master };
+    const off = { ready: true, moorWind: 0, params: DEFAULT_SOUND_PARAMS, ctx, master: hub.master, chance: chances(1, 'test') };
     AudioHub.prototype.setMoor.call(off, null, 0);
     expect(off.moorWind).toBe(0);
   });

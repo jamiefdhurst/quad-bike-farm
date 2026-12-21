@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { readScript } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 // The pulse model (#855): firings played from a bank's bare pulses (its idle with the resonances divided out), each burst shortened
 // to fit the gap once firings meet, under the resonances put back. The worklet runs with the audio thread's globals, so load it in a
@@ -46,7 +47,7 @@ describe('the pulse model', () => {
     const peaks = JSON.parse(readFileSync('public/audio/engine-bank.json', 'utf8')).model['idle/1'].peaks;
     expect(peaks.length).toBeGreaterThan(0);
     const b = bank({ 'idle/1': { peaks, burst: 0.04 } });
-    const rec = new RecordedEngine(b);
+    const rec = new RecordedEngine(b, stream(1, 'test'));
     const m = ready(rec);
     expect(m.data.length).toBeGreaterThan(SR * 2);
     // Redone as the processor does it: the same peaks at their own gain, over the bare copy.
@@ -69,7 +70,7 @@ describe('the pulse model', () => {
 
   it('plays a firing at its own speed below the burst point and at the burst over the gap above it', () => {
     const { RecordedEngine } = loadWorklet();
-    const rec = new RecordedEngine(bank({ 'idle/1': { peaks: [], burst: 0.02 } }));
+    const rec = new RecordedEngine(bank({ 'idle/1': { peaks: [], burst: 0.02 } }), stream(1, 'test'));
     ready(rec);
     const rateAt = (period) => {
       rec.trigger({ type: 'fire', strength: 1, period }, P, 120 / period, 0);
@@ -113,7 +114,7 @@ describe('the pulse model', () => {
     const data = new Float32Array(n);
     for (let i = 0; i < n; i++) data[i] = 0.5 * Math.sin(2 * Math.PI * 0.03 * i) + 0.5 * Math.sin(2 * Math.PI * 0.27 * i);
     const level = (pulseModel) => {
-      const rec = new RecordedEngine({ ...bank({}, data), grains: [] });
+      const rec = new RecordedEngine({ ...bank({}, data), grains: [] }, stream(1, 'test'));
       const g = { start: 0, len: n - 100, tail: 0, rpm: 2000, kind: 'idle', gain: 1, rms: 0 };
       const period = 0.25;
       rec.playPulse(g, 120 / period, 1, period, 1, { ...P, pulseModel }, 'low', 0, { key: 'idle/1', burst: 4 * period, data, from: 0 });

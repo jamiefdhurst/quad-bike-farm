@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { CoinAudio } from '../audio/coinAudio.ts';
+import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { PARTS } from '../workshop/spares.ts';
 import { MotHost } from './motHost.ts';
@@ -24,6 +25,7 @@ type VillageProps = NonNullable<ReturnType<typeof buildVillage>>;
 
 /** What the village reads of the game: where you are, the tin, the can, the rack, the girls, the light and the weather. */
 export interface VillageGame extends MotGame {
+  seed: number;
   world: {
     props: { village?: VillageProps | null };
     layout: Parameters<typeof villageSpots>[0];
@@ -76,7 +78,7 @@ export class VillageHost {
     this.bill = new PumpBill();
     this.filling = null; // the pump being filled from, while E is held
     this.lastBought = 'nothing yet';
-    this.coins = new CoinAudio(game.audioHub, new THREE.Vector3(), 0.7); // chinks at the counter or the rack you are at, not at the farm's tin
+    this.coins = new CoinAudio(game.audioHub, stream(game.seed, 'villageCoinSound'), new THREE.Vector3(), 0.7); // chinks at the counter or the rack you are at, not at the farm's tin
     this.addTargets();
     const props = this.built;
     this.mot = hasMot(props) ? new MotHost(game, props) : null; // the MOT bay and clipboard (world/motHost.ts)
@@ -262,7 +264,7 @@ export const villageFeature = defineFeature({
   why: 'sound',
   needs: [
     'audioHub', 'camera', 'can', 'companions', 'daylight', 'farm', 'favour', 'handsFull', 'hud', 'interaction', 'market', 'notebook',
-    'player', 'saveFarm', 'spares', 'sparesShelf', 'units', 'villageHost', 'weather', 'world',
+    'player', 'saveFarm', 'seed', 'spares', 'sparesShelf', 'units', 'villageHost', 'weather', 'world',
   ],
   field: 'villageHost',
   tuning: (host) => (host.active ? [tuningGroup(TUNE.world, 'Village', host.params, VILLAGE_PARAM_RANGES), tuningGroup(TUNE.world, 'Village sound', host.soundParams, VILLAGE_SOUND_RANGES)] : []),

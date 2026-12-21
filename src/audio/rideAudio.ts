@@ -20,6 +20,8 @@ import { SoundPath, type PathHub } from './propagation.ts';
 import { bearingHum, humSource } from './bearingHum.ts';
 import { built, liveContext, type Where } from './soundHub.ts';
 import type { DEFAULT_SOUND_PARAMS } from './audioParams.ts';
+import type { Random } from '../core/saveData.ts';
+import type { Chances } from '../core/random.ts';
 
 const TWO_PI = Math.PI * 2;
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
@@ -48,6 +50,7 @@ export type DoorBuffers = Record<string, Record<string, AudioBuffer[]>>;
 /** The hub as the ride sounds read it: the sound tuning, and the shared buffers it keeps once made. */
 export interface RideHub extends PathHub {
   params: typeof DEFAULT_SOUND_PARAMS;
+  chance: Chances;
   rideBuffers?: RideBuffers;
   doorBuffers?: DoorBuffers;
 }
@@ -61,38 +64,38 @@ function makeBuffer(ctx: BaseAudioContext, seconds: number, fill: (d: Float32Arr
   return buf;
 }
 
-function whiteNoise(d: Float32Array): void {
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+function whiteNoise(d: Float32Array, random: Random): void {
+  for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
 }
 
-function brownNoise(d: Float32Array): void {
+function brownNoise(d: Float32Array, random: Random): void {
   let last = 0;
   for (let i = 0; i < d.length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    last = (last + 0.02 * (random() * 2 - 1)) / 1.02;
     d[i] = last * 3.5;
   }
 }
 
 /** Sparse random clicks, mostly tiny with the odd bigger stone: gravel under a tyre. */
-function gritNoise(d: Float32Array, sr: number): void {
+function gritNoise(d: Float32Array, sr: number, random: Random): void {
   const add = (at: number, len: number, amp: number, tau: number): void => {
-    for (let k = 0; k < len && at + k < d.length; k++) d[at + k] += amp * (Math.random() * 2 - 1) * Math.exp(-k / tau);
+    for (let k = 0; k < len && at + k < d.length; k++) d[at + k] += amp * (random() * 2 - 1) * Math.exp(-k / tau);
   };
   let t = 0;
   while (t < d.length) {
-    t += Math.floor((-Math.log(1 - Math.random()) / 260) * sr);
-    const r = Math.random();
-    add(t, Math.floor(0.003 * sr), 0.25 + r * r * r * 1.2, (0.0003 + Math.random() * 0.0008) * sr);
+    t += Math.floor((-Math.log(1 - random()) / 260) * sr);
+    const r = random();
+    add(t, Math.floor(0.003 * sr), 0.25 + r * r * r * 1.2, (0.0003 + random() * 0.0008) * sr);
   }
   // Bigger stones crunching, duller and less often.
   t = 0;
   while (t < d.length) {
-    t += Math.floor((-Math.log(1 - Math.random()) / 25) * sr);
+    t += Math.floor((-Math.log(1 - random()) / 25) * sr);
     let lp = 0;
     const len = Math.floor(0.012 * sr);
-    const amp = 0.4 + Math.random() * 0.8;
+    const amp = 0.4 + random() * 0.8;
     for (let k = 0; k < len && t + k < d.length; k++) {
-      lp += 0.25 * ((Math.random() * 2 - 1) - lp);
+      lp += 0.25 * ((random() * 2 - 1) - lp);
       d[t + k] += amp * lp * Math.exp(-k / (0.003 * sr));
     }
   }
@@ -102,11 +105,11 @@ function gritNoise(d: Float32Array, sr: number): void {
 }
 
 /** A suspension knock: a low thump that drops in pitch, a dull clunk and a hint of metal. */
-function knockSound(d: Float32Array, sr: number): void {
-  const f0 = 80 + Math.random() * 40;
-  const f1 = 45 + Math.random() * 15;
-  const clunkF = 350 + Math.random() * 400;
-  const metalF = 1600 + Math.random() * 1400;
+function knockSound(d: Float32Array, sr: number, random: Random): void {
+  const f0 = 80 + random() * 40;
+  const f1 = 45 + random() * 15;
+  const clunkF = 350 + random() * 400;
+  const metalF = 1600 + random() * 1400;
   let phase = 0;
   let lp = 0;
   let bp1 = 0;
@@ -120,7 +123,7 @@ function knockSound(d: Float32Array, sr: number): void {
     const attack = Math.min(1, t / 0.0015);
     const thump = Math.sin(phase) * attack * Math.exp(-t / 0.05);
     // Clunk: noise through a two-pole resonator.
-    const n = Math.random() * 2 - 1;
+    const n = random() * 2 - 1;
     const y = n * (1 - r) + 2 * r * Math.cos(w) * bp1 - r * r * bp2;
     bp2 = bp1;
     bp1 = y;
@@ -135,7 +138,7 @@ function knockSound(d: Float32Array, sr: number): void {
  * A gear crunched: dog teeth skating over each other. A burst of hard metal clicks at a tooth rate that slows as the shafts drag each other
  * down, through a ringing resonance (the gearbox casing), over a gritty rasp, all gone in about a third of a second. Fills `d` in place.
  */
-export function grindSound(d: Float32Array, sr: number, random: () => number = Math.random): void {
+export function grindSound(d: Float32Array, sr: number, random: Random): void {
   const rate0 = 260 + random() * 120; // tooth clashes a second at the start
   const ringF = 1100 + random() * 900; // the casing's ring
   const w = (TWO_PI * ringF) / sr;
@@ -162,20 +165,20 @@ export function grindSound(d: Float32Array, sr: number, random: () => number = M
 }
 
 /** Racks and bodywork rattling: a handful of quick, ringing ticks. */
-function rattleSound(d: Float32Array, sr: number): void {
-  const ticks = 3 + Math.floor(Math.random() * 4);
+function rattleSound(d: Float32Array, sr: number, random: Random): void {
+  const ticks = 3 + Math.floor(random() * 4);
   let at = 0;
   for (let k = 0; k < ticks; k++) {
-    const amp = (1 - k / (ticks + 1)) * (0.5 + Math.random() * 0.5);
-    const fa = 1800 + Math.random() * 3200;
-    const fb = fa * (1.3 + Math.random() * 0.9);
-    const tau = (0.004 + Math.random() * 0.01) * sr;
+    const amp = (1 - k / (ticks + 1)) * (0.5 + random() * 0.5);
+    const fa = 1800 + random() * 3200;
+    const fb = fa * (1.3 + random() * 0.9);
+    const tau = (0.004 + random() * 0.01) * sr;
     const start = Math.floor(at);
     for (let i = 0; start + i < d.length && i < tau * 6; i++) {
       const e = Math.exp(-i / tau);
-      d[start + i] += amp * e * (0.6 * Math.sin((TWO_PI * fa * i) / sr) + 0.3 * Math.sin((TWO_PI * fb * i) / sr) + (i < 0.0006 * sr ? (Math.random() * 2 - 1) * 0.6 : 0));
+      d[start + i] += amp * e * (0.6 * Math.sin((TWO_PI * fa * i) / sr) + 0.3 * Math.sin((TWO_PI * fb * i) / sr) + (i < 0.0006 * sr ? (random() * 2 - 1) * 0.6 : 0));
     }
-    at += (0.012 + Math.random() * 0.04) * sr;
+    at += (0.012 + random() * 0.04) * sr;
   }
 }
 
@@ -211,13 +214,14 @@ export function rideBuffers(hub: RideHub): RideBuffers {
   const ctx = liveContext(hub);
   const variants = (n: number, seconds: number, fill: (d: Float32Array, sr: number) => void): AudioBuffer[] =>
     Array.from({ length: n }, () => makeBuffer(ctx, seconds, fill));
+  const random = hub.chance('rideBuffers');
   const b: RideBuffers = {
-    white: makeBuffer(ctx, 2, whiteNoise),
-    brown: makeBuffer(ctx, 4, brownNoise),
-    grit: makeBuffer(ctx, 2, gritNoise),
-    knocks: variants(6, 0.3, knockSound),
-    rattles: variants(6, 0.3, rattleSound),
-    grinds: variants(4, 0.36, (d, sr) => grindSound(d, sr)),
+    white: makeBuffer(ctx, 2, (d) => whiteNoise(d, random)),
+    brown: makeBuffer(ctx, 4, (d) => brownNoise(d, random)),
+    grit: makeBuffer(ctx, 2, (d, sr) => gritNoise(d, sr, random)),
+    knocks: variants(6, 0.3, (d, sr) => knockSound(d, sr, random)),
+    rattles: variants(6, 0.3, (d, sr) => rattleSound(d, sr, random)),
+    grinds: variants(4, 0.36, (d, sr) => grindSound(d, sr, random)),
     recorded: null, // { buffer, clips: { squelch, splash, slosh, thud, crunch } } once loaded
   };
   hub.rideBuffers = b;
@@ -290,6 +294,7 @@ interface HornVoice { freqs: number[]; level: number; buzz: number; bright: numb
 /** One quad's tyre, suspension and splash sounds, fed into its engine's sound path. */
 export class RideAudio {
   declare hub: RideHub;
+  declare random: Random;
   declare unit: RideUnit;
   declare surfaceAt: (x: number, z: number) => TyreSurface;
   declare world: RideWorld;
@@ -339,8 +344,9 @@ export class RideAudio {
    * @param unit  supplies quad (physics, position), audio (its SoundPath) and vibration
    * @param world for what the wheels are rolling on
    */
-  constructor(hub: RideHub, unit: RideUnit, world: RideWorld) {
+  constructor(hub: RideHub, unit: RideUnit, world: RideWorld, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.unit = unit;
     const sample = createSurfaceSampler(world);
     // The tyre sounds know five surfaces; the hard floors the sampler now names (the yard's concrete, stone tracks, straw) sound as the worn yard did.
@@ -352,7 +358,7 @@ export class RideAudio {
     this.grid = world.cattleGrid ?? null; // the grid last near: the drive's, or one of the Moor's (#821)
     this.gridShare = 0; // share of wheels on the cattle grid
     this.gridTimer = 0;
-    this.events = new RideEvents(hub.params);
+    this.events = new RideEvents(hub.params, { random });
     this.surface = { grass: 1, dirt: 0, mud: 0, water: 0, tarmac: 0 };
     this.contact = 0; // share of wheels on the ground
     this.wheelSurface = [0, 1, 2, 3].map(() => ({ grass: 1, dirt: 0, mud: 0, water: 0, tarmac: 0 }));
@@ -441,7 +447,7 @@ export class RideAudio {
       const s = ctx.createBufferSource();
       s.buffer = buffer;
       s.loop = true;
-      s.start(0, Math.random() * buffer.duration);
+      s.start(0, this.random() * buffer.duration);
       return s;
     };
     const filter = (type: BiquadFilterType, freq: number, q: number): BiquadFilterNode => {
@@ -625,7 +631,7 @@ export class RideAudio {
       const noise = ctx.createBufferSource();
       const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < d.length; i++) d[i] = this.random() * 2 - 1;
       noise.buffer = buf;
       noise.loop = true;
       const bands = [950, 1900].map((f) => {
@@ -653,7 +659,7 @@ export class RideAudio {
       this.tyreSquealOscs = oscs;
     }
     const now = liveContext(this.hub).currentTime;
-    const wander = 1 + 0.06 * Math.sin(now * 23) + 0.04 * Math.sin(now * 61) + 0.03 * (Math.random() - 0.5);
+    const wander = 1 + 0.06 * Math.sin(now * 23) + 0.04 * Math.sin(now * 61) + 0.03 * (this.random() - 0.5);
     const pitch = (850 + 25 * speed) * wander;
     this.tyreSquealBands?.forEach((b, i) => b.frequency.setTargetAtTime(pitch * (i ? 2.05 : 1), now, 0.02));
     this.tyreSquealOscs?.forEach((o, i) => o.frequency.setTargetAtTime(pitch * (i ? 1.012 : 1), now, 0.02));
@@ -685,7 +691,7 @@ export class RideAudio {
     this.updateTyreSqueal(this.tyreSquealLevel(quad, speed, on), Math.abs(speed));
 
     // Grass catches the tyres unevenly.
-    this.flutter += (0.55 + Math.random() * 0.9 - this.flutter) * Math.min(1, dt * 12);
+    this.flutter += (0.55 + this.random() * 0.9 - this.flutter) * Math.min(1, dt * 12);
 
     const surfaceRumble = s.grass * 0.55 + s.dirt + s.mud * 0.8 + s.water * 0.5 + (s.tarmac ?? 0) * 0.4 + this.gridShare * p.gridVolume;
     set(this.rollGain?.gain, level * p.rollVolume * on * surfaceRumble * Math.pow(v, 1.3));
@@ -697,21 +703,21 @@ export class RideAudio {
     set(this.gritGain?.gain, level * p.dirtVolume * on * (s.dirt + 0.3 * s.mud) * Math.pow(v, 0.9));
     set(this.gritFilter?.frequency, 600 + 90 * speed);
     set(this.crunchGain?.gain, level * p.dirtVolume * 0.6 * on * s.dirt * Math.pow(v, 1.1));
-    const churn = 0.5 + Math.random();
+    const churn = 0.5 + this.random();
     set(this.waterGain?.gain, level * p.waterVolume * on * s.water * Math.min(1, v * 1.5) * churn, 0.03);
-    set(this.waterFilter?.frequency, 1000 + 80 * speed + Math.random() * 600, 0.03);
+    set(this.waterFilter?.frequency, 1000 + 80 * speed + this.random() * 600, 0.03);
 
     // Squelches through mud and sloshes through water, more of them the faster it goes.
     if (on > 0 && speed > 0.4) {
       this.squelchTimer -= dt * s.mud * (1 + speed * 0.8);
       if (this.squelchTimer <= 0) {
-        this.squelchTimer = 0.3 + Math.random() * 0.7;
-        this.playClip('squelch', level * p.mudVolume * on * Math.min(1, 0.35 + v) * (0.6 + Math.random() * 0.5), 0.85 + Math.random() * 0.3);
+        this.squelchTimer = 0.3 + this.random() * 0.7;
+        this.playClip('squelch', level * p.mudVolume * on * Math.min(1, 0.35 + v) * (0.6 + this.random() * 0.5), 0.85 + this.random() * 0.3);
       }
       this.sloshTimer -= dt * s.water * (2 + speed * 1.5);
       if (this.sloshTimer <= 0) {
-        this.sloshTimer = 0.3 + Math.random() * 0.7;
-        this.playClip('slosh', level * p.splashVolume * 0.6 * Math.min(1, 0.3 + v) * (0.6 + Math.random() * 0.5), 0.8 + Math.random() * 0.3);
+        this.sloshTimer = 0.3 + this.random() * 0.7;
+        this.playClip('slosh', level * p.splashVolume * 0.6 * Math.min(1, 0.3 + v) * (0.6 + this.random() * 0.5), 0.8 + this.random() * 0.3);
       }
     }
 
@@ -720,7 +726,7 @@ export class RideAudio {
     if (slap > 0) this.events.push('knock', 0.25 + 0.4 * slap); // a slack chain slaps the chainguard
     for (const d of quad.takeDoorSounds()) {
       const list = doorBuffers(this.hub)[d.heavy ? 'landRover' : 'car'][d.what];
-      this.oneShot(list[Math.floor(Math.random() * list.length)], level * p.doorVolume * d.strength, 0.95 + Math.random() * 0.1, 0);
+      this.oneShot(list[Math.floor(this.random() * list.length)], level * p.doorVolume * d.strength, 0.95 + this.random() * 0.1, 0);
     }
     for (const hit of quad.takeIceHits()) this.events.push(hit === 'break' ? 'iceBreak' : 'iceCrack', hit === 'break' ? 1 : 0.6); // puddle ice under a wheel
     if (quad.faults.takeJump()) this.events.push('knock', 1); // and the chain comes off
@@ -738,54 +744,54 @@ export class RideAudio {
 
   play(e: RideEvent, p: typeof DEFAULT_SOUND_PARAMS, level: number): void {
     const k = e.strength;
-    const jitter = Math.random() * 0.012;
+    const jitter = this.random() * 0.012;
     switch (e.type) {
       case 'knock':
-        this.playKnock(level * p.knockVolume * k, 0.9 + Math.random() * 0.25, jitter);
-        if (k > p.rattleThreshold) this.playRattle(level * p.rattleVolume * k, jitter + 0.008 + Math.random() * 0.02);
+        this.playKnock(level * p.knockVolume * k, 0.9 + this.random() * 0.25, jitter);
+        if (k > p.rattleThreshold) this.playRattle(level * p.rattleVolume * k, jitter + 0.008 + this.random() * 0.02);
         break;
       case 'bump':
         // Small ones whisper, big ones knock.
-        this.playKnock(level * p.bumpVolume * Math.pow(k, 1.5), 1 + Math.random() * 0.4, jitter);
-        if (Math.random() < k * p.rattleChance) this.playRattle(level * p.rattleVolume * k * 0.6, jitter + 0.01);
-        if (this.surface.dirt > 0.5 && Math.random() < 0.5) this.playClip('thud', level * p.bumpVolume * 0.5 * k * this.surface.dirt, 1.2 + Math.random() * 0.4, jitter);
+        this.playKnock(level * p.bumpVolume * Math.pow(k, 1.5), 1 + this.random() * 0.4, jitter);
+        if (this.random() < k * p.rattleChance) this.playRattle(level * p.rattleVolume * k * 0.6, jitter + 0.01);
+        if (this.surface.dirt > 0.5 && this.random() < 0.5) this.playClip('thud', level * p.bumpVolume * 0.5 * k * this.surface.dirt, 1.2 + this.random() * 0.4, jitter);
         break;
       case 'grid':
         // A bar under a tyre: a hard, short knock, higher than a bump, and the odd clang of the steel.
-        this.playKnock(level * p.gridVolume * 0.3 * k, 1.5 + Math.random() * 0.5, jitter);
-        if (Math.random() < 0.35) this.playRattle(level * p.rattleVolume * 1.5 * k, jitter);
+        this.playKnock(level * p.gridVolume * 0.3 * k, 1.5 + this.random() * 0.5, jitter);
+        if (this.random() < 0.35) this.playRattle(level * p.rattleVolume * 1.5 * k, jitter);
         break;
       case 'land': {
         // The suspension bottoming, the tyres hitting the dirt, everything on the racks jumping.
-        this.playKnock(level * p.landVolume * k, 0.7 + Math.random() * 0.15, 0);
-        this.playClip('thud', level * p.landVolume * 1.2 * k, 0.8 + Math.random() * 0.2, 0.005);
-        if (k > 0.5) this.playClip('crunch', level * p.landVolume * 0.7 * (k - 0.3), 0.9 + Math.random() * 0.2, 0.01);
-        this.playRattle(level * p.rattleVolume * Math.min(1.5, k * 1.3), 0.02 + Math.random() * 0.02);
+        this.playKnock(level * p.landVolume * k, 0.7 + this.random() * 0.15, 0);
+        this.playClip('thud', level * p.landVolume * 1.2 * k, 0.8 + this.random() * 0.2, 0.005);
+        if (k > 0.5) this.playClip('crunch', level * p.landVolume * 0.7 * (k - 0.3), 0.9 + this.random() * 0.2, 0.01);
+        this.playRattle(level * p.rattleVolume * Math.min(1.5, k * 1.3), 0.02 + this.random() * 0.02);
         if (this.surface.water > 0.3) this.playClip('splash', level * p.splashVolume * k, 0.8, 0);
         break;
       }
       case 'grind': {
         const list = built(this.buffers, 'the ride sounds').grinds;
-        this.oneShot(list[Math.floor(Math.random() * list.length)], level * p.grindVolume * k, 0.9 + Math.random() * 0.2, jitter);
+        this.oneShot(list[Math.floor(this.random() * list.length)], level * p.grindVolume * k, 0.9 + this.random() * 0.2, jitter);
         break;
       }
       case 'iceCrack':
         // A sharp crack: a high, hard knock and a bright crunch, no thud.
-        this.playKnock(level * p.knockVolume * 0.6 * k, 1.7 + Math.random() * 0.4, jitter);
-        this.playClip('crunch', level * p.landVolume * 0.9 * k, 1.5 + Math.random() * 0.4, jitter);
+        this.playKnock(level * p.knockVolume * 0.6 * k, 1.7 + this.random() * 0.4, jitter);
+        this.playClip('crunch', level * p.landVolume * 0.9 * k, 1.5 + this.random() * 0.4, jitter);
         break;
       case 'iceBreak':
         // It gives way: the crack, then the shards and the water under.
-        this.playKnock(level * p.knockVolume * 0.7, 1.4 + Math.random() * 0.3, jitter);
-        this.playClip('crunch', level * p.landVolume * 1.2, 1.2 + Math.random() * 0.3, jitter);
-        this.playClip('splash', level * p.splashVolume * 0.8, 1 + Math.random() * 0.2, 0.05);
+        this.playKnock(level * p.knockVolume * 0.7, 1.4 + this.random() * 0.3, jitter);
+        this.playClip('crunch', level * p.landVolume * 1.2, 1.2 + this.random() * 0.3, jitter);
+        this.playClip('splash', level * p.splashVolume * 0.8, 1 + this.random() * 0.2, 0.05);
         break;
       case 'splash': {
         // Front and back wheels hit the water a moment apart; one splash per axle.
         const now = liveContext(this.hub).currentTime;
         if (now - this.lastSplash < 0.08) break;
         this.lastSplash = now;
-        this.playClip('splash', level * p.splashVolume * k, 0.85 + Math.random() * 0.25, jitter);
+        this.playClip('splash', level * p.splashVolume * k, 0.85 + this.random() * 0.25, jitter);
         break;
       }
       default:
@@ -794,19 +800,19 @@ export class RideAudio {
 
   playKnock(gain: number, rate: number, delay: number): void {
     const list = built(this.buffers, 'the ride sounds').knocks;
-    this.oneShot(list[Math.floor(Math.random() * list.length)], gain, rate, delay);
+    this.oneShot(list[Math.floor(this.random() * list.length)], gain, rate, delay);
   }
 
   playRattle(gain: number, delay: number): void {
     const list = built(this.buffers, 'the ride sounds').rattles;
-    this.oneShot(list[Math.floor(Math.random() * list.length)], gain, 0.9 + Math.random() * 0.2, delay);
+    this.oneShot(list[Math.floor(this.random() * list.length)], gain, 0.9 + this.random() * 0.2, delay);
   }
 
   playClip(kind: string, gain: number, rate: number, delay = 0): void {
     const rec = built(this.buffers, 'the ride sounds').recorded;
     const list = rec?.clips[kind];
     if (!rec || !list?.length) return;
-    const clip = list[Math.floor(Math.random() * list.length)];
+    const clip = list[Math.floor(this.random() * list.length)];
     this.oneShot(rec.buffer, gain, rate, delay, clip);
   }
 
@@ -835,6 +841,7 @@ export class RideAudio {
  */
 export class RideWind {
   declare hub: RideHub;
+  declare random: Random;
   declare built: boolean;
   declare buffet: number;
   declare low?: BiquadFilterNode;
@@ -842,8 +849,9 @@ export class RideWind {
   declare high?: BiquadFilterNode;
   declare highGain?: GainNode;
 
-  constructor(hub: RideHub) {
+  constructor(hub: RideHub, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.built = false;
     this.buffet = 1;
   }
@@ -856,11 +864,11 @@ export class RideWind {
     const src = ctx.createBufferSource();
     src.buffer = b.brown;
     src.loop = true;
-    src.start(0, Math.random() * 3);
+    src.start(0, this.random() * 3);
     const hiss = ctx.createBufferSource();
     hiss.buffer = b.white;
     hiss.loop = true;
-    hiss.start(0, Math.random());
+    hiss.start(0, this.random());
     // Low buffeting roar and a higher rush past the helmet.
     this.low = ctx.createBiquadFilter();
     this.low.type = 'lowpass';
@@ -885,7 +893,7 @@ export class RideWind {
     const p = this.hub.params;
     const now = liveContext(this.hub).currentTime;
     const v = clamp(speed / p.rideWindFullSpeed, 0, 1.5);
-    this.buffet += (0.6 + Math.random() * 0.8 - this.buffet) * Math.min(1, dt * 6);
+    this.buffet += (0.6 + this.random() * 0.8 - this.buffet) * Math.min(1, dt * 6);
     const level = p.rideWindVolume * v * v;
     built(this.lowGain, 'the ride wind').gain.setTargetAtTime(level * this.buffet, now, 0.08);
     built(this.low, 'the ride wind').frequency.setTargetAtTime(150 + 45 * speed, now, 0.1);

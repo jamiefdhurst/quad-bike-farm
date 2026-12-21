@@ -8,6 +8,7 @@ import { Programme, stationById, STATION_PARAMS } from './radioStation.ts';
 import { RadioLibrary, idsInUse } from './radioLibrary.ts';
 import { heardAt, type RADIO_PARAMS } from '../vehicle/radio.ts';
 import { liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const LOOKAHEAD = 0.7; // seconds ahead that the next item is scheduled
 const PREFETCH = 30; // seconds ahead that the next item starts loading
@@ -15,12 +16,12 @@ const DROP_AFTER = 1.5; // seconds silent before a chain is taken down
 const EVICT_EVERY = 2; // seconds between letting go of audio that is no longer wanted
 
 let noiseBuffer: AudioBuffer | null = null;
-function whiteNoise(ctx: BaseAudioContext): AudioBuffer {
+function whiteNoise(ctx: BaseAudioContext, random: Random): AudioBuffer {
   if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
   const n = ctx.sampleRate * 2;
   const buf = ctx.createBuffer(1, n, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < n; i++) d[i] = random() * 2 - 1;
   noiseBuffer = buf;
   return buf;
 }
@@ -78,14 +79,16 @@ function busOf(chain: RadioChain): GainNode {
 
 export class RadioAudio {
   declare hub: RadioHub;
+  declare random: Random;
   declare p: { volume: number, crackleRate: number };
   declare chains: Map<string, RadioChain>;
   declare library: RadioLibrary;
   declare programmes: Map<string, Programme>;
   declare evictIn: number;
 
-  constructor(hub: RadioHub, params: { volume?: number, crackleRate?: number } = {}) {
+  constructor(hub: RadioHub, random: Random, params: { volume?: number, crackleRate?: number } = {}) {
     this.hub = hub;
+    this.random = random;
     this.p = { volume: 0.5, crackleRate: 9, ...params };
     this.chains = new Map(); // key -> chain
     this.library = new RadioLibrary(hub);
@@ -159,7 +162,7 @@ export class RadioAudio {
     programme.connect(speaker);
 
     const hissSrc = ctx.createBufferSource();
-    hissSrc.buffer = whiteNoise(ctx);
+    hissSrc.buffer = whiteNoise(ctx, this.random);
     hissSrc.loop = true;
     const hissFilter = ctx.createBiquadFilter();
     hissFilter.type = 'bandpass';
@@ -269,13 +272,13 @@ export class RadioAudio {
     const ctx = liveContext(this.hub);
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
-    src.buffer = whiteNoise(ctx);
+    src.buffer = whiteNoise(ctx, this.random);
     const g = ctx.createGain();
-    const dur = 0.004 + Math.random() * 0.02;
-    g.gain.setValueAtTime(strength * (0.3 + Math.random() * 0.7), t);
+    const dur = 0.004 + this.random() * 0.02;
+    g.gain.setValueAtTime(strength * (0.3 + this.random() * 0.7), t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(g).connect(chain.speaker);
-    src.start(t, Math.random() * 1.5, dur + 0.01);
+    src.start(t, this.random() * 1.5, dur + 0.01);
   }
 
   /**

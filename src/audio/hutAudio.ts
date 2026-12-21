@@ -2,6 +2,7 @@
 // sits in the world at the stove like the fence's sounds do (audio/fenceAudio.ts).
 
 import { liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** How many pops a second a stove at `heat` (0..1) makes. */
 export function popRate(heat: number): number {
@@ -10,11 +11,13 @@ export function popRate(heat: number): number {
 
 export class HutAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare p: { volume: number };
   declare popBudget: number;
 
-  constructor(hub: SoundHub, params: { volume?: number } = {}) {
+  constructor(hub: SoundHub, random: Random, params: { volume?: number } = {}) {
     this.hub = hub;
+    this.random = random;
     this.p = { volume: 0.5, ...params };
     this.popBudget = 0;
   }
@@ -31,7 +34,7 @@ export class HutAudio {
     const n = Math.max(1, Math.round(ctx.sampleRate * seconds));
     const buffer = ctx.createBuffer(1, n, ctx.sampleRate);
     const data = buffer.getChannelData(0);
-    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    for (let i = 0; i < n; i++) data[i] = (this.random() * 2 - 1) * (1 - i / n);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const filter = ctx.createBiquadFilter();
@@ -50,7 +53,7 @@ export class HutAudio {
     this.popBudget += popRate(heat) * dt;
     while (this.popBudget >= 1) {
       this.popBudget -= 1;
-      this.noise(at, 14, 900 + Math.random() * 2600, 0.03 + Math.random() * 0.05, 0.35 + Math.random() * 0.4, 2);
+      this.noise(at, 14, 900 + this.random() * 2600, 0.03 + this.random() * 0.05, 0.35 + this.random() * 0.4, 2);
     }
   }
 

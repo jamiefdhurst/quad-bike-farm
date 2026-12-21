@@ -122,7 +122,7 @@ export class RideEvents {
   declare fallSpeed: number;
   declare distance: number;
 
-  constructor(params: RideEventParams, { random = Math.random }: { random?: () => number } = {}) {
+  constructor(params: RideEventParams, { random }: { random: () => number }) {
     this.params = params;
     this.random = random;
     this.events = [];

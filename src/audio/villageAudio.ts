@@ -6,36 +6,37 @@
 
 import { rookCaw, carPassing } from './pitAudio.ts';
 import { built, liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** Glasses at the pub at `t`: one to three small chinks, a bright partial or two ringing a moment. */
-export function glassClink(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function glassClink(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   let at = t;
-  const chinks = 1 + Math.floor(Math.random() * 3);
+  const chinks = 1 + Math.floor(random() * 3);
   for (let i = 0; i < chinks; i++) {
     for (const f of [2900, 4300]) {
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.value = f * (0.9 + Math.random() * 0.2);
+      osc.frequency.value = f * (0.9 + random() * 0.2);
       env.gain.setValueAtTime(volume * (f > 3000 ? 0.5 : 1), at);
       env.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
       osc.connect(env).connect(dest);
       osc.start(at);
       osc.stop(at + 0.3);
     }
-    at += 0.12 + Math.random() * 0.3;
+    at += 0.12 + random() * 0.3;
   }
   return at;
 }
 
 /** The shop door's bell at `t`: the door opening rings its spring bell twice, a bright ting with a beat in it, dying over a second. */
-export function shopBell(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
-  for (const [dt, loud] of [[0, 1], [0.18 + Math.random() * 0.08, 0.7]]) {
+export function shopBell(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
+  for (const [dt, loud] of [[0, 1], [0.18 + random() * 0.08, 0.7]]) {
     for (const [f, share] of [[2350, 1], [3650, 0.5], [5900, 0.25]]) {
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.value = f * (0.99 + Math.random() * 0.02);
+      osc.frequency.value = f * (0.99 + random() * 0.02);
       env.gain.setValueAtTime(0.0001, t + dt);
       env.gain.linearRampToValueAtTime(volume * loud * share, t + dt + 0.004);
       env.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.1);
@@ -48,7 +49,7 @@ export function shopBell(ctx: BaseAudioContext, dest: AudioNode, t: number, volu
 }
 
 /** A pump at `t`: the nozzle's trigger clicking off with a clack and a short hiss of the hose settling. */
-export function pumpClick(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer): number {
+export function pumpClick(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, random: Random): number {
   const hit = ctx.createBufferSource();
   hit.buffer = noise;
   const band = ctx.createBiquadFilter();
@@ -59,7 +60,7 @@ export function pumpClick(ctx: BaseAudioContext, dest: AudioNode, t: number, vol
   env.gain.setValueAtTime(volume, t);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   hit.connect(band).connect(env).connect(dest);
-  hit.start(t, Math.random());
+  hit.start(t, random());
   hit.stop(t + 0.06);
   const hiss = ctx.createBufferSource();
   hiss.buffer = noise;
@@ -70,16 +71,16 @@ export function pumpClick(ctx: BaseAudioContext, dest: AudioNode, t: number, vol
   hEnv.gain.setValueAtTime(volume * 0.25, t + 0.05);
   hEnv.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
   hiss.connect(high).connect(hEnv).connect(dest);
-  hiss.start(t + 0.05, Math.random());
+  hiss.start(t + 0.05, random());
   hiss.stop(t + 0.55);
   return t + 0.55;
 }
 
 /** A dog at `t`: two or three barks from a garden, a buzzy note falling through two vowel-ish bands. */
-export function gardenBark(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function gardenBark(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   let at = t;
-  const barks = 2 + Math.floor(Math.random() * 2);
-  const pitch = 380 + Math.random() * 120;
+  const barks = 2 + Math.floor(random() * 2);
+  const pitch = 380 + random() * 120;
   for (let i = 0; i < barks; i++) {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
@@ -101,33 +102,33 @@ export function gardenBark(ctx: BaseAudioContext, dest: AudioNode, t: number, vo
     env.connect(dest);
     osc.start(at);
     osc.stop(at + 0.22);
-    at += 0.3 + Math.random() * 0.25;
+    at += 0.3 + random() * 0.25;
   }
   return at;
 }
 
 /** A tick from the roofs at `t`: a loose slate lifting and dropping back, a small dry knock. */
-export function slateTick(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer): number {
+export function slateTick(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, noise: AudioBuffer, random: Random): number {
   const hit = ctx.createBufferSource();
   hit.buffer = noise;
   const band = ctx.createBiquadFilter();
   const env = ctx.createGain();
   band.type = 'bandpass';
-  band.frequency.value = 1800 + Math.random() * 1400;
+  band.frequency.value = 1800 + random() * 1400;
   band.Q.value = 5;
   env.gain.setValueAtTime(volume, t);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
   hit.connect(band).connect(env).connect(dest);
-  hit.start(t, Math.random());
+  hit.start(t, random());
   hit.stop(t + 0.05);
   return t + 0.05;
 }
 
 /** Two seconds of white noise, looped by the beds and cut from for the knocks. */
-function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+function noiseBuffer(ctx: BaseAudioContext, random: Random): AudioBuffer {
   const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
   return buf;
 }
 
@@ -189,14 +190,16 @@ type VillageCall = 'door' | 'clink' | 'bell' | 'pump' | 'car' | 'dog' | 'rook' |
 
 export class VillageAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare nodes: VillageNodes | null;
   declare next: Record<VillageCall, number>;
   declare doorUntil: number;
   declare compressorUntil: number;
   declare compressorRests: number;
 
-  constructor(hub: SoundHub) {
+  constructor(hub: SoundHub, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.nodes = null;
     this.next = { door: 0, clink: 0, bell: 0, pump: 0, car: 0, dog: 0, rook: 0, slate: 0 };
     this.doorUntil = 0; // the pub's door is open, letting the room out, until this time
@@ -217,7 +220,7 @@ export class VillageAudio {
   /** The loops, made once on first use, each a filtered noise (or a tone) through its own gain into its own panner. */
   build(): VillageNodes {
     const ctx = liveContext(this.hub);
-    const noise = noiseBuffer(ctx);
+    const noise = noiseBuffer(ctx, this.random);
     const src = ctx.createBufferSource();
     src.buffer = noise;
     src.loop = true;
@@ -303,7 +306,7 @@ export class VillageAudio {
     if (every === Infinity) { this.next[key] = 0; return false; }
     if (t < this.next[key]) return false;
     const play = this.next[key] > 0;
-    this.next[key] = t + every * (0.5 + Math.random());
+    this.next[key] = t + every * (0.5 + this.random());
     return play;
   }
 
@@ -312,7 +315,7 @@ export class VillageAudio {
     if (share <= 0) return false;
     if (t < this.compressorUntil) return true;
     if (t < this.compressorRests) return false;
-    const run = COMPRESSOR_RUN[0] + Math.random() * (COMPRESSOR_RUN[1] - COMPRESSOR_RUN[0]);
+    const run = COMPRESSOR_RUN[0] + this.random() * (COMPRESSOR_RUN[1] - COMPRESSOR_RUN[0]);
     this.compressorUntil = t + run;
     this.compressorRests = this.compressorUntil + run * (1 / Math.min(1, share) - 1);
     return true;
@@ -347,16 +350,16 @@ export class VillageAudio {
     if (this.due('door', h.doorEvery ?? Infinity, t)) {
       // The door lets the room out: the murmur swells for a couple of seconds (the per-frame target above reads `doorUntil`), with a chink or two.
       this.doorUntil = t + DOOR_OPEN;
-      glassClink(ctx, n.pubPan, t + 0.3, volume * 0.6 * Number(h.pub));
+      glassClink(ctx, n.pubPan, t + 0.3, volume * 0.6 * Number(h.pub), this.random);
     }
     const pub = h.pub ?? 0;
     const slates = h.slates ?? 0;
-    if (this.due('clink', pub > 0.05 ? 6 / pub : Infinity, t)) glassClink(ctx, n.pubPan, t, volume * 0.25 * pub);
-    if (this.due('bell', h.bellEvery ?? Infinity, t)) shopBell(ctx, this.from('shop', h.shopAt, t), t, volume * 0.5 * Number(h.bell));
-    if (this.due('pump', h.pumpEvery ?? Infinity, t)) pumpClick(ctx, this.from('pump', h.pumpAt, t), t, volume * 0.8 * Number(h.pumps), n.noise);
-    if (this.due('car', h.carsEvery ?? Infinity, t) && h.streetAt) carPassing(ctx, this.from('street', h.streetAt, t), t, volume * 0.7 * Number(h.cars), n.noise);
-    if (this.due('dog', h.dogEvery ?? Infinity, t)) gardenBark(ctx, this.from('dog', h.dogAt, t), t, volume * 0.6 * Number(h.dog));
-    if (this.due('rook', h.rooksEvery ?? Infinity, t) && h.oakAt) rookCaw(ctx, this.from('oak', h.oakAt, t), t, volume * 0.45 * Number(h.rooks));
-    if (this.due('slate', slates > 0.05 ? 3 / slates : Infinity, t)) slateTick(ctx, n.slatesPan, t, volume * 0.5 * slates, n.noise);
+    if (this.due('clink', pub > 0.05 ? 6 / pub : Infinity, t)) glassClink(ctx, n.pubPan, t, volume * 0.25 * pub, this.random);
+    if (this.due('bell', h.bellEvery ?? Infinity, t)) shopBell(ctx, this.from('shop', h.shopAt, t), t, volume * 0.5 * Number(h.bell), this.random);
+    if (this.due('pump', h.pumpEvery ?? Infinity, t)) pumpClick(ctx, this.from('pump', h.pumpAt, t), t, volume * 0.8 * Number(h.pumps), n.noise, this.random);
+    if (this.due('car', h.carsEvery ?? Infinity, t) && h.streetAt) carPassing(ctx, this.from('street', h.streetAt, t), t, volume * 0.7 * Number(h.cars), n.noise, this.random);
+    if (this.due('dog', h.dogEvery ?? Infinity, t)) gardenBark(ctx, this.from('dog', h.dogAt, t), t, volume * 0.6 * Number(h.dog), this.random);
+    if (this.due('rook', h.rooksEvery ?? Infinity, t) && h.oakAt) rookCaw(ctx, this.from('oak', h.oakAt, t), t, volume * 0.45 * Number(h.rooks), this.random);
+    if (this.due('slate', slates > 0.05 ? 3 / slates : Infinity, t)) slateTick(ctx, n.slatesPan, t, volume * 0.5 * slates, n.noise, this.random);
   }
 }

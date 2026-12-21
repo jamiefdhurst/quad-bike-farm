@@ -5,12 +5,13 @@
 import { WildlifeAudio } from './wildlifeAudio.ts';
 import { BREATH_SECONDS } from '../npc/dozing.ts';
 import type { SoundHub, Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 export class SnoreAudio extends WildlifeAudio {
   declare timers: Record<string, number>;
 
-  constructor(hub: SoundHub, params: { volume?: number, refDistance?: number } = {}) {
-    super(hub, { volume: 0.5, refDistance: 1.5, ...params });
+  constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
+    super(hub, random, { volume: 0.5, refDistance: 1.5, ...params });
     this.timers = {};
   }
 

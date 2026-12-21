@@ -5,6 +5,7 @@
 
 import { DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** One split as samples: noise with a fast click and a ragged tail, and a 90 Hz thump. Deterministic. */
 export function crackSamples(rate: number): Float32Array<ArrayBuffer> {
@@ -143,6 +144,7 @@ interface SplitHub extends SoundHub { params?: RamVolumes }
 
 export class SplitAudio {
   declare hub: SplitHub;
+  declare random: Random;
   declare volume: number;
   declare panner: PannerNode | null;
   declare loops: { whine: RamLoop, strain: RamLoop } | null;
@@ -153,8 +155,9 @@ export class SplitAudio {
   declare strainBuffer?: AudioBuffer;
   declare hissBuffer?: AudioBuffer;
 
-  constructor(hub: SplitHub, volume = 0.8) {
+  constructor(hub: SplitHub, random: Random, volume = 0.8) {
     this.hub = hub;
+    this.random = random;
     this.volume = volume;
     this.panner = null;
     this.loops = null; // { whine, strain } of { src, gain } while the ram's loops are playing
@@ -205,7 +208,7 @@ export class SplitAudio {
     this.place(at);
     const src = ctx.createBufferSource();
     src.buffer = this.buffer ?? null;
-    src.playbackRate.value = (gnarled ? 0.8 : 1) * (0.92 + Math.random() * 0.16);
+    src.playbackRate.value = (gnarled ? 0.8 : 1) * (0.92 + this.random() * 0.16);
     const gain = ctx.createGain();
     gain.gain.value = this.volume;
     src.connect(gain).connect(this.out());
@@ -242,7 +245,7 @@ export class SplitAudio {
     if (s.hiss > 0) {
       const src = ctx.createBufferSource();
       src.buffer = this.hissBuffer ?? null;
-      src.playbackRate.value = 0.95 + Math.random() * 0.1;
+      src.playbackRate.value = 0.95 + this.random() * 0.1;
       const gain = ctx.createGain();
       gain.gain.value = s.hiss;
       src.connect(gain).connect(this.out());

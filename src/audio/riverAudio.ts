@@ -3,6 +3,7 @@
 // a pied wagtail and a moorhen. `RiverAudio` plays what `riverHeard` (world/riverBed.ts) says, through a panner at the river's nearest point.
 
 import { liveContext, type SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** What `riverHeard` says of the river from where you are (world/riverBed.ts). */
 export interface RiverHeard {
@@ -15,14 +16,14 @@ export interface RiverHeard {
 }
 
 /** One rook's caw at `t`: a harsh, nasal "kaah" falling at its end. Returns when it ends. */
-export function rookCaw(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number): number {
+export function rookCaw(ctx: BaseAudioContext, dest: AudioNode, t: number, volume: number, random: Random): number {
   const osc = ctx.createOscillator();
   const buzz = ctx.createOscillator();
   const depth = ctx.createGain();
   const band = ctx.createBiquadFilter();
   const env = ctx.createGain();
   osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(560 + Math.random() * 80, t);
+  osc.frequency.setValueAtTime(560 + random() * 80, t);
   osc.frequency.linearRampToValueAtTime(430, t + 0.32);
   buzz.frequency.value = 38; // the rasp
   depth.gain.value = 60;
@@ -87,10 +88,10 @@ export function moorhenCall(ctx: BaseAudioContext, dest: AudioNode, t: number, v
 }
 
 /** Two seconds of white noise, looped by the beds. */
-function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+function noiseBuffer(ctx: BaseAudioContext, random: Random): AudioBuffer {
   const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
   return buf;
 }
 
@@ -98,11 +99,13 @@ interface RiverNodes { src: AudioBufferSourceNode; panner: PannerNode; babble: G
 
 export class RiverAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare nodes: RiverNodes | null;
   declare nextBird: number;
 
-  constructor(hub: SoundHub) {
+  constructor(hub: SoundHub, random: Random) {
     this.hub = hub;
+    this.random = random;
     this.nodes = null;
     this.nextBird = 0;
   }
@@ -111,7 +114,7 @@ export class RiverAudio {
   build(): RiverNodes {
     const ctx = liveContext(this.hub);
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(ctx);
+    src.buffer = noiseBuffer(ctx, this.random);
     src.loop = true;
     const panner = ctx.createPanner();
     panner.panningModel = 'equalpower';
@@ -151,13 +154,13 @@ export class RiverAudio {
   bird(t: number, volume: number): void {
     const ctx = liveContext(this.hub);
     const pan = ctx.createStereoPanner();
-    pan.pan.value = (Math.random() * 2 - 1) * 0.8;
+    pan.pan.value = (this.random() * 2 - 1) * 0.8;
     pan.connect(this.hub.master);
-    const r = Math.random();
+    const r = this.random();
     if (r < 0.45) {
       let at = t;
-      const caws = 1 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < caws; i++) at = rookCaw(ctx, pan, at, volume * (0.6 + Math.random() * 0.3)) + 0.25 + Math.random() * 0.3;
+      const caws = 1 + Math.floor(this.random() * 3);
+      for (let i = 0; i < caws; i++) at = rookCaw(ctx, pan, at, volume * (0.6 + this.random() * 0.3), this.random) + 0.25 + this.random() * 0.3;
     } else if (r < 0.8) wagtailCall(ctx, pan, t, volume * 0.5);
     else moorhenCall(ctx, pan, t, volume * 0.8);
   }
@@ -188,7 +191,7 @@ export class RiverAudio {
     if (!heard || heard.birdsEvery === Infinity) this.nextBird = 0;
     else if (t >= this.nextBird) {
       if (this.nextBird) this.bird(t, birdVolume * heard.level);
-      this.nextBird = t + heard.birdsEvery * (0.5 + Math.random());
+      this.nextBird = t + heard.birdsEvery * (0.5 + this.random());
     }
   }
 }

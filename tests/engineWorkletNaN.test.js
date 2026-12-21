@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
 import { readScript } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them.
 function loadWorklet(sampleRate) {
@@ -33,7 +34,7 @@ describe('engine worklet', () => {
       grains: [{ kind: 'idle', start: 0, dur: 0.1, tail: 0, rpm: 1200, src: 'quad', rms: 0.1 }],
       oneshots: { shutdown: { start: 0.5, dur: 0.5 } },
     };
-    const rec = new RecordedEngine(bank);
+    const rec = new RecordedEngine(bank, stream(1, 'test'));
     rec.playOneshot('shutdown', 1);
     const state = { rpm: 0, cranking: false };
     for (let i = 0; i < 24100; i++) expect(Number.isFinite(rec.sample(state)), `sample ${i}`).toBe(true);

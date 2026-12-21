@@ -4,21 +4,22 @@
 
 import { WildlifeAudio } from './wildlifeAudio.ts';
 import type { SoundHub } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** Where an animal is on the ground. */
 interface Ground { x: number; z: number }
 
 export class AnimalAudio extends WildlifeAudio {
-  constructor(hub: SoundHub, params: { volume?: number, refDistance?: number } = {}) {
-    super(hub, { volume: 0.55, refDistance: 4, ...params });
+  constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
+    super(hub, random, { volume: 0.55, refDistance: 4, ...params });
   }
 
   /** A hen's cluck: a few short notes, falling a little. */
   cluck({ x, z }: Ground, y = 0.3): void {
     const o = this.out(x, y, z, 0.5);
     if (!o) return;
-    const n = 2 + Math.floor(Math.random() * 2);
-    const pitch = 520 + Math.random() * 120;
+    const n = 2 + Math.floor(this.random() * 2);
+    const pitch = 520 + this.random() * 120;
     for (let i = 0; i < n; i++) this.note(o, i * 0.11, 0.08, pitch * (1.1 - i * 0.07), pitch * (0.8 - i * 0.05), 0.7);
   }
 
@@ -27,7 +28,7 @@ export class AnimalAudio extends WildlifeAudio {
     const o = this.out(x, y, z, 0.9);
     if (!o) return;
     const { ctx, node } = o;
-    for (let i = 0; i < 4; i++) this.note(o, i * 0.13 + Math.random() * 0.04, 0.16, 700 + Math.random() * 300, 450 + Math.random() * 150, 0.8);
+    for (let i = 0; i < 4; i++) this.note(o, i * 0.13 + this.random() * 0.04, 0.16, 700 + this.random() * 300, 450 + this.random() * 150, 0.8);
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer(ctx);
@@ -50,7 +51,7 @@ export class AnimalAudio extends WildlifeAudio {
     if (!o) return;
     const { ctx, node } = o;
     const t = ctx.currentTime;
-    const len = 0.75 + Math.random() * 0.25;
+    const len = 0.75 + this.random() * 0.25;
     const osc = ctx.createOscillator();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(700, t);
@@ -81,8 +82,8 @@ export class AnimalAudio extends WildlifeAudio {
   grunt({ x, z }: Ground, y = 0.5): void {
     const o = this.out(x, y, z, 0.9);
     if (!o) return;
-    const n = 2 + Math.floor(Math.random() * 2);
-    const pitch = 95 + Math.random() * 30;
+    const n = 2 + Math.floor(this.random() * 2);
+    const pitch = 95 + this.random() * 30;
     for (let i = 0; i < n; i++) this.note(o, i * 0.2, 0.17, pitch * 1.3, pitch, 0.9);
   }
 }

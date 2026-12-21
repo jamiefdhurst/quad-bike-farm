@@ -127,7 +127,7 @@ export class NeighbourHost {
     this.dairyParams = { ...DEFAULT_DAIRY_SOUND_PARAMS };
     this.dairySpots = dairySpots(this.shape);
     this.dairyGround = game.world.groundHeightAt((this.shape.outline.minX + this.shape.outline.maxX) / 2, (this.shape.outline.minZ + this.shape.outline.maxZ) / 2);
-    this.dairy = new DairyAudio(game.audioHub, this.dairyParams);
+    this.dairy = new DairyAudio(game.audioHub, stream(game.seed, 'dairySound'), this.dairyParams);
     this.dairyForced = {}; // sound name -> s it is kept going for (debugDairy)
     this.dairyRandom = stream(game.seed, 'dairy');
     this.dairyPlan = null;

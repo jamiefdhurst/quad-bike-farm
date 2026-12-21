@@ -4,6 +4,7 @@
 
 import { WildlifeAudio } from './wildlifeAudio.ts';
 import type { SoundHub, Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const PURR_WITHIN = 5; // m: further off than this a purr is not worth making
 const PURR_BURST = 2.4; // s per burst
@@ -11,8 +12,8 @@ const PURR_BURST = 2.4; // s per burst
 export class CatAudio extends WildlifeAudio {
   declare purrIn: number;
 
-  constructor(hub: SoundHub, params: { volume?: number, refDistance?: number } = {}) {
-    super(hub, { volume: 0.6, refDistance: 2.5, ...params });
+  constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
+    super(hub, random, { volume: 0.6, refDistance: 2.5, ...params });
     this.purrIn = 0;
   }
 
@@ -23,7 +24,7 @@ export class CatAudio extends WildlifeAudio {
     const { ctx, node } = o;
     const t = ctx.currentTime;
     const len = kind === 'cry' ? 0.28 : 0.55;
-    const base = (kind === 'cry' ? 780 : 560) * (0.94 + Math.random() * 0.12);
+    const base = (kind === 'cry' ? 780 : 560) * (0.94 + this.random() * 0.12);
     const osc = ctx.createOscillator();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(base, t);

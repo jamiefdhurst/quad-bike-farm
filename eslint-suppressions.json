@@ -4,41 +4,8 @@
       "count": 1
     }
   },
-  "src/audio/animalAudio.ts": {
-    "no-restricted-properties": {
-      "count": 8
-    }
-  },
   "src/audio/bellAudio.ts": {
     "import-x/no-restricted-paths": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/catAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/chainAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/coinAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/companionAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/conkerAudio.ts": {
-    "no-restricted-properties": {
       "count": 1
     }
   },
@@ -48,55 +15,16 @@
     },
     "no-restricted-globals": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 8
-    }
-  },
-  "src/audio/dogAudio.ts": {
-    "no-restricted-properties": {
-      "count": 3
     }
   },
   "src/audio/engineAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
-    },
-    "no-restricted-properties": {
-      "count": 18
-    }
-  },
-  "src/audio/engineWorklet.ts": {
-    "no-restricted-properties": {
-      "count": 44
     }
   },
   "src/audio/farSoundsAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/audio/farmBirdsAudio.ts": {
-    "no-restricted-properties": {
-      "count": 7
-    }
-  },
-  "src/audio/hutAudio.ts": {
-    "no-restricted-properties": {
-      "count": 4
-    }
-  },
-  "src/audio/moorAudio.ts": {
-    "no-restricted-properties": {
-      "count": 6
-    }
-  },
-  "src/audio/pitAudio.ts": {
-    "no-restricted-properties": {
-      "count": 30
     }
   },
   "src/audio/propagation.ts": {
@@ -110,32 +38,11 @@
     },
     "no-restricted-globals": {
       "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 4
     }
   },
   "src/audio/rideAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
-    },
-    "no-restricted-properties": {
-      "count": 64
-    }
-  },
-  "src/audio/rideEvents.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/riverAudio.ts": {
-    "no-restricted-properties": {
-      "count": 8
-    }
-  },
-  "src/audio/sheepAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
     }
   },
   "src/audio/snoreAudio.ts": {
@@ -143,42 +50,9 @@
       "count": 1
     }
   },
-  "src/audio/splitAudio.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/audio/thunderAudio.ts": {
-    "no-restricted-properties": {
-      "count": 4
-    }
-  },
   "src/audio/vanAudio.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    },
-    "no-restricted-properties": {
-      "count": 5
-    }
-  },
-  "src/audio/villageAudio.ts": {
-    "no-restricted-properties": {
-      "count": 15
-    }
-  },
-  "src/audio/wildlifeAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/winchAudio.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/audio/woodsAudio.ts": {
-    "no-restricted-properties": {
-      "count": 17
     }
   },
   "src/console/gameConsole.ts": {

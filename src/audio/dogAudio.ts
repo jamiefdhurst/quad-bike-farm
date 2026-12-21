@@ -4,6 +4,7 @@
 
 import { WildlifeAudio } from './wildlifeAudio.ts';
 import type { SoundHub, Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 const PANT_WITHIN = 5; // m: further off than this a pant is not worth making
 const PANT_BURST = 1.2; // s per burst
@@ -11,8 +12,8 @@ const PANT_BURST = 1.2; // s per burst
 export class DogAudio extends WildlifeAudio {
   declare pantIn: number;
 
-  constructor(hub: SoundHub, params: { volume?: number, refDistance?: number } = {}) {
-    super(hub, { volume: 0.7, refDistance: 4, ...params });
+  constructor(hub: SoundHub, random: Random, params: { volume?: number, refDistance?: number } = {}) {
+    super(hub, random, { volume: 0.7, refDistance: 4, ...params });
     this.pantIn = 0;
   }
 
@@ -32,7 +33,7 @@ export class DogAudio extends WildlifeAudio {
       for (const [f, q, v] of [[750, 4, 1], [1500, 5, 0.6]]) {
         const band = ctx.createBiquadFilter();
         band.type = 'bandpass';
-        band.frequency.value = f * (0.95 + Math.random() * 0.1);
+        band.frequency.value = f * (0.95 + this.random() * 0.1);
         band.Q.value = q;
         const g = ctx.createGain();
         g.gain.value = v;
@@ -58,9 +59,9 @@ export class DogAudio extends WildlifeAudio {
       src.start(t);
       src.stop(t + 0.08);
     };
-    const pitch = (excited ? 520 : 440) * (0.92 + Math.random() * 0.16);
+    const pitch = (excited ? 520 : 440) * (0.92 + this.random() * 0.16);
     one(0, pitch);
-    if (excited && Math.random() < 0.5) one(0.26, pitch * 1.05);
+    if (excited && this.random() < 0.5) one(0.26, pitch * 1.05);
   }
 
   /** A yelp, when a vehicle nearly gets her. */

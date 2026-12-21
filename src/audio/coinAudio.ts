@@ -2,6 +2,7 @@
 // samples (tested), and a small class that plays them through a panner at the tin's place: the shape the other one-off sounds here copy.
 
 import { built, liveContext, type SoundHub, type Where } from './soundHub.ts';
+import type { Random } from '../core/saveData.ts';
 
 /** The chink as samples: three coins, each a bright ring of two or three partials that dies in a tenth of a second, a little apart. Deterministic. */
 export function chinkSamples(rate: number): Float32Array<ArrayBuffer> {
@@ -27,14 +28,16 @@ export function chinkSamples(rate: number): Float32Array<ArrayBuffer> {
 
 export class CoinAudio {
   declare hub: SoundHub;
+  declare random: Random;
   declare position: Where;
   declare volume: number;
   declare out: GainNode | null;
   declare panner: PannerNode;
   declare buffer: AudioBuffer;
 
-  constructor(hub: SoundHub, position: Where, volume = 0.7) {
+  constructor(hub: SoundHub, random: Random, position: Where, volume = 0.7) {
     this.hub = hub;
+    this.random = random;
     this.position = position;
     this.volume = volume;
     this.out = null;
@@ -81,7 +84,7 @@ export class CoinAudio {
     const ctx = liveContext(this.hub);
     const src = ctx.createBufferSource();
     src.buffer = this.buffer;
-    src.playbackRate.value = 0.95 + Math.random() * 0.1;
+    src.playbackRate.value = 0.95 + this.random() * 0.1;
     const gain = ctx.createGain();
     gain.gain.value = this.volume * (0.3 + 0.7 * strength);
     src.connect(gain).connect(built(this.out, 'the tin\'s output'));

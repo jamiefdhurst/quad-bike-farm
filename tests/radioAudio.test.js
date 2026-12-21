@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { stationLibrary, idsInUse, musicFiles, RadioLibrary } from '../src/audio/radioLibrary.ts';
 import { RadioAudio, distortionCurve } from '../src/audio/radioAudio.ts';
 import { Radio, RADIO_PARAMS } from '../src/vehicle/radio.ts';
+import { stream } from '../src/core/random.ts';
 
 const manifests = {
   music: [
@@ -62,7 +63,7 @@ describe('a station\'s library', () => {
 describe('the radio audio', () => {
   const hub = { ctx: { currentTime: 42 }, ready: true };
   const audio = () => {
-    const a = new RadioAudio(hub);
+    const a = new RadioAudio(hub, stream(1, 'test'));
     a.library.manifests = manifests;
     a.library.revision = 1;
     return a;

@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { AudioHub } from '../src/audio/engineAudio.ts';
+import { chances } from '../src/core/random.ts';
 
 const fakeCtx = (state) => ({ state, suspended: 0, resumed: 0, suspend() { this.suspended++; this.state = 'suspended'; }, resume() { this.resumed++; this.state = 'running'; } });
 
 describe('AudioHub pausing', () => {
   it('does not suspend the sound again while the card the click unlocked it from is still up', () => {
-    const hub = new AudioHub();
+    const hub = new AudioHub(chances(1, 'test'));
     hub.ctx = fakeCtx('suspended');
     hub.unlock();
     expect(hub.ctx.state).toBe('running');
@@ -16,7 +17,7 @@ describe('AudioHub pausing', () => {
   });
 
   it('suspends for a pause once the game has been played, and resumes after', () => {
-    const hub = new AudioHub();
+    const hub = new AudioHub(chances(1, 'test'));
     hub.ctx = fakeCtx('running');
     hub.setPaused(false);
     hub.setPaused(true);
@@ -36,7 +37,7 @@ describe('AudioHub levels at the start of play (#1429)', () => {
   });
 
   it('sets the master and the wind at their level on the first update, then eases them', () => {
-    const hub = new AudioHub();
+    const hub = new AudioHub(chances(1, 'test'));
     Object.assign(hub, {
       ready: true,
       ctx: { state: 'running', currentTime: 0, listener: { setPosition() {}, setOrientation() {} } },

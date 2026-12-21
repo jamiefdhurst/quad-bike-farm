@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
 import { readScript } from '../tools/sourceFiles.mjs';
+import { stream } from '../src/core/random.ts';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them.
 function loadWorklet(sampleRate) {
@@ -53,7 +54,7 @@ function slicesPlayed(rec, rpm, firings) {
 describe('a two-stroke idle cut in slices', () => {
   it('reads through its slices in order at idle, so it bangs every other turn as recorded', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const played = slicesPlayed(new RecordedEngine(slicedBank()), 2000, 12);
+    const played = slicesPlayed(new RecordedEngine(slicedBank(), stream(1, 'test')), 2000, 12);
     // Wherever it starts, it then alternates bang and quiet.
     for (let i = 1; i < played.length; i++) expect(played[i]).toBe(1 - played[i - 1]);
   });
@@ -61,7 +62,7 @@ describe('a two-stroke idle cut in slices', () => {
   it('plays only the bangs once well above the recorded idle, so it fires every turn', () => {
     const { RecordedEngine } = loadWorklet(44100);
     // The engine model's period is one turn for a two-stroke; 3,000 rpm is 6,000 by the bank's measure, past 1.3 x 4,000.
-    const played = slicesPlayed(new RecordedEngine(slicedBank()), 3000, 12);
+    const played = slicesPlayed(new RecordedEngine(slicedBank(), stream(1, 'test')), 3000, 12);
     expect(played.every((s) => s === 0)).toBe(true);
   });
 });
@@ -89,7 +90,7 @@ describe('real rev firings in the pulse sound', () => {
 
   it('plays only idle firings below pulseRevLo, only rev firings above pulseRevHi, and both between', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(revBank());
+    const rec = new RecordedEngine(revBank(), stream(1, 'test'));
     expect(kindsAt(rec, 1000, params)).toEqual(['idle']);
     expect(kindsAt(rec, 4000, params)).toEqual(['accel']);
     expect(kindsAt(rec, 2100, params)).toEqual(['accel', 'idle']);
@@ -97,13 +98,13 @@ describe('real rev firings in the pulse sound', () => {
 
   it('stays on idle firings when the quad sets no range, however high the revs', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(revBank());
+    const rec = new RecordedEngine(revBank(), stream(1, 'test'));
     expect(kindsAt(rec, 5000, { ...params, pulseRevLo: 0, pulseRevHi: 0 })).toEqual(['idle']);
   });
 
   it('stretches a quick idle firing only part way with pulseStretch below 1, leaving a gap', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(revBank());
+    const rec = new RecordedEngine(revBank(), stream(1, 'test'));
     const rateAt = (stretch) => {
       rec.voices = [];
       rec.trigger({ type: 'fire', strength: 1, period: 120 / 850 }, { ...params, pulseStretch: stretch }, 850, 0);
@@ -131,7 +132,7 @@ describe('reading on through the rev recording', () => {
 
   it('plays the firing after the last one while it is near the revs, with pulseRevFollow', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(revBank());
+    const rec = new RecordedEngine(revBank(), stream(1, 'test'));
     const accel = rec.byKind.accel.map((g) => g.start);
     // The bank's rev firings step up 150 rpm at a time from 3,000 to 6,000; within 0.3 (log) of 4,500 it reads on through them.
     const starts = played(rec, { ...params, pulseRevFollow: 0.3 }, 4500, 3);
@@ -141,7 +142,7 @@ describe('reading on through the rev recording', () => {
 
   it('picks each firing afresh without it, as the yellow does', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(revBank());
+    const rec = new RecordedEngine(revBank(), stream(1, 'test'));
     const accel = rec.byKind.accel.map((g) => g.start);
     const starts = played(rec, { ...params, pulseRevFollow: 0 }, 4500, 12);
     const onwards = starts.slice(1).filter((s, i) => accel.indexOf(s) === accel.indexOf(starts[i]) + 1).length;
@@ -152,7 +153,7 @@ describe('reading on through the rev recording', () => {
 describe('pulseDivide', () => {
   it('sounds every other firing at 2, each given two firings\' time, so the recording plays at about half its pace', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(slicedBank());
+    const rec = new RecordedEngine(slicedBank(), stream(1, 'test'));
     const params = { ...PARAMS, pulseDivide: 2, pulseStretch: 1 };
     let played = 0;
     for (let i = 0; i < 12; i++) {
@@ -171,7 +172,7 @@ describe('pulseDivide', () => {
 describe('pulseSlowest', () => {
   it('lets a beat stretch far enough to fill a slow third-pace slot, rather than stopping short and leaving a gap', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(slicedBank());
+    const rec = new RecordedEngine(slicedBank(), stream(1, 'test'));
     // A 30 ms slice given three 32 ms firings: about 0.3 of its speed fills the slot.
     for (const [slowest, expected] of [[0.45, 0.45], [0.25, 0.3]]) {
       const params = { ...PARAMS, pulseDivide: 3, pulseStretch: 1, pulseSlowest: slowest };
@@ -199,7 +200,7 @@ function wholeCycleBank() {
 describe('pulseSplit', () => {
   it('cuts each whole cycle into its firings at the quietest moment near each even quarter, not mid-bang', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(wholeCycleBank());
+    const rec = new RecordedEngine(wholeCycleBank(), stream(1, 'test'));
     const key = rec.splitKind('idle', 4);
     const slices = [...rec.byKind[key]].sort((a, b) => a.start - b.start);
     expect(slices).toHaveLength(32);
@@ -219,7 +220,7 @@ describe('pulseSplit', () => {
 
   it('plays one firing per engine firing, in recording order through each cycle and on into the next', () => {
     const { RecordedEngine } = loadWorklet(44100);
-    const rec = new RecordedEngine(wholeCycleBank());
+    const rec = new RecordedEngine(wholeCycleBank(), stream(1, 'test'));
     const params = { ...PARAMS, pulseSplit: 4, pulseStretch: 1 };
     const key = rec.splitKind('idle', 4);
     const order = [...rec.byKind[key]].sort((a, b) => a.start - b.start).map((s) => s.start);
