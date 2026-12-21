@@ -91,7 +91,7 @@ function board(text: string, w: number, h = 0.22, raised = 0.35): THREE.Group {
   tex.colorSpace = THREE.SRGBColorSpace;
   const g = new THREE.Group();
   const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
-  face.rotation.set(-0.35, Math.PI, 0); // leant back a little, to be read from standing
+  face.rotation.set(0.35, Math.PI, 0); // leant back a little, its face tipped up towards you, to be read from standing
   face.position.y = raised + h / 2;
   g.add(face);
   const leg = new THREE.BoxGeometry(0.03, raised + h / 2, 0.03).translate(0, (raised + h / 2) / 2, 0.02);

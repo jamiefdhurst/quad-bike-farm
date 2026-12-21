@@ -436,9 +436,11 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
 }
 
 /** One of the yard's place builders on the real farm's ground, then lifted off it and set down at the origin, to be priced and looked at. */
+let sampleHeights: ReturnType<typeof createTerrainHeight> | null = null; // the farm's ground, worked out once for all three samples
+
 function sampleYard(build: (c: YardContext) => THREE.Group | null): THREE.Group {
   const scene = new THREE.Group();
-  const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+  const heights = (sampleHeights ??= createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)));
   build({ scene, layout: LAYOUT, heights, fixedBox: () => undefined, random: sampleRandom() });
   const box = new THREE.Box3().setFromObject(scene);
   if (!box.isEmpty()) scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
@@ -451,6 +453,14 @@ function sampleYard(build: (c: YardContext) => THREE.Group | null): THREE.Group 
 export const KIT: Kit = {
   name: 'The yard',
   about: 'What the farmstead\'s yard and stackyard are dressed with: the barn wall\'s gear, pallets and tyres, the steel gates, bales and straw, nettles',
+  helpers: {
+    standingWater: 'how much water stands, a number',
+    bag: 'a geometry bag the yard\'s builders fill',
+    restingHeight: 'a height, a number',
+    put: 'puts a geometry into a bag',
+    gatePosts: 'where the gate posts stand, as positions',
+    weedSpots: 'where the weeds grow, as positions',
+  },
   pieces: [
     { name: 'ironTexture', about: 'Black wrought iron, hammered and pitted, with a brown rust bloom', takes: 'random', sample: () => texturePanel(ironTexture(sampleRandom())) },
     { name: 'rubberTexture', about: 'Worn black rubber for tyres and hose', takes: 'random', sample: () => texturePanel(rubberTexture(sampleRandom())) },
