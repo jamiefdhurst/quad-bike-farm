@@ -1277,3 +1277,9 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - **The engine review's figures did not move.** Its tools put a seeded stream in for `Math.random` in their sandbox; `ladder.mjs` and `fit.mjs` (and so the review's other tools) now hand the same stream to the processor, so `tests/engineSound.test.js` renders sample for sample as before; `render_engine_sound.mjs` and `probe.mjs` hand nothing and now play seed 1 every run, where before they were unseeded. A test holds the worklet's copy of the generator to `createRandom` (`tests/workletSeed.test.js`). Given seed 1 instead, three of its 19 engines went over their budgets, which were measured on five seeds of the old stream.
 - **What the sounds repeat:** which noise a buffer holds and the order of the calls, pitches and gaps. When each is drawn still turns on the frame's own time, so two plays of one seed sound alike only as far as their frames run alike.
 
+
+## One seed loaded twice in the smoke test (#1893)
+
+- **What it compares.** The load part loads the smoke test's farm (seed 3) a second time, in a browser of its own so nothing saved carries over, and fails on anything dealt differently by Ready: each vehicle's id, where it was parked and its faults, the farm's day and date, the weather's kind, peak, temperature, wind and forecast, and each girl's clothes and what she has in mind for the day (`tools/smokeDealt.mjs`). Ready is before any play, so what it reads doesn't turn on how fast the frames came.
+- **Why at Ready and not after a minute of play.** A seed is not a replay: once frames run, their lengths decide when each draw is made, so two loads part however well every chance is named. What is dealt as the game is built is what a seed promises to repeat.
+- **Why the load part.** It is the job that loads the build, so the comparison runs on what ships; it costs one more load to Ready there.
