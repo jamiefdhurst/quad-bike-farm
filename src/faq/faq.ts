@@ -11,6 +11,7 @@ import type { FaqEntry, FaqSection } from './faqContent.ts';
 import { ALL_VEHICLE_SPECS, vehicleFacts } from './facts.ts';
 import { parseGitLog, longDate } from './changes.ts';
 import { pageElement as byId } from '../core/pageElement.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** A section of the page as it is written out. */
 interface PageSection { id: string, title: string, html: string }
@@ -69,7 +70,7 @@ function bucketSection(): PageSection {
   }
   const total = ACHIEVEMENTS.reduce((n, a) => n + a.points, 0);
   const lists = [...groups].map(([group, items]) => `<h3>${escapeHtml(group)}</h3><ul class="bucket">${items.map((a) =>
-    `<li><span class="points" title="${a.points} point${a.points > 1 ? 's' : ''}">${'●'.repeat(a.points)}</span><b>${escapeHtml(a.name)}</b>: ${escapeHtml(a.hint)}</li>`).join('')}</ul>`).join('');
+    `<li><span class="points" title="${a.points} point${a.points > 1 ? 's' : ''}">${'●'.repeat(a.points)}</span><b>${escapeHtml(a.name)}</b>: ${escapeHtml(keysIn(a.hint))}</li>`).join('')}</ul>`).join('');
   const html = `<p class="intro">Press <kbd>Tab</kbd> in the game for the notebook. There are ${ACHIEVEMENTS.length} in all, worth ${total} points; the ones for
     a vehicle that isn't on the farm are left off that game's list.</p>
     <details class="qa spoiler"><summary>Show the whole list<span class="badge">Spoiler</span></summary><div class="a">${lists}</div></details>`;

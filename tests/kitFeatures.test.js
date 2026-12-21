@@ -329,7 +329,7 @@ describe('the HUD (updateHud)', () => {
     values.farmMap.isOpen = true;
     run(hudFeature, values);
     expect(values.hud.setPrompt.mock.calls[0][0]).toBe('Pick up');
-    expect(values.hud.setStatus).toHaveBeenCalledWith('Hose\nHold E to spray, G to put it back');
+    expect(values.hud.setStatus).toHaveBeenCalledWith('Hose\nHold [E] to spray, [G] to put it back');
     expect(values.hud.setCrosshairVisible).toHaveBeenCalledWith(true);
     expect(values.hud.update).toHaveBeenCalledWith(0.1);
     expect(values.farmMap.draw).toHaveBeenCalledWith(['you']);

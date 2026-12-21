@@ -108,32 +108,32 @@ export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
   const driving = game.herDriving(quad);
   if (game.tooFastToMount(quad) && driving && !quad.hasBench) return `Ask ${driving.name} to stop and let you on`;
   if (game.tooFastToMount(quad)) {
-    return { text: `The ${unit.label} is going too fast to get on   ·   K ignition` };
+    return { text: `The ${unit.label} is going too fast to get on   ·   [K] ignition` };
   }
-  if (game.leads.held) return game.leads.ends.length ? `Clamp the other end on the ${unit.label}   ·   G put the leads down` : `Clamp the jump leads on the ${unit.label}   ·   G put them down`;
+  if (game.leads.held) return game.leads.ends.length ? `Clamp the other end on the ${unit.label}   ·   [G] put the leads down` : `Clamp the jump leads on the ${unit.label}   ·   [G] put them down`;
   if (game.leads.ends.includes(quad)) return `Take the jump leads off the ${unit.label}`;
   const winch = game.winch;
   if (winch?.state === 'carried') {
     if (unit === winch.unit) return { info: 'You are holding the winch hook', keys: [['G', 'Put it back']] };
-    if (isHeavy(unit.spec)) return `Hook the winch cable on the ${unit.label}: the ${winch.unit.label} will pull itself up to it   ·   G put it back`;
-    return `Hook the winch cable on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
+    if (isHeavy(unit.spec)) return `Hook the winch cable on the ${unit.label}: the ${winch.unit.label} will pull itself up to it   ·   [G] put it back`;
+    return `Hook the winch cable on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   [G] put it back`;
   }
-  if (winch?.state === 'hooked' && winch.target === quad) return 'Unhook the winch   ·   hold X by the RB300 to wind in';
+  if (winch?.state === 'hooked' && winch.target === quad) return 'Unhook the winch   ·   hold [X] by the RB300 to wind in';
   const chain = game.bigs.carriedChain();
   if (chain) {
     if (quad === chain.tractor) return { info: 'You are holding the tow chain', keys: [['G', 'Put it back']] };
-    return `Hook the tractor's chain on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
+    return `Hook the tractor's chain on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   [G] put it back`;
   }
   if (game.bigs.chainOn(quad)) return 'Unhook the tow chain';
   const rope = game.towRope;
   if (rope.state === 'carried') {
     if (quad === rope.puller) return { info: 'You are holding the tow rope', keys: [['G', 'Put it back']] };
-    return `Hook the tow rope on the ${unit.label}   ·   G put it back`;
+    return `Hook the tow rope on the ${unit.label}   ·   [G] put it back`;
   }
   if (rope.state === 'hooked' && rope.target === quad) return 'Unhook the tow rope';
   if (game.hose.held) {
     const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
-    return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
+    return { text: muddy > 0 ? `Hold [E] to wash the ${unit.label} (${muddy}% muddy)   ·   [G] put the hose back` : `The ${unit.label} is clean   ·   [G] put the hose back` };
   }
   const tools = game.tools;
   // A quad's seat (#922), a bonnet (#920) or the Yak's bed (#924) first.
@@ -146,13 +146,13 @@ export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
   const can = game.can;
   if (can.held) {
     const pct = Math.round(quad.fuel.level * 100);
-    if (quad.fuel.space < 0.01) return { text: `The ${unit.label} is full   ·   G put the can down` };
-    if (can.litres < 0.01) return { text: 'The can is empty   ·   G put the can down' };
-    return { text: `Hold E to fill the ${unit.label} (${pct}%) with ${fuelText(can.oil, can.diesel, can.water, can.additive)}   ·   G put the can down` };
+    if (quad.fuel.space < 0.01) return { text: `The ${unit.label} is full   ·   [G] put the can down` };
+    if (can.litres < 0.01) return { text: 'The can is empty   ·   [G] put the can down' };
+    return { text: `Hold [E] to fill the ${unit.label} (${pct}%) with ${fuelText(can.oil, can.diesel, can.water, can.additive)}   ·   [G] put the can down` };
   }
   if (quad.crank && quad.atCrank && !game.player.isRiding) return { text: game.crankPrompt(quad) };
   const sulker = game.sulkerIn(quad);
-  if (sulker) return { text: `${sulker.name} is sulking in the ${unit.label}   ·   E knock on the window` };
+  if (sulker) return { text: `${sulker.name} is sulking in the ${unit.label}   ·   [E] knock on the window` };
   if (quad.isTipped || tools.seatOffPrompt(unit)) return quad.isTipped ? `Right the ${unit.label}` : tools.seatOffPrompt(unit); // its seat off: nobody gets on (#922)
   const front = game.herAtTheFront(quad);
   if (front && canRideBench(game, quad)) return lookingAtBack(game, quad) ? `Get in the back (${front.name}'s driving)` : `Get in beside ${front.name} (she's driving)`;

@@ -1210,7 +1210,7 @@ export class Quad {
       this.manualBox().setGear(0);
       return true;
     }
-    this.say('It is in gear: hold Shift for the clutch, or put it in neutral (0), to use the starter');
+    this.say('It is in gear: hold Shift for the clutch, or put it in neutral ([0]), to use the starter');
     return false;
   }
 
@@ -1244,8 +1244,8 @@ export class Quad {
     const r = d instanceof ManualDrivetrain ? d.selectRange(range, this.forwardSpeed) : d.selectRange(range, this.forwardSpeed, braking);
     if (r === 'moving' || r === 'brake') {
       // In reverse S backs it up, so the brake to hold is the parking brake.
-      const hold = this.reverse ? 'put the parking brake on (Space)' : 'hold the brake (S)';
-      this.say(r === 'moving' ? `The range lever only moves stopped: stop, ${hold}, then G` : `${hold[0].toUpperCase()}${hold.slice(1)} to move the range lever`);
+      const hold = this.reverse ? 'put the parking brake on ([Space])' : 'hold the brake ([S])';
+      this.say(r === 'moving' ? `The range lever only moves stopped: stop, ${hold}, then [G]` : `${hold[0].toUpperCase()}${hold.slice(1)} to move the range lever`);
       return false;
     }
     if (r === 'crunch') {
@@ -1253,7 +1253,7 @@ export class Quad {
       // Only a manual's lever crunches, and every manual has its gearbox. (Read here, not through gearboxOf: tests run this on a stand-in.)
       const box = this.gearbox;
       if (!box) throw new TypeError(`quad: ${this.label} crunched its range with no gearbox`);
-      this.say(Math.abs(this.forwardSpeed) > box.rangeSpeed ? 'Crunch! The range only changes stopped: stop, clutch down (Shift), then G' : 'Crunch! Clutch down (hold Shift) to change the range');
+      this.say(Math.abs(this.forwardSpeed) > box.rangeSpeed ? 'Crunch! The range only changes stopped: stop, clutch down (Shift), then [G]' : 'Crunch! Clutch down (hold Shift) to change the range');
       return false;
     }
     if (r === 'ok' && range === 'low') this.drive?.engage4wd();
@@ -1453,7 +1453,7 @@ export class Quad {
         // Thumb round the handle: it caught a compression and spun back. No turn, and a sore hand.
         this.engine.pullLeft = 0;
         if (!this.pullByHer) this.kicked = true; // hers is the girl's own business (crankAttempt.js)
-        if (!this.pullByHer) this.say('Ow! It kicked back. Thumb alongside your fingers, not round the handle (2)');
+        if (!this.pullByHer) this.say('Ow! It kicked back. Thumb alongside your fingers, not round the handle ([2])');
       }
     }
     this.crank?.update(dt);

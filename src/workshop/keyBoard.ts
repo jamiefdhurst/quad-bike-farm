@@ -12,6 +12,7 @@ import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { buildKeyBoardModel, buildHungKey } from './keyBoardModel.ts';
 import { needs } from '../core/needs.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** A farm vehicle, as the key board finds its hook and its key. */
 export interface BoardUnit {
@@ -59,7 +60,7 @@ const NEEDS = ['audioHub', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'int
 const isKeyBoardGame = (g: object): g is KeyBoardGame => NEEDS.every((n) => n in g);
 
 /** What E on a hook does, as its row says it. */
-const DOING: Record<BoardAct, string> = { hangKey: 'E hang it back', hangSpare: 'E hang the spare back', takeKey: 'E take it', takeSpare: 'E take the spare' };
+const DOING: Record<BoardAct, string> = { hangKey: '[E] hang it back', hangSpare: '[E] hang the spare back', takeKey: '[E] take it', takeSpare: '[E] take the spare' };
 
 /**
  * The key board by the barn doors (#210): the board itself, with a hook for each farm vehicle's key and the spares; its close-up, where E
@@ -347,12 +348,12 @@ export class KeyBoard {
     const spare = this.keys.spares[id];
     const act = this.keys.boardAct(id);
     const doing = act ? DOING[act] : undefined;
-    return `${this.nameOf(id)}: ${placeWords(String(k?.at), k?.at === 'grass' ? k.last : null)}${spare !== 'board' ? `; the spare is ${placeWords(String(spare))}` : ''}${doing ? ` <em>(${doing})</em>` : ''}`;
+    return `${this.nameOf(id)}: ${placeWords(String(k?.at), k?.at === 'grass' ? k.last : null)}${spare !== 'board' ? `; the spare is ${placeWords(String(spare))}` : ''}${doing ? ` <em>(${keysIn(doing, 'notebook')})</em>` : ''}`;
   }
 
   render(): void {
     this.bodyEl.innerHTML = this.ids.map((id, i) => `<div class="sp-row${i === this.picked ? ' picked' : ''}${this.keys.keys[id]?.at === 'board' ? '' : ' none'}">${this.rowText(id)}</div>`).join('');
-    this.keysEl.textContent = 'W S pick a hook   ·   E take or hang back   ·   B step away';
+    this.keysEl.textContent = keysIn('[W] [S] pick a hook   ·   [E] take or hang back   ·   [B] step away', 'notebook');
   }
 
   // The farm save, the debug panel and the console ----------------------------

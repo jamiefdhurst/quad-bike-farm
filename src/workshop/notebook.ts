@@ -9,6 +9,7 @@ import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import type { Input } from '../core/input.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import { needs } from '../core/needs.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const FINDING_OF: Record<string, string | undefined> = FINDING_OF_FAULT;
 const FAULT_OF_FINDING: Record<string, string | undefined> = Object.fromEntries(Object.entries(FINDING_OF_FAULT).map(([fault, finding]) => [finding, fault]));
@@ -102,6 +103,8 @@ export class Notebook {
   }
 
   open(): void {
+    const keys = this.el.querySelector('.nb-keys');
+    if (keys) keys.textContent = keysIn('[B] to put it down', 'notebook'); // the key that closes it now, or the pad's (#1898)
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('notebook-open');
@@ -157,7 +160,7 @@ export class Notebook {
     const el = document.createElement('div');
     el.className = 'notebook';
     el.style.display = 'none';
-    el.innerHTML = '<div class="nb-card"><div class="nb-title">Amy\'s logbook</div><div class="nb-body"></div><div class="nb-keys">B to put it down</div></div>';
+    el.innerHTML = '<div class="nb-card"><div class="nb-title">Amy\'s logbook</div><div class="nb-body"></div><div class="nb-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     const body = el.querySelector<HTMLElement>('.nb-body');

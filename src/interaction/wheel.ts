@@ -5,6 +5,8 @@
 // it); right-click, Backspace, B or Escape goes back a ring, and closes it from the first.
 // Same interface as a menu: open(title, options), isOpen, handleInput(), close().
 
+import { keysIn } from '../input/keysNow.ts';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const SIZE = 600;
 const INNER = 84; // radius of the hole in the middle
@@ -231,8 +233,8 @@ export class Wheel {
     needle.setAttribute('r', '5');
     svg.appendChild(needle);
     this.needle = needle;
-    const back = this.stack.length > 1 ? 'B back' : 'B to close';
-    this.el.innerHTML = `<div class="wheel-centre"><div class="wheel-title">${title}</div></div>${labels.join('')}<div class="wheel-hint">move the mouse and click, or 1-${n}   ·   ${back}</div>`;
+    const back = this.stack.length > 1 ? '[B] back' : '[B] to close';
+    this.el.innerHTML = `<div class="wheel-centre"><div class="wheel-title">${title}</div></div>${labels.join('')}<div class="wheel-hint">move the mouse and click, or 1-${n}   ·   ${keysIn(back, 'menu')}</div>`;
     this.el.prepend(svg);
     this.moveNeedle();
   }

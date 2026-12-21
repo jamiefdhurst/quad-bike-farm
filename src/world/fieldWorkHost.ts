@@ -212,7 +212,7 @@ export class FieldWorkHost {
       target: this.sprayer().proxy,
       priority: -1,
       isAvailable: () => this.hose().held && !g.player.isRiding,
-      prompt: () => ({ text: spray.tank >= 0.999 ? 'The sprayer is full   ·   G put the hose back' : `Hold E to fill the sprayer (${Math.round(spray.tank * 100)}%)   ·   G put the hose back` }),
+      prompt: () => ({ text: spray.tank >= 0.999 ? 'The sprayer is full   ·   [G] put the hose back' : `Hold [E] to fill the sprayer (${Math.round(spray.tank * 100)}%)   ·   [G] put the hose back` }),
       feedback: 'hold',
       interact: () => {},
       hold: (dt: number) => this.fillSprayer(dt),
@@ -233,8 +233,8 @@ export class FieldWorkHost {
   sprayStatus(): string {
     const sp = this.sprayJob();
     const level = `${Math.round(sp.tank * 100)}% in the tank`;
-    if (!sp.out) return `Sprayer hitched, ${level}\nT to fold the boom ${sp.boomWant ? 'in' : 'out'}, J to unhitch`;
-    return `${SPRAY_PHASE_TEXT[sp.phase]}\nBoom out, ${level}, ${Math.round(sp.progress * 100)}% of the spraying done\nT to fold it in`;
+    if (!sp.out) return `Sprayer hitched, ${level}\n[T] to fold the boom ${sp.boomWant ? 'in' : 'out'}, [J] to unhitch`;
+    return `${SPRAY_PHASE_TEXT[sp.phase]}\nBoom out, ${level}, ${Math.round(sp.progress * 100)}% of the spraying done\n[T] to fold it in`;
   }
 
   /** One of the girls near the sprayer says something about the spraying (npc/sprayLines.ts). */
@@ -341,8 +341,8 @@ export class FieldWorkHost {
   /** What the status line says to someone pulling the harrows. */
   harrowStatus(): string {
     const h = this.harrowJob();
-    if (!h.isDown) return `Harrows hitched, tines ${h.downWant ? 'lowering' : 'up'}\nT to lower the tines, J to unhitch`;
-    return `${HARROW_PHASE_TEXT[h.phase]}\nTines down, ${Math.round(h.progress * 100)}% of the harrowing done\nT to lift them`;
+    if (!h.isDown) return `Harrows hitched, tines ${h.downWant ? 'lowering' : 'up'}\n[T] to lower the tines, [J] to unhitch`;
+    return `${HARROW_PHASE_TEXT[h.phase]}\nTines down, ${Math.round(h.progress * 100)}% of the harrowing done\n[T] to lift them`;
   }
 
   /** One of the girls near the harrows says something about the harrowing (npc/harrowLines.ts). */
@@ -493,7 +493,7 @@ export class FieldWorkHost {
       g.hud.toast('The patch is mown. Drive over the cut hay and the baler leaves bales behind you', 4);
       this.saySomethingAboutHay('hayCut');
     } else if (phase === 'load') {
-      g.hud.toast('Bales made. Bring the trailer to them: the girls will carry them up, or press E to heave one on', 5);
+      g.hud.toast('Bales made. Bring the trailer to them: the girls will carry them up, or press [E] to heave one on', 5);
       this.saySomethingAboutHay('hayBaled');
     } else if (phase === 'stack') {
       g.hud.toast('The trailer is loaded. Take it into the Dutch barn and stop', 4);

@@ -120,7 +120,7 @@ export class VillageHost {
           if (!g.can.held) return { text: `${fuel.label[0].toUpperCase()}${fuel.label.slice(1)}, ${pounds(price)} a litre: bring a jerry can to fill it` };
           if (g.can.space < 0.01) return { text: 'The jerry can is full' };
           if (this.bill.allow(0.1, price, g.market) < 0.1) return { text: `You can't pay for any more (${this.purseText()})` };
-          return { text: `Hold E to fill the jerry can with ${fuel.label} (${g.can.litres.toFixed(1)} / ${g.can.params.capacity} L, ${pounds(price)} a litre, ${this.purseText()})` };
+          return { text: `Hold [E] to fill the jerry can with ${fuel.label} (${g.can.litres.toFixed(1)} / ${g.can.params.capacity} L, ${pounds(price)} a litre, ${this.purseText()})` };
         },
         feedback: 'hold',
         interact: () => {},

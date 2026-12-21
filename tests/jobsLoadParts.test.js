@@ -162,7 +162,7 @@ describe('refuelling (setUpFuel)', () => {
     expect(tank.target).toBe(g.fuelTank.proxy);
     expect(tank.prompt()).toEqual({ text: 'Petrol tank: bring the jerry can to fill it' });
     g.can.held = true;
-    expect(tank.prompt().text).toMatch(/^Hold E to fill the jerry can \(15\.0 \/ 20 L, /);
+    expect(tank.prompt().text).toMatch(/^Hold \[E\] to fill the jerry can \(15\.0 \/ 20 L, /);
     expect(bowser.hold(0.5)).toBe(true);
     expect(g.can.fill).toHaveBeenLastCalledWith(1, 0, 1);
     g.can.space = 0;
@@ -280,7 +280,7 @@ describe('the bonfire (FireHost)', () => {
       expect(ring.prompt()).toBe(`Put the brushwood on the pile (${i + 1} of ${g.bonfireParams.heapsNeeded})`);
       ring.interact();
     }
-    expect(g.hud.toasts.at(-1)).toBe('The pile is made: E to light it');
+    expect(g.hud.toasts.at(-1)).toBe('The pile is made: [E] to light it');
     g.weather.rain = 1;
     expect(ring.prompt()).toEqual({ text: 'Too wet to light the fire' });
     g.weather.rain = 0;
@@ -338,7 +338,7 @@ describe('the end of the day (DayEndHost)', () => {
     g.companions[0].root.position.x += 100;
     expect(day.now().ok).toBe(true);
     g.showForced = true;
-    expect(day.now().text).toBe('Press E to take your quad to the show (no entry)');
+    expect(day.now().text).toBe('Press [E] to take your quad to the show (no entry)');
     expect(day.describeShow()).toBe('made show day; 0 rosettes, 0 firsts');
   });
 

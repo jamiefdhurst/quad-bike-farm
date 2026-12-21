@@ -286,7 +286,7 @@ export class FarmJobsHost {
     g.serviceJob = new ServiceJob(pick);
     g.jobBoard.add(`service:${pick.id}`, {
       chalk: serviceChalk(pick),
-      hint: pick.full ? 'Do a full service at the bench: press S on the bench menu' : `At the bench: ${pick.kinds.join(', ')}`,
+      hint: pick.full ? 'Do a full service at the bench: press [S] on the bench menu' : `At the bench: ${pick.kinds.join(', ')}`,
     });
   }
 

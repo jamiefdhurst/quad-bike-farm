@@ -8,6 +8,7 @@ import { elementIn } from '../core/pageElement.ts';
 import type { BarnData } from './barn.ts';
 import type { MoneyTin } from './moneyTin.ts';
 import type { BoardInput } from './classifiedsView.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 /** Where the tin stands in the barn's frame: along the wall, its shelf's height, and the wall. */
 interface TinSpot { x: number; y: number; z: number }
@@ -101,6 +102,8 @@ export class MoneyTinView {
   }
 
   open(): void {
+    const keys = this.el.querySelector('.cl-keys');
+    if (keys) keys.textContent = keysIn('[B] to put the lid back', 'notebook'); // the key that closes it now, or the pad's (#1898)
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('classifieds-open');
@@ -138,7 +141,7 @@ export class MoneyTinView {
     const el = document.createElement('div');
     el.className = 'classifieds money-tin';
     el.style.display = 'none';
-    el.innerHTML = '<div class="cl-card"><div class="cl-title">The tin</div><div class="cl-purse tin-balance"></div><div class="cl-body"></div><div class="cl-keys">B to put the lid back</div></div>';
+    el.innerHTML = '<div class="cl-card"><div class="cl-title">The tin</div><div class="cl-purse tin-balance"></div><div class="cl-body"></div><div class="cl-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.balanceEl = elementIn(el, '.tin-balance');

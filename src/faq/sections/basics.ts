@@ -67,16 +67,18 @@ export const BASICS = {
           looks, <kbd>RT</kbd> is the throttle and <kbd>LT</kbd> the brake, and they go in as far as you press them. <kbd>A</kbd> does what
           <kbd>E</kbd> does, <kbd>B</kbd> gets you off or puts things down. Press <kbd>H</kbd> or the pad's Select button to see them all. While
           you are playing on a pad the prompts name its buttons ("A  Pick up the jerry can", "hold A" for the jobs that take time) and
-          "R3 ring" for what lives on the ring; touch the keyboard or mouse and they go back to the keys.`,
+          "R3 ring" for what lives on the ring, and so do the messages and the hint line under a close-up like the bench ("A start it",
+          "B step away"); touch the keyboard or mouse and they go back to the keys.`,
       tip: 'Gamepad: Start plays, sticks move and look, RT is throttle, LT brake, A interacts.',
     },
     {
       q: 'Can I change the keys?',
       a: `Yes. Press <kbd>Esc</kbd> to pause and click "Change keys" on the card (it is on the start screen too). Click what you want to
           change, then press the key you'd like for it. If another job already has that key the two swap, so nothing is ever on two keys at
-          once. Changed keys show gold, and the help page (<kbd>H</kbd>) shows your keys from then on. The game remembers them in your
-          browser. "Put them all back" undoes the lot. <kbd>Esc</kbd>, <kbd>Tab</kbd>, <kbd>Enter</kbd>, the arrows, <kbd>Shift</kbd>,
-          <kbd>Alt</kbd> and the tuning and console keys stay where they are. This page, and the odd line the girls say, still name the usual keys.`,
+          once. Changed keys show gold, and from then on the prompts, the messages, the hint lines under the close-ups and the help page
+          (<kbd>H</kbd>) all name your keys. The game remembers them in your browser. "Put them all back" undoes the lot. <kbd>Esc</kbd>,
+          <kbd>Tab</kbd>, <kbd>Enter</kbd>, the arrows, <kbd>Shift</kbd>, <kbd>Alt</kbd> and the tuning and console keys stay where they are.
+          This page, and the odd line the girls say, still name the usual keys.`,
       tip: 'Pause with Esc and click "Change keys" to put any key where you like it.',
     },
     {

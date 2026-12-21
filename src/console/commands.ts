@@ -206,7 +206,7 @@ export function buildCommands(host: CommandHost): Command[] {
           return [`${c.usage}${c.aliases?.length ? `   (also ${c.aliases.join(', ')})` : ''}`, `  ${c.help}`, ...(c.examples ?? []).map((e) => `  e.g. ${e}`)];
         }
         const out = [
-          'Type a command and press Enter. Tab completes (and goes through the choices), the arrow keys bring back old lines, backslash shuts this.',
+          'Type a command and press [Enter]. [Tab] completes (and goes through the choices), the arrow keys bring back old lines, backslash shuts this.',
           'Values live in a tree: vehicle.farm300.temperature, girl.amy.favour, weather.rain, tune.engine... Type a value\'s path alone to read it,',
           'or the path and a number (vehicle.farm300.temperature 0.5) to set it. help topics explains the tree and positions.',
         ];
@@ -487,7 +487,7 @@ export function buildCommands(host: CommandHost): Command[] {
       name: 'bonnet',
       group: 'Vehicles',
       usage: 'bonnet <open|close> <vehicle>',
-      help: 'lift a Tor\'s, a Crag\'s, a car\'s or the Yak\'s bonnet straight up onto its stay, or drop it shut, as E at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine (on the Yak only the coolant: its engine is under the bed, #924)',
+      help: 'lift a Tor\'s, a Crag\'s, a car\'s or the Yak\'s bonnet straight up onto its stay, or drop it shut, as [E] at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine (on the Yak only the coolant: its engine is under the bed, #924)',
       examples: ['bonnet open tor', 'bonnet close crag', 'bonnet open finch', 'bonnet open yak'],
       complete: (ctx, tokens) => (tokens.length === 0 ? ['open', 'close'] : tokens.length === 1 ? vehicleIds() : []),
       run: ([how, id]) => {
@@ -502,7 +502,7 @@ export function buildCommands(host: CommandHost): Command[] {
       name: 'seat',
       group: 'Vehicles',
       usage: 'seat <off|on> <vehicle>',
-      help: 'take a quad\'s seat straight off and set it on the ground beside it, or clip it back on, as E at the back does (#922): with it on the battery, its terminals and the air filter can\'t be got at, and with it off nobody can ride it',
+      help: 'take a quad\'s seat straight off and set it on the ground beside it, or clip it back on, as [E] at the back does (#922): with it on the battery, its terminals and the air filter can\'t be got at, and with it off nobody can ride it',
       examples: ['seat off farm300', 'seat on farm300', 'seat off bruin'],
       complete: (ctx, tokens) => (tokens.length === 0 ? ['off', 'on'] : tokens.length === 1 ? vehicleIds() : []),
       run: ([how, id]) => {
@@ -647,7 +647,7 @@ export function buildCommands(host: CommandHost): Command[] {
       name: 'dip',
       group: 'World',
       usage: 'dip <vehicle> <oil|look|tank> | dip down',
-      help: 'check the oil and the fuel by eye as Y and U do (#224), held up until put back: dip farm300 oil pulls its dipstick and holds it up read, dip farm300 look takes the tank\'s cap off to look in, dip farm300 tank holds up the stick out of it, dip down puts it back',
+      help: 'check the oil and the fuel by eye as [Y] and [U] do (#224), held up until put back: dip farm300 oil pulls its dipstick and holds it up read, dip farm300 look takes the tank\'s cap off to look in, dip farm300 tank holds up the stick out of it, dip down puts it back',
       examples: ['dip farm300 oil', 'dip farm300 look', 'dip farm300 tank', 'dip down'],
       complete: (ctx, tokens) => (tokens.length === 0 ? [...vehicleIds(), 'down'] : tokens.length === 1 && tokens[0] !== 'down' ? ['oil', 'look', 'tank'] : []),
       run: ([id, what]) => {
@@ -826,7 +826,7 @@ export function buildCommands(host: CommandHost): Command[] {
       },
     },
     ...[
-      ['fly', 'player.flying', 'free-fly: no gravity, no walls. WASD, Space up, C down, Shift fast'],
+      ['fly', 'player.flying', 'free-fly: no gravity, no walls. [W][A][S][D], [Space] up, [C] down, Shift fast'],
       ['autonomy', 'girls.autonomy', 'the girls start nothing on their own (no pranks, rides, romance, banter...). They still follow and answer you'],
       ['speech', 'girls.speech', 'the girls say nothing out loud'],
       ['sound', 'audio.sound', 'all game sound'],
@@ -966,7 +966,7 @@ export function buildCommands(host: CommandHost): Command[] {
       '  Things you can move: me, each vehicle id, amy, jess and the items (petrol-can, premix-can, diesel-can, toolbox, oil-bottle, feed-bucket, leads).',
       '  Or set the values: vehicle.farm300.x, vehicle.farm300.z, girl.amy.heading, player.y...',
       'TAB',
-      '  Completes commands, paths, vehicles, girls, places and values. Press again to go through the choices, Shift+Tab goes back.',
+      '  Completes commands, paths, vehicles, girls, places and values. Press again to go through the choices, Shift+[Tab] goes back.',
       'GIRLS',
       '  A girl has to be stood about to be moved or sent anywhere. girl amy lists what she can be made to do.',
     ];

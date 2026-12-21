@@ -174,7 +174,7 @@ export class FireHost {
     if (!this.bonfire.addHeap()) return;
     heap.burn();
     const f = this.bonfire;
-    this.game.hud.toast(f.built ? 'The pile is made: E to light it' : `${f.piled} of ${this.params.heapsNeeded} on the pile`, 2.4);
+    this.game.hud.toast(f.built ? 'The pile is made: [E] to light it' : `${f.piled} of ${this.params.heapsNeeded} on the pile`, 2.4);
   }
 
   /** G: the bundle in your hands goes down in front of you. */

@@ -1,6 +1,11 @@
 // Remappable keys. The game reads keys by the code they have on a standard keyboard ('KeyE', 'Space'), and the pad hands in the same
 // codes, so those codes are the actions. A rebinding is a physical key standing in for an action's code, applied in Input.onKeyDown;
 // nothing else in the game knows about it. Pure, so it is tested (tests/keyMap.test.js).
+//
+// A message never has a key's name typed into it (#1898): it names the key by a token, the key's cap in square brackets ('Hold [E] to fill the
+// jerry can', '[G] put it down'), and `keyText` puts in the key that does that now, or the pad's button while a pad is in use.
+
+import { keyCode, padButton } from './padLabels.ts';
 
 export const KEYS_STORAGE_KEY = 'quadBikeFarmKeys';
 export const KEYS_EVENT = 'quadbikekeyschange';
@@ -92,7 +97,7 @@ const FIXED = new Set([
 export const canBind = (physical: unknown): physical is string =>
   typeof physical === 'string' && physical.length > 0 && !FIXED.has(physical) && !/^F\d+$/.test(physical);
 
-const LABELS: Record<string, string> = { Space: 'Space', Comma: ',', Period: '.', Equal: '=', Semicolon: ';', BracketLeft: '[', BracketRight: ']', Minus: '-', Quote: "'",
+const LABELS: Record<string, string> = { Escape: 'Esc', Space: 'Space', Comma: ',', Period: '.', Equal: '=', Semicolon: ';', BracketLeft: '[', BracketRight: ']', Minus: '-', Quote: "'",
   Slash: '/', Backquote: '`', Backslash: '\\' };
 
 /** What a key is called on the keycap, as the help page writes it: 'KeyE' is E, 'Digit5' is 5. */
@@ -106,6 +111,25 @@ export function keyLabel(code: string): string {
 
 /** The physical key that does `code` now. */
 export const physicalFor = (bindings: Bindings | null | undefined, code: string): string => bindings?.[code] ?? code;
+
+/** A key named in a message: its cap in square brackets, '[E]', '[Enter]', '[7]'. */
+export const KEY_TOKEN = /\[(Enter|Space|Esc|Tab|[A-Z0-9])\]/g;
+
+/**
+ * What a key written as its cap ('E', 'Enter', '7') is called now: the key that does that action under `bindings`, or with `padMode`
+ * ('foot', 'ride' or 'menu', while a pad is in use) the pad's button for it there, falling back to the key where it has none.
+ */
+export function keyNow(label: string, bindings: Bindings | null | undefined, padMode: string | null = null): string {
+  if (label.includes(' ')) return label.split(' ').map((one) => keyNow(one, bindings, padMode)).join(' '); // a chip's pair, 'Q Z'
+  const pad = padMode ? padButton(label, padMode) : null;
+  if (pad) return pad;
+  return keyLabel(physicalFor(bindings, keyCode(label)));
+}
+
+/** A message with each key token ('Hold [E] to pour') as the key that does it now, or the pad's button (keyNow). */
+export function keyText(text: string, bindings: Bindings | null | undefined, padMode: string | null = null): string {
+  return text.includes('[') ? text.replace(KEY_TOKEN, (_m: string, label: string) => keyNow(label, bindings, padMode)) : text;
+}
 
 /**
  * Bindings are { action code: physical key } for the ones moved. Moving one onto a key another action holds swaps them, so no two

@@ -209,9 +209,9 @@ export class RackHost {
     if (!rack.loaded) return `Put the ${this.rackName(held)} on the rack`;
     const what = this.rackName(rack.item);
     if (Object.values(this.g.teaMugs).some((m) => m.parent === kit.quad.mugAnchor)) return { text: 'There is tea on the rack' };
-    if (this.g.handsFull) return { text: `The ${what} is on the rack   ·   G put what you are holding down` };
-    if (rack.strapped) return { text: `Hold E to undo the strap and take the ${what}` };
-    return { text: `Hold E to strap the ${what} down`, keys: [['E', 'Tap to take it off']] };
+    if (this.g.handsFull) return { text: `The ${what} is on the rack   ·   [G] put what you are holding down` };
+    if (rack.strapped) return { text: `Hold [E] to undo the strap and take the ${what}` };
+    return { text: `Hold [E] to strap the ${what} down`, keys: [['E', 'Tap to take it off']] };
   }
 
   /** E pressed on a rack: a load in your hands goes on, one already there starts a tap or a hold. */

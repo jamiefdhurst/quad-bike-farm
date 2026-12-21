@@ -16,6 +16,7 @@ import { moneyFacts } from './classifieds.ts';
 import type { FarmParams } from './farmSave.ts';
 import { formatEntry, type LogEntry } from '../workshop/logbook.ts';
 import { QUAD_SPECS } from '../vehicle/quadSpecs.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 interface Point { x: number; z: number }
 
@@ -134,7 +135,7 @@ export class DayEndHost {
       isAvailable: () => !this.fade.active && !this.card.active && !g.goingHome.active,
       prompt: () => {
         const now = this.now();
-        return { text: g.stories?.length && !now.ok ? `${now.text}. Press E to read the last few days` : now.text };
+        return { text: g.stories?.length && !now.ok ? `${now.text}. Press [E] to read the last few days` : now.text };
       },
       feedback: 'own',
       interact: () => (g.stories?.length && !this.now().ok ? storiesView.open() : this.callItADay()),
@@ -153,7 +154,7 @@ export class DayEndHost {
       { hour: g.daylight.hour, seeded: g.farm.seeded, canSave: !!g.farmStorage, girls, day: g.farm.day },
       { ...g.farmParams, endDayHour: Math.min(g.farmParams.endDayHour, g.daylight.p.sunset - 0.25) }, // a winter evening comes sooner
     );
-    if (this.isShowToday()) now.text = now.ok ? `Press E to take your quad to the show (${g.showPreview()})` : `${now.text}. The show is today: ${g.showPreview()}`;
+    if (this.isShowToday()) now.text = now.ok ? `Press [E] to take your quad to the show (${g.showPreview()})` : `${now.text}. The show is today: ${g.showPreview()}`;
     return now;
   }
 
@@ -265,7 +266,7 @@ export class DayEndHost {
     this.cardEl.innerHTML =
       `<h2>${esc(r.title)}</h2>${r.story ? `<p class="story">${esc(r.story)}</p>` : ''}${showHtml}<h3>Amy's logbook</h3>${list(r.log, r.logMore, 'Nothing written down today.')}` +
       `<h3>Bucket list</h3>${list(r.ticked, r.tickedMore, 'Nothing new ticked off.')}<p class="total">${esc(r.total)}</p>` +
-      `${r.facts.length ? `<p class="facts">${esc(r.facts.join(', '))}</p>` : ''}${r.money ? `<p class="facts">${esc(r.money)}</p>` : ''}<p class="go">Press E to carry on</p>`;
+      `${r.facts.length ? `<p class="facts">${esc(r.facts.join(', '))}</p>` : ''}${r.money ? `<p class="facts">${esc(r.money)}</p>` : ''}<p class="go">${esc(keysIn('Press [E] to carry on'))}</p>`;
     this.cardEl.classList.add('shown');
     this.card.open();
     g.later.clear(); // the day is over: nothing still to come from it

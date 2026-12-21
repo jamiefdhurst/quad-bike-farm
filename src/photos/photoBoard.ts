@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { barnShape, placeInBarn } from '../world/barn.ts';
 import { boardFont } from '../world/boardFont.ts';
 import type { PhotoWall, Print } from './photos.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const BOARD_W = 1.3; // metres
 const BOARD_H = 1;
@@ -11,7 +12,7 @@ const PX_H = 800;
 const PRINT_W = 220; // pixels: white border included
 const PRINT_H = 176;
 /** What the close-up says with nothing pinned: the camera is 7 (game.ts), as the controls list says. */
-export const EMPTY_BOARD = 'Nothing pinned yet. Press 7 to take a photo.';
+export const EMPTY_BOARD = 'Nothing pinned yet. Press [7] to take a photo.';
 
 export const HEADING = 'PHOTOS'; // lettered across the top of the cork
 const PIN_COLOURS = ['#c43a2e', '#2f6fb5', '#e0b42c', '#3f9a4c'];
@@ -79,10 +80,12 @@ export class PhotoBoardView {
   }
 
   prompt(): string {
-    return this.wall.photos.length ? 'Look at the photos' : 'The cork board (take a photo with 7)';
+    return this.wall.photos.length ? 'Look at the photos' : 'The cork board (take a photo with [7])';
   }
 
   open(): void {
+    const keys = this.el.querySelector('.pb-keys');
+    if (keys) keys.textContent = keysIn('[B] to step back', 'notebook'); // the key that closes it now, or the pad's (#1898)
     this.render();
     this.el.style.display = 'block';
     document.body.classList.add('photoboard-open');
@@ -181,7 +184,7 @@ export class PhotoBoardView {
     const el = document.createElement('div');
     el.className = 'photoboard';
     el.style.display = 'none';
-    el.innerHTML = '<div class="pb-card"><div class="pb-title">The cork board</div><div class="pb-grid"></div><div class="pb-keys">B to step back</div></div>';
+    el.innerHTML = '<div class="pb-card"><div class="pb-title">The cork board</div><div class="pb-grid"></div><div class="pb-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.gridEl = el.querySelector('.pb-grid');
@@ -205,6 +208,6 @@ export class PhotoBoardView {
       div.append(img, cap);
       return div;
     });
-    this.gridEl?.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: EMPTY_BOARD })]));
+    this.gridEl?.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: keysIn(EMPTY_BOARD) })]));
   }
 }

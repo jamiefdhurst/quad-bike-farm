@@ -140,7 +140,7 @@ export class PowerHost {
       isAvailable: () => !!this.heldBattery() || (!!this.chargedBattery() && !this.g.handsFull),
       prompt: () => {
         const held = this.heldBattery();
-        if (held) return this.charger().busy ? { text: 'The charger already has a battery on   ·   G put it down' } : `Put the ${held.name} on the charger${this.generator().powered ? '' : ' (it needs the generator running)'}`;
+        if (held) return this.charger().busy ? { text: 'The charger already has a battery on   ·   [G] put it down' } : `Put the ${held.name} on the charger${this.generator().powered ? '' : ' (it needs the generator running)'}`;
         return `Pick up the ${this.onCharger().name}`;
       },
       feedback: () => (this.heldBattery() ? 'putDown' : 'pickUp'),
@@ -342,12 +342,12 @@ export class PowerHost {
   batteryPrompt(unit: PowerUnit): string | { text: string } | { action: string, hold: boolean, keys: [string, string][] } {
     const b = this.inHand();
     if (b.unitId === BOOSTER_ID) {
-      if (unit.engine.batteryOut) return { text: `The ${unit.label} has no battery in it   ·   G put the pack down` };
+      if (unit.engine.batteryOut) return { text: `The ${unit.label} has no battery in it   ·   [G] put the pack down` };
       return { action: `Boost the ${unit.label} from the pack (${Math.round(b.engine.battery * 100)}%)`, hold: true, keys: [['G', 'Put the pack down']] };
     }
-    if (b.unitId !== unit.id) return { text: `That is the ${b.name}, not the ${unit.label}'s   ·   G put it down` };
-    if (unit.engine.isRunning || unit.engine.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   G put the battery down` };
-    return `Fit the battery in the ${unit.label}   ·   G put it down`;
+    if (b.unitId !== unit.id) return { text: `That is the ${b.name}, not the ${unit.label}'s   ·   [G] put it down` };
+    if (unit.engine.isRunning || unit.engine.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   [G] put the battery down` };
+    return `Fit the battery in the ${unit.label}   ·   [G] put it down`;
   }
 
   fitHeldBattery(unit: PowerUnit): void {
@@ -432,7 +432,7 @@ export class PowerHost {
       if (g.running) return { text: `The generator is running: switch it off before you refuel it (${fuel})` };
       if (this.g.can.diesel < 0.5 || this.g.can.litres < 0.01) return { text: `The generator takes red diesel: this can has ${this.g.can.litres < 0.01 ? 'nothing in it' : 'petrol in it'}` };
       if (g.space < 0.01) return { text: `The generator's tank is full (${fuel})` };
-      return { text: `Hold E to fill the generator with diesel (${fuel})` };
+      return { text: `Hold [E] to fill the generator with diesel (${fuel})` };
     }
     if (g.running) return `Switch the generator off (${fuel})`;
     return g.fuel <= 0 ? 'Pull the cord (the tank looks empty)' : `Pull the cord to start the generator (${fuel})`;

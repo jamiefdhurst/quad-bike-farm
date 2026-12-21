@@ -129,7 +129,7 @@ describe('moving the range lever on an automatic', () => {
     q.press();
     q.press();
     expect([q.drive.mode, q.drivetrain.range]).toEqual(['4wd', 'high']);
-    expect(q.said.at(-1)).toMatch(/only moves stopped: stop, hold the brake \(S\), then G/);
+    expect(q.said.at(-1)).toMatch(/only moves stopped: stop, hold the brake \(\[S\]\), then \[G\]/);
     expect(q.grinds).toBe(0);
   });
 
@@ -137,7 +137,7 @@ describe('moving the range lever on an automatic', () => {
     const q = standIn('ursa', { brake: 0 });
     q.press();
     expect(q.drivetrain.range).toBe('high');
-    expect(q.said.at(-1)).toMatch(/Hold the brake \(S\) to move the range lever/);
+    expect(q.said.at(-1)).toMatch(/Hold the brake \(\[S\]\) to move the range lever/);
   });
 
   it('takes the parking brake as the brake', () => {
@@ -152,7 +152,7 @@ describe('moving the range lever on an automatic', () => {
     q.reverse = true;
     q.press();
     expect(q.drivetrain.range).toBe('high');
-    expect(q.said.at(-1)).toMatch(/Put the parking brake on \(Space\) to move the range lever/);
+    expect(q.said.at(-1)).toMatch(/Put the parking brake on \(\[Space\]\) to move the range lever/);
   });
 });
 

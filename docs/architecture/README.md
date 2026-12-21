@@ -105,7 +105,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/core/` | 1 | What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.ts`), pause, load timing and shader preparation. |
 | `src/engine/` | 2 | The engine model, pure logic with no Three.js: the state machine, mixture, temperatures, wear and each fault an engine can have. |
 | `src/vibration/` | 2 | The vibration model: damped oscillators kicked by each firing, and the engine mounts. |
-| `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble. |
+| `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble, and the keys a message names as they are now (`keysNow.ts`). |
 | `src/audio/` | 3 | Every sound: the engine worklet and its recordings, the ride, the girls' voices played back, animals, birds, places, the radio and the cues for using things. |
 | `src/effects/` | 3 | What the vehicles and weather put in the air and on surfaces: exhaust smoke, dust, mud, rain on glass, snow, breath, lights. |
 | `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the lane's traffic and the village. |

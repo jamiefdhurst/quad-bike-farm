@@ -12,6 +12,7 @@ import { stream } from '../core/random.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const SPECS = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
 
@@ -257,13 +258,13 @@ export class WorkshopManual {
       const rows = (from: number, to: number): string => c.pages.slice(from, to).map((p, i) => `<div class="mn-row${this.book.row === from + i ? ' picked' : ''}">${from + i + 1}  ${esc(p.title)}</div>`).join('');
       this.leftEl.innerHTML = `${this.head('Contents')}<div class="mn-chapter">${esc(c.name)}</div><div class="mn-sub">Workshop manual  ·  ${yearsText(c.years)}</div>${rows(0, half)}<div class="mn-folio">${folio}</div>`;
       this.rightEl.innerHTML = `${this.head('Contents')}${rows(half, c.pages.length)}<div class="mn-folio">${folio + 1}</div>`;
-      this.keysEl.textContent = '← → another vehicle   ·   W S pick a job   ·   E turn to it   ·   B put it down';
+      this.keysEl.textContent = keysIn('← → another vehicle   ·   [W] [S] pick a job   ·   [E] turn to it   ·   [B] put it down', 'notebook');
     } else {
       this.fillPage(this.leftEl, true);
       const fig = page.figures.map(([what, value]) => `<tr><td>${esc(what)}</td><td>${esc(value)}</td></tr>`).join('');
       this.rightEl.innerHTML = `${this.head(page.title)}<canvas class="mn-drawing" width="360" height="300"></canvas><div class="mn-label">Figures</div><table class="mn-figures">${fig}</table><div class="mn-folio">${folio + 1}</div>`;
       this.sketch(this.rightEl.querySelector<HTMLCanvasElement>('.mn-drawing'), page.drawing);
-      this.keysEl.textContent = '← → turn the page   ·   B put it down';
+      this.keysEl.textContent = keysIn('← → turn the page   ·   [B] put it down', 'notebook');
     }
     this.stain(this.stainsEl, c.older, folio);
   }

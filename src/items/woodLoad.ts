@@ -157,7 +157,7 @@ export function woodKg(count: number, p: Pick<WoodLoadParams, 'pieceKg'> = DEFAU
  * `blocked` the reason it can't go on now (or null), `count` and `room` how many are on and fit.
  */
 export function woodLoadPrompt({ what, into, count, room, blocked = null }: { what: string, into: string, count: number, room: number, blocked?: string | null }): string | { text: string } {
-  const down = `G put the ${what} down`;
+  const down = `[G] put the ${what} down`;
   if (blocked) return { text: `${blocked}   ·   ${down}` };
   if (count >= room) return { text: `The trailer is full   ·   ${down}` };
   return `Put the ${what} ${into} (${count + 1} of ${room})`;

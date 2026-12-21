@@ -64,13 +64,13 @@ export interface Reach { ok: boolean; why?: string; steer?: number }
 export function reverseAllowed(style: string, ctx: { speed: number; steering?: boolean; braking?: boolean }, p: ControlsParams = DEFAULT_CONTROLS_PARAMS): Reach {
   switch (style) {
     case 'none':
-      return { ok: false, why: 'It has no reverse: get off and push it (hold V by it)' };
+      return { ok: false, why: 'It has no reverse: get off and push it (hold [V] by it)' };
     case 'bars':
       if (ctx.speed > p.barsMaxSpeed) return { ok: false, why: 'Slow down: the reverse lever is on the left bar' };
-      if (!ctx.steering) return { ok: false, why: 'The reverse lever is on the left bar: push it down while you turn the bars (A or D)' };
+      if (!ctx.steering) return { ok: false, why: 'The reverse lever is on the left bar: push it down while you turn the bars ([A] or [D])' };
       return { ok: true };
     case 'button':
-      if (!ctx.braking || ctx.speed > p.buttonMaxSpeed) return { ok: false, why: 'Stop and hold the brake (S) while you press the reverse button' };
+      if (!ctx.braking || ctx.speed > p.buttonMaxSpeed) return { ok: false, why: 'Stop and hold the brake ([S]) while you press the reverse button' };
       return { ok: true };
     case 'dashLever':
       if (ctx.speed > p.leverMaxSpeed) return { ok: false, why: 'Stop first: the forward and reverse lever is on the dash' };

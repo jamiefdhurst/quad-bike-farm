@@ -34,7 +34,7 @@ export function youBranches({ g, where }: Pick<TreeContext<YouTreeGame>, 'g' | '
     call: flag(() => false, (v) => v && g.mindsHost.callThem(), 'set to true: whistle for the girls, as Call them on your wheel does: those who can walk to you come, those further off say where they are'),
   }), 'you');
   const waving = group(() => ({
-    wave: flag(() => false, (v) => v && g.waveAtGirls(), 'set to true: wave as if you had pressed 6'),
+    wave: flag(() => false, (v) => v && g.waveAtGirls(), 'set to true: wave as if you had pressed [6]'),
   }), 'waving at the girls (key 6)');
   const kit = group(() => ({
     helmet: flag(() => g.headgear.you.helmet, (v) => v !== g.headgear.you.helmet && g.toggleYourGear('you'), 'your helmet is on'),

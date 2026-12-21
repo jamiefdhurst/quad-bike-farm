@@ -11,6 +11,7 @@ import { needs } from '../core/needs.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { Input } from '../core/input.ts';
 import type { Shed } from '../farm/shed.ts';
+import { keysIn } from '../input/keysNow.ts';
 
 const FLOOR_TOP = 0.011;
 const PIT_LAMP_GLOW = 0.7; // the pit lamps' emissive intensity while the generator runs
@@ -242,7 +243,7 @@ export class ShedView {
       return row;
     });
     this.bodyEl.replaceChildren(...rows);
-    this.keysEl.textContent = 'A number twice to buy that piece: it turns up tomorrow morning   ·   B to step back';
+    this.keysEl.textContent = keysIn('A number twice to buy that piece: it turns up tomorrow morning   ·   [B] to step back', 'notebook');
   }
 }
 
