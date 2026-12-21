@@ -407,9 +407,10 @@ const isStyle = (o: unknown): o is { kind: string } => typeof o === 'object' && 
 /**
  * Whose quad is whose, and what each girl has on today: her top, her hair, what she wears for the weather and her polo's buttons, all
  * dealt from the farm's seed, and her shirt in her own quad's colour. Everyone else's clothes today are dealt too (npc/roles.ts).
- * `search` is the page's query, where ?outfit= puts both girls in one to look at.
+ * `search` is the page's query, where ?outfit= puts both girls in one to look at. `lap` marks the load's steps either side of it.
  */
-export function dressGirls(game: GirlsLoadGame, search: string): void {
+export function dressGirls(game: GirlsLoadGame, search: string, lap: (name: string) => void = () => {}): void {
+  lap('game · what the girls do'); // the load's steps (core/loadSteps.ts): the fitting below is timed apart, as it is the girls' longest part (#1897)
   const hasLine = (lines: object, key: string): boolean => {
     const line: unknown = Reflect.get(lines, key);
     return !!line;
@@ -482,4 +483,5 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
     c.voice.names = game.quadNames;
     Object.assign(c, { borrowPick: (specs: string[]) => game.ownership.borrowPick(id, specs) });
   }
+  lap('game · dressing the girls');
 }

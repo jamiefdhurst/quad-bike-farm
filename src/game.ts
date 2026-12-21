@@ -353,13 +353,11 @@ export class Game {
       utvBedParams: this.utvBedParams, utvRideParams: this.utvRideParams, rearAccess: this.rearAccess, tipTrailer: this.tipTrailer,
       towParams: this.towParams, woodLoadParams: this.woodLoadParams,
     } = buildRides(this));
-    lap('game · the rides');
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
     registerTuning(TUNE.driving, 'Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
     ({ sprayer: this.sprayer, harrows: this.harrows } = buildFieldTrailers(this)); // and E at the tipping trailer (npc/ridingKit.ts)
-    lap('game · the field trailers');
     setUpCarsDay(this); // the girls' goes on the big vehicles and in their cars, going home, the L plates and Amy's test (npc/carsHost.ts)
     this.crankParams = { ...DEFAULT_CRANK_ATTEMPT_PARAMS };
     this.pushParams = { ...DEFAULT_PUSH_PARAMS };
@@ -424,9 +422,7 @@ export class Game {
     this.nicking = new Nicking(undefined, stream(this.seed, 'nicking')); // Jess taking a quad you left running (npc/nicking.ts)
     this.headStart = new HeadStart(undefined, stream(this.seed, 'headStart')); // starting your usual quad for you (npc/headStart.ts)
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, stream(this.seed, 'gossip')); // talking about you (npc/gossip.ts)
-    lap('game · what the girls do');
-    dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts)
-    lap('game · dressing the girls');
+    dressGirls(this, location.search, lap); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts), timed apart
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.ts).
     this.girlUnits.forEach((u) => u.quad.faults.roll(stream(this.farmSeed, 'faults', u.id)));
@@ -436,12 +432,11 @@ export class Game {
     const L = this.world.layout;
     setUpFuel(this, stream(this.seed, 'cans')); // the petrol tank, the red diesel bowser and the three cans, whose spots are dealt (items/fuelHost.ts)
 
-    lap('game · prompts and fuel');
     setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);
     setUpFence(this);
     setUpRadios(this);
-    lap('game · the animals, fence and radios');
+    lap('game · prompts, fuel and the animals');
 
     this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
