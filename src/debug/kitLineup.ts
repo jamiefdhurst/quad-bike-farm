@@ -176,6 +176,9 @@ export class KitLineup {
           this.count++;
         });
       });
+      // Nothing in it casts a shadow: the shadow pass would make a depth material for some pieces' materials in the render, after this file has
+      // left the stack, where the built-in-play check counts it (tools/builtInPlay.mjs). It is for looking at, and still takes the farm's shadows.
+      root.traverse((o) => { o.castShadow = false; });
       this.root = root;
     }
     this.root.visible = true;
