@@ -405,3 +405,24 @@ export function carPassing(ctx: BaseAudioContext, dest: AudioNode, t: number, vo
   src.stop(t + len + 0.05);
   return t + len;
 }
+
+/**
+ * What the sound kit holds (#1896), for the catalogue of kits (docs/kits.md, src/world/kits/catalogue.ts): heard, not seen, so listed by name
+ * and not stood in the line-up. Written as the catalogue's `Kit` without its type, as the world sits above the sound in the layers.
+ */
+export const KIT = {
+  name: 'Sounds',
+  about: 'A place\'s bed of sounds, the way out for a creature\'s call, and the calls more than one place makes: a new place\'s sound is settings for these',
+  pieces: [],
+  heard: {
+    PlaceBed: 'A place\'s bed: looped layers of filtered noise (or a source of their own), each from a panner or all round, and one-off calls on their own clocks, played from what its heard function says',
+    WorldCaller: 'The way out for a call from a point in the world: heard within so far, through a panner there, duller the further off (the sheep\'s, the wildlife\'s)',
+    noiseBuffer: 'Seconds of white noise, looped by a bed and cut from for knocks and washes',
+    owlKewick: 'The female tawny owl\'s sharp "ke-wick"',
+    owlHoot: 'The male tawny owl\'s hoot, the long "hoo", a pause, and the wavering "hoo-oo-oo-oo"',
+    pondDrip: 'A drop into a pond, a quick falling plink',
+    frogCroak: 'A common frog\'s low purring croak or two',
+    rookCaw: 'A rook\'s hoarse, drawn-out "kaah" or two',
+    carPassing: 'A car passing on a lane, a low wash of tyres that swells and dies',
+  },
+};

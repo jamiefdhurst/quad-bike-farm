@@ -294,3 +294,27 @@ export const SMOKE_SHAPE: Readonly<PuffShape> = { max: 600, edge: 'smoke', light
 
 /** The dust's shape: tan, swirled puffs that swell evenly, settle quicker than they spread, and drift downwind (dustCloud.ts). */
 export const DUST_SHAPE: Readonly<PuffShape> = { max: 260, edge: 'dust', light: 0xbfae85, tint: '#ffffff', liftDrag: 1.8, grow: 1, fadeInSeconds: 0, fadeInShare: 1 / 8, fadeOut: 1, rolls: false, windDrift: 2.5 };
+
+/**
+ * What the puff kit holds (#1896), for the catalogue of kits (docs/kits.md, src/world/kits/catalogue.ts): a pool, of each shape, with a few
+ * puffs in the air to see. Written as the catalogue's `Kit` without its type, as the world sits above the effects in the layers.
+ */
+export const KIT = {
+  name: 'Puffs',
+  about: 'One pool of soft particles that rise, spread, fade and take a colour, kept off the ground: a new smoke, steam or dust is a pool of these',
+  pieces: [
+    {
+      name: 'PuffPool', about: 'A pool of puffs drawn as one set of points, by shape: the smoke\'s (steam, fires and breath too) or the dust\'s',
+      takes: 'scene, groundAt, params, random, shape', kinds: ['smoke', 'dust'],
+      sample: (kind?: string): THREE.Object3D => {
+        const g = new THREE.Group();
+        let seed = 0.37;
+        const random = (): number => (seed = (seed * 9301 + 0.49297) % 1); // the sample's own, so it moves no game stream
+        const p = new PuffPool(g, () => 0, { opacity: 1, lifeMin: 30, lifeMax: 30, startSize: 0.3, endSize: 1.2, drag: 2, buoyancy: 0, windX: 0, windZ: 0, dripSize: 0.02 }, random, kind === 'dust' ? DUST_SHAPE : SMOKE_SHAPE);
+        for (let i = 0; i < 8; i++) p.emit((i % 3 - 1) * 0.35, 0.3 + i * 0.18, (random() - 0.5) * 0.3, 0, 0, 0, i * 2, 30, 0.8, kind === 'dust' ? 1 : 0.7);
+        p.simulate(0.001);
+        return g;
+      },
+    },
+  ],
+};

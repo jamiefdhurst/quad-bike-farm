@@ -15,7 +15,7 @@ export function isKitModule(path) {
   return (/^src\/world\/kits\/[^/]+\.ts$/.test(path) && !path.endsWith('/catalogue.ts'))
     || /^src\/vehicle\/detail\/[^/]+\.ts$/.test(path)
     || /^src\/world\/[a-z]+Kit\.ts$/.test(path)
-    || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts'].includes(path);
+    || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts', 'src/audio/soundKit.ts', 'src/effects/puffKit.ts'].includes(path);
 }
 
 /** Which family a kit module is in, for the page's headings, in the order they come. */
@@ -24,6 +24,8 @@ export const FAMILIES = [
   ['Buildings', (f) => ['src/world/villageKit.ts', 'src/world/outbuildingProps.ts', 'src/world/villageTextures.ts'].includes(f)],
   ['Places', (f) => /^src\/world\/[a-z]+Kit\.ts$/.test(f)],
   ['Vehicle detail', (f) => f.startsWith('src/vehicle/detail/')],
+  ['Effects', (f) => f.startsWith('src/effects/')],
+  ['Sound', (f) => f.startsWith('src/audio/')],
 ];
 export const familyOf = (file) => FAMILIES.find(([, is]) => is(file))?.[0] ?? 'Other';
 
@@ -40,11 +42,15 @@ export function usesOf(name, importers, root) {
   return importers.filter((f) => word.test(readFileSync(join(root, f), 'utf8'))).length;
 }
 
-/** Every kit with each piece priced and counted: [{ file, family, kit, pieces: [{ piece, cost, uses }] }]. */
+/** Every kit with each piece priced and counted, and each sound counted: [{ file, family, kit, pieces: [{ piece, cost, uses }], heard: [{ name, about, uses }] }]. */
 export function catalogue(kits, root) {
   return kits.map(({ file, kit }) => {
     const importers = importersOf(file, root);
-    return { file, family: familyOf(file), kit, pieces: kit.pieces.map((piece) => ({ piece, cost: pieceCost(piece.sample(piece.kinds?.[0])), uses: usesOf(piece.name, importers, root) })) };
+    return {
+      file, family: familyOf(file), kit,
+      pieces: kit.pieces.map((piece) => ({ piece, cost: pieceCost(piece.sample(piece.kinds?.[0])), uses: usesOf(piece.name, importers, root) })),
+      heard: Object.entries(kit.heard ?? {}).map(([name, about]) => ({ name, about, uses: usesOf(name, importers, root) })),
+    };
   });
 }
 
@@ -53,7 +59,7 @@ const n = (x) => x.toLocaleString('en-GB');
 
 /** The page, as Markdown. */
 export function renderPage(rows) {
-  const pieces = rows.reduce((s, r) => s + r.pieces.length, 0);
+  const pieces = rows.reduce((s, r) => s + r.pieces.length + r.heard.length, 0);
   const out = [
     '# The kits',
     '',
@@ -71,8 +77,12 @@ export function renderPage(rows) {
     out.push('', `## ${family}`);
     for (const r of these) {
       out.push('', `### ${r.kit.name}`, '', `\`${r.file}\`: ${r.kit.about.replace(/\.$/, '')}.`);
+      if (r.heard.length) {
+        out.push('', 'Heard, not seen: not stood in the line-up or priced.', '', '| Piece | What it is | Files |', '| --- | --- | ---: |');
+        for (const h of r.heard) out.push(`| \`${h.name}\` | ${cell(h.about)} | ${h.uses} |`);
+      }
       if (!r.pieces.length) {
-        out.push('', `No pieces of its own: ${r.kit.noPieces.replace(/\.$/, '')}.`);
+        if (!r.heard.length) out.push('', `No pieces of its own: ${r.kit.noPieces.replace(/\.$/, '')}.`);
         continue;
       }
       out.push('', '| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |', '| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |');
