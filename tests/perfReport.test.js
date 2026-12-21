@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAPTOP, LOCAL_BUDGETS, allocLists, playCauses, allocSummary, change, combineRuns, incomparable, overBudget, report, verdict } from '../tools/perfReport.mjs';
+import { LAPTOP, LOCAL_BUDGETS, allocLists, playCauses, allocSummary, change, combineRuns, incomparable, memoryLists, overBudget, report, verdict } from '../tools/perfReport.mjs';
 
 const spot = (calls, ms, extra = {}) => ({ calls, triangles: 3e6, ms, worstMs: ms * 2, ...extra });
 
@@ -189,5 +189,59 @@ describe('the stages the features run in (#1892)', () => {
     const text = report(after, before);
     expect(text).toContain('"farm features" ms a frame: yard 2.10 → 1.20 (-0.90, -43%)');
     expect(text).toContain('"girls" ms a frame: yard 1.00 → 0.50 (-0.50, -50%)');
+  });
+});
+
+describe('memory (#1894)', () => {
+  // One point's graphics as tools/gpuMemory.mjs gives it: `mb` in all, the textures making up the rest.
+  const graphics = (mb, extra = {}) => ({
+    mb, geometries: { count: 10, mb: 100 }, textures: { count: 20, mb: mb - 100 }, shadows: { count: 1, mb: 0 }, mirrors: { count: 0, mb: 0 },
+    targets: { count: 0, mb: 0 }, screen: { count: 1, mb: 0 }, three: { geometries: 12, textures: 22 },
+    biggestTextures: [{ name: 'grass', width: 2048, height: 2048, mb: 22.4 }], biggestGeometries: [{ name: 'terrain', mb: 9.5 }], ...extra,
+  });
+  const point = (heapMb, mb) => ({ heapMb, graphics: graphics(mb) });
+  const run = (heap, gpu, { play = 0, grow = 0, spot = heap } = {}) => ({
+    load: {}, spots: { yard: { calls: 900, triangles: 1e6, heapMb: spot } },
+    memory: { ready: point(heap, gpu), spots: point(heap, gpu), ...(play ? { seconds: play, start: point(heap, gpu), end: point(heap + grow, gpu + grow) } : {}) },
+  });
+
+  it('keeps the median of the heap and the graphics at each point, and the growth a minute', () => {
+    const m = combineRuns([run(300, 400, { play: 30, grow: 1 }), run(310, 420, { play: 30, grow: 2 }), run(320, 410, { play: 30, grow: 4 })]);
+    expect(m.memory.ready.heapMb).toBe(310);
+    expect(m.memory.spots.graphicsMb).toBe(410);
+    expect(m.spots.yard.heapMb).toBe(310);
+    expect(m.memory.growth).toEqual({ seconds: 30, heapMb: 2, graphicsMb: 4, heapMbMin: 4, graphicsMbMin: 8 }); // the end's median less the start's
+    const text = report(m);
+    expect(text).toContain('Heap after a collection: 310 MB after Ready, 310 MB after the spots; 312 MB at most, after the play.');
+    expect(text).toContain('Graphics card: 410 MB at Ready, 410 MB after the spots (geometries 100, textures 310; 10 geometries and 20 textures counted, three.js has 12 geometries and 22 textures on the card).');
+    expect(text).toContain('Growth over 30 s of play: heap 310 → 312 MB, +4.0 MB a minute; graphics 410 → 414 MB, +8.0 MB a minute.');
+    expect(text).toContain('Over budget: graphics grew 8.0 MB a minute in play > 5.'); // the heap's 4 a minute is inside its limit
+  });
+
+  it('says "Over budget" for the heap, the graphics card and growth past their budgets', () => {
+    const heap = overBudget(combineRuns([run(LOCAL_BUDGETS.heapMb - 50, 500, { spot: LOCAL_BUDGETS.heapMb + 20 })]));
+    expect(heap).toEqual([`heap: ${LOCAL_BUDGETS.heapMb + 20} MB at yard > ${LOCAL_BUDGETS.heapMb}`]);
+    const gpu = overBudget(combineRuns([run(300, LOCAL_BUDGETS.graphicsMb + 100)]));
+    expect(gpu).toEqual([`graphics card: 1,100 MB at Ready > 1,000`]);
+    const growth = overBudget(combineRuns([run(300, 400, { play: 60, grow: LOCAL_BUDGETS.growthMbMin + 1 })]));
+    expect(growth).toEqual([`heap grew 6.0 MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`, `graphics grew 6.0 MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`]);
+    expect(report(combineRuns([run(300, LOCAL_BUDGETS.graphicsMb + 100)]))).toContain('Over budget: graphics card: 1,100 MB at Ready > 1,000.');
+    expect(overBudget(combineRuns([run(LOCAL_BUDGETS.heapMb, LOCAL_BUDGETS.graphicsMb, { play: 60, grow: 0 })]))).toEqual([]); // at a budget is not over it
+  });
+
+  it('shows memory before and after, and counts it in the verdict', () => {
+    const before = combineRuns([run(400, 600)]);
+    const after = combineRuns([run(300, 500)]);
+    const text = report(after, before);
+    expect(text).toContain('Heap after a collection: 400 → 300 (-100, -25%) MB after Ready');
+    expect(text).toContain('Graphics card: 600 → 500 (-100, -17%) MB at Ready');
+    expect(verdict(after, before)).toBe('better');
+    expect(report(after, { load: {}, spots: {} })).toContain('Heap after a collection: 300 MB after Ready'); // a before from before #1894
+  });
+
+  it('lists the biggest textures and geometries by name', () => {
+    const lists = memoryLists(combineRuns([run(300, 400)]).memory);
+    expect(lists).toContain('    22.4 MB  grass  2048×2048');
+    expect(lists).toContain('     9.5 MB  terrain');
   });
 });

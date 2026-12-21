@@ -24,11 +24,16 @@ export const LOCAL_BUDGETS = {
   laptopWorstMs: 100, // the longest frame at any spot measured with `--laptop` (#1779)
   readyS: 2.5, // seconds from opening the page to "Ready" (.claude/rules/checking.md)
   allocKb: 1000, // KB the game allocates a frame, sat at the spawn or riding a quad flat out (`--alloc`): October's level (#174, #1785)
+  // Memory (#1894), set from the laptop the game is aimed at, which shares 8 GB between the game, the browser and its graphics, not from what
+  // is measured today, and changed only on Jamie's word (14 December 2026):
+  heapMb: 700, // the JavaScript heap after a forced collection, at Ready, at any spot or after a minute's play
+  graphicsMb: 1000, // what the graphics card holds (tools/gpuMemory.mjs), at Ready, after the spots or after a minute's play
+  growthMbMin: 5, // how much either grows a minute over `--play`, after a collection: more is something kept that should be let go
 };
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
-export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, mirrorsMs: 0.05, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10, stageMs: 0.15 };
+export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, mirrorsMs: 0.05, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10, stageMs: 0.15, heapMb: 10, graphicsMb: 5, growthMbMin: 2 };
 
 /** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
  * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
@@ -89,6 +94,88 @@ export function allocLists(place, a) {
   return `ALLOCATED ${place}: ${a.mbS.toFixed(1)} MB a second, ${n0(a.kbFrame)} KB a frame (the median of the runs; the lists are the first run's)\nSELF\n${rows(a.self)}\n\nUNDER THE GAME'S OWN\n${rows(a.under)}\n`;
 }
 
+/**
+ * Several runs' memory (#1894) into one: at each point measured (`ready`, after the `spots`, and with `--play` its `start` and `end`) the heap
+ * and the graphics total the median of the runs, with the graphics' parts and the counts from the run nearest that median; the growth over the play
+ * the end's less the start's, and a minute's worth of it; the biggest textures and geometries from the first run's last point.
+ */
+export function combineMemory(mems) {
+  if (!mems.length) return undefined;
+  const out = {};
+  for (const at of ['ready', 'spots', 'start', 'end']) {
+    const all = mems.map((m) => m[at]).filter(Boolean);
+    if (!all.length) continue;
+    const graphicsMb = median(all.map((p) => p.graphics?.mb));
+    // The parts from the run nearest the median, so they add up to the total given.
+    const first = [...all].sort((a, b) => Math.abs((a.graphics?.mb ?? 0) - graphicsMb) - Math.abs((b.graphics?.mb ?? 0) - graphicsMb))[0].graphics;
+    out[at] = {
+      heapMb: median(all.map((p) => p.heapMb)),
+      graphicsMb,
+      ...(first ? { parts: Object.fromEntries(['geometries', 'textures', 'shadows', 'mirrors', 'targets', 'screen'].map((k) => [k, first[k]?.mb ?? 0])), counted: { geometries: first.geometries?.count, textures: first.textures?.count }, three: first.three } : {}),
+    };
+  }
+  const played = mems.filter((m) => m.start && m.end && m.seconds);
+  if (played.length) {
+    const seconds = played[0].seconds;
+    // The end's median less the start's, so the growth is what the line's two numbers show.
+    const heapMb = out.end.heapMb - out.start.heapMb;
+    const graphicsMb = out.end.graphicsMb - out.start.graphicsMb;
+    out.growth = { seconds, heapMb, graphicsMb, heapMbMin: (heapMb * 60) / seconds, graphicsMbMin: (graphicsMb * 60) / seconds };
+  }
+  const last = mems[0].end ?? mems[0].spots ?? mems[0].ready;
+  out.biggestTextures = last?.graphics?.biggestTextures ?? [];
+  out.biggestGeometries = last?.graphics?.biggestGeometries ?? [];
+  return out;
+}
+
+/** The most the heap and the graphics held at any point measured, and where: { heap: [mb, where], graphics: [mb, where] }. */
+export function memoryPeaks(m, spots = {}) {
+  const heap = [[m?.ready?.heapMb, 'at Ready'], [m?.spots?.heapMb, 'after the spots'], [m?.end?.heapMb, 'after the play']];
+  for (const [spot, s] of Object.entries(spots)) heap.push([s.heapMb, `at ${spot}`]);
+  const graphics = [[m?.ready?.graphicsMb, 'at Ready'], [m?.spots?.graphicsMb, 'after the spots'], [m?.end?.graphicsMb, 'after the play']];
+  const most = (xs) => xs.filter(([v]) => Number.isFinite(v)).sort((a, b) => b[0] - a[0])[0];
+  return { heap: most(heap), graphics: most(graphics) };
+}
+
+/** The memory's lines for the report, before and after when there is a before. */
+export function memoryReport(after, before) {
+  const m = after.memory;
+  if (!m) return [];
+  const b = before?.memory;
+  const mb = (v) => n0(v);
+  const lines = [];
+  const peak = memoryPeaks(m, after.spots);
+  const peakBefore = b ? memoryPeaks(b, before.spots) : {};
+  const at = (p, pb, noise) => (p ? `${cell(p[0], pb?.[0], noise, mb)} MB at most, ${p[1]}` : '');
+  const heapAt = [['Ready', 'ready'], ['the spots', 'spots']].filter(([, k]) => m[k]?.heapMb !== undefined).map(([w, k]) => `${cell(m[k].heapMb, b?.[k]?.heapMb, NOISE.heapMb, mb)} MB after ${w}`);
+  if (peak.heap) lines.push(`Heap after a collection: ${heapAt.join(', ')}; ${at(peak.heap, peakBefore.heap, NOISE.heapMb)}.`);
+  const g = m.spots ?? m.ready;
+  if (g?.graphicsMb !== undefined) {
+    const gb = b?.spots ?? b?.ready;
+    const parts = Object.entries(g.parts ?? {}).filter(([, v]) => v > 0).map(([k, v]) => `${k === 'targets' ? 'other targets' : k} ${cell(v, gb?.parts?.[k], NOISE.graphicsMb, mb)}`).join(', ');
+    // What the walk reached beside what three.js has on the card: the gap is what the game keeps out of the scene (a pool's spares).
+    const ours = g.counted?.geometries !== undefined ? `; ${n0(g.counted.geometries)} geometries and ${n0(g.counted.textures)} textures counted` : '';
+    const three = g.three?.geometries !== undefined ? `${ours || ';'}${ours ? ',' : ''} three.js has ${n0(g.three.geometries)} geometries and ${n0(g.three.textures)} textures on the card` : ours;
+    const ready = m.ready?.graphicsMb !== undefined && m.spots ? `${cell(m.ready.graphicsMb, b?.ready?.graphicsMb, NOISE.graphicsMb, mb)} MB at Ready, ` : '';
+    lines.push(`Graphics card: ${ready}${cell(g.graphicsMb, gb?.graphicsMb, NOISE.graphicsMb, mb)} MB ${m.spots ? 'after the spots' : 'at Ready'} (${parts}${three}).`);
+  }
+  if (m.growth) {
+    const gr = m.growth;
+    const bg = b?.growth;
+    const signed = (v) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}`;
+    lines.push(`Growth over ${gr.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, signed)} MB a minute; graphics ${mb(m.start.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, signed)} MB a minute.`);
+  }
+  return lines;
+}
+
+/** The twenty biggest textures and geometries, for the terminal, so the first thing to cut is plain. */
+export function memoryLists(m) {
+  if (!m?.biggestTextures?.length && !m?.biggestGeometries?.length) return '';
+  const size = (t) => (t.width ? `  ${t.width}×${t.height}` : '');
+  const rows = (xs) => xs.map((x) => `${x.mb.toFixed(1).padStart(8)} MB  ${x.name}${size(x)}`).join('\n');
+  return `BIGGEST TEXTURES AND TARGETS (the first run's)\n${rows(m.biggestTextures)}\n\nBIGGEST GEOMETRIES\n${rows(m.biggestGeometries)}\n`;
+}
+
 const median = (xs) => {
   const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!v.length) return undefined;
@@ -100,6 +187,7 @@ const median = (xs) => {
 export function combineRuns(runs) {
   const load = {};
   for (const k of ['readyS', 'mb', 'heapMb']) load[k] = median(runs.map((r) => r.load?.[k]));
+  const memory = combineMemory(runs.map((r) => r.memory).filter(Boolean));
   // The allocation samples (`--alloc`): each total the median of the runs, the lists from the first run.
   let alloc;
   for (const place of new Set(runs.flatMap((r) => Object.keys(r.alloc ?? {})))) {
@@ -111,7 +199,8 @@ export function combineRuns(runs) {
   for (const spot of new Set(runs.flatMap((r) => Object.keys(r.spots ?? {})))) {
     const all = runs.map((r) => r.spots?.[spot]).filter(Boolean);
     const s = {};
-    for (const k of ['calls', 'triangles', 'ms', 'worstMs', 'p99Ms', 'longFrames']) s[k] = median(all.map((x) => x[k]));
+    for (const k of ['calls', 'triangles', 'ms', 'worstMs', 'p99Ms', 'longFrames', 'heapMb']) s[k] = median(all.map((x) => x[k]));
+    if (s.heapMb === undefined) delete s.heapMb; // a result from before #1894, or a run that didn't ask
     const near = [...all].sort((a, b) => Math.abs((a.ms ?? 0) - (s.ms ?? 0)) - Math.abs((b.ms ?? 0) - (s.ms ?? 0)))[0];
     if (near?.slowest) s.slowest = near.slowest;
     // Where each frame's JS time goes (`--stages`): each stage the median of the runs, so --compare can hold a stage to a kill line (#1892).
@@ -124,7 +213,7 @@ export function combineRuns(runs) {
   // A minute of play at the spawn (`--play`, #1799): the median count of long frames and of each run's longest, causes from every run.
   const plays = runs.map((r) => r.play).filter(Boolean);
   const play = plays.length ? combinePlays(plays) : undefined;
-  return { load, spots, ...(alloc ? { alloc } : {}), ...(play ? { play } : {}) };
+  return { load, spots, ...(alloc ? { alloc } : {}), ...(play ? { play } : {}), ...(memory ? { memory } : {}) };
 }
 
 /** Several runs' minutes of play into one: frames and long frames the median, the longest the median of each run's longest, every long frame's
@@ -207,6 +296,13 @@ export function overBudget(m) {
   for (const [place, a] of Object.entries(m.alloc ?? {})) {
     if (a.kbFrame > LOCAL_BUDGETS.allocKb) over.push(`allocated ${place}: ${n0(a.kbFrame)} KB a frame > ${n0(LOCAL_BUDGETS.allocKb)}`);
   }
+  // Memory (#1894): the most the heap and the graphics card held anywhere measured, and how fast either grew in play.
+  const peak = memoryPeaks(m.memory, m.spots);
+  if (peak.heap?.[0] > LOCAL_BUDGETS.heapMb) over.push(`heap: ${n0(peak.heap[0])} MB ${peak.heap[1]} > ${LOCAL_BUDGETS.heapMb}`);
+  if (peak.graphics?.[0] > LOCAL_BUDGETS.graphicsMb) over.push(`graphics card: ${n0(peak.graphics[0])} MB ${peak.graphics[1]} > ${n0(LOCAL_BUDGETS.graphicsMb)}`);
+  const gr = m.memory?.growth;
+  if (gr?.heapMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`heap grew ${gr.heapMbMin.toFixed(1)} MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`);
+  if (gr?.graphicsMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`graphics grew ${gr.graphicsMbMin.toFixed(1)} MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`);
   return over;
 }
 
@@ -236,6 +332,9 @@ export function verdict(after, before) {
   cmp(after.load?.readyS, before.load?.readyS, NOISE.readyS);
   for (const [place, a] of Object.entries(after.alloc ?? {})) cmp(a.kbFrame, before.alloc?.[place]?.kbFrame, NOISE.allocKb);
   cmp(after.play?.longFrames, before.play?.longFrames, NOISE.playLong);
+  const [pa, pb] = [memoryPeaks(after.memory, after.spots), memoryPeaks(before.memory, before.spots)];
+  cmp(pa.heap?.[0], pb.heap?.[0], NOISE.heapMb);
+  cmp(pa.graphics?.[0], pb.graphics?.[0], NOISE.graphicsMb);
   return better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same';
 }
 
@@ -269,6 +368,8 @@ export function report(after, before) {
   if (alloc.length) lines.push('', `Allocated: ${alloc.join('; ')}.`);
   const play = playReport(after.play, before?.play);
   if (play.length) lines.push('', ...play);
+  const memory = memoryReport(after, before);
+  if (memory.length) lines.push('', ...memory);
   // The two stages the features run in (`--stages`, #1892), before and after.
   const stageOf = (s, n) => s?.stages?.find(([m]) => m === n)?.[1];
   for (const n of ['farm features', 'girls']) {
