@@ -98,7 +98,7 @@ describe('putting a vehicle on the farm at once (#2006)', () => {
     const { unit, said } = spawnVehicle(g, 'farm300', undefined, { build, join });
     expect(said).toContain('is on the yard, normal');
     expect(unit.id).toBe('farm300-2'); // a second Farm 300 beside the farm's own
-    expect(unit.spawn).toMatchObject({ x: 3, z: 1.5, yaw: 0.5, where: 'in the yard' }); // the nearest point of the yard's grid to you
+    expect(unit.spawn).toMatchObject({ x: 3, z: 1.5, yaw: 0.5 + Math.PI, where: 'in the yard' }); // the nearest point of the yard's grid to you; you look down -z at your yaw, it faces +z at its own
   });
 
   it('deals its colour afresh on each call, from the colours its ads can have', () => {
@@ -180,6 +180,30 @@ describe('taking a vehicle off the farm at once (#2006)', () => {
     expect(g.units).toContain(farm300);
     expect(g.girlUnits).toContain(farm300);
     expect(removeVehicle(g, 'tor').said).toMatch(/^There is no "tor" on the farm/);
+    const rusty = { id: 'rusty', label: 'rusty', barnFind: {}, spec: { id: 'rusty' }, quad: { model: new THREE.Group() } };
+    const plover = { id: 'plover', label: 'Plover', spec: { id: 'plover' }, quad: { model: new THREE.Group() } };
+    Object.assign(g, { rustyUnit: rusty, ploverUnit: plover });
+    g.units.push(rusty, plover);
+    expect(removeVehicle(g, 'rusty').said).toBe('The barn finds stay: they come with the farm');
+    expect(removeVehicle(g, 'plover').said).toBe('The barn finds stay: they come with the farm');
+  });
+
+  it('hands what falls out of its back to the collection to land, alongside any still landing', () => {
+    const { g, farm300 } = farm();
+    const landing = [];
+    g.trafficHost = { collector: { land: (s) => landing.push(s) } };
+    const cargo = { items: [{}], tipOut() {}, update() {}, flying: [{}] };
+    g.bigs.push({ kind: 'tor', spec: farm300.spec, unit: farm300, cargo });
+    farm300.quad.model.updateMatrixWorld();
+    removeVehicle(g, 'farm300');
+    expect(landing).toEqual([cargo]);
+  });
+
+  it('never gives a spawn the id of a dealt one it removed, which the save has as gone', () => {
+    const { g, build, join } = farm();
+    removeVehicle(g, 'farm300');
+    const { record } = spawnVehicle(g, 'farm300', 'normal', { build, join });
+    expect(record.unitId).toBe('farm300-2');
   });
 
   it('does nothing in a seeded game', () => {

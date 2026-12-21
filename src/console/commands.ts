@@ -475,7 +475,7 @@ export function buildCommands(host: CommandHost): Command[] {
       name: 'remove',
       group: 'Vehicles',
       usage: 'remove <vehicle>',
-      help: 'take a vehicle off the farm now, as the mover takes a sold one but with no trailer and no money, and out of the save (#2006); not your car, a girl\'s car, or one you or a girl are on or towing, and not in a seeded game',
+      help: 'take a vehicle off the farm now, as the mover takes a sold one but with no trailer and no money, and out of the save (#2006); not your car, a girl\'s car, a barn find, or one you or a girl are on or towing, and not in a seeded game',
       examples: ['remove bruin-2'],
       complete: (ctx, tokens) => (tokens.length === 0 ? vehicleIds() : []),
       run: ([id]) => {

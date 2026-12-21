@@ -137,7 +137,7 @@ export function spawnVehicle(game: SpawnGame, model: string, condition: string =
   if (why || !spec || !isSpawnCondition(condition)) return { said: why ?? `There is no "${model}" for sale` };
   const yard = game.world.layout?.yard;
   const you = game.player.position;
-  const yaw = game.player.yaw;
+  const yaw = game.player.yaw + Math.PI; // the way you face: your camera looks down -z at your yaw, and a vehicle faces +z at its own
   const spot = nearestFreeSpot(you, { x: yard?.x ?? you.x, z: yard?.z ?? you.z, radius: yard?.radius ?? 20 }, freeFor(game, model, yaw));
   if (!spot) return { said: 'There is no free ground on the yard for it' };
   const ad = spawnAd(luckOf(game), model, condition, spec, game.marketParams);
@@ -160,10 +160,12 @@ export function spawnVehicle(game: SpawnGame, model: string, condition: string =
 
 /** The game, as a removal reads it beyond what the collection does. */
 export interface RemoveGame extends CollectGame {
-  units: (CollectUnit & { spec?: { car?: unknown, owner?: unknown } | null, label?: string })[];
+  units: (CollectUnit & { spec?: { car?: unknown, owner?: unknown } | null, label?: string, barnFind?: unknown })[];
   farm: { seeded: boolean };
   market: Pick<Market, 'drop'>;
-  trafficHost?: { collector?: { spilled: unknown } | null } | null;
+  trafficHost?: { collector?: { land(spilled: unknown): void } | null } | null;
+  rustyUnit?: unknown;
+  ploverUnit?: unknown;
   saveFarm?(): unknown;
   refreshMarketViews?(): unknown;
 }
@@ -176,13 +178,14 @@ const HOLD_SAYS: Record<string, string> = {
   loaded: 'It is towing or being towed, or held by a winch, a lead or the bale trailer: unhook it first',
 };
 
-/** Why `unit` can't be taken off the farm, or null: your own car, a girl's car, one on the mover's trailer, or one you or a girl are on or towing. */
+/** Why `unit` can't be taken off the farm, or null: your own car, a girl's car, a barn find, one on the mover's trailer, or one you or a girl are on or towing. */
 export function whyRemoveNot(game: RemoveGame, unit: RemoveGame['units'][number], { evenSeeded = false } = {}): string | null {
   if (game.farm.seeded && !evenSeeded) return SEEDED_REMOVE;
   if (unit.delivering || unit.collecting) return 'It is on the mover\'s trailer';
   const owner = unit.spec?.car ? unit.spec.owner : null;
   if (owner === 'you') return 'That is your own car';
   if (typeof owner === 'string') return `That is ${owner[0].toUpperCase()}${owner.slice(1)}'s car`;
+  if (unit.barnFind || unit === game.rustyUnit || unit === game.ploverUnit) return 'The barn finds stay: they come with the farm'; // dealt again each load, and the bench and the barn hold them
   const hold = holdOn(game, unit);
   return hold && hold in HOLD_SAYS ? HOLD_SAYS[hold] : null;
 }
@@ -199,8 +202,7 @@ export function removeVehicle(game: RemoveGame, id: string, { evenSeeded = false
   const { spilled } = releaseCollected(game, unit);
   dropCollected(game, unit);
   game.market.drop(unit.id);
-  const collector = game.trafficHost?.collector;
-  if (spilled && collector && !collector.spilled) collector.spilled = spilled; // the collection lands what fell out of its back
+  game.trafficHost?.collector?.land(spilled); // the collection lands what fell out of its back, as when she takes one
   game.saveFarm?.();
   game.refreshMarketViews?.();
   return { said: `The ${unit.label ?? unit.id} (${unit.id}) has gone from the farm`, unit };

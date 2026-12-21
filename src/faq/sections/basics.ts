@@ -209,7 +209,7 @@ export const BASICS = {
           one turns up at once on the free ground of the yard nearest you, in a colour of its own each time, second-hand as an ad would have it, or with <code>new</code>,
           <code>project-running</code> or <code>project-broken</code> after the model, brand new, a project that runs badly or one that won't start. It costs nothing and is
           yours as if bought, so it is still there the next day, and counts towards the four bought vehicles you may have. <code>remove bruin</code> (or "Remove it from the farm"
-          on the picked vehicle) takes one away at once, with no money for it, and it is gone for good. Neither works on your car, a girl's car or one in use, nor in a game
+          on the picked vehicle) takes one away at once, with no money for it, and it is gone for good. Neither works on your car, a girl's car, the barn finds or one in use, nor in a game
           started from a link, which keeps nothing.`,
       tip: 'Type spawn and a model in the console to try a vehicle at once.',
     },
