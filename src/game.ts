@@ -422,7 +422,7 @@ export class Game {
     this.nicking = new Nicking(undefined, stream(this.seed, 'nicking')); // Jess taking a quad you left running (npc/nicking.ts)
     this.headStart = new HeadStart(undefined, stream(this.seed, 'headStart')); // starting your usual quad for you (npc/headStart.ts)
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, stream(this.seed, 'gossip')); // talking about you (npc/gossip.ts)
-    dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts)
+    dressGirls(this, location.search, lap); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts), timed apart
 
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.ts).
     this.girlUnits.forEach((u) => u.quad.faults.roll(stream(this.farmSeed, 'faults', u.id)));
@@ -436,7 +436,7 @@ export class Game {
     setUpFarmAnimals(this);
     setUpFence(this);
     setUpRadios(this);
-    lap('game · what the girls do');
+    lap('game · prompts, fuel and the animals');
 
     this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
