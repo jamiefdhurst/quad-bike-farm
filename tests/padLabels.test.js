@@ -45,12 +45,14 @@ describe('prompts on a gamepad', () => {
   it('says only what gamepad.js really does', () => {
     // Every button named here must hold that key in that place: riding is at the controls or on the back (A talks only on the back, LT
     // brakes only at the controls), so a ride button holds its key in one seat or the other.
-    const ctxs = { foot: [undefined], ride: [{ seat: 'rider' }, { seat: 'pillion' }] };
+    // A close-up screen or the wheel ('menu') is the bench's or the wheel's buttons, where B is Esc and the screen takes B the same (#1898).
+    const ctxs = { foot: [undefined], ride: [{ seat: 'rider' }, { seat: 'pillion' }], menu: [{ menu: 'bench' }, { menu: 'wheel' }] };
+    const same = (mode, code) => (mode === 'menu' && code === 'KeyB' ? 'Escape' : code);
     const buttonOf = (name) => (name === 'L3' ? 'L3' : name);
     for (const [mode, map] of Object.entries(PAD_BUTTONS)) {
       for (const [code, button] of Object.entries(map)) {
         if (button.startsWith('D-pad')) continue;
-        expect(ctxs[mode].some((c) => held(mode, buttonOf(button), c).has(code)), `${mode} ${button} -> ${code}`).toBe(true);
+        expect(ctxs[mode].some((c) => held(mode, buttonOf(button), c).has(same(mode, code))), `${mode} ${button} -> ${code}`).toBe(true);
       }
     }
   });

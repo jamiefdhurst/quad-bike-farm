@@ -6,6 +6,7 @@ import { defineFeature } from '../core/feature.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { startPrompt } from '../npc/yourAsks.ts';
 import { padPrompt } from '../input/padLabels.ts';
+import { setPadNow } from '../input/keysNow.ts';
 import { BOOSTER_ID } from '../items/boosterPack.ts';
 import { fuelText } from '../engine/diesel.ts';
 import type { NormalPrompt } from '../interaction/prompt.ts';
@@ -81,61 +82,61 @@ const isHudGame = (g: object): g is HudGame => hasAll(g, ALWAYS);
 /** What is said about what you carry or are hitched to: the first that applies. */
 function status(g: HudGame): string {
   const ridden = g.riddenUnit;
-  if (g.bigs.carriedChain()) return 'Tow chain\nE on a quad to hook it on, G to put it back\nThen drive the tractor off, forwards';
-  if (g.towRope?.state === 'carried') return 'Tow rope\nE on a dead quad to hook it on, G to put it back\nThen ride off gently: it stretches and can snatch';
+  if (g.bigs.carriedChain()) return 'Tow chain\n[E] on a quad to hook it on, [G] to put it back\nThen drive the tractor off, forwards';
+  if (g.towRope?.state === 'carried') return 'Tow rope\n[E] on a dead quad to hook it on, [G] to put it back\nThen ride off gently: it stretches and can snatch';
   if (g.winch?.state === 'carried') {
-    return `Winch hook\n${g.towing.winchTreeLooked() ? 'E to hook the tree: the RB300 will pull itself up to it' : 'E on a tree or a vehicle to hook it on, G to put it back'}`;
+    return `Winch hook\n${g.towing.winchTreeLooked() ? '[E] to hook the tree: the RB300 will pull itself up to it' : '[E] on a tree or a vehicle to hook it on, [G] to put it back'}`;
   }
   if (g.winch?.state === 'hooked' && g.winch.anchor) {
-    return `Winch on a tree\n${g.towing.winchTreeLooked() === g.winch.anchor ? 'E to unhook it, ' : ''}hold X by the RB300 or on it to wind in`;
+    return `Winch on a tree\n${g.towing.winchTreeLooked() === g.winch.anchor ? '[E] to unhook it, ' : ''}hold [X] by the RB300 or on it to wind in`;
   }
-  if (g.hose.held) return 'Hose\nHold E to spray, G to put it back';
-  if (g.leads.held) return 'Jump leads\nE on a quad to clamp one end, then another quad for the other\nG to put them down';
+  if (g.hose.held) return 'Hose\nHold [E] to spray, [G] to put it back';
+  if (g.leads.held) return 'Jump leads\n[E] on a quad to clamp one end, then another quad for the other\n[G] to put them down';
   const b = g.power.heldBattery();
   if (b) {
     return b.unitId === BOOSTER_ID
-      ? `Booster pack  ${Math.round(b.engine.battery * 100)}%\nHold E on a switched-off vehicle to boost its battery, at the bench charger to charge it\nG to put it down`
-      : `${b.name}\nE on its vehicle to fit it, at the bench charger to charge it\nG to put it down`;
+      ? `Booster pack  ${Math.round(b.engine.battery * 100)}%\nHold [E] on a switched-off vehicle to boost its battery, at the bench charger to charge it\n[G] to put it down`
+      : `${b.name}\n[E] on its vehicle to fit it, at the bench charger to charge it\n[G] to put it down`;
   }
   if (g.heldWood) {
     return g.heldWood.kind === 'round'
-      ? 'Round\nE at the log splitter on the tractor to put it on the beam, or at a trailer to load it\nG to put it down'
-      : `Log\nE at the stack to add it (${g.logStack?.count} of ${g.splitterParams?.capacity}), or at a trailer to load it\nG to put it down`;
+      ? 'Round\n[E] at the log splitter on the tractor to put it on the beam, or at a trailer to load it\n[G] to put it down'
+      : `Log\n[E] at the stack to add it (${g.logStack?.count} of ${g.splitterParams?.capacity}), or at a trailer to load it\n[G] to put it down`;
   }
-  if (g.heldBrushwood) return `Brushwood\nE at the ring of stones to put it on the pile (${g.bonfire.piled} of ${g.bonfireParams.heapsNeeded})\nG to put it down`;
+  if (g.heldBrushwood) return `Brushwood\n[E] at the ring of stones to put it on the pile (${g.bonfire.piled} of ${g.bonfireParams.heapsNeeded})\n[G] to put it down`;
   if (g.coolantBottle.held) {
-    return 'Coolant bottle\nHold E at a water-cooled engine that is off and cool to top it up; keep holding when it is full to flush a stuck thermostat\nG to put it down';
+    return 'Coolant bottle\nHold [E] at a water-cooled engine that is off and cool to top it up; keep holding when it is full to flush a stuck thermostat\n[G] to put it down';
   }
   if (g.antiGelBottle.held) {
-    return 'Diesel anti-gel\nHold E at a diesel (tractor, Yak, Moorland) to treat its tank, so it will not wax in a hard frost; it thaws what has waxed\nG to put it down';
+    return 'Diesel anti-gel\nHold [E] at a diesel (tractor, Yak, Moorland) to treat its tank, so it will not wax in a hard frost; it thaws what has waxed\n[G] to put it down';
   }
   if (g.feedBucket.held) {
     const f = g.feedBucket;
-    return `Feed bucket (${Math.round(f.feed * 100)}% full)\n${f.empty ? 'Hold E at the feed bin by the barn to fill it' : 'Hold E at the hens\' run or the pig\'s sty to feed them'}\nG to put it down`;
+    return `Feed bucket (${Math.round(f.feed * 100)}% full)\n${f.empty ? 'Hold [E] at the feed bin by the barn to fill it' : 'Hold [E] at the hens\' run or the pig\'s sty to feed them'}\n[G] to put it down`;
   }
-  if (g.oilBottle.held) return 'Oil bottle\nY at a four-stroke to top up its oil, near it\nG to put it down';
-  if (g.plugAdditive.held) return 'Plug-saver\nHold E at the pre-mix can to treat it, so a two-stroke plug stays cleaner at idle\nG to put it down';
-  if (g.toolbox.held) return 'Toolbox\nTake it to a quad that is switched off\nG to put it down';
+  if (g.oilBottle.held) return 'Oil bottle\n[Y] at a four-stroke to top up its oil, near it\n[G] to put it down';
+  if (g.plugAdditive.held) return 'Plug-saver\nHold [E] at the pre-mix can to treat it, so a two-stroke plug stays cleaner at idle\n[G] to put it down';
+  if (g.toolbox.held) return 'Toolbox\nTake it to a quad that is switched off\n[G] to put it down';
   if (g.can.held) {
     const c = g.can;
-    return `Jerry can  ${c.litres.toFixed(1)} / ${c.params.capacity} L, ${fuelText(c.oil, c.diesel, c.water, c.additive)}\nG to put it down`;
+    return `Jerry can  ${c.litres.toFixed(1)} / ${c.params.capacity} L, ${fuelText(c.oil, c.diesel, c.water, c.additive)}\n[G] to put it down`;
   }
   const t = g.trailer;
   const byTrailer = !g.player.isRiding && g.player.position.distanceTo(t.model.position) < 7;
   if (byTrailer && t.load) {
     const l = t.load;
     return l.mode === 'aboard'
-      ? `Quad on the bale trailer${l.strapped ? ', strapped' : ''}\nE on it to ${l.strapped ? 'undo the strap' : 'strap it down'}${l.strapped ? '' : ', Shift X to lower it'}`
-      : 'Quad on the ramps\nHold X to wind it up, V to push it';
+      ? `Quad on the bale trailer${l.strapped ? ', strapped' : ''}\n[E] on it to ${l.strapped ? 'undo the strap' : 'strap it down'}${l.strapped ? '' : ', Shift [X] to lower it'}`
+      : 'Quad on the ramps\nHold [X] to wind it up, [V] to push it';
   }
-  if (byTrailer && t.rampWant) return 'Ramps down\nHold X to winch a switched-off quad on, or push it up with V\nT to fold them up';
-  if (ridden && g.bigs.isTractor(ridden.quad) && t.canHitch(ridden.quad)) return 'The drawbar is at the trailer\'s ring\nJ to hitch it on';
-  if (ridden && g.sprayer.canHitch(ridden.quad)) return 'The hitch is at the sprayer\'s ring\nJ to hitch it on';
+  if (byTrailer && t.rampWant) return 'Ramps down\nHold [X] to winch a switched-off quad on, or push it up with [V]\n[T] to fold them up';
+  if (ridden && g.bigs.isTractor(ridden.quad) && t.canHitch(ridden.quad)) return 'The drawbar is at the trailer\'s ring\n[J] to hitch it on';
+  if (ridden && g.sprayer.canHitch(ridden.quad)) return 'The hitch is at the sprayer\'s ring\n[J] to hitch it on';
   if (ridden && g.sprayer.puller === ridden.quad && g.spray) return g.fieldWork.sprayStatus();
-  if (ridden && g.harrows.canHitch(ridden.quad)) return 'The hitch is at the harrows\' ring\nJ to hitch them on';
+  if (ridden && g.harrows.canHitch(ridden.quad)) return 'The hitch is at the harrows\' ring\n[J] to hitch them on';
   if (ridden && g.harrows.puller === ridden.quad && g.harrow) return g.fieldWork.harrowStatus();
-  if (ridden && g.tipTrailer.canHitch(ridden.quad)) return 'The hitch is at the trailer\'s ring\nJ to hitch it on';
-  if (ridden && g.tipTrailer.puller === ridden.quad && ridden.quad.speed < 0.8) return 'Trailer hitched\nT to tip it, J to unhitch';
+  if (ridden && g.tipTrailer.canHitch(ridden.quad)) return 'The hitch is at the trailer\'s ring\n[J] to hitch it on';
+  if (ridden && g.tipTrailer.puller === ridden.quad && ridden.quad.speed < 0.8) return 'Trailer hitched\n[T] to tip it, [J] to unhitch';
   return g.bench.hand.status() ?? ''; // a job by hand: its guide (workshop/handJobHost.ts, #220)
 }
 
@@ -160,6 +161,7 @@ function hudFrame(g: HudGame, dt: number): void {
   g.hud.setCrosshairVisible(!onBack || !!seatMove);
   if (onBack) p = seatMove ?? ''; // except looking at a free seat, which E moves you to
   const padMode = g.input.usingPad ? (riding ? 'ride' : 'foot') : null;
+  setPadNow(padMode); // a toast, a status line or a screen's hint names this pad's buttons (#1898)
   g.hud.setPrompt(p, padMode && ((q: NormalPrompt | null) => padPrompt(q, padMode)));
   // No readout for the quad: its dash is all you get.
   g.hud.setStatus(status(g));

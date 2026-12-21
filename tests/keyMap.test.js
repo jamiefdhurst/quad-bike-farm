@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, isBindings, keyLabel, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
+  ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, isBindings, keyLabel, keyNow, keyText, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
   saveBindings, translate,
 } from '../src/input/keyMap.ts';
 import { CONTROLS } from '../src/hud/controls.ts';
@@ -87,6 +87,27 @@ describe('remappable keys', () => {
     expect(keyLabel('Digit5')).toBe('5');
     expect(keyLabel('Semicolon')).toBe(';');
     expect(keyLabel('Space')).toBe('Space');
+  });
+
+  it('puts the key that does it now in place of a token in a message (#1898)', () => {
+    const b = rebind({}, 'KeyE', 'KeyG'); // E's action on G and G's on E
+    expect(keyText('Hold [E] to fill it   ·   [G] put it down', {})).toBe('Hold E to fill it   ·   G put it down');
+    expect(keyText('Hold [E] to fill it   ·   [G] put it down', b)).toBe('Hold G to fill it   ·   E put it down');
+    expect(keyText('Press [7] for a photo, [Space] for the brake, [Enter] to talk, [Esc] to shut it', rebind({}, 'Digit7', 'KeyP')))
+      .toBe('Press P for a photo, Space for the brake, Enter to talk, Esc to shut it');
+    expect(keyText('A plain line [with] brackets', b)).toBe('A plain line [with] brackets');
+  });
+
+  it("names the pad's button where a pad is in use, and the key where it has none", () => {
+    expect(keyNow('E', {}, 'foot')).toBe('A');
+    expect(keyNow('E', {}, 'ride')).toBe('B');
+    expect(keyNow('E', {}, 'menu')).toBe('A');
+    expect(keyNow('B', {}, 'menu')).toBe('B');
+    expect(keyNow('W', {}, 'menu')).toBe('D-pad up');
+    expect(keyNow('J', {}, 'foot')).toBe('R3 ring'); // on the ring
+    expect(keyNow('J', {}, 'menu')).toBe('J'); // a screen has no ring
+    expect(keyNow('P', rebind({}, 'KeyP', 'KeyO'), 'foot')).toBe('O'); // no button and no ring: the key the player chose
+    expect(keyText('Hold [E] to pour   ·   [G] put it down', rebind({}, 'KeyE', 'KeyQ'), 'foot')).toBe('Hold A to pour   ·   B put it down');
   });
 
   it('shows the moved keys on the help page, but not on the pad section', () => {

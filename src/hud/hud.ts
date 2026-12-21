@@ -6,7 +6,8 @@ import type { Page } from '../achievements/pages.ts';
 import { normalisePrompt, promptSignature } from '../interaction/prompt.ts';
 import type { NormalPrompt, RawPrompt } from '../interaction/prompt.ts';
 import { CONTROLS, controlsHtml } from './controls.ts';
-import { KEYS_EVENT, isBindings, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.ts';
+import { KEYS_EVENT, isBindings, keyNow, keyStorage, loadBindings, relabelKbd } from '../input/keyMap.ts';
+import { bindingsNow, keysIn, setBindingsNow } from '../input/keysNow.ts';
 import type { Bindings } from '../input/keyMap.ts';
 
 /** The bucket list's tally (Achievements.score) and the things learnt's (Discoveries). */
@@ -21,6 +22,24 @@ export function helpHtml(bindings: Bindings = {}): string {
   const keys = CONTROLS.filter((s) => s.title !== PAD_SECTION);
   const pad = CONTROLS.filter((s) => s.title === PAD_SECTION);
   return relabelKbd(controlsHtml(keys), bindings) + controlsHtml(pad);
+}
+
+/**
+ * A prompt with its keys named as they are now (#1898): on a pad `rewrite` (padPrompt) gives the buttons, otherwise the main key and each
+ * chip's key are the ones the player has chosen; `keyLabel` is the main key as the HUD draws it ('E', 'hold E'), and any key token in the
+ * text is put in (keysNow.ts, which knows the pad).
+ */
+export function promptKeys(normal: NormalPrompt | null, rewrite: ((p: NormalPrompt | null) => NormalPrompt | null | undefined) | false | null = null): NormalPrompt | null {
+  if (!normal) return null;
+  const keyed = rewrite ? rewrite(normal) : { ...normal, keys: normal.keys.map(([key, label]): [string, string] => [keyNow(key, bindingsNow()), label]) };
+  if (!keyed) return null;
+  const main = keyed.keyLabel ?? keyNow(keyed.key ?? 'E', bindingsNow());
+  return {
+    ...keyed,
+    ...(keyed.action ? { action: keysIn(keyed.action), keyLabel: keyed.keyLabel ?? (keyed.hold ? `hold ${main}` : main) } : {}),
+    ...(keyed.info ? { info: keysIn(keyed.info) } : {}),
+    keys: keyed.keys.map(([key, label]): [string, string] => [key, keysIn(label)]),
+  };
 }
 
 export class Hud {
@@ -77,11 +96,11 @@ export class Hud {
    * What you can do with what you're looking at, as the interaction module's one shape (`normalisePrompt`):
    * { action, hold?, keys? } is what E (or holding E) does, with the other keys that work as [key, what it does] chips;
    * { info, keys? } is a line with nothing to press. `rewrite` is set while you are playing on a pad: it takes the normalised prompt and
-   * returns it with its keys as the pad's buttons (`padPrompt`).
+   * returns it with its keys as the pad's buttons (`padPrompt`). Without it the keys are the ones the player has chosen, and any key token in
+   * the text is the key or button that does it now (#1898).
    */
   setPrompt(prompt: RawPrompt, rewrite: ((p: NormalPrompt | null) => NormalPrompt | null | undefined) | false | null = null): void {
-    const normal = normalisePrompt(prompt);
-    const p = rewrite ? rewrite(normal) : normal;
+    const p = promptKeys(normalisePrompt(prompt), rewrite);
     const sig = promptSignature(p);
     if (this.promptSig === sig) return;
     this.promptSig = sig;
@@ -96,7 +115,7 @@ export class Hud {
       row.append(k, document.createTextNode(label));
       return row;
     };
-    if (p.action) el.appendChild(chip(p.keyLabel ?? (p.hold ? 'hold E' : (p.key ?? 'E')), p.action, 'prompt-main'));
+    if (p.action) el.appendChild(chip(p.keyLabel ?? '', p.action, 'prompt-main'));
     else {
       const line = document.createElement('span');
       line.className = 'prompt-item';
@@ -111,12 +130,13 @@ export class Hud {
     }
   }
 
-  setStatus(text: string): void {
+  setStatus(raw: string): void {
+    const text = keysIn(raw);
     if (this.status.textContent !== text) this.status.textContent = text;
   }
 
   toast(text: string, seconds = 2.2): void {
-    this.toastEl.textContent = text;
+    this.toastEl.textContent = keysIn(text);
     this.toastEl.style.opacity = '1';
     this.toastTimer = seconds;
   }
@@ -130,6 +150,7 @@ export class Hud {
 
   /** The help panel with the keys the player has chosen written on it. */
   showKeys(bindings: Bindings): void {
+    setBindingsNow(bindings);
     this.help.innerHTML = helpHtml(bindings);
   }
 
@@ -143,7 +164,7 @@ export class Hud {
    * and `score` from Achievements; returns the spread it showed (clamped) and how many there are.
    */
   showBucket(pages: TitledPage[], score: Score, spread = 0, learnt: Learnt | null = null): { spread: number, count: number } {
-    const esc = (t: unknown): string => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const esc = (t: unknown): string => keysIn(String(t)).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const all = spreads(pages);
     const at = Math.max(0, Math.min(spread, all.length - 1));
     const page = (pg: Page | null, n: number): string => {
@@ -161,7 +182,7 @@ export class Hud {
     const learning = left?.title === 'Things I\'ve learnt' && learnt;
     this.bucket.innerHTML =
       `<div class="nb-title"><h2>${esc(left?.title ?? 'Bucket list')}</h2><span>${learning ? `${learnt.count} of ${learnt.totalCount} found` : `${score.count} of ${score.totalCount} done &middot; ${score.points} of ${score.total} points`}</span></div>` +
-      `<div class="nb-foot">${at > 0 ? '&larr; ' : ''}turn the page${at < all.length - 1 ? ' &rarr;' : ''} &middot; Tab to close</div>` +
+      `<div class="nb-foot">${at > 0 ? '&larr; ' : ''}turn the page${at < all.length - 1 ? ' &rarr;' : ''} &middot; [Tab] to close</div>` +
       `<div class="nb-spread">${page(left, at * 2 + 1)}${page(right, at * 2 + 2)}</div>`;
     this.bucket.style.display = 'block';
     return { spread: at, count: all.length };

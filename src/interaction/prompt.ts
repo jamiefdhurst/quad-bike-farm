@@ -6,7 +6,8 @@
  *   { info, keys? }            nothing to press: a line saying why not ("The jerry can is full")
  *
  * An interactable's `prompt()` may return a string (an E action), `{ text }` (an info line) or either shape above; older prompts
- * wrote "Hold E to fill it" and "   ·   G put it down" into the text, which is read here so they show the same as the rest.
+ * write "Hold [E] to fill it" and "   ·   [G] put it down" into the text (a key as its token, #1898), which is read here so they show the same
+ * as the rest; the HUD puts the key that does it now in place of each token.
  * Pure, so tests/prompt.test.js can hold every shape to it.
  */
 
@@ -36,9 +37,9 @@ const SEP = /\s+·\s+/;
 
 const upFirst = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** "G put the can down" or "T to tip it" as ['G', 'Put the can down'], or null when the part does not start with a key. */
+/** "[G] put the can down" or "[T] to tip it" as ['G', 'Put the can down'], or null when the part does not start with a key. */
 export function keyChip(part: string): KeyChip | null {
-  const m = /^([A-Z0-9])\s+(?:to\s+)?(.+)$/.exec(part.trim());
+  const m = /^\[?([A-Z0-9])\]?\s+(?:to\s+)?(.+)$/.exec(part.trim());
   return m ? [m[1], upFirst(m[2])] : null;
 }
 
@@ -57,7 +58,7 @@ export function normalisePrompt(p: RawPrompt): NormalPrompt | null {
   }
   const line = [first, ...extra].join(', ');
   if (!line && !keys.length) return null;
-  const hold = /^hold e to /i.exec(line);
+  const hold = /^hold (?:e|\[e\]) to /i.exec(line);
   if (hold) return { action: upFirst(line.slice(hold[0].length)), hold: true, keys };
   return act ? { action: line, keys } : { info: line, keys };
 }
