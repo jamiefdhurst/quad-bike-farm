@@ -14,6 +14,10 @@ import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
+import { LAYOUT } from './layout.ts';
+import { createTerrainHeight } from './terrainHeight.ts';
+import { Track } from './track.ts';
+import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext, FarmLayout } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
@@ -430,3 +434,39 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
   scene.add(group);
   return group;
 }
+
+/** One of the yard's place builders on the real farm's ground, then lifted off it and set down at the origin, to be priced and looked at. */
+function sampleYard(build: (c: YardContext) => THREE.Group | null): THREE.Group {
+  const scene = new THREE.Group();
+  const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+  build({ scene, layout: LAYOUT, heights, fixedBox: () => undefined, random: sampleRandom() });
+  const box = new THREE.Box3().setFromObject(scene);
+  if (!box.isEmpty()) scene.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  const wrap = new THREE.Group();
+  wrap.add(scene);
+  return wrap;
+}
+
+/** What the yard kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The yard',
+  about: 'What the farmstead\'s yard and stackyard are dressed with: the barn wall\'s gear, pallets and tyres, the steel gates, bales and straw, nettles',
+  pieces: [
+    { name: 'ironTexture', about: 'Black wrought iron, hammered and pitted, with a brown rust bloom', takes: 'random', sample: () => texturePanel(ironTexture(sampleRandom())) },
+    { name: 'rubberTexture', about: 'Worn black rubber for tyres and hose', takes: 'random', sample: () => texturePanel(rubberTexture(sampleRandom())) },
+    { name: 'strawTexture', about: 'Straw stalks for bales and loose straw', takes: 'random', sample: () => texturePanel(strawTexture(sampleRandom())) },
+    { name: 'nettleTexture', about: 'A clump of nettles on a transparent card', takes: 'random', sample: () => texturePanel(nettleTexture(sampleRandom())) },
+    {
+      name: 'buildYardGates', about: 'The steel field gates at the yard\'s ways out, hung open on stone or timber posts; set down at its middle on the real farm\'s ground',
+      takes: '{ scene, layout, heights, fixedBox, random }', sample: () => sampleYard(buildYardGates),
+    },
+    {
+      name: 'buildYardFurniture', about: 'The barn wall\'s gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water',
+      takes: '{ scene, layout, heights, fixedBox, random, drawDistance }', sample: () => sampleYard(buildYardFurniture),
+    },
+    {
+      name: 'buildStackyardKit', about: 'The stackyard\'s square bales stacked in bond, two round bales, loose straw and the bale spike',
+      takes: '{ scene, layout, heights, fixedBox, random }', sample: () => sampleYard(buildStackyardKit),
+    },
+  ],
+};

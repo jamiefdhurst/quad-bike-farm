@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { materialBall, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 
 // Interior trim drawn in code (TODO 340): vinyl with its grain, seat cloth, carpet, ribbed rubber mats, perforated headlining,
 // door cards and grained plastic. Each is a small tiling canvas used as both the colour map (tinted by the material's colour) and
@@ -93,3 +94,19 @@ export function trimMaterial(kind: string, colour: THREE.ColorRepresentation, { 
   const tex = trimTexture(kind);
   return new THREE.MeshStandardMaterial({ color: colour, map: tex, bumpMap: tex, bumpScale: TRIM_KINDS[kind].bump * 400, roughness });
 }
+
+/** What the trim kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Trim',
+  about: 'Interior trim drawn in code: vinyl, cloth, carpet, rubber mats, headlining and door cards',
+  pieces: [
+    {
+      name: 'trimTexture', about: 'A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared', takes: 'kind',
+      kinds: Object.keys(TRIM_KINDS), sample: (kind = 'vinyl') => texturePanel(trimTexture(kind)),
+    },
+    {
+      name: 'trimMaterial', about: 'A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry)', takes: 'kind, colour, { roughness }',
+      kinds: Object.keys(TRIM_KINDS), sample: (kind = 'vinyl') => materialBall(trimMaterial(kind, 0x6a5a48)),
+    },
+  ],
+};

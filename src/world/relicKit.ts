@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { rustStreakTexture, rustTexture, weatheredPlasticTexture } from './quarryTextures.ts';
-import type { Parts } from './parts.ts';
+import { Parts } from './parts.ts';
+import { sampleRandom, sampleMesh, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** One rust streak: where it hangs from, the face it is on, how long and wide it is, and how far off the face (as well as `DECAL_OFF`). */
@@ -151,3 +152,59 @@ export function addPlasticChair(parts: Parts, material: THREE.Material, x: numbe
   const local = new THREE.Matrix4().compose(new THREE.Vector3(x, y - low - 0.005, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1));
   for (const g of geos) parts.add(material, g.applyMatrix4(local));
 }
+
+/** Some of the kit's pieces put into a `Parts`, and what it builds. */
+function sampleParts(add: (parts: Parts) => void): THREE.Group {
+  const parts = new Parts();
+  add(parts);
+  return parts.build();
+}
+
+/** What the relics kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The relics',
+  about: 'Things left to go to ruin: rust streaks, broken panes and their shards, a weathered folding table and a plastic chair',
+  pieces: [
+    {
+      name: 'streakMaterial', about: 'The rust streaks\' material: see-through, drawn over the face it hangs on', takes: 'random',
+      sample: () => materialBall(streakMaterial(sampleRandom())),
+    },
+    {
+      name: 'relicMaterials', about: 'The kit\'s materials: rust streaks, weathered ply and planks, rusty steel, dark fixings, weathered plastic', takes: 'random',
+      sample: () => sideBySide(Object.values(relicMaterials(sampleRandom())).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'addRustStreaks', about: 'Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z', takes: 'parts, material, streaks',
+      sample: (): THREE.Group => {
+        const wall = sampleMesh(new THREE.BoxGeometry(1.2, 1.2, 0.1).translate(0, 0.6, -0.05));
+        const streaks = sampleParts((parts) => {
+          addRustStreaks(parts, streakMaterial(sampleRandom()), [
+            { x: -0.3, y: 1.1, z: 0, normal: '+z', len: 0.7, w: 0.12 }, { x: 0.2, y: 1.0, z: 0, normal: '+z', len: 0.5, w: 0.1 },
+          ]);
+        });
+        const g = new THREE.Group();
+        g.add(wall, streaks);
+        return g;
+      },
+    },
+    {
+      name: 'brokenPaneGeometry', about: 'A pane broken through with a jagged hole, the glass left round it, flat in x-y facing +z with uvs 0..1', takes: 'w, h, random, { hole, size }',
+      sample: () => sampleMesh(brokenPaneGeometry(0.8, 1, sampleRandom()).translate(0, 0.5, 0)),
+    },
+    {
+      name: 'shardsGeometry', about: 'A scatter of glass shards lying flat', takes: 'random, count, spread',
+      sample: () => sampleMesh(shardsGeometry(sampleRandom()).translate(0, 0.01, 0)),
+    },
+    {
+      name: 'addFoldingTable', about: 'A steel-legged folding table left out, 0.8 by 0.6 m: a swollen grey chipboard top and rusty tube legs', takes: 'parts, materials, x, y, z, yaw, tilt',
+      sample: () => sampleParts((parts) => { addFoldingTable(parts, relicMaterials(sampleRandom()), 0, 0, 0, 0); }),
+    },
+    {
+      name: 'addPlasticChair', about: 'A moulded plastic garden chair with a slatted back and arms, upright or tipped on its back (both shown)', takes: 'parts, material, x, y, z, yaw, { tipped }',
+      sample: (): THREE.Group => {
+        const material = relicMaterials(sampleRandom()).plastic;
+        return sideBySide([false, true].map((tipped) => sampleParts((parts) => { addPlasticChair(parts, material, 0, 0, 0, 0, { tipped }); })), 0.3);
+      },
+    },
+  ],
+};

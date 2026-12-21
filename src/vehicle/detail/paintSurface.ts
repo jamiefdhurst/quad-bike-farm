@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 
 // A worn paint, a worn painted steel and an oily engine's paint (#920) for a vehicle's big panels (#926, moved here for the transporter, #1345): small tiling canvases drawn once and shared,
 // multiplied by each material's own colour, so a panel is never one flat colour (tests/bareBlocks.test.js). The paint has rain runs, grit and a film of dirt
@@ -97,3 +98,15 @@ export function paintSurface(kind: string): THREE.CanvasTexture {
   textures.set(kind, tex);
   return tex;
 }
+
+/** What the paint surface kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Paint surface',
+  about: 'The worn paint, painted steel, engine paint and grime textures for a vehicle\'s big panels',
+  pieces: [
+    {
+      name: 'paintSurface', about: 'A small tiling canvas texture of a worn surface, multiplied by the material\'s colour (needs UVs): paint, steel, engine or grime',
+      takes: 'kind (paint, steel, engine, grime)', sample: () => texturePanel(paintSurface('paint')),
+    },
+  ],
+};

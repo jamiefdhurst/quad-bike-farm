@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // How big each vehicle's real counterpart is (TODO 87; the real vehicle is named on the first line of its body file), so the detail items (88 to 101) can bring each model into proportion and
 // a test keeps it there. Millimetres, from the makers' published figures as best known; a vehicle item checks its own before
@@ -129,3 +130,11 @@ export function proportionErrors(measured: RealSize, real: RealSize): Partial<Re
 export const IN_PROPORTION = ['farm300', 'bruin', 'rb300', 'hornet', 'adder', 'asp', 'tz65', 'shepherd', 'clipper', 'plover', 't185', 'ursa', 'hartley', 'yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair'];
 
 export const PROPORTION_TOLERANCE = 0.08;
+
+/** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Real sizes',
+  about: 'How big each vehicle\'s real counterpart is, and the measures that check a model against it',
+  pieces: [],
+  noPieces: 'Only measures: the real sizes, a model\'s measurement and its proportion errors. Nothing here is built to be seen.',
+};

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // Radio head units (TODO 100): one piece the vehicles share, so a radio is the same wherever it is fitted and a new kind (a cassette player, a
 // loud aftermarket stereo with an orange display) is one more style here rather than a drawing inside a vehicle's model. A unit faces +Z out of a
@@ -150,3 +151,15 @@ export function buildRadio(style = 'dab', { w = 0.3, h = 0.07 }: { w?: number; h
   };
   return group;
 }
+
+/** What the radios kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Radios',
+  about: 'Radio head units for a dash, with a face drawn on a canvas that lights when it is switched on',
+  pieces: [
+    {
+      name: 'buildRadio', about: 'A radio head unit facing +z, its face a plane with `userData.setPower` to light it', takes: 'style, { w, h }',
+      kinds: Object.keys(RADIO_STYLES), sample: (kind = 'dab') => buildRadio(kind),
+    },
+  ],
+};

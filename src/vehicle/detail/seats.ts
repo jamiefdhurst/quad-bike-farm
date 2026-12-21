@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
 import { loftGeometry, sweepGeometry } from '../quadGeometry.ts';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // Seats (TODO 340): a car's bucket, a bench in pleats, and a tractor's pressed-steel pan on its spring. The sizes and where the
 // pleats and piping go are pure (`seatDims`, tested). A seat's origin is the middle of the cushion's top, at its front-to-back
@@ -107,3 +108,15 @@ export function buildSeat(kind: string, opts: SeatOpts = {}): THREE.Group {
   mesh(merge(frame), opts.mats?.frame ?? m.steel, cushion, 'seatFrame');
   return group;
 }
+
+/** What the seats kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Seats',
+  about: 'Seats for the cab: pleated buckets, benches, singles and bare pans',
+  pieces: [
+    {
+      name: 'buildSeat', about: 'A seat facing +z with its \'cushion\' and \'back\' groups, pleated with piping and a frame under it',
+      takes: 'kind, { mats, lean, headrest, ...dimensions }', kinds: Object.keys(SEAT_KINDS), sample: (kind = 'bucket') => buildSeat(kind),
+    },
+  ],
+};

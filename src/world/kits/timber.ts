@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { addBolts } from '../entranceKit.ts';
 import type { Random } from '../../core/saveData.ts';
-import type { Parts } from '../parts.ts';
+import { Parts } from '../parts.ts';
+import { sampleMaterial, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 /** A board of a boarded window: its material, geometry, place and turn in the window's frame. */
 type Board = [THREE.Material, THREE.BufferGeometry, number, number, number, number, number, number];
@@ -159,3 +160,27 @@ export function addBoards(parts: Parts, mats: Pick<BoardMaterials, 'fixing'>, bo
   const normal = new THREE.Vector3().fromArray(boards.normal).transformDirection(matrix).toArray();
   addBolts(parts, mats.fixing, pts, normal, 0.012, { washer: false }); // a 12 mm head, 8 mm proud of where it goes in, sunk 4 mm
 }
+
+/** What the timber kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Timber',
+  about: 'Timber textures, planks and the boards over a window',
+  pieces: [
+    {
+      name: 'timberTexture', about: 'Bare, painted or boarded timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
+      kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
+    },
+    { name: 'plank', about: 'A plank or board with its grain to scale', takes: 'w, h, d, tile', sample: () => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0)) },
+    {
+      name: 'boardedWindow', about: 'Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards`',
+      takes: '{ ply, plank, fixing }, w, h, random, { kind, out }', kinds: ['ply', 'planks'],
+      sample: (kind = 'ply'): THREE.Object3D => {
+        const mat = sampleMaterial();
+        const parts = new Parts();
+        const boards = boardedWindow({ ply: mat, plank: mat }, 1, 1.2, sampleRandom(), { kind });
+        addBoards(parts, { fixing: mat }, boards, new THREE.Matrix4().makeTranslation(0, 0.9, 0));
+        return parts.build();
+      },
+    },
+  ],
+};

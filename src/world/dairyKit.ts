@@ -13,6 +13,7 @@ import { timberTexture } from './kits/timber.ts';
 import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
+import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { FixedBox } from './buildContext.ts';
 
 /** The materials every piece of the dairy shares: the yard's own slab, and the kit's. */
@@ -424,3 +425,38 @@ export function buildSlurryStore(s: { x: number, z: number, r: number, height: n
   }
   return P.group;
 }
+
+/** The dairy's materials, for a sample. */
+const sampleDairy = (): DairyMaterials => dairyMaterials(sampleRandom(), sampleMaterial());
+
+/** What the dairy kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The dairy farm',
+  about: 'A small British dairy farm\'s yard, built from boxes and tubes: the milking parlour, collecting yard, bulk tank room and slurry store',
+  pieces: [
+    {
+      name: 'dairyMaterials', about: 'The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs',
+      takes: 'random, the yard\'s concrete', sample: () => sideBySide(Object.values(sampleDairy()).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'buildParlour', about: 'The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard',
+      takes: '{ x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox }',
+      sample: () => buildParlour({ x: 0, z: 0, halfX: 7, halfZ: 3, wallHeight: 3.2, ridge: 4.5 }, 0, sampleDairy(), { fixedBox: () => undefined }),
+    },
+    {
+      name: 'buildCollectingYard', about: 'The collecting yard south of the parlour: a scraped slab with a kerb, galvanised rails, a muck channel, a backing gate and a hosepipe on a reel',
+      takes: '{ minX, maxX, maxZ, gap }, { outer: { maxZ } } of the parlour, ground y0, materials, { fixedBox }',
+      sample: () => buildCollectingYard({ minX: -7, maxX: 7, maxZ: 14, gap: { z: 10, width: 4 } }, { outer: { maxZ: 3.5 } }, 0, sampleDairy(), { fixedBox: () => undefined }),
+    },
+    {
+      name: 'buildTankRoom', about: 'The bulk milk tank\'s block room with a lean-to roof, the stainless tank through its door and the tanker\'s pipe stub; its door faces south',
+      takes: '{ x, z, halfX, halfZ, wallHeight }, { x, halfX } of the parlour, ground y0, materials, { fixedBox }',
+      sample: () => buildTankRoom({ x: 0, z: 0, halfX: 2, halfZ: 2, wallHeight: 2.6 }, { x: -6, halfX: 4 }, 0, sampleDairy(), { fixedBox: () => undefined }),
+    },
+    {
+      name: 'buildSlurryStore', about: 'The slurry store: a round tank of precast panels with a lipped top, a steel ladder and hoop, a danger board and the dark crust inside',
+      takes: '{ x, z, r, height }, ground y0, materials, { fixedBox }',
+      sample: () => buildSlurryStore({ x: 0, z: 0, r: 5, height: 3.6 }, 0, sampleDairy(), { fixedBox: () => undefined }),
+    },
+  ],
+};

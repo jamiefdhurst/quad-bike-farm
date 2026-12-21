@@ -12,7 +12,8 @@ import { chamferedPostGeometry } from './kits/gates.ts';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
 import { vergeLeafTexture } from './laneVerge.ts';
 import { boltGeometry } from '../vehicle/detail/fixings.ts';
-import type { Parts } from './parts.ts';
+import { Parts } from './parts.ts';
+import { sampleRandom, sampleMaterial, sampleMesh, texturePanel, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { GateFrame } from './pitEntrance.ts';
 
 type Vec3 = number[];
@@ -457,3 +458,93 @@ export function tarmacChunkGeometry(size: number, shape: number): THREE.BufferGe
   geo.rotateX(-Math.PI / 2);
   return geo;
 }
+
+/** Some of the kit's pieces put into a `Parts`, and what it builds. */
+function sampleParts(add: (parts: Parts) => void): THREE.Group {
+  const parts = new Parts();
+  add(parts);
+  return parts.build();
+}
+
+/** What the entrance kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The entrance',
+  about: 'The way into a yard or a works off a lane: chain and padlock, hinges, concrete blocks, a height barrier, a works sign, buddleia, litter, tarmac',
+  pieces: [
+    {
+      name: 'lockMaterials', about: 'A chain\'s and a padlock\'s materials: chain gone brown, the lock\'s steel, its dark keyway', takes: 'nothing',
+      sample: () => sideBySide(Object.values(lockMaterials()).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'entranceMaterials', about: 'The kit\'s materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth', takes: 'random',
+      sample: () => sideBySide(Object.values(entranceMaterials(sampleRandom())).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'rustyPaintTexture', about: 'Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years', takes: 'random, base colour',
+      sample: () => texturePanel(rustyPaintTexture(sampleRandom(), '#a88a3e'), 0.6, 0.6),
+    },
+    {
+      name: 'addBolts', about: 'Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts`', takes: 'parts, material, points, normal, size, { washer }',
+      sample: () => sampleParts((parts) => { addBolts(parts, sampleMaterial(), [[0, 0.1, 0], [0.12, 0.1, 0], [0.24, 0.1, 0]], [0, 0, 1], 0.03); }),
+    },
+    {
+      name: 'addHinges', about: 'The hinges that hang a gate leaf on a post: a strap through the post\'s face and a collar round the leaf\'s stile at each height',
+      takes: 'parts, materials, postFace x, stileX, heights, y0',
+      sample: () => sampleParts((parts) => { addHinges(parts, entranceMaterials(sampleRandom()), 0.2, 0, [0.3, 1.0]); }),
+    },
+    {
+      name: 'addChainAndLock', about: 'A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it',
+      takes: 'parts, lock materials, height y, how far apart the stiles are',
+      sample: () => sampleParts((parts) => { addChainAndLock(parts, lockMaterials(), 1, 1.6); }),
+    },
+    {
+      name: 'addPadlock', about: 'A laminated padlock of thin plates with a keyway and shackle, its face towards +z', takes: 'parts, lock materials, x, y, z',
+      sample: () => sampleParts((parts) => { addPadlock(parts, lockMaterials(), 0, 0.5, 0); }),
+    },
+    {
+      name: 'addConcreteBlock', about: 'An interlocking concrete block, 1.6 by 0.8 by 0.8 m, chamfered with two studs and a rusty lifting eye, a few centimetres sunk',
+      takes: 'parts, materials, x, y, z, yaw, tilt, { l, w }',
+      sample: () => sampleParts((parts) => { addConcreteBlock(parts, entranceMaterials(sampleRandom()), 0, 0, 0, 0); }),
+    },
+    {
+      name: 'addHeightBarrier', about: 'A height barrier across a way: two square posts, a beam on angle cleats with reflective bands and a limit plate, along x facing +z',
+      takes: 'parts, materials, span, groundL, groundR, { clear, post, beam }',
+      sample: () => sampleParts((parts) => { addHeightBarrier(parts, entranceMaterials(sampleRandom()), 2.5, 0, 0); }),
+    },
+    {
+      name: 'addSignBoard', about: 'A works sign: a galvanised board with folded edges and a reflective edge round its face, on two square posts, facing +z',
+      takes: 'parts, materials, face material, { w, h, bottom, post }, groundL, groundR',
+      sample: () => sampleParts((parts) => { addSignBoard(parts, entranceMaterials(sampleRandom()), sampleMaterial()); }),
+    },
+    {
+      name: 'buddleiaMaterials', about: 'Buddleia\'s grey-green lance leaves, its purple flower spikes, woody stems and last year\'s brown spikes', takes: 'nothing',
+      sample: () => sideBySide(Object.values(buddleiaMaterials()).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'addBuddleia', about: 'A buddleia bush: arching stems, pairs of long leaves and a drooping purple flower spike at the end of each', takes: 'parts, materials, x, y, z, height, random',
+      sample: () => sampleParts((parts) => { addBuddleia(parts, buddleiaMaterials(), 0, 0, 0, 2.2, sampleRandom()); }),
+    },
+    {
+      name: 'litterMaterials', about: 'The litter\'s materials: a faded can, a packet, a carrier bag and a green bottle', takes: 'random',
+      sample: () => sideBySide(Object.values(litterMaterials(sampleRandom())).map((m) => materialBall(m)), 0.05),
+    },
+    {
+      name: 'addLitter', about: 'One bit of litter (a can, packet, bag or bottle; all four shown) lying or snagged as it fell', takes: 'parts, materials, kind, x, y, z, yaw, tip 0..1',
+      sample: (): THREE.Group => {
+        const mats = litterMaterials(sampleRandom());
+        return sideBySide(['can', 'packet', 'bag', 'bottle'].map((kind) => sampleParts((parts) => { addLitter(parts, mats, kind, 0, 0, 0, 0.4, 0.8); })), 0.3);
+      },
+    },
+    {
+      name: 'drapeGeometry', about: 'A drape over the ground along a way, with a skirt down into the ground along its edges, for a broken surface; here 6 m long and 4 m wide',
+      takes: 'rows [{ u, left, right }], { frame, groundY, lift, dip, cols, uvOf, skirt, endSkirt }',
+      sample: () => sampleMesh(drapeGeometry([{ u: 0, left: -2, right: 2 }, { u: 3, left: -2, right: 2 }, { u: 6, left: -2, right: 2 }], {
+        frame: { at: (u, v) => ({ x: v, z: u }), toFrame: (x, z) => ({ u: z, v: x }) }, groundY: () => 0, uvOf: (u, v) => [u / 4, v / 4], endSkirt: true,
+      })),
+    },
+    {
+      name: 'tarmacChunkGeometry', about: 'A loose lump of broken tarmac with a ragged outline, about `size` m across and 4 cm thick', takes: 'size, shape 0..1',
+      sample: () => sampleMesh(tarmacChunkGeometry(0.5, 0.4)),
+    },
+  ],
+};

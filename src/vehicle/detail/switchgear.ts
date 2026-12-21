@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
 import { lathe } from '../quadGeometry.ts';
+import { sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
 // Dash switchgear (TODO 340): toggles, rockers, pull and rotary knobs, warning lamp lenses, gauge bezels, air vents and a glovebox.
 // Each faces +Z out of a panel whose face is at z = 0 (the dash face; turn the group to suit). Moving parts are named so a poser can
@@ -128,3 +129,22 @@ export function buildGlovebox({ w = 0.3, h = 0.14, mats = {} }: { w?: number; h?
   mesh(new THREE.PlaneGeometry(w - 0.01, h - 0.01).translate(0, h / 2, -0.002), m.dark, g, 'gloveboxDark');
   return g;
 }
+
+/** What the switchgear kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Switchgear',
+  about: 'Switches, knobs, lamp lenses, gauge bezels, vents and a glovebox for a dash',
+  pieces: [
+    { name: 'buildToggle', about: 'A toggle switch, on or off', takes: '{ on, mats }', sample: () => sideBySide([buildToggle({ on: false }), buildToggle({ on: true })]) },
+    { name: 'buildRocker', about: 'A rocker switch, on or off', takes: '{ on, w, h, mats }', sample: () => sideBySide([buildRocker({ on: false }), buildRocker({ on: true })]) },
+    { name: 'buildPullKnob', about: 'A pull knob (choke, lights), pulled out by `out` m', takes: '{ out, mats }', sample: () => sideBySide([buildPullKnob(), buildPullKnob({ out: 0.02 })]) },
+    { name: 'buildRotaryKnob', about: 'A rotary knob turned by `turn` radians', takes: '{ r, turn, mats }', sample: () => buildRotaryKnob({ turn: 0.6 }) },
+    { name: 'buildLampLens', about: 'A warning lamp: a small lens in a bezel, its colour a name from the palette or a material', takes: '{ r, colour, bezel, mats }', sample: () => buildLampLens() },
+    { name: 'buildGaugeBezel', about: 'The ring and glass a dial sits in, facing +z', takes: '{ r, depth, mats }', sample: () => buildGaugeBezel() },
+    {
+      name: 'buildVent', about: 'An air vent with slats, rectangular or round, facing +z', takes: '{ w, h, slats, round, mats }',
+      sample: () => sideBySide([buildVent(), buildVent({ round: true, w: 0.06, h: 0.06 })]),
+    },
+    { name: 'buildGlovebox', about: 'A glovebox lid with its catch, facing +z', takes: '{ w, h, mats }', sample: () => buildGlovebox() },
+  ],
+};

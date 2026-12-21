@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // A chain of oval steel links laid along a path, each turned a quarter from the one before as a real chain hangs (#142's snow chains first;
 // a tow chain or a gate chain can take it too). One geometry for the lot, so a chain costs one mesh. Each link is a low ring (4 by 3
@@ -69,3 +70,15 @@ export function linkChainGeometry(points: THREE.Vector3[], { link = 0.026, wire 
   geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   return geo;
 }
+
+/** What the link chain kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Link chain',
+  about: 'A chain of oval steel links laid along a path as one geometry: snow chains, a tow chain, a gate chain',
+  pieces: [
+    {
+      name: 'linkChainGeometry', about: 'The links along a polyline as one geometry, each turned a quarter from the one before',
+      takes: 'points, { link, wire, normal }', sample: () => sampleMesh(linkChainGeometry([new THREE.Vector3(0, 0.2, 0), new THREE.Vector3(0.5, 0.2, 0)])),
+    },
+  ],
+};

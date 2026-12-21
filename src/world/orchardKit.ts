@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { timberTexture } from './kits/timber.ts';
 import { corrugatedTexture } from './outbuildingProps.ts';
+import { sampleRandom, type Kit } from './kits/catalogue.ts';
 
 const mat = (color: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
 /** A material from a texture of the kits, tiled `repeat` times. */
@@ -169,3 +170,19 @@ export function buildPigArk(random: () => number, merge = true): THREE.Group {
   shadowed(g);
   return merge ? mergedByMaterial(g) : g;
 }
+
+/** What the orchard kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The orchard',
+  about: 'The orchard\'s two houses, each in its fenced run: the hens\' house and the pig\'s ark, both facing +x',
+  pieces: [
+    {
+      name: 'buildHenHouse', about: 'The hens\' house: a raised timber house on four legs with a pitched tin roof, pop-hole and ramp, nest box, hatch and vent; facing +x, 1.6 by 1.1 m',
+      takes: 'random, merge', sample: () => buildHenHouse(sampleRandom()),
+    },
+    {
+      name: 'buildPigArk', about: 'The pig\'s ark: a timber-skidded shelter with a curved corrugated tin roof, a boarded back and a doorway facing +x; 2.4 m long',
+      takes: 'random, merge', sample: () => buildPigArk(sampleRandom()),
+    },
+  ],
+};

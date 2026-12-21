@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 
 // Decals and stickers for the vehicle models (TODO 87): makers' badges, stripes, warning labels, a chassis plate, race numbers and
 // a dealer's sticker, drawn on canvases. Never a real maker's name or logo: every maker here is made up (docs/decisions/vehicles.md, "A
@@ -273,3 +274,26 @@ export function decalMesh(kind: string, opts: DecalOpts = {}, { width = 0.2, rou
   mesh.name = name;
   return mesh;
 }
+
+/** What the decals kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Decals',
+  about: 'Maker badges, stripes, warning labels, chassis plates, race numbers and the dealer\'s sticker, drawn on a canvas, never with a real maker\'s name',
+  pieces: [
+    {
+      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared',
+      takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }', sample: () => texturePanel(decalTexture('badge', { maker: 'kestrel', model: 'Farm 300' }), 0.5, 0.19),
+    },
+    {
+      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer',
+      takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name }', sample: () => sideBySide([
+        decalMesh('badge', { maker: 'hartley', model: 'Tractor' }, { width: 0.2 }),
+        decalMesh('stripes', { colours: ['#d02020', '#ffffff'], text: 'FARM' }, { width: 0.3 }),
+        decalMesh('warning', {}, { width: 0.15 }),
+        decalMesh('chassis', { maker: 'kestrel', seed: 3, year: 2019, model: 'Farm 300' }, { width: 0.15 }),
+        decalMesh('number', { text: '12' }, { width: 0.15 }),
+        decalMesh('dealer', {}, { width: 0.2 }),
+      ], 0.05),
+    },
+  ],
+};

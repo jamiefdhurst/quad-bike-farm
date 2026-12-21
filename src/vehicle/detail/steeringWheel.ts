@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
 import { sweepGeometry } from '../quadGeometry.ts';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // Steering wheels (TODO 340). A wheel lies in its group's XZ plane with the column along +Y (as the cars' and the Tor's and Crag's wheels
 // sit on their columns): +Z is twelve o'clock, +X the driver's left (nine o'clock as they see it). The layout is pure: which way
@@ -119,3 +120,15 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
   group.userData.grips = wheelGrips(r);
   return group;
 }
+
+/** What the steering wheel kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Steering wheels',
+  about: 'Steering wheels for the cab, each with its spokes and where the hands go',
+  pieces: [
+    {
+      name: 'buildSteeringWheel', about: 'A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column',
+      takes: '{ r, style, worn, mats }', kinds: Object.keys(WHEEL_STYLES), sample: (kind = 'flat') => buildSteeringWheel({ style: kind }),
+    },
+  ],
+};

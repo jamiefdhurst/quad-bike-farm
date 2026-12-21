@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import type { FixedBox } from './buildContext.ts';
-import type { VillageMaterials } from './villageMaterials.ts';
+import { makeVillageMaterials, type VillageMaterials } from './villageMaterials.ts';
+import { sampleRandom, sampleMesh, type Kit } from './kits/catalogue.ts';
 
 /**
  * The village's materials as a building's pieces read them (villageMaterials.ts), with the building's own walls and roof in `wall`, `roof` and
@@ -426,3 +427,80 @@ export function crossGable(
   cap.rotation.z = Math.PI / 4;
   f.solid(x, wallHeight / 2, zc, w / 2, wallHeight / 2 + 0.6, (projection + 0.2) / 2);
 }
+
+/** A house's frame, its materials (brick walls, clay tiles) and its box, for a sample: `build` adds the piece to it. */
+function sampleHouse(build: (f: Frame, m: KitMaterials, b: KitBuilding) => void): THREE.Group {
+  const group = new THREE.Group();
+  const M = makeVillageMaterials(sampleRandom(), { doorColours: ['#7a1f2b'] });
+  const m: KitMaterials = { ...M, wall: M.brick, roof: M.clay, ridgeCap: M.clay };
+  const f = new Frame({ group, x: 0, z: 0, yaw: 0, y0: 0, fixedBox: () => undefined });
+  build(f, m, { halfX: 4, halfZ: 3, wallHeight: 5, ridge: 7.2 });
+  return group;
+}
+
+/** What the buildings kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Buildings',
+  about: 'The village\'s house parts, built in a building\'s own frame (+z the front): the shell and roof, chimneys, windows, doors, porches, dormers',
+  pieces: [
+    {
+      name: 'shellAndRoof', about: 'The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes',
+      takes: 'frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters }',
+      sample: () => sampleHouse((f, m, b) => { shellAndRoof(f, b, m); }),
+    },
+    {
+      name: 'gableGeometry', about: 'A gable end: a triangle standing on y = 0 facing along x, its uvs tiled', takes: 'width, rise, depth, tile, vOffset',
+      sample: () => sampleMesh(gableGeometry(6, 2.2, 0.4)),
+    },
+    {
+      name: 'chimney', about: 'A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots', takes: 'frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d }',
+      sample: () => sampleHouse((f, m, b) => { shellAndRoof(f, b, m); chimney(f, b, m, -2.5, { pots: 2 }); }),
+    },
+    {
+      name: 'windowAt', about: 'A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked',
+      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel }',
+      sample: () => sampleHouse((f, m, b) => {
+        f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
+        windowAt(f, m, { x: 0, y: 2.6, wallZ: b.halfZ, flowers: true });
+      }),
+    },
+    {
+      name: 'flowerBox', about: 'A window box of flowers: a trough with a row of bright blooms and trailing green', takes: 'frame, materials, x, y, z, w, face',
+      sample: () => sampleHouse((f, m) => { flowerBox(f, m, 0, 0.5, 0, 1.2); }),
+    },
+    {
+      name: 'bayWindow', about: 'A three-sided bay window on a stone base under a lead hood', takes: 'frame, materials, { x, w, depth, h, base, wallZ, face, lit }',
+      sample: () => sampleHouse((f, m, b) => {
+        f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
+        bayWindow(f, m, { x: 0, wallZ: b.halfZ });
+      }),
+    },
+    {
+      name: 'doorAt', about: 'A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked',
+      takes: 'frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp }',
+      sample: () => sampleHouse((f, m, b) => {
+        f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
+        doorAt(f, m, { x: 0, wallZ: b.halfZ, colour: '#7a1f2b', number: 3, fanlight: true });
+      }),
+    },
+    {
+      name: 'porch', about: 'A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof', takes: 'frame, materials, { x, w, depth, height, wallZ, face, roofMat }',
+      sample: () => sampleHouse((f, m, b) => {
+        f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
+        porch(f, m, { x: 0, wallZ: b.halfZ, roofMat: m.clay });
+      }),
+    },
+    {
+      name: 'dormer', about: 'A dormer in the front slope: cheeks, a little gabled roof and a window in its face', takes: 'frame, materials, { x, b, roofInfo, lit, roofMat }',
+      sample: () => sampleHouse((f, m, b) => { dormer(f, m, { x: 0, b, roofInfo: shellAndRoof(f, b, m), roofMat: m.clay }); }),
+    },
+    {
+      name: 'crossGable', about: 'A gabled wing standing out of the front wall with its own pitched roof sunk into the main slope',
+      takes: 'frame, materials, { x, w, projection, wallZ, wallHeight, ridge, roofMat, mainRidge, roofInfo }',
+      sample: () => sampleHouse((f, m, b) => {
+        const roofInfo = shellAndRoof(f, b, m);
+        crossGable(f, m, { x: 0, wallZ: b.halfZ, wallHeight: b.wallHeight, ridge: 6.4, roofMat: m.clay, mainRidge: b.ridge, roofInfo });
+      }),
+    },
+  ],
+};

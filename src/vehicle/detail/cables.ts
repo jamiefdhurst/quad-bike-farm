@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sweepGeometry } from '../quadGeometry.ts';
+import { sampleMaterial, sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // Cables and hoses for the vehicle models (TODO 87): throttle and brake cables from the bars, wiring looms, fuel and coolant hoses,
 // hydraulic pipes. A cable runs through the points it's clipped to and sags a little between them under its own weight (`cablePath`,
@@ -85,3 +86,26 @@ export function pathLength(path: readonly (readonly number[])[]): number {
   for (let i = 1; i < path.length; i++) len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
   return len;
 }
+
+const SAMPLE_RUN = [[0, 0.1, 0], [0.15, 0.25, 0.1], [0.3, 0.1, 0.2], [0.45, 0.2, 0.2]];
+
+/** What the cables kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Cables',
+  about: 'Throttle and brake cables, wiring looms and hoses run through anchor points, as geometry for the model\'s own materials',
+  pieces: [
+    {
+      name: 'cableGeometry', about: 'A cable of radius `r` sagging through its anchors',
+      takes: 'anchors, r, { sag, steps, radial }', sample: () => sampleMesh(cableGeometry(SAMPLE_RUN, 0.006)),
+    },
+    {
+      name: 'hoseGeometry', about: 'A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group',
+      takes: 'anchors, r, { sag, steps, radial, ribbed, clamps }', sample: (): THREE.Object3D => {
+        const { hose, clamps } = hoseGeometry(SAMPLE_RUN, 0.015, { ribbed: true });
+        const g = new THREE.Group();
+        g.add(sampleMesh(hose), sampleMesh(clamps, sampleMaterial()));
+        return g;
+      },
+    },
+  ],
+};

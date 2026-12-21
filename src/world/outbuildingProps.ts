@@ -9,6 +9,7 @@ import { enableShadows } from './assets.ts';
 import { context2d } from '../core/pageElement.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { blockTexture, blockWallGeometry } from './kits/walls.ts';
+import { sampleRandom, sampleMesh, texturePanel, type Kit } from './kits/catalogue.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DutchBarnShape, FieldShedShape, Outbuildings } from './outbuildings.ts';
@@ -428,3 +429,19 @@ function buildMuckHeap({ scene, layout, heights, physics, RAPIER, random }: Buil
   if (desc) physics.createCollider(desc.setFriction(0.5));
 }
 
+
+/** What the outbuilding props kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Outbuilding props',
+  about: 'The tin sheet and the world-scaled box the farm\'s outbuildings, sheds and the village are made from',
+  pieces: [
+    {
+      name: 'corrugatedTexture', about: 'Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down', takes: 'random, base colour, rust 0..1',
+      sample: () => texturePanel(corrugatedTexture(sampleRandom(), '#8d9294', 0.5), 1.2, 3),
+    },
+    {
+      name: 'worldBox', about: 'A box whose texture coordinates are in metres, so a texture repeats evenly on every face', takes: 'w, h, d, tileU, tileV',
+      sample: () => sampleMesh(worldBox(1.2, 0.8, 0.6).translate(0, 0.4, 0)),
+    },
+  ],
+};

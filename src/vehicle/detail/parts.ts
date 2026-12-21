@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { materialBall, sampleMesh, sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
 // Small helpers and a default palette shared by the cab and interior kit (TODO 340). Every builder takes `mats` to override any of
 // these, so a vehicle can give its seats its own vinyl or its switches its own plastic; the mud coat copies them per vehicle.
@@ -97,3 +98,22 @@ export function keepGroup(name?: string): THREE.Group {
   g.userData.keep = true;
   return g;
 }
+
+/** What the parts kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Parts',
+  about: 'The cab and interior kit\'s default materials and the rounded box its small parts are made of',
+  pieces: [
+    {
+      name: 'cabMats', about: 'The kit\'s default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared', takes: 'nothing',
+      sample: (): THREE.Object3D => {
+        const m = cabMats();
+        return sideBySide([materialBall(m.plastic), materialBall(m.vinyl), materialBall(m.chrome), materialBall(m.steel), materialBall(m.alloy), materialBall(m.red)]);
+      },
+    },
+    {
+      name: 'rounded', about: 'A rounded box geometry with no UVs, the corner radius kept inside the box', takes: 'w, h, d, r, segments',
+      sample: () => sampleMesh(rounded(0.4, 0.2, 0.2, 0.04).translate(0, 0.1, 0), cabMats().plastic),
+    },
+  ],
+};

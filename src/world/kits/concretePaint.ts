@@ -3,6 +3,8 @@
 // it has only those. A 16 m tile (the neighbour's yard, in cells of four different ones) adds a patched square, a dragged smear, tread marks, blade scrapes
 // and a swept patch, and is cut at its edge, which is a joint. The drain's damp and slime and the wear are in `paintSlabWear`, placed on the slab.
 
+import type { Kit } from './catalogue.ts';
+
 const TAU = Math.PI * 2;
 const JOINT = 4; // m between joints
 
@@ -283,3 +285,11 @@ export function paintSlabWear(
   }
   ctx.restore();
 }
+
+/** What the concrete painting holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Concrete paint',
+  about: 'The brush work under the concrete textures',
+  pieces: [],
+  noPieces: 'Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit.',
+};

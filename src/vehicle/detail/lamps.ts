@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
 import { lathe } from '../quadGeometry.ts';
+import type { Kit } from '../../world/kits/catalogue.ts';
 
 // Lamps for the vehicles (TODO 340): round and rectangular headlamps with a reflector behind a fluted lens, indicators, tail
 // clusters and a work lamp. Each faces +Z with its lens's front at about z = 0 and the body behind. The lens is a mesh named
@@ -96,3 +97,15 @@ export function buildLamp(kind = 'round', { r = 0.09, w = 0.18, h = 0.11, mats =
   }
   return g;
 }
+
+/** What the lamps kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Lamps',
+  about: 'Head, tail, indicator and work lamps for the vehicles, each lens named for the light code',
+  pieces: [
+    {
+      name: 'buildLamp', about: 'A lamp facing +z, its lens named `lens` (or `lens_<part>` on a tail cluster) for the light code',
+      takes: 'kind, { r, w, h, mats }', kinds: LAMP_KINDS, sample: (kind = 'round') => buildLamp(kind),
+    },
+  ],
+};
