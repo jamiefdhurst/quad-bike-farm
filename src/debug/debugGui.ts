@@ -44,6 +44,8 @@ import type { DEFAULT_KEEPALIVE_PARAMS } from '../npc/keepAlive.ts';
 import type { TuningEntry, TuningRange } from '../core/tuning.ts';
 import { isObjectLike, prop } from '../core/saveData.ts';
 import { needs } from '../core/needs.ts';
+import { FOR_SALE } from '../farm/classifieds.ts';
+import { SPAWN_CONDITIONS, spawnVehicle, removeVehicle, farmGame } from '../farm/spawnVehicle.ts';
 
 /** A vehicle as the Vehicles tab reads and sets it: as the scenes and the console's tree do. */
 export type PanelUnit = PanelGame['units'][number] & SceneUnit & TreeUnit & {
@@ -670,6 +672,13 @@ export class DebugGui {
       g.player.moveTo({ x: q.position.x + 2.5, y: g.world.heightAt(q.position.x + 2.5, q.position.z) + 0.5, z: q.position.z });
     });
     row(one, 'Put it back where it started', () => this.unit().resetToSpawn(g.world));
+    row(one, 'Remove it from the farm', () => { // as `remove` does (#2006): at once, out of the save, no money
+      const { said, unit } = removeVehicle(farmGame(g), this.unit().id);
+      toast(said);
+      if (!unit) return;
+      this.pickedId = null;
+      this.rebuildVehicle();
+    });
     const all = this.addFolder('Vehicles', 'Do something to every vehicle');
     row(all, 'Start them all (warm, fuel on)', () => g.units.forEach(startOne));
     row(all, 'Switch them all off (fuel off)', () => g.units.forEach(stopOne));
@@ -677,6 +686,13 @@ export class DebugGui {
     row(all, 'Put them all right (not quirks)', () => g.units.forEach((u) => putRight(u, g)));
     row(all, 'Put them all back in the yard', () => g.units.forEach((u) => u.resetToSpawn(g.world)));
     all.close();
+    // As `spawn` does (#2006): one of a model for sale, on the yard's free ground nearest you, bought for nothing so the save keeps it.
+    const put = this.addFolder('Vehicles', 'Put a vehicle on the farm');
+    const pick = { model: 'bruin', condition: 'normal' };
+    put.add(pick, 'model', Object.keys(FOR_SALE)).name('model');
+    put.add(pick, 'condition', [...SPAWN_CONDITIONS]).name('condition');
+    row(put, 'Put it on the yard now', () => toast(spawnVehicle(farmGame(g), pick.model, pick.condition).said));
+    put.close();
   }
 
   /** While the panel is open and following you, rebuild the Vehicles tab when the vehicle you are on or looking at changes. */

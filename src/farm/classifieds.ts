@@ -427,9 +427,7 @@ export class Market {
   sell(id: string, offer: { price: number } | null, ctx: SellContext, day: number | null = null, due: number | null = null): { price: number, due: number | null } | null {
     if (this.sellWhyNot(id, ctx)) return null;
     const { price } = needs(offer, `an offer for ${id}`); // a sale the board allows has one (farm/farmMarket.ts): checked before the lists change
-    const at = this.bought.findIndex((b) => unitIdOf(b) === id);
-    if (at >= 0) this.bought.splice(at, 1);
-    else this.sold.push(id);
+    this.leave(id);
     this.purse += price;
     this.today.sold += price;
     this.note(day, 'sold', modelOf(id), price);
@@ -456,12 +454,40 @@ export class Market {
     this.purse -= ad.price;
     this.today.spent += ad.price;
     this.ads = this.ads.filter((a) => a !== ad);
-    const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
+    const record = this.record(ad, ad.price, day, taken, due);
+    this.note(day, 'bought', ad.specId, ad.price);
+    return record;
+  }
+
+  /**
+   * A vehicle put on the farm for nothing (the console's `spawn`, #2006): kept as bought, so the save has it, with no money, no line on the tin's card and no
+   * mover. Null once you have as many bought as you may, as the board says.
+   */
+  take(ad: Ad, day: number | null = null, taken: string[] = []): Bought | null {
+    if (this.bought.length >= this.p.maxBought) return null;
+    return this.record(ad, 0, day, taken, null);
+  }
+
+  /** The bought record for `ad` at `price`, with the lowest unit id of its model that `taken` and the other bought ones leave free, kept with the bought. */
+  record(ad: Ad, price: number, day: number | null, taken: string[], due: number | null): Bought {
+    const { specId, colour, hours, miles, wear, bodyWear } = ad;
     const unitId: string = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
     const record: Bought = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}) /* sold as a non-runner (#1705), not whether it starts now */, ...(isFiniteNumber(due) ? { due } : {}) };
     this.bought.push(record);
-    this.note(day, 'bought', specId, price);
     return record;
+  }
+
+  /** A vehicle gone from the farm for nothing (the console's `remove`, #2006): out of the save as a sold one goes, with no money and no collection. */
+  drop(id: string): void {
+    this.leave(id);
+    this.collections = this.collections.filter((c) => c.id !== id);
+  }
+
+  /** Takes the unit `id` out of what the save keeps: a bought one out of the bought, a dealt one on the list that leaves the fleet in the morning. */
+  leave(id: string): void {
+    const at = this.bought.findIndex((b) => unitIdOf(b) === id);
+    if (at >= 0) this.bought.splice(at, 1);
+    else if (!this.sold.includes(id)) this.sold.push(id);
   }
 
   toJSON(): { purse: number, bought: Bought[], sold: string[], ledger: LedgerEntry[] } {

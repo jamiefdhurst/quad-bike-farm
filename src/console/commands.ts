@@ -48,6 +48,9 @@ export interface CommandHost extends TreeHost {
   byHand(what: string, tool: string | undefined, job: string | undefined): unknown;
   partHold(part: string, kind: string | undefined): unknown;
   dip(id: string | null, what: string): unknown;
+  spawnModels(): { models: string[], conditions: string[] };
+  spawnVehicle(model: string, condition?: string, options?: { evenSeeded?: boolean }): string;
+  removeVehicle(id: string, options?: { evenSeeded?: boolean }): string;
   moverNow(): unknown;
   moverBring(): unknown;
   moverCollect(): unknown;
@@ -456,6 +459,30 @@ export function buildCommands(host: CommandHost): Command[] {
         }),
     },
 
+    {
+      name: 'spawn',
+      group: 'Vehicles',
+      usage: 'spawn <model> [normal|new|project-running|project-broken]',
+      help: 'put one of a model for sale on the yard now, on the free ground nearest you, in that condition (normal on its own), as bought for nothing so the save keeps it (#2006); not in a seeded game',
+      examples: ['spawn bruin', 'spawn hartley new', 'spawn farm300 project-broken'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? host.spawnModels().models : tokens.length === 1 ? host.spawnModels().conditions : []),
+      run: ([model, condition]) => {
+        if (!model) throw new Error(`spawn which? ${host.spawnModels().models.join(', ')}`);
+        return host.spawnVehicle(model.toLowerCase(), condition?.toLowerCase());
+      },
+    },
+    {
+      name: 'remove',
+      group: 'Vehicles',
+      usage: 'remove <vehicle>',
+      help: 'take a vehicle off the farm now, as the mover takes a sold one but with no trailer and no money, and out of the save (#2006); not your car, a girl\'s car, or one you or a girl are on or towing, and not in a seeded game',
+      examples: ['remove bruin-2'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? vehicleIds() : []),
+      run: ([id]) => {
+        if (!id) throw new Error(`remove which? ${vehicleIds().join(', ')}`);
+        return host.removeVehicle(needVehicle(id));
+      },
+    },
     {
       name: 'bonnet',
       group: 'Vehicles',
