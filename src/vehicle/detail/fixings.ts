@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sampleMaterial, sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // Bolt heads, nuts and washers for the vehicle models (TODO 87). Small, so a vehicle's bolts on one material are merged into one
 // mesh (`boltsMesh`). The placing is pure (`boltCircle`, `boltRow`, tested). Every bolt stands on y = 0 with its head up (+Y) in its
@@ -95,3 +96,23 @@ export function boltsMesh(points: readonly Xyz[], normal: Xyz | readonly Xyz[], 
   mesh.name = opts.name ?? 'bolts';
   return mesh;
 }
+
+/** What the fixings kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Fixings',
+  about: 'Bolts, nuts and washers, singly or in a row or circle, for the vehicles\' flanges and panels',
+  helpers: {
+    boltCircle: 'where bolts go round a circle, as points for boltsMesh',
+    boltRow: 'where bolts go along a row, as points for boltsMesh',
+  },
+  pieces: [
+    {
+      name: 'boltGeometry', about: 'One bolt head, its axis along +y, of `kind`, with a washer if asked',
+      takes: '{ size, kind, washer }', kinds: BOLT_KINDS, sample: (kind = 'hex') => sampleMesh(boltGeometry({ kind, size: 0.05 })),
+    },
+    {
+      name: 'boltsMesh', about: 'One mesh of bolts at points, each head facing a normal and each hex turned its own way',
+      takes: 'points, normal, material, { size, kind, washer, name }', sample: () => sampleMesh(boltsMesh(boltCircle(6, 0.12), [0, 0, 1], sampleMaterial(), { size: 0.03 }).geometry),
+    },
+  ],
+};

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // Touch wear (TODO 340): where hands and feet go, a vehicle wears differently from its edges. Knobs and grips polish, pedal rubbers
 // and footboards rub smooth and pale, a seat's edge where you slide on and off goes shiny and grey, paint wears through to metal.
@@ -85,3 +86,16 @@ export function findTouchPoints(model: THREE.Object3D, frame: THREE.Object3D): T
   });
   return [...(model.userData.touchWear ?? []), ...touchPoints(found)].slice(0, MAX_TOUCH);
 }
+
+/** What the touch wear kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Touch wear',
+  about: 'Where hands, feet and knees wear a vehicle\'s paint, found from the names of its parts',
+  helpers: {
+    touchPoints: 'where hands and boots touch, as positions',
+    packTouch: 'packs the touch points into numbers for the shader',
+    findTouchPoints: 'finds the touch points on a model, as positions',
+  },
+  pieces: [],
+  noPieces: 'Only finders and packers of numbers: the touch points a model\'s named parts give. Nothing here is built to be seen.',
+};

@@ -8,6 +8,7 @@ export const WORLD_SCENES: Scene[] = [
     label: 'Put you by Far Field\'s pond on a hard frosty morning, frozen over with its margin open, and the river\'s edges iced (tp me to wet for the Wet Meadow pond, tp me to river for the river)',
     lines: ['weather sunny', 'weather.temperature -5', 'weather.time 9', 'weather.pondIce 1', 'weather.riverIce 1', 'tp me to farpond'],
   },
+  { id: 'kits', label: 'Stand every piece of every kit in rows by kit in Long Piece at midday, each named on a board, with you at the near edge facing them (#1895): what each kit holds, to look at before building your own; docs/kits.md lists them with their prices', lines: ['weather sunny', 'weather.time 12'], setup: 'kitLineup' },
   { id: 'snow', label: 'Set up snow falling at midday, in the yard', lines: ['weather snow', 'weather.time 12', 'tp me to yard'] },
   { id: 'snowJob', label: 'A snowy morning with clearing the snow on the board, the RB300 in the yard with its blade fitted and down, and you on it: push the snow off the yard and the drive, then hear the girls when it comes off (job snow done does it at once)', lines: ['weather snow', 'weather.snowCover 0.9', 'weather.time 9', 'job snow board', 'tp rb300 to yard', 'vehicle.rb300.snowBlade true', 'vehicle.rb300.snowBladeDown true', 'tp me rb300'] },
   { id: 'flock', label: 'Put the flock on its half of the hill just past the stream, and you looking at it', lines: ['weather fair', 'weather.time 10'], setup: 'flock' },

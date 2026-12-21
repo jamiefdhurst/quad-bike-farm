@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
 import { bootGeometry, lathe, sweepGeometry } from '../quadGeometry.ts';
+import { sampleMesh, sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
 // Levers and pedals for the cabs (TODO 340): gear knobs, a lever in its gaiter, a transfer lever, handbrakes, pedals. A lever's
 // pivot is its group's origin and it stands up +Y; a pedal hangs from its pivot down -Y with its pad facing +Z (towards the
@@ -122,3 +123,40 @@ export function buildPedal(kind = 'pad', { drop = 0.22, mats = {} }: { drop?: nu
 export function pedalLayout(n: number, { x = 0, spacing = 0.08 }: { x?: number; spacing?: number } = {}): number[] {
   return Array.from({ length: n }, (_, i) => x + (i - (n - 1) / 2) * spacing);
 }
+
+/** What the cab controls kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Cab controls',
+  about: 'Knobs, floor levers, handbrakes and pedals for the cabs, each pivoting at its group\'s origin for a poser to swing',
+  helpers: {
+    pedalLayout: 'where the pedals go, as positions',
+  },
+  pieces: [
+    {
+      name: 'knobGeometry', about: 'A gear or lever knob of `kind`, sitting on the origin',
+      takes: 'kind, size', kinds: KNOB_KINDS, sample: (kind = 'ball') => sampleMesh(knobGeometry(kind)),
+    },
+    {
+      name: 'buildLever', about: 'A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot',
+      takes: '{ length, crank, knob, knobSize, gaiter, mats }', sample: (): THREE.Object3D => {
+        const { group, gaiter } = buildLever({ crank: 0.04 });
+        const g = new THREE.Group();
+        g.add(group);
+        if (gaiter) g.add(gaiter);
+        return g;
+      },
+    },
+    {
+      name: 'buildHandbrake', about: 'A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant',
+      takes: 'kind (centre, pistol, ratchet), { mats }', sample: () => sideBySide(['centre', 'pistol', 'ratchet'].map((k) => {
+        const brake = buildHandbrake(k);
+        if (brake.userData.quadrant instanceof THREE.Object3D) brake.add(brake.userData.quadrant);
+        return brake;
+      }), 0.2),
+    },
+    {
+      name: 'buildPedal', about: 'A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad',
+      takes: 'kind (pad, organ, tractor), { drop, mats }', sample: () => sideBySide(['pad', 'organ', 'tractor'].map((k) => buildPedal(k)), 0.1),
+    },
+  ],
+};

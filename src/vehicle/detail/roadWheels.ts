@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cabMats, merge, mesh, type KitMats } from './parts.ts';
 import { boltCircle } from './fixings.ts';
 import { lathe } from '../quadGeometry.ts';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // Road wheels (TODO 340): a pressed steel wheel (plain, or with slots or round holes round its face), a domed hubcap, a full plastic
 // trim, and alloys in a few patterns. Axle along X, centred on the hub; `side` +1 is outboard to +X. They go in the wheel's `spin`
@@ -93,3 +94,20 @@ export function buildRoadWheel(
   }
   return g;
 }
+
+/** What the road wheels kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Road wheels',
+  about: 'Road wheels for the vehicles: pressed steel, slotted, holed, hubcapped, trimmed and alloy, each with its nuts',
+  helpers: {
+    faceOpenings: 'a wheel face\'s openings, as numbers',
+    alloySpokes: 'an alloy\'s spokes, as numbers',
+  },
+  pieces: [
+    {
+      name: 'buildRoadWheel', about: 'A road wheel with its axle along x, its face on the +x side (`side` flips it), without the tyre',
+      takes: 'kind, { rimR, width, side, nuts, style, spokes, mats }', kinds: ROAD_WHEEL_KINDS,
+      sample: (kind = 'steel') => buildRoadWheel(kind),
+    },
+  ],
+};

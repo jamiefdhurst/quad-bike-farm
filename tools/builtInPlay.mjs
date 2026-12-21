@@ -41,6 +41,13 @@ export const KINDS = { isBufferGeometry: 'geometry', isMaterial: 'material', isT
 export const SPAWN_FILE = '/src/farm/spawnVehicle.ts';
 
 /**
+ * The other maker allowed to build in play (#1895): the kit line-up (`scene kits`), which stands every piece of every kit to be looked at, built when
+ * the scene is first run (Jamie, 21 December 2026, as the wardrobe's line-up is kept). A record with this file on its stack is counted with the spawn's,
+ * as built on purpose; a kit piece built in play from anywhere else still fails. In the page's counter as a string too.
+ */
+export const LINEUP_FILE = '/src/debug/kitLineup.ts';
+
+/**
  * Installed before the page loads (`evaluateOnNewDocument`): counts nothing until `startCounting` turns it on. Each thing made while the game
  * is not paused is kept as { kind, maker, frame, doing }: the first `src/` function on its stack, the frame it was made in (by the page's own
  * frame count) and what the smoke run was doing (`window.smokeDoing`). A program's record also has `program`, its number among all those linked
@@ -61,7 +68,8 @@ export function installBuildCounter(kinds) {
     }
     return '(not the game)';
   };
-  const spawnOf = (stack) => stack.includes('/src/farm/spawnVehicle.ts'); // SPAWN_FILE (#2006): built on purpose by `spawn`, not counted
+  // SPAWN_FILE (#2006) and LINEUP_FILE (#1895): built on purpose by `spawn` or the kit line-up, not counted
+  const spawnOf = (stack) => stack.includes('/src/farm/spawnVehicle.ts') || stack.includes('/src/debug/kitLineup.ts');
   const note = (kind) => {
     if (!built.on) return null;
     if (window.game?.isPaused?.()) {
@@ -209,7 +217,7 @@ export function programWords({ material, on, differs }, most = 4) {
  * `makers` each maker's counts by kind.
  */
 export function checkBuilt({ records: all, frames = 0 }, known = KNOWN_MAKERS) {
-  const records = all.filter((r) => !r.spawn); // what `spawn` built on purpose (#2006, SPAWN_FILE) is not counted
+  const records = all.filter((r) => !r.spawn); // what `spawn` or the kit line-up built on purpose (#2006 SPAWN_FILE, #1895 LINEUP_FILE) is not counted
   const makers = new Map();
   for (const r of records) {
     const m = makers.get(r.maker) ?? { maker: r.maker, total: 0, kinds: {}, doing: new Set(), frames: new Set(), programs: [] };
@@ -240,7 +248,7 @@ export function builtSummary({ makers, total, frames, spawned = 0 }, known = KNO
   const lines = [
     '### Built in a frame of play',
     '',
-    `${total.toLocaleString('en-GB')} things built in ${frames.toLocaleString('en-GB')} frames of play; ${Object.keys(known).length} known makers left in \`KNOWN_MAKERS\` (tools/builtInPlay.mjs), under ${new Set(Object.values(known).map((v) => v.issue)).size} issues; the list only shrinks.${spawned ? ` ${spawned.toLocaleString('en-GB')} more built by \`spawn\` on purpose, not counted (#2006).` : ''}`,
+    `${total.toLocaleString('en-GB')} things built in ${frames.toLocaleString('en-GB')} frames of play; ${Object.keys(known).length} known makers left in \`KNOWN_MAKERS\` (tools/builtInPlay.mjs), under ${new Set(Object.values(known).map((v) => v.issue)).size} issues; the list only shrinks.${spawned ? ` ${spawned.toLocaleString('en-GB')} more built by \`spawn\` or the kit line-up on purpose, not counted (#2006, #1895).` : ''}`,
   ];
   if (makers.length) {
     lines.push('', '| Maker | Built | Frames | Issue |', '| --- | --- | --- | --- |');

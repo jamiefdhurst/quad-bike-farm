@@ -5,6 +5,7 @@
 import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
 import type { CanvasTexture } from 'three';
+import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 type Ctx = CanvasRenderingContext2D;
@@ -1060,3 +1061,47 @@ export function heightPlateTexture(text = '2.1m'): Texture {
     ctx.fillText(text, w / 2, h / 2 + 2);
   });
 }
+
+/** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
+const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
+
+/** What the village textures kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Village textures',
+  about: 'The village\'s drawn textures: brick, tiles and thatch, signwriting and road signs, the pumps, the shop and the garage',
+  helpers: {
+    carParkBays: 'where the car park\'s bays fall, as numbers',
+  },
+  pieces: [
+    { name: 'brickTexture', about: 'Red brick in stretcher bond for the houses and walls', takes: 'random', sample: () => panelOf(brickTexture(sampleRandom()), 1.2) },
+    { name: 'clayTileTexture', about: 'Clay roof tiles in courses', takes: 'random', sample: () => panelOf(clayTileTexture(sampleRandom()), 1.2) },
+    { name: 'thatchTexture', about: 'Straw thatch for the cottage roofs', takes: 'random', sample: () => panelOf(thatchTexture(sampleRandom()), 1.2) },
+    { name: 'pavingTexture', about: 'Paving slabs for the village footways', takes: 'random', sample: () => panelOf(pavingTexture(sampleRandom()), 1.2) },
+    { name: 'carParkTexture', about: 'The pub car park\'s tarmac with its painted bays, one texture over the whole car park', takes: 'random, width m, depth m, entry', sample: () => panelOf(carParkTexture(sampleRandom(), 20, 12), 2) },
+    { name: 'hedgeTexture', about: 'A clipped hedge\'s leafy face', takes: 'random', sample: () => panelOf(hedgeTexture(sampleRandom()), 1.2) },
+    { name: 'fasciaTexture', about: 'A painted shop or pub fascia board: signwriter\'s lettering on a coloured ground, a rule and a border, one texture over the board', takes: 'random, { text, sub, bg, fg, accent, width, height, font }', sample: () => panelOf(fasciaTexture(sampleRandom(), { text: 'THE PLOUGH', sub: 'FREE HOUSE', width: 1024, height: 160 }), 2.4) },
+    { name: 'pubSignTexture', about: 'The pub\'s hanging sign, painted in one picture', takes: 'random, name', sample: () => panelOf(pubSignTexture(sampleRandom()), 1) },
+    { name: 'villageSignTexture', about: 'The village\'s name sign on its post', takes: 'random, name', sample: () => panelOf(villageSignTexture(sampleRandom()), 1) },
+    { name: 'limitSignTexture', about: 'A round speed limit sign', takes: 'mph', sample: () => panelOf(limitSignTexture(20), 0.6) },
+    { name: 'roadClosedTexture', about: 'A road closed sign', takes: 'nothing', sample: () => panelOf(roadClosedTexture(), 1) },
+    { name: 'pumpFaceTexture', about: 'A fuel pump\'s face: the grade, its price and the colour band', takes: 'grade, band colour, price', sample: () => panelOf(pumpFaceTexture('UNLEADED', '#2f8a46', '1.52'), 0.5) },
+    { name: 'pumpSideTexture', about: 'A fuel pump\'s side panel, grubby', takes: 'random, band colour', sample: () => panelOf(pumpSideTexture(sampleRandom(), '#2f8a46'), 0.5) },
+    { name: 'pumpHeaderTexture', about: 'The top of a fuel pump, its coloured band', takes: 'band colour', sample: () => panelOf(pumpHeaderTexture('#2f8a46'), 0.5) },
+    { name: 'bollardTexture', about: 'A painted bollard', takes: 'random', sample: () => panelOf(bollardTexture(sampleRandom()), 0.5) },
+    { name: 'partPacketTexture', about: 'A packet off the garage\'s parts rack: the part\'s colour, a white label and a picture of it (plug, tube or belt)', takes: 'label, colour, kind', sample: () => panelOf(partPacketTexture('INNER TUBE', '#2a5a96', 'tube'), 0.6) },
+    { name: 'priceBoardTexture', about: 'The garage\'s price board: its name, the grades and today\'s prices', takes: 'random, name, rows', sample: () => panelOf(priceBoardTexture(sampleRandom(), 'HOLLIS MOTORS', [{ label: 'UNLEADED', price: '1.52', band: '#2f8a46' }, { label: 'DIESEL', price: '1.58', band: '#222' }]), 0.5) },
+    { name: 'awningTexture', about: 'The shop\'s striped awning', takes: 'nothing', sample: () => panelOf(awningTexture(), 1.5) },
+    { name: 'shopInteriorTexture', about: 'The shop seen through its window: shelves and goods, bright when lit', takes: 'random, lit', sample: () => panelOf(shopInteriorTexture(sampleRandom()), 1.5) },
+    { name: 'chalkBoardTexture', about: 'A chalked pavement board', takes: 'random, lines', sample: () => panelOf(chalkBoardTexture(sampleRandom(), ['TODAY', 'Sunday Roast', 'Real Ales', 'Quiz Thurs']), 0.6) },
+    { name: 'rollerDoorTexture', about: 'The garage\'s roller shutter door', takes: 'random', sample: () => panelOf(rollerDoorTexture(sampleRandom()), 2) },
+    { name: 'phoneGlassTexture', about: 'The glass of the phone box, bright when lit', takes: 'lit', sample: () => panelOf(phoneGlassTexture(), 0.6) },
+    { name: 'noticeTexture', about: 'A notice board\'s pinned papers under a heading', takes: 'random, heading, lines', sample: () => panelOf(noticeTexture(sampleRandom(), 'WHAT\'S ON', 8), 0.8) },
+    { name: 'cattleGridSignTexture', about: 'A cattle grid warning sign', takes: 'nothing', sample: () => panelOf(cattleGridSignTexture(), 0.8) },
+    { name: 'reflectorPostTexture', about: 'A roadside reflector post', takes: 'random', sample: () => panelOf(reflectorPostTexture(sampleRandom()), 0.2) },
+    { name: 'bladeSignTexture', about: 'A projecting blade sign\'s board, each line the same size, fitted to the width', takes: 'random, lines, { bg, fg, width, height }', sample: () => panelOf(bladeSignTexture(sampleRandom(), ['POST', 'OFFICE']), 0.6) },
+    { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
+    { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
+    { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },
+    { name: 'heightPlateTexture', about: 'A height barrier\'s plate with its limit', takes: 'text', sample: () => panelOf(heightPlateTexture('2.1m'), 0.5) },
+  ],
+};

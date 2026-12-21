@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, mesh, merge, rounded, type KitMats } from './parts.ts';
 import { cablePath } from './cables.ts';
+import { sampleMesh, sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 
 type V3 = readonly number[];
 
@@ -452,3 +453,55 @@ export function buildBuckledBelt(
 export function beltShown(belt: THREE.Object3D | null | undefined, belted: unknown): boolean {
   return !!belted && !(belt?.userData.laying && !belt.userData.follow);
 }
+
+const SAMPLE_BELT = { top: [0.2, 1.0, -0.2], low: [0.2, 0.2, -0.2], buckle: [-0.1, 0.4, 0], hip: [-0.05, 0.3, -0.05] } satisfies BeltAnchors;
+
+/** What the belts kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Belts',
+  about: 'Seat belts for the vehicles: webbing ribbons, the tongue, a stowed and a worn belt with its loop, reel and buckle',
+  helpers: {
+    beltRun: 'a belt\'s run, as points',
+    ribbonCorners: 'a ribbon\'s corners, as numbers',
+    ribbonIndex: 'a ribbon\'s index, as numbers',
+    wornBeltGeometry: 'laid over the girl wearing it from her fitting, not built by a place',
+    WornBelt: 'the worn belt laid over a girl each frame, not built by a place',
+    curvePoint: 'a point on a curve',
+    flatNormals: 'normals, as numbers',
+    beltShown: 'whether a belt shows, a yes or no',
+  },
+  pieces: [
+    {
+      name: 'buildSeatBelt', about: 'A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle',
+      takes: 'name, { top, low, buckle, hip, lapOnly, mats }', sample: (): THREE.Object3D => {
+        const belt = buildSeatBelt('sample', SAMPLE_BELT);
+        for (const child of belt.children) child.visible = true;
+        return belt;
+      },
+    },
+    {
+      name: 'buildBuckledBelt', about: 'A three-point belt with woven stitched webbing, a steel tongue, D-loop, inertia reel and a buckle with its red button',
+      takes: 'name, { top, low, buckle, hip, faceZ, stowedRun, mats }', sample: (): THREE.Object3D => {
+        const belt = buildBuckledBelt('sample', SAMPLE_BELT);
+        for (const child of belt.children) child.visible = true;
+        return belt;
+      },
+    },
+    {
+      name: 'ribbonGeometry', about: 'A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave',
+      takes: 'points, width, thick, face, { uv }', sample: () => sampleMesh(ribbonGeometry([[0, 0, 0], [0, 0.4, 0.05], [0, 0.8, 0]], 0.046, 0.003), webbingMaterial()),
+    },
+    {
+      name: 'seatBeltWornGeometry', about: 'The worn webbing of a seat belt in the seat\'s own shape, before anyone is laid in it',
+      takes: '{ top, low, buckle, hip, lapOnly }', sample: () => sampleMesh(seatBeltWornGeometry(SAMPLE_BELT)),
+    },
+    {
+      name: 'webbingMaterial', about: 'The belt webbing\'s material: a dark grey twill with stitched edges, u across the strip and v along it',
+      takes: 'base colour', sample: () => texturePanel(webbingMaterial().map ?? new THREE.Texture(), 0.5, 1),
+    },
+    {
+      name: 'tongueGeometry', about: 'The steel tongue plate with its webbing slot and latch hole, its top at y 0 and the plate hanging down',
+      takes: '{ w, h, t }', sample: () => sideBySide([sampleMesh(tongueGeometry()), sampleMesh(tongueGeometry({ w: 0.056, h: 0.05, t: 0.005 }))]),
+    },
+  ],
+};

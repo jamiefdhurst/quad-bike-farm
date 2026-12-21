@@ -13,6 +13,7 @@ import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
+import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 /** What a kind takes: floor's `repeat`, slab's `metres`, hardstanding's `wear`. */
@@ -237,3 +238,15 @@ export function concreteTexture(random: () => number, kind: string, options?: Co
   if (!make) throw new Error(`no concrete of kind "${kind}": ${CONCRETE_KINDS.join(', ')}`);
   return make(random, options);
 }
+
+/** What the concrete kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Concrete',
+  about: 'Poured, precast and slab concrete textures, by kind',
+  pieces: [
+    {
+      name: 'concreteTexture', about: 'A concrete texture of a kind, drawn from a random stream', takes: 'random, kind, { repeat, metres, wear }',
+      kinds: CONCRETE_KINDS, sample: (kind = 'poured') => texturePanel(concreteTexture(sampleRandom(), kind, { wear: sampleRandom() }), 2, 2),
+    },
+  ],
+};

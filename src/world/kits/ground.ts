@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
+import { rolePieces, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 /** A piece of a grate: its geometry, lying flat in the grate's frame, and the material it takes by role. */
 export interface GratePiece { role: string; geo: THREE.BufferGeometry }
@@ -112,3 +113,20 @@ export function buildDrainGrate(): THREE.Group {
   for (const p of gratePieces('road')) g.add(new THREE.Mesh(p.geo, mats[p.role]));
   return g;
 }
+
+/** What the ground kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Ground',
+  about: 'Oil stains and drain grates for yards and roads, by kind',
+  pieces: [
+    {
+      name: 'oilStainTexture', about: 'An oil stain on a transparent ground, laid flat on the yard', takes: 'random, kind', kinds: STAIN_KINDS,
+      sample: (kind = 'pool') => texturePanel(oilStainTexture(sampleRandom(), kind), 1.5, 1.5),
+    },
+    {
+      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
+      sample: (kind = 'road') => rolePieces(gratePieces(kind)),
+    },
+    { name: 'buildDrainGrate', about: 'A road drain: the road grate in its concrete frame, flat, its slots across +x', takes: 'nothing', sample: () => buildDrainGrate() },
+  ],
+};

@@ -12,6 +12,7 @@ import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { stoneTexture } from './stone.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { FixedBox } from '../buildContext.ts';
+import { sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 /** A side of a drystone wall, from one end to the other, with a gap for a gate at `gate.x` if it has one. */
 export interface WallSide { from: readonly number[]; to: readonly number[]; gate?: { x: number; width: number } | null }
@@ -106,3 +107,23 @@ export function blockTexture(random: Random): THREE.CanvasTexture {
 export function blockWallGeometry(len: number, h: number, thick: number): THREE.BoxGeometry {
   return worldBox(len, h, thick, 1.8, 1.2);
 }
+
+/** What the walls kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Walls',
+  about: 'Drystone walls that follow the ground, and block walls',
+  pieces: [
+    {
+      name: 'drystoneWall', about: 'A run of drystone wall with its coping and a collider a piece, along the sides given', takes: '{ sides, heights, fixedBox, random }',
+      sample: () => drystoneWall({ sides: [{ from: [0, 0], to: [6, 0] }], heights: { heightAt: () => 0 }, fixedBox: () => undefined, random: sampleRandom() }),
+    },
+    { name: 'blockTexture', about: 'Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m', takes: 'random', sample: () => texturePanel(blockTexture(sampleRandom()), 1.8, 1.2) },
+    {
+      name: 'blockWallGeometry', about: 'A run of block wall centred on its origin, the blocks to scale', takes: 'len, h, thick',
+      sample: (): THREE.Object3D => {
+        const mat = new THREE.MeshStandardMaterial({ map: blockTexture(sampleRandom()), roughness: 0.9 });
+        return sampleMesh(blockWallGeometry(3, 1.2, 0.2).translate(0, 0.6, 0), mat);
+      },
+    },
+  ],
+};

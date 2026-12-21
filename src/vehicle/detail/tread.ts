@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lathe, taperedBox } from '../quadGeometry.ts';
+import { sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // Tyre tread for every vehicle (TODO 87): one carcass profile and one block layout per kind of tyre, so a quad's chevrons, a pit
 // bike's knobs and a Fergie's bar lugs are each drawn the way the real ones are. The layout is pure numbers (tested); `treadTyre`
@@ -203,3 +204,26 @@ export function outerRadius(geo: THREE.BufferGeometry): number {
   for (let i = 0; i < p.count; i++) r = Math.max(r, Math.hypot(p.getY(i), p.getZ(i)));
   return r;
 }
+
+/** What the tread kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Tread',
+  about: 'Tyres with their tread drawn the way the real ones are: chevrons, knobs and bar lugs, new or worn',
+  helpers: {
+    carcassProfile: 'a tyre\'s profile, as numbers',
+    treadBlocks: 'where the tread blocks go, as numbers',
+    wearLook: 'which worn look a tread depth gives, a number',
+    outerRadius: 'a tyre\'s radius, a number',
+  },
+  pieces: [
+    {
+      name: 'treadTyre', about: 'A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius`',
+      takes: 'kind, { radius, width, rimR, count, segments }', kinds: Object.keys(TREAD_KINDS),
+      sample: (kind = 'atv') => sampleMesh(treadTyre(kind, { radius: 0.3, width: 0.2, rimR: 0.17 }).translate(0, 0.3, 0)),
+    },
+    {
+      name: 'wornTyre', about: 'The same tyre as one `treadTyre` made, with the tread worn down to a look (0 new, 3 bald), built once and shared', takes: 'geometry, look',
+      sample: () => sampleMesh(wornTyre(treadTyre('atv', { radius: 0.3, width: 0.2, rimR: 0.17 }), 2).clone().translate(0, 0.3, 0)),
+    },
+  ],
+};

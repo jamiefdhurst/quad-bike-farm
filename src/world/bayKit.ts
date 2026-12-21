@@ -8,6 +8,7 @@ import { bag, put } from './yardKit.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { oilStainTexture } from './kits/ground.ts';
+import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 
 /** A working bay in the barn's frame (layout.bay, layout.bay2): its middle and half sizes. */
 export interface Bay { x: number; z: number; halfX: number; halfZ: number }
@@ -103,3 +104,23 @@ export function buildBayKit({ bays, floorY, random }: { bays: Bay[]; floorY: num
   group.add(b.group());
   return group;
 }
+
+/** What the bays kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'The bays',
+  about: 'The barn\'s working bays marked the way a farm would: hazard-striped wheel stops and corner kerbs, an oil stain and a drip tray',
+  helpers: {
+    bayPlaces: 'where the bays fall, as positions',
+  },
+  pieces: [
+    {
+      name: 'hazardTexture', about: 'Concrete with diagonal yellow and black hazard stripes, worn through at the corners and the top', takes: 'random',
+      sample: () => texturePanel(hazardTexture(sampleRandom())),
+    },
+    {
+      name: 'buildBayKit', about: 'The kit for each bay: a wheel stop at the back, a kerb at each corner, an oil stain and a drip tray, in the barn\'s frame (x along the barn)',
+      takes: '{ bays: [{ x, z, halfX, halfZ }], floorY, random }',
+      sample: () => buildBayKit({ bays: [{ x: 0, z: 0, halfX: 2.5, halfZ: 1.5 }], floorY: 0, random: sampleRandom() }),
+    },
+  ],
+};

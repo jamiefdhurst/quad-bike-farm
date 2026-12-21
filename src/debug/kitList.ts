@@ -1,0 +1,106 @@
+// Every kit module and its list of pieces (#1895), in the order the catalogue (docs/kits.md) and the kit line-up (`scene kits`) give them: the kits
+// by thing, the buildings', the places' and the vehicles' detail kit. tests/kitCatalogue.test.js fails a kit module that isn't here.
+
+import type { Kit } from '../world/kits/catalogue.ts';
+import { KIT as concrete } from '../world/kits/concrete.ts';
+import { KIT as concretePaint } from '../world/kits/concretePaint.ts';
+import { KIT as fencing } from '../world/kits/fencing.ts';
+import { KIT as gates } from '../world/kits/gates.ts';
+import { KIT as ground } from '../world/kits/ground.ts';
+import { KIT as metal } from '../world/kits/metal.ts';
+import { KIT as nature } from '../world/kits/nature.ts';
+import { KIT as stone } from '../world/kits/stone.ts';
+import { KIT as timber } from '../world/kits/timber.ts';
+import { KIT as walls } from '../world/kits/walls.ts';
+import { KIT as villageKit } from '../world/villageKit.ts';
+import { KIT as outbuildingProps } from '../world/outbuildingProps.ts';
+import { KIT as villageTextures } from '../world/villageTextures.ts';
+import { KIT as yardKit } from '../world/yardKit.ts';
+import { KIT as dairyKit } from '../world/dairyKit.ts';
+import { KIT as orchardKit } from '../world/orchardKit.ts';
+import { KIT as entranceKit } from '../world/entranceKit.ts';
+import { KIT as bayKit } from '../world/bayKit.ts';
+import { KIT as relicKit } from '../world/relicKit.ts';
+import { KIT as beltFitDetail } from '../vehicle/detail/beltFit.ts';
+import { KIT as beltsDetail } from '../vehicle/detail/belts.ts';
+import { KIT as brakesDetail } from '../vehicle/detail/brakes.ts';
+import { KIT as budgetsDetail } from '../vehicle/detail/budgets.ts';
+import { KIT as cabControlsDetail } from '../vehicle/detail/cabControls.ts';
+import { KIT as cableTiesDetail } from '../vehicle/detail/cableTies.ts';
+import { KIT as cablesDetail } from '../vehicle/detail/cables.ts';
+import { KIT as chainDriveDetail } from '../vehicle/detail/chainDrive.ts';
+import { KIT as decalsDetail } from '../vehicle/detail/decals.ts';
+import { KIT as fittingsDetail } from '../vehicle/detail/fittings.ts';
+import { KIT as fixingsDetail } from '../vehicle/detail/fixings.ts';
+import { KIT as lampsDetail } from '../vehicle/detail/lamps.ts';
+import { KIT as linkChainDetail } from '../vehicle/detail/linkChain.ts';
+import { KIT as mirrorsDetail } from '../vehicle/detail/mirrors.ts';
+import { KIT as paintSurfaceDetail } from '../vehicle/detail/paintSurface.ts';
+import { KIT as partsDetail } from '../vehicle/detail/parts.ts';
+import { KIT as radiosDetail } from '../vehicle/detail/radios.ts';
+import { KIT as realSizesDetail } from '../vehicle/detail/realSizes.ts';
+import { KIT as roadWheelsDetail } from '../vehicle/detail/roadWheels.ts';
+import { KIT as seatsDetail } from '../vehicle/detail/seats.ts';
+import { KIT as steeringWheelDetail } from '../vehicle/detail/steeringWheel.ts';
+import { KIT as switchgearDetail } from '../vehicle/detail/switchgear.ts';
+import { KIT as touchWearDetail } from '../vehicle/detail/touchWear.ts';
+import { KIT as treadDetail } from '../vehicle/detail/tread.ts';
+import { KIT as trimDetail } from '../vehicle/detail/trim.ts';
+import { KIT as wearDetail } from '../vehicle/detail/wear.ts';
+import { KIT as winchesDetail } from '../vehicle/detail/winches.ts';
+
+/** A kit module by its path from the project's root, and what it holds. */
+export interface KitModule { file: string, kit: Kit }
+
+export const KITS: readonly KitModule[] = [
+  // The kits by thing
+  { file: 'src/world/kits/concrete.ts', kit: concrete },
+  { file: 'src/world/kits/concretePaint.ts', kit: concretePaint },
+  { file: 'src/world/kits/fencing.ts', kit: fencing },
+  { file: 'src/world/kits/gates.ts', kit: gates },
+  { file: 'src/world/kits/ground.ts', kit: ground },
+  { file: 'src/world/kits/metal.ts', kit: metal },
+  { file: 'src/world/kits/nature.ts', kit: nature },
+  { file: 'src/world/kits/stone.ts', kit: stone },
+  { file: 'src/world/kits/timber.ts', kit: timber },
+  { file: 'src/world/kits/walls.ts', kit: walls },
+  // The buildings'
+  { file: 'src/world/villageKit.ts', kit: villageKit },
+  { file: 'src/world/outbuildingProps.ts', kit: outbuildingProps },
+  { file: 'src/world/villageTextures.ts', kit: villageTextures },
+  // The places'
+  { file: 'src/world/yardKit.ts', kit: yardKit },
+  { file: 'src/world/dairyKit.ts', kit: dairyKit },
+  { file: 'src/world/orchardKit.ts', kit: orchardKit },
+  { file: 'src/world/entranceKit.ts', kit: entranceKit },
+  { file: 'src/world/bayKit.ts', kit: bayKit },
+  { file: 'src/world/relicKit.ts', kit: relicKit },
+  // The vehicles' detail kit
+  { file: 'src/vehicle/detail/beltFit.ts', kit: beltFitDetail },
+  { file: 'src/vehicle/detail/belts.ts', kit: beltsDetail },
+  { file: 'src/vehicle/detail/brakes.ts', kit: brakesDetail },
+  { file: 'src/vehicle/detail/budgets.ts', kit: budgetsDetail },
+  { file: 'src/vehicle/detail/cabControls.ts', kit: cabControlsDetail },
+  { file: 'src/vehicle/detail/cableTies.ts', kit: cableTiesDetail },
+  { file: 'src/vehicle/detail/cables.ts', kit: cablesDetail },
+  { file: 'src/vehicle/detail/chainDrive.ts', kit: chainDriveDetail },
+  { file: 'src/vehicle/detail/decals.ts', kit: decalsDetail },
+  { file: 'src/vehicle/detail/fittings.ts', kit: fittingsDetail },
+  { file: 'src/vehicle/detail/fixings.ts', kit: fixingsDetail },
+  { file: 'src/vehicle/detail/lamps.ts', kit: lampsDetail },
+  { file: 'src/vehicle/detail/linkChain.ts', kit: linkChainDetail },
+  { file: 'src/vehicle/detail/mirrors.ts', kit: mirrorsDetail },
+  { file: 'src/vehicle/detail/paintSurface.ts', kit: paintSurfaceDetail },
+  { file: 'src/vehicle/detail/parts.ts', kit: partsDetail },
+  { file: 'src/vehicle/detail/radios.ts', kit: radiosDetail },
+  { file: 'src/vehicle/detail/realSizes.ts', kit: realSizesDetail },
+  { file: 'src/vehicle/detail/roadWheels.ts', kit: roadWheelsDetail },
+  { file: 'src/vehicle/detail/seats.ts', kit: seatsDetail },
+  { file: 'src/vehicle/detail/steeringWheel.ts', kit: steeringWheelDetail },
+  { file: 'src/vehicle/detail/switchgear.ts', kit: switchgearDetail },
+  { file: 'src/vehicle/detail/touchWear.ts', kit: touchWearDetail },
+  { file: 'src/vehicle/detail/tread.ts', kit: treadDetail },
+  { file: 'src/vehicle/detail/trim.ts', kit: trimDetail },
+  { file: 'src/vehicle/detail/wear.ts', kit: wearDetail },
+  { file: 'src/vehicle/detail/winches.ts', kit: winchesDetail },
+];

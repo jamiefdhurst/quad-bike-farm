@@ -14,6 +14,7 @@ import { streamFor } from '../propStreams.ts';
 import { stoneTexture } from './stone.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
+import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 const TAU = Math.PI * 2;
 
@@ -564,3 +565,42 @@ export function rootTangleModel(
   }
   return merge(parts);
 }
+
+/** The plants' material, for a sample of a plant geometry. */
+const plantSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, plantMaterial());
+
+/** What the nature kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Nature',
+  about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
+  helpers: {
+    drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
+  },
+  pieces: [
+    { name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves', takes: 'nothing', sample: () => texturePanel(plantAtlas(), 1.5, 1.5) },
+    { name: 'plantMaterial', about: 'The plants\' material: the atlas cut out, both faces, tinted by vertex colour', takes: 'nothing', sample: () => materialBall(plantMaterial()) },
+    {
+      name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade }',
+      sample: () => plantSample(strip({ len: 0.8, width: 0.08 })),
+    },
+    { name: 'reedModel', about: 'A clump of common reed with plumes and dead stalks, about 1.6 m', takes: 'random, { height, blades, seeds, dead }', sample: () => plantSample(reedModel(sampleRandom())) },
+    { name: 'rushModel', about: 'A clump of rushes', takes: 'random, { height, stems }', sample: () => plantSample(rushModel(sampleRandom())) },
+    { name: 'sedgeModel', about: 'A clump of sedge', takes: 'random, { height, blades }', sample: () => plantSample(sedgeModel(sampleRandom())) },
+    { name: 'tussockModel', about: 'A low tussock of grass', takes: 'random, { height, blades }', sample: () => plantSample(tussockModel(sampleRandom())) },
+    { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
+    { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
+    {
+      name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim', takes: 'random',
+      sample: () => sampleMesh(cowpatModel(sampleRandom()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
+    },
+    {
+      name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, its stone texture laid on by its uvs', takes: 'random, detail',
+      sample: () => sampleMesh(rockGeometry(sampleRandom()), rockMaterial(sampleRandom())),
+    },
+    { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint', takes: 'random, kind', sample: () => materialBall(rockMaterial(sampleRandom())) },
+    { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
+    { name: 'stoneModel', about: 'A loose stone or cobble, flattened', takes: 'nothing', sample: () => plantSample(stoneModel().translate(0, 0.55, 0)) },
+    { name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin', takes: 'random, { height, branches, facing }', sample: () => plantSample(birchModel(sampleRandom(), { height: 2 })) },
+    { name: 'rootTangleModel', about: 'Roots hanging from a cut bank\'s edge, x along the edge and +z down the face', takes: 'random, { roots, length, steps }', sample: () => plantSample(rootTangleModel(sampleRandom())) },
+  ],
+};

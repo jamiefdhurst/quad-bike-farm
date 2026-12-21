@@ -14,6 +14,7 @@ import { canvasTexture } from '../outbuildingProps.ts';
 import { weatherPaint } from '../quarryTextures.ts';
 import { context2d } from '../../core/pageElement.ts';
 import type { Random } from '../../core/saveData.ts';
+import { materialBall, texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${r},${g},${b})`;
 
@@ -271,3 +272,24 @@ export function rustedGalvanised(rust = 0.5, seed = 7): THREE.MeshStandardMateri
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.78, metalness: 0.35 });
 }
+
+/** What the metal kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Metal',
+  about: 'Galvanised and painted steel, new and rusted',
+  pieces: [
+    {
+      name: 'galvanisedTexture', about: 'A galvanised steel texture of a kind', takes: 'random, kind', kinds: GALVANISED_KINDS,
+      sample: (kind = 'spangle') => texturePanel(galvanisedTexture(sampleRandom(), kind), 2, 2),
+    },
+    {
+      name: 'paintedSteelTexture', about: 'Painted steel gone to rust from the foot, one tile that stretches to the wall\'s height', takes: 'random, base colour, rustAmount, { wear, chalk, rust, grime }',
+      sample: () => texturePanel(paintedSteelTexture(sampleRandom(), '#3c5a7a', 0.5), 2, 2),
+    },
+    { name: 'galvanised', about: 'Hot-dip galvanised steel for the trailers\' metalwork, one shared material', takes: 'nothing', sample: () => materialBall(galvanised()) },
+    {
+      name: 'rustedGalvanised', about: 'Galvanised steel left out, with rust blooming from the low edges', takes: 'rust 0 to 1, seed',
+      sample: () => materialBall(rustedGalvanised()),
+    },
+  ],
+};

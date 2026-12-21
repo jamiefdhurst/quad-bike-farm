@@ -11,6 +11,7 @@
 
 import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
+import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 
@@ -315,3 +316,15 @@ export function stoneTexture(random: () => number, kind = 'rubble', options?: { 
   if (!make) throw new Error(`no stone of kind "${kind}": ${STONE_KINDS.join(', ')}`);
   return make(random, options);
 }
+
+/** What the stone kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Stone',
+  about: 'Stone textures for walls, buildings and the pit, by kind',
+  pieces: [
+    {
+      name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp }',
+      kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
+    },
+  ],
+};

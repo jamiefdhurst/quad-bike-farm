@@ -6,6 +6,7 @@
 // webbing pressed into clothes does.
 //
 import { cablePath } from './cables.ts';
+import type { Kit } from '../../world/kits/catalogue.ts';
 
 // Pure (bar the curve the webbing is drawn along, cables.js): what she is made of comes in as triangles ({ positions, tris }: flat [x, y, z, ...] points in the vehicle's frame and three
 // indices to a triangle, wound to face out of her), a set for the sash and one for the lap belt; npc/beltSurface.ts gathers them.
@@ -328,3 +329,23 @@ export function* fitWornBeltSteps(
   const sashSoup = yield* soupSteps(shape.sash, p.cell);
   return { diagonal: ends(yield* fitPathSteps(SASH_GUIDE, hips, out, sashSoup, p, top, buckle, neck), top), lap };
 }
+
+/** What the belt-fitting code holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Belt fit',
+  about: 'Lays a seat belt over whoever sits in it: guides, a triangle soup of the body and the path laid across it',
+  helpers: {
+    denser: 'fitting a belt over a girl: numbers and paths, no model',
+    drain: 'fitting a belt over a girl: numbers and paths, no model',
+    soup: 'fitting a belt over a girl: numbers and paths, no model',
+    soupSteps: 'fitting a belt over a girl: numbers and paths, no model',
+    firstHit: 'fitting a belt over a girl: numbers and paths, no model',
+    acrossLine: 'fitting a belt over a girl: numbers and paths, no model',
+    fitPath: 'fitting a belt over a girl: numbers and paths, no model',
+    fitPathSteps: 'fitting a belt over a girl: numbers and paths, no model',
+    fitWornBelt: 'fitting a belt over a girl: numbers and paths, no model',
+    fitWornBeltSteps: 'fitting a belt over a girl: numbers and paths, no model',
+  },
+  pieces: [],
+  noPieces: 'Pure fitting maths for laying belt webbing over a body: guides, spatial hashing and ray tests, nothing a place builds or sees.',
+};

@@ -54,6 +54,8 @@ import { findFlockSpot } from '../world/flock.ts';
 import { completeStyle, outfitsFor } from '../npc/outfits.ts';
 import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.ts';
 import { RoleLineup } from './roleLineup.ts';
+import { KitLineup } from './kitLineup.ts';
+import { polygonBounds } from '../world/polygons.ts';
 import { suitColour } from '../npc/overalls.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.ts';
@@ -144,6 +146,7 @@ interface SceneOwnGame {
   // What the scenes keep on the game between runs: which wardrobe look is next, the everyone-else line-up, the transporter's rig.
   sceneCounters?: { wardrobe?: number };
   roleLineup?: RoleLineup | null;
+  kitLineup?: KitLineup | null;
   moverRig?: MoverRig;
   sceneTransporter?: Transporter | null;
   // The game's own methods, as play calls them.
@@ -195,12 +198,29 @@ export function getOff(g: SceneGame): void {
   else if (g.boardUnit) g.getOffBack();
 }
 
+/**
+ * Every kit's pieces in rows by kit, in Long Piece (wide, with an even rise; the farm's biggest field is the hill), with you at its near edge
+ * facing them (#1895, debug/kitLineup.ts): the scene lines make it midday and sunny. On a farm without Long Piece, its widest field.
+ */
+export function kitLineup(g: SceneGame, say: Say): string[] {
+  const fields = g.world.fields.polygons;
+  const pts = fields.longpiece ?? Object.values(fields).sort((a, b) => {
+    const wide = (q: typeof a): number => { const r = polygonBounds(q); return r.maxX - r.minX; };
+    return wide(b) - wide(a);
+  })[0];
+  const b = pts ? polygonBounds(pts) : null;
+  const me = b ? { x: (b.minX + b.maxX) / 2, z: b.minZ + 6 } : g.world.layout.yard;
+  say(`tp me ${me.x} ${me.z} 0`); // facing +z, into the field
+  return (g.kitLineup ??= new KitLineup(g)).show(me);
+}
+
 /** Lets the girls go about their day again. */
 export function endScene(g: SceneGame): string[] {
   for (const c of g.companions) c.release(HOLD);
   callOffJobs(g);
   dropTransporter(g);
   g.roleLineup?.hide(); // the wardrobe scene's line-up of everyone else (#867)
+  g.kitLineup?.hide(); // the kit line-up (#1895)
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
   g.graphics.treeFullDistance = DEFAULT_GRAPHICS_PARAMS.treeFullDistance;
   return ['the girls are free again, and the hedges go back to swapping at their usual distance'];
@@ -1579,4 +1599,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, rackTea, lightUp, girlAtBench, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, rackTea, lightUp, girlAtBench, end: endScene };

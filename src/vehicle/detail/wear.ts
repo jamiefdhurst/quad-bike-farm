@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // Where a vehicle wears (TODO 87): the edges where paint scuffs off and the nooks where rust starts and dried mud stays, worked out
 // from the geometry once, so a shader (effects/wearLayer.ts) can draw them without textures or UVs.
@@ -308,3 +309,23 @@ export function pieces(geometry: THREE.BufferGeometry): Int32Array {
   for (let i = 0; i < pos.count; i++) out[i] = find(ids[i]);
   return out;
 }
+
+/** What the wear kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Wear',
+  about: 'Baking the wear of edges and nooks into a vehicle\'s geometry, for the paint to wear through',
+  helpers: {
+    findCreases: 'finds a model\'s creases, as numbers',
+    bakeNooks: 'bakes the nooks into a model handed in',
+    hash01: 'a number from a position',
+    bakeNooksSteps: 'bakes the nooks into a model handed in, a step at a time',
+    bakeModelSteps: 'bakes the wear into a model handed in, a step at a time',
+    pieces: 'splits a model handed in into its pieces for the bake',
+  },
+  pieces: [
+    {
+      name: 'bakeWear', about: 'The wear attributes for one geometry: each crease\'s wear, and a zeroed nook for the nook bake', takes: 'geometry, params',
+      sample: () => sampleMesh(bakeWear(new THREE.BoxGeometry(0.4, 0.2, 0.2).translate(0, 0.1, 0))),
+    },
+  ],
+};

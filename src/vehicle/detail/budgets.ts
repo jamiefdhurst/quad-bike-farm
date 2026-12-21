@@ -1,3 +1,4 @@
+import type { Kit } from '../../world/kits/catalogue.ts';
 // How many triangles each vehicle's model may have (TODO 87), so the detail items (88 to 101) add detail where it shows rather
 // than everywhere. tests/vehicleModels.test.js fails when a model goes over. Measured before the kit: quads 38k to 46k, the
 // tractor 41k, the UTV 53k, the Tor 57k, the Crag 70k, the Finch 45k, the Griffin 57k, the trailers 13k to 17k (4k to 6k before item 101).
@@ -24,3 +25,14 @@ export function budgetFor(spec: BudgetSpec): number {
   if (spec.landRover || spec.car) return TRIANGLE_BUDGETS.big;
   return TRIANGLE_BUDGETS.quad;
 }
+
+/** What the budgets hold (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Vehicle budgets',
+  about: 'The triangle budget each class of vehicle model is held to',
+  helpers: {
+    budgetFor: 'a vehicle\'s triangle budget, a number',
+  },
+  pieces: [],
+  noPieces: 'Numbers only: the triangle budgets and the lookup that picks one for a vehicle spec.',
+};

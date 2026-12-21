@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, type KitMats } from './parts.ts';
 import { sweepGeometry } from '../quadGeometry.ts';
+import type { Kit } from '../../world/kits/catalogue.ts';
 
 // Body fittings (TODO 340): door handles, grab handles, bonnet catches, hinges, grilles, wipers and window seals. Each stands out
 // of a panel whose face is at z = 0, facing +Z (turn the group to suit the panel). Pure: the slats and holes of a grille
@@ -138,3 +139,31 @@ export function buildWindowSeal({ w = 0.6, h = 0.4, r = 0.04, thick = 0.008, mat
   const m = { ...cabMats(), ...mats };
   return mesh(sweepGeometry(sealPath(w, h, r), thick, { radial: 6, closed: true }), mats.seal ?? m.rubber, null, 'windowSeal');
 }
+
+/** What the fittings kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Fittings',
+  about: 'Door handles, grab handles, bonnet catches, hinges, grilles, wipers and window seals for the cabs and bodies',
+  helpers: {
+    grilleBars: 'a grille\'s bars, as positions',
+    sealPath: 'a seal\'s path, as points',
+  },
+  pieces: [
+    {
+      name: 'buildDoorHandle', about: 'A door handle of `kind`, facing +z',
+      takes: 'kind, { mats }', kinds: HANDLE_KINDS, sample: (kind = 'push') => buildDoorHandle(kind),
+    },
+    { name: 'buildGrabHandle', about: 'A grab handle on two stands, running along x', takes: '{ len, stand, r, mats }', sample: () => buildGrabHandle() },
+    { name: 'buildBonnetCatch', about: 'A bonnet catch, shut or open', takes: '{ open, mats }', sample: () => buildBonnetCatch() },
+    { name: 'buildHinge', about: 'A door or bonnet hinge with its pin', takes: '{ len, w, mats }', sample: () => buildHinge() },
+    {
+      name: 'buildGrille', about: 'A radiator grille in a frame, of slats or other bars, facing +z',
+      takes: '{ w, h, kind, n, mats }', sample: () => buildGrille(),
+    },
+    { name: 'buildWiper', about: 'A windscreen wiper: arm and blade, pivoting at its origin', takes: '{ len, mats }', sample: () => buildWiper() },
+    {
+      name: 'buildWindowSeal', about: 'A rubber seal round a window opening, facing +z, as one mesh',
+      takes: '{ w, h, r, thick, mats }', sample: () => buildWindowSeal(),
+    },
+  ],
+};

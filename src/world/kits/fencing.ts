@@ -23,7 +23,8 @@ import { addPieces } from './gates.ts';
 import type { GatePiece } from './gates.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { FixedBox } from '../buildContext.ts';
-import type { Parts, Point3 } from '../parts.ts';
+import { Parts, type Point3 } from '../parts.ts';
+import { materialBall, rolePieces, sampleMesh, sampleRandom, sideBySide, texturePanel, type Kit } from './catalogue.ts';
 
 /** The wire fence's materials: line posts, strainers and struts, and the wire (`wireFenceMaterials`). */
 export type WireFenceMaterials = { post: THREE.Material, strainer: THREE.Material, wire: THREE.Material };
@@ -273,3 +274,63 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
   }
   return out;
 }
+
+/** What the fencing kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Fencing',
+  about: 'Fence posts, rails and the post-and-wire fence with its barbed wire, by kind',
+  pieces: [
+    {
+      name: 'addPost', about: 'A line post of a post-and-wire fence, put into a `Parts` standing at (x, y, z)', takes: 'parts, mats, x, y, z, { lean, slant, ... }',
+      sample: (): THREE.Object3D => addPost(new Parts(), wireFenceMaterials(sampleRandom()), 0, 0, 0).build(),
+    },
+    {
+      name: 'addSpan', about: 'The three strands of barbed wire from one post to the next, put into a `Parts`', takes: 'parts, mats, a, b, random, slack',
+      sample: (): THREE.Object3D => {
+        const parts = new Parts();
+        addSpan(parts, wireFenceMaterials(sampleRandom()), [0, 0, 0], [3, 0, 0], sampleRandom());
+        return parts.build();
+      },
+    },
+    {
+      name: 'fencePostPieces', about: 'A fence post as pieces for `addPieces`, standing at its origin', takes: 'kind, { lean, slant, ... } (FencePostOpts)',
+      kinds: FENCE_POST_KINDS, sample: (kind = 'line'): THREE.Object3D => {
+        const post = wireFenceMaterials(sampleRandom()).post;
+        return rolePieces(fencePostPieces(kind), { post, cap: post });
+      },
+    },
+    {
+      name: 'fenceRailGeometry', about: 'One rail of a post-and-rail fence, `span` m long', takes: 'span, kind', kinds: FENCE_RAIL_KINDS,
+      sample: (kind = 'sawn') => sampleMesh(fenceRailGeometry(2.4, kind).translate(0, 0.9, 0)),
+    },
+    {
+      name: 'wireFenceRun', about: 'A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three strands of barbed wire',
+      takes: '{ parts, mats, points, gaps, groundY, fixedBox, random }',
+      sample: (): THREE.Object3D => {
+        const parts = new Parts();
+        wireFenceRun({ parts, mats: wireFenceMaterials(sampleRandom()), points: [[0, 0], [7, 0]], groundY: () => 0, fixedBox: () => undefined, random: sampleRandom() });
+        return parts.build();
+      },
+    },
+    {
+      name: 'addStrainer', about: 'A strainer post with its strut, put into a `Parts`', takes: 'parts, mats, x, y, z, the way the wire pulls',
+      sample: (): THREE.Object3D => {
+        const parts = new Parts();
+        addStrainer(parts, wireFenceMaterials(sampleRandom()), 0, 0, 0, 1, 0);
+        return parts.build();
+      },
+    },
+    {
+      name: 'barbedStrand', about: 'One strand of barbed wire between two points, sagging', takes: 'a, b, sag',
+      sample: () => sampleMesh(barbedStrand([0, 1, 0], [3, 1, 0]), wireFenceMaterials(sampleRandom()).wire),
+    },
+    { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
+    {
+      name: 'wireFenceMaterials', about: 'The wire fence\'s materials: weathered line posts, the strainers and the wire', takes: 'random',
+      sample: (): THREE.Object3D => {
+        const m = wireFenceMaterials(sampleRandom());
+        return sideBySide([materialBall(m.post), materialBall(m.strainer), materialBall(m.wire)]);
+      },
+    },
+  ],
+};

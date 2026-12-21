@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sampleMaterial, sampleMesh, sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
 // Brakes for the vehicle models (TODO 87): a disc with its caliper, and a drum. All with the axle along X, centred on the hub, to
 // sit inside a wheel: the disc and drum turn with it (put them in the wheel's spin group), the caliper and the drum's backing plate
@@ -98,3 +99,34 @@ export function drumGeometry({ r = 0.085, width = 0.05, fins = 8, side = 1 }: { 
   plate.push(flat(new THREE.CylinderGeometry(r * 0.06, r * 0.06, r * 0.2, 8)).translate(x - side * 0.012, r * 0.62, r * 0.55)); // cable stop
   return { drum: mergeGeometries(drum), plate: mergeGeometries(plate) };
 }
+
+const DARK_SAMPLE = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.8 });
+
+/** What the brakes kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Brakes',
+  about: 'Discs, calipers and drums for the vehicles\' wheels, each as geometry to take a steel, painted or dark material',
+  pieces: [
+    {
+      name: 'discGeometry', about: 'A brake disc with its drilled holes and hat, optionally with a wavy edge, and the dark spots that stand for the holes; axle along x',
+      takes: '{ r, thick, holes, wave, hat }', sample: (): THREE.Object3D => {
+        const { disc, dark } = discGeometry();
+        const g = new THREE.Group();
+        g.add(sampleMesh(disc));
+        if (dark) g.add(sampleMesh(dark, DARK_SAMPLE));
+        return g;
+      },
+    },
+    {
+      name: 'caliperGeometry', about: 'A caliper gripping the edge of a disc, with one or two pistons and a bleed nipple, in the disc\'s own frame',
+      takes: '{ r, thick, angle, pistons, side }', sample: () => sampleMesh(caliperGeometry({ pistons: 2 })),
+    },
+    {
+      name: 'drumGeometry', about: 'A finned drum brake and its backing plate with the brake arm and cable stop; axle along x',
+      takes: '{ r, width, fins, side }', sample: (): THREE.Object3D => {
+        const { drum, plate } = drumGeometry();
+        return sideBySide([sampleMesh(drum, sampleMaterial()), sampleMesh(plate, DARK_SAMPLE)], 0);
+      },
+    },
+  ],
+};

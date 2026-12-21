@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { KINDS, KNOWN_MAKERS, SPAWN_FILE, builtSummary, checkBuilt, installBuildCounter, programWords, readBuilt, seedRandom } from '../tools/builtInPlay.mjs';
+import { KINDS, KNOWN_MAKERS, LINEUP_FILE, SPAWN_FILE, builtSummary, checkBuilt, installBuildCounter, programWords, readBuilt, seedRandom } from '../tools/builtInPlay.mjs';
 
 const rec = (maker, kind = 'geometry', frame = 1, doing = '') => ({ maker, kind, frame, doing });
 
@@ -23,7 +23,7 @@ describe('what is built in a frame of play (#1787)', () => {
     expect(r.failures).toEqual(['built in play: QuadUnit src/vehicle/quadUnit.ts made 1 material in 1 frames, while delivering']);
     expect(r.total).toBe(1);
     expect(r.spawned).toBe(2);
-    expect(builtSummary(r, {})).toContain('2 more built by `spawn` on purpose, not counted (#2006).');
+    expect(builtSummary(r, {})).toContain('2 more built by `spawn` or the kit line-up on purpose, not counted (#2006, #1895).');
     expect(checkBuilt({ records: [spawned] }, {}).failures).toEqual([]);
   });
 
@@ -180,6 +180,9 @@ describe('what is built in a frame of play (#1787)', () => {
       // The spawn's own (#2006): its file anywhere on the stack, however deep the vehicle's builders are below it; nothing else.
       expect(window.__built.spawnOf(`Error\n    at new QuadUnit (http://localhost:5180/src/vehicle/quadUnit.ts:1:1)\n    at spawnVehicle (http://localhost:5180${SPAWN_FILE}?t=3:9:9)`)).toBe(true);
       expect(window.__built.spawnOf('Error\n    at new QuadUnit (http://localhost:5180/src/vehicle/quadUnit.ts:1:1)\n    at buildDelivery (http://localhost:5180/src/farm/deliveryJoin.ts:9:9)')).toBe(false);
+      // The kit line-up (#1895) builds every kit piece on purpose; the same kit builder called from anywhere else is counted.
+      expect(window.__built.spawnOf(`Error\n    at buildLamp (http://localhost:5180/src/vehicle/detail/lamps.ts:1:1)\n    at KitLineup.show (http://localhost:5180${LINEUP_FILE}:9:9)`)).toBe(true);
+      expect(window.__built.spawnOf('Error\n    at buildLamp (http://localhost:5180/src/vehicle/detail/lamps.ts:1:1)\n    at buildCrag (http://localhost:5180/src/vehicle/cragModel.ts:9:9)')).toBe(false);
     });
   });
 });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CHAIN_LOOK, chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor, type ChainPoint, type ChainWear, type Sprocket } from '../chainShape.ts';
 import { partMark } from '../partMarks.ts';
+import { sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
 
 // A drive chain and its two sprockets for the chain-driven vehicles (#48): toothed sprockets and a chain of plates and rollers that follows
 // how stretched the quad's chain is (chainShape.js has the shapes, pure). `buildChainDrive` adds it to a model and returns the drive, which
@@ -176,3 +177,27 @@ export function buildChainDrive(
   group.userData.drive = drive; // Quad finds it by the group's name
   return drive;
 }
+
+/** What the chain drive kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Chain drive',
+  about: 'The chain and sprockets on a chain-driven model, worn and spun by the quad\'s own code',
+  helpers: {
+    chainGeometry: 'the chain from links laid by chainShape; buildChainDrive is how a vehicle takes one',
+    layChain: 'where the links lie, as positions',
+  },
+  pieces: [
+    {
+      name: 'buildChainDrive', about: 'A chain drive between two sprockets with the job marks on it, added to a parent: sprockets, one mesh of chain, `set` and `spin`',
+      takes: 'parent, { x, front, rear, width, sprocketColour, guard }', sample: (): THREE.Object3D => {
+        const parent = new THREE.Group();
+        buildChainDrive(parent, { x: 0, front: { y: 0.3, z: 0.1, r: 0.04 }, rear: { y: 0.3, z: -0.4, r: 0.075 } });
+        return parent;
+      },
+    },
+    {
+      name: 'sprocketGeometry', about: 'A toothed sprocket with its axis along x about the origin, its teeth worn by `hook`',
+      takes: 'r, hook, width', sample: () => sampleMesh(sprocketGeometry(0.075, 0)),
+    },
+  ],
+};

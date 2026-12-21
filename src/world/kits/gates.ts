@@ -23,6 +23,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox } from '../outbuildingProps.ts';
 import { timberTexture } from './timber.ts';
 import type { Random } from '../../core/saveData.ts';
+import { Parts } from '../parts.ts';
+import { sampleMaterial, sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 
 /** A piece of a post or leaf: its geometry in its own frame, the role naming the material it takes, and a name for the mesh where it has one. */
 export interface GatePiece { role: string; geo: THREE.BufferGeometry; name?: string }
@@ -289,3 +291,43 @@ export function buildBridleGate(random: Random): THREE.Group {
   g.add(leaf);
   return g;
 }
+
+/** Every role a gate's pieces can ask for, in the plain grey, so a sample needs no materials of its own. */
+const sampleGateMaterials = (): GateMaterials => {
+  const mats: GateMaterials = {};
+  for (const role of ['cap', 'concrete', 'earth', 'footing', 'iron', 'mortise', 'post', 'steel', 'stone', 'wood']) mats[role] = sampleMaterial();
+  return mats;
+};
+
+/** What the gates kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Gates',
+  about: 'Gate posts and gate leaves by kind, and the bridle gate',
+  pieces: [
+    {
+      name: 'gatePostPieces', about: 'A gate post as pieces for `addPieces`, standing at its origin', takes: 'kind, { w, h, sink, mid, tile, cap, side }', kinds: GATE_POST_KINDS,
+      sample: (kind = 'precast') => gatePost(kind, sampleGateMaterials()),
+    },
+    {
+      name: 'gateLeafPieces', about: 'A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x', takes: 'kind, len, { dir }', kinds: GATE_LEAF_KINDS,
+      sample: (kind = 'five-bar') => gateLeaf(kind, 3.0, sampleGateMaterials()),
+    },
+    {
+      name: 'addPieces', about: 'Puts gate pieces into a `Parts` (or anything with `add`), each in its role\'s material, turned and moved into place',
+      takes: 'target, mats, pieces, x, y, z, yaw', sample: () => addPieces(new Parts(), sampleGateMaterials(), gatePostPieces('stone')).build(),
+    },
+    {
+      name: 'gatePost', about: 'A gate post as a group of meshes, standing at its origin', takes: 'kind, mats, { w, h, sink, mid, tile, cap, side }', kinds: GATE_POST_KINDS,
+      sample: (kind = 'precast') => gatePost(kind, sampleGateMaterials()),
+    },
+    {
+      name: 'gateLeaf', about: 'A gate leaf as a group of meshes, its hinge end at the origin and running along +x', takes: 'kind, len, mats, { dir }', kinds: GATE_LEAF_KINDS,
+      sample: (kind = 'five-bar') => gateLeaf(kind, 3.0, sampleGateMaterials()),
+    },
+    {
+      name: 'chamferedPostGeometry', about: 'A square post with chamfered edges, its texture to scale', takes: 'w, h, chamfer, tile',
+      sample: () => sampleMesh(chamferedPostGeometry(0.2, 1.4).translate(0, 0.7, 0)),
+    },
+    { name: 'buildBridleGate', about: 'A bridle gate between two iron-capped timber posts, swung shut, its length along z', takes: 'random', sample: () => buildBridleGate(sampleRandom()) },
+  ],
+};

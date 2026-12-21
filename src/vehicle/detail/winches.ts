@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { boltsMesh } from './fixings.ts';
 import { cableGeometry } from './cables.ts';
+import { cabMats } from './parts.ts';
+import { type Kit } from '../../world/kits/catalogue.ts';
 
 // A winch for the vehicle models (TODO 100/101): the one piece the green quad's front winch and the bale trailer's share. Laid along X with the drum's
 // axis through the origin, +Z the way the rope pays out and +Y up: a base plate; the drum on a shaft between two flanges, wound with rope in layers; a
@@ -114,3 +116,28 @@ export function addWinchHook(parent: THREE.Object3D, a: readonly number[], b: re
   parent.add(hook);
   return { hook, stop };
 }
+
+const sampleMats = (): WinchMats => {
+  const m = cabMats();
+  return { steel: m.steel, dark: m.dark, plate: m.paintedSteel, rubber: m.rubber, brass: new THREE.MeshStandardMaterial({ color: 0xb5a642, roughness: 0.4, metalness: 0.8 }) };
+};
+
+/** What the winches kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Winches',
+  about: 'A winch for a quad or trailer: drum, rope, housing, motor and solenoid, and the hook on the rope\'s end',
+  pieces: [
+    {
+      name: 'buildWinchUnit', about: 'The winch laid along x with the drum\'s axis through the origin, +z the way the rope pays out, in one mesh per material',
+      takes: '{ mats, drumR, drumW, layers }', sample: () => buildWinchUnit({ mats: sampleMats() }).translateY(0.1),
+    },
+    {
+      name: 'addWinchHook', about: 'The rope\'s end: a rope from `a` to `b`, a hook stop and a latched hook hanging at `b`, added to a parent', takes: 'parent, a, b, { steel }, hookName',
+      sample: (): THREE.Object3D => {
+        const g = new THREE.Group();
+        addWinchHook(g, [0, 0.6, 0], [0, 0.3, 0.3], { steel: cabMats().steel });
+        return g;
+      },
+    },
+  ],
+};
