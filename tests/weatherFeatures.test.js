@@ -291,7 +291,7 @@ describe('the day and the weather', () => {
 
   /** A stand-in game for the weather: a barn with two bulbs, a quad's smoke and the layers of air. */
   const weatherGame = (more = {}) => {
-    const material = () => ({ uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) }, uColor: { value: new THREE.Color(1, 1, 1) } }, userData: {} });
+    const material = () => ({ uniforms: { uLight: { value: new THREE.Vector3(1, 1, 1) } }, userData: {} });
     const bulb = () => ({ material: { color: new THREE.Color() }, userData: {} });
     const falling = () => ({ wind: null, update: vi.fn() });
     const sprite = { material: { color: new THREE.Color() } };
@@ -305,7 +305,7 @@ describe('the day and the weather', () => {
       camera: { position: at(0) }, companions: [], wind: { x: 2, z: -1 }, rain: falling(), snow: falling(), audioHub: { setRain: vi.fn() }, date: {},
       daylight: { darkness: 0.8, p: { nightLight: 0.2 }, sun: { light: 0 } }, generator: { powered: true }, shedView: { setLamps: vi.fn() },
       bonfireView: undefined, hutHost: undefined, generatorSmoke: undefined, breathView: { material: material() }, trafficHost: undefined,
-      units: [{ smoke: { material: material(), params: { windX: 0, windZ: 0 }, darkness: 0 } }],
+      units: [{ smoke: { material: material(), params: { windX: 0, windZ: 0 }, darkness: 0 }, dustCloud: { material: material(), wind: { x: 0, z: 0 } } }],
       hazeHost: { layer: { blobs: [{ sprite }] } }, barnFumesHost: undefined, mistHost: undefined, seed: 1, updateLeafFall: vi.fn(), updateStorm: vi.fn(),
       ...more,
     });
@@ -318,6 +318,8 @@ describe('the day and the weather', () => {
     expect(game.units[0].smoke.params).toEqual({ windX: 2, windZ: -1 });
     expect(game.units[0].smoke.material.uniforms.uLight.value.x).toBeCloseTo(0.2); // the night's light
     expect(game.breathView.material.uniforms.uLight.value.x).toBeCloseTo(0.2);
+    expect(game.units[0].dustCloud.material.uniforms.uLight.value.x).toBeCloseTo(0.2); // the dust's pool is lit by the same light (#1896)
+    expect(game.units[0].dustCloud.wind).toEqual({ x: 2, z: -1 });
     expect(game.hazeHost.layer.blobs[0].sprite.material.color.r).toBeLessThan(0.2);
     expect(game.shedView.setLamps).toHaveBeenCalledWith(true);
     expect(game.world.props.barn.bulbs[0].material.color.getHex()).toBe(0xfff1c9);
