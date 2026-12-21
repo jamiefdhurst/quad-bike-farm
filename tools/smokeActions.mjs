@@ -286,6 +286,50 @@ export async function collectEach({ wait }) {
 }
 
 /**
+ * The console's `spawn` and `remove` (#2006): one vehicle put on the farm in each condition and taken off again, through the console's host (the smoke's farm is
+ * seeded, which keeps nothing, so it passes `evenSeeded` as collectEach sells on the market directly). Each must join the farm as a delivered one does (in the
+ * girls' list or `bigs`, stocked, with its prompt, in the condition asked for and on the market as bought today), then leave every list, the physics and the
+ * market. What the spawn builds is its own and not counted against building in play (tools/builtInPlay.mjs SPAWN_FILE); anything else that builds still fails.
+ */
+export async function spawnEach({ wait }) {
+  const g = game;
+  const host = g.console.host;
+  const problems = [];
+  let ran = 0;
+  const wants = [['farm300', 'normal'], ['bruin', 'new'], ['hartley', 'project-running'], ['hornet', 'project-broken']];
+  for (const [model, condition] of wants) {
+    window.smokeDoing = `spawning a ${model}, ${condition}`;
+    try {
+      const said = host.spawnVehicle(model, condition, { evenSeeded: true });
+      const record = g.market.bought.at(-1);
+      const unit = record && g.units.find((u) => u.id === record.unitId);
+      if (!unit || record.specId !== model) throw new Error(`it was not put on the farm: ${said}`);
+      if (!g.girlUnits.includes(unit) && !g.bigs.of(unit)) throw new Error('it is in neither the girls\' list nor bigs');
+      if (!g.stockedIds.includes(unit.id)) throw new Error('it is not stocked');
+      if (!g.interaction.items.some((i) => i.unit === unit)) throw new Error('it has no prompt');
+      if (record.deliveredDay !== g.farm.day || record.price !== 0) throw new Error(`the market has it as ${JSON.stringify(record)}`);
+      const s = unit.spec;
+      const is = { normal: !s.brandNew && !s.project, new: !!s.brandNew, 'project-running': !!s.project && !s.projectNonRunner, 'project-broken': !!s.project && !!s.projectNonRunner }[condition];
+      if (!is) throw new Error(`it came as ${s.brandNew ? 'new' : s.project ? (s.projectNonRunner ? 'a non-runner' : 'a project') : 'second-hand'}`);
+      await smokeWait(wait / 1000);
+      window.smokeDoing = `removing the ${unit.id}`;
+      const body = unit.quad.physics.body;
+      const gone = host.removeVehicle(unit.id, { evenSeeded: true });
+      if (g.units.includes(unit)) throw new Error(`it is still in the units: ${gone}`);
+      const held = g.trafficHost.collector.stillHeld(unit);
+      if (held) throw new Error(`${held} still holds it`);
+      if (g.physics.getRigidBody(body.handle)) throw new Error('its body is still in the physics');
+      if (g.market.bought.includes(record)) throw new Error('the market still has it bought');
+      await smokeWait(wait / 1000);
+      ran++;
+    } catch (e) {
+      problems.push(`${window.smokeDoing} threw: ${e.message}`);
+    }
+  }
+  return { ran, listed: wants.length, problems };
+}
+
+/**
  * A bought quad and a bought tractor delivered by the vehicle mover (#1347): each put on the market as bought this morning (the smoke's farm is seeded, so the
  * board would not sell one), brought now, and her visit run through to the end in one go, so building a vehicle in the day and handing it to the farm run before
  * the verbs, the prompts and the rides that follow, which then use them too. Each must end let go, near the turning circle, with its prompt and its place in the

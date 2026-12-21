@@ -204,6 +204,16 @@ export const BASICS = {
       tip: 'The debug panel can copy a link that starts the same game again.',
     },
     {
+      q: 'Can I try a vehicle without buying it and waiting for the mover?',
+      a: `Yes, to test with. Type <code>spawn bruin</code> in the console (backslash), or pick a model and a condition in the Vehicles tab's "Put a vehicle on the farm" folder:
+          one turns up at once on the free ground of the yard nearest you, in a colour of its own each time, second-hand as an ad would have it, or with <code>new</code>,
+          <code>project-running</code> or <code>project-broken</code> after the model, brand new, a project that runs badly or one that won't start. It costs nothing and is
+          yours as if bought, so it is still there the next day, and counts towards the four bought vehicles you may have. <code>remove bruin</code> (or "Remove it from the farm"
+          on the picked vehicle) takes one away at once, with no money for it, and it is gone for good. Neither works on your car, a girl's car, the barn finds or one in use, nor in a game
+          started from a link, which keeps nothing.`,
+      tip: 'Type spawn and a model in the console to try a vehicle at once.',
+    },
+    {
       q: 'Is there sound I should turn up?',
       a: `Yes, play with sound on. Every engine is built from real recordings and you'll often hear a problem (a misfire, a slipping belt,
           tappets ticking, pinking) long before anything shows. The girls speak too, with captions at the bottom of the screen. <kbd>N</kbd> mutes.`,

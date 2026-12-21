@@ -38,6 +38,8 @@ import type { TreeGirl } from './tree/girls.ts';
 import type { CommandHost, Perf, Place } from './commands.ts';
 import type { SnowBladeHost } from '../vehicle/snowBladeHost.ts';
 import { needs } from '../core/needs.ts';
+import { FOR_SALE } from '../farm/classifieds.ts';
+import { SPAWN_CONDITIONS, spawnVehicle, removeVehicle, farmGame } from '../farm/spawnVehicle.ts';
 
 /** A spot on the plan that may not be on this farm. */
 type Maybe = Point | null | undefined;
@@ -642,6 +644,9 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     byHand: (what, tool, job) => (what === 'next' ? g.bench.hand.debugStep() : what === 'show' ? g.bench.hand.debugShow(tool) : what === 'yard' ? g.bench.hand.debugYard(tool ?? null, job ?? 'plug') : g.bench.hand.debugStart(what)),
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
     dip: (id, what) => g.tools.debugDip(id ? unitOf(id) : null, what),
+    spawnModels: () => ({ models: Object.keys(FOR_SALE), conditions: [...SPAWN_CONDITIONS] }),
+    spawnVehicle: (model, condition, options) => spawnVehicle(farmGame(g), model, condition, options).said, // (the smoke run's farm is seeded: it passes evenSeeded)
+    removeVehicle: (id, options) => removeVehicle(farmGame(g), id, options).said,
     moverNow: () => `bringing: ${g.trafficHost.mover.status}; collecting: ${g.trafficHost.collector.status}`,
     moverBring: () => g.trafficHost.mover.bring(),
     moverCollect: () => g.trafficHost.collector.collectNow(),

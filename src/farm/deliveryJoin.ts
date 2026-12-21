@@ -26,6 +26,7 @@ import { Chain, type ChainParams } from '../items/chain.ts';
 import type { TowedQuad } from '../items/towShapes.ts';
 import type { Object3D } from 'three';
 import { stream } from '../core/random.ts';
+import { hasAll } from '../core/lateGame.ts';
 import { usedSpec, type Bought } from './classifieds.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import { dealBoughtCondition } from './boughtCondition.ts';
@@ -75,6 +76,17 @@ export interface DeliveryGame extends DealGame {
   market: { delivered(record: Bought, day: number): void };
   saveFarm?: () => unknown;
   refreshMarketViews(): unknown;
+}
+
+/** The running game, as the delivery's own join reads it: it has all of it, so a stand-in without (a test's) gives its own build and join. */
+export const isDeliveryGame = (g: object): g is DeliveryGame =>
+  hasAll(g, ['seed', 'farmSeed', 'farm', 'farmStorage', 'farmParams', 'bodyAgeParams', 'units', 'world', 'scene', 'physics', 'RAPIER', 'audioHub', 'input', 'addCab',
+    'specsById', 'workshop', 'weather', 'history', 'quirkParams', 'tyreParams', 'brakeParams', 'sumpParams', 'bigs', 'podRack', 'chainParams', 'utvBedParams',
+    'utvRideParams', 'snowChainsHost', 'addUtvCargo', 'addCabCargo', 'addUnitPrompt', 'girlUnits', 'stockedIds', 'achievements', 'market', 'refreshMarketViews']);
+/** ...or, without it, the TypeError that says so (the mover's, and the console's spawn, #2006). */
+export function deliveryGame(g: object, who = 'the mover\'s own build and join'): DeliveryGame {
+  if (!isDeliveryGame(g)) throw new TypeError(`${who} need the running game`);
+  return g;
 }
 
 /** The cars' rear seats, by kind (vehicle/carModel.ts). */

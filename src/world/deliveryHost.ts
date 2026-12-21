@@ -15,7 +15,7 @@ import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from './moverRig.ts';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
 import { colourName, boughtLabel, type Bought, type Market } from '../farm/classifieds.ts';
-import { buildDelivery, joinDelivered, type DeliveryGame } from '../farm/deliveryJoin.ts';
+import { buildDelivery, joinDelivered, deliveryGame } from '../farm/deliveryJoin.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import {
   DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace, type DeliveryParams, type Pose,
@@ -87,15 +87,6 @@ export interface MoverOptions {
   params?: DeliveryParams | null;
 }
 
-/** The running game, as the delivery's own join reads it: it has all of it, so a stand-in without (a test's) gives its own build and join. */
-const isDeliveryGame = (g: object): g is DeliveryGame =>
-  hasAll(g, ['seed', 'farmSeed', 'farm', 'farmStorage', 'farmParams', 'bodyAgeParams', 'units', 'world', 'scene', 'physics', 'RAPIER', 'audioHub', 'input', 'addCab',
-    'specsById', 'workshop', 'weather', 'history', 'quirkParams', 'tyreParams', 'brakeParams', 'sumpParams', 'bigs', 'podRack', 'chainParams', 'utvBedParams',
-    'utvRideParams', 'snowChainsHost', 'addUtvCargo', 'addCabCargo', 'addUnitPrompt', 'girlUnits', 'stockedIds', 'achievements', 'market', 'refreshMarketViews']);
-function deliveryGame(g: object): DeliveryGame {
-  if (!isDeliveryGame(g)) throw new TypeError('the mover\'s own build and join need the running game');
-  return g;
-}
 
 /** A vehicle the delivery built is one of the farm's (farm/vehicleDeal.ts) with a quad the mover can carry. */
 const isMoverUnit = (u: object): u is MoverUnit => 'quad' in u && typeof u.quad === 'object' && u.quad !== null && hasAll(u.quad, ['groundOffset', 'layout', 'physics']);

@@ -34,6 +34,13 @@ export const KNOWN_MAKERS = {
 export const KINDS = { isBufferGeometry: 'geometry', isMaterial: 'material', isTexture: 'texture', isRenderTarget: 'render target' };
 
 /**
+ * The one maker allowed to build a vehicle in play (#2006): the console's and the panel's `spawn`, which builds one there and then on purpose (Jamie, 20 December
+ * 2026: it may hold the game up for a moment, for that command alone). A record with this file anywhere on its stack is the spawn's and is not counted;
+ * a vehicle built in play by anything else still fails. In the page's counter as a string too, as that is sent to the page on its own.
+ */
+export const SPAWN_FILE = '/src/farm/spawnVehicle.ts';
+
+/**
  * Installed before the page loads (`evaluateOnNewDocument`): counts nothing until `startCounting` turns it on. Each thing made while the game
  * is not paused is kept as { kind, maker, frame, doing }: the first `src/` function on its stack, the frame it was made in (by the page's own
  * frame count) and what the smoke run was doing (`window.smokeDoing`). A program's record also has `program`, its number among all those linked
@@ -54,6 +61,7 @@ export function installBuildCounter(kinds) {
     }
     return '(not the game)';
   };
+  const spawnOf = (stack) => stack.includes('/src/farm/spawnVehicle.ts'); // SPAWN_FILE (#2006): built on purpose by `spawn`, not counted
   const note = (kind) => {
     if (!built.on) return null;
     if (window.game?.isPaused?.()) {
@@ -64,7 +72,7 @@ export function installBuildCounter(kinds) {
     Error.stackTraceLimit = 60;
     const stack = new Error().stack ?? '';
     Error.stackTraceLimit = limit;
-    const record = { kind, maker: makerOf(stack), frame: built.frame, doing: window.smokeDoing ?? '' };
+    const record = { kind, maker: makerOf(stack), frame: built.frame, doing: window.smokeDoing ?? '', ...(spawnOf(stack) ? { spawn: true } : {}) };
     built.records.push(record);
     return record;
   };
@@ -138,6 +146,7 @@ export function installBuildCounter(kinds) {
     };
   }
   built.makerOf = makerOf; // for the tests
+  built.spawnOf = spawnOf;
 }
 
 /**
@@ -196,10 +205,11 @@ export function programWords({ material, on, differs }, most = 4) {
 
 /**
  * The run's records against the list: a maker with no line on it (by its function, or by its file) fails naming the function, what it made and what the run was doing, and the
- * lines of an issue none of whose files built anything fail as stale, so the list only shrinks. Returns { makers, failures, stale, total, frames },
+ * lines of an issue none of whose files built anything fail as stale, so the list only shrinks. Returns { makers, failures, stale, total, frames, spawned },
  * `makers` each maker's counts by kind.
  */
-export function checkBuilt({ records, frames = 0 }, known = KNOWN_MAKERS) {
+export function checkBuilt({ records: all, frames = 0 }, known = KNOWN_MAKERS) {
+  const records = all.filter((r) => !r.spawn); // what `spawn` built on purpose (#2006, SPAWN_FILE) is not counted
   const makers = new Map();
   for (const r of records) {
     const m = makers.get(r.maker) ?? { maker: r.maker, total: 0, kinds: {}, doing: new Set(), frames: new Set(), programs: [] };
@@ -222,15 +232,15 @@ export function checkBuilt({ records, frames = 0 }, known = KNOWN_MAKERS) {
     .filter(([, v]) => !seenIssues.has(v.issue))
     .map(([f, v]) => `built in play: ${f} is in KNOWN_MAKERS (tools/builtInPlay.mjs) under #${v.issue}, and nothing under #${v.issue} built anything: take its lines out`);
   const list = [...makers.values()].sort((a, b) => b.total - a.total).map((m) => ({ maker: m.maker, total: m.total, kinds: kinds(m), frames: m.frames.size, issue: known[lineFor(m.maker, known)]?.issue }));
-  return { makers: list, failures, stale, total: records.length, frames };
+  return { makers: list, failures, stale, total: records.length, frames, spawned: all.length - records.length };
 }
 
 /** The job summary's lines: how many things were built in play, in how many frames, and how many known makers are left. */
-export function builtSummary({ makers, total, frames }, known = KNOWN_MAKERS) {
+export function builtSummary({ makers, total, frames, spawned = 0 }, known = KNOWN_MAKERS) {
   const lines = [
     '### Built in a frame of play',
     '',
-    `${total.toLocaleString('en-GB')} things built in ${frames.toLocaleString('en-GB')} frames of play; ${Object.keys(known).length} known makers left in \`KNOWN_MAKERS\` (tools/builtInPlay.mjs), under ${new Set(Object.values(known).map((v) => v.issue)).size} issues; the list only shrinks.`,
+    `${total.toLocaleString('en-GB')} things built in ${frames.toLocaleString('en-GB')} frames of play; ${Object.keys(known).length} known makers left in \`KNOWN_MAKERS\` (tools/builtInPlay.mjs), under ${new Set(Object.values(known).map((v) => v.issue)).size} issues; the list only shrinks.${spawned ? ` ${spawned.toLocaleString('en-GB')} more built by \`spawn\` on purpose, not counted (#2006).` : ''}`,
   ];
   if (makers.length) {
     lines.push('', '| Maker | Built | Frames | Issue |', '| --- | --- | --- | --- |');

@@ -51,7 +51,7 @@ export class CollectionHost extends DeliveryHost {
   declare phase: string | null;
   declare why: CollectHold | null;
   declare nag: number;
-  declare spilled: Spill | null;
+  declare spills: Spill[];
   declare path: { x: number, z: number }[];
   declare along: number;
   declare cab: boolean;
@@ -74,7 +74,7 @@ export class CollectionHost extends DeliveryHost {
     this.phase = null; // wait, fetch, bring, load, loaded
     this.why = null; // what she is waiting for, while she waits
     this.nag = 0;
-    this.spilled = null; // the load she dropped out of its back, landing
+    this.spills = []; // what fell out of the backs of the vehicles she took (or the console removed, #2006), landing
   }
 
   /** What in the game still holds `unit`, or null (the smoke test's check that one taken away is gone from everything). */
@@ -105,14 +105,17 @@ export class CollectionHost extends DeliveryHost {
       const next = g.market.toCollect(g.farm?.day ?? 1)[0];
       if (next && hour >= next.due) this.callFor(next);
     }
-    if (this.spilled) {
-      this.spilled.update(dt);
-      if (!this.spilled.flying?.length) this.spilled = null;
-    }
+    for (const s of this.spills) s.update(dt);
+    this.spills = this.spills.filter((s) => s.flying?.length);
     if (!this.visit) return;
     for (const e of this.visit.update(dt, { ...ctx, stayOver: this.phase === 'loaded' })) this.onEvent(e);
     if (this.phase && this.visit) this.work(dt);
     this.pose();
+  }
+
+  /** Lands what fell out of a vehicle's back as it went, alongside any still landing; one with nothing in its back has none. */
+  land(spilled: unknown): void {
+    if (isSpill(spilled)) this.spills.push(spilled);
   }
 
   /**
@@ -201,7 +204,7 @@ export class CollectionHost extends DeliveryHost {
       }
       if (this.why) return;
       const { spilled } = this.release(unit) ?? {};
-      this.spilled = isSpill(spilled) ? spilled : null; // (one with nothing in its back has none)
+      this.land(spilled);
       const yaw = q.yaw ?? 0;
       const mid = this.span.mid;
       const here = { x: q.position.x + Math.sin(yaw) * mid, z: q.position.z + Math.cos(yaw) * mid };

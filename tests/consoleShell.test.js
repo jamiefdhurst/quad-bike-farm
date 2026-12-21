@@ -70,6 +70,9 @@ function makeWorld() {
     dip: (id, what) => ((state.dip = [id, what]), `dipped ${what}`),
     bonnet: (id, open) => ((state.bonnet = [id, open]), `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`),
     seat: (id, off) => ((state.seat = [id, off]), `${id}: the seat is ${off ? 'off, on the ground beside it' : 'back on'}`),
+    spawnModels: () => ({ models: ['farm300', 'bruin', 'hartley'], conditions: ['normal', 'new', 'project-running', 'project-broken'] }),
+    spawnVehicle: (model, condition) => ((state.spawned = [model, condition]), `spawned ${model} ${condition ?? 'normal'}`),
+    removeVehicle: (id) => ((state.removed = id), `removed ${id}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -662,6 +665,32 @@ describe('the tools (#517)', () => {
     expect(text(shell.run('tool shut'))).toBe('the toolbox is shut');
     expect(text(shell.run('tool pliers moon'))).toMatch(/box\|board\|bench\|here\|hand/);
     expect(text(shell.run('tool wrench here'))).toMatch(/no tool called wrench/);
+  });
+});
+
+describe('putting a vehicle on the farm and taking one off (#2006)', () => {
+  it('spawns a model in the condition given, normal with none, and asks which with no model', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('spawn Bruin project-broken'))).toBe('spawned bruin project-broken');
+    expect(state.spawned).toEqual(['bruin', 'project-broken']);
+    expect(text(shell.run('spawn hartley'))).toBe('spawned hartley normal');
+    expect(state.spawned).toEqual(['hartley', undefined]);
+    expect(text(shell.run('spawn'))).toContain('spawn which? farm300, bruin, hartley');
+  });
+
+  it('removes a vehicle by its id, and lists the ids for one that is not there', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('remove HARTLEY'))).toBe('removed hartley');
+    expect(state.removed).toBe('hartley');
+    expect(text(shell.run('remove tor'))).toContain('no vehicle "tor". There is farm300, hartley');
+  });
+
+  it('lists both in help, under Vehicles', () => {
+    const { shell } = makeWorld();
+    const all = text(shell.run('help'));
+    const vehicles = all.slice(all.indexOf('Vehicles'), all.indexOf('Girls'));
+    expect(vehicles).toContain('spawn <model> [normal|new|project-running|project-broken]');
+    expect(vehicles).toContain('remove <vehicle>');
   });
 });
 
