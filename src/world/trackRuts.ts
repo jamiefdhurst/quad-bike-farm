@@ -82,7 +82,10 @@ export function rutLine(random: Random, length: number, { closed = false, room =
   for (let s = between(random, [10, R.crossEvery[0]]); s < length - R.crossLength[1]; s += between(random, R.crossEvery)) {
     const side = random() < 0.5 ? -1 : 1;
     const gap = R.gapMin + random() * (R.gapMax - R.gapMin);
-    crossings.push({ s, length: between(random, R.crossLength), from: side * gap * (0.55 + random() * 0.35), to: -side * gap * (0.55 + random() * 0.35), gap, depth: 0.35 + random() * 0.3, width: between(random, [R.widthMin, 0.45]) });
+    // It slides across as far as the track has room for it, never up a bank (as wide as a lane's ruts are drawn).
+    const reach = Math.max(0, room - R.wander - gap / 2 - R.widthMax * 0.75);
+    const shift = (): number => Math.min(reach, gap * (0.55 + random() * 0.35));
+    crossings.push({ s, length: between(random, R.crossLength), from: side * shift(), to: -side * shift(), gap, depth: 0.35 + random() * 0.3, width: between(random, [R.widthMin, 0.45]) });
   }
   // A whole number of wobbles, so a loop's last runs into its first with no step.
   const count = Math.max(1, Math.round(length / R.wobbleStep));
@@ -164,4 +167,37 @@ export function dealRuts<L extends object>(layout: L, farmSeed: number): L & Rut
 /** The ruts of track `id` (`loop`, `lane` or a road's id) on the farm of `rutSeed` (`dealRuts`), each track's a stream of its own. */
 export function trackRuts(rutSeed: number | null | undefined, id: string, length: number, opts?: { closed?: boolean, room?: number }): RutLine {
   return rutLine(stream(rutSeed ?? UNDEALT_RUT_SEED, 'trackRuts', id), length, opts);
+}
+
+/** The farm's seed for its ruts, if a game dealt them into `layout` (`dealRuts`); null for a layout no game dealt. */
+export function rutSeedOf(layout: object): number | null {
+  return 'rutSeed' in layout && typeof layout.rutSeed === 'number' ? layout.rutSeed : null;
+}
+
+/** How much wider the green lane's ruts are drawn than they are dealt: a tractor's tyres use it as well as a quad's. */
+export const LANE_RUT_WIDE = 1.4;
+
+/** The green lane as its ruts read it (world/hill.ts). */
+export interface LaneOfRuts { top: number; lane: { x: number, halfWidth: number }; farEdge(x: number): number }
+
+/** Where the green lane's ruts run, z from and to: from its gate to 3 m past the stream's far edge. */
+export function laneRutSpan(hill: LaneOfRuts): [number, number] {
+  return [hill.top - 2, hill.farEdge(hill.lane.x) + 3];
+}
+
+/** The green lane's ruts on the farm of `rutSeed`, from its gate (`laneRutSpan`). */
+export function laneRuts(rutSeed: number | null | undefined, hill: LaneOfRuts): RutLine {
+  const [from, to] = laneRutSpan(hill);
+  return trackRuts(rutSeed, 'lane', to - from, { room: hill.lane.halfWidth });
+}
+
+/**
+ * Whether (x, z) is in one of the green lane's ruts (`line`, `laneRuts`), as they are painted: for what grows in the lane, which keeps out of
+ * them. The lane runs along +z, so a wheel `off` metres to the left of its middle is at x = lane.x - off.
+ */
+export function inLaneRut(line: RutLine, hill: LaneOfRuts, x: number, z: number): boolean {
+  const s = z - laneRutSpan(hill)[0];
+  if (s < 0 || s > line.length) return false;
+  const wheels = [...rutsAt(line, s).wheels, ...(crossingAt(line, s) ?? [])];
+  return wheels.some((w) => w.depth > 0.15 && Math.abs(x - (hill.lane.x - w.off)) < (w.width * LANE_RUT_WIDE) / 2 + 0.1);
 }

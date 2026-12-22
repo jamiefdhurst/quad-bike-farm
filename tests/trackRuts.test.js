@@ -4,7 +4,7 @@ import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createGroundPlan, paintGround, paintContext } from '../src/world/groundTexture.ts';
-import { dealRuts, trackRuts, rutsAt, crossingAt, UNDEALT_RUT_SEED } from '../src/world/trackRuts.ts';
+import { dealRuts, trackRuts, rutsAt, crossingAt, UNDEALT_RUT_SEED, laneRuts, laneRutSpan, inLaneRut, LANE_RUT_WIDE } from '../src/world/trackRuts.ts';
 
 // The Home Loop's and the green lane's ruts are painted into the ground (#833). Jamie found them repeating like a tiled texture: two stripes the
 // same width, darkness and gap all the way round. Two stretches of a track 50 m apart are painted through a stand-in canvas that records every
@@ -219,5 +219,36 @@ describe('the ruts dealt from the farm\'s seed (#833)', () => {
     for (let z = lane.top; z < lane.toZ; z += 5) expect(after.heightAt(lane.x + 0.7, z)).toBe(before.heightAt(lane.x + 0.7, z));
     // and nothing of the layout but the one number
     expect(Object.keys(dealt).filter((k) => !(k in LAYOUT))).toEqual(['rutSeed']);
+  });
+
+  it('keeps a line crossing over inside the track, never up its bank', () => {
+    const hill = createFields(LAYOUT).hill;
+    for (const seed of [1, 2, 3, 40, 9001]) {
+      for (const [line, room, wide] of [[loopLine(seed), LAYOUT.trackHalfWidth, 1], [laneRuts(seed, hill), hill.lane.halfWidth, LANE_RUT_WIDE]]) {
+        for (let s = 0; s < line.length; s += 0.5) {
+          for (const w of crossingAt(line, s) ?? []) expect(Math.abs(w.off) + (w.width * wide) / 2, `seed ${seed}, ${s} m`).toBeLessThan(room);
+        }
+      }
+    }
+  });
+
+  it('grows the green lane\'s tussocks up the crown and on the banks, out of the ruts the farm was dealt', () => {
+    const hill = createFields(LAYOUT).hill;
+    const [from] = laneRutSpan(hill);
+    for (const seed of [1, 40]) {
+      const line = laneRuts(seed, hill);
+      let inRut = 0;
+      let onCrown = 0;
+      for (let s = 2; s < line.length - 2; s += 3) {
+        const here = rutsAt(line, s);
+        const deep = here.wheels.filter((w) => w.depth > 0.3);
+        // where the farm's ruts run (the lane runs along +z, so a wheel `off` to its left is at lane.x - off)
+        for (const w of deep) if (inLaneRut(line, hill, hill.lane.x - w.off, from + s)) inRut++;
+        if (!crossingAt(line, s) && inLaneRut(line, hill, hill.lane.x - here.centre, from + s)) onCrown++;
+      }
+      expect(inRut, `seed ${seed}`).toBeGreaterThan(40);
+      expect(onCrown, `seed ${seed}`).toBe(0);
+      expect(inLaneRut(line, hill, hill.lane.x + hill.lane.halfWidth - 0.05, from + 30), `seed ${seed}: the bank`).toBe(false);
+    }
   });
 });

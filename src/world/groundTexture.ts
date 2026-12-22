@@ -12,7 +12,7 @@ import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
 import { pitRide } from './pitScrub.ts';
 import { pitWallColour } from './quarryTextures.ts';
-import { trackRuts, rutsAt, crossingAt, type RutLine } from './trackRuts.ts';
+import { trackRuts, rutsAt, crossingAt, laneRutSpan, laneRuts as laneRutsOf, LANE_RUT_WIDE, type RutLine } from './trackRuts.ts';
 
 import type { Fields } from './fields.ts';
 import type { Hill } from './hill.ts';
@@ -285,17 +285,12 @@ export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [
   const hill = fields?.hill;
   let laneRuts: RutRun | null = null;
   if (hill) {
-    const [from, to] = laneSpan(hill);
+    const [from, to] = laneRutSpan(hill);
     const path: PathPoint[] = [];
     for (let s = 0; s < to - from + 1; s++) path.push({ x: hill.lane.x, z: from + Math.min(s, to - from), s: Math.min(s, to - from) });
-    laneRuts = { path, line: trackRuts(layout.rutSeed, 'lane', to - from, { room: hill.lane.halfWidth }) };
+    laneRuts = { path, line: laneRutsOf(layout.rutSeed, hill) };
   }
   return { track, layout, fields, puddles, bogs, autumn, ob: createOutbuildings(layout), roads, loopRuts, laneRuts };
-}
-
-/** Where the green lane's ruts run, z from and to: from its gate to 3 m past the stream's far edge. */
-function laneSpan(hill: Pick<Hill, 'top' | 'lane' | 'farEdge'>): [number, number] {
-  return [hill.top - 2, hill.farEdge(hill.lane.x) + 3];
 }
 
 /** A number under 1,000 of each track's own, from its id, so its ruts' strokes draw random numbers apart from another track's. */
@@ -306,7 +301,7 @@ function trackSalt(id: string | undefined): number {
 }
 
 /** How a track's ruts are painted: each wheel line's colour `s` metres along, its darker bottom, the worn ground between and the crown's grass. */
-interface RutLook { rut: (s: number) => string; core: string; band?: string; crown?: string; quiet?: Array<[number, number]>; wide?: number }
+interface RutLook { rut: (s: number) => string; core: string; band?: string; crown?: string; quiet?: Array<[number, number]>; wide?: number; fadeEnd?: number }
 
 /**
  * Paints a track's ruts (`line`, trackRuts.ts) along `path` over the window of `c`: each wheel line as a run of short soft-ended strokes a few
@@ -334,36 +329,56 @@ function paintRuts(c: PaintContext, { path, line }: RutRun, look: RutLook, salt:
     ctx.lineTo(bx, bz);
     ctx.stroke();
   };
-  for (let i = 0; i + 1 < path.length; i++) {
-    const a = path[i];
-    const b = path[i + 1];
-    const len = b.s - a.s;
-    if (len <= 0 || !c.over({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }, 3)) continue;
-    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    const tx = (b.x - a.x) / d;
-    const tz = (b.z - a.z) / d;
-    for (let k = Math.ceil(a.s / step); k * step < b.s; k++) {
-      const s = k * step;
-      const x = a.x + ((b.x - a.x) * (s - a.s)) / len;
-      const z = a.z + ((b.z - a.z) * (s - a.s)) / len;
-      if (!c.inWin(x, z, 2.5) || look.quiet?.some(([q0, q1]) => s >= q0 && s < q1)) continue;
-      const random = itemRandom(salt, k);
-      const here = rutsAt(line, s);
-      // The worn ground the wheels run over, and the grass of the crown between them, every other stroke as they are wide.
-      if (k % 2 === 0) {
-        if (look.band) stroke(x, z, tx, tz, here.centre, here.gap + 0.1, 0.45, look.band, step * 1.5, step * 2);
-        if (look.crown) stroke(x, z, tx, tz, here.centre + (random() - 0.5) * 0.08, 0.18 + 0.22 * here.crown, here.crown * (0.25 + 0.2 * random()), look.crown, step * 1.5, step * 2);
-      }
-      const colour = look.rut(s);
-      const wheels = [...here.wheels, ...(crossingAt(line, s) ?? [])];
-      for (const w of wheels) {
-        const off = w.off + (random() - 0.5) * 0.04;
-        const width = w.width * (look.wide ?? 1) * (0.88 + 0.24 * random());
-        stroke(x, z, tx, tz, off, width, Math.min(0.97, 1.15 * w.depth), colour, step * 0.7, step);
-        stroke(x, z, tx, tz, off + (random() - 0.5) * width * 0.2, width * 0.35, 0.8 * w.depth ** 1.5, look.core, step * 0.7, step);
+  /**
+   * 0..1 how strongly the ruts are painted: fading out over 6 m into a stretch where another track's are painted (`quiet`), and over the
+   * last `fadeEnd` m, so where one track's ruts give way to another's they cross-fade rather than step.
+   */
+  const fade = (s: number): number => {
+    let f = look.fadeEnd ? Math.min(1, Math.max(0, (line.length - s) / look.fadeEnd)) : 1;
+    for (const [q0, q1] of look.quiet ?? []) if (s >= q0 && s < q1) f = Math.min(f, Math.max(0, 1 - Math.min(s - q0, q1 - s) / 6));
+    return f;
+  };
+  /** Each stroke's place along the path that is near the window: `draw(s, x, z, tx, tz, k)`, `k` its count along the track. */
+  const along = (draw: (s: number, x: number, z: number, tx: number, tz: number, k: number) => void): void => {
+    for (let i = 0; i + 1 < path.length; i++) {
+      const a = path[i];
+      const b = path[i + 1];
+      const len = b.s - a.s;
+      // A rut reaches at most a track's half width and a crossing's wheel from the middle line: 3.5 m covers every track's.
+      if (len <= 0 || !c.over({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }, 4)) continue;
+      const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      for (let k = Math.ceil(a.s / step); k * step < b.s; k++) {
+        const s = k * step;
+        const x = a.x + ((b.x - a.x) * (s - a.s)) / len;
+        const z = a.z + ((b.z - a.z) * (s - a.s)) / len;
+        if (c.inWin(x, z, 3.5)) draw(s, x, z, (b.x - a.x) / d, (b.z - a.z) / d, k);
       }
     }
+  };
+  // The worn ground the wheels run over first, every other stroke as it is wide, so the crown and the ruts lie on it.
+  if (look.band) {
+    const band = look.band;
+    along((s, x, z, tx, tz, k) => {
+      const f = fade(s);
+      if (k % 2 === 0 && f > 0) stroke(x, z, tx, tz, rutsAt(line, s).centre, rutsAt(line, s).gap + 0.1, 0.45 * f, band, step * 1.5, step * 2);
+    });
   }
+  along((s, x, z, tx, tz, k) => {
+    const f = fade(s);
+    if (f <= 0) return;
+    const random = itemRandom(salt, k);
+    const here = rutsAt(line, s);
+    // The crown's grass between the wheels, thicker and thinner.
+    if (look.crown && k % 2 === 0) stroke(x, z, tx, tz, here.centre + (random() - 0.5) * 0.08, 0.22 + 0.25 * here.crown, f * here.crown * (0.45 + 0.25 * random()), look.crown, step * 1.5, step * 2);
+    const colour = look.rut(s);
+    const wheels = [...here.wheels, ...(crossingAt(line, s) ?? [])];
+    for (const w of wheels) {
+      const off = w.off + (random() - 0.5) * 0.04;
+      const width = w.width * (look.wide ?? 1) * (0.88 + 0.24 * random());
+      stroke(x, z, tx, tz, off, width, f * Math.min(0.97, 1.15 * w.depth), colour, step * 0.7, step);
+      stroke(x, z, tx, tz, off + (random() - 0.5) * width * 0.2, width * 0.35, f * 0.8 * w.depth ** 1.5, look.core, step * 0.7, step);
+    }
+  });
   ctx.restore();
 }
 
@@ -627,7 +642,7 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
   // The lane: two wheel tracks the length of it, worn bare, with the grass between, wandering as the farm dealt them (#833); mud towards the
   // ford, coming in over 8 m rather than at a line (#675's walk).
   const lane = hill.lane;
-  const [laneFrom] = laneSpan(hill);
+  const [laneFrom] = laneRutSpan(hill);
   if (lanes) {
     const mudFrom = hill.streamZ(lane.x) - 12;
     const rut = (along: number): string => {
@@ -635,7 +650,8 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
       const mix = (dry: number, wet: number): number => Math.round(dry + (wet - dry) * muddy);
       return `rgba(${mix(110, 60)},${mix(92, 45)},${mix(62, 28)},${(0.8 + 0.15 * muddy).toFixed(2)})`;
     };
-    paintRuts(c, lanes, { rut, core: 'rgba(52,39,26,0.85)', wide: 1.4 }, S.rutLane); // a tractor's tyres as well as a quad's: wider than the loop's
+    // A tractor's tyres as well as a quad's: wider than the loop's. They fade out past the ford, where the grass track's take over.
+    paintRuts(c, lanes, { rut, core: 'rgba(52,39,26,0.85)', wide: LANE_RUT_WIDE, fadeEnd: 6 }, S.rutLane);
   }
 
   if (hill.west) yield* paintPaddocks(c, hill);
@@ -1550,7 +1566,7 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
   const quiet: Array<[number, number]> = [];
   const hill = fields.hill;
   if (!stone && hill) {
-    const [from, to] = laneSpan(hill);
+    const [from, to] = laneRutSpan(hill);
     let start = -1;
     for (const p of road.samples) {
       const inLane = Math.abs(p.x - hill.lane.x) < hill.lane.halfWidth && p.z > from && p.z < to;
