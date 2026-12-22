@@ -9,7 +9,8 @@
 //   10 s at the spawn, by function, or of the first 10 s of --play from the click; add --dev for readable names: the dev server, not a build,
 //   so compare its numbers only with --dev ones). --profile shaders (with --dev) profiles the start card's "Preparing shaders…" step alone in
 //   the first run's load and takes it apart: three.js's and the game's JavaScript, the calls into WebGL, the card's other work and the idle
-//   waits (#2034). That step's seconds are timed on every run and shown beside Ready
+//   waits (#2034); --profile "step:Settling the yard" any other step of the card the same way. The shader step's seconds are timed on every
+//   run and shown beside Ready
 //
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
@@ -76,9 +77,11 @@ const here = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const short = args.includes('--short');
 const runs = Number(arg('--runs', short ? 1 : 2));
 const dwell = Number(arg('--dwell', 1.5));
-// `--profile shaders` (#2034): the start card's "Preparing shaders…" step alone, from when the card says it to when it moves on, taken apart.
-const profileShaders = arg('--profile') === 'shaders';
-const profileSeconds = profileShaders ? 0 : Number(arg('--profile', 0));
+// `--profile shaders` (#2034): the start card's "Preparing shaders…" step alone, from when the card says it to when it moves on, taken apart;
+// `--profile "step:Settling the yard"` any other step of the card the same way, by the start of its line.
+const profiled = String(arg('--profile', 0));
+const profileStepLine = profiled === 'shaders' ? 'Preparing shaders' : profiled.startsWith('step:') ? profiled.slice(5) : null;
+const profileSeconds = profileStepLine ? 0 : Number(profiled);
 const dev = args.includes('--dev');
 const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to measure a flag
 const steps = args.includes('--steps');
@@ -133,7 +136,7 @@ try {
   const all = [];
   for (let i = 0; i < runs; i++) {
     console.error(`perf: run ${i + 1} of ${runs}...`);
-    const r = await measureOnce(root, i === 0 ? (profileShaders ? 'shaders' : profileSeconds) : 0, i === 0 && steps);
+    const r = await measureOnce(root, i === 0 ? (profileStepLine ? 'step' : profileSeconds) : 0, i === 0 && steps);
     if (alloc) r.alloc = await allocOnce(root);
     if (r.play?.spares) console.error(`perf: run ${i + 1}: the lane's spares: ${r.play.spares}`);
     for (const m of r.play?.merges ?? []) {
@@ -191,7 +194,7 @@ async function openGame(root, profileShaderStep = false) {
     });
     page.on('response', (r) => { opened.bytes += Number(r.headers()['content-length'] || 0); });
     let t0 = Date.now();
-    const shaderStep = profileShaderStep ? await profileStep(page, opened, SHADER_STEP) : null;
+    const shaderStep = profileShaderStep ? await profileStep(page, opened, profileStepLine) : null;
     // The loading screen's steps as they show, so "Ready" is timed when it appears (the page's load event can come later).
     await page.exposeFunction('perfStep', (s) => {
       opened.marks.push([(Date.now() - t0) / 1000, s]);
@@ -279,9 +282,9 @@ async function clickThrough(page, settle = true) {
 
 /** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
 async function measureOnce(root, profileFor, showSteps) {
-  const opened = await openGame(root, profileFor === 'shaders');
+  const opened = await openGame(root, profileFor === 'step');
   const { page, marks, readyS } = opened;
-  if (profileFor === 'shaders') profileFor = 0; // taken in the load, and said below
+  if (profileFor === 'step') profileFor = 0; // taken in the load, and said below
   try {
     // The shader step's own time (#2034), on every run: the longest step behind the card, and the one a change to it is held to.
     const shadersS = stepSeconds(marks, SHADER_STEP);
@@ -612,7 +615,7 @@ function shaderSplit(prof, prep) {
   const pc = (us) => `${Math.round((100 * us) / total)}%`.padStart(4);
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, us]) => `  ${s(us)}  ${k}`).join('\n');
   const lines = [
-    `perf: the "${SHADER_STEP}…" step profiled, ${s(total)} in all${prep ? `, ${prep.programs} programs` : ''}`,
+    `perf: the "${profileStepLine}…" step profiled, ${s(total)} in all${prep ? `, ${prep.programs} programs` : ''}`,
     `${s(parts.js)} ${pc(parts.js)}  preparing: three.js working out each program and the game asking (JavaScript)`,
     `${s(parts.webgl)} ${pc(parts.webgl)}  preparing: calls into WebGL (programs handed to the driver, and waits on it)`,
     `${s(parts.other)} ${pc(parts.other)}  the card's other work in the same seconds (its frames, the belts, what is built ahead)`,
