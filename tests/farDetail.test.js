@@ -258,6 +258,43 @@ describe('FarDetail set pieces and props', () => {
     far.update({ x: 400, z: 0 }, 1, true);
     expect(trailer.visible).toBe(false);
   });
+  it('judges a set piece the game hid and moved from where and how it stands now when from scratch, whatever it was first seen as (#2053)', () => {
+    // A long piece (2 by 8 m) reaches further from its middle seen turned a quarter of the way round (5 m) than square on (4.1 m), and a moving piece's
+    // reach was kept from its first look, so the count's look from scratch drew it or not by where the game had first shown it.
+    const piece = () => {
+      const p = new THREE.Group();
+      p.name = 'rolling-road-trailer';
+      p.userData.moves = true;
+      p.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 8), new THREE.MeshStandardMaterial()));
+      return p;
+    };
+    const you = { x: 400, z: 0 };
+    const standsAt = (p) => {
+      p.position.set(you.x - params.setPieceDistance - 4.5, 0, 0); // square on, its nearest edge 160.4 m off
+      p.rotation.set(0, 0, 0);
+    };
+    // One the game showed near you turned, which the far detail then hid as it went off, and which the game took out of the scene, moved and put back.
+    const seen = piece();
+    const scene = sceneWith(seen);
+    seen.position.set(395, 0, 0);
+    seen.rotation.y = Math.PI / 4;
+    const far = new FarDetail(scene, params);
+    far.update(you, 1, true);
+    expect(seen.visible).toBe(true);
+    seen.position.set(0, 0, 0);
+    far.update(you, 1, true);
+    expect(seen.visible).toBe(false);
+    scene.remove(seen);
+    standsAt(seen);
+    scene.add(seen);
+    far.update(you, 1, true, true);
+    // And one first seen where it stands now, by a far detail that never saw it before.
+    const fresh = piece();
+    standsAt(fresh);
+    new FarDetail(sceneWith(fresh), params).update(you, 1, true, true);
+    expect(fresh.visible).toBe(false);
+    expect(seen.visible).toBe(fresh.visible);
+  });
   it('draws the brushwood bundle where it was put down, however far from where it lay (#823)', () => {
     const scene = new THREE.Scene();
     const heap = new BrushwoodHeap({ scene, world: { heightAt: () => 0 }, x: 0, z: 0, random: stream(1, 'test') });
