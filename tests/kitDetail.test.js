@@ -141,6 +141,21 @@ describe('the brushwood (#738)', () => {
   });
 });
 
+describe('the trolley jack (#738)', () => {
+  it('has its handle in two tubes with a sleeve, a release valve at its foot, castors on forks, its badge and oil under it', async () => {
+    const { buildJack } = await import('../src/workshop/jackModel.ts');
+    const jack = buildJack();
+    const handle = jack.getObjectByName('jackHandle');
+    expect(handle.children.length).toBe(5); // two tubes, the sleeve, the grip and the cap
+    expect(jack.getObjectByName('jackReleaseValve')).toBeTruthy();
+    expect(jack.getObjectByName('jackBadge')).toBeTruthy();
+    const oil = jack.getObjectByName('jackOil');
+    expect(oil.castShadow).toBe(false);
+    expect(oil.position.y).toBeGreaterThan(0.011); // over the barn's slab, not under it
+    expect(jack.getObjectByName('jackDetail').children.length).toBeLessThanOrEqual(5);
+  });
+});
+
 describe('the parts washer (#738)', () => {
   it('has its fixed parts merged, the brush on a hose, drips down three sides and its own hazard label', async () => {
     const { buildWasher } = await import('../src/workshop/shedModels.ts');

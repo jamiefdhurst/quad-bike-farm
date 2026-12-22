@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildJack, buildAxleStand } from '../src/workshop/jackModel.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the maker's badge is drawn on a canvas (#738)
+});
 
 const size = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
 
