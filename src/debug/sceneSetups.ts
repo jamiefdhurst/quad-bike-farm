@@ -641,7 +641,7 @@ export function farHedges(g: SceneGame): string[] {
   g.graphics.hedgeFullDistance = 25;
   g.graphics.treeFullDistance = 25;
   g.graphics.pieceFullDistance = 25;
-  return ['every hedge more than 25 m from you is its plain far strip (usually 150 m), and every oak and bush the lighter far one (usually 70 m); walk along a hedge to see the swap, scene end puts it back'];
+  return ['every hedge more than 25 m from you is its plain far strip (usually 150 m), and every oak and bush the lighter far one (usually 70 m), as is the far version of any kit piece that has one (usually 60 m); walk along a hedge to see the swap, scene end puts it back'];
 }
 
 /** The tractor at the woodpile with the splitter on it, running and held, a round on the beam and you beside it (#338). Not lines alone,

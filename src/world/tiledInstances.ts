@@ -16,11 +16,15 @@ const at = (m: THREE.Matrix4): { x: number, z: number } => ({ x: m.elements[12],
  */
 export function tiledInstances(
   geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], matrices: THREE.Matrix4[],
-  { colors, tileSize = COVER_TILE, castShadow = false, receiveShadow = true, name }: { colors?: THREE.Color[] | null, tileSize?: number, castShadow?: boolean, receiveShadow?: boolean, name?: string } = {},
+  { colors, tileSize = COVER_TILE, castShadow = false, receiveShadow = true, name, tileAt }: {
+    colors?: THREE.Color[] | null, tileSize?: number, castShadow?: boolean, receiveShadow?: boolean, name?: string,
+    /** Where each copy is tiled by, if not where its matrix puts it: a model's meshes by the model's origin, so its far version tiles the same (kits/inNumbers.ts). */
+    tileAt?: ReadonlyArray<{ x: number, z: number }>,
+  } = {},
 ): THREE.Group {
   const group = new THREE.Group();
   if (name) group.name = name;
-  for (const tile of tileInstances(matrices.map(at), tileSize)) {
+  for (const tile of tileInstances(tileAt ?? matrices.map(at), tileSize)) {
     const mesh = new THREE.InstancedMesh(geometry, material, tile.indices.length);
     tile.indices.forEach((i, k) => {
       mesh.setMatrixAt(k, matrices[i]);

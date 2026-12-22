@@ -102,6 +102,22 @@ describe('a piece with a far version', () => {
     expect(drawn(group)).toBe(20 * 320);
   });
 
+  it('is the piece at every distance until the far detail has found it, never both at once', () => {
+    const group = placeInNumbers(near, [at(5, 5), at(7, 7)], { far });
+    expect(drawn(group)).toBe(2 * 320);
+  });
+
+  it('shares its tiles with the piece by where each copy stands, whatever the offsets of their meshes', () => {
+    const model = post();
+    model.children[1].position.x = 5; // the cap stands 5 m off the post's origin, so near a tile's edge it lands in the next tile
+    const matrices = [at(58, 3), at(118, 3), at(30, 3)];
+    const group = placeInNumbers(model, matrices, { far });
+    const keys = (g) => new Set(g.children.map((m) => m.userData.tile.key));
+    const [nearTiles, farTiles] = group.children;
+    expect([...keys(nearTiles)].sort()).toEqual([...keys(farTiles)].sort());
+    expect(keys(nearTiles).size).toBe(tilesOf(matrices, MODEL_TILE));
+  });
+
   it('is never handed to the draw distance, which would hide it rather than draw it plainly', () => {
     const { group } = stand();
     expect(() => new DrawDistance({}).add(group, 'roughDistance')).toThrow(TypeError);

@@ -38,12 +38,18 @@ function meshesOf(shape: PieceShape): Array<PieceMesh & { at: THREE.Matrix4 | nu
   return out;
 }
 
-/** Puts the tiles of every mesh of `shape` at `matrices` into `group`. */
-function addTiles(group: THREE.Group, shape: PieceShape, matrices: THREE.Matrix4[], { colors, tileSize, castShadow, receiveShadow = true }: InNumbersOptions & { tileSize: number }): void {
+/**
+ * Puts the tiles of every mesh of `shape` at `matrices` into `group`. With `tileAt` each copy is tiled by that point (where its piece stands) rather
+ * than where each mesh of it lands, so a piece and its far version are in the same tiles whatever their meshes' offsets.
+ */
+function addTiles(
+  group: THREE.Group, shape: PieceShape, matrices: THREE.Matrix4[],
+  { colors, tileSize, castShadow, receiveShadow = true, tileAt }: InNumbersOptions & { tileSize: number, tileAt?: Array<{ x: number, z: number }> },
+): void {
   for (const m of meshesOf(shape)) {
     const at = m.at;
     const placed = at ? matrices.map((x) => new THREE.Matrix4().multiplyMatrices(x, at)) : matrices;
-    const tiles = tiledInstances(m.geometry, m.material, placed, { colors, tileSize, castShadow: castShadow ?? shape instanceof THREE.Object3D, receiveShadow });
+    const tiles = tiledInstances(m.geometry, m.material, placed, { colors, tileSize, castShadow: castShadow ?? shape instanceof THREE.Object3D, receiveShadow, tileAt });
     // `add()` with no arguments logs an error, which nothing to place would trigger.
     if (tiles.children.length) group.add(...tiles.children);
   }
@@ -51,8 +57,9 @@ function addTiles(group: THREE.Group, shape: PieceShape, matrices: THREE.Matrix4
 
 /**
  * Copies of a kit's piece at `matrices`, drawn as one InstancedMesh a tile for each of its meshes, each with its tile in `userData.tile`. A piece
- * with a `far` version has both in the same tiles, the piece's in the group's first child and the far one's in its second, and the swap between
- * them in `userData.farSwap`, which `farSwapsIn` finds for the far detail.
+ * with a `far` version has both tiled by where each copy stands, so they share their tiles, the piece's in the group's first child and the far
+ * one's in its second, and the swap between them in `userData.farSwap`, which `farSwapsIn` finds for the far detail. The far one is hidden until
+ * the far detail first swaps it, so one it never finds is the piece at every distance, as one placed without a far version is.
  */
 export function placeInNumbers(piece: PieceShape, matrices: THREE.Matrix4[], opts: InNumbersOptions = {}): THREE.Group {
   const group = new THREE.Group();
@@ -66,8 +73,10 @@ export function placeInNumbers(piece: PieceShape, matrices: THREE.Matrix4[], opt
   near.name = `${opts.name ?? 'piece'}Near`;
   const far = new THREE.Group();
   far.name = `${opts.name ?? 'piece'}Far`;
-  addTiles(near, piece, matrices, { ...opts, tileSize });
-  addTiles(far, opts.far, matrices, { ...opts, tileSize, castShadow: opts.castShadow ?? piece instanceof THREE.Object3D }); // in the near one's tiles, so each pairs with its own
+  const tileAt = matrices.map((m) => ({ x: m.elements[12], z: m.elements[14] }));
+  addTiles(near, piece, matrices, { ...opts, tileSize, tileAt });
+  addTiles(far, opts.far, matrices, { ...opts, tileSize, tileAt, castShadow: opts.castShadow ?? piece instanceof THREE.Object3D });
+  for (const tile of far.children) tile.visible = false;
   group.add(near, far);
   group.userData.farSwap = new HedgeSwap(near, far);
   return group;
