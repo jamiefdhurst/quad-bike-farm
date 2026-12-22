@@ -94,7 +94,8 @@ export function buildGeneratorModel(): GeneratorModel {
   const base = 0.07; // the skid's height off the ground
   // The skid: two rubber-footed rails along the length and cross pieces.
   for (const z of [-D / 2 + 0.05, D / 2 - 0.05]) box(W, 0.05, 0.05, red, 0, base, z);
-  for (const x of [-W / 2 + 0.05, 0, W / 2 - 0.05]) box(0.05, 0.05, D - 0.06, red, x, base, 0); // their ends inside the rails' faces
+  // Their ends inside the rails' faces, and 4 mm slimmer than the rails, so their tops and bottoms never lie in the rails' planes.
+  for (const x of [-W / 2 + 0.05, 0, W / 2 - 0.05]) box(0.05, 0.046, D - 0.06, red, x, base, 0);
   for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) for (const z of [-D / 2 + 0.05, D / 2 - 0.05]) cyl(0.03, 0.035, 0.05, 10, rubber, x, 0.025, z);
   // The cage: four corner posts, a top frame and a carrying bar across it.
   const top = 0.74;
@@ -124,7 +125,7 @@ export function buildGeneratorModel(): GeneratorModel {
   handle.rotation.x = Math.PI / 2;
   cord.add(handle);
   // The fuel tank on top in the most worn paint, a cap with the fuel's stain soaked round it, and a sight gauge down the front.
-  box(0.42, 0.16, 0.34, tankMat, 0.17, 0.62, -0.02);
+  box(0.41, 0.16, 0.34, tankMat, 0.175, 0.62, -0.02); // its starter end a centimetre in from the cover's lip's, not in its plane
   cyl(0.04, 0.045, 0.03, 12, dark, 0.28, 0.715, -0.07);
   const stain = own(new THREE.PlaneGeometry(0.2, 0.2), stainMaterial('fuel'), 0.28, 0.7 + 0.001, -0.07, [-Math.PI / 2, 0, 0]);
   stain.castShadow = false;

@@ -172,6 +172,36 @@ describe('the inspection pit (#738)', () => {
   });
 });
 
+describe('no two faces fight on the models brought to detail (#738)', () => {
+  // Labels, plates and badges sit a millimetre off their faces on purpose, drawn over with a polygon offset: left out, as the helper says.
+  const decal = (o) => /Plate|Badge|Hazard|plate|decal/.test(o.name);
+  const fights = (model) => coplanarOverlaps(model, { gap: 0.001, minArea: 2e-5, textured: true, skip: decal }).map((f) => `${f.a} / ${f.b} at ${f.at.map((v) => v.toFixed(3))}`);
+  it('the generator, the compressor and the parts washer', async () => {
+    const { buildGeneratorModel } = await import('../src/items/generatorModel.ts');
+    const { buildCompressor, buildWasher } = await import('../src/workshop/shedModels.ts');
+    expect(fights(buildGeneratorModel().group), 'generator').toEqual([]);
+    expect(fights(buildCompressor().group), 'compressor').toEqual([]);
+    expect(fights(buildWasher().group), 'washer').toEqual([]);
+  });
+  it('the brushwood, the trolley jack and the pit', async () => {
+    const { buildBundle } = await import('../src/items/brushwood.ts');
+    const { buildJack } = await import('../src/workshop/jackModel.ts');
+    const { buildPit } = await import('../src/workshop/shedModels.ts');
+    expect(fights(buildBundle(counted().random)), 'brushwood').toEqual([]);
+    expect(fights(buildJack()), 'jack').toEqual([]);
+    expect(fights(buildPit().group), 'pit').toEqual([]);
+  });
+  it('the logs, the cone course and the racks, as the world builds them', async () => {
+    const { buildWorldModels } = await import('./helpers/worldModels.js');
+    const { models } = await buildWorldModels();
+    for (const name of ['logs', 'coneCourse', 'tyreRack', 'helmetHooks', 'sparesRack']) {
+      const m = models.find((x) => x.name === name);
+      expect(m, name).toBeTruthy();
+      expect(fights(m.group), name).toEqual([]);
+    }
+  });
+});
+
 describe('the parts washer (#738)', () => {
   it('has its fixed parts merged, the brush on a hose, drips down three sides and its own hazard label', async () => {
     const { buildWasher } = await import('../src/workshop/shedModels.ts');

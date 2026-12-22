@@ -99,7 +99,7 @@ export function buildCompressor(): ShedPieceModel {
     block(0.05, 0.24, 0.05, black, 0.32, 0.2, dz);
     tube(0.1, 0.1, 0.05, rubber, 0.32, 0.1, dz * 1.45, 'z');
     tube(0.035, 0.035, 0.012, steel, 0.32, 0.1, dz * 1.45 + Math.sign(dz) * 0.029, 'z', 12); // the hub
-    block(0.05, 0.24, 0.05, black, -0.32, 0.12, dz);
+    block(0.05, 0.23, 0.05, black, -0.32, 0.125, dz); // its foot a centimetre up into the rubber, not in the floor's plane with it
     block(0.09, 0.025, 0.09, rubber, -0.32, 0.0125, dz);
   }
   // The pump head and motor on top: finned cylinder, a flywheel under its guard and a motor can.
@@ -112,7 +112,7 @@ export function buildCompressor(): ShedPieceModel {
   parts.add(workshopMaterial('mesh'), new THREE.CircleGeometry(0.1, 24), 0.14, 0.74, 0.086); // and its grille
   // A carrying handle over the top, with a hook on its front leg for the air line.
   block(0.03, 0.03, 0.34, steel, 0.24, 0.9, 0);
-  for (const dz of [-0.16, 0.16]) block(0.03, 0.2, 0.03, steel, 0.24, 0.8, dz);
+  for (const dz of [-0.16, 0.16]) block(0.026, 0.2, 0.03, steel, 0.24, 0.8, dz); // a shade slimmer than the bar, so their sides don't share a plane
   parts.rod(steel, [0.24, 0.79, 0.175], [0.24, 0.79, 0.235], 0.005, 0.005, 8);
   parts.rod(steel, [0.24, 0.79, 0.235], [0.24, 0.815, 0.245], 0.005, 0.005, 8);
   // The gauge in the detail kit's bezel and the regulator's knob on the front, on a brass block, and the outlet's coupling.

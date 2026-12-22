@@ -84,7 +84,7 @@ function tray(w: number, d: number, h: number, material: THREE.Material) {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   };
-  add(w, t, d, 0, t / 2, 0);
+  add(w - 2 * t, t, d - 2 * t, 0, t / 2, 0); // the floor between the walls, so none of its faces lies in a wall's (#738)
   add(w, h, t, 0, h / 2, d / 2 - t / 2);
   add(w, h, t, 0, h / 2, -d / 2 + t / 2);
   add(t, h, d - 2 * t, w / 2 - t / 2, h / 2, 0);
@@ -396,8 +396,9 @@ export function buildSparesModel(): THREE.Group {
     c.position.set(-0.06, top, 0.02);
     g.add(c);
     c.add(tray(0.4, 0.19, 0.04, M.organiser));
-    for (let i = 1; i < 4; i++) add(new THREE.BoxGeometry(0.004, 0.036, 0.18), M.organiser, -0.2 + i * 0.1, 0.018, 0, c);
-    add(new THREE.BoxGeometry(0.39, 0.036, 0.004), M.organiser, 0, 0.018, 0, c);
+    // The dividers stand on the tray's floor, not through it to its underside.
+    for (let i = 1; i < 4; i++) add(new THREE.BoxGeometry(0.004, 0.032, 0.18), M.organiser, -0.2 + i * 0.1, 0.022, 0, c);
+    add(new THREE.BoxGeometry(0.39, 0.032, 0.004), M.organiser, 0, 0.022, 0, c);
     const lid = add(new THREE.BoxGeometry(0.4, 0.004, 0.19), M.lid, 0, 0.14, -0.13, c);
     lid.rotation.x = -1.35;
     shown.jet = [];

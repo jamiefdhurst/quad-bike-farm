@@ -49,9 +49,9 @@ export function buildJack(): THREE.Group {
   // Chassis: two side channels joined by cross plates, with a lip on the lower edge, and two lightening holes pressed in each.
   for (const z of [-0.085, 0.085]) {
     put(g, wbox(0.78, 0.07, 0.022), paint, 0, 0.1, z);
-    put(g, wbox(0.78, 0.012, 0.045), paint, 0, 0.068, z + Math.sign(z) * 0.012);
+    put(g, wbox(0.776, 0.012, 0.045), paint, 0, 0.068, z + Math.sign(z) * 0.012); // its ends 2 mm in from the channel's, not in their plane
     for (const x of [0.13, -0.2]) {
-      detail.add(black, new THREE.CircleGeometry(1, 16).scale(0.045, 0.018, 1), x, 0.102, z + Math.sign(z) * 0.0115, 0, z > 0 ? 0 : Math.PI, 0);
+      detail.add(black, new THREE.CircleGeometry(1, 16).scale(0.045, 0.018, 1), x, 0.102, z + Math.sign(z) * 0.0125, 0, z > 0 ? 0 : Math.PI, 0);
       detail.add(paint, new THREE.TorusGeometry(1, 0.06, 4, 20).scale(0.046, 0.019, 0.05), x, 0.102, z + Math.sign(z) * 0.011); // its pressed rim
     }
   }

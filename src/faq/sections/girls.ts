@@ -278,6 +278,11 @@ export const GIRLS = {
       tip: 'Green START cones begin a run, blue FINISH cones end it, plain orange ones are only cones. M marks them all.',
     },
     {
+      q: 'Why does one of the cones lean, and another look faded?',
+      a: `They are borrowed road cones, never a matched set: one sits crooked, up on one edge of its base where something is under it, and one has been out in the sun long enough to fade.
+          They count the same as the rest, and a knocked one stands back up the way it was.`,
+    },
+    {
       q: 'How do I time a run round the cone course?',
       a: `Amy's cone course is a slalom of orange cones across the grass, west of the middle of the field, inside the track. Ride up to the first pair of cones on any vehicle and
           press <kbd>Enter</kbd> and pick “The cone course”, then ride through them when you're ready. The clock runs from there. Weave through each pair of cones in order, left then right, and on through

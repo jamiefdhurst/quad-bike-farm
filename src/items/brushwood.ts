@@ -68,8 +68,9 @@ export function buildBundle(random: () => number): THREE.Group {
     const dir = new THREE.Vector3(0, 1, 0).applyEuler(place.rotation);
     const s = -place.position.x / dir.x; // where it crosses the middle, under the band
     held.push({ y: place.position.y + dir.y * s - 0.07, z: place.position.z + dir.z * s, r: r * 0.68 });
+    // Each stick turned about its own length by its place in the bundle, so no two lie with their flats in one plane.
     const along = (geo: THREE.BufferGeometry, m: THREE.Material): void => {
-      parts.add(m, geo.applyMatrix4(place.matrix));
+      parts.add(m, geo.rotateY(i * 0.7).applyMatrix4(place.matrix));
     };
     // Tapering to its tip, and cut at the butt with a slant, as a billhook or a flail leaves it: the pale cut is that slanted face.
     const slope = 0.6 + ((r * 1000) % 0.5);
