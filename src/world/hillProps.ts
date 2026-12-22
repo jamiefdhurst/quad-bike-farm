@@ -11,6 +11,7 @@ import { buildElectricFence } from './electricFenceBuild.ts';
 import { buildRiverside } from './riverProps.ts';
 import { buildHut, type BuiltHut } from './hutBuild.ts';
 import { woodTries } from './hill.ts';
+import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
 import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { Hill, HillPond } from './hill.ts';
@@ -385,8 +386,9 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
 }
 
 /** Tussocks of long, coarse grass all over the pasture, the two fields beside the lane and along the lane's banks: rough grazing, never mown. */
-function buildTussocks({ scene, heights, random, drawDistance }: BuildContext, hill: Hill): void {
+function buildTussocks({ scene, heights, random, drawDistance, layout }: BuildContext, hill: Hill): void {
   const geo = frondGeometry(random, 9, 0.38, 0.025, 0.55);
+  const ruts = laneRuts(rutSeedOf(layout), hill);
   const count = 20000;
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
@@ -408,11 +410,8 @@ function buildTussocks({ scene, heights, random, drawDistance }: BuildContext, h
     const x = r.minX + random() * (r.maxX - r.minX);
     const z = r.minZ + random() * (r.maxZ - r.minZ);
     if (!inside(x, z) || heights.puddleAt(x, z) > 0 || heights.mudAt(x, z) > 0.2 || hill.inWood(x, z, 2) || hill.nearHut(x, z)) continue;
-    // In the lane, on the banks and up the middle between the wheel tracks, not in them.
-    if (inLane) {
-      const dx = Math.abs(x - hill.lane.x);
-      if (dx > 0.3 && dx < 1.3) continue;
-    }
+    // In the lane, on the banks and up the middle between the wheel tracks, not in them: where the farm dealt them (#833).
+    if (inLane && inLaneRut(ruts, hill, x, z)) continue;
     const s = 0.7 + random() * 0.8;
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.7), s));
     colors.push(new THREE.Color().setHSL(0.15 + random() * 0.07, 0.3 + random() * 0.2, 0.7 + random() * 0.3));

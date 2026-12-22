@@ -88,6 +88,7 @@ import { HeadStart } from './npc/headStart.ts';
 import { Gossip } from './npc/gossip.ts';
 import { LAYOUT } from './world/layout.ts';
 import { dealtLayout } from './world/quarry.ts';
+import { dealRuts } from './world/trackRuts.ts';
 import { dealNeighbourVehicles } from './world/neighbourFarm.ts';
 import { namedLayout } from './world/fieldNames.ts';
 import { Nicking } from './npc/nicking.ts';
@@ -263,7 +264,7 @@ export class Game {
     const farmPeek = openFarm({ search: location.search, storage: browserStorage() });
     this.seed = startSeed(); // a new farm's seed (the farm's own, once it has one, deals its date and its gravel pit)
     setUpDate(this, farmPeek, location.search); // world/dayHost.ts
-    const layout = dealNeighbourVehicles(namedLayout(dealtLayout(LAYOUT, farmPeek.farmSeed ?? this.seed), farmPeek.farmSeed ?? this.seed, farmPeek.save?.fieldNames), farmPeek.farmSeed ?? this.seed); // the farm's field names: kept, or dealt from its seed (world/fieldNames.js); the neighbour's quad and trailer dealt their wear from it too (#925)
+    const layout = dealRuts(dealNeighbourVehicles(namedLayout(dealtLayout(LAYOUT, farmPeek.farmSeed ?? this.seed), farmPeek.farmSeed ?? this.seed, farmPeek.save?.fieldNames), farmPeek.farmSeed ?? this.seed), farmPeek.farmSeed ?? this.seed); // the farm's field names: kept, or dealt from its seed (world/fieldNames.js); the neighbour's quad and trailer dealt their wear from it too (#925), and its tracks their ruts (world/trackRuts.ts, #833)
     // The ground's 1 m grid, worked out in workers while the models load (world/groundSampler.js, #1107): null if they can't, and the World does it.
     const groundHeights = sampleGroundInWorkers(layout);
     report('Loading models…');

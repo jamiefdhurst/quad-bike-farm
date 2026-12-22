@@ -101,6 +101,63 @@ describe('painting the ground a window at a time', () => {
   });
 });
 
+describe('painting the ruts a window at a time (#833)', () => {
+  // The ruts are drawn as short strokes, which the recorder above leaves out: this one records each stroke's middle, width, colour and
+  // darkness too, so a rut that one window draws and the next does not (a crossing reaching past the margin, say) shows as a seam here.
+  const recordStrokes = (win, s) => {
+    const rec = record(win, s);
+    const ops = rec.ops;
+    let from = [0, 0];
+    let to = [0, 0];
+    let width = 1;
+    let alpha = 1;
+    const r = (v) => Math.round(v * 200) / 200;
+    const ctx = new Proxy(rec.ctx, {
+      get: (target, name) => {
+        if (name === 'moveTo') return (x, z) => { from = [x, z]; };
+        if (name === 'lineTo') return (x, z) => { to = [x, z]; };
+        // Only the short ones: a field's drill rows run the window's width, so their middles differ from one window to the next by design.
+        if (name === 'stroke') {
+          return () => {
+            if (Math.hypot(to[0] - from[0], to[1] - from[1]) / s > 2) return;
+            ops.push(['line', r(win.minX + (from[0] + to[0]) / 2 / s), r(win.minZ + (from[1] + to[1]) / 2 / s), r(width / s), rec.stroke(), r(alpha)].join());
+          };
+        }
+        return target[name];
+      },
+      set: (target, name, v) => {
+        if (name === 'lineWidth') width = v;
+        if (name === 'globalAlpha') alpha = v;
+        target[name] = v;
+        return true;
+      },
+    });
+    for (const _ of paintGround(plan, paintContext(ctx, win, s)));
+    return ops;
+  };
+  const pair = ([cx, cz]) => [{ minX: cx - 33, maxX: cx + 33, minZ: cz - 33, maxZ: cz + 33 }, { minX: cx + 17, maxX: cx + 83, minZ: cz - 13, maxZ: cz + 53 }];
+  const lane = LAYOUT.hill.lane;
+  const cases = [
+    ['the Home Loop', ...pair(LAYOUT.trackPoints[0]), 200],
+    ['the green lane', ...pair([lane.x - 25, (lane.top + lane.toZ) / 2]), 200],
+    ['the green lane where the grass track takes over past the ford', ...pair([lane.x - 25, lane.toZ - 4]), 200],
+    // The lane's middle 0.8 m past one window's side, so its west ruts are in the window and the line they are drawn along is not.
+    ['the green lane along a window\'s side', ...pair([lane.x - 33.8, (lane.top + lane.toZ) / 2]), 50],
+  ];
+  for (const [name, a, b, least] of cases) {
+    it(`paints the ruts of ${name} the same in two overlapping windows`, () => {
+      // Right up to the overlap's edge (less a stroke's own half length), so a rut whose middle line is just outside one window, and is left out
+      // of it, shows.
+      const inner = { minX: Math.max(a.minX, b.minX) + 0.3, maxX: Math.min(a.maxX, b.maxX) - 0.3, minZ: Math.max(a.minZ, b.minZ) + 0.3, maxZ: Math.min(a.maxZ, b.maxZ) - 0.3 };
+      const strokes = (ops) => within(ops, inner).filter((o) => o.startsWith('line,'));
+      const fromA = strokes(recordStrokes(a, 10));
+      const fromB = strokes(recordStrokes(b, 10));
+      expect(fromA.length).toBeGreaterThan(least);
+      expect(fromA).toEqual(fromB);
+    });
+  }
+});
+
 describe('tracks and tarmac', () => {
   it('paints every track before any tarmac, so a track crossing the drive meets it rather than cutting through it (#1200)', () => {
     const tarmac = plan.roads.map((r) => r.road.surface === 'tarmac');
