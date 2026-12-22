@@ -99,7 +99,7 @@ milestones:
     state: closed
   - title: "0 · Running well"
     description: "How fast and how smoothly the game runs: the per-frame waste measured on 10 December 2026, nothing built in a frame of play, and the checks that keep it so. Runs before the map's phases."
-    state: open
+    state: closed
   - title: "1 · The moved places"
     description: "Bringing the places the new map moved up to the bar: the fixes their walks found. Closes when every walk of them passes."
     state: open
