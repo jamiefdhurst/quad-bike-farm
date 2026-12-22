@@ -5,7 +5,8 @@
 // or a spot on the farm over its frame budget (draw calls and triangles; tools/frameBudget.mjs).
 // The girls and the sound are made to run, as neither happens on its own in a run this short (#764): the girls are still riding the trailer when it ends unless
 // they are got down, so each is asked to choose something and it fails if she doesn't; the audio runs live and silent, not muted, with a radio on within earshot,
-// and it fails if the audio context isn't running or the radio's live path didn't run.
+// and it fails if the audio context isn't running or the radio's live path didn't run. An audio context's own error (the device or the renderer
+// failing) fails it with a line saying what the run was doing then and whether the context was running again by the end (tools/smokeSound.mjs, #2015).
 // Then it does what a player and the girls can do (#767, tools/smokeActions.mjs): every girl action for each girl who can do it, every vehicle verb on every
 // vehicle, E on every prompt that offers an action (stood beside it, held ones held), a ride on every vehicle, and every scene. Each is read from the game's own
 // list, so a new one is covered with nothing added, and a throw in any of them fails the run naming it. What would end the run is left out, in one list each at
@@ -41,6 +42,7 @@ import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryM
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
+import { installSoundWatch, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -118,6 +120,7 @@ async function run() {
   if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) }); // a starved machine (#770)
   await page.evaluateOnNewDocument(stubDraws);
   await page.evaluateOnNewDocument(recordLoadSteps);
+  await page.evaluateOnNewDocument(installSoundWatch); // the sound's own errors, with what the run was doing (smokeSound.mjs, #2015)
   const counts = !built && PLAYS; // what is built in play needs readable names (builtInPlay.mjs)
   if (counts) {
     await page.evaluateOnNewDocument(seedRandom, 1787); // the same things built from run to run, as near as the timing lets it be (builtInPlay.mjs)
@@ -145,7 +148,9 @@ async function run() {
     game.audioHub.unlock();
   });
   await page.evaluate(installGameClock, { factor: HUNG_FACTOR, flat: HUNG_FLAT_S }); // every wait below counts the game's time, not real seconds (#770)
+  await page.evaluate(() => (window.smokeDoing = 'the first frames after Ready'));
   if (LOADS) await checkStill(page, note);
+  if (LOADS) await page.evaluate(() => (window.smokeDoing = 'the frame budget'));
   if (LOADS) await measureBudget(page, note);
   else {
     // The first frames after Ready prepare every shader in view, which on a slow runner's software GL took over 45 s (#1182): with both parts the
@@ -172,9 +177,11 @@ async function run() {
   if (LOADS) await runPhases(page, note);
   else {
     // The phases run in the other job, so look once at where everyone is after the rides: a vehicle left under the ground is caught here too.
+    await page.evaluate(() => (window.smokeDoing = 'the last look at where everyone is'));
     await page.evaluate(() => smokeWait(2));
     for (const o of await page.evaluate(oddPositions)) note(`odd: ${o}`);
   }
+  for (const l of soundErrorLines(await page.evaluate(readSoundWatch))) note(l); // as well as the browser's own console.error, never instead
   const guarded = await page.evaluate(() => game.guard.summary());
   for (const g of guarded) note(`feature ${g.name} threw ${g.count}x: ${g.message}`);
   const ran = await page.evaluate(() => game.firstFrameDone === true);
@@ -216,12 +223,14 @@ async function loadAgain(first, note) {
     if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) });
     await page.evaluateOnNewDocument(stubDraws);
     await page.evaluateOnNewDocument(recordLoadSteps);
+    await page.evaluateOnNewDocument(installSoundWatch);
     const began = Date.now();
     await page.goto(`${base}?smoke&${query}`, { waitUntil: 'load' });
     await waitForReady(page);
     const diffs = dealtDifferences(first, await page.evaluate(dealtSummary));
     console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);
     for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
+    for (const l of soundErrorLines(await page.evaluate(readSoundWatch))) note(`${l}, on the second load`);
   } finally {
     await context.close();
   }
@@ -366,6 +375,7 @@ function oddPositions() {
 async function runPhases(page, note) {
   for (const phase of PHASES) {
     await page.evaluate((ph) => {
+      window.smokeDoing = `the phase ${ph.name}`;
       game.weatherHost.setKind(ph.weather);
       game.daylight.p.clockRate = ph.clockRate;
     }, phase);

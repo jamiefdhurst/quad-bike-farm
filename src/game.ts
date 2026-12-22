@@ -278,7 +278,7 @@ export class Game {
     lap('game · world');
     this.player = new Player<Quad>({ physics, RAPIER, camera, input, world: this.world, params: { ...DEFAULT_PLAYER_PARAMS } });
 
-    this.audioHub = new AudioHub(chances(this.seed, 'sound'), { ...DEFAULT_SOUND_PARAMS });
+    this.audioHub = new AudioHub(chances(this.seed, 'sound'), { ...DEFAULT_SOUND_PARAMS }, { describe: () => `seed ${this.seed}, farm seed ${this.farmSeed}`, tell: (text) => this.hud.toast(text, 6) }); // the sound failing mid-game (#2015)
     this.input.on('firstinteraction', () => this.audioHub.unlock());
     this.rideWind = new RideWind(this.audioHub, stream(this.seed, 'rideWind'));
 

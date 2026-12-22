@@ -229,6 +229,13 @@ export const BASICS = {
       tip: 'Listen to the engines: most faults are heard before they are seen.',
     },
     {
+      q: 'The sound stopped and it said to reload the page. Why?',
+      a: `The browser's sound failed under the game: the speakers or headphones it was playing through went away, or its own sound engine
+          gave up. The game asks it to carry on, and if it can, the sound comes straight back without a word. If it hasn't come back
+          after a few seconds, it tells you once that the sound has stopped. Reload the page and the sound starts again. The farm saves as you
+          leave the page, so nothing is lost, but as with any load it is the next day when you come back.`,
+    },
+    {
       q: 'Why does each engine sound different as it revs?',
       a: `Each one is built from its own recording, firing by firing, and revs the way its kind of engine does. A single (most of the
           quads and bikes) repeats itself from one firing to the next, so its revs ring as one note that climbs. A two-stroke rings the
