@@ -156,6 +156,22 @@ describe('the trolley jack (#738)', () => {
   });
 });
 
+describe('the inspection pit (#738)', () => {
+  it('is lined in shuttered concrete, its kerb scraped at its corners, its treads trowelled and its size what it was', async () => {
+    const { buildPit } = await import('../src/workshop/shedModels.ts');
+    const { CONCRETE_KINDS } = await import('../src/world/kits/concrete.ts');
+    expect(CONCRETE_KINDS).toContain('shuttered');
+    const { group, size } = buildPit();
+    expect(size).toEqual({ x: 1.9 * 2 + 0.6, y: 1.4, z: 0.45 * 2 + 0.4 });
+    const stains = group.children.filter((c) => c.name === 'pitOil');
+    expect(stains).toHaveLength(4); // two soaked into the floor, two run down the lining
+    // Every step's box has its tread on a material of its own, apart from its sides.
+    const steps = group.children.filter((c) => Array.isArray(c.material));
+    expect(steps).toHaveLength(4);
+    for (const s of steps) expect(s.material[2]).not.toBe(s.material[0]);
+  });
+});
+
 describe('the parts washer (#738)', () => {
   it('has its fixed parts merged, the brush on a hose, drips down three sides and its own hazard label', async () => {
     const { buildWasher } = await import('../src/workshop/shedModels.ts');

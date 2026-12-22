@@ -8,6 +8,8 @@ import { addBolts } from '../world/entranceKit.ts';
 import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
+import { concreteTexture } from '../world/kits/concrete.ts';
+import { streamFor } from '../world/propStreams.ts';
 
 // The shed kit for the barn (farm/shed.ts), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the
 // vehicles). Each is a group with its feet at y 0 and its front towards +z, placed by the layout. The names and the maker are made up.
@@ -315,42 +317,6 @@ export function buildWasher(): ShedPieceModel {
 /** How deep the inspection pit goes below the barn's floor, in metres (pitShape.ts): a man stands up in it with his head just clear of the floor. */
 export { PIT_DEPTH };
 
-/** Limewashed block walls: courses and mortar, a grimy foot, damp streaks and the odd oil smear. `w` by `h` metres is what the picture covers. */
-function pitWallTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
-  const ctx = context2d(c);
-  ctx.fillStyle = '#c9c5b6';
-  ctx.fillRect(0, 0, 512, 256);
-  for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 8; col++) {
-      const v = 190 + ((row * 7 + col * 13) % 5) * 5;
-      ctx.fillStyle = `rgb(${v},${v - 3},${v - 14})`;
-      ctx.fillRect(col * 64 + (row % 2) * 32 + 1, row * 32 + 1, 62, 30);
-    }
-  }
-  ctx.fillStyle = 'rgba(70,66,58,0.55)'; // the mortar joints, grey-brown
-  for (let row = 0; row <= 8; row++) ctx.fillRect(0, row * 32 - 1, 512, 2);
-  for (let row = 0; row < 8; row++) for (let col = 0; col <= 8; col++) ctx.fillRect(col * 64 + (row % 2) * 32 - 1, row * 32, 2, 32);
-  const foot = ctx.createLinearGradient(0, 120, 0, 256); // damp and grime climb from the floor
-  foot.addColorStop(0, 'rgba(45,40,32,0)');
-  foot.addColorStop(1, 'rgba(45,40,32,0.6)');
-  ctx.fillStyle = foot;
-  ctx.fillRect(0, 120, 512, 136);
-  ctx.fillStyle = 'rgba(60,56,48,0.22)';
-  for (const x of [60, 190, 330, 450]) ctx.fillRect(x, 0, 6 + (x % 7), 150 + (x % 60));
-  const oil = ctx.createRadialGradient(380, 190, 4, 380, 190, 40);
-  oil.addColorStop(0, 'rgba(20,18,14,0.55)');
-  oil.addColorStop(1, 'rgba(20,18,14,0)');
-  ctx.fillStyle = oil;
-  ctx.fillRect(330, 140, 100, 100);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
 /** The pit's floor: damp concrete with a drain channel down the middle, a sump grate at one end, tyre-black and oil. */
 function pitFloorTexture() {
   const c = document.createElement('canvas');
@@ -487,10 +453,11 @@ const filterTexture = () => painted(128, 64, (ctx, w, h, rand) => {
   for (let i = 0; i < 8; i++) ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 1 + rand() * 2);
 });
 
-const tiled = (map: THREE.Texture, u: number, v: number) => {
+const tiled = (map: THREE.Texture, u: number, v: number, offsetV = 0) => {
   const t = map.clone();
   t.needsUpdate = true;
   t.repeat.set(u, v);
+  t.offset.y = offsetV;
   return t;
 };
 
@@ -511,12 +478,19 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const T = 0.2; // the lining's thickness
   const top = -0.03; // the lining stops at the underside of the slab (3 cm thick), so the two meet without overlapping
   const h = D + top; // the lining's height, from the floor of the pit up to the slab
-  const wallMap = pitWallTexture();
+  // #738: the lining is concrete poured against boards (the Concrete kit's shuttered kind), one tile the wall's height so its damp is at its foot,
+  // each piece's texture lifted to where the piece starts, so the board marks run on across the recess's pieces.
+  const wallMap = concreteTexture(streamFor('pit walls'), 'shuttered', { metres: h });
   const wallLen = halfX * 2 + T * 2;
-  const piece = (w: number, hh: number, x: number, y: number, z: number) => box(w, hh, T, new THREE.MeshStandardMaterial({ map: tiled(wallMap, w / 2, hh / h), roughness: 0.92 }), x, y, z);
-  const end = new THREE.MeshStandardMaterial({ map: tiled(wallMap, halfZ, 1), roughness: 0.92 });
+  const lining = (u: number, v: number, offsetV = 0, color = 0xffffff, roughness = 0.92) =>
+    new THREE.MeshStandardMaterial({ map: tiled(wallMap, u, v, offsetV), roughness, color });
+  const piece = (w: number, hh: number, x: number, y: number, z: number) => box(w, hh, T, lining(w / 2, hh / h, (y - hh / 2 + D) / h), x, y, z);
+  const end = lining(halfZ, 1);
   const floorMat = new THREE.MeshStandardMaterial({ map: pitFloorTexture(), roughness: 0.85 });
-  const stepMat = new THREE.MeshStandardMaterial({ map: tiled(wallMap, 0.5, 0.25), roughness: 0.9, color: 0xb8b4a8 });
+  // The steps poured with the walls: their sides and risers the same boards (in metres, from the pit's floor), their treads trowelled like the barn's floor.
+  const stepSide = lining(0.5, 1 / h);
+  const stepTread = new THREE.MeshStandardMaterial({ map: tiled(concreteTexture(streamFor('pit treads'), 'floor'), 0.5, 0.5), roughness: 0.85 });
+  const stepMat = [stepSide, stepSide, stepTread, stepSide, stepSide, stepSide];
   const cy = -D + h / 2;
   // The +z wall whole; the -z wall in four pieces round the lead lamp's recess (`rec`: its middle along the pit, its sill and head).
   g.add(piece(wallLen, h, 0, cy, halfZ + T / 2));
@@ -529,7 +503,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   g.add(piece(rec.half * 2, rec.sill + D, rec.x, -D + (rec.sill + D) / 2, zW));
   g.add(piece(rec.half * 2, top - rec.head, rec.x, rec.head + (top - rec.head) / 2, zW));
   // The recess itself: a back, two cheeks, a sill and a head of the same block, darker for the shade in it.
-  const recMat = new THREE.MeshStandardMaterial({ map: tiled(wallMap, 0.2, 0.4), roughness: 0.95, color: 0x8d8a82 });
+  const recMat = lining(0.2, 0.4, 0.3, 0x8d8a82, 0.95);
   const rz = -halfZ - rec.deep;
   g.add(box(rec.half * 2 + 0.02, rec.head - rec.sill + 0.02, 0.04, recMat, rec.x, (rec.sill + rec.head) / 2, rz - 0.02));
   for (const sx of [-1, 1]) g.add(box(0.03, rec.head - rec.sill, rec.deep - 0.005, recMat, rec.x + sx * (rec.half - 0.015), (rec.sill + rec.head) / 2, -halfZ - rec.deep / 2 - 0.0025));
@@ -577,11 +551,19 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   // The steps down from the +x end: each a block as wide as the pit and as deep as a tread, the top one a step below the floor.
   const rise = D / (PIT_STEPS + 1);
   const tread = PIT_TREAD;
+  const steelwork = new Parts(); // the nosings and the kerb's angle, one mesh a material
+  const nosingWorn = workshopMaterial('steel', { oil: 1, dust: 0 });
+  const nosingBright = workshopMaterial('steel', { oil: 0, dust: 0 });
+  const third = (halfZ * 2 + 0.01) / 3;
+  const nose = 0.05; // the nosing's top, back from the tread's edge
   for (let i = 0; i < PIT_STEPS; i++) {
     const top2 = -rise * (i + 1);
     const x = halfX - tread * (i + 0.5);
-    g.add(box(tread, top2 + D, halfZ * 2 + 0.01, stepMat, x, -D + (top2 + D) / 2, 0));
-    g.add(box(tread + 0.01, 0.02, halfZ * 2 + 0.01, steel, x, top2 - 0.01 + 0.012, 0)); // a steel nosing on each tread, 12 mm proud
+    const stepBox = new THREE.Mesh(worldBox(tread, top2 + D, halfZ * 2 + 0.01), stepMat);
+    stepBox.position.set(x, -D + (top2 + D) / 2, 0);
+    g.add(stepBox);
+    // A steel nosing along each tread's edge, 12 mm proud and over its lip: grimy at its ends, scuffed bright down the middle where boots land.
+    for (const k of [-1, 0, 1]) steelwork.add(k ? nosingWorn : nosingBright, worldBox(nose + 0.005, 0.02, third, WORKSHOP_TILE), x - tread / 2 + nose / 2 - 0.005, top2 - 0.01 + 0.012, k * third);
   }
   // On the floor: a galvanised drip tray with a skin of oil under where a sump stands, a rag, a ring spanner and an old oil filter on its side.
   const galv = new THREE.MeshStandardMaterial({ map: galvTexture(), roughness: 0.45, metalness: 0.6 });
@@ -613,11 +595,42 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const filter = cyl(0.045, 0.045, 0.1, new THREE.MeshStandardMaterial({ map: filterTexture(), roughness: 0.55, metalness: 0.3 }), -1.05, -D + 0.045, 0.22, 'z', 16);
   g.add(filter); // on its side, square along the pit's width
   g.add(cyl(0.03, 0.03, 0.006, mat(0x2b2b2b, 0.8), -1.05, -D + 0.045, 0.22 + 0.052, 'z', 12)); // its rubber seal, standing proud of its open end
-  // The kerb frame: angle iron round the opening, standing a little proud so a wheel rolls up and over it.
+  // The kerb frame: angle iron round the opening, standing a little proud so a wheel rolls up and over it. #738: its top leg on the floor and
+  // its other leg down the face of the lining, worn and oily along its runs, its corners scraped bright where wheels and boots catch them.
   const kerb = PIT_KERB;
-  g.add(box(halfX * 2 + kerb * 2, 0.035, kerb, steel, 0, 0.0175, halfZ + kerb / 2));
-  g.add(box(halfX * 2 + kerb * 2, 0.035, kerb, steel, 0, 0.0175, -halfZ - kerb / 2));
-  for (const s of [-1, 1]) g.add(box(kerb, 0.035, halfZ * 2, steel, s * (halfX + kerb / 2), 0.0175, 0));
+  const angle = workshopMaterial('paint', { colour: '#2a2c2d', chips: 0.8, oil: 0.4 }); // black paint, chipped to the steel
+  const scraped = workshopMaterial('steel', { oil: 0, dust: 0 });
+  const run = (w: number, d: number, x: number, z: number, m: THREE.Material) => steelwork.add(m, worldBox(w, 0.035, d, WORKSHOP_TILE), x, 0.0175, z);
+  // The down legs, 6 mm thick on the opening's faces, from the top of the kerb to 6 cm below the floor.
+  const leg = (w: number, d: number, x: number, z: number) => steelwork.add(angle, worldBox(w, 0.095, d, WORKSHOP_TILE), x, 0.035 - 0.0475, z);
+  for (const s of [-1, 1]) {
+    run(halfX * 2, kerb, 0, s * (halfZ + kerb / 2), angle);
+    run(kerb, halfZ * 2, s * (halfX + kerb / 2), 0, angle);
+    for (const t of [-1, 1]) run(kerb, kerb, s * (halfX + kerb / 2), t * (halfZ + kerb / 2), scraped);
+    leg(halfX * 2, 0.006, 0, s * (halfZ - 0.003));
+    leg(0.006, halfZ * 2 - 0.012, s * (halfX - 0.003), 0);
+  }
+  const steel2 = steelwork.build({ castShadow: false }); // as the plain kerb and nosings it replaces, which cast none
+  steel2.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.receiveShadow = true;
+  });
+  steel2.name = 'pitSteelwork';
+  g.add(steel2);
+  // Oil soaked into the floor beside the tray and where the filter came off, and run down the lining from under the kerb, where it has dripped
+  // off what stood over the pit.
+  for (const [x, z, w] of [[-0.35, -0.12, 0.7], [-1.05, 0.2, 0.4]]) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, w).rotateX(-Math.PI / 2), stainMaterial('oil'));
+    pool.position.set(x, -D + 0.002, z);
+    pool.name = 'pitOil';
+    g.add(pool);
+  }
+  for (const [x, s, w] of [[-0.4, 1, 0.7], [0.2, -1, 0.5]]) {
+    const runs = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.6), dripsMaterial());
+    runs.position.set(x, -0.06 - 0.3, s * (halfZ - 0.002));
+    runs.rotation.y = s > 0 ? Math.PI : 0;
+    runs.name = 'pitOil';
+    g.add(runs);
+  }
   for (const s of [-1, 1]) {
     const strip = new THREE.Mesh(new THREE.PlaneGeometry(halfX * 2, 0.07), new THREE.MeshStandardMaterial({ map: hazard.map, roughness: 0.6 }));
     strip.rotation.x = -Math.PI / 2;
