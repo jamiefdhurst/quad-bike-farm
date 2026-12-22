@@ -1,7 +1,10 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe as suite, expect, it } from 'vitest';
 import {
   CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, limited, outputs, partsNeeded, STEP_LIMIT_MIN, post, queued, steps, stillARun, summary, takeTurn,
-  toPost, verdict,
+  toPost, verdict, distMark,
 } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
@@ -15,12 +18,17 @@ const ME = 100;
 
 /**
  * A stand-in for git, npm, gh, the record and the queue: `changed` is the branch's files, `porcelain` what git status prints, `fail` the step that
- * fails. `queue` is the tickets already there (name to what the file holds), `dead` the processes among them that have gone, and `waiting` is
- * called each time the run sleeps for its turn, with how many times it has.
+ * fails (`io.fail`, to change between runs). `queue` is the tickets already there (name to what the file holds), `dead` the processes among them
+ * that have gone, and `waiting` is called each time the run sleeps for its turn, with how many times it has. `io.commit` is HEAD, and
+ * `io.progress` the steps a run that failed kept, by tree (#1987).
  */
 function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {} } = {}) {
   const tickets = new Map(Object.entries(queue));
   const io = {
+    fail,
+    commit: HEAD,
+    progress: new Map(),
+    counted: 0,
     ran: [],
     posted: [],
     said: [],
@@ -54,14 +62,17 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     git(args) {
       if (args[0] === 'status') return io.porcelain;
       if (args[0] === 'diff') return changed.join('\n');
-      return args[1] === 'HEAD' ? HEAD : io.tree;
+      return args[1] === 'HEAD' ? io.commit : io.tree;
     },
     now: () => (io.clock += 1500),
     exec(step) {
       io.ran.push(step.name);
       during(io, step);
-      return step.name === fail ? 1 : 0;
+      if (step.name === 'build') io.dist = `build ${io.ran.length} at ${io.clock}`; // every build writes dist/ afresh
+      return step.name === io.fail ? 1 : 0;
     },
+    dist: '',
+    distMark: () => io.dist,
     // The frame's time (#1899): main 20 ms a frame at each spot, the branch the same, or 40 when the frame step is the one that fails.
     measured: [],
     measureFrame(which) {
@@ -70,16 +81,24 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
         io.ran.push('frame');
         during(io, { name: 'frame' });
       }
-      const ms = which === 'branch' && fail === 'frame' ? 40 : 20;
+      const ms = which === 'branch' && io.fail === 'frame' ? 40 : 20;
       return { spots: Object.fromEntries(['spawn', 'yard', 'village'].map((spot) => [spot, { ms, worstMs: ms, stages: [['drawing', ms / 2]] }])) };
     },
     othersCpu: () => 0,
     issueBody: () => '',
-    unitTests: () => 5210,
+    unitTests() {
+      io.counted += 1;
+      return 5210;
+    },
     save(record) {
       io.saved = record;
     },
     load: () => io.saved,
+    saveProgress(kept) {
+      io.progress.set(kept.tree, structuredClone(kept));
+    },
+    loadProgress: (t) => structuredClone(io.progress.get(t) ?? null),
+    clearProgress: (t) => io.progress.delete(t),
     onGitHub: () => onGitHub,
     status(sha, status) {
       io.posted.push({ sha, ...status });
@@ -192,6 +211,137 @@ suite('the run', () => {
     const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.tree = OTHER) });
     expect(certify(io).ok).toBe(false);
     expect(io.saved).toBe(null);
+  });
+});
+
+suite('a run that failed starts again where it stopped (#1987)', () => {
+  const ALL = ['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame'];
+  /** A run that fails at `fail`, then the run again with nothing failing: the stand-in after both, with what the second one ran in `ran`. */
+  const failedThen = (fail, between = () => {}, opts = {}) => {
+    const io = standIn({ fail, ...opts });
+    expect(certify(io).ok).toBe(false);
+    io.fail = '';
+    io.ran = [];
+    io.counted = 0;
+    between(io);
+    io.result = certify(io);
+    return io;
+  };
+
+  it('reruns only play on the same tree and HEAD, after a run that failed in play, and then the frame, which never ran', () => {
+    const io = failedThen('play');
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(['play', 'frame']);
+    expect(io.said).toContain('certify: kept from the run before on this tree and commit: unit, lint, typecheck, build, load');
+  });
+  it.each([
+    ['load', ['build', 'load', 'play', 'frame']],
+    ['play', ['play', 'build', 'frame']],
+    ['frame', ['build', 'frame']],
+  ])('builds again just before the first step that uses dist/ when it has been built over since, after a failure at %s', (fail, rerun) => {
+    const io = failedThen(fail, (run) => (run.dist = 'built since, from whatever files'));
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(rerun);
+    expect(io.said.join('\n')).not.toMatch(/build/); // not said to be kept, as it runs again
+  });
+  it('builds again when dist/ has gone since', () => {
+    const io = failedThen('play', (run) => (run.dist = ''));
+    expect(io.ran).toEqual(['play', 'build', 'frame']);
+  });
+  it('marks a real build folder so that any file made, changed or taken away since shows, and nothing else does', () => {
+    const root = mkdtempSync(join(tmpdir(), 'certify-dist-'));
+    try {
+      mkdirSync(join(root, 'assets'));
+      writeFileSync(join(root, 'index.html'), '<html></html>');
+      writeFileSync(join(root, 'assets', 'game-abc.js'), 'let a = 1;');
+      const built = distMark(root);
+      expect(built).toMatch(/^[0-9a-f]{64}$/);
+      expect(distMark(root)).toBe(built); // read again, untouched
+      readFileSync(join(root, 'assets', 'game-abc.js'));
+      expect(distMark(root)).toBe(built); // read is not changed
+      writeFileSync(join(root, 'assets', 'game-abc.js'), 'let a = 2;'); // the same size, written again as a build would
+      const rewritten = distMark(root);
+      expect(rewritten).not.toBe(built);
+      writeFileSync(join(root, 'assets', 'extra.js'), '');
+      expect(distMark(root)).not.toBe(rewritten); // a file made
+      rmSync(join(root, 'index.html'));
+      expect(distMark(root)).not.toBe(rewritten); // a file taken away
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    expect(distMark(root)).toBe('');
+  });
+  it('records the whole run, with the kept steps\' times and the unit tests\' count from the run that counted them', () => {
+    const io = failedThen('play');
+    expect(io.counted).toBe(0);
+    expect(io.saved).toMatchObject({ tree: TREE, head: HEAD, unit: { passed: true, tests: 5210 }, smoke: { passed: true } });
+    expect(Object.keys(io.saved.unit.seconds)).toEqual(['unit', 'lint', 'typecheck']);
+    expect(Object.keys(io.saved.smoke.seconds)).toEqual(['build', 'load', 'play', 'frame']);
+    expect(Object.values({ ...io.saved.unit.seconds, ...io.saved.smoke.seconds }).every((s) => s > 0)).toBe(true);
+    expect(io.progress.size).toBe(0); // nothing kept once it has all passed
+  });
+  it.each([
+    ['unit', ALL],
+    ['lint', ['lint', 'typecheck', 'build', 'load', 'play', 'frame']],
+    ['typecheck', ['typecheck', 'build', 'load', 'play', 'frame']],
+    ['build', ['build', 'load', 'play', 'frame']],
+    ['load', ['load', 'play', 'frame']],
+    ['play', ['play', 'frame']],
+    ['frame', ['frame']],
+  ])('starts at %s if that is where it failed, with dist/ still the build that passed', (fail, rerun) => {
+    const io = failedThen(fail);
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(rerun);
+  });
+  it('reruns all of it on another tree', () => {
+    const io = failedThen('play', (run) => (run.tree = OTHER));
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(ALL);
+    expect(io.counted).toBe(1);
+    expect(io.said).toEqual([]);
+  });
+  it('reruns all of it after a commit, even one that leaves the tree as it was', () => {
+    const io = failedThen('play', (run) => (run.commit = 'd'.repeat(40)));
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(ALL);
+  });
+  it('keeps nothing for a worktree that is not clean, and runs nothing', () => {
+    const io = failedThen('play', (run) => (run.porcelain = ' M src/game.ts\n'));
+    expect(io.result.ok).toBe(false);
+    expect(io.ran).toEqual([]);
+  });
+  it('keeps no step that passed while a file changed under it, and stops there', () => {
+    let once = true;
+    const io = standIn({ during: (run, step) => step.name === 'lint' && once && (run.porcelain = ' M src/game.ts\n') });
+    const first = certify(io);
+    once = false;
+    expect(first.ok).toBe(false);
+    expect(first.message).toContain('src/game.ts');
+    expect(first.message).toContain('The steps that passed before lint are kept for this commit.');
+    expect(io.ran).toEqual(['unit', 'lint']);
+    io.porcelain = ''; // the change taken back: the same tree as before
+    io.ran = [];
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'build', 'load', 'play', 'frame']);
+  });
+  it('keeps the unit tests alone for a change that cannot reach the game, and builds nothing', () => {
+    const io = failedThen('typecheck', () => {}, { changed: ['tests/certify.test.js'] });
+    expect(io.ran).toEqual(['typecheck']);
+    expect(io.saved.smoke).toBeUndefined();
+    expect(io.saved.unit.tests).toBe(5210);
+  });
+  it('never posts what a run that failed kept: post needs every step of both parts passed for the tree', () => {
+    const io = standIn({ fail: 'play' });
+    expect(certify(io).message).toBe(`certify: play failed (exit 1), so nothing is recorded for ${TREE}. What passed is kept: run it again on this commit and it starts at play.`);
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['unit', 'lint', 'typecheck', 'build', 'load']);
+    expect(io.saved).toBe(null);
+    const result = post(io);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('no passing record');
+    expect(io.posted).toEqual([]);
+    expect(table(io).ok).toBe(false);
+    // Nor would its shape post, if it were ever read as a record: not even the unit part, every step of which passed.
+    expect(toPost(io.progress.get(TREE), TREE)).toEqual([]);
   });
 });
 

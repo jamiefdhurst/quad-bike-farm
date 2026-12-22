@@ -19,9 +19,14 @@
 //
 // Each step has a time limit (STEP_LIMIT_MIN, through tools/limit.mjs), so a step that hangs stops with all it started and fails the run, and
 // the runs queued behind it go on. The wait for a turn has none of its own: the run ahead is held to the same limits.
+//
+// A run that fails starts again where it stopped (#1987): each step that passed on a clean worktree is kept beside the records, for that tree
+// and that HEAD only, and the next run on both skips it. The build is kept only while `dist/` is untouched since it (`distMark`), and is made
+// again otherwise before anything that uses it. Nothing kept is ever posted: the record `post` reads is written only when every step has passed.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -91,6 +96,39 @@ export function steps(parts, unitJson = '') {
     );
   }
   return list;
+}
+
+// Starting again where a run stopped (#1987). A run on a busy Mac is about ten minutes before the smoke test's play part, so a failure there paid
+// for the unit tests and the build again on a tree they had already passed.
+
+/** The steps that use what the build made in `dist/`: the load part plays it, and the frame times it. */
+export const USES_BUILD = ['load', 'frame'];
+
+/**
+ * What a run before kept that this one may skip, by step name: the steps from the first that passed, in order, up to the first that didn't.
+ * Nothing for another tree or another HEAD, as a changed file or a new commit starts from the beginning.
+ */
+export function keptFrom(progress, tree, head, list) {
+  if (!progress || progress.tree !== tree || progress.head !== head) return {};
+  const kept = {};
+  for (const step of list) {
+    if (!progress.steps?.[step.name]) break;
+    kept[step.name] = progress.steps[step.name];
+  }
+  return kept;
+}
+
+/**
+ * The steps this run runs, in order: those not kept, and, unless `dist/` is still the very build that passed (`distFresh`, from `distMark`),
+ * the build again just before the first of them that uses it, as `dist/` is outside git and anything may have built over it since. With
+ * nothing kept it is `list` as it is.
+ */
+export function toRun(list, kept = {}, distFresh = false) {
+  const left = list.filter((step) => !kept[step.name]);
+  const build = list.find((step) => step.name === 'build');
+  if (!build || !kept.build || distFresh) return left;
+  const at = left.findIndex((step) => USES_BUILD.includes(step.name));
+  return at < 0 ? left : [...left.slice(0, at), build, ...left.slice(at)];
 }
 
 /** A status's description: the tree first, as that is what CI compares, then what ran. */
@@ -241,28 +279,55 @@ export function certify(io) {
   }
 }
 
-/** The run itself. Everything is read again here, as the wait for a turn can be long: what is tested is what the worktree holds when it starts. */
+/**
+ * The run itself. Everything is read again here, as the wait for a turn can be long: what is tested is what the worktree holds when it starts.
+ * Each step that passes is kept (`io.saveProgress`) only once the worktree is seen clean and on the same tree after it, so a rerun skips only
+ * what passed on these exact files (#1987); the record `post` reads is written only when every step has passed, this run or the one before.
+ */
 function runNow(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
   const { tree, head } = where(io);
   const parts = changedParts(io);
   if (!parts.unit) return PROSE_ALONE;
-  const record = { tree, head, at: new Date(io.now()).toISOString() };
-  for (const step of steps(parts, io.unitJson)) {
+  const at = new Date(io.now()).toISOString();
+  const list = steps(parts, io.unitJson);
+  const progress = { tree, head, steps: keptFrom(io.loadProgress(tree), tree, head, list) };
+  // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
+  const builtThen = progress.steps.build?.dist;
+  const run = toRun(list, progress.steps, Boolean(builtThen) && io.distMark() === builtThen);
+  const skipped = list.filter((step) => progress.steps[step.name] && !run.includes(step)).map((step) => step.name);
+  if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
+  for (const step of run) {
     const started = io.now();
     const { code, frame, why } = step.name === 'frame' ? frameStep(io) : { code: io.exec(step) };
-    if (code !== 0) return { ok: false, message: `certify: ${step.name} failed (${why || `exit ${code}`}), so nothing is recorded for ${tree}.` };
-    if (frame) record.frame = frame;
-    record[step.part] ??= { passed: true, seconds: {} };
-    record[step.part].seconds[step.name] = Math.round((io.now() - started) / 1000);
-    if (step.name === 'unit') record.unit.tests = io.unitTests();
+    if (code !== 0) {
+      const again = Object.keys(progress.steps).length ? ` What passed is kept: run it again on this commit and it starts at ${step.name}.` : '';
+      return { ok: false, message: `certify: ${step.name} failed (${why || `exit ${code}`}), so nothing is recorded for ${tree}.${again}` };
+    }
+    const passed = { seconds: Math.round((io.now() - started) / 1000) };
+    if (step.name === 'unit') passed.tests = io.unitTests();
+    if (step.name === 'build') passed.dist = io.distMark();
+    if (frame) passed.frame = frame;
+    // A file edited or a commit made while it ran would keep or record something that was never tested as it now stands: nothing after it counts.
+    const after = untidy(io);
+    const kept = Object.keys(progress.steps).length ? ` The steps that passed before ${step.name} are kept for this commit.` : '';
+    if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}${kept}` };
+    if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
+    progress.steps[step.name] = passed;
+    io.saveProgress(progress);
   }
-  // A file edited or a commit made while it ran would leave a record of something that was never tested as it now stands.
-  const after = untidy(io);
-  if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}` };
-  if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
+  // The record, in the steps' own order whichever run each passed in, so a part's times read as they always have.
+  const record = { tree, head, at };
+  for (const step of list) {
+    const passed = progress.steps[step.name];
+    record[step.part] ??= { passed: true, seconds: {} };
+    record[step.part].seconds[step.name] = passed.seconds;
+    if (step.name === 'unit') record.unit.tests = passed.tests;
+    if (passed.frame) record.frame = passed.frame;
+  }
   io.save(record);
+  io.clearProgress(tree);
   const ran = Object.keys(CONTEXTS).filter((part) => record[part]).map((part) => describe(tree, part, record[part]).replace(`tree ${tree} `, `${part}: `));
   const table = record.frame?.table ? '\nThe frame moved beyond the noise: put `node tools/certify.mjs table` in the PR\'s body.' : '';
   return { ok: true, record, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}${table}\nPush, then: node tools/certify.mjs post` };
@@ -400,6 +465,23 @@ export function othersCpu(ps, pid) {
   return rows.filter(([p]) => !ours.has(p)).reduce((sum, [, , cpu]) => sum + cpu, 0);
 }
 
+/**
+ * What a build folder holds (#1987): every file's path, size and when it was made or last changed (its ctime, which nothing can set back), as
+ * one hash. A build empties `dist/` and writes every file afresh, so any build since, of whatever files, changes it. '' with no folder.
+ */
+export function distMark(root) {
+  if (!existsSync(root)) return '';
+  const lines = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+    .map((file) => {
+      const { size, ctimeMs } = statSync(file);
+      return `${file} ${size} ${ctimeMs}`;
+    });
+  return createHash('sha256').update(lines.join('\n')).digest('hex');
+}
+
 /** The real git, npm, gh and files. */
 function realIo() {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
@@ -407,6 +489,7 @@ function realIo() {
   const unitJson = join(tmpdir(), `certify-unit-${process.pid}.json`);
   const gh = (args) => spawnSync('gh', ['api', ...args], { encoding: 'utf8' });
   const queue = join(dir, 'queue');
+  const progressDir = join(dir, 'progress');
   return {
     git,
     unitJson,
@@ -476,6 +559,23 @@ function realIo() {
       const file = join(dir, `${tree}.json`);
       return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
     },
+    // The steps a run that failed kept (#1987), in a folder of their own: `load` never reads them, so nothing kept is ever posted.
+    saveProgress(kept) {
+      mkdirSync(progressDir, { recursive: true });
+      // Written whole and then renamed, so a run stopped mid-write leaves the last good progress rather than half a file.
+      const part = join(progressDir, `${kept.tree}.${process.pid}.tmp`);
+      writeFileSync(part, `${JSON.stringify(kept, null, 1)}\n`);
+      renameSync(part, join(progressDir, `${kept.tree}.json`));
+    },
+    distMark: () => distMark(join(git(['rev-parse', '--show-toplevel']).trim(), 'dist')),
+    loadProgress(tree) {
+      try {
+        return JSON.parse(readFileSync(join(progressDir, `${tree}.json`), 'utf8'));
+      } catch {
+        return null; // none, or half written by a run that was stopped: start from the beginning
+      }
+    },
+    clearProgress: (tree) => rmSync(join(progressDir, `${tree}.json`), { force: true }),
     onGitHub: (sha) => gh([`repos/{owner}/{repo}/commits/${sha}`, '--silent']).status === 0,
     status(sha, { context, description }) {
       const sent = gh([`repos/{owner}/{repo}/statuses/${sha}`, '-f', 'state=success', '-f', `context=${context}`, '-f', `description=${description}`, '--silent']);
