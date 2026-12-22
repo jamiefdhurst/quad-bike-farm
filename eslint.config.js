@@ -3,7 +3,8 @@
 //
 // Three rules hold what was already there on a list that only shrinks, ESLint's own suppressions file (eslint-suppressions.json): the import
 // directions between folders, and chance and time taken from anywhere but the game's seed and clock. A new one fails, and one that has gone fails
-// until the file is pruned (`npx eslint --prune-suppressions`).
+// until the file is pruned (`npx eslint --prune-suppressions`). So does the farm's own rule against a material made outside a kit or the palette
+// (`farm/material-from-kit`, tools/eslintMaterials.mjs, #2028), with the files that made their own before it on the same list.
 
 import js from '@eslint/js';
 import globals from 'globals';
@@ -11,6 +12,8 @@ import importX from 'eslint-plugin-import-x';
 import promise from 'eslint-plugin-promise';
 import tseslint from 'typescript-eslint';
 import { CONVERTED } from './tools/sourceFiles.mjs';
+import farm from './tools/eslintMaterials.mjs';
+import { kitModules } from './tools/kitModules.mjs';
 
 /**
  * The folders of src, lowest first, as settled with Jamie on #1883. A folder imports only from its own layer or one below it; folders in one layer
@@ -136,5 +139,13 @@ export default [
         { name: 'setInterval', message: 'Time things on the game\'s clock, not a wall-clock timer' },
       ],
     },
+  },
+  // A material comes from the palette (src/world/kits/palette.ts) or a kit (#2028): the kit modules (tools/kitModules.mjs, the palette among
+  // them) are the only files in src that make one.
+  {
+    files: ['src/**'],
+    ignores: kitModules(),
+    plugins: { farm },
+    rules: { 'farm/material-from-kit': 'error' },
   },
 ];
