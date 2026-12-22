@@ -31,6 +31,10 @@
 // A run that fails starts again where it stopped (#1987): each step that passed on a clean worktree is kept beside the records, for that tree
 // and that HEAD only, and the next run on both skips it. The build is kept only while `dist/` is untouched since it (`distMark`), and is made
 // again otherwise before anything that uses it. Nothing kept is ever posted: the record `post` reads is written only when every step has passed.
+//
+// The unit step leaves out the test files that dress a girl when the change can't reach them (#2065, tools/testReach.mjs): 151 files that were
+// three quarters of the unit tests' work in December 2026. The record and the `local/unit` status say how many were left out. CI's own Unit job,
+// when a PR isn't certified, and a plain `npm test` still run every file.
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -49,6 +53,9 @@ export const DESCRIPTION_MAX = 140;
 /** Minutes any one step, or one timing of the frame, may take (tools/limit.mjs). The longest, the unit tests, took about 10 on a busy Mac in December 2026. */
 export const STEP_LIMIT_MIN = 30;
 const LIMIT = fileURLToPath(new URL('./limit.mjs', import.meta.url));
+const TEST_REACH = fileURLToPath(new URL('./testReach.mjs', import.meta.url));
+/** Seconds tools/testReach.mjs may take to read the imports: about 4 on a busy Mac in December 2026. */
+const REACH_LIMIT_S = 120;
 
 /** A command as it runs under the step limit: `node tools/limit.mjs <minutes> <cmd> <args>`, which stops it and all it started at the limit. */
 export function limited(cmd, args, minutes = STEP_LIMIT_MIN) {
@@ -88,11 +95,14 @@ export const SIDE_BY_SIDE = 'load and play';
 /**
  * The commands for the parts, in order: the lint and the type check, which fail in seconds, then the unit tests (CI's Unit job runs all three),
  * then the build, and the smoke test's load part on that build beside its play part on the dev server (which the coverage floors need), as CI's
- * two Smoke jobs run. `unitJson` is where Vitest also writes its results, for the count of tests.
+ * two Smoke jobs run. `unitJson` is where Vitest also writes its results, for the count of tests; `leaveOut` the test files the unit tests
+ * leave out (#2065), each given to Vitest as `--exclude`, which adds to the config's.
  */
-export function steps(parts, unitJson = '') {
+export function steps(parts, unitJson = '', leaveOut = []) {
   const list = [];
-  const report = unitJson ? ['--', '--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
+  const reporters = unitJson ? ['--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
+  const vitest = [...reporters, ...leaveOut.flatMap((file) => ['--exclude', file])];
+  const report = vitest.length ? ['--', ...vitest] : [];
   // The lint (#1883) and the type check (#1889) go with the unit tests: CI runs them in the Unit job, so a certified unit part has to have
   // passed them too. First (#2064): a lint failure used to be found after the unit tests' four minutes.
   if (parts.unit) list.push({ part: 'unit', name: 'lint', cmd: 'npm', args: ['run', 'lint'], env: {} });
@@ -157,10 +167,13 @@ export function toRun(list, kept = {}, distFresh = false) {
   return at < 0 ? left : [...left.slice(0, at), build, ...left.slice(at)];
 }
 
+/** What a status says of the test files that dress a girl (#2065): how many were left out, when the record says. */
+const leftOutSaid = (n) => (typeof n !== 'number' ? '' : n ? `, ${n} test files that dress a girl left out` : ', none left out');
+
 /** A status's description: the tree first, as that is what CI compares, then what ran. */
 export function describe(tree, part, result) {
   const what = part === 'unit'
-    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s`
+    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s${leftOutSaid(result.leftOut)}`
     : `${Object.entries(result.seconds).map(([name, s]) => `${name} ${s} s`).join(', ')}${result.together ? `, ${SIDE_BY_SIDE} together ${result.together} s` : ''}`;
   return `tree ${tree} ${what}`.slice(0, DESCRIPTION_MAX);
 }
@@ -285,7 +298,31 @@ export function frameStep(io) {
   return { code: verdict.failures.length ? 1 : 0, frame, why: verdict.failures.join('; ') };
 }
 
-const changedParts = (io) => partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
+const changedPaths = (io) => io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n');
+const changedParts = (io) => partsNeeded(changedPaths(io));
+
+/**
+ * The test files the unit tests leave out, and what to say of it (#2065): the ones that dress a girl when `io.testReach` (tools/testReach.mjs)
+ * says the change reaches none of them, otherwise none. A run on the tree and HEAD a run before kept steps for leaves out what that one did,
+ * as origin/main may have moved since and the same files must run the same tests. When the tool fails, none, as it can't say what is reached.
+ */
+export function leaveOut(io, changed, kept) {
+  if (kept && Array.isArray(kept.leftOut)) {
+    const n = kept.leftOut.length;
+    const said = `certify: leaving out the ${n} test files that dress a girl, as the run before on this tree and commit did: the change reaches none of them`;
+    return { files: kept.leftOut, said: n ? said : '' };
+  }
+  let reach;
+  try {
+    reach = io.testReach(changed.map((p) => p.trim()).filter(Boolean));
+  } catch (error) {
+    return { files: [], said: `certify: running every test file, as tools/testReach.mjs failed: ${String(error.message).split('\n')[0]}` };
+  }
+  const n = reach.dressed.length;
+  if (!n) return { files: [], said: '' };
+  if (reach.needed) return { files: [], said: `certify: running the ${n} test files that dress a girl, as ${reach.why}` };
+  return { files: reach.dressed, said: `certify: leaving out the ${n} test files that dress a girl: ${reach.why} (tools/testReach.mjs)` };
+}
 const PROSE_ALONE = { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
 
 /**
@@ -421,16 +458,20 @@ function runNow(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
   const { tree, head } = where(io);
-  const parts = changedParts(io);
+  const changed = changedPaths(io);
+  const parts = partsNeeded(changed);
   if (!parts.unit) return PROSE_ALONE;
   const at = new Date(io.now()).toISOString();
-  const list = steps(parts, io.unitJson);
-  const progress = { tree, head, steps: keptFrom(io.loadProgress(tree), tree, head, list) };
+  const then = io.loadProgress(tree);
+  const left = leaveOut(io, changed, then?.tree === tree && then?.head === head ? then : null);
+  const list = steps(parts, io.unitJson, left.files);
+  const progress = { tree, head, leftOut: left.files, steps: keptFrom(then, tree, head, list) };
   // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
   const builtThen = progress.steps.build?.dist;
   const run = toRun(list, progress.steps, Boolean(builtThen) && io.distMark() === builtThen);
   const skipped = list.filter((step) => progress.steps[step.name] && !run.includes(step)).map((step) => step.name);
   if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
+  if (left.said && run.some((step) => step.name === 'unit')) io.say(left.said);
   const did = { tree, head, steps: {}, kept: skipped };
   for (const stage of stages(run)) {
     const started = io.now();
@@ -473,7 +514,7 @@ function runNow(io) {
     const passed = progress.steps[step.name];
     record[step.part] ??= { passed: true, seconds: {} };
     record[step.part].seconds[step.name] = passed.seconds;
-    if (step.name === 'unit') record.unit.tests = passed.tests;
+    if (step.name === 'unit') Object.assign(record.unit, { tests: passed.tests, leftOut: progress.leftOut.length });
     if (passed.frame) record.frame = passed.frame;
   }
   // The time the two parts took side by side, when this run ran them so: on a run that started again at one of them there is no such time.
@@ -728,6 +769,14 @@ function realIo() {
       } catch {
         return [];
       }
+    },
+    // Which test files dress a girl and whether the change reaches them (#2065), from the tool in a process of its own, as it reads the whole
+    // tree with espree, which CI's Changes job, running `check` from this file without installing anything, does not have.
+    testReach(changed) {
+      const ran = spawnSync(process.execPath, [TEST_REACH, '--json', ...changed], { encoding: 'utf8', timeout: REACH_LIMIT_S * 1000, maxBuffer: 1 << 24 });
+      const why = (ran.stderr ?? '').split('\n').find((line) => line.startsWith('testReach'));
+      if (ran.status !== 0) throw new Error(why ?? `it ended with ${ran.error?.message ?? `exit ${ran.status}`}`);
+      return JSON.parse(ran.stdout);
     },
     unitTests() {
       try {

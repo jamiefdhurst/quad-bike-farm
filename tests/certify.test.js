@@ -23,9 +23,10 @@ const ME = 100;
  * fails (`io.fail`, to change between runs; `'load,play'` for both). `io.side` is each set of steps run at the same time and `io.logged` the lines
  * added to the log (#2064). `queue` is the tickets already there (name to what the file holds), `dead` the processes among them
  * that have gone, and `waiting` is called each time the run sleeps for its turn, with how many times it has. `io.commit` is HEAD, and
- * `io.progress` the steps a run that failed kept, by tree (#1987).
+ * `io.progress` the steps a run that failed kept, by tree (#1987). `reach` is what tools/testReach.mjs says of the change (`io.reach`, to
+ * change between runs; none of the test files dress a girl unless a test says so, #2065), and `io.args` each step's arguments as it ran.
  */
-function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {} } = {}) {
+function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {}, reach = { dressed: [], needed: false, why: 'the change reaches none of them', reached: [] } } = {}) {
   const tickets = new Map(Object.entries(queue));
   const io = {
     fail,
@@ -70,6 +71,7 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     now: () => (io.clock += 1500),
     exec(step) {
       io.ran.push(step.name);
+      io.args[step.name] = step.args;
       during(io, step);
       if (step.name === 'build') io.dist = `build ${io.ran.length} at ${io.clock}`; // every build writes dist/ afresh
       return io.fail.split(',').includes(step.name) ? 1 : 0;
@@ -101,6 +103,14 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     unitTests() {
       io.counted += 1;
       return 5210;
+    },
+    args: {},
+    reach,
+    asked: [],
+    testReach(paths) {
+      io.asked.push(paths);
+      if (io.reach instanceof Error) throw io.reach;
+      return io.reach;
     },
     save(record) {
       io.saved = record;
@@ -173,6 +183,91 @@ suite('which parts a change needs', () => {
     const [, , , , load, play] = steps({ unit: true, smoke: true });
     expect(envFor(load, shell)).toStrictEqual({ PATH: '/bin', SMOKE_PART: 'load' });
     expect(envFor(play, shell)).toStrictEqual({ PATH: '/bin', SMOKE_PART: 'play', SMOKE_DEV: '1' });
+  });
+});
+
+suite('the test files that dress a girl, left out when the change can\'t reach them (#2065)', () => {
+  const DRESSED = ['tests/outfitAmy1.test.js', 'tests/sitSpots.test.js', 'tests/belts.test.js'];
+  const unreached = { dressed: DRESSED, needed: false, why: 'the change reaches none of them', reached: [] };
+  const reached = { dressed: DRESSED, needed: true, why: 'src/npc/dungarees.ts is in their imports', reached: DRESSED };
+  const excludes = DRESSED.flatMap((file) => ['--exclude', file]);
+
+  it('passes the files to leave out to Vitest, after the reporters', () => {
+    expect(steps({ unit: true, smoke: false }, '/tmp/unit.json', DRESSED)[2].args)
+      .toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json', ...excludes]);
+    expect(steps({ unit: true, smoke: false }, '', DRESSED)[2].args).toEqual(['test', '--', ...excludes]);
+    expect(steps({ unit: true, smoke: false }, '', [])[2].args).toEqual(['test']);
+  });
+  it('leaves them out when the change reaches none of them, says how many, and records and posts the count beside the tests\'', () => {
+    const io = standIn({ changed: ['tools/certify.mjs'], reach: unreached });
+    expect(certify(io).ok).toBe(true);
+    expect(io.asked).toEqual([['tools/certify.mjs']]);
+    expect(io.args.unit).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json', ...excludes]);
+    expect(io.said).toContain('certify: leaving out the 3 test files that dress a girl: the change reaches none of them (tools/testReach.mjs)');
+    expect(io.saved.unit).toMatchObject({ passed: true, tests: 5210, leftOut: 3 });
+    expect(describe(TREE, 'unit', io.saved.unit)).toBe(`tree ${TREE} 5210 tests in 2 s, 3 test files that dress a girl left out`);
+    expect(post(io).ok).toBe(true);
+    expect(io.posted[0]).toMatchObject({ context: 'local/unit', description: `tree ${TREE} 5210 tests in 2 s, 3 test files that dress a girl left out` });
+  });
+  it('runs them all when the change reaches them, says why, and records that none were left out', () => {
+    const io = standIn({ changed: ['src/npc/dungarees.ts'], reach: reached });
+    expect(certify(io).ok).toBe(true);
+    expect(io.args.unit).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
+    expect(io.said).toContain('certify: running the 3 test files that dress a girl, as src/npc/dungarees.ts is in their imports');
+    expect(io.saved.unit).toMatchObject({ tests: 5210, leftOut: 0 });
+    expect(describe(TREE, 'unit', io.saved.unit)).toBe(`tree ${TREE} 5210 tests in 2 s, none left out`);
+  });
+  it('runs them all, and says why, when the tool fails, as it can\'t say what the change reaches', () => {
+    const io = standIn({ changed: ['tools/certify.mjs'], reach: new Error("testReach: an import in the graph of a test file that dresses a girl can't be followed\n  tests/x.js: import(which)") });
+    expect(certify(io).ok).toBe(true);
+    expect(io.args.unit).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
+    expect(io.said).toContain("certify: running every test file, as tools/testReach.mjs failed: testReach: an import in the graph of a test file that dresses a girl can't be followed");
+    expect(io.saved.unit.leftOut).toBe(0);
+  });
+  it('asks nothing, and leaves nothing out, for a branch of prose alone', () => {
+    const io = standIn({ changed: PROSE, reach: unreached });
+    expect(certify(io).ok).toBe(true);
+    expect(io.asked).toEqual([]);
+  });
+  it('keeps which it was for a rerun on the same tree and commit, whatever the tool would say now, and asks again on another commit', () => {
+    const io = standIn({ changed: ['tools/certify.mjs'], reach: unreached, fail: 'unit' });
+    expect(certify(io).ok).toBe(false);
+    expect(io.progress.get(TREE).leftOut).toEqual(DRESSED);
+    io.fail = '';
+    io.ran = [];
+    io.reach = reached; // origin/main moved on, say, and the change now reaches them
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['unit', 'build', 'load', 'play', 'frame']); // a tool can reach the game, so the smoke test runs too
+    expect(io.asked.length).toBe(1);
+    expect(io.args.unit).toContain('--exclude');
+    expect(io.saved.unit.leftOut).toBe(3);
+    expect(io.said).toContain('certify: leaving out the 3 test files that dress a girl, as the run before on this tree and commit did: the change reaches none of them');
+
+    const again = standIn({ changed: ['tools/certify.mjs'], reach: unreached, fail: 'unit' });
+    expect(certify(again).ok).toBe(false);
+    again.fail = '';
+    again.commit = 'd'.repeat(40);
+    again.reach = reached;
+    expect(certify(again).ok).toBe(true);
+    expect(again.asked.length).toBe(2);
+    expect(again.args.unit).not.toContain('--exclude');
+    expect(again.saved.unit.leftOut).toBe(0);
+  });
+  it('keeps the count with a unit step kept from the run before, and says nothing of leaving out what it doesn\'t run', () => {
+    const io = standIn({ changed: ['src/npc/outfit.ts', 'tools/x.mjs'], reach: unreached, fail: 'play' });
+    expect(certify(io).ok).toBe(false);
+    io.fail = '';
+    io.ran = [];
+    io.said = [];
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['play', 'frame']);
+    expect(io.saved.unit.leftOut).toBe(3);
+    expect(io.said.join('\n')).not.toContain('leaving out');
+  });
+  it('fits the description in 140 characters with a full run\'s count and all of them left out', () => {
+    const said = describe(TREE, 'unit', { tests: 9886, seconds: { lint: 6, typecheck: 14, unit: 312 }, leftOut: 151 });
+    expect(said).toBe(`tree ${TREE} 9886 tests in 312 s, 151 test files that dress a girl left out`);
+    expect(said.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
   });
 });
 
