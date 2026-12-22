@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAPTOP, LOCAL_BUDGETS, allocLists, playCauses, allocSummary, change, combineRuns, incomparable, memoryLists, overBudget, report, verdict } from '../tools/perfReport.mjs';
+import { LAPTOP, LOCAL_BUDGETS, MEMORY_RAMP_S, RATE_MIN_PLAY_S, allocLists, playCauses, allocSummary, change, combineRuns, incomparable, memoryLists, overBudget, report, verdict } from '../tools/perfReport.mjs';
 
 const spot = (calls, ms, extra = {}) => ({ calls, triangles: 3e6, ms, worstMs: ms * 2, ...extra });
 
@@ -256,6 +256,62 @@ describe('memory (#1894)', () => {
     const mended = combineRuns([run(300, 500, { play: 60, grow: 1 })]);
     expect(verdict(mended, leak)).toBe('better'); // a leak stopped reads as better
     expect(report({ load: {}, spots: { yard: spot(900, 6) } })).not.toContain('Heap MB'); // no column for a result without it
+  });
+
+  // A play as perf.mjs measures it since #2067: the first minute's ramp apart, read a minute after the click when the play is long enough to
+  // reach a minute past it. `ramp` MB in the first minute, then `rate` MB a minute, each for both the heap and the graphics.
+  const played = (heap, gpu, { seconds, ramp = 0, rate = 0 }) => {
+    const past = seconds >= RATE_MIN_PLAY_S;
+    const end = past ? ramp + (rate * (seconds - MEMORY_RAMP_S)) / 60 : ramp;
+    return {
+      load: {}, spots: { yard: { calls: 900, triangles: 1e6, heapMb: heap } },
+      memory: {
+        ready: point(heap, gpu), spots: point(heap, gpu), seconds, rampS: MEMORY_RAMP_S, start: point(heap, gpu),
+        ...(past ? { minute: point(heap + ramp, gpu + ramp) } : {}), end: point(heap + end, gpu + end),
+      },
+    };
+  };
+
+  it('measures the growth past the first minute, with the ramp at the start of play on a line of its own (#2067)', () => {
+    // Steep in the first minute (the ground painted out and the code compiled, #2025), then flat: under budget for the rate.
+    const flat = combineRuns([played(350, 710, { seconds: 180, ramp: 12, rate: 0.5 })]);
+    expect(flat.memory.ramp).toEqual({ seconds: 60, heapMb: 12, graphicsMb: 12 });
+    expect(flat.memory.growth).toEqual({ from: 60, seconds: 120, heapMb: 1, graphicsMb: 1, heapMbMin: 0.5, graphicsMbMin: 0.5 });
+    expect(overBudget(flat)).toEqual([]);
+    const text = report(flat);
+    expect(text).toContain('Ramp in the first 60 s of play: heap 350 → 362 MB, +12.0 MB; graphics 710 → 722 MB, +12.0 MB.');
+    expect(text).toContain('Growth past the first 60 s, over the next 120 s: heap 362 → 363 MB, +0.5 MB a minute; graphics 722 → 723 MB, +0.5 MB a minute.');
+    expect(text).not.toContain('Over budget');
+    // One that keeps rising after the first minute still reads over.
+    const leak = combineRuns([played(350, 710, { seconds: 180, ramp: 12, rate: LOCAL_BUDGETS.growthMbMin + 1 })]);
+    expect(overBudget(leak)).toEqual([
+      `heap grew 6.0 MB a minute in play past the first 60 s > ${LOCAL_BUDGETS.growthMbMin}`,
+      `graphics grew 6.0 MB a minute in play past the first 60 s > ${LOCAL_BUDGETS.growthMbMin}`,
+    ]);
+    expect(report(leak)).toContain('Over budget: heap grew 6.0 MB a minute in play past the first 60 s > 5; graphics grew 6.0 MB a minute in play past the first 60 s > 5.');
+    expect(verdict(flat, leak)).toBe('better'); // a leak stopped reads as better
+    expect(report(flat, leak)).toContain('heap 362 → 363 MB, 6.0 → 0.5 (-5.5, -92%) MB a minute');
+  });
+
+  it('gives a play too short to reach a minute past the ramp its ramp alone, and says the rate was not measured (#2067)', () => {
+    const short = combineRuns([played(350, 710, { seconds: 60, ramp: 59 })]);
+    expect(short.memory.ramp).toEqual({ seconds: 60, heapMb: 59, graphicsMb: 59 });
+    expect(short.memory.growth).toBeUndefined();
+    expect(overBudget(short)).toEqual([]); // a ramp is held to nothing
+    const text = report(short);
+    expect(text).toContain('Ramp in the first 60 s of play: heap 350 → 409 MB, +59.0 MB; graphics 710 → 769 MB, +59.0 MB.');
+    expect(text).toContain(`Growth a minute past the ramp: not measured, as 60 s of play doesn't reach a minute past the first 60 s (give --play ${RATE_MIN_PLAY_S} or more).`);
+  });
+
+  it('compares with an older result that gave no ramp, saying so, and leaves its rate out of the verdict (#2067)', () => {
+    const old = combineRuns([run(350, 710, { play: 60, grow: 59 })]); // measured from the click, as before #2067
+    const now = combineRuns([played(350, 710, { seconds: 180, ramp: 59, rate: 0.5 })]);
+    const text = report(now, old);
+    expect(text).toContain('Ramp in the first 60 s of play: heap 350 → 409 MB, +59.0 MB; graphics 710 → 769 MB, +59.0 MB.');
+    expect(text).toContain('Growth past the first 60 s, over the next 120 s: heap 409 → 410 MB, +0.5 MB a minute; graphics 769 → 770 MB, +0.5 MB a minute.');
+    expect(text).toContain('The before is from before the ramp was given apart (#2067): its growth, +59.0 MB a minute for the heap and +59.0 for the graphics, was measured from the click, so it is not set against the rate past the ramp.');
+    expect(verdict(now, old)).toBe('same');
+    expect(report(old)).toContain('Measured from the click, with the ramp at the start of play in it: a result from before #2067.');
   });
 
   it('lists the biggest textures and geometries by name', () => {
