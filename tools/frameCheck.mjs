@@ -7,7 +7,7 @@ import { LOCAL_BUDGETS } from './perfReport.mjs';
 /** Where the certified run times a frame: the game as it opens, the yard and the village street, the farm's three busiest places to stand. */
 export const SHORT_SPOTS = ['spawn', 'yard', 'village'];
 
-/** The laptop's frame (#1779): a spot over it fails, unless main is over it there too. */
+/** The laptop's frame (#1779): a spot over it fails, unless main is over it there too or the branch is within the noise of main's (#2063). */
 export const TARGET_MS = LOCAL_BUDGETS.laptopMs;
 
 /**
@@ -71,7 +71,10 @@ export function frameVerdict({ branch, main, busy = false, allowMs = 0, noiseOf 
     if (Math.abs(b.ms - m.ms) > m.ms * noise) moved = true;
     const stage = grewMost(b, m);
     const why = stage ? `; ${stage}` : '';
-    if (b.ms > TARGET_MS && m.ms <= TARGET_MS) {
+    // Over the line where main is under it only counts when the branch is also slower than main by more than the noise (#2063): main itself
+    // reads either side of 33 ms at the village, so a branch within the noise of a main just under the line would cross it by chance. A run too
+    // noisy to judge only reports, and reports a crossing beyond the quiet noise, so a branch over the line still shows in its notes.
+    if (b.ms > TARGET_MS && m.ms <= TARGET_MS && b.ms > m.ms * (1 + (noisy ? noiseOf.idle : noise))) {
       failures.push(`${spot}: ${ms1(b.ms)} ms a frame as the laptop, over its ${TARGET_MS} ms, where main is ${ms1(m.ms)}${why}`);
     } else if (b.ms > m.ms * (1 + noise) + allowMs) {
       const pct = Math.round(((b.ms - m.ms) / m.ms) * 100);

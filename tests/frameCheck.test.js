@@ -29,6 +29,26 @@ describe('the frame rule (#1899)', () => {
     expect(frameVerdict({ branch: measured([20, 28, 40]), main }).failures[0]).toMatch(/^village: .* 18% slower/);
   });
 
+  it('does not fail or report a spot just over the target where main is just under, by less than the noise (#2063)', () => {
+    // #1990's first certified run: the village at 33.1 and 33.7 against main's 32.3 and 32.5, with no game code changed.
+    for (const busy of [false, true]) {
+      for (const [b, m] of [[33.1, 32.3], [33.7, 32.5]]) {
+        const v = frameVerdict({ branch: measured([20, 28, b]), main: measured([20, 28, m]), busy });
+        expect(v.failures, `${b} against ${m}, ${busy ? 'busy' : 'quiet'}`).toEqual([]);
+        expect(v.notes, `${b} against ${m}, ${busy ? 'busy' : 'quiet'}`).toEqual([]);
+      }
+    }
+  });
+
+  it('still fails a spot over the target by more than the noise where main is under, naming the 33 ms line (#2063)', () => {
+    const main = measured([20, 28, 32.3]);
+    const v = frameVerdict({ branch: measured([20, 28, 38]), main });
+    expect(v.failures).toHaveLength(1);
+    expect(v.failures[0]).toMatch(/^village: 38\.0 ms a frame as the laptop, over its 33 ms, where main is 32\.3/);
+    // A Cost: line's allowance never lifts the line.
+    expect(frameVerdict({ branch: measured([20, 28, 38]), main, allowMs: 6 }).failures[0]).toMatch(/^village: 38\.0 ms .* over its 33 ms/);
+  });
+
   it('fails a branch slower than main by more than the noise at any spot', () => {
     const slow = 20 * (1 + NOISE.idle) + 0.5;
     const v = frameVerdict({ branch: measured([slow, 28, 30], { spawn: [['drawing', 10], ['farm features', 1.6]] }), main: MAIN });
