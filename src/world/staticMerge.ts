@@ -413,9 +413,9 @@ export class StaticMerge {
    * One look at `root` at time `now` (seconds). It walks the root once comparing each object's own matrix with the one it last saw (so a mesh under a group
    * that moves counts as moved, and the root's own movement does not count), and each mesh's visibility, layer, shadow, geometry and material. A mesh that has
    * not changed for `hold` seconds is to be merged. When the set that should be merged is not the set that is, it is merged again. With `fresh` every mesh counts
-   * as having held still (the frame budget's count, which is judged from scratch). A new merge is built until `deadline` (on `clock`) and carries on at the
-   * next look or `carryOn` (#1819), the originals drawn until it is whole, written into spares (#1804). Returns whether it merged again or is building a
-   * merge. In play a hidden root is not looked at.
+   * as having held still, a part that keeps changing too (the frame budget's count, which is judged from scratch, #1928). A new merge is built until
+   * `deadline` (on `clock`) and carries on at the next look or `carryOn` (#1819), the originals drawn until it is whole, written into spares (#1804).
+   * Returns whether it merged again or is building a merge. In play a hidden root is not looked at.
    */
   update(root: THREE.Object3D, now: number, fresh = false, deadline = Infinity): boolean {
     // A hidden root (a barn fixture or a set piece beyond its distance, farDetail.ts) is left as it is: nothing of it is drawn, and taken apart it would be
@@ -454,7 +454,9 @@ export class StaticMerge {
         // In the merge (or left out of it by it) and unchanged since, it stays wanted however long the root's hold has grown, or each change elsewhere
         // took the rest apart (#1824).
         const kept = (e.merged.has(o) || e.left.has(o)) && s.since <= e.mergedAt;
-        if (s.shown && s.layers === DRAWN && (kept || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o);
+        // Judged from scratch, a part's own longer wait counts for nothing either: which parts have one depends on when the looks fell as the vehicles
+        // settled in play's first seconds, and on a slow runner it moved the yard's count by about 100 calls with nothing new drawn (#1928).
+        if (s.shown && s.layers === DRAWN && (kept || fresh || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o);
       }
       for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
     };

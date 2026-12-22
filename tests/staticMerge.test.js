@@ -887,6 +887,26 @@ describe('a part that changes blanked out of its merge (#1824)', () => {
     expect(parts.length).toBe(18);
   });
 
+  it('judged from scratch merges a restless part in too, so the frame budget\'s count does not depend on when the parts settled (#1928)', () => {
+    const settle = (moves) => {
+      const { root, parts } = parked();
+      const sm = new StaticMerge({ hold: 1 });
+      sm.update(root, 0);
+      sm.update(root, 2); // merged
+      for (const [t, i] of moves) { // a wheel settling on its spring after the merge: blanked out, and waits longer of its own to come back
+        parts[i].rotation.x += 0.01;
+        root.updateMatrixWorld(true);
+        sm.update(root, t);
+      }
+      sm.update(root, 3.5, true); // the count's look
+      return { counts: sm.counts(root), drawn: drawn(root).length };
+    };
+    const still = settle([]);
+    expect(still).toEqual({ counts: { merged: 18, proxies: 2 }, drawn: 2 });
+    expect(settle([[2.5, 0]])).toEqual(still);
+    expect(settle([[2.5, 0], [3, 1]])).toEqual(still); // the second's own wait (8 s) is longer than the root's: on a slower run it was drawn on its own
+  });
+
   it('in play merges a root again at most once in its hold, however soon a part held still again', () => {
     const { root, parts } = parked();
     const sm = new StaticMerge({ hold: 1 });
