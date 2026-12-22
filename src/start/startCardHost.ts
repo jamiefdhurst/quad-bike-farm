@@ -139,10 +139,8 @@ export class StartCardHost {
 
   /** Says "Ready" and takes the click. With `why`, it was let go before it had finished, which is said, so it is never stuck. */
   letPlay(why?: string): void {
-    if (why) {
-      console.warn(`The start card let you play before it had finished: ${why}`);
-      this.mergeNow();
-    }
+    if (why) console.warn(`The start card let you play before it had finished: ${why}`);
+    this.mergeNow(); // done already unless it was let go early
     this.playable = true;
     this.readyAt = performance.now(); // ms from opening the page, for the frame report (#1780)
     this.onStatus?.((this.line = 'Ready'));
@@ -150,7 +148,8 @@ export class StartCardHost {
   }
 
   /**
-   * Let go before it had finished (#1949): what stands still is merged now, whole, behind the card, as play's first frame ends the merge behind it
+   * Before "Ready", the merge behind the card made sure of. On an ordinary load it is done and this does nothing. Let go before it had finished
+   * (the cap or a throw, #1949), what stands still is merged now, whole, behind the card, as play's first frame ends the merge behind it
    * for good and play makes no spares, so play would open with the yard unmerged until the next pause. What is left of the wear is baked first, as a
    * bake step throws a vehicle's merge away (#1819). One long paused frame, only when the card gave up; guarded, so a throw never keeps you out.
    * Given all the time it needs one call merges the lot (FarDetail.mergeAhead), so a third is never wanted.
