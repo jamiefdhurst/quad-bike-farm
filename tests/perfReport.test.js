@@ -52,6 +52,17 @@ describe('perf report', () => {
     expect(incomparable(first, second)).toBe('');
   });
 
+  it('gives the start card\'s shader step beside Ready, the median of the runs, and keeps what the game said of each (#2034)', () => {
+    const prep = (ms) => ({ programs: 300, ms, split: { asking: ms / 2 } });
+    const run = (readyS, shadersS) => ({ load: { readyS, shadersS, mb: 30, shaderPrep: prep(shadersS * 1000) }, spots: {} });
+    const before = combineRuns([run(35, 14), run(36, 16), run(34, 13.5)]);
+    expect(before.load.shadersS).toBe(14);
+    expect(before.load.shaderPreps.map((p) => p.ms)).toEqual([14000, 16000, 13500]);
+    const after = combineRuns([run(28, 6), run(28.5, 6.5)]);
+    expect(report(after, before)).toContain('s to Ready, of it 14.00 → 6.25 (-7.75, -55%) s "Preparing shaders…", ');
+    expect(report({ load: { readyS: 2, mb: 30 }, spots: {} })).not.toContain('Preparing shaders');
+  });
+
   it('keeps the 1% low and the long frames, and says what caused them', () => {
     const run = (p99, long) => ({ load: {}, spots: { spawn: { ...spot(2000, 6), p99Ms: p99, longFrames: long, causes: [`${p99} ms, drawing`] } } });
     const m = combineRuns([run(10, 0), run(40, 3), run(12, 1)]);

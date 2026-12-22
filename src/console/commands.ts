@@ -5,6 +5,7 @@ import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { PART_READINGS } from '../workshop/heldPart.ts';
 import { TOOL_IDS } from '../items/toolKit.ts';
 import { noteLine, type PlayNote } from '../core/playLog.ts';
+import { shaderSplitText, type ShaderSplit } from '../core/shaderPrep.ts';
 import type { Spot, TreeHost } from './tree/context.ts';
 
 /** Where to put something: metres, and a heading in degrees if it should turn. */
@@ -15,7 +16,7 @@ export interface Perf {
   fps: number, ms: number, worstMs: number, maxFps: number, calls: number, triangles: number, width: number, height: number, pixelRatio: number,
   p99Ms?: number, longFrames?: number, longTotal?: number, longFrameCauses?: string[],
   ground?: { built: number, tiles: number, bySteps: Record<string, number>, waiting: number, worstBuildMs: number } | null,
-  shaderPrep?: { programs: number, ms: number } | null,
+  shaderPrep?: { programs: number, ms: number, split?: ShaderSplit } | null,
   firstViewGround?: { built: number, painted: number, ms: number } | null,
   groundPainting?: { painted: number, waiting: number, worstFrameMs: number, worstFinishMs: number } | null,
   heapMb?: number, allocMbPerSecond: number,
@@ -863,7 +864,7 @@ export function buildCommands(host: CommandHost): Command[] {
           ...(p.p99Ms === undefined ? [] : [`slowest 1% of frames ${round(p.p99Ms, 1)} ms; ${p.longFrames} over 33 ms in the last 10 s (${p.longTotal} since the game started)`]),
           ...(p.longFrameCauses?.length ? [`last long frames: ${p.longFrameCauses.join('; ')}`] : []),
           ...(p.ground ? [`ground: ${p.ground.built} of ${p.ground.tiles} tiles drawn (${Object.entries(p.ground.bySteps).map(([step, n]) => `${n} every ${step} m`).join(', ')}), ${p.ground.waiting} waiting; the slowest took ${round(p.ground.worstBuildMs, 1)} ms to build`] : []),
-          ...(p.shaderPrep || p.firstViewGround ? [`behind the start card: ${p.shaderPrep ? `${p.shaderPrep.programs} shaders in ${round(p.shaderPrep.ms / 1000, 1)} s` : 'shaders not yet'}; ${p.firstViewGround ? `the first view's ground, ${p.firstViewGround.built} tiles built and ${p.firstViewGround.painted} painted in ${Math.round(p.firstViewGround.ms)} ms` : 'its ground not yet'}`] : []), // #372, #1817
+          ...(p.shaderPrep || p.firstViewGround ? [`behind the start card: ${p.shaderPrep ? `${p.shaderPrep.programs} shaders in ${round(p.shaderPrep.ms / 1000, 1)} s${p.shaderPrep.split ? ` (${shaderSplitText(p.shaderPrep.split)})` : ''}` : 'shaders not yet'}; ${p.firstViewGround ? `the first view's ground, ${p.firstViewGround.built} tiles built and ${p.firstViewGround.painted} painted in ${Math.round(p.firstViewGround.ms)} ms` : 'its ground not yet'}`] : []), // #372, #1817
           ...(p.groundPainting ? [`ground painting: ${p.groundPainting.painted} tiles painted at full size, ${p.groundPainting.waiting} waiting; the slowest frame took ${round(p.groundPainting.worstFrameMs, 1)} ms (${round(p.groundPainting.worstFinishMs, 1)} ms of it handing a tile over)`] : []),
           ...(p.heapMb ? [`memory ${Math.round(p.heapMb)} MB, allocating ${round(p.allocMbPerSecond, 1)} MB a second`] : []),
           ...(p.stages?.length ? [`where the time goes: ${p.stages.map((x) => `${x.name} ${round(x.ms, 2)}`).join(', ')} (ms)`] : []),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { prepareAheadShaders } from '../src/core/gameShaders.ts';
+import { prepareAheadShaders, prepareGameShaders } from '../src/core/gameShaders.ts';
 
 // Everyone the lane builds behind the start card has her programs prepared whenever she is built, not only if it was before the scene's own pass (#1950).
 
@@ -52,5 +52,20 @@ describe("the lane's visitors and kids (#1950)", () => {
     await prepareAheadShaders(g);
     expect(plain).toEqual(['orange polo', 'plaid']);
     expect(prepareAheadShaders(g)).toBe(null);
+  });
+});
+
+describe('the shader step behind the start card (#2034)', () => {
+  it('says where its time went over its three passes and the shadows, and how often it gave the page back', async () => {
+    const { g, plain, coated, build } = standIn();
+    build({}, 'barn', 'barn wall');
+    g.weatherHost.coatAhead = () => null;
+    await prepareGameShaders(g);
+    expect(plain).toEqual(['barn wall']);
+    expect(coated).toEqual(['barn wall']);
+    const { split, pauses, ms } = g.shaderPrep;
+    expect(Object.keys(split).sort()).toEqual(['asking', 'driver', 'paused', 'shadows']);
+    for (const v of [...Object.values(split), pauses]) expect(Number.isFinite(v) && v >= 0).toBe(true);
+    expect(split.asking + split.paused + split.driver + split.shadows).toBeLessThanOrEqual(ms + 1); // parts of the whole, not more than it
   });
 });

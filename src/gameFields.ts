@@ -6,6 +6,7 @@ import type * as THREE from 'three';
 import type * as RAPIER from '@dimforge/rapier3d';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Game } from './game.ts';
+import type { ShaderPrep } from './core/gameShaders.ts';
 import type { Achievements } from './achievements/achievements.ts';
 import type { Discoveries } from './achievements/discoveries.ts';
 import type { Line } from './achievements/pages.ts';
@@ -748,7 +749,7 @@ export interface GameFields {
   seatMoveHost: SeatMoveHost;
   seed: number;
   serviceJob: null | ServiceJob;
-  shaderPrep: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
+  shaderPrep: ShaderPrep;
   shadersReady: Promise<void>;
   shed: Shed;
   shedParams: typeof DEFAULT_SHED_PARAMS;

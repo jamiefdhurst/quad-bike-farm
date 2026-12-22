@@ -25,7 +25,9 @@ export const BASICS = {
           the far hills. The shape of the ground is worked out on several of your computer's cores at once while the models load. Then the start screen
           says what it is finishing: the grass, the stubble and the heather on the Moor, the shaders, the ground in front of you, the wear on every vehicle,
           the girls' seat belts, the lane's traffic, whatever the vehicle mover may bring today (each vehicle on the small ads board, built and worn in),
-          her trailer and the rolling road, and your car's mirrors. It says "Ready" only when all of that is done, so the first seconds of play
+          her trailer and the rolling road, and your car's mirrors. Most of those are done side by side, a little of each at a time, and the line shows
+          the first that isn't finished yet, so it can stay on one while the time is going on the others; the shaders go first, in a few long goes, as
+          what comes after them needs them. It says "Ready" only when all of that is done, so the first seconds of play
           don't stutter, nothing comes in late, and a delivery or a visit later on doesn't stop the game for a moment while it is built.`,
     },
     {

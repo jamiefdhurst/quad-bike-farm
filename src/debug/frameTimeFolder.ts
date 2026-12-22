@@ -2,6 +2,7 @@
 // the tab, closed. Read-only: it is for finding what to look at, not for changing anything.
 import { FRAME_STAGES, stageText } from '../core/frameBreakdown.ts';
 import { slowestStepsText } from '../core/loadSteps.ts';
+import { shaderSplitText } from '../core/shaderPrep.ts';
 import { noteLine } from '../core/playLog.ts';
 import type GUI from 'lil-gui';
 import type { Controller } from 'lil-gui';
@@ -75,7 +76,7 @@ export function buildFrameTime(d: FrameTimePanel): GUI {
   show(f, 'Still merge spares', () => { const s = g.world.farDetail.merge.spares(); return `${s.geometries} kept, ${(s.bytes / 1048576).toFixed(1)} MB, ${s.waiting} waiting for one`; });
   // The load (core/loadSteps.ts, #1107): its slowest parts, which include the ground cover built behind the start screen, and where the 1 m grid was worked out.
   show(f, 'Slowest parts of the load', () => slowestStepsText());
-  show(f, 'Behind the start card', () => { const s = g.shaderPrep, v = g.groundPrimed; return `${s ? `${s.programs} shaders in ${(s.ms / 1000).toFixed(1)} s` : 'shaders not yet'}; ${v ? `the first view's ground, ${v.built} tiles built and ${v.painted} painted in ${v.ms.toFixed(0)} ms` : 'its ground not yet'}`; }); // #372, #1817
+  show(f, 'Behind the start card', () => { const s = g.shaderPrep, v = g.groundPrimed; return `${s ? `${s.programs} shaders in ${(s.ms / 1000).toFixed(1)} s (${shaderSplitText(s.split)})` : 'shaders not yet'}; ${v ? `the first view's ground, ${v.built} tiles built and ${v.painted} painted in ${v.ms.toFixed(0)} ms` : 'its ground not yet'}`; }); // #372, #1817
   show(f, 'Ground grid worked out', () => (g.world.groundFromWorkers ? 'in workers, while the models loaded' : 'on the page'));
   show(f, 'Drawn', () => `${info().calls} calls, ${Math.round(info().triangles / 1000)}k triangles`);
   return f;

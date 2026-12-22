@@ -37,19 +37,39 @@ export interface PrepareOptions {
   around?: ((child: THREE.Object3D) => (() => void) | void) | null;
 }
 
+/**
+ * What a preparation cost and where the time went (#2034): `askMs` in the calls that ask for the programs (three.js working each one out and
+ * handing it to the driver), `pausedMs` given back to the page between slices (`pauses` of them), and `waitMs` after the last ask until the driver
+ * had linked them all.
+ */
+export interface Prepared { children: number, ms: number, askMs: number, pausedMs: number, pauses: number, waitMs: number }
+
+/** Where the start card's shader step went (#2034), in ms: asking for the programs, the pauses between slices, the driver after the last ask, the shadows' draw. */
+export interface ShaderSplit { asking: number, paused: number, driver: number, shadows: number }
+
+/** The split in words, for the panel and the console's `perf`: "asking 1.7 s, between slices 3.1 s, the driver 0.3 s, shadows 0.4 s". */
+export function shaderSplitText(split: ShaderSplit): string {
+  const s = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+  return `asking ${s(split.asking)}, between slices ${s(split.paused)}, the driver ${s(split.driver)}, shadows ${s(split.shadows)}`;
+}
+
 /** Asks the renderer for the shaders of everything in `scene`, hidden things included, a few top-level children at a time, and resolves once they
- * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. `roots` asks for those alone, as part of `scene`;
+ * are all linked. Visibility is put back before anything can draw. `roots` asks for those alone, as part of `scene`;
  * `around(child)` swaps stand-ins in for a child's call and returns what puts them back. */
 export async function prepareShaders(
   renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
   { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null, around = null }: PrepareOptions = {},
-): Promise<{ children: number, ms: number }> {
+): Promise<Prepared> {
   const started = now();
   let sliceFrom = started;
   const waiting: Promise<unknown>[] = [];
   let children = 0;
+  let askMs = 0;
+  let pausedMs = 0;
+  let pauses = 0;
   for (const child of roots ?? scene.children) { // `roots`: only these, with the scene's lights (#1805)
     if (child instanceof THREE.Light) continue;
+    const asked = now();
     const restore = showHidden(child);
     const back = around?.(child); // `around`: stand-ins swapped in for this call alone, given back as what puts them back (the snow coat's, #1805)
     try {
@@ -59,14 +79,20 @@ export async function prepareShaders(
       back?.();
       restore();
     }
+    askMs += now() - asked;
     children++;
     if (now() - sliceFrom >= sliceMs) { // give the page back after a few milliseconds, so the start screen and a quick click stay smooth
+      const paused = now();
       await pause();
       sliceFrom = now();
+      pausedMs += sliceFrom - paused;
+      pauses++;
     }
   }
+  const asked = now();
   await Promise.all(waiting);
-  return { children, ms: now() - started };
+  const done = now();
+  return { children, ms: done - started, askMs, pausedMs, pauses, waitMs: done - asked };
 }
 
 /**

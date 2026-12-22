@@ -7,7 +7,10 @@
 //   node tools/perf.mjs --compare before.json after.json the before-and-after table, without measuring
 //   --runs 3 (default 2)  --dwell 2 (seconds held on each view, default 1.5)  --no-build (reuse dist/)  --profile 10 (a CPU profile of
 //   10 s at the spawn, by function, or of the first 10 s of --play from the click; add --dev for readable names: the dev server, not a build,
-//   so compare its numbers only with --dev ones)
+//   so compare its numbers only with --dev ones). --profile shaders (with --dev) profiles the start card's "Preparing shaders…" step alone in
+//   the first run's load and takes it apart: three.js's and the game's JavaScript, the calls into WebGL, the card's other work and the idle
+//   waits (#2034); --profile "step:Settling the yard" any other step of the card the same way. The shader step's seconds are timed on every
+//   run and shown beside Ready
 //
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
@@ -74,7 +77,11 @@ const here = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const short = args.includes('--short');
 const runs = Number(arg('--runs', short ? 1 : 2));
 const dwell = Number(arg('--dwell', 1.5));
-const profileSeconds = Number(arg('--profile', 0));
+// `--profile shaders` (#2034): the start card's "Preparing shaders…" step alone, from when the card says it to when it moves on, taken apart;
+// `--profile "step:Settling the yard"` any other step of the card the same way, by the start of its line.
+const profiled = String(arg('--profile', 0));
+const profileStepLine = profiled === 'shaders' ? 'Preparing shaders' : profiled.startsWith('step:') ? profiled.slice(5) : null;
+const profileSeconds = profileStepLine ? 0 : Number(profiled);
 const dev = args.includes('--dev');
 const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to measure a flag
 const steps = args.includes('--steps');
@@ -89,6 +96,10 @@ const clickAfter = Number(arg('--click', 5));
 const drive = args.includes('--drive');
 // Where and how fast --drive goes: from 30 m along the lane, about 30 mph.
 const DRIVE = { from: 30, speed: 13 };
+const SHADER_STEP = 'Preparing shaders'; // the start card's line for the shader step (src/start/finishing.ts), timed on every run (#2034)
+// The functions that ask for programs behind the card (src/core/shaderPrep.ts, gameShaders.ts) and three.js's own that they call: time with any
+// of them on the stack is the preparing itself, the rest the card's other work in the same seconds. Names need --dev.
+const PREPARING = /^(prepareGameShaders|prepareShaders|prepareShadowShaders|prepareApart|prepareCoated|readyGarmentShaders|compileAsync|checkMaterialsReady)$/;
 if (args.includes('--short') && (playSeconds || args.includes('--alloc') || args.includes('--refits'))) throw new Error('--short measures the spots alone: leave out --play, --alloc and --refits');
 if (drive && !playSeconds) throw new Error('--drive drives the lane during --play: give --play <seconds> too');
 if (!(clickAfter >= 0)) throw new Error(`--click takes a number of seconds after "Ready", not ${arg('--click')}`);
@@ -125,7 +136,7 @@ try {
   const all = [];
   for (let i = 0; i < runs; i++) {
     console.error(`perf: run ${i + 1} of ${runs}...`);
-    const r = await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps);
+    const r = await measureOnce(root, i === 0 ? (profileStepLine ? 'step' : profileSeconds) : 0, i === 0 && steps);
     if (alloc) r.alloc = await allocOnce(root);
     if (r.play?.spares) console.error(`perf: run ${i + 1}: the lane's spares: ${r.play.spares}`);
     for (const m of r.play?.merges ?? []) {
@@ -156,7 +167,7 @@ process.exit(0);
  * One load of the game in `root`, served and opened in Chrome on this Mac's GPU, up to "Ready": { server, browser, page, readyS, bytes, marks }.
  * The farm is the smoke test's: seed 3, sunny, mid-afternoon. The caller closes it with `close(opened)`.
  */
-async function openGame(root) {
+async function openGame(root, profileShaderStep = false) {
   const executablePath = chromePath();
   if (!executablePath) throw new Error('no Chrome found. Set CHROME_PATH.');
   let server;
@@ -183,8 +194,12 @@ async function openGame(root) {
     });
     page.on('response', (r) => { opened.bytes += Number(r.headers()['content-length'] || 0); });
     let t0 = Date.now();
+    const shaderStep = profileShaderStep ? await profileStep(page, opened, profileStepLine) : null;
     // The loading screen's steps as they show, so "Ready" is timed when it appears (the page's load event can come later).
-    await page.exposeFunction('perfStep', (s) => opened.marks.push([(Date.now() - t0) / 1000, s]));
+    await page.exposeFunction('perfStep', (s) => {
+      opened.marks.push([(Date.now() - t0) / 1000, s]);
+      shaderStep?.(s);
+    });
     await page.evaluateOnNewDocument(() => {
       let last = '';
       new MutationObserver(() => {
@@ -267,9 +282,15 @@ async function clickThrough(page, settle = true) {
 
 /** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
 async function measureOnce(root, profileFor, showSteps) {
-  const opened = await openGame(root);
+  const opened = await openGame(root, profileFor === 'step');
   const { page, marks, readyS } = opened;
+  if (profileFor === 'step') profileFor = 0; // taken in the load, and said below
   try {
+    // The shader step's own time (#2034), on every run: the longest step behind the card, and the one a change to it is held to.
+    const shadersS = stepSeconds(marks, SHADER_STEP);
+    // And what the game says it spent it on, where it says (`g.shaderPrep`, src/core/gameShaders.ts): a build from before #2034 gives the total alone.
+    const shaderPrep = await page.evaluate(() => window.game?.shaderPrep ?? null);
+    if (opened.shaderProfile) console.error(shaderSplit(await opened.shaderProfile, shaderPrep));
     // Each step once, at the time it first showed (a step that counts "3/14" shows once per count otherwise).
     const seen = new Set();
     for (const [t, s] of showSteps ? marks.filter(([, s]) => s) : []) {
@@ -306,7 +327,7 @@ async function measureOnce(root, profileFor, showSteps) {
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES, day: refitDay }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages') || short) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, memory, ...(played ? { play: played } : {}) };
+    return { load: { readyS, shadersS, shaderPrep, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, memory, ...(played ? { play: played } : {}) };
   } finally {
     await close(opened);
   }
@@ -522,6 +543,89 @@ async function allocOnce(root) {
   } finally {
     await close(opened);
   }
+}
+
+/** Seconds from the card first showing a line starting `step` to its next other line, or undefined if it never showed or never moved on. */
+function stepSeconds(marks, step) {
+  const i = marks.findIndex(([, s]) => s?.startsWith(step));
+  const j = marks.findIndex(([, s], k) => k > i && s && !s.startsWith(step));
+  return i < 0 || j < 0 ? undefined : marks[j][0] - marks[i][0];
+}
+
+/**
+ * A CPU profile of one of the start card's steps (#2034): started when the card first shows a line starting `step` and stopped when it shows
+ * another, so it is that step alone. Returns what the card's lines are handed to; the profile lands on `opened.shaderProfile`.
+ */
+async function profileStep(page, opened, step) {
+  const cdp = await page.createCDPSession();
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+  let chain = Promise.resolve();
+  let on = false;
+  return (line) => {
+    const inStep = !!line?.startsWith(step);
+    if (inStep && !on && !opened.shaderProfile) {
+      on = true;
+      chain = chain.then(() => cdp.send('Profiler.start'));
+    } else if (!inStep && on) {
+      on = false;
+      opened.shaderProfile = chain.then(() => cdp.send('Profiler.stop')).then((r) => r.profile);
+    }
+  };
+}
+
+/**
+ * The shader step's profile taken apart (#2034): the preparing's own JavaScript (three.js working out each program and the game asking), its
+ * calls into WebGL (handing the driver each program, and waiting on it where a call has to), the card's other work in the same seconds (its
+ * frames, the belts, what is built ahead), the time the page sat idle (the pauses between slices and the waits for the driver's compile and
+ * link, which happen off the page's thread) and the collector. With the game's own split of the same step (`shaderPrep`) where it gives one.
+ */
+function shaderSplit(prof, prep) {
+  const byId = new Map(prof.nodes.map((n) => [n.id, n]));
+  const parent = new Map();
+  for (const n of prof.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const key = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.replace(/.*\/(src|node_modules|assets)\//, '$1/').replace(/\?.*/, '')}:${n.callFrame.lineNumber + 1}`;
+  const parts = { js: 0, webgl: 0, other: 0, idle: 0, gc: 0, program: 0 };
+  const webgl = new Map();
+  const js = new Map();
+  const other = new Map();
+  prof.samples.forEach((id, i) => {
+    const us = prof.timeDeltas[i + 1] ?? 0;
+    const leaf = byId.get(id);
+    const name = leaf.callFrame.functionName;
+    if (name === '(idle)') return void (parts.idle += us);
+    if (name === '(garbage collector)') return void (parts.gc += us);
+    if (name === '(program)' || name === '(root)') return void (parts.program += us);
+    let preparing = false;
+    let game = null;
+    for (let cur = id; cur != null; cur = parent.get(cur)) {
+      const n = byId.get(cur);
+      if (PREPARING.test(n.callFrame.functionName)) preparing = true;
+      if (!game && /\/src\//.test(n.callFrame.url)) game = key(n);
+    }
+    const native = leaf.callFrame.url === '';
+    const add = (m, k) => m.set(k, (m.get(k) ?? 0) + us);
+    if (!preparing) return void (parts.other += us, add(other, game ?? key(leaf)));
+    if (native) return void (parts.webgl += us, add(webgl, name));
+    parts.js += us;
+    add(js, key(leaf));
+  });
+  const total = Object.values(parts).reduce((a, b) => a + b, 0);
+  const s = (us) => `${(us / 1e6).toFixed(2).padStart(6)} s`;
+  const pc = (us) => `${Math.round((100 * us) / total)}%`.padStart(4);
+  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, us]) => `  ${s(us)}  ${k}`).join('\n');
+  const lines = [
+    `perf: the "${profileStepLine}…" step profiled, ${s(total)} in all${prep ? `, ${prep.programs} programs` : ''}`,
+    `${s(parts.js)} ${pc(parts.js)}  preparing: three.js working out each program and the game asking (JavaScript)`,
+    `${s(parts.webgl)} ${pc(parts.webgl)}  preparing: calls into WebGL (programs handed to the driver, and waits on it)`,
+    `${s(parts.other)} ${pc(parts.other)}  the card's other work in the same seconds (its frames, the belts, what is built ahead)`,
+    `${s(parts.idle)} ${pc(parts.idle)}  idle (the pauses between slices, and the waits for the driver's compile and link off the page's thread)`,
+    `${s(parts.gc)} ${pc(parts.gc)}  garbage collection`,
+    `${s(parts.program)} ${pc(parts.program)}  the browser's own (program)`,
+  ];
+  if (prep?.split) lines.push(`the game's own split: ${Object.entries(prep.split).map(([k, ms]) => `${k} ${(ms / 1000).toFixed(2)} s`).join(', ')}${prep.pauses ? `, in ${prep.pauses} pauses` : ''}`);
+  lines.push('PREPARING, SELF (JavaScript)', top(js, 20), 'PREPARING, CALLS INTO WEBGL', top(webgl, 10), "THE CARD'S OTHER WORK, BY THE GAME'S FUNCTION", top(other, 12));
+  return lines.join('\n');
 }
 
 /** A CPU profile of the spawn view for `seconds`, printed by function: inclusive time in the game's code and self time anywhere. */
