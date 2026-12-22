@@ -134,6 +134,50 @@ describe('the boards on the tanks (#614)', () => {
   });
 });
 
+describe('the bunded tank\'s nozzle and colliders (#614)', () => {
+  // Each collider the tank makes, as the box it covers on flat ground at the origin, turned 0.
+  const colliders = () => {
+    const made = [];
+    const RAPIER = { ColliderDesc: { cuboid: (hx, hy, hz) => {
+      const d = { h: [hx, hy, hz], t: [0, 0, 0], setTranslation: (x, y, z) => { d.t = [x, y, z]; return d; }, setRotation: () => d };
+      return d;
+    } } };
+    const tank = new FuelTank({ scene: new THREE.Scene(), physics: { createCollider: (d) => made.push(d) }, RAPIER, world: { heightAt: () => 0 }, position: { x: 0, z: 0 }, yaw: 0, scale: 1 });
+    tank.model.updateMatrixWorld(true);
+    const boxes = made.map(({ h, t }) => new THREE.Box3(new THREE.Vector3(t[0] - h[0], t[1] - h[1], t[2] - h[2]), new THREE.Vector3(t[0] + h[0], t[1] + h[1], t[2] + h[2])));
+    return { tank, boxes };
+  };
+  it('keeps the nozzle and the hose out of the bund and the cabinet, hanging outside the cabinet\'s end', () => {
+    const tank = make(() => 0, { x: 0, z: 0 });
+    const bund = new THREE.Box3(new THREE.Vector3(-1.15, 0, -0.5), new THREE.Vector3(0.6, 1.36, 0.5));
+    const cabinet = new THREE.Box3(new THREE.Vector3(0.6, 0, -0.45), new THREE.Vector3(1.1, 1.41, 0.45));
+    const nozzle = tank.model.getObjectByName('nozzle');
+    for (const p of [nozzle.position, nozzle.position.clone().setY(nozzle.position.y + 0.235)]) {
+      expect(bund.containsPoint(p)).toBe(false);
+      expect(cabinet.containsPoint(p)).toBe(false);
+    }
+    const hose = tank.model.getObjectByName('hose').geometry.getAttribute('position');
+    for (let i = 0; i < hose.count; i += 4) {
+      const p = new THREE.Vector3(hose.getX(i), hose.getY(i), hose.getZ(i));
+      expect(bund.containsPoint(p)).toBe(false);
+      expect(p.x).toBeGreaterThan(1.1); // all of it outside the cabinet's end, from the outlet to the swivel
+    }
+  });
+  it('makes the hose, the nozzle and the spill kit\'s bin solid, inside the slab\'s footprint but for the bin', () => {
+    const { tank, boxes } = colliders();
+    expect(boxes.length).toBe(2);
+    const [body, bin] = boxes;
+    const hose = new THREE.Box3().setFromObject(tank.model.getObjectByName('hose'));
+    const nozzle = new THREE.Box3().setFromObject(tank.model.getObjectByName('nozzle'));
+    expect(body.max.x).toBeGreaterThanOrEqual(Math.max(hose.max.x, nozzle.max.x) - 0.01); // nothing of it hangs past the collider's end
+    expect(body.max.x).toBeLessThanOrEqual(STAND.x / 2); // and the collider stays on the slab
+    expect(body.min.x).toBeGreaterThanOrEqual(-STAND.x / 2);
+    const kit = new THREE.Box3().setFromObject(tank.model.getObjectByName('spillKit'));
+    expect(bin.min.distanceTo(kit.min)).toBeLessThan(0.05); // the bin's collider is the bin
+    expect(bin.max.distanceTo(kit.max)).toBeLessThan(0.05);
+  });
+});
+
 describe('the nozzle on the bowser', () => {
   it('hangs in its holster on the post, and the hose runs to it from the valve', () => {
     const tank = make(() => 0, { x: 0, z: 0 });

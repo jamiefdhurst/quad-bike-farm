@@ -5,9 +5,10 @@ import { canvasTexture, worldBox } from '../world/outbuildingProps.ts';
 import { Parts } from '../world/parts.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { oilStainTexture } from '../world/kits/ground.ts';
-import { addPadlock } from '../world/entranceKit.ts';
+import { addBolts, addPadlock } from '../world/entranceKit.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
-import { buildGaugeBezel } from '../vehicle/detail/switchgear.ts';
+import { buildGaugeBezel, buildVent } from '../vehicle/detail/switchgear.ts';
+import { buildHinge } from '../vehicle/detail/fittings.ts';
 import { drawDecal, type DecalLayout } from '../vehicle/detail/decals.ts';
 import type { ItemWorld, ItemPhysics, ItemRapier } from './itemShapes.ts';
 
@@ -324,21 +325,18 @@ function paintTexture(colour: number, random: () => number): THREE.CanvasTexture
   });
 }
 
-/** The spill kit's bin: yellow plastic, scuffed and grubby, darker at its foot. */
-function binTexture(random: () => number): THREE.CanvasTexture {
-  return canvasTexture(128, 128, (g, w, h) => {
-    g.fillStyle = '#e0b21a';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 50; i++) {
-      g.fillStyle = `rgba(${random() > 0.5 ? '60,50,20' : '255,240,180'},${0.05 + random() * 0.08})`;
-      g.fillRect(random() * w, random() * h, 2 + random() * 14, 1 + random() * 3);
-    }
-    const foot = g.createLinearGradient(0, h * 0.7, 0, h);
-    foot.addColorStop(0, 'rgba(70,58,30,0)');
-    foot.addColorStop(1, 'rgba(70,58,30,0.45)');
-    g.fillStyle = foot;
-    g.fillRect(0, h * 0.7, w, h * 0.3);
-  });
+/**
+ * A kit piece built as its own group (a hinge, a vent) merged into the tank's parts, each mesh taking the material `pick` gives its name, so it
+ * draws with the tank's steel rather than adding draw calls of its own.
+ */
+function mergeKitPiece(p: Parts, piece: THREE.Group, pick: (name: string) => THREE.Material, x: number, y: number, z: number, rz = 0): void {
+  piece.updateMatrixWorld(true);
+  for (const child of piece.children) {
+    if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BufferGeometry)) continue;
+    const geo = child.geometry.clone().applyMatrix4(child.matrix);
+    if (!geo.getAttribute('uv')) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.getAttribute('position').count * 2), 2));
+    p.add(pick(child.name), geo, x, y, z, 0, 0, rz);
+  }
 }
 
 /** Where a tank stands and how it is painted and labelled. */
@@ -424,10 +422,12 @@ export class FuelTank {
       }
     }
     p.add(paint, new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), -0.45, top + 0.01, -0.05);
+    const manholeBolts: [number, number, number][] = [];
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      p.add(galv, new THREE.CylinderGeometry(0.012, 0.012, 0.016, 6), -0.45 + Math.cos(a) * 0.17, top + 0.03, -0.05 + Math.sin(a) * 0.17);
+      manholeBolts.push([-0.45 + Math.cos(a) * 0.17, top + 0.021, -0.05 + Math.sin(a) * 0.17]); // the heads bedded a little into the lid
     }
+    addBolts(p, galv, manholeBolts, [0, 1, 0], 0.012, { washer: false });
     p.add(galv, new THREE.CylinderGeometry(0.045, 0.05, 0.1, 14), -0.92, top + 0.045, 0.22);
     p.add(dark, new THREE.CylinderGeometry(0.062, 0.062, 0.035, 16), -0.92, top + 0.11, 0.22);
     p.add(dark, worldBox(0.07, 0.02, 0.016, 0.2), -0.92, top + 0.135, 0.22);
@@ -471,11 +471,13 @@ export class FuelTank {
     door.add(paint, worldBox(dw, CAB.door - BUND.y0 - 0.04, 0.018, 1, 1), -dw / 2, (CAB.door + BUND.y0) / 2, 0.009);
     door.add(paint, worldBox(dw - 0.06, 0.03, 0.02, 0.5), -dw / 2, CAB.door - 0.08, 0.016);
     door.add(paint, worldBox(dw - 0.06, 0.03, 0.02, 0.5), -dw / 2, BUND.y0 + 0.08, 0.016);
-    for (let i = 0; i < 4; i++) door.add(dark, worldBox(dw - 0.14, 0.012, 0.012, 0.3), -dw / 2, CAB.door - 0.14 - i * 0.03, 0.019, -0.5, 0, 0);
+    const vent = buildVent({ w: dw - 0.14, h: 0.12, slats: 4 });
+    mergeKitPiece(door, vent, (name) => (name === 'ventDark' ? dark : paint), -dw / 2, CAB.door - 0.185, 0.0235);
+    // The door's two hinges, their straps on its face and their knuckles on its hanging edge.
+    for (const y of [0.28, 0.66]) mergeKitPiece(door, buildHinge({ len: 0.07, w: 0.05 }), () => galv, 0, y, 0.0185, Math.PI);
     door.add(galv, worldBox(0.03, 0.12, 0.006, 0.1), -dw + 0.04, CAB.door - 0.16, 0.021);
     door.add(dark, worldBox(0.012, 0.03, 0.004, 0.1), -dw + 0.04, CAB.door - 0.12, 0.025);
     p.merge(door, new THREE.Matrix4().compose(new THREE.Vector3(CAB.x1 - 0.02, 0, CAB.z + 0.002), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.75), new THREE.Vector3(1, 1, 1)));
-    for (const y of [0.28, 0.66]) p.add(galv, new THREE.CylinderGeometry(0.011, 0.011, 0.08, 8), CAB.x1 - 0.02, y, CAB.z + 0.006);
     // The staple over the doorway's free side, with the padlock hung on it while the door is open.
     const staple = { x: CAB.x0 + 0.06, y: CAB.door + 0.05, z: CAB.z + 0.003 };
     p.add(galv, worldBox(0.03, 0.03, 0.006, 0.1), staple.x, staple.y, staple.z);
@@ -573,7 +575,7 @@ export class FuelTank {
     const ground = (lx: number, lz: number): number => world.heightAt(position.x + (lx * c + lz * s) * scale, position.z + (-lx * s + lz * c) * scale);
     let foot = Infinity;
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) foot = Math.min(foot, ground(BIN.x + (dx * BIN.w) / 2, BIN.z + (dz * BIN.d) / 2));
-    const binMat = new THREE.MeshStandardMaterial({ map: binTexture(random), roughness: 0.6 });
+    const binMat = paletteMaterial('plastic', { colour: 0xe0b21a, wear: 0.3 });
     const b = new Parts();
     b.add(binMat, worldBox(BIN.w, BIN.h - 0.04, BIN.d, BIN.w, BIN.h), 0, (BIN.h - 0.04) / 2, 0);
     b.add(dark, worldBox(BIN.w + 0.02, 0.03, BIN.d + 0.02, 0.3), 0, BIN.h - 0.055, 0);
@@ -598,8 +600,15 @@ export class FuelTank {
     g.add(this.proxy);
 
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    // The tank from its west end to the hose's loop on the cabinet's end (x -1.15 to 1.32), all inside the slab's 1.35, and the spill kit's bin.
+    const at = (lx: number, lz: number): [number, number] => [position.x + (lx * c + lz * s) * scale, position.z + (-lx * s + lz * c) * scale];
+    const [tx, tz] = at(0.085, 0);
     physics.createCollider(
-      RAPIER.ColliderDesc.cuboid(1.15 * scale, 1.0 * scale, 0.6 * scale).setTranslation(position.x, stand.top + 1.0 * scale, position.z).setRotation(q),
+      RAPIER.ColliderDesc.cuboid(1.235 * scale, 1.0 * scale, 0.6 * scale).setTranslation(tx, stand.top + 1.0 * scale, tz).setRotation(q),
+    );
+    const [bx, bz] = at(BIN.x, BIN.z);
+    physics.createCollider(
+      RAPIER.ColliderDesc.cuboid((BIN.w / 2) * scale, (BIN.h / 2) * scale, (BIN.d / 2) * scale).setTranslation(bx, foot + (BIN.h / 2) * scale, bz).setRotation(q),
     );
   }
 }
