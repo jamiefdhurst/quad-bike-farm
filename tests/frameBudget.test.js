@@ -339,6 +339,23 @@ describe('counting the draws (#597)', () => {
       expect(r.spots.movers.triangles).toBeGreaterThanOrEqual(2 * 603);
     });
 
+    it('counts the rolling road\'s trailer, the same whether or not she has brought it into the scene (#2082)', async () => {
+      const counted = [];
+      for (const here of [false, true]) {
+        const { g, scene, all } = standIn();
+        const trailer = node('rolling-road-trailer', { isMesh: false });
+        trailer.add(node('deck'));
+        trailer.add(node('rollers', { material: [{}, {}], geometry: { groups: [{}, {}], attributes: { position: { count: 3 } } } }));
+        all.push(trailer);
+        if (here) scene.add(trailer);
+        g.trafficHost.road = { model: trailer, update() {} };
+        const r = await measureInPage({ ...args, movers: true });
+        counted.push(r.spots.movers.calls);
+      }
+      // the flock, the dog, the girl, the lamp's halo (4), and the trailer's deck and its two-material rollers (3)
+      expect(counted).toEqual([7, 7]);
+    });
+
     it('is the same however often it is measured, and does not count the few vehicles out on the road', async () => {
       standIn({ pool: [{ object: body() }] });
       const a = await measureInPage({ ...args, movers: true });
