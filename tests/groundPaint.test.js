@@ -242,4 +242,35 @@ describe('the paint slots (#1803)', () => {
       }
     }
   });
+
+  it('stops at the tiles within paintNear sat at the spawn, however long you stay, and never more than the slots made at load (#2025)', () => {
+    const bounds = groundBounds(LAYOUT);
+    const { tiles } = cutTiles(bounds);
+    for (const paintNear of [DEFAULT_GROUND_PARAMS.paintNear, 120, 300]) {
+      const params = { ...DEFAULT_GROUND_PARAMS, paintNear };
+      const c = clock();
+      const begun = [];
+      const set = new PaintSet(tiles, params, {
+        now: c.now,
+        begin(tile) {
+          begun.push(tile.id);
+          let n = 0;
+          return { step: () => ((c.t += 1), ++n >= 6) };
+        },
+        finish() {},
+        drop() {},
+      });
+      const { x, z } = LAYOUT.spawn.player;
+      set.prime(x, z);
+      const within = tiles.filter((t) => Math.hypot(Math.max(t.minX - x, 0, x - t.maxX), Math.max(t.minZ - z, 0, z - t.maxZ)) <= paintNear);
+      for (let f = 0; f < 600; f++) set.update(x, z, params.paintMs); // ten seconds at 60 a second paints them all
+      expect(set.painted.size).toBe(within.length);
+      const after = begun.length;
+      for (let f = 0; f < 36000; f++) set.update(x, z, params.paintMs); // ten minutes more
+      expect(begun.length, 'nothing painted again or anew while you stay').toBe(after);
+      expect(set.painted.size).toBe(within.length);
+      const slots = [...paintPoolSizes(tiles, bounds, params).values()].reduce((a, b) => a + b, 0);
+      expect(set.painted.size).toBeLessThanOrEqual(slots);
+    }
+  });
 });
