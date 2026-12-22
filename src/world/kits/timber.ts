@@ -7,11 +7,13 @@
 //     painted   gloss paint on wood, brush streaks along the grain and the wood through where it has flaked, `colour` a CSS colour (doors, trims,
 //               the village's render, the dairy, the shepherd's hut)
 //     boards    vertical boards with dark gaps and the odd grain line, `colour` a CSS colour and `repeat` how often it tiles (the barn's walls)
+//     bark      a cut log's bark with its grain and lichen along it (#738: the wood's logs, the log yard's, the neighbour's, the brushwood)
 //   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
 //   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
+import { streamFor } from '../propStreams.ts';
 import { addBolts } from '../entranceKit.ts';
 import type { Random } from '../../core/saveData.ts';
 import { Parts } from '../parts.ts';
@@ -26,7 +28,7 @@ export interface BoardedWindow { list: Board[]; screws: number[][]; normal: numb
 /** What a boarded window is made of: the sheet, the planks and the screws or nails (relicKit.ts `relicMaterials`). */
 export interface BoardMaterials { ply: THREE.Material; plank: THREE.Material; fixing: THREE.Material }
 
-export const TIMBER_KINDS = ['bare', 'painted', 'boards'];
+export const TIMBER_KINDS = ['bare', 'painted', 'boards', 'bark'];
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 
@@ -101,8 +103,96 @@ function boards(random: Random, base: string | undefined, repeat: readonly numbe
   return tex;
 }
 
+/**
+ * A cut log's bark (#738), one tile round a log and along a metre of it: fissures and grain in brown and grey along its length, and patches of
+ * lichen, grey-green crusts and the odd orange one, along it. The fissures are the old log bark's, drawn from `random` as it was, so a builder's
+ * draws after it don't move; the grain and the lichen come from the kit's own stream.
+ */
+function bark(random: Random): THREE.CanvasTexture {
+  const own = streamFor('timber bark');
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#2a2018'; // the dark of the fissures, between the ridges
+    ctx.fillRect(0, 0, w, h);
+    // The ridges: long corky strands running along the log (canvas y), wandering side to side so they meet and part in a net, as oak's do,
+    // thick in the middle of a run and thinning to its ends, lit on one flank. Drawn again a tile over at each side so the texture wraps round.
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 60; i++) {
+      const x0 = own() * w;
+      const y0 = own() * h;
+      const run = 50 + own() * 130;
+      const width = 9 + own() * 10;
+      const sway = 3 + own() * 7;
+      const phase = own() * 6;
+      const tone = 74 + own() * 36;
+      const grey = own() * 12;
+      const points: [number, number][] = [];
+      for (let s = 0; s <= 8; s++) points.push([x0 + Math.sin(phase + s * 0.8) * sway * (s / 8), y0 + (run * s) / 8]);
+      for (const dx of [-w, 0, w]) {
+        for (const dy of [-h, 0, h]) {
+          for (let s = 0; s < 8; s++) {
+            const [ax = 0, ay = 0] = points[s] ?? [];
+            const [bx = 0, by = 0] = points[s + 1] ?? [];
+            const swell = Math.sin(((s + 0.5) / 8) * Math.PI);
+            ctx.lineWidth = width * (0.35 + 0.65 * swell);
+            ctx.strokeStyle = `rgb(${tone + grey},${tone * 0.86 + grey},${tone * 0.72 + grey})`;
+            ctx.beginPath();
+            ctx.moveTo(ax + dx, ay + dy);
+            ctx.lineTo(bx + dx, by + dy);
+            ctx.stroke();
+            ctx.lineWidth = Math.max(1, width * 0.3 * swell);
+            ctx.strokeStyle = 'rgba(206,188,160,0.1)'; // the lit flank
+            ctx.beginPath();
+            ctx.moveTo(ax + dx - width * 0.25, ay + dy);
+            ctx.lineTo(bx + dx - width * 0.25, by + dy);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    // The corky surface of a ridge: fine specks lighter and darker, so a plate isn't one flat brown up close.
+    for (let i = 0; i < 2200; i++) {
+      ctx.fillStyle = own() < 0.5 ? `rgba(20,14,8,${0.12 + own() * 0.18})` : `rgba(190,172,146,${0.08 + own() * 0.12})`;
+      ctx.fillRect(own() * w, own() * h, 1 + own() * 1.5, 1 + own() * 2.5);
+    }
+    // The old bark's streaks, from the props' own stream as they always were: deeper cracks and paler weathered runs over the plates.
+    for (let i = 0; i < 90; i++) {
+      const sx = random() * w;
+      const dark = random() < 0.6;
+      ctx.fillStyle = dark ? `rgba(20,13,8,${(0.3 + random() * 0.3) * 0.35})` : `rgba(170,150,120,${(0.15 + random() * 0.2) * 0.35})`;
+      ctx.fillRect(sx, random() * h * 0.5, 1 + random() * 1.5, 30 + random() * h * 0.5);
+    }
+    const flecks: number[][] = [];
+    for (let i = 0; i < 14; i++) flecks.push([random(), random() * w, random() * h, 1 + random() * 3]);
+    // Lichen: soft crusts in patches along the log, grey-green mostly and now and then the orange one, each a cloud of faint overlapping
+    // spots so its edge is ragged, with moss deeper in the fissures under it.
+    for (let p = 0; p < 9; p++) {
+      const px = own() * w;
+      const py = own() * h;
+      const size = 10 + own() * 22;
+      const orange = own() < 0.2;
+      for (let k = 0; k < 70; k++) {
+        const a = own() * Math.PI * 2;
+        const d = Math.sqrt(own()) * size;
+        const sx = (px + Math.cos(a) * d + w) % w;
+        const sy = (py + Math.sin(a) * d * 1.8 + h) % h;
+        ctx.fillStyle = orange ? `rgba(200,158,70,${0.12 + own() * 0.18})` : `rgba(${148 + own() * 24},${158 + own() * 20},${124 + own() * 16},${0.14 + own() * 0.2})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 1.5 + own() * 3, 1 + own() * 2, own() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    for (const [alpha = 0, fx = 0, fy = 0, r = 1] of flecks) {
+      ctx.fillStyle = `rgba(150,160,120,${0.1 + alpha * 0.15})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, r * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
 /** The farm's timber of `kind` (TIMBER_KINDS), drawn from `random`, in `colour` (each kind's own default if left out); `repeat` for boards. */
 export function timberTexture(random: Random, kind: string, colour?: string | readonly number[], { repeat }: { repeat?: readonly number[] } = {}): THREE.CanvasTexture {
+  if (kind === 'bark') return bark(random);
   if (kind === 'bare') return bare(random, typeof colour === 'string' ? undefined : colour);
   if (kind === 'painted') return painted(random, typeof colour === 'string' ? colour : undefined);
   if (kind === 'boards') return boards(random, typeof colour === 'string' ? colour : undefined, repeat);

@@ -3,6 +3,7 @@ import { SPLITTER } from '../vehicle/tractorModel.ts';
 import { STACK_SHAPE, stackSlot } from './logSplitter.ts';
 import { barkTexture, logEndTexture } from '../world/neighbourTextures.ts';
 import { timberTexture } from '../world/kits/timber.ts';
+import { fencePostPieces } from '../world/kits/fencing.ts';
 import { createRandom } from '../core/random.ts';
 import { ROUND, LOG, type WoodKind, type WoodSpot } from './woodLoad.ts';
 import { holdInView } from './heldView.ts';
@@ -222,15 +223,18 @@ export class StackView {
     this.group.rotation.y = site.yaw;
     // Two stakes at the ends so it reads as a stack and not a heap, with a rail across the top of each pair, the lowest logs on two bearers, and the box that is looked at to add to it.
     const half_ = (STACK_SHAPE.perLayer * STACK_SHAPE.spacing) / 2 + 0.1;
+    // The stakes are the fencing kit's short post, capped (#738), stood 7 cm into the ground as a fence's is; the rail sits under the caps.
     for (const s of [-1, 1]) {
       for (const z of [-0.2, 0.2]) {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.25, 7), post);
-        p.position.set(s * half_, 0.55, z);
-        p.castShadow = true;
-        this.group.add(p);
+        for (const { geo } of fencePostPieces('short')) {
+          const p = new THREE.Mesh(geo, post);
+          p.position.set(s * (half_ + 0.025), 0, z); // its inner face where the round stake's was, so the stack fits between as before
+          p.castShadow = true;
+          this.group.add(p);
+        }
       }
-      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.46), post);
-      tie.position.set(s * half_, 1.16, 0);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.56), post); // nailed across the pair's outer faces under the caps
+      tie.position.set(s * (half_ + 0.025 + 0.095), 1.07, 0);
       this.group.add(tie);
     }
     for (const z of [-0.12, 0.12]) {

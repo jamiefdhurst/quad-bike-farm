@@ -3,6 +3,8 @@
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
 import { canvasTexture } from './outbuildingProps.ts';
+import { streamFor } from './propStreams.ts';
+import { timberTexture } from './kits/timber.ts';
 import type { CanvasTexture } from 'three';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -166,45 +168,46 @@ function treeBarkTexture(random: () => number, kind: string): Texture {
   });
 }
 
-/** Bark: deep vertical fissures in brown and grey with paler lichen flecks. One tile is a log's side. `kind` 'oak', 'elm', 'ash', 'alder' or 'willow' paints a standing tree's (a tile a metre of trunk, #815). */
+/**
+ * Bark: deep vertical fissures in brown and grey with lichen along it. One tile is a log's side, and a cut log's is the timber kit's (#738:
+ * `timberTexture(random, 'bark')`, drawing what this drew from `random`). `kind` 'oak', 'elm', 'ash', 'alder' or 'willow' paints a standing tree's (a
+ * tile a metre of trunk, #815).
+ */
 export function barkTexture(random: () => number, kind = 'log'): Texture {
   if (kind !== 'log') return treeBarkTexture(random, kind);
-  return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#5a4430';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) {
-      const x = random() * w;
-      const dark = random() < 0.6;
-      ctx.fillStyle = dark ? `rgba(24,16,10,${0.3 + random() * 0.3})` : `rgba(140,118,90,${0.15 + random() * 0.2})`;
-      ctx.fillRect(x, random() * h * 0.5, 1 + random() * 3, 20 + random() * h * 0.7);
-    }
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = `rgba(150,160,120,${0.2 + random() * 0.25})`;
-      ctx.beginPath();
-      ctx.arc(random() * w, random() * h, 1 + random() * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
+  return timberTexture(random, 'bark');
 }
 
-/** The sawn end of a log: pale heartwood, growth rings, a split or two and a dark rim of bark. Fills a circle. */
+/**
+ * The sawn end of a log: heartwood, growth rings, a split or two, a paler band of sapwood under a dark rim of bark, and the chain's arcs across
+ * it (#738). Fills a circle. The rings and splits are drawn from `random` as they always were; the sapwood and the saw marks from their own stream.
+ */
 export function logEndTexture(random: () => number): Texture {
-  return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  const own = streamFor('log end');
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#4a3828';
     ctx.fillRect(0, 0, w, h);
     const c = w / 2;
-    ctx.fillStyle = '#c9a572';
+    ctx.fillStyle = '#d6bb8e'; // the sapwood, paler than the heart
     ctx.beginPath();
     ctx.arc(c, c, c * 0.9, 0, Math.PI * 2);
     ctx.fill();
-    for (let r = c * 0.85; r > 3; r -= 3 + random() * 3) {
+    const heart = ctx.createRadialGradient(c, c, 0, c, c, c * 0.76);
+    heart.addColorStop(0, '#9c6c3e');
+    heart.addColorStop(0.8, '#ae7f4c');
+    heart.addColorStop(1, 'rgba(174,127,76,0)');
+    ctx.fillStyle = heart;
+    ctx.fillRect(0, 0, w, h);
+    // The rings, counted out on the old 128-pixel face so the same number are drawn from `random` at twice the size.
+    for (let r = 64 * 0.85; r > 3; r -= 3 + random() * 3) {
       ctx.strokeStyle = `rgba(110,76,42,${0.35 + random() * 0.3})`;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(c + (random() - 0.5) * 2, c + (random() - 0.5) * 2, r, 0, Math.PI * 2);
+      ctx.arc(c + (random() - 0.5) * 4, c + (random() - 0.5) * 4, r * 2, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(50,34,18,0.7)';
+    ctx.lineWidth = 2;
     for (let i = 0; i < 2; i++) {
       const a = random() * Math.PI * 2;
       ctx.beginPath();
@@ -212,6 +215,61 @@ export function logEndTexture(random: () => number): Texture {
       ctx.lineTo(c + Math.cos(a) * c * 0.85, c + Math.sin(a) * c * 0.85);
       ctx.stroke();
     }
+    // The chain's marks: shallow arcs across the face, a little lighter and darker in turn, as a saw leaves them.
+    const bow = c * (2.4 + own() * 1.2);
+    const tilt = own() * Math.PI;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c, c, c * 0.9, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.translate(c, c);
+    ctx.rotate(tilt);
+    for (let k = -c; k < c; k += 5 + own() * 4) {
+      ctx.strokeStyle = own() < 0.5 ? 'rgba(255,240,210,0.2)' : 'rgba(60,40,20,0.24)';
+      ctx.lineWidth = 1.5 + own() * 2;
+      ctx.beginPath();
+      ctx.arc(k - bow, 0, bow, -0.5, 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Weather: the face greyed a little, darker in blotches where the wet sits, and checks opening out from the heart.
+    ctx.fillStyle = 'rgba(110,98,82,0.3)';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 10; i++) {
+      const a = own() * Math.PI * 2;
+      const d = own() * c * 0.8;
+      const g = ctx.createRadialGradient(c + Math.cos(a) * d, c + Math.sin(a) * d, 0, c + Math.cos(a) * d, c + Math.sin(a) * d, 10 + own() * 30);
+      g.addColorStop(0, 'rgba(70,56,40,0.22)');
+      g.addColorStop(1, 'rgba(70,56,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = own() * Math.PI * 2;
+      const from = c * (0.15 + own() * 0.3);
+      const to = c * (0.5 + own() * 0.35);
+      // A check is a wedge, widest where it opens at its outer end and closing to nothing towards the heart, a little crooked.
+      const open = 0.012 + own() * 0.02;
+      const bend = (own() - 0.5) * 0.08;
+      ctx.fillStyle = 'rgba(44,30,16,0.7)';
+      ctx.beginPath();
+      ctx.moveTo(c + Math.cos(a) * from, c + Math.sin(a) * from);
+      ctx.lineTo(c + Math.cos(a + bend - open) * to, c + Math.sin(a + bend - open) * to);
+      ctx.lineTo(c + Math.cos(a + bend + open) * to, c + Math.sin(a + bend + open) * to);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // The bark's rim, ragged where it has come away.
+    ctx.strokeStyle = '#3a2c1e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      const rr = c * (0.9 + own() * 0.04);
+      if (i === 0) ctx.moveTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
+      else ctx.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
+    }
+    ctx.stroke();
   });
 }
 
