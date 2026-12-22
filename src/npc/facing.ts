@@ -14,7 +14,7 @@ type Tris = ArrayLike<number>;
 type Chest = typeof CHEST;
 
 /** Each triangle's bounds, six numbers a triangle (its least x, y and z, then its most), for skipping those a short ray can't reach. */
-function bounds(tris: Tris): Float64Array {
+export function bounds(tris: Tris): Float64Array {
   const out = new Float64Array((tris.length / 9) * 6);
   for (let t = 0; t < tris.length / 9; t++) {
     for (let j = 0; j < 3; j++) {
@@ -37,8 +37,8 @@ const PAD = 1e-4; // how far past a short ray's own bounds a triangle's may star
 function crossings(o: number[], d: number[], tris: Tris, skip = -1, reach = Infinity, box: Float64Array | null = null) {
   const out: { dist: number, inside: boolean }[] = [];
   const cull = box && Number.isFinite(reach);
-  const lo = [0, 1, 2].map((j) => Math.min(o[j], o[j] + d[j] * reach) - PAD);
-  const hi = [0, 1, 2].map((j) => Math.max(o[j], o[j] + d[j] * reach) + PAD);
+  const lo = cull ? [0, 1, 2].map((j) => Math.min(o[j], o[j] + d[j] * reach) - PAD) : [];
+  const hi = cull ? [0, 1, 2].map((j) => Math.max(o[j], o[j] + d[j] * reach) + PAD) : [];
   for (let t = 0; t < tris.length / 9; t++) {
     if (t === skip) continue;
     if (cull) {
