@@ -23,7 +23,7 @@ import { wallBoxes, type BarnLayout } from './barn.ts';
 import { hutShape } from './hut.ts';
 import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
-import { createWoods } from './woods.ts';
+import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
 import { BUILT_KINDS } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
@@ -368,6 +368,18 @@ export function farmPlacements(
   // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.ts `buildLogs` makes solid).
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
+  // Its trees (#848): the first deal's oaks and the mix's trees, from the wood's stream and the mix's as woodsProps.ts `buildTrees` deals them, each trunk
+  // solid; the hazel and holly at the bush spots at their largest, as their size is drawn in the drawing code.
+  const w = layout.woods;
+  if (woods && w?.mix && w.trees !== undefined && w.bushes !== undefined) {
+    const { trees, bushes, mix } = woodsPlants(woods, { woods: { trees: w.trees, bushes: w.bushes, mix: w.mix } }, streamFor('buildWoods'), streamFor('woodTrees'));
+    for (const [x, z, s] of trees) add(disc('tree', 'an oak in the wood', x, z, TRUNK_RADIUS.oak * s, true, { owner: 'wood' }));
+    for (const t of mix?.trees ?? []) add(disc('tree', `the wood's ${t.kind}`, t.x, t.z, TRUNK_RADIUS[t.kind] * t.s, true, { owner: 'wood' }));
+    bushes.forEach(([x, z], i) => {
+      const kind = mix?.bushKinds[i];
+      if (kind) add(disc('tree', `the wood's ${kind}`, x, z, TRUNK_RADIUS[kind] * 1.1, true, { owner: 'wood' }));
+    });
+  }
 
   // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
   for (const l of layout.fieldLandmarks) {

@@ -111,6 +111,7 @@ export async function buildWorldModels() {
   const { buildWoods } = await import('../../src/world/woodsProps.ts');
   add('setPiece', 'logs', buildWoods, (b) => (b(c), found('logs')));
   add('setPiece', 'trailMarkers', buildWoods, () => found('trailMarkers')); // made by the same call
+  add('world', 'woodTrees', buildWoods, () => found('woodTrees')); // the wood's ash, beech, birch, snag, hazel and holly from the nature kit (#848), the same call
   const { buildTrailSign } = await import('../../src/world/trailProps.ts');
   const { createWoods } = await import('../../src/world/woods.ts');
   add('world', 'trailSign', buildTrailSign, (b) => {

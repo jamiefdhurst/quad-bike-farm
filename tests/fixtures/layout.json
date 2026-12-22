@@ -3758,6 +3758,28 @@
   },
   "trees": 252,
   "bushes": 163,
+  "mix": {
+   "oaks": 14,
+   "ash": 50,
+   "birch": 14,
+   "beech": 2,
+   "snag": 1,
+   "spacing": 4.6,
+   "glade": 0.38,
+   "ashPatch": 0.52,
+   "standRadius": 11,
+   "standSpacing": 2.8,
+   "hollyReach": 5.5,
+   "hollyShare": 0.55,
+   "snagOff": [
+    4.5,
+    8
+   ],
+   "snagIn": [
+    16,
+    40
+   ]
+  },
   "outline": [
    [
     -470,

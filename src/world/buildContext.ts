@@ -45,4 +45,6 @@ export interface BuildContext {
   anchors: WinchAnchor[];
   models: LoadedModels;
   autumn: boolean;
+  /** A winter's day: the wood's trees from the nature kit dull their leaves as the oaks do (#848). */
+  winter?: boolean;
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createWoods, woodsPlants } from '../src/world/woods.ts';
+import { createWoods, woodsPlants, gladePatch, ashPatch } from '../src/world/woods.ts';
+import { arableThornSpots } from '../src/world/woodsProps.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
@@ -164,6 +165,100 @@ describe('the pond and the trees', () => {
     for (const [x, z] of trees) expect(Math.abs(x - W.gate.x) < half + 2.4 && z > W.maxZ - 24).toBe(false);
   });
 
+});
+
+describe('the wood thickened and mixed (#848)', () => {
+  const M = W.mix;
+  const first = woodsPlants(woods, LAYOUT, createRandom(7));
+  const { trees, bushes, mix } = woodsPlants(woods, LAYOUT, createRandom(7), createRandom(11));
+  const added = mix.trees;
+  const ofKind = (k) => added.filter((t) => t.kind === k);
+
+  it('deals the first oaks and bushes exactly as before, from the wood\'s own stream, and the mix after them from its own', () => {
+    expect(trees).toEqual(first.trees);
+    expect(bushes).toEqual(first.bushes);
+    expect(first.mix).toBeNull();
+    expect(woodsPlants(woods, LAYOUT, createRandom(7), createRandom(11)).mix).toEqual(mix);
+  });
+
+  it('adds more oaks, ash in patches, a birch stand, two beeches and the snag', () => {
+    expect(ofKind('oak').length).toBeGreaterThanOrEqual(M.oaks * 0.9);
+    expect(ofKind('ash').length).toBeGreaterThanOrEqual(M.ash * 0.9);
+    expect(ofKind('birch').length).toBe(M.birch);
+    expect(ofKind('beech').length).toBe(M.beech);
+    expect(ofKind('snag').length).toBe(M.snag);
+    expect(trees.length + added.length).toBeGreaterThan(W.trees * 1.3);
+    for (const a of ofKind('ash')) expect(ashPatch(a.x, a.z)).toBeGreaterThan(M.ashPatch);
+  });
+
+  it('plants them clear of the track, the pond and the bogs, and closer together than the first deal but never on top of one another', () => {
+    const all = [...trees.map(([x, z]) => ({ x, z, kind: 'first' })), ...added];
+    for (const t of added) {
+      expect(woods.trackDistance(t.x, t.z)).toBeGreaterThan(half + 2.4);
+      expect(woods.inWoods(t.x, t.z, 3)).toBe(true);
+      expect(Math.hypot((t.x - woods.pond.x) / woods.pond.rx, (t.z - woods.pond.z) / woods.pond.rz)).toBeGreaterThan(1.4);
+      for (const b of woods.bogs) expect(Math.hypot(t.x - b.x, t.z - b.z)).toBeGreaterThan(b.radius);
+      for (const l of [...woods.logs, ...woods.deadwood]) expect(Math.hypot(t.x - l.x, t.z - l.z)).toBeGreaterThan(l.r + 0.5);
+      expect(Math.abs(t.x - W.gate.x) < half + 2.4 && t.z > W.maxZ - 24).toBe(false);
+    }
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const d = Math.hypot(all[i].x - all[j].x, all[i].z - all[j].z);
+        expect(d).toBeGreaterThan(all[i].kind === 'birch' || all[j].kind === 'birch' ? M.standSpacing - 1e-6 : M.spacing - 1e-6);
+      }
+    }
+  });
+
+  it('keeps the glades: no new oak or ash where the glade pattern is low', () => {
+    for (const t of [...ofKind('oak'), ...ofKind('ash')]) expect(gladePatch(t.x, t.z)).toBeGreaterThanOrEqual(M.glade);
+  });
+
+  it('stands the birches together in a glade, and the beeches with room round them', () => {
+    const b = ofKind('birch');
+    const cx = b.reduce((s, t) => s + t.x, 0) / b.length;
+    const cz = b.reduce((s, t) => s + t.z, 0) / b.length;
+    for (const t of b) expect(Math.hypot(t.x - cx, t.z - cz)).toBeLessThan(M.standRadius * 2);
+    for (const beech of ofKind('beech')) {
+      for (const [x, z] of trees) expect(Math.hypot(beech.x - x, beech.z - z)).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('stands the snag beside the lead-in a way in from the gate, its woodpecker hole turned to face it', () => {
+    const [s] = ofKind('snag');
+    const off = woods.lineDistance(woods.leadIn, s.x, s.z);
+    expect(off).toBeGreaterThanOrEqual(M.snagOff[0]);
+    expect(off).toBeLessThanOrEqual(M.snagOff[1]);
+    // The hole faces the model's +x, which a turn of `yaw` about the up axis sends to (cos yaw, -sin yaw): towards the lead-in, within a quarter turn.
+    const ahead = { x: s.x + Math.cos(s.yaw) * off, z: s.z - Math.sin(s.yaw) * off };
+    expect(woods.lineDistance(woods.leadIn, ahead.x, ahead.z)).toBeLessThan(off * 0.75);
+  });
+
+  it('grows hazel at the bush spots, holly where an oak\'s crown is over them, and nothing on a trunk', () => {
+    expect(mix.bushKinds.length).toBe(bushes.length);
+    const oaks = [...trees, ...ofKind('oak').map((t) => [t.x, t.z, t.s])];
+    const kinds = { hazel: 0, holly: 0, none: 0 };
+    mix.bushKinds.forEach((k, i) => {
+      const [x, z] = bushes[i];
+      kinds[k ?? 'none']++;
+      if (k === 'holly') expect(oaks.some(([ox, oz, s]) => Math.hypot(ox - x, oz - z) < M.hollyReach * s)).toBe(true);
+      if (k) for (const t of [...trees, ...added.map((a) => [a.x, a.z])]) expect(Math.hypot(t[0] - x, t[1] - z)).toBeGreaterThanOrEqual(1.8);
+    });
+    expect(kinds.hazel).toBeGreaterThan(bushes.length * 0.2);
+    expect(kinds.holly).toBeGreaterThan(bushes.length * 0.2);
+  });
+
+  it('thickens the sides against arable with thorn, inside the wood and clear of the gates and the track', () => {
+    const gates = [W.gate, W.backLane].filter(Boolean);
+    const spots = arableThornSpots(woods, LAYOUT.boundaries, fields.kinds, gates, createRandom(5));
+    expect(spots.length).toBeGreaterThan(20);
+    for (const p of spots) {
+      expect(woods.inWoods(p.x, p.z, 0.8)).toBe(true);
+      expect(woods.trackDistance(p.x, p.z)).toBeGreaterThan(half + 3);
+      for (const g of gates) expect(Math.hypot(g.x - p.x, g.z - p.z)).toBeGreaterThan(5);
+    }
+    const noArable = Object.fromEntries(Object.keys(fields.kinds).map((k) => [k, 'pasture']));
+    expect(arableThornSpots(woods, LAYOUT.boundaries, noArable, gates, createRandom(5))).toEqual([]);
+  });
 });
 
 describe('a wood with no outline: its floor (#985)', () => {

@@ -36,6 +36,9 @@ export interface WoodsData {
   deadwood?: number[][] | null;
   trail?: WoodsTrailData | null;
   oak?: { x: number, z: number, clear: number } | null;
+  trees?: number;
+  bushes?: number;
+  mix?: WoodsMix | null;
 }
 
 /** What the wood reads of the layout: the wood, and the grass tracks that run through it. */
@@ -375,15 +378,143 @@ function buildWoods(layout: WoodsLayout, w: WoodsData) {
   };
 }
 
+/** The slow patchy pattern that thins the wood into glades: 0 in the middle of a glade to 1 where it is thickest. */
+export const gladePatch = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.06 + z * 0.045 + 0.7) + 0.25 * Math.sin(z * 0.09 - x * 0.04 + 2.1);
+/** A second, slower pattern that gathers the ash into patches among the oaks (#848): 0..1, ash only above `mix.ashPatch`. */
+export const ashPatch = (x: number, z: number): number => 0.5 + 0.5 * Math.sin(x * 0.037 + 1.9) * Math.sin(z * 0.043 - 0.6);
+
+/** The trees of the wood's mix (#848) in `layout.woods.mix`: how many of each it adds to the first deal's oaks, and how they stand. */
+export interface WoodsMix {
+  oaks: number; ash: number; birch: number; beech: number; snag: number;
+  /** Metres at least between two trunks of the new trees, and between one and an oak: closer than the first deal's 6 m, so the canopy closes. */
+  spacing: number;
+  /** Where the glade pattern is under this, no new oak or ash stands: the glades stay. */
+  glade: number;
+  /** Ash stands only where `ashPatch` is over this. */
+  ashPatch: number;
+  /** The birch stand's radius, round the openest glade, and the room between its birches. */
+  standRadius: number; standSpacing: number;
+  /** A bush spot within this many metres (times the oak's scale) of an oak is holly this share of the time; the rest are hazel. */
+  hollyReach: number; hollyShare: number;
+  /** The snag stands this far from the lead-in, this far in from the gate along it. */
+  snagOff: readonly number[]; snagIn: readonly number[];
+}
+
+/** A kind of tree the wood's mix adds (#848). */
+export type MixKind = 'oak' | 'ash' | 'beech' | 'birch' | 'snag';
+/** Each kind's trunk radius at scale 1 (the solid cylinder you can't ride through and the winch hooks), the oaks' as they always were. */
+export const TRUNK_RADIUS: Record<MixKind | 'hazel' | 'holly', number> = { oak: 0.32, ash: 0.34, beech: 0.52, birch: 0.17, snag: 0.4, hazel: 0.3, holly: 0.12 };
+/** One of the mix's trees: where, its scale, its turn and its kind. */
+export interface MixTree { x: number; z: number; s: number; yaw: number; kind: MixKind }
+/** What the mix deals: its trees, and for each of the first deal's bush spots, hazel, holly or none (one too close to a trunk). */
+export interface WoodsMixDeal { trees: MixTree[]; bushKinds: Array<'hazel' | 'holly' | null> }
+
+/** The nearest point of a line through `list` ([x, z] pairs) to (x, z). */
+function nearestOnLine(list: readonly (readonly number[])[], x: number, z: number): { x: number, z: number } {
+  let best = { x: list[0][0], z: list[0][1] };
+  let d = Infinity;
+  for (let i = 0; i + 1 < list.length; i++) {
+    const [ax, az] = list[i];
+    const dx = list[i + 1][0] - ax;
+    const dz = list[i + 1][1] - az;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const px = ax + dx * t;
+    const pz = az + dz * t;
+    const dd = Math.hypot(x - px, z - pz);
+    if (dd < d) [d, best] = [dd, { x: px, z: pz }];
+  }
+  return best;
+}
+
+/**
+ * The wood's mix (#848), dealt from its own stream after the first deal (`woodsPlants`), so nothing dealt before it moves: two beeches with room round
+ * them, a stand of silver birch round the openest glade, the snag beside the lead-in with its hole facing it, more oaks closer together than the first
+ * deal's, densest where the glade pattern is high and none in a glade, and ash in patches. Then each of the first deal's bush spots is hazel, or holly
+ * where an oak's crown is over it, or none where it is too close to a trunk to grow. Pure.
+ */
+export function woodsMix(woods: Woods, mix: WoodsMix, oaks: readonly number[][], bushes: readonly number[][], random: () => number): WoodsMixDeal {
+  const r = woods.rect;
+  const trees: MixTree[] = [];
+  const trunks: number[][] = oaks.map(([x, z]) => [x, z]);
+  const clear = (x: number, z: number, room: number): boolean => trunks.every(([tx, tz]) => Math.hypot(tx - x, tz - z) >= room);
+  const somewhere = (margin: number): [number, number] => [r.minX + margin + random() * (r.maxX - r.minX - 2 * margin), r.minZ + margin + random() * (r.maxZ - r.minZ - 2 * margin)];
+  const add = (x: number, z: number, s: number, kind: MixKind, yaw = random() * Math.PI * 2): void => {
+    trees.push({ x, z, s, yaw, kind });
+    trunks.push([x, z]);
+  };
+  // Two beeches, each with 7 m round it, on ground the glade pattern calls wooded.
+  for (let tries = 0, n = 0; n < mix.beech && tries < 4000; tries++) {
+    const [x, z] = somewhere(6);
+    if (gladePatch(x, z) < 0.5 || !woods.treeOk(x, z, 3.5) || !clear(x, z, 7)) continue;
+    add(x, z, 0.9 + random() * 0.2, 'beech');
+    n++;
+  }
+  // The birch stand: round the openest spot of the glades that a tree may stand on, its birches close-set, as birch comes up in a gap.
+  let glade: [number, number] | null = null;
+  let open = Infinity;
+  for (let i = 0; i < 400; i++) {
+    const [x, z] = somewhere(10);
+    const p = gladePatch(x, z);
+    if (p < open && woods.treeOk(x, z, 4) && clear(x, z, 6)) [open, glade] = [p, [x, z]];
+  }
+  if (glade) {
+    const [gx, gz] = glade;
+    for (let tries = 0, n = 0; n < mix.birch && tries < 3000; tries++) {
+      const a = random() * Math.PI * 2;
+      const d = Math.sqrt(random()) * mix.standRadius;
+      const x = gx + Math.cos(a) * d;
+      const z = gz + Math.sin(a) * d;
+      if (!woods.treeOk(x, z) || !clear(x, z, mix.standSpacing)) continue;
+      add(x, z, 0.75 + random() * 0.4, 'birch');
+      n++;
+    }
+  }
+  // The snag, beside the lead-in a little way in from the gate, turned so its woodpecker hole (its +x) faces the way.
+  for (let tries = 0, n = 0; n < mix.snag && tries < 4000; tries++) {
+    const [x, z] = somewhere(4);
+    const off = woods.lineDistance(woods.leadIn, x, z);
+    const near = nearestOnLine(woods.leadIn, x, z);
+    const inFrom = Math.hypot(near.x - woods.leadIn[0][0], near.z - woods.leadIn[0][1]);
+    if (off < mix.snagOff[0] || off > mix.snagOff[1] || inFrom < mix.snagIn[0] || inFrom > mix.snagIn[1]) continue;
+    if (!woods.treeOk(x, z) || !clear(x, z, mix.spacing)) continue;
+    add(x, z, 1, 'snag', Math.atan2(-(near.z - z), near.x - x));
+    n++;
+  }
+  // More oaks, then the ash in its patches: none in a glade, more likely the thicker the wood is there.
+  const deal = (count: number, kind: MixKind, ok: (x: number, z: number) => boolean, scale: () => number): void => {
+    for (let tries = 0, n = 0; n < count && tries < 40000; tries++) {
+      const [x, z] = somewhere(3.5);
+      const p = gladePatch(x, z);
+      if (p < mix.glade || random() > (p - mix.glade) / (1 - mix.glade) || !ok(x, z)) continue;
+      if (!woods.treeOk(x, z) || !clear(x, z, mix.spacing)) continue;
+      add(x, z, scale(), kind);
+      n++;
+    }
+  };
+  deal(mix.oaks, 'oak', () => true, () => 0.9 + random() * 0.8);
+  deal(mix.ash, 'ash', (x, z) => ashPatch(x, z) > mix.ashPatch, () => 0.85 + random() * 0.3);
+  // The bush spots: none on a trunk, holly in an oak's shade, else hazel.
+  const allOaks = [...oaks, ...trees.filter((t) => t.kind === 'oak').map((t) => [t.x, t.z, t.s])];
+  const bushKinds = bushes.map(([x, z]): 'hazel' | 'holly' | null => {
+    if (trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.8)) return null;
+    const shaded = allOaks.some(([ox, oz, s]) => Math.hypot(ox - x, oz - z) < mix.hollyReach * s);
+    return shaded && random() < mix.hollyShare ? 'holly' : 'hazel';
+  });
+  return { trees, bushKinds };
+}
+
 /**
  * Where the oaks and the bushes go in the wood: random spots, thinned into clearings by a slow patchy pattern, no two oaks closer than 6 m,
- * none on the track or in the pond. `random` is a function giving 0..1. Returns { trees: [[x, z, scale]], bushes: [[x, z]] }.
+ * none on the track or in the pond. `random` is a function giving 0..1. Returns { trees: [[x, z, scale]], bushes: [[x, z]] }, and with `mixRandom`
+ * (the wood's mix's own stream, #848) and a `mix` in the layout, `mix`: the trees `woodsMix` adds, closer together, and what each bush spot grows.
  */
-export function woodsPlants(woods: Woods, layout: { woods?: { trees: number, bushes: number } | null }, random: () => number): { trees: number[][], bushes: number[][] } {
+export function woodsPlants(
+  woods: Woods, layout: { woods?: { trees: number, bushes: number, mix?: WoodsMix | null } | null }, random: () => number, mixRandom: (() => number) | null = null,
+): { trees: number[][], bushes: number[][], mix: WoodsMixDeal | null } {
   const w = layout.woods;
   if (!w) throw new TypeError('the layout has no wood'); // reading its trees threw
   const r = woods.rect;
-  const patch = (x: number, z: number): number => 0.5 + 0.25 * Math.sin(x * 0.06 + z * 0.045 + 0.7) + 0.25 * Math.sin(z * 0.09 - x * 0.04 + 2.1);
+  const patch = gladePatch;
   const trees: number[][] = [];
   for (let tries = 0; trees.length < w.trees && tries < 40000; tries++) {
     const x = r.minX + 3.5 + random() * (r.maxX - r.minX - 7);
@@ -400,5 +531,6 @@ export function woodsPlants(woods: Woods, layout: { woods?: { trees: number, bus
     if (!woods.treeOk(x, z, 1.6)) continue;
     bushes.push([x, z]);
   }
-  return { trees, bushes };
+  const mix = mixRandom && w.mix ? woodsMix(woods, w.mix, trees, bushes, mixRandom) : null;
+  return { trees, bushes, mix };
 }

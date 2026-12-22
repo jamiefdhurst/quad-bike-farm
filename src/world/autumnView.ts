@@ -23,6 +23,30 @@ export function applyAutumnTint(models: LoadedModels, tints: Record<string, numb
   }
 }
 
+/** The wood's trees from the nature kit (#848), each by its kind. */
+export type WoodKind = 'ash' | 'beech' | 'birch' | 'hazel' | 'holly';
+
+/**
+ * Each of the wood's new kinds turning its own colour (#848), multiplied into its leaf sprays as the wood is built on an autumn day (the atlas's
+ * leaves are green, so gold is well over 1 in red): birch butter yellow, beech copper, ash late and still green, hazel yellow, holly evergreen. The
+ * oaks keep `AUTUMN_TINTS`' gold and orange.
+ */
+export const WOOD_AUTUMN: Record<WoodKind, readonly [number, number, number]> = {
+  birch: [2.7, 1.6, 0.4],
+  beech: [2.7, 1.0, 0.32],
+  ash: [1.15, 1.06, 0.8],
+  hazel: [2.4, 1.5, 0.45],
+  holly: [1, 1, 1],
+};
+/** And in winter, dull and dark as the oaks are (`WINTER_TINTS`), the holly as it always is. */
+export const WOOD_WINTER: Record<WoodKind, readonly [number, number, number]> = {
+  birch: [0.8, 0.66, 0.45],
+  beech: [0.85, 0.55, 0.35],
+  ash: [0.72, 0.62, 0.44],
+  hazel: [0.72, 0.62, 0.44],
+  holly: [1, 1, 1],
+};
+
 /** Conkers lying round the foot of each oak in the wood: tiny shiny brown spheres, one tiled mesh set (so they cull and hide with distance). */
 export function buildConkers(
   { scene, heights, drawDistance }: Pick<BuildContext, 'scene' | 'heights'> & { drawDistance?: DrawDistance | null },

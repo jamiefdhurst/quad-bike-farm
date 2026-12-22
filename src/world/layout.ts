@@ -1367,6 +1367,12 @@ export const WOOD_PLAN = {
   pond: { at: [83, 123], rx: 8.5, rz: 6, depth: 1, water: 0.55 },
   trees: 252, // in the whole wood
   bushes: 163,
+  // The wood thickened and mixed (#848), dealt after those from a stream of its own (woods.ts `woodsMix`): more oaks closer together, ash in patches, a
+  // stand of silver birch in the openest glade, two beeches and a snag by the lead-in; the bushes become hazel, and holly under the oaks.
+  mix: {
+    oaks: 14, ash: 50, birch: 14, beech: 2, snag: 1, spacing: 4.6, glade: 0.38, ashPatch: 0.52, standRadius: 11, standSpacing: 2.8,
+    hollyReach: 5.5, hollyShare: 0.55, snagOff: [4.5, 8], snagIn: [16, 40],
+  },
   leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189], [95, 181], [95, 171]],
   // Fallen trunks [x, z, yaw, length]: the seven the Run brought with it, then four in the bands north and south of it; the last lay across the boundary track at z 60 (#1187).
   deadwood: [[113, 155, 0.4, 4.2], [139, 107, 2.2, 3.6], [165, 131, 1.3, 5], [79, 145, 2.8, 3.8], [177, 81, 0.1, 4.4], [105, 81, 1.5, 3.2], [73, 107, 0.7, 4.6],
@@ -1434,6 +1440,7 @@ function woodsLayout(raw: Pick<typeof SOURCE, 'logYard'>, P: typeof WOOD_PLAN = 
       oak: { x: fromPlan(P.oak)[0], z: fromPlan(P.oak)[1], clear: 11 },
       trees: P.trees,
       bushes: P.bushes,
+      mix: P.mix,
     },
     anchor,
     logYard: { ...resolved.logYard, scenery: resolved.scenery },
