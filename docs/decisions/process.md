@@ -1395,3 +1395,9 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - **Why:** with four queue subagents running side by side, one had two `gh run watch` on the same run going at once, and finished subagents had left waits behind before. Jamie: "Make sure you're closing out background tasks and shells within the subagents though, don't leave things hanging around when they're done".
 - **The rule:** one wait for each thing, each background task stopped by its task id as soon as it is no longer needed, and before a report a look (`ps`, filtered to the worktree's path) for anything still running, stopped if found and named in the report. It is brief rule 12 in `.claude/commands/queue.md` and a line under "Time limits" in `.claude/rules/checking.md`.
 - **The check:** the queue's "Check it yourself" step looks for the subagent's processes as well as its worktree, so a leftover is caught by the session that ran it and not found hours later.
+
+## The load's timed parts on a stand-in clock (#2083)
+
+- **Why:** the test of `timed` and `laps` busy-waited 4 ms twice for part a and 2 ms for the lap b, on the real clock, and expected a listed first. A pause of the process inside the lap (two certified runs in a row at a load of 31 on 22 December 2026) made b the slowest, and stopped a docs-only branch. #1521 had found the same on 2 December.
+- **The fix:** the test stubs `performance.now` with a clock it moves on by hand, so part a is 8 ms and the lap 2 ms whatever the machine does. Every assertion is as it was, and `slowestStepsText` still prints part a as `0.01 s`. Making part a far longer on the real clock was the other way, and was not taken: it would need over 100 ms to outlast a bad pause, which breaks the test's `0.0x s`.
+- **The proof stays in it:** a real 20 ms pause of the thread (`Atomics.wait`) inside the lap, which failed main's test with the issue's message and passes on the stand-in clock.

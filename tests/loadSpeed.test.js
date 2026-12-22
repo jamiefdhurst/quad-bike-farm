@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -131,11 +131,17 @@ describe('the ground cover built behind the start screen', () => {
 describe('the load\'s parts timed', () => {
   it('records timed parts and laps, adds up a part timed twice and lists the slowest first', () => {
     performance.clearMeasures();
-    const busy = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
+    // A stand-in clock the test moves on by hand (#2083): with the real one, a busy Mac that paused the process during the 2 ms lap made
+    // the lap slower than the 8 ms part and swapped the order.
+    let clock = 1000;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    onTestFinished(() => now.mockRestore());
+    const busy = (ms) => { clock += ms; };
     expect(timed('test · a', () => (busy(4), 42))).toBe(42);
     timed('test · a', () => busy(4));
     const lap = laps();
     busy(2);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // a real 20 ms pause inside the lap, as a busy Mac gives it
     lap('test · b');
     const steps = loadSteps();
     expect(steps.map((s) => s.name)).toEqual(['test · a', 'test · b']);
