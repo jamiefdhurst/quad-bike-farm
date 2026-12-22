@@ -49,6 +49,17 @@ export const FARM = {
       tip: 'Ride into Hollow Wood at sunset and listen for the tawny owl.',
     },
     {
+      q: 'What trees grow in Hollow Wood?',
+      a: `Mostly oaks, close enough that their crowns meet, with glades left open between them. Among the oaks the ash stand in patches: tall, with pale grey
+          ridged bark and an open crown of long feathery leaves. In the openest glade is a stand of silver birch, white trunks marked black, black and cracked at
+          the foot. Two big beeches have room round them, smooth grey trunks under a dense dark crown. A little way in from the gate, beside the track, stands a
+          dead oak, bleached and snapped off at the top, with bracket fungus on it and a woodpecker's hole facing the way. Under the trees grow hazel, a clump of
+          thin brown stems from one stool, and dark holly with red berries where the oaks shade it, and thorn thickens the edge against the arable field. In
+          autumn each turns its own colour: the birch and hazel yellow, the beech copper, the oaks gold, the ash later and still mostly green, and the holly stays
+          as it is. Every trunk is solid, so steer round them.`,
+      tip: 'Look for the woodpecker\'s hole in the dead oak just inside Hollow Wood\'s gate.',
+    },
+    {
       q: 'What can I hear in the gravel pit?',
       a: `The Old Pit has a sound of its own, which comes in under the engine as you ride up to its lane gate or across its field, and is gone again out in the open.
           The wind moans over the lip, a little even on a still day and more in a wind. By day jackdaws and rooks call off the walls, fewer in rain, and from April to
