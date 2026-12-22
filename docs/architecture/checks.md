@@ -61,7 +61,8 @@ The to-do list is the GitHub issues, and these tools run it:
 - `tools/issueCheck.mjs`: lists every line of an issue, posts the answers, and says whether a PR may close it; CI fails one that would close it with a line unanswered. Posting runs the commands its ticks name, and CI counts again what an `Every:` line says is gone.
 - `tools/proof/`: those counts and runs, with nothing of this game's in them, so another project can take the folder (its README). `proof.config.json` says where the code is and what may be run.
 - `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
-- `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't.
+- `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't, giving up after 45 minutes.
+- `tools/limit.mjs`: runs a command with a hard time limit, stopping it and everything it started at the limit; `tools/certify.mjs` runs each step under it.
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
 - `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
 - `tools/reviewPack.mjs`, `tools/recheckRate.mjs` and `tools/issueCount.mjs`: a review's reading, the rechecks' rate, and what is left in each milestone.

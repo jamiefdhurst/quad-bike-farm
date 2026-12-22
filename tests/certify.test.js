@@ -1,6 +1,6 @@
 import { describe as suite, expect, it } from 'vitest';
 import {
-  CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, stillARun, summary, takeTurn,
+  CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, limited, outputs, partsNeeded, STEP_LIMIT_MIN, post, queued, steps, stillARun, summary, takeTurn,
   toPost, verdict,
 } from '../tools/certify.mjs';
 
@@ -110,6 +110,13 @@ suite('which parts a change needs', () => {
     expect(envFor(list[5])).toStrictEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
     expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['unit', 'lint', 'typecheck']);
     expect(steps({ unit: false, smoke: false })).toEqual([]);
+  });
+  it('runs every step under a time limit, so one that hangs fails the run rather than holding the queue', () => {
+    const run = limited('npm', ['run', 'smoke']);
+    expect(run.cmd).toBe(process.execPath);
+    expect(run.args[0]).toMatch(/tools\/limit\.mjs$/);
+    expect(run.args.slice(1)).toEqual([String(STEP_LIMIT_MIN), 'npm', 'run', 'smoke']);
+    expect(STEP_LIMIT_MIN).toBeGreaterThan(10); // the unit tests' longest, so a slow run is not cut off
   });
   it('runs the smoke test as CI does whatever is set in the shell: no shorter phases, other set-up, slowed CPU or dev server for the load', () => {
     const shell = { PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_SECONDS: '10', SMOKE_QUERY: 'seed=1', SMOKE_CPU_THROTTLE: '6', SMOKE_DEV: '1', SMOKE_PART: 'play' };
