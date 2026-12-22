@@ -249,7 +249,7 @@
   },
   "src/items/fuelTank.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 5
     }
   },
   "src/items/generatorModel.ts": {

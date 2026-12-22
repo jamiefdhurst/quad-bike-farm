@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { FuelTank, bowserStand, STAND } from '../src/items/fuelTank.ts';
+import { FuelTank, bowserStand, STAND, signLayouts } from '../src/items/fuelTank.ts';
+import { decalText } from '../src/vehicle/detail/decals.ts';
+import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -46,6 +48,89 @@ describe('the slab a bowser stands on', () => {
       expect(bottom).toBeCloseTo(lowest, 6);
       expect(s.top - s.hi).toBeCloseTo(STAND.rise * scale, 6);
     }
+  });
+});
+
+// Every vertex of the tank's meshes in the tank's own frame (its slab's top at y 0, unscaled), with the mesh it came from.
+const localPoints = (tank, skip) => {
+  const out = [];
+  const toLocal = tank.model.matrixWorld.clone().invert();
+  tank.model.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o === tank.proxy || skip(o)) return;
+    const m = toLocal.clone().multiply(o.matrixWorld);
+    const pos = o.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) out.push({ mesh: o, p: new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(m) });
+  });
+  return out;
+};
+
+describe('each bowser at its place on the farm\'s ground (#614)', () => {
+  const two = LAYOUT;
+  const heights = createTerrainHeight(two, new Track(two.trackPoints));
+  const places = [['the petrol tank', two.fuelTank, 1], ['the diesel bowser', two.dieselBowser, 0.8]];
+  for (const [what, place, scale] of places) {
+    describe(what, () => {
+      let tank;
+      let concrete; // the slab and its lip
+      beforeAll(() => {
+        tank = make((x, z) => heights.heightAt(x, z), place, scale, place.yaw);
+        concrete = tank.model.children[0].material;
+      });
+      const inner = { x: STAND.x / 2 - STAND.lip, z: STAND.z / 2 - STAND.lip };
+      it('has its base on the ground: the slab under the lowest ground beneath it and topping the highest', () => {
+        const slab = tank.model.children[0];
+        slab.geometry.computeBoundingBox();
+        expect(tank.model.position.y + (slab.position.y + slab.geometry.boundingBox.min.y) * scale).toBeLessThanOrEqual(tank.stand.lo);
+        expect(tank.model.position.y).toBeGreaterThan(tank.stand.hi);
+      });
+      it('stands everything on the slab\'s top inside its lip, none of it sunk into the concrete', () => {
+        const pts = localPoints(tank, (o) => o.material === concrete || o.name === 'spillKit' || o.parent?.name === 'spillKit' || o.name === 'drip');
+        const sunk = pts.filter(({ p }) => p.y < -0.003);
+        expect(sunk.map(({ mesh, p }) => `${mesh.name || mesh.geometry.type} at ${p.toArray().map((v) => v.toFixed(2))}`).slice(0, 3)).toEqual([]);
+        const onLip = pts.filter(({ p }) => p.y < 0.09 && (Math.abs(p.x) > inner.x || Math.abs(p.z) > inner.z)); // the lip stands 8 cm
+        expect(onLip.map(({ mesh, p }) => `${mesh.name || mesh.geometry.type} at ${p.toArray().map((v) => v.toFixed(2))}`).slice(0, 3)).toEqual([]);
+      });
+      it('hangs its nozzle in the holster at hand height over the slab', () => {
+        const nozzle = tank.model.getObjectByName('nozzle');
+        const holster = tank.model.getObjectByName('holster');
+        const at = (o) => tank.model.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+        expect(at(nozzle).distanceTo(at(holster))).toBeLessThan(0.1);
+        expect(at(holster).y).toBeGreaterThan(0.7); // at hand height above the slab, in the tank's frame
+        expect(at(holster).y).toBeLessThan(1.3);
+      });
+      it('stands the spill kit\'s bin on the ground beside the slab, neither floating nor sunk', () => {
+        const bin = tank.model.getObjectByName('spillKit');
+        expect(bin).toBeTruthy();
+        const box = new THREE.Box3().setFromObject(bin);
+        const corners = [[box.min.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.min.z], [box.max.x, box.max.z]];
+        for (const [x, z] of corners) expect(box.min.y).toBeLessThanOrEqual(heights.heightAt(x, z) + 0.005); // no corner floats
+        const mid = heights.heightAt((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
+        expect(mid - box.min.y).toBeLessThan(0.08); // and it is not buried
+      });
+    });
+  }
+});
+
+describe('the tank\'s faces (#614)', () => {
+  it('has no two faces fighting on one plane', () => {
+    const tank = make(() => 0, { x: 0, z: 0 });
+    tank.proxy.visible = false;
+    const fights = coplanarOverlaps(tank.model, { gap: 0.003, minArea: 2e-5, textured: true, skip: (o) => o === tank.proxy });
+    expect(fights.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe('the boards on the tanks (#614)', () => {
+  const words = (o) => {
+    const { grade, noSmoking } = signLayouts(o);
+    return [decalText(grade).join(' '), decalText(noSmoking).join(' ')];
+  };
+  it('says petrol is highly flammable, red diesel is red diesel, and on both no smoking and switch off the engine', () => {
+    const [petrol, petrolNo] = words({ text: 'PETROL', sub: 'HIGHLY FLAMMABLE', paper: '#f2c200', ink: '#151515', flammable: true });
+    const [diesel, dieselNo] = words({ text: 'RED DIESEL', sub: 'FARM USE ONLY', paper: '#b3261e', ink: '#f4efe0', flammable: false });
+    expect(petrol).toBe('PETROL HIGHLY FLAMMABLE');
+    expect(diesel).toMatch(/^RED DIESEL/);
+    for (const no of [petrolNo, dieselNo]) expect(no).toBe('NO SMOKING SWITCH OFF ENGINE');
   });
 });
 
