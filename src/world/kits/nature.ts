@@ -1185,8 +1185,8 @@ export function snagModel(random: Random, { height = 8 }: { height?: number } = 
 /** Triangles a far tree's stems and solid parts are simplified to at most. */
 export const FAR_STEM_TRIANGLES = 90;
 /** One leaf spray in this many is kept in a far tree, each grown by `FAR_SPRAY_GROW` about its middle, so the crown keeps its mass. */
-export const FAR_SPRAY_KEEP = 3;
-export const FAR_SPRAY_GROW = 1.7;
+export const FAR_SPRAY_KEEP = 4;
+export const FAR_SPRAY_GROW = 1.95;
 
 /** Triangles `from` to `to` of a non-indexed geometry, as a geometry of their own. */
 function slice(geo: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
@@ -1200,7 +1200,7 @@ function slice(geo: THREE.BufferGeometry, from: number, to: number): THREE.Buffe
 
 /**
  * The far version of one of the wood's trees (#848): its stems and solid parts simplified by clustering (treeFar.ts `simplifyGeometry`, as the far
- * oak's trunk is), and one leaf spray in three grown about its middle to keep the crown's mass, in the same material, so a far tile is one draw.
+ * oak's trunk is), and one leaf spray in four grown about its middle to keep the crown's mass, in the same material, so a far tile is one draw.
  * The sprays kept are taken evenly from top to bottom of the crown, so the far tree keeps its height and its spread whatever order they were made in.
  */
 export function farTreeModel(

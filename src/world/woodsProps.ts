@@ -1,5 +1,6 @@
-// The things in the wood through the north gate (world/woods.ts): oaks and hazel between the trunks you steer round, fallen logs across the
-// Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the trees; the logs are procedural.
+// The things in the wood through the north gate (world/woods.ts): oaks, ash, birch, beech and a dead oak with hazel and holly between the trunks
+// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the oaks, the nature
+// kit's for the rest (#848); the logs are procedural.
 
 import * as THREE from 'three';
 import { modelBounds } from './assets.ts';
@@ -81,8 +82,9 @@ function buildTrees(c: BuildContext, woods: Wood): void {
     c.scatter.bushes(models, spots.map(({ x, y, z, yaw, tall }) => matrixAt(x, y - 0.2, z, yaw, tall / bushSize.y)));
     return;
   }
-  if (c.autumn && moreOaks.length) buildConkers(c, woods, moreOaks.map(({ x, z, s }) => [x, z, s]), CONKERS_PER_TREE, mixRandom);
-  buildMix(c, mix, spots, mixRandom);
+  // The conkers and the trees' shapes each from a stream of their own, so the trees come out the same in every season.
+  if (c.autumn && moreOaks.length) buildConkers(c, woods, moreOaks.map(({ x, z, s }) => [x, z, s]), CONKERS_PER_TREE, streamFor('woodConkers'));
+  buildMix(c, mix, spots, streamFor('woodTreeShapes'));
 }
 
 /** What each of the mix's kinds is drawn as: its models, how far its foot sinks, whether it casts a shadow, and its far version (a shrub's is lighter). */

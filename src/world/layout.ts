@@ -1370,7 +1370,7 @@ export const WOOD_PLAN = {
   // The wood thickened and mixed (#848), dealt after those from a stream of its own (woods.ts `woodsMix`): more oaks closer together, ash in patches, a
   // stand of silver birch in the openest glade, two beeches and a snag by the lead-in; the bushes become hazel, and holly under the oaks.
   mix: {
-    oaks: 14, ash: 50, birch: 14, beech: 2, snag: 1, spacing: 4.6, glade: 0.38, ashPatch: 0.52, standRadius: 11, standSpacing: 2.8,
+    oaks: 14, ash: 85, birch: 14, beech: 2, snag: 1, spacing: 4.6, glade: 0.38, ashPatch: 0.45, standRadius: 11, standSpacing: 2.8,
     hollyReach: 5.5, hollyShare: 0.55, snagOff: [4.5, 8], snagIn: [16, 40],
   },
   leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189], [95, 181], [95, 171]],
