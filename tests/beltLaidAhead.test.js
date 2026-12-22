@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { cars, sit } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
@@ -16,6 +17,8 @@ describe('the girls\' belts laid before play', () => {
   let fitBeltTo;
   let fitGirlsBelts;
   let layBeltsAhead;
+  let layBelt;
+  let followBelt;
   let poseUtvBelts;
 
   // A clock that moves on a millisecond every time it is read, so a lay's slices are counted the same on any machine.
@@ -32,7 +35,7 @@ describe('the girls\' belts laid before play', () => {
 
   beforeAll(async () => {
     [{ model }] = await cars();
-    ({ fitBeltTo, fitGirlsBelts, layBeltsAhead } = await import('../src/npc/beltSurface.ts'));
+    ({ fitBeltTo, fitGirlsBelts, layBeltsAhead, layBelt, followBelt } = await import('../src/npc/beltSurface.ts'));
     ({ poseUtvBelts } = await import('../src/vehicle/utvModel.ts'));
     [{ rig }] = await buildAllGirls({ paint: true, only: 'amy' });
     await sit(rig, model, 'left');
@@ -133,5 +136,110 @@ describe('the girls\' belts laid before play', () => {
     const big = times.filter((t) => t >= Math.max(10, whole / 2));
     expect(big.length).toBeLessThanOrEqual(1);
     expect(times.length).toBeGreaterThan(3);
+  });
+
+  // A lay over many frames on a slow machine (#2052): her shape was gathered from her bones as they were when each slice reached them, so
+  // a girl who moved between two slices gave triangles joining points from two poses, which the fit listed in every 3 cm cell between them
+  // until a Map overflowed ("Map maximum size exceeded"). It is gathered from the pose the lay began on.
+  const SLICES_BEFORE = 40; // calls of a step each before she moves: part way through gathering her shape (about 200 in all)
+  const sliceAtATime = (outfit) => () => layBelt(belt, rig, outfit, () => true); // out of time at once: one step a call
+  const layToEnd = (slice) => {
+    let r = slice();
+    for (let n = 0; r === 'laying' && n < 10000; n++) r = slice();
+    return r;
+  };
+  // What a lay tied to her: each point of the webbing on her, the bone it moves with and where it is on it (and on her arm).
+  const laid = () => belt.userData.follow.tied.map(([ties]) => ties.map((t) => t.bone && [
+    t.bone.name, t.at.toArray(), t.face.toArray(), t.arm && [t.arm.bone.name, t.arm.share, t.arm.at.toArray(), t.arm.face.toArray()],
+  ]));
+  // The webbing as drawn, against the whole lay's: drawn again after she or the car moved back, it is the same to well under a millimetre.
+  const furthest = (a, b) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+
+  it('lays her belt as she sat when it began, though she moved a metre between two slices (#2052)', () => {
+    reset();
+    fitBeltTo(belt, rig, {});
+    const whole = positions();
+    const wholeLaid = laid();
+    reset();
+    const sat = rig.root.position.clone();
+    const slice = sliceAtATime({});
+    try {
+      for (let n = 0; n < SLICES_BEFORE; n++) expect(slice()).toBe('laying');
+      rig.root.position.add(new THREE.Vector3(0.6, 0.5, 0.62)); // a metre, up and across: getting out
+      rig.root.updateMatrixWorld(true);
+      expect(layToEnd(slice)).toBe('laid'); // it finishes, and doesn't throw
+    } finally {
+      rig.root.position.copy(sat);
+      rig.root.updateMatrixWorld(true);
+    }
+    expect(laid()).toEqual(wholeLaid); // laid on the pose it began on: the whole lay's belt
+    followBelt(belt); // drawn where she sits again
+    expect(furthest(positions(), whole)).toBeLessThan(1e-4);
+  });
+
+  it('lays her belt as she sat, though the car was driven on 5 m with her in it between two slices (#2052)', () => {
+    // Driven on 85 m, main's code ran the fit out of memory in node: the car's own move, read slice by slice, is the overflow the slowed
+    // smoke load saw. 5 m shows it as a wrong lay without the wait.
+    reset();
+    fitBeltTo(belt, rig, {});
+    const whole = positions();
+    const wholeLaid = laid();
+    reset();
+    const parked = model.position.clone();
+    const slice = sliceAtATime({});
+    try {
+      for (let n = 0; n < SLICES_BEFORE; n++) expect(slice()).toBe('laying');
+      model.position.add(new THREE.Vector3(3, 0, 4));
+      model.updateMatrixWorld(true);
+      expect(layToEnd(slice)).toBe('laid');
+    } finally {
+      model.position.copy(parked);
+      model.updateMatrixWorld(true);
+    }
+    expect(laid()).toEqual(wholeLaid);
+    followBelt(belt);
+    expect(furthest(positions(), whole)).toBeLessThan(1e-4);
+  });
+
+  it('lays her belt as she sat, though another car\'s belt was followed between two slices (#2052)', () => {
+    reset();
+    fitBeltTo(belt, rig, {});
+    const whole = positions();
+    reset();
+    // Another car's belt, parked 5 m off, laid and sat still: following it works in its own frame. (Further off, a lay that took its frame
+    // ran node out of memory rather than failing here.)
+    const other = new THREE.Group();
+    other.position.set(3, 0, -4);
+    const otherWorn = new THREE.Mesh(new THREE.BufferGeometry());
+    otherWorn.name = 'beltWorn';
+    other.add(otherWorn);
+    other.updateMatrixWorld(true);
+    other.userData.follow = { tied: [], last: new Float32Array(0), written: true, geometry: otherWorn.geometry };
+    const slice = sliceAtATime({});
+    for (let n = 0; n < SLICES_BEFORE; n++) expect(slice()).toBe('laying');
+    followBelt(other);
+    expect(layToEnd(slice)).toBe('laid');
+    expect(positions()).toEqual(whole);
+  });
+
+  it('begins a lay again after its steps threw, rather than asking the spent one for its value (#2052)', () => {
+    reset();
+    fitBeltTo(belt, rig, {});
+    const whole = positions();
+    reset();
+    const outfit = {};
+    const slice = sliceAtATime(outfit);
+    const hips = rig.bones.Hips;
+    delete rig.bones.Hips; // the lay's own steps throw (hipsIn finds no Hips), once
+    try {
+      expect(slice).toThrow(/Hips/);
+    } finally {
+      rig.bones.Hips = hips;
+    }
+    // The next call begins it again: on a spent lay it threw "Cannot destructure property 'runs'", and went on throwing every frame.
+    expect(layToEnd(slice)).toBe('laid');
+    expect(belt.userData.laying).toBeNull();
+    expect(belt.userData.fittedTo.outfit).toBe(outfit);
+    expect(positions()).toEqual(whole);
   });
 });

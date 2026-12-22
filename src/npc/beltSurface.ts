@@ -136,31 +136,81 @@ export function beltShape(rig: BeltRig, frame: THREE.Object3D): { sash: BeltShap
 /** Triangles of hers gathered at a time, between yields: a skinned point costs a walk through its bones (three's applyBoneTransform). */
 export const SHAPE_SLICE = 400;
 
-/** beltShape, yielding every SHAPE_SLICE triangles, so a lay in play can stop between any two (#1818). */
+/** Each skeleton's bones as she was posed when a lay began: a bone's world matrix times its inverse bind, as three skins a point with. */
+function skinningNow(meshes: THREE.Mesh[]): Map<THREE.Skeleton, THREE.Matrix4[]> {
+  const out = new Map<THREE.Skeleton, THREE.Matrix4[]>();
+  for (const mesh of meshes) {
+    if (!(mesh instanceof THREE.SkinnedMesh) || out.has(mesh.skeleton)) continue;
+    const { bones, boneInverses } = mesh.skeleton;
+    out.set(mesh.skeleton, bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, boneInverses[i])));
+  }
+  return out;
+}
+
+/** A piece of hers as it was placed when a lay began: its world matrix, and a skinned one's inverse bind (three keeps an attached one's as its world's inverse). */
+interface Placed { world: THREE.Matrix4, unbind: THREE.Matrix4 | null }
+
+const _skinIndex = new THREE.Vector4();
+const _skinWeight = new THREE.Vector4();
+const _base = new THREE.Vector4();
+const _w = new THREE.Vector4();
+
+/**
+ * A skinned point of hers posed by `bones` (skinningNow) and `unbind` as they were when the lay began, not as she is now: three's
+ * getVertexPosition, step for step, so one laid in a frame gets the same numbers as before.
+ */
+function skinnedAt(mesh: THREE.SkinnedMesh, bones: THREE.Matrix4[], unbind: THREE.Matrix4, i: number, target: THREE.Vector3): THREE.Vector3 {
+  THREE.Mesh.prototype.getVertexPosition.call(mesh, i, target); // the point itself (and any morph), before its bones
+  const { skinIndex: si, skinWeight: sw } = mesh.geometry.attributes;
+  _skinIndex.set(si.getX(i), si.getY(i), si.getZ(i), si.getW(i));
+  _skinWeight.set(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i));
+  _base.set(target.x, target.y, target.z, 1).applyMatrix4(mesh.bindMatrix);
+  target.set(0, 0, 0);
+  for (let k = 0; k < 4; k++) {
+    const weight = _skinWeight.getComponent(k);
+    if (weight !== 0) target.addScaledVector(_w.copy(_base).applyMatrix4(bones[_skinIndex.getComponent(k)]), weight);
+  }
+  return target.applyMatrix4(unbind);
+}
+
+/**
+ * beltShape, yielding every SHAPE_SLICE triangles, so a lay in play can stop between any two (#1818). Every point is placed as she and
+ * the vehicle were when it began (each piece's place, her bones and the frame kept then), however she or the car has moved since: read
+ * as each slice reached it, a girl getting out, or the car driven on, made triangles joining two poses metres apart, which the fit listed
+ * in every cell between them until its Map overflowed (#2052).
+ */
 export function* beltShapeSteps(rig: BeltRig, frame: THREE.Object3D): Generator<void, { sash: BeltShape, lap: BeltShape }, unknown> {
   rig.root.updateMatrixWorld(true);
   frame.updateMatrixWorld(true);
-  const toFrame = _m.copy(frame.matrixWorld).invert();
+  const toFrame = new THREE.Matrix4().copy(frame.matrixWorld).invert(); // its own: the shared one is used by followBelt between slices
   const body = bodyMesh(rig);
   const top = hipsIn(rig, frame)[1] + LAP_TOP;
+  const meshes = meshesOf(rig);
+  const placed = new Map(meshes.map((m): [THREE.Mesh, Placed] => [m, { world: m.matrixWorld.clone(), unbind: m instanceof THREE.SkinnedMesh ? m.bindMatrixInverse.clone() : null }]));
+  const skins = skinningNow(meshes);
   const positions: number[] = [];
   const sash: number[] = [];
   const lap: number[] = [];
-  for (const mesh of meshesOf(rig)) {
+  for (const mesh of meshes) {
     const geo = mesh.geometry;
     const pos = geo.attributes.position;
     const hair = mesh === body ? hairMask(body) : null;
     const counts = hair ? (i: number): boolean => !hair[i] && BELT_BONES.has(boneOf(mesh, i) ?? '') : (i: number): boolean => !OFF_BELT.test(boneOf(mesh, i) ?? '');
     const pressed = { sash: PRESSED.sash.test(mesh.name), lap: PRESSED.lap.test(mesh.name) };
+    const bones = mesh instanceof THREE.SkinnedMesh ? skins.get(mesh.skeleton) : undefined;
+    const where = placed.get(mesh);
+    if (!where) throw new TypeError('beltShapeSteps: a piece of hers was not placed as the lay began');
     const at = new Map<number, number>(); // her point -> its place in `positions`, for the points a belt crosses
     const place = (i: number): number => {
       const known = at.get(i);
       if (known !== undefined) return known;
       let k = -1;
       if (counts(i)) {
-        if (mesh instanceof THREE.SkinnedMesh) mesh.getVertexPosition(i, _v);
-        else _v.fromBufferAttribute(pos, i);
-        _v.applyMatrix4(mesh.matrixWorld).applyMatrix4(toFrame);
+        if (mesh instanceof THREE.SkinnedMesh) {
+          if (!bones || !where.unbind) throw new TypeError(`beltShapeSteps: ${mesh.name || 'a skinned piece'}'s bones were not kept as the lay began`);
+          skinnedAt(mesh, bones, where.unbind, i, _v);
+        } else _v.fromBufferAttribute(pos, i);
+        _v.applyMatrix4(where.world).applyMatrix4(toFrame);
         k = positions.length / 3;
         positions.push(_v.x, _v.y, _v.z);
       }
@@ -250,7 +300,14 @@ export function layBelt(belt: THREE.Object3D | null | undefined, rig: BeltRig, o
   let job: Laying | null | undefined = belt.userData.laying;
   if (!job || job.rig !== rig || job.outfit !== outfit || job.hood !== hood) job = belt.userData.laying = { rig, outfit, hood, steps: laySteps(belt, rig) };
   for (;;) {
-    const r = job.steps.next();
+    let r: IteratorResult<unknown, { runs: WornBeltFit, pose: LayPose }>;
+    try {
+      r = job.steps.next();
+    } catch (e) {
+      // A spent lay says it is done with no value: dropped, so the next call begins it again rather than throwing every frame (#2052).
+      belt.userData.laying = null;
+      throw e;
+    }
     if (r.done) {
       belt.userData.laying = null;
       finishLay(belt, rig, outfit, r.value);
