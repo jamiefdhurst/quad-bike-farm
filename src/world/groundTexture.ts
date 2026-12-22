@@ -1561,7 +1561,9 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
   };
   const stone = road.surface === 'stone';
   // The grass track's ruts come from the farm's seed (#833), not `random`, so the rest of the plan is drawn as it always was.
-  const ruts = trackRuts(rutSeed, road.id ?? 'track', road.length, { room: road.halfWidth });
+  // A line crossing over may reach the edge of the worn band `drawTrack` paints, 0.4 m wider each side than the track: within the track
+  // alone, 1.5 m, it would barely move across.
+  const ruts = trackRuts(rutSeed, road.id ?? 'track', road.length, { room: road.halfWidth, crossRoom: road.halfWidth + 0.4 });
   // Where it runs down the green lane, the lane's own ruts are painted there: one pair, not two.
   const quiet: Array<[number, number]> = [];
   const hill = fields.hill;

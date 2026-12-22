@@ -232,6 +232,16 @@ describe('the ruts dealt from the farm\'s seed (#833)', () => {
     }
   });
 
+  it('lets a line cross right over on the grass track, within its worn band', () => {
+    const grass = plan.roads.filter((r) => r.road.surface === 'grass');
+    expect(grass.length).toBeGreaterThan(0);
+    for (const { road, plan: p } of grass) {
+      const sweeps = p.ruts.crossings.map((c) => Math.abs(c.to - c.from));
+      expect(Math.max(...sweeps), road.id).toBeGreaterThan(0.8);
+      for (const c of p.ruts.crossings) expect(Math.max(Math.abs(c.from), Math.abs(c.to)) + 0.45, road.id).toBeLessThan(road.halfWidth + 0.4);
+    }
+  });
+
   it('grows the green lane\'s tussocks up the crown and on the banks, out of the ruts the farm was dealt', () => {
     const hill = createFields(LAYOUT).hill;
     const [from] = laneRutSpan(hill);

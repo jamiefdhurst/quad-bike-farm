@@ -53,11 +53,15 @@ export interface RutsHere { centre: number; gap: number; wheels: [RutWheel, RutW
 const between = (random: Random, [lo, hi]: readonly [number, number]): number => lo + random() * (hi - lo);
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
+/** How a track's ruts are dealt for its shape: a loop or not, and how far from its middle they have room. */
+export interface RutRoom { closed?: boolean; room?: number; crossRoom?: number }
+
 /**
  * The ruts along a track `length` metres long, dealt from `random`. `closed` for a loop, whose ruts at its end run on into those at its start;
- * `room` is the track's half width, so the pair keeps inside it.
+ * `room` is the track's half width, so the pair keeps inside it; `crossRoom` how far from the middle a line crossing over may reach, where the
+ * worn ground is wider than the track (a grass track's band), `room` otherwise.
  */
-export function rutLine(random: Random, length: number, { closed = false, room = 2 }: { closed?: boolean, room?: number } = {}): RutLine {
+export function rutLine(random: Random, length: number, { closed = false, room = 2, crossRoom = room }: RutRoom = {}): RutLine {
   const R = RUT_SHAPE;
   const knots: RutKnot[] = [];
   for (let s = 0; s < length; s += between(random, [R.knotMin, R.knotMax])) {
@@ -83,7 +87,7 @@ export function rutLine(random: Random, length: number, { closed = false, room =
     const side = random() < 0.5 ? -1 : 1;
     const gap = R.gapMin + random() * (R.gapMax - R.gapMin);
     // It slides across as far as the track has room for it, never up a bank (as wide as a lane's ruts are drawn).
-    const reach = Math.max(0, room - R.wander - gap / 2 - R.widthMax * 0.75);
+    const reach = Math.max(0, crossRoom - R.wander - gap / 2 - R.widthMax * 0.75);
     const shift = (): number => Math.min(reach, gap * (0.55 + random() * 0.35));
     crossings.push({ s, length: between(random, R.crossLength), from: side * shift(), to: -side * shift(), gap, depth: 0.35 + random() * 0.3, width: between(random, [R.widthMin, 0.45]) });
   }
@@ -165,7 +169,7 @@ export function dealRuts<L extends object>(layout: L, farmSeed: number): L & Rut
 }
 
 /** The ruts of track `id` (`loop`, `lane` or a road's id) on the farm of `rutSeed` (`dealRuts`), each track's a stream of its own. */
-export function trackRuts(rutSeed: number | null | undefined, id: string, length: number, opts?: { closed?: boolean, room?: number }): RutLine {
+export function trackRuts(rutSeed: number | null | undefined, id: string, length: number, opts?: RutRoom): RutLine {
   return rutLine(stream(rutSeed ?? UNDEALT_RUT_SEED, 'trackRuts', id), length, opts);
 }
 
