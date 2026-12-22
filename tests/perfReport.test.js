@@ -312,6 +312,20 @@ describe('memory (#1894)', () => {
     expect(text).toContain('The before is from before the ramp was given apart (#2067): its growth, +59.0 MB a minute for the heap and +59.0 for the graphics, was measured from the click, so it is not set against the rate past the ramp.');
     expect(verdict(now, old)).toBe('same');
     expect(report(old)).toContain('Measured from the click, with the ramp at the start of play in it: a result from before #2067.');
+    // The other way round: the older result as the after.
+    const back = report(old, now);
+    expect(back).toContain('Growth over 60 s of play: heap 350 → 409 MB, +59.0 MB a minute; graphics 710 → 769 MB, +59.0 MB a minute.');
+    expect(back).toContain('The before gave the ramp apart (#2067), and grew +0.5 MB a minute for the heap and +0.5 for the graphics past it, so its growth is not set against this one from the click.');
+    expect(verdict(old, now)).toBe('same');
+  });
+
+  it('sets a ramp only against one over as many seconds (#2067)', () => {
+    const ninety = combineRuns([played(350, 710, { seconds: 90, ramp: 30 })]); // the whole 90 s its ramp
+    const long = combineRuns([played(350, 710, { seconds: 180, ramp: 12 })]);
+    const text = report(ninety, long);
+    expect(text).toContain('Ramp in the first 90 s of play: heap 350 → 380 MB, +30.0 MB; graphics 710 → 740 MB, +30.0 MB.');
+    expect(text).toContain("The before's ramp was over its first 60 s, so it is not set against this one over 90.");
+    expect(report(long, combineRuns([played(350, 710, { seconds: 120, ramp: 20 })]))).toContain('Ramp in the first 60 s of play: heap 350 → 362 MB, 20.0 → 12.0 MB; graphics 710 → 722 MB, 20.0 → 12.0 (-8.0, -40%) MB.'); // the heap's 8 within its noise
   });
 
   it('lists the biggest textures and geometries by name', () => {

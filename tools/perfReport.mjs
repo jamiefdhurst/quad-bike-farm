@@ -186,22 +186,25 @@ export function memoryReport(after, before) {
     const gr = m.growth;
     const bg = b?.ramp ? undefined : b?.growth;
     lines.push(`Growth over ${gr.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, signed)} MB a minute; graphics ${mb(m.start.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, signed)} MB a minute. Measured from the click, with the ramp at the start of play in it: a result from before #2067.`);
+    if (b?.ramp) lines.push(`The before gave the ramp apart (#2067)${b.growth ? `, and grew ${signed(b.growth.heapMbMin)} MB a minute for the heap and ${signed(b.growth.graphicsMbMin)} for the graphics past it` : ''}, so its growth is not set against this one from the click.`);
   }
   if (m.ramp) {
     // The ramp at the start of play (#2025, #2067), held to nothing, so it is seen but doesn't hide a leak in the rate.
     const r = m.ramp;
-    const rb = b?.ramp;
+    // Only a ramp over as many seconds is set against it: a play of 90 s gives its whole 90 as the ramp.
+    const rb = b?.ramp?.seconds === r.seconds ? b.ramp : undefined;
     const at = m.minute ? 'minute' : 'end';
     // Signed alone; before and after, plain, as the change in brackets carries the sign.
     const fmtFor = (before) => (before ? (v) => v.toFixed(1) : signed);
     const rf = fmtFor(rb);
     lines.push(`Ramp in the first ${r.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m[at].heapMb)} MB, ${cell(r.heapMb, rb?.heapMb, NOISE.heapMb, rf)} MB; graphics ${mb(m.start.graphicsMb)} → ${mb(m[at].graphicsMb)} MB, ${cell(r.graphicsMb, rb?.graphicsMb, NOISE.graphicsMb, rf)} MB.`);
     const gr = m.growth;
-    const bg = rb ? b?.growth : undefined; // only a rate measured past the ramp too is set against it
+    const bg = b?.ramp ? b.growth : undefined; // only a rate measured past the ramp too is set against it
     const fmt = fmtFor(bg);
     if (gr) lines.push(`Growth past the first ${gr.from} s, over the next ${gr.seconds} s: heap ${mb(m.minute.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, fmt)} MB a minute; graphics ${mb(m.minute.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, fmt)} MB a minute.`);
     else lines.push(`Growth a minute past the ramp: not measured, as ${r.seconds} s of play doesn't reach a minute past the first ${MEMORY_RAMP_S} s (give --play ${RATE_MIN_PLAY_S} or more).`);
-    if (b?.growth && !rb) lines.push(`The before is from before the ramp was given apart (#2067): its growth, ${signed(b.growth.heapMbMin)} MB a minute for the heap and ${signed(b.growth.graphicsMbMin)} for the graphics, was measured from the click, so it is not set against the rate past the ramp.`);
+    if (b?.ramp && !rb) lines.push(`The before's ramp was over its first ${b.ramp.seconds} s, so it is not set against this one over ${r.seconds}.`);
+    if (b?.growth && !b.ramp) lines.push(`The before is from before the ramp was given apart (#2067): its growth, ${signed(b.growth.heapMbMin)} MB a minute for the heap and ${signed(b.growth.graphicsMbMin)} for the graphics, was measured from the click, so it is not set against the rate past the ramp.`);
   }
   return lines;
 }
