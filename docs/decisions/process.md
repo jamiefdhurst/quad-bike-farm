@@ -1389,3 +1389,9 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - **A line from before this** has no count and is taken as having run them all: nothing could leave them out before #2065 merged, and the four lines there were are all of that kind.
 - **Decided without Jamie:** the share is counted over runs that passed or failed, not over the refused or those with nothing to run, as those never chose.
 
+
+## Nothing left running when a subagent is done (22 December 2026)
+
+- **Why:** with four queue subagents running side by side, one had two `gh run watch` on the same run going at once, and finished subagents had left waits behind before. Jamie: "Make sure you're closing out background tasks and shells within the subagents though, don't leave things hanging around when they're done".
+- **The rule:** one wait for each thing, each background task stopped by its task id as soon as it is no longer needed, and before a report a look (`ps`, filtered to the worktree's path) for anything still running, stopped if found and named in the report. It is brief rule 12 in `.claude/commands/queue.md` and a line under "Time limits" in `.claude/rules/checking.md`.
+- **The check:** the queue's "Check it yourself" step looks for the subagent's processes as well as its worktree, so a leftover is caught by the session that ran it and not found hours later.
