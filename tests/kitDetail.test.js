@@ -43,6 +43,33 @@ describe('the logs\' bark and cut ends (#738)', () => {
   });
 });
 
+describe('the tyre rack (#738)', () => {
+  it('is a welded steel frame on foot plates, its boards lying on its rails, and nothing fights', async () => {
+    const { buildTyreRackModel } = await import('../src/workshop/tyreRackModel.ts');
+    const rack = buildTyreRackModel();
+    const frame = rack.children[0];
+    expect(frame.children.length).toBeLessThanOrEqual(5); // merged by material: paint, welds, bolts, boards
+    expect(coplanarOverlaps(frame, { gap: 0.001, minArea: 2e-5, textured: true })).toEqual([]);
+    const box = new THREE.Box3().setFromObject(frame);
+    expect(box.min.y).toBeGreaterThanOrEqual(0); // the foot plates bedded in the barn's floor, its top a centimetre or so up
+    expect(box.min.y).toBeLessThan(0.012);
+  });
+
+  it('shows each bay\'s stack whatever it held when first drawn, and a tied tag only with a tyre to tie it to', async () => {
+    const { buildTyreRackModel, BAYS } = await import('../src/workshop/tyreRackModel.ts');
+    const rack = buildTyreRackModel();
+    const stacks = rack.children.filter((o) => o instanceof THREE.InstancedMesh);
+    expect(stacks).toHaveLength(BAYS.length);
+    for (const s of stacks) expect(s.boundingSphere?.radius ?? 0).toBeGreaterThan(0.1); // bounded by the whole stack, not the empty one
+    const tags = rack.children.filter((o) => o.name === 'tyreTag');
+    expect(tags).toHaveLength(BAYS.filter((b) => b.tied).length);
+    rack.userData.setCounts({});
+    for (const t of tags) expect(t.visible).toBe(false);
+    rack.userData.setCounts({ tyreUtv: 1, tyreTrike: 2 });
+    for (const t of tags) expect(t.visible).toBe(true);
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');
