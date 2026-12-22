@@ -18,7 +18,8 @@ import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { buildProps } from './props.ts';
 import { streamFor } from './propStreams.ts';
 import { SLAB_TOP } from './barnBuild.ts';
-import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.ts';
+import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel } from './barn.ts';
+import { buildingsWalkedRound, walledBuildings } from './walkedRound.ts';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.ts';
 import { WearTiles } from './wearTiles.ts';
 import { farFog } from './farLand.ts';
@@ -192,25 +193,21 @@ export class World {
     this.barnParams = { ...DEFAULT_BARN_PARAMS };
     registerTuning(TUNE.world, 'Barn', this.barnParams, BARN_PARAM_RANGES);
 
-    // The buildings she walks round rather than into (npc/detour.ts): the barn, with its doorway, and the field shed.
+    // The buildings she walks round rather than into (npc/detour.ts, world/walkedRound.ts): the barn with its doorway, the field shed, the hut
+    // and the Dutch barn with its open front.
     this.detourParams = { ...DEFAULT_DETOUR_PARAMS };
     registerTuning(TUNE.girlsMoving, 'Walking round buildings', this.detourParams, DETOUR_PARAM_RANGES);
-    const sh = layout.fieldShed;
-    this.detourBuildings = [
-      ...detourBoxes(layout),
-      ...(sh ? [{ minX: sh.x - sh.halfX, maxX: sh.x + sh.halfX, minZ: sh.z - sh.halfZ, maxZ: sh.z + sh.halfZ }] : []),
-      ...(this.hutShape ? [this.hutShape.box()] : []),
-    ];
+    this.detourBuildings = buildingsWalkedRound(layout);
     this.pitBox = null; // the inspection pit's open part while it stands, walked round too (workshop/pitHost.ts)
     this.pitDrop = null; // (x, z) => how far below the floor you stand there, in the pit (standAt)
     this.pitWay = null; // (from, to) => the head or foot of the pit's steps on the way in or out, or null (detour)
 
-    // What hides you from a girl as well (npc/sight.ts): those, the Dutch barn's clad back and east end (its front and west end are open) and
+    // What hides you from a girl as well (npc/sight.ts): the walled ones of those, the Dutch barn's clad back and east end (its front and west end are open) and
     // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap and the neighbour's parked vehicles are too low or too varied.
     const db = this.outbuildings.barn;
     const nb = this.outbuildings.neighbour?.shape;
     this.sightBuildings = [
-      ...this.detourBuildings,
+      ...walledBuildings(layout),
       ...dutchBarnScreens(db),
       ...(nb ? [nb.house.outer, ...[nb.house.wing, nb.house.leanTo].filter((d) => !!d).map((d) => d.outer), nb.barn.outer, ...[nb.parlour, nb.tankRoom, nb.slurry].filter((d) => !!d).map((d) => d.outer)] : []),
     ];
