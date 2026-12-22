@@ -52,6 +52,16 @@ export function segmentHits(r: Rect, a: Spot, b: Spot): boolean {
   return true;
 }
 
+/** A doorway's frame: metres out of its wall (negative: inside), metres along the wall from its middle, and the point `d` metres out of its middle. */
+function doorway(door: NonNullable<Building['door']>): { dist: (p: Spot) => number, across: (p: Spot) => number, at: (d: number) => Spot } {
+  const out = door.out ?? { x: 1, z: 0 };
+  return {
+    dist: (p) => (p.x - door.x) * out.x + (p.z - door.z) * out.z,
+    across: (p) => -(p.x - door.x) * out.z + (p.z - door.z) * out.x,
+    at: (d) => ({ x: door.x + out.x * d, z: door.z + out.z * d }),
+  };
+}
+
 /** The first point to head for to get from `from` to `to` round the buildings, or null if the straight way is fine. `prefer` is the corner chosen last time (kept, so she doesn't change her mind). */
 export function detourVia(
   from: Spot,
@@ -64,12 +74,16 @@ export function detourVia(
     const wall = grown(b, P.body);
     const fromIn = inside(b, from);
     const toIn = inside(grown(b, 0.2), to);
+    if (b.door && !fromIn && !toIn) {
+      // Just out of the doorway, with the way on back through the building: out to where she lines up first, then round it. Here she
+      // counted as hard against the wall and went straight for the way on, back in through the doorway, and out again (#615).
+      const { dist, across, at } = doorway(b.door);
+      const out = dist(from);
+      if (Math.abs(across(from)) < b.door.halfWidth && out > -0.05 && out < P.doorOut - 0.3 && segmentHits(b, from, to)) return at(P.doorOut);
+    }
     if (b.door && (fromIn || toIn)) {
       const door = b.door;
-      const out = door.out ?? { x: 1, z: 0 };
-      const dist = (p: Spot) => (p.x - door.x) * out.x + (p.z - door.z) * out.z; // metres out of the doorway's wall (negative: inside)
-      const across = (p: Spot) => -(p.x - door.x) * out.z + (p.z - door.z) * out.x; // metres along the wall from the doorway's middle
-      const at = (d: number) => ({ x: door.x + out.x * d, z: door.z + out.z * d });
+      const { dist, across, at } = doorway(door);
       const inCone = Math.abs(across(from)) < door.halfWidth && dist(from) > -P.doorIn - 0.4;
       if (fromIn && toIn) continue; // the way about inside is her own (the bales, the bench)
       if (fromIn) return inCone && dist(from) < 0.3 ? at(P.doorOut) : inCone ? null : at(-P.doorIn);
@@ -83,8 +97,14 @@ export function detourVia(
     if (!segmentHits(inside(wall, to) ? b : wall, from, to)) continue;
     const c = grown(b, P.corner);
     const corners = [{ x: c.minX, z: c.minZ }, { x: c.maxX, z: c.minZ }, { x: c.maxX, z: c.maxZ }, { x: c.minX, z: c.maxZ }];
+    // Rounding a corner: within `reach` of it, the way on is judged from the corner, as she is there or as good as. From where she stands, a
+    // step short of it, the way to the end or to the next corner still clipped the wall, and the only corner left clear was the one behind her:
+    // she paced between two corners for good (#615, the Dutch barn's back and its front). If it is clear from the corner, on to the corner.
+    const at = corners.find((p) => Math.hypot(p.x - from.x, p.z - from.z) <= P.reach) ?? null;
+    if (at && !segmentHits(wall, at, to)) return at;
+    const origin = at ?? from;
     // Not the corner she is at (she has passed it: aiming at her own feet would stop her), nor one the wall is in the way of.
-    const clear = corners.filter((p) => Math.hypot(p.x - from.x, p.z - from.z) > P.reach && !segmentHits(wall, from, p));
+    const clear = corners.filter((p) => p !== at && !segmentHits(wall, origin, p));
     const pool = clear.length ? clear : corners;
     const kept = prefer && pool.find((p) => p.x === prefer.x && p.z === prefer.z);
     if (kept) return kept;

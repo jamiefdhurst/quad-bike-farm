@@ -34,7 +34,7 @@ What belongs to a building (the barn's bench, the yard's tank) is written as an 
 5. **The ground** (`createTerrain`, below) and **the props** (`buildProps`, below).
 6. **Ice** on the puddles, ponds and river (`src/world/puddleIce.ts`, `src/world/pondIce.ts`).
 
-After that, `World` is what the rest of the game asks about the farm: `heightAt`, `mudAt`, `tarmacAt`, `surfaceFeelAt` (what a tyre feels), `puddleAt`, `inBarn`, `detour` (a way round the buildings, for the girls), and what each place sounds like from where you stand (`riverHeardFrom`, `woodsHeardFrom`, `pitHeardFrom`).
+After that, `World` is what the rest of the game asks about the farm: `heightAt`, `mudAt`, `tarmacAt`, `surfaceFeelAt` (what a tyre feels), `puddleAt`, `inBarn`, `detour` (a way round the buildings, for the girls; which buildings is `src/world/walkedRound.ts`), and what each place sounds like from where you stand (`riverHeardFrom`, `woodsHeardFrom`, `pitHeardFrom`).
 
 ### What is placed, and where it may go: `src/world/farmPlacement.ts`
 

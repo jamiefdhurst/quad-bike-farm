@@ -57,6 +57,7 @@ import { FACE_PICKS, pickFace } from '../npc/faceExpression.ts';
 import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.ts';
 import { describeStance } from '../npc/ridingStance.ts';
 import { describeGait } from '../npc/groundGait.ts';
+import { describeWalkProgress } from '../npc/walkStuck.ts';
 import { ridingNow } from '../npc/ridingPose.ts';
 import { describeShoulderLook } from '../npc/shoulderLook.ts';
 import { describeArmSignal } from '../npc/girlControls.ts';
@@ -183,6 +184,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
     show(f, 'down to look', () => c.lowLookText());
     show(f, 'on the controls', () => c.controlsText());
     show(f, 'underfoot', () => describeGait(c.gait));
+    show(f, 'getting there', () => describeWalkProgress(c.walkStuck, c.fsm.is('walking')));
     show(f, 'riding', () => describeStance(c.ridingStance, ridingNow(c)));
     show(f, 'reversing', () => describeShoulderLook(c.shoulderLook, c.fsm.is('driving')));
     show(f, 'arm signal', () => (c.fsm.is('driving') ? describeArmSignal(c.drive?.armSignal) : 'not driving'));
