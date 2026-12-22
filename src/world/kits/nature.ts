@@ -353,8 +353,8 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
     g.restore();
   }
   // Beech: a zigzag of oval pointed leaves, crowded and overlapping, fresh glossy green with straight veins and a wavy edge, a light gloss on each.
-  leafy('beech', '#5a4434', 11, 7, (x, y, a) => {
-    leafAt(x, y, (20 + rnd() * 5) * s, 7.5 * s, a, tone(66, 108, 38), 'rgba(160,190,110,0.5)');
+  leafy('beech', '#5a4434', 13, 8, (x, y, a) => {
+    leafAt(x, y, (23 + rnd() * 5) * s, 10 * s, a, tone(66, 108, 38), 'rgba(160,190,110,0.5)');
     g.fillStyle = 'rgba(235,245,210,0.16)';
     g.save(); g.translate(x, y); g.rotate(a); g.fillRect(1.5 * s, -15 * s, 2.4 * s, 8 * s); g.restore();
   });
@@ -1039,7 +1039,7 @@ export function beechModel(random: Random, { height = 18, leaf = NO_TINT }: { he
       const at = b.tip === true && i < 3 ? b.b : along(b, 0.3 + random() * 0.7);
       const { yaw } = aim(out);
       // Beech holds its leaves in flat fans, near level, layer over layer.
-      sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 1.8 * k, 0.9 * k, 0.12, 'beech', leafShade(random, leaf, inner)));
+      sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 2.3 * k, 1.3 * k, 0.12, 'beech', leafShade(random, leaf, inner)));
     }
   }
   return tree(solid, sprays);
