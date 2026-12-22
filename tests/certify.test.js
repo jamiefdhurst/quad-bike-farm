@@ -1,7 +1,10 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe as suite, expect, it } from 'vitest';
 import {
   CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, limited, outputs, partsNeeded, STEP_LIMIT_MIN, post, queued, steps, stillARun, summary, takeTurn,
-  toPost, verdict,
+  toPost, verdict, distMark,
 } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
@@ -65,8 +68,11 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     exec(step) {
       io.ran.push(step.name);
       during(io, step);
+      if (step.name === 'build') io.dist = `build ${io.ran.length} at ${io.clock}`; // every build writes dist/ afresh
       return step.name === io.fail ? 1 : 0;
     },
+    dist: '',
+    distMark: () => io.dist,
     // The frame's time (#1899): main 20 ms a frame at each spot, the branch the same, or 40 when the frame step is the one that fails.
     measured: [],
     measureFrame(which) {
@@ -222,11 +228,48 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
     return io;
   };
 
-  it('reruns only play on the same tree and HEAD, after a run that failed in play, then the build the frame times and the frame', () => {
+  it('reruns only play on the same tree and HEAD, after a run that failed in play, and then the frame, which never ran', () => {
     const io = failedThen('play');
     expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(['play', 'frame']);
+    expect(io.said).toContain('certify: kept from the run before on this tree and commit: unit, lint, typecheck, build, load');
+  });
+  it.each([
+    ['load', ['build', 'load', 'play', 'frame']],
+    ['play', ['play', 'build', 'frame']],
+    ['frame', ['build', 'frame']],
+  ])('builds again just before the first step that uses dist/ when it has been built over since, after a failure at %s', (fail, rerun) => {
+    const io = failedThen(fail, (run) => (run.dist = 'built since, from whatever files'));
+    expect(io.result.ok).toBe(true);
+    expect(io.ran).toEqual(rerun);
+    expect(io.said.join('\n')).not.toMatch(/build/); // not said to be kept, as it runs again
+  });
+  it('builds again when dist/ has gone since', () => {
+    const io = failedThen('play', (run) => (run.dist = ''));
     expect(io.ran).toEqual(['play', 'build', 'frame']);
-    expect(io.said).toContain('certify: kept from the run before on this tree and commit: unit, lint, typecheck, load');
+  });
+  it('marks a real build folder so that any file made, changed or taken away since shows, and nothing else does', () => {
+    const root = mkdtempSync(join(tmpdir(), 'certify-dist-'));
+    try {
+      mkdirSync(join(root, 'assets'));
+      writeFileSync(join(root, 'index.html'), '<html></html>');
+      writeFileSync(join(root, 'assets', 'game-abc.js'), 'let a = 1;');
+      const built = distMark(root);
+      expect(built).toMatch(/^[0-9a-f]{64}$/);
+      expect(distMark(root)).toBe(built); // read again, untouched
+      readFileSync(join(root, 'assets', 'game-abc.js'));
+      expect(distMark(root)).toBe(built); // read is not changed
+      writeFileSync(join(root, 'assets', 'game-abc.js'), 'let a = 2;'); // the same size, written again as a build would
+      const rewritten = distMark(root);
+      expect(rewritten).not.toBe(built);
+      writeFileSync(join(root, 'assets', 'extra.js'), '');
+      expect(distMark(root)).not.toBe(rewritten); // a file made
+      rmSync(join(root, 'index.html'));
+      expect(distMark(root)).not.toBe(rewritten); // a file taken away
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+    expect(distMark(root)).toBe('');
   });
   it('records the whole run, with the kept steps\' times and the unit tests\' count from the run that counted them', () => {
     const io = failedThen('play');
@@ -242,10 +285,10 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
     ['lint', ['lint', 'typecheck', 'build', 'load', 'play', 'frame']],
     ['typecheck', ['typecheck', 'build', 'load', 'play', 'frame']],
     ['build', ['build', 'load', 'play', 'frame']],
-    ['load', ['build', 'load', 'play', 'frame']],
-    ['play', ['play', 'build', 'frame']],
-    ['frame', ['build', 'frame']],
-  ])('starts at %s if that is where it failed, building again before anything that plays or times the build', (fail, rerun) => {
+    ['load', ['load', 'play', 'frame']],
+    ['play', ['play', 'frame']],
+    ['frame', ['frame']],
+  ])('starts at %s if that is where it failed, with dist/ still the build that passed', (fail, rerun) => {
     const io = failedThen(fail);
     expect(io.result.ok).toBe(true);
     expect(io.ran).toEqual(rerun);
@@ -274,6 +317,7 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
     once = false;
     expect(first.ok).toBe(false);
     expect(first.message).toContain('src/game.ts');
+    expect(first.message).toContain('The steps that passed before lint are kept for this commit.');
     expect(io.ran).toEqual(['unit', 'lint']);
     io.porcelain = ''; // the change taken back: the same tree as before
     io.ran = [];

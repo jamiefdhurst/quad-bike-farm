@@ -21,11 +21,12 @@
 // the runs queued behind it go on. The wait for a turn has none of its own: the run ahead is held to the same limits.
 //
 // A run that fails starts again where it stopped (#1987): each step that passed on a clean worktree is kept beside the records, for that tree
-// and that HEAD only, and the next run on both skips it, building again before anything that uses the build. Nothing kept is ever posted: the
-// record `post` reads is written only when every step has passed.
+// and that HEAD only, and the next run on both skips it. The build is kept only while `dist/` is untouched since it (`distMark`), and is made
+// again otherwise before anything that uses it. Nothing kept is ever posted: the record `post` reads is written only when every step has passed.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -118,13 +119,14 @@ export function keptFrom(progress, tree, head, list) {
 }
 
 /**
- * The steps this run runs, in order: those not kept, and the build again just before the first of them that uses it, as `dist/` is outside git
- * and nothing says it is still this tree's build. With nothing kept it is `list` as it is.
+ * The steps this run runs, in order: those not kept, and, unless `dist/` is still the very build that passed (`distFresh`, from `distMark`),
+ * the build again just before the first of them that uses it, as `dist/` is outside git and anything may have built over it since. With
+ * nothing kept it is `list` as it is.
  */
-export function toRun(list, kept = {}) {
+export function toRun(list, kept = {}, distFresh = false) {
   const left = list.filter((step) => !kept[step.name]);
   const build = list.find((step) => step.name === 'build');
-  if (!build || !kept.build) return left;
+  if (!build || !kept.build || distFresh) return left;
   const at = left.findIndex((step) => USES_BUILD.includes(step.name));
   return at < 0 ? left : [...left.slice(0, at), build, ...left.slice(at)];
 }
@@ -291,7 +293,9 @@ function runNow(io) {
   const at = new Date(io.now()).toISOString();
   const list = steps(parts, io.unitJson);
   const progress = { tree, head, steps: keptFrom(io.loadProgress(tree), tree, head, list) };
-  const run = toRun(list, progress.steps);
+  // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
+  const builtThen = progress.steps.build?.dist;
+  const run = toRun(list, progress.steps, Boolean(builtThen) && io.distMark() === builtThen);
   const skipped = list.filter((step) => progress.steps[step.name] && !run.includes(step)).map((step) => step.name);
   if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
   for (const step of run) {
@@ -303,10 +307,12 @@ function runNow(io) {
     }
     const passed = { seconds: Math.round((io.now() - started) / 1000) };
     if (step.name === 'unit') passed.tests = io.unitTests();
+    if (step.name === 'build') passed.dist = io.distMark();
     if (frame) passed.frame = frame;
     // A file edited or a commit made while it ran would keep or record something that was never tested as it now stands: nothing after it counts.
     const after = untidy(io);
-    if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}` };
+    const kept = Object.keys(progress.steps).length ? ` The steps that passed before ${step.name} are kept for this commit.` : '';
+    if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}${kept}` };
     if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
     progress.steps[step.name] = passed;
     io.saveProgress(progress);
@@ -459,6 +465,23 @@ export function othersCpu(ps, pid) {
   return rows.filter(([p]) => !ours.has(p)).reduce((sum, [, , cpu]) => sum + cpu, 0);
 }
 
+/**
+ * What a build folder holds (#1987): every file's path, size and when it was made or last changed (its ctime, which nothing can set back), as
+ * one hash. A build empties `dist/` and writes every file afresh, so any build since, of whatever files, changes it. '' with no folder.
+ */
+export function distMark(root) {
+  if (!existsSync(root)) return '';
+  const lines = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+    .map((file) => {
+      const { size, ctimeMs } = statSync(file);
+      return `${file} ${size} ${ctimeMs}`;
+    });
+  return createHash('sha256').update(lines.join('\n')).digest('hex');
+}
+
 /** The real git, npm, gh and files. */
 function realIo() {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
@@ -539,8 +562,12 @@ function realIo() {
     // The steps a run that failed kept (#1987), in a folder of their own: `load` never reads them, so nothing kept is ever posted.
     saveProgress(kept) {
       mkdirSync(progressDir, { recursive: true });
-      writeFileSync(join(progressDir, `${kept.tree}.json`), `${JSON.stringify(kept, null, 1)}\n`);
+      // Written whole and then renamed, so a run stopped mid-write leaves the last good progress rather than half a file.
+      const part = join(progressDir, `${kept.tree}.${process.pid}.tmp`);
+      writeFileSync(part, `${JSON.stringify(kept, null, 1)}\n`);
+      renameSync(part, join(progressDir, `${kept.tree}.json`));
     },
+    distMark: () => distMark(join(git(['rev-parse', '--show-toplevel']).trim(), 'dist')),
     loadProgress(tree) {
       try {
         return JSON.parse(readFileSync(join(progressDir, `${tree}.json`), 'utf8'));
