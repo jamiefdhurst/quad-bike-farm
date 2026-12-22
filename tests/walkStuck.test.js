@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { freshWalkProgress, walkProgress, describeWalkProgress, DEFAULT_WALK_STUCK_PARAMS as P, WALK_STUCK_PARAM_RANGES, GIVE_UP_GOALS } from '../src/npc/walkStuck.ts';
 import { checkWalks, walkStuckFeature } from '../src/npc/walkStuckFeature.ts';
 import { boxCorners } from '../src/world/farmPlacement.ts';
-import { standInWalker, walkFor, rayHits } from './helpers/walkingGirl.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createFields } from '../src/world/fields.ts';
+import { standInWalker, walkFor, rayHits, walkingWorld, farmSolids, inSolid } from './helpers/walkingGirl.js';
 
 // A girl who gets nowhere on a walk for a few seconds re-routes, and gives up a walk of her own that keeps getting her nowhere (#615).
 
@@ -122,8 +124,8 @@ const wall = [{ poly: boxCorners(0, 0, 8, 0.15), minX: -8, maxX: 8, minZ: -0.15,
 const world = { heightAt: () => 0, nextWaypoint: (from, to) => to };
 
 /** A stand-in girl at (x, z) on a walk with `goal` to `target`, with what the check and giving up read: her walk's data, her holds and her state. */
-function walker(solids, x, z, target, goal) {
-  const her = standInWalker(world, solids, x, z);
+function walker(solids, x, z, target, goal, on = world) {
+  const her = standInWalker(on, solids, x, z);
   let state = 'walking';
   her.fsm = { data: { goal, target: () => ({ position: target, facing: 0 }) }, is: (...s) => s.includes(state), transition: (s) => (state = s) };
   her.holds = new Map();
@@ -157,6 +159,37 @@ describe('a girl who gets nowhere frees herself (#615)', () => {
     expect(r.arrived).toBe(true);
     expect(her.walkStuck.rerouted).toBeGreaterThan(0);
     expect(her.walkStuck.gaveUp).toBe(0); // sent to stand there: something waits on her, so she never gives it up
+  });
+
+  it('never gives up a walk of her own that is on its way round by a gateway, though it takes her further off for a while', async () => {
+    // Every 8 m along Home Ground's rails, 1.5 m either side, going to sit down 6 m across them: along the rails to a gateway and back.
+    const farm = walkingWorld(createFields(LAYOUT));
+    const solids = await farmSolids();
+    const bad = [];
+    let walks = 0;
+    for (const b of LAYOUT.boundaries.filter((r) => r.kind === 'rail')) {
+      for (let i = 0; i + 1 < b.points.length; i++) {
+        const [x0, z0] = b.points[i];
+        const [x1, z1] = b.points[i + 1];
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const [nx, nz] = [-(z1 - z0) / len, (x1 - x0) / len];
+        for (let a = 4; a < len; a += 8) {
+          for (const side of [-1.5, 1.5]) {
+            const x = x0 + ((x1 - x0) * a) / len + nx * side;
+            const z = z0 + ((z1 - z0) * a) / len + nz * side;
+            if (inSolid(solids, x, z)) continue;
+            const to = new THREE.Vector3(x - nx * side * 5, 0, z - nz * side * 5);
+            if (inSolid(solids, to.x, to.z)) continue;
+            walks++;
+            const her = walker(solids, x, z, to, 'rest', farm);
+            const r = walkChecked(her, to, 240);
+            if (!r.arrived) bad.push(`from (${x.toFixed(1)}, ${z.toFixed(1)}): ${r.gaveUp ? `gave up at ${r.t.toFixed(0)} s` : 'not there'}`);
+          }
+        }
+      }
+    }
+    expect(walks).toBeGreaterThan(40);
+    expect(bad, `${bad.length} of ${walks}`).toEqual([]);
   });
 
   it('gives up a walk of her own she can never finish, and stands where she is', () => {

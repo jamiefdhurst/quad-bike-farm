@@ -5,12 +5,33 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { DEFAULT_WALK_STUCK_PARAMS, WALK_STUCK_PARAM_RANGES, GIVE_UP_GOALS, walkProgress, type WalkProgress } from './walkStuck.ts';
 
+interface Flat { x: number, z: number }
+
+/**
+ * The way she has left to go: round the corner she is aimed at, to the gateway she is making for, then on to where she is going. Not as the crow
+ * flies, as along the rails to a gateway takes her further off for half a minute and more on her way (the recheck found 78 of 100 rest walks
+ * across Home Ground's rails given up on the way).
+ */
+export function wayLeft(c: Pick<StuckGirl, 'root' | 'routeVia' | 'detourCorner'>, to: Flat): number {
+  let { x, z } = c.root.position;
+  let d = 0;
+  for (const p of [c.detourCorner, c.routeVia]) {
+    if (!p) continue;
+    d += Math.hypot(p.x - x, p.z - z);
+    ({ x, z } = p);
+  }
+  return d + Math.hypot(to.x - x, to.z - z);
+}
+
 /** A girl as the check reads her: her walk's data, where she is, and what she does about getting nowhere. */
 export interface StuckGirl {
   fsm: { is(...names: string[]): boolean, data: { goal?: string, target?: () => { position: { x: number, z: number } } } | null };
   root: { position: { x: number, z: number } };
   holds: Map<string, string>;
   walkStuck: WalkProgress;
+  /** the gateway she is making for and the building's corner she is aimed at on the way to it, when there is one (Companion.walkToward) */
+  routeVia?: Flat | null;
+  detourCorner?: Flat | null;
   reroute(hold: number): void;
   giveUpWalk(): void;
 }
@@ -30,9 +51,12 @@ export function checkWalks(girls: StuckGirl[], dt: number, P: typeof DEFAULT_WAL
       continue;
     }
     const at = c.root.position;
-    const to = target.position;
+    // Where she is going on this leg: the gateway she is making for, else the end. A new gateway counts as where she is going moving, so
+    // the count starts again past each one, where the way left jumps as the next leg's gateway comes in.
+    const leg = c.routeVia ?? target.position;
     const mayGiveUp = GIVE_UP_GOALS.includes(data.goal ?? '') && c.holds.size === 0;
-    const verdict = walkProgress(c.walkStuck, { walk: data, x: at.x, z: at.z, toX: to.x, toZ: to.z, distance: Math.hypot(to.x - at.x, to.z - at.z), mayGiveUp }, dt, P);
+    const now = { walk: data, x: at.x, z: at.z, toX: leg.x, toZ: leg.z, distance: wayLeft(c, target.position), mayGiveUp };
+    const verdict = walkProgress(c.walkStuck, now, dt, P);
     if (verdict === 'reroute') c.reroute(P.rerouteHold);
     else if (verdict === 'giveUp') c.giveUpWalk();
   }

@@ -408,6 +408,7 @@ export class Companion {
   declare sideOnPending?: boolean;
   declare keyOffIn?: number | null;
   declare detourCorner?: Flat | null;
+  declare routeVia?: Flat | null;
   declare gaitPicking?: number;
   declare hearingK?: number;
   declare prankDone?: boolean;
@@ -1737,6 +1738,7 @@ export class Companion {
     if (final < p.arriveRadius) return true;
     // In another field, she heads for the gateways on the way (world/fields.js) rather than straight at a hedge, or over a shut gate on it.
     let via = this.world.nextWaypoint?.(pos, target, this.climbRoute()) ?? target;
+    this.routeVia = via === target ? null : via; // the gateway she is making for, for the stuck check's way left (walkStuck.ts)
     if (this.stepClimb(dt, via)) return false; // at a shut gate with where she's going beyond it
     // A building in the way (the barn, mostly): aimed at its corner, or its doorway, rather than at the wall.
     const round = this.world.detour?.(pos, via, this.detourCorner);
