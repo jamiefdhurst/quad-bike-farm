@@ -52,7 +52,9 @@ describe("the smoke test's first line names what drew it (#2066)", () => {
 
 // The budget run measures main's build for CI to compare a PR's counts with, so it stays in software wherever it runs.
 describe('the budget run stays in software (#2066)', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   afterEach(() => {
+    Object.defineProperty(process, 'platform', platform);
     vi.doUnmock('puppeteer-core');
     vi.doUnmock('vite');
     vi.unstubAllEnvs();
@@ -64,13 +66,12 @@ describe('the budget run stays in software (#2066)', () => {
     vi.stubEnv('CI', '');
     vi.stubEnv('SMOKE_GL', '');
     vi.stubEnv('CHROME_PATH', process.execPath); // any file that is there, as no Chrome is started
-    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
     Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' }); // where smokeGL would pick the GPU
     let launched;
     vi.doMock('puppeteer-core', () => ({ default: { launch: async (options) => { launched = options; throw new Error('stopped before Chrome'); } } }));
     vi.doMock('vite', () => ({ preview: async () => ({ resolvedUrls: { local: ['http://localhost/'] }, close: async () => {} }) }));
     const { measureBuild, CHROME_ARGS: args } = await import('../tools/frameBudgetRun.mjs');
-    await expect(measureBuild()).rejects.toThrow('stopped before Chrome').finally(() => Object.defineProperty(process, 'platform', platform));
+    await expect(measureBuild()).rejects.toThrow('stopped before Chrome');
     expect(launched.args).toStrictEqual(args);
   });
 });
