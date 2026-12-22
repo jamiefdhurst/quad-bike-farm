@@ -1,6 +1,8 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe as suite, expect, it } from 'vitest';
 import {
   CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, limited, outputs, partsNeeded, STEP_LIMIT_MIN, post, queued, steps, stillARun, summary, takeTurn,
@@ -256,6 +258,12 @@ suite('the run', () => {
     const { unit: _unit, ...noUnit } = all;
     expect(Object.keys(keptFrom({ tree: TREE, head: HEAD, steps: noUnit }, TREE, HEAD, list))).toEqual(['lint', 'typecheck']);
   });
+  it('says so when a part failed and a file changed while the two ran, and promises nothing kept', () => {
+    const io = standIn({ fail: 'load', during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.ts\n') });
+    const result = certify(io);
+    expect(result.message).toBe(`certify: load failed (exit 1), so nothing is recorded for ${TREE}. Files changed or HEAD moved while it ran as well, so nothing it ran is kept.`);
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['lint', 'typecheck', 'unit', 'build']);
+  });
   it('keeps neither of the two when a file changed while they ran', () => {
     const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.ts\n') });
     const result = certify(io);
@@ -440,6 +448,28 @@ suite('two steps at the same time (#2064)', () => {
     const results = await together([{ ...quick('env', 'console.log(process.env.SMOKE_PART, process.env.SMOKE_SECONDS)'), env: { PATH: process.env.PATH, SMOKE_PART: 'load' } }], (text) => printed.push(text));
     expect(results[0].code).toBe(0);
     expect(printed[0]).toContain('load undefined');
+  });
+  it('prints a long log whole through a pipe, and hands back what each came to, when a run starts the two as the script\'s own command', () => {
+    // The real path a run takes (`realIo().together`): the steps in a file, the script run as `together`, the results read back. A log over
+    // the pipe's 64 KB was cut off there while the command ended with process.exit, and a failing part's last lines are the ones that matter.
+    const dir = mkdtempSync(join(tmpdir(), 'certify-pair-'));
+    try {
+      const spec = join(dir, 'spec.json');
+      const out = join(dir, 'out.json');
+      const long = 'console.log("x".repeat(99).concat("\\n").repeat(3000)); console.log("the last line", process.env.SMOKE_PART, process.env.SMOKE_DEV)';
+      writeFileSync(spec, JSON.stringify([
+        { ...quick('long', long), env: envFor({ env: { SMOKE_PART: 'load', SMOKE_DEV: undefined } }, { PATH: process.env.PATH, SMOKE_DEV: '1' }) },
+        quick('fails', 'console.log("failed here"); process.exit(1)'),
+      ]));
+      const ran = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/certify.mjs', import.meta.url)), 'together', spec, out], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+      expect(ran.status).toBe(1); // one of the two failed
+      expect(ran.stdout.length).toBeGreaterThan(300_000);
+      expect(ran.stdout).toContain('the last line load undefined'); // the whole log, and the environment as the step had it
+      expect(ran.stdout.indexOf('failed here')).toBeGreaterThan(ran.stdout.indexOf('the last line'));
+      expect(JSON.parse(readFileSync(out, 'utf8')).map((r) => [r.name, r.code])).toEqual([['long', 0], ['fails', 1]]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   it('gives a command that cannot be started a failure, not a throw', async () => {
     const results = await together([{ name: 'gone', cmd: '/no/such/command', args: [], env: { PATH: process.env.PATH } }], () => {});

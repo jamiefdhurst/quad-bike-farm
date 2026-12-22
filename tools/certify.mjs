@@ -355,6 +355,7 @@ export function logLine({ joined, started, ended, worktree, result }) {
   };
 }
 
+/** The middle one of the numbers, the upper of the two middle ones for an even count: near enough for a summary. */
 const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
 
 /** The log's last `days` days in a few lines: the runs and how they ended, the failures by step, the wait for a turn and the time of a pass. */
@@ -455,7 +456,10 @@ function runNow(io) {
     const names = stage.map((step) => step.name).join(' and ');
     if (failed.length) {
       const why = failed.length > 1 ? failed.map((f) => `${f.name}: ${f.why || `exit ${f.code}`}`).join('; ') : failed[0].why || `exit ${failed[0].code}`;
-      const again = Object.keys(progress.steps).length ? ` What passed is kept: run it again on this commit and it starts at ${failed[0].name}.` : '';
+      // With a file changed or HEAD moved as well, nothing of this stage was kept, and what was kept before is for a tree this no longer is.
+      const again = !same
+        ? ' Files changed or HEAD moved while it ran as well, so nothing it ran is kept.'
+        : Object.keys(progress.steps).length ? ` What passed is kept: run it again on this commit and it starts at ${failed[0].name}.` : '';
       return { ok: false, message: `certify: ${failed.map((f) => f.name).join(' and ')} failed (${why}), so nothing is recorded for ${tree}.${again}`, run: { ...did, failed: failed.map((f) => f.name) } };
     }
     const kept = Object.keys(progress.steps).length ? ` The steps that passed before ${names} are kept for this commit.` : '';
@@ -791,14 +795,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const [spec, out] = process.argv.slice(3);
     const results = await together(JSON.parse(readFileSync(spec, 'utf8')));
     writeFileSync(out, JSON.stringify(results));
-    process.exit(results.every((result) => result.code === 0) ? 0 : 1);
+    // Not process.exit: each part's whole log has just been written to stdout, and through a pipe an exit here cuts it off at the pipe's
+    // buffer (64 KB on a Mac), which on a failing run is where the failure's own lines are. Left to end by itself, all of it arrives.
+    process.exitCode = results.every((result) => result.code === 0) ? 0 : 1;
+  } else {
+    const commands = { run: certify, post, table, log };
+    if (!commands[command]) {
+      console.error('usage: node tools/certify.mjs [post | table | log | check <pr>]');
+      process.exit(2);
+    }
+    const result = commands[command](realIo());
+    (result.ok ? console.log : console.error)(result.message);
+    process.exit(result.ok ? 0 : 1);
   }
-  const commands = { run: certify, post, table, log };
-  if (!commands[command]) {
-    console.error('usage: node tools/certify.mjs [post | table | log | check <pr>]');
-    process.exit(2);
-  }
-  const result = commands[command](realIo());
-  (result.ok ? console.log : console.error)(result.message);
-  process.exit(result.ok ? 0 : 1);
 }
