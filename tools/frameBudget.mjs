@@ -182,11 +182,32 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     g.world.terrain.tileSet.update(g.camera.position.x, g.camera.position.z, Infinity); // the ground builds its tiles a few milliseconds a frame, so a slow machine had drawn fewer of the fine ones (#760): build them all
     farLook.call(g.world.farDetail, g.camera.position, 0, true, true); // and the far detail looks only every quarter second, so bring it up to date, from scratch: what it left out depends on where it has been
     info.reset();
+    // DIAGNOSTIC #1928 (not to merge): each call tallied by the scene child it belongs to, and how many of each still root's parts are restless.
+    const tally = new Map();
+    const rbd = g.renderer.renderBufferDirect;
+    g.renderer.renderBufferDirect = function (...a) {
+      let o = a[4];
+      while (o?.parent && o.parent !== g.scene) o = o.parent;
+      const k = `${o?.name || o?.type}@${o ? Math.round(o.position.x) : ''},${o ? Math.round(o.position.z) : ''}${a[4]?.userData?.mergedProxy ? '' : ' alone'}`;
+      tally.set(k, (tally.get(k) ?? 0) + 1);
+      return rbd.apply(this, a);
+    };
     // The game does not draw on every animation frame, so count the draws themselves (render.frame goes up once a render).
     const from = info.render.frame;
     for (let i = 0; i < 600 && info.render.frame - from < frames; i++) await frame();
     const drawn = Math.max(1, info.render.frame - from);
+    g.renderer.renderBufferDirect = rbd;
     const r = { calls: info.render.calls / drawn, triangles: info.render.triangles / drawn };
+    const m = g.world.farDetail.merge;
+    const restless = [];
+    for (const o of g.scene.children) {
+      const e = m.roots.get(o);
+      if (!e) continue;
+      let n = 0;
+      for (const [mesh] of e.seen) if ((e.restless.get(mesh) ?? 0) > e.hold) n++;
+      if (n || m.retry.has(e)) restless.push(`${o.name}@${Math.round(o.position.x)},${Math.round(o.position.z)} restless ${n} hold ${e.hold} retry ${m.retry.has(e)}`);
+    }
+    (window.__diag1928 ??= []).push({ at: `${Math.round(g.player.position.x)},${Math.round(g.player.position.z)} yaw ${g.player.yaw.toFixed(2)}`, calls: r.calls, drawn, byRoot: [...tally].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v / drawn}`), restless, mergedAhead: g.world.farDetail.mergedAhead, elapsed: g.world.farDetail.elapsed });
     holdStill(false);
     if (dwell > 0) {
       const from = performance.now() / 1000;
