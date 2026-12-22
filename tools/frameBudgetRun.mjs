@@ -27,6 +27,44 @@ export const stubDraws = () => {
 
 export const CHROME_ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 
+/** Chrome on a Mac's own GPU, as tools/perf.mjs launches it: a load to "Ready" in about 33 s here against 54 s in software (#2066). */
+export const GPU_ARGS = ['--no-sandbox', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+
+/** How the smoke test's Chrome draws (#2066), from the platform, `CI` and `SMOKE_GL` alone: on a Mac outside CI on its GPU, otherwise in software, as a
+ * runner with no GPU must. `SMOKE_GL=software` draws as CI does on the Mac. The budget run (`measureBuild`) is always software, as CI compares with it. */
+export function smokeGL(platform = process.platform, env = process.env) {
+  const asked = env.SMOKE_GL ?? '';
+  if (asked && asked !== 'software') return { error: `SMOKE_GL is "${asked}": it takes software or nothing` };
+  if (asked) return { gl: 'software', args: CHROME_ARGS, why: 'SMOKE_GL=software' };
+  if (env.CI) return { gl: 'software', args: CHROME_ARGS, why: 'in CI' };
+  if (platform !== 'darwin') return { gl: 'software', args: CHROME_ARGS, why: 'not on a Mac' };
+  return { gl: 'gpu', args: GPU_ARGS, why: 'on a Mac outside CI' };
+}
+
+/** What drew the page, as the page's WebGL names it (UNMASKED_RENDERER_WEBGL), against what was asked: { text, fault }. Software asked and a GPU got
+ * would not be the run CI makes, so that is a fault; the GPU asked and software got is the same run as CI's, only slower, so it is only said. */
+export function glSaid(choice, renderer) {
+  const got = !renderer ? null : /swiftshader/i.test(renderer) ? 'software' : 'gpu';
+  const name = { software: 'software', gpu: 'the GPU' };
+  const text = `drawn by ${renderer || 'a renderer the page did not name'}${got && got !== choice.gl ? `, though ${name[choice.gl]} was asked for (${choice.why})` : ` (${name[choice.gl]}: ${choice.why})`}`;
+  return { text, fault: choice.gl === 'software' && got === 'gpu' ? `asked for software (${choice.why}) but ${renderer} drew it, so this is not the run CI makes` : '' };
+}
+
+/** The renderer a page of this browser draws with, read in a blank page of its own: the same GPU process the game's pages use. */
+export async function rendererOf(browser) {
+  const page = await browser.newPage();
+  try {
+    return await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+      if (!gl) return null;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '') || null;
+    });
+  } finally {
+    await page.close();
+  }
+}
+
 /** How long a page may take to reach "Ready": one limit for the smoke test and the budget run (CI's software GL has taken 79 to 134 s, #760). */
 export const LOAD_TIMEOUT_MS = 300000;
 

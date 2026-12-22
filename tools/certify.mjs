@@ -71,8 +71,9 @@ export function dirtyRefusal(files) {
 }
 
 // The smoke test's switches for trying something (shorter phases, another set-up, a slowed CPU). CI sets none, so one left set in a session's shell
-// would record a run CI never makes: an undefined value here is taken out of the step's environment.
-const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined };
+// would record a run CI never makes: an undefined value here is taken out of the step's environment. SMOKE_GL too, so a certified run on the Mac
+// is always the GPU's, the one it was measured as (#2066).
+const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined, SMOKE_GL: undefined };
 
 /** A step's environment: the shell's, with the step's own values over it and whatever it sets to undefined taken out. */
 export function envFor(step, base = {}) {

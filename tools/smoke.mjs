@@ -26,6 +26,7 @@
 //   npm run smoke                  SMOKE_SECONDS=10 npm run smoke   shorter phases
 //   SMOKE_CPU_THROTTLE=6 npm run smoke   the CPU slowed six times, as a starved machine is: every wait counts game time (#770), so this passes
 //   CHROME_PATH=/path/to/chrome    to use a particular Chrome (else a system Chrome is looked for)
+//   SMOKE_GL=software              draw in software as CI does; on a Mac outside CI it draws on the GPU (#2066), and the first line names what drew it
 //   SMOKE_PART=load                only load, measure the frame budget, run the phases and load the seed again to compare what it dealt (CI's Smoke load job, on the build)
 //   SMOKE_PART=play                only load, make the girls and sound run, do every action, ride and scene, and measure what that reached (CI's Smoke play job, SMOKE_DEV=1)
 // With no SMOKE_PART it runs both parts in one load, as before the split (#1182). Each part fails on the same errors, so neither job is blind to a fault.
@@ -34,7 +35,7 @@ import { cpus, totalmem } from 'node:os';
 import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
-import { CHROME_ARGS, LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
+import { LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, glSaid, loadStepLines, recordLoadSteps, rendererOf, smokeGL, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDES_LEFT_OUT, RIDE_KEYS, RIDE_MIN_M, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, spawnEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
@@ -59,6 +60,13 @@ if (!['', 'load', 'play'].includes(PART)) {
 const LOADS = PART !== 'play'; // the frame budget and the weather phases
 const PLAYS = PART !== 'load'; // the girls and sound made to run, every action, ride and scene, and what the run reached
 
+// On the Mac's GPU outside CI, about 20 s quicker a load; in software in CI, off a Mac or with SMOKE_GL=software, as a runner with no GPU must (#2066).
+const GL = smokeGL();
+if (GL.error) {
+  console.error(`smoke: ${GL.error}.`);
+  process.exit(2);
+}
+
 const executablePath = chromePath();
 if (!executablePath) {
   console.error('smoke: no Chrome found. Set CHROME_PATH.');
@@ -80,10 +88,17 @@ const browser = await puppeteer.launch({
   protocolTimeout: PROTOCOL_TIMEOUT_MS,
   executablePath,
   headless: 'new',
-  args: [...CHROME_ARGS, '--mute-audio'], // software GL, so it runs on a CI runner with no GPU; and whatever the game plays, nothing comes out
+  args: [...GL.args, '--mute-audio'], // whatever the game plays, nothing comes out
 });
 
-console.log(`smoke: ${await browser.version()}, ${cpus().length} cpus, ${Math.round(totalmem() / 1e9)} GB, node ${process.version}`);
+const drawn = glSaid(GL, await rendererOf(browser));
+console.log(`smoke: ${await browser.version()}, ${drawn.text}, ${cpus().length} cpus, ${Math.round(totalmem() / 1e9)} GB, node ${process.version}`);
+if (drawn.fault) {
+  console.error(`smoke failed: ${drawn.fault}`);
+  await browser.close();
+  await (server.close?.() ?? server.httpServer.close());
+  process.exit(1);
+}
 const problems = [];
 async function run() {
   const t0 = Date.now();
