@@ -5,11 +5,24 @@
 //   - `new` of a constructor whose name ends in Material (`new THREE.MeshStandardMaterial(...)`, `new MeshBasicMaterial()`, `new FooMaterial()`);
 //   - a class that extends one (`class Glow extends THREE.ShaderMaterial`), as each `new` of it makes one;
 //   - `.clone()` of something named as a material: `mat`, `material`, `mats[i]`, `materials[i]`, or a name ending in one (`rimMat`,
-//     `mesh.material`, `glassMaterial`), as a clone is a new material however alike.
-// It can't see a constructor handed in as a value (`new K()` in core/materialPool.ts) or a clone of a material under another name (`m.clone()`).
+//     `mesh.material`, `glassMaterial`), or an entry of a table of them (`MAT.plastic`, `PAL.chrome`, `mats.body`, `bodyMats.rim`), as a clone
+//     is a new material however alike;
+//   - a material's constructor taken as a value (`const M = THREE.MeshBasicMaterial`), as whatever it is handed to makes materials with it.
+// It can't see what only types would tell (the lint runs without them, #1883): a constructor handed in under another name (`new K()` in
+// core/materialPool.ts), a clone of a material under a name that doesn't say so (`original.clone()`, `steel.clone()`, `M.rim.clone()`), a mesh
+// made with no material (three gives it a plain one) and a model's own materials from its file (world/assets.ts).
 
 /** A name that says it is a material, or a list of them: `mat`, `materials`, `rimMat`, `glassMaterial`, not `format` or `matrix`. */
 export const MATERIAL_NAME = /^(mats?|materials?)$|[a-z0-9_](Mats?|Materials?)$/;
+
+/** A table of materials by part, whose entries are materials: `MAT.plastic`, `PAL.chrome`, `mats.body`, `bodyMats.rim`, not `material.color`. */
+export const MATERIAL_TABLE = /^(MAT|MATS|PAL|mats|materials|palette)$|[a-z0-9_](Mats|Materials)$/;
+
+/** The name of the table an entry is read from (`MAT` of `MAT.plastic`, `bodyMats` of `this.bodyMats.rim`), or null when it isn't one's entry. */
+function tableOf(node) {
+  if (node.type === 'ChainExpression') return tableOf(node.expression);
+  return node.type === 'MemberExpression' && !node.computed ? lastName(node.object) : null;
+}
 
 /** The last name in a callee or an object (`THREE.MeshStandardMaterial` → MeshStandardMaterial, `mats[k]` → mats), or null. */
 function lastName(node) {
@@ -76,7 +89,9 @@ export const materialFromKit = {
         const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
         if (callee.type !== 'MemberExpression' || callee.computed || callee.property.name !== 'clone') return;
         const name = lastName(callee.object);
+        const table = tableOf(callee.object);
         if (name && MATERIAL_NAME.test(name)) report(node, `${name}.clone()`);
+        else if (name && table && MATERIAL_TABLE.test(table)) report(node, `${table}.${name}.clone()`);
       },
     };
   },

@@ -22,6 +22,9 @@ describe('a material made outside a kit or the palette (#2028)', () => {
     ['mesh.material?.clone()', 'material.clone()'],
     ['rimMat.clone()', 'rimMat.clone()'],
     ['mats[k].clone()', 'mats.clone()'],
+    ['MAT.plastic.clone()', 'MAT.plastic.clone()'],
+    ['PAL.chrome?.clone()', 'PAL.chrome.clone()'],
+    ['this.bodyMats.rim.clone()', 'bodyMats.rim.clone()'],
     ['const M = THREE.MeshLambertMaterial; new M()', 'MeshLambertMaterial taken as a value'],
     ['pool([[THREE.MeshBasicMaterial, 4]])', 'MeshBasicMaterial taken as a value'],
   ])('fails %s', (code, what) => {
@@ -33,6 +36,7 @@ describe('a material made outside a kit or the palette (#2028)', () => {
     'm instanceof THREE.Material',
     'new THREE.Mesh(geo, paletteMaterial(\'timber\'))',
     'format.clone(); matrix.clone(); v.clone(); geo.clone()',
+    'material.color.clone(); mat.color.clone(); MAT.plastic.color.clone(); mesh.position.clone()',
     'import { MeshBasicMaterial } from \'three\'; let m: MeshBasicMaterial | null = null',
     'let m: THREE.MeshStandardMaterial; type Std = THREE.MeshStandardMaterial; const p: THREE.MeshStandardMaterialParameters = {}',
     'const a = { MeshStandardMaterial: 1 }',

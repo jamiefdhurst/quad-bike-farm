@@ -538,7 +538,7 @@
   },
   "src/vehicle/griffinModel.ts": {
     "farm/material-from-kit": {
-      "count": 33
+      "count": 35
     }
   },
   "src/vehicle/harrowModel.ts": {
@@ -646,7 +646,7 @@
   },
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
-      "count": 66
+      "count": 80
     }
   },
   "src/vehicle/racerDetail.ts": {
@@ -746,7 +746,7 @@
   },
   "src/vehicle/tractorModel.ts": {
     "farm/material-from-kit": {
-      "count": 25
+      "count": 26
     }
   },
   "src/vehicle/trailerLoads.ts": {
@@ -786,7 +786,7 @@
   },
   "src/vehicle/vauclairModel.ts": {
     "farm/material-from-kit": {
-      "count": 32
+      "count": 37
     }
   },
   "src/vehicle/wiperModel.ts": {
@@ -801,7 +801,7 @@
   },
   "src/vehicle/yakDetail.ts": {
     "farm/material-from-kit": {
-      "count": 1
+      "count": 2
     }
   },
   "src/vibration/vibrationModel.ts": {
