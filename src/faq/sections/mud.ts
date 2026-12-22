@@ -43,6 +43,13 @@ export const MUD = {
       tip: 'The green lane ruts up through a wet day and takes days to dry. Keep steady and off the wheelspin.',
     },
     {
+      q: 'Why do the ruts on the track look different on another farm?',
+      a: `Each farm has its own ruts worn into the Home Loop, the green lane and the grass track round the boundary. They wander a little across the track,
+          the wheels run closer together in places (a quad's) and wider in others (the tractor's), they are deep and dark in some stretches and shallow in
+          others, one wheel runs on dry grass now and then, and here and there someone else's line cuts across them. They belong to the farm, so they
+          are the same every time you load it, and a new farm has different ones. The ruts your own tyres leave behind you are on top of them, and fade.`,
+    },
+    {
       q: 'How do I get the RB300 up a bank or out of a bog when it won’t start?',
       a: `Look at the hook on the RB300's front and press <kbd>E</kbd> to take it, walk it to a tree (look at the trunk, within about six metres, and press <kbd>E</kbd>), then
           hold <kbd>X</kbd> by the RB300 or sitting on it. The cable draws tight and the RB300 pulls itself up to the tree with its brakes off, engine running or
