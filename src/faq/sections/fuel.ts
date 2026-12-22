@@ -11,6 +11,14 @@ export const FUEL = {
           can by holding <kbd>E</kbd> at the green petrol tank. <kbd>G</kbd> puts it down; you can't ride holding it.`,
     },
     {
+      q: 'What is all that on the fuel tanks?',
+      a: `Both tanks by the barn are bunded: a steel skin round the tank itself, so a leak stays inside, standing on a concrete slab with a lip
+          round it for the same reason. The dial on top is the contents gauge, and beside it are the filler cap and the vent pipe. The cabinet on the
+          end holds the pump (its door stands open, the padlock hung on its staple) and the meter on its face counts the litres drawn. The nozzle hangs in
+          its holster on the cabinet's end with the hose over a hook. You don't lift it: hold <kbd>E</kbd> at the tank with a jerry can and it fills.
+          The yellow bin by each slab is the spill kit.`,
+    },
+    {
       q: 'Can I carry a jerry can or the toolbox on a quad?',
       a: `Yes, on the rack over the back wheels of the Farm 300, Bruin, RB300 and the other quads with one. Carry the jerry can or the toolbox up to it and press <kbd>E</kbd> to stand it
           on the rack. With it there, tap <kbd>E</kbd> to take it off again, or hold <kbd>E</kbd> to do up the orange strap (hold again to undo it and take the load). A strapped load never

@@ -19,7 +19,7 @@ No piece carries a far version yet.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 15 |
+| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 14 |
 
 ### Concrete paint
 
@@ -63,7 +63,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 2 |
+| `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 3 |
 | `gratePieces` | A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x | kind | road, gully |  | 11 | 132 | 1 | 1 |
 | `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 1 |
 
@@ -73,7 +73,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
+| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 10 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 11 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 1 |
@@ -107,7 +107,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 0 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 1 |
 
 ### Stone
 
@@ -213,7 +213,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `ironTexture` | Black wrought iron, hammered and pitted, with a brown rust bloom | random |  |  | 1 | 2 | 1 | 2 |
-| `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 1 |
+| `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 0 |
 | `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 0 |
 | `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
 | `buildYardGates` | The steel field gates at the yard's ways out, hung open on stone or timber posts; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,280 | 4 | 1 |
@@ -250,10 +250,10 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `lockMaterials` | A chain's and a padlock's materials: chain gone brown, the lock's steel, its dark keyway | nothing |  |  | 3 | 864 | 3 | 1 |
 | `entranceMaterials` | The kit's materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth | random |  |  | 10 | 2,880 | 10 | 1 |
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
-| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 1 |
+| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 2 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
 | `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
-| `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 1 |
+| `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 2 |
 | `addConcreteBlock` | An interlocking concrete block, 1.6 by 0.8 by 0.8 m, chamfered with two studs and a rusty lifting eye, a few centimetres sunk | parts, materials, x, y, z, yaw, tilt, { l, w } |  |  | 2 | 284 | 2 | 1 |
 | `addHeightBarrier` | A height barrier across a way: two square posts, a beam on angle cleats with reflective bands and a limit plate, along x facing +z | parts, materials, span, groundL, groundR, { clear, post, beam } |  |  | 6 | 690 | 6 | 1 |
 | `addSignBoard` | A works sign: a galvanised board with folded edges and a reflective edge round its face, on two square posts, facing +z | parts, materials, face material, { w, h, bottom, post }, groundL, groundR |  |  | 5 | 846 | 5 | 1 |
@@ -380,7 +380,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildDoorHandle` | A door handle of `kind`, facing +z | kind, { mats } | push, pull, lever, flap |  | 2 | 940 | 1 | 2 |
 | `buildGrabHandle` | A grab handle on two stands, running along x | { len, stand, r, mats } |  |  | 1 | 64 | 1 | 1 |
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 680 | 1 | 1 |
-| `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 388 | 1 | 0 |
+| `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 388 | 1 | 1 |
 | `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 3,302 | 2 | 4 |
 | `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 940 | 2 | 8 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
@@ -484,8 +484,8 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 | `buildPullKnob` | A pull knob (choke, lights), pulled out by `out` m | { out, mats } |  |  | 6 | 384 | 2 | 1 |
 | `buildRotaryKnob` | A rotary knob turned by `turn` radians | { r, turn, mats } |  |  | 2 | 3,972 | 2 | 0 |
 | `buildLampLens` | A warning lamp: a small lens in a bezel, its colour a name from the palette or a material | { r, colour, bezel, mats } |  |  | 2 | 324 | 2 | 1 |
-| `buildGaugeBezel` | The ring and glass a dial sits in, facing +z | { r, depth, mats } |  |  | 2 | 284 | 2 | 0 |
-| `buildVent` | An air vent with slats, rectangular or round, facing +z | { w, h, slats, round, mats } |  |  | 6 | 3,862 | 2 | 0 |
+| `buildGaugeBezel` | The ring and glass a dial sits in, facing +z | { r, depth, mats } |  |  | 2 | 284 | 2 | 1 |
+| `buildVent` | An air vent with slats, rectangular or round, facing +z | { w, h, slats, round, mats } |  |  | 6 | 3,862 | 2 | 1 |
 | `buildGlovebox` | A glovebox lid with its catch, facing +z | { w, h, mats } |  |  | 3 | 602 | 3 | 1 |
 
 ### Touch wear

@@ -40,7 +40,7 @@ export function setUpFuel(game: object, random: () => number): void {
   if (!isFuelGame(game)) throw new Error('refuelling needs the scene, the physics, the world and the interaction');
   const g = game;
   const L = g.world.layout;
-  // The petrol tank keeps its own label colours: `paper` and `ink` unset, as they always were.
+  // The petrol tank's board takes the tank's own colours, yellow and black with the flammable triangle: `paper` and `ink` unset.
   const fuelTank = new FuelTank({ scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, position: L.fuelTank, yaw: L.fuelTank.yaw, paper: undefined, ink: undefined });
   g.fuelTank = fuelTank;
   const [canSpot, premixSpot, dieselSpot]: CanSpot[] = randomJerryCanSpots(L, random, 3); // the three cans start in different places
@@ -65,6 +65,8 @@ export function setUpFuel(game: object, random: () => number): void {
     position: L.dieselBowser,
     yaw: L.dieselBowser.yaw,
     text: 'RED DIESEL',
+    sub: 'FARM USE ONLY',
+    flammable: false, // diesel is not highly flammable, so its board has no triangle
     colour: 0x2d5a38,
     paper: '#b3261e',
     ink: '#f4efe0',
