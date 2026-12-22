@@ -53,10 +53,25 @@ export const GIRL_ACTIONS_LEFT_OUT = [];
 /** Vehicle verbs left out for the same reason. Empty today. */
 export const VEHICLE_VERBS_LEFT_OUT = [];
 
+/**
+ * Rides not held to moving their vehicle (#1990), each still ridden so its engine and drive train run: matched in `rideEach` on the vehicle's own state, with
+ * why. Not a vehicle by name, so one that comes right (its job done) is held to it again.
+ */
+export const RIDES_LEFT_OUT = [
+  { name: 'seizedBrake', why: 'a barn find whose seized brake is still to free (the old bike\'s job on the bench): it holds the wheels whatever Space does, as it does for a player' },
+];
+
 /** Whether a vehicle verb has a vehicle to be done on: some are for one kind (`rackcan` a quad with a rack, `backcan` a Land Rover). Every verb is done on every kind. */
 export const VERB_WAIT_MS = 40;
 export const ACTION_WAIT_MS = 60;
 export const RIDE_MS = 1500;
+/** The least a ride must move its vehicle, in metres: under it the ride ran the engine and not the drive train or the tyres on the move (#1990). */
+export const RIDE_MIN_M = 0.5;
+/**
+ * The keys a ride presses, as the key map has them for riding (`CONTEXTS.ride` in src/input/controlMap.ts; tests/smokeRides.test.js holds them to
+ * it). They go in as key events on the window, through the game's own listener and key map, as a player's would.
+ */
+export const RIDE_KEYS = { throttle: 'KeyW', parkBrake: 'Space', clutch: 'ShiftLeft', first: 'Digit1' };
 
 /**
  * Every girl action for each girl who can do it, each started with the girls stood about and free. Returns { ran, problems }.
@@ -362,6 +377,30 @@ export async function deliverEach({ wait }) {
     const at = q.position;
     return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
   };
+  // Free ground 9 or 11 m from the turning circle's middle, inside the clear disc the lorry turns on and outside the mover's 8 m loop, nearest the drop
+  // first but 6 m or more from it: a box over a tractor's footprint, turned as the vehicle is, touching nothing solid but the ground (as the console's
+  // spawn looks, src/farm/spawnVehicle.ts). The vehicle is put there as it stood; false if nowhere was free.
+  const offTheDrop = (unit) => {
+    const q = unit.quad;
+    const body = q.physics.body;
+    const R = g.RAPIER;
+    const box = new R.Cuboid(1.5, 0.9, 2.6);
+    const turned = { x: 0, y: Math.sin(q.yaw / 2), z: 0, w: Math.cos(q.yaw / 2) };
+    const ground = g.world.terrain?.collider.handle;
+    const free = (x, z) => !g.physics.intersectionWithShape({ x, y: g.world.heightAt(x, z) + 1.15, z }, turned, box, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, body, (c) => c.handle !== ground);
+    const at = body.translation();
+    const c = host.circle;
+    const spots = [];
+    for (let i = 0; i < 36; i++) for (const r of [9, 11]) spots.push({ x: c.x + r * Math.cos((i * Math.PI) / 18), z: c.z + r * Math.sin((i * Math.PI) / 18) });
+    const off = (p) => Math.hypot(p.x - at.x, p.z - at.z);
+    const spot = spots.filter((p) => off(p) >= 6).sort((a, b) => off(a) - off(b)).find((p) => free(p.x, p.z));
+    if (!spot) return false;
+    q.physics.reset(spot.x, g.world.heightAt(spot.x, spot.z) + (at.y - g.world.heightAt(at.x, at.z)), spot.z, q.yaw);
+    q.recordTransform();
+    q.prevPos.copy(q.currPos);
+    q.prevQuat.copy(q.currQuat);
+    return true;
+  };
   const problems = [];
   let ran = 0;
   const models = ['hornet', 'hartley'].filter((m) => g.specsById[m]);
@@ -408,6 +447,9 @@ export async function deliverEach({ wait }) {
       const still = () => Math.hypot(at.linvel().x, at.linvel().y, at.linvel().z) < 0.3; // a vehicle at rest reads under a step of gravity, 0.16 m/s
       await smokeWait(5, () => still());
       if (!still()) throw new Error(`it was still moving at ${unit.quad.speed.toFixed(2)} m/s 5 s after it was let go`);
+      // The mover lets every delivery down on the same spot, and here two come back to back with nothing taking the first away: the tractor came down
+      // on the Hornet and neither could be ridden off (#1990). A player drives one away before the next comes, so it goes onto free ground by the circle.
+      if (!offTheDrop(unit)) throw new Error('there was no free ground by the turning circle to take it to');
       await smokeWait(wait / 1000);
       ran++;
     } catch (e) {
@@ -417,10 +459,27 @@ export async function deliverEach({ wait }) {
   return { ran, listed: models.length, problems };
 }
 
-/** Each vehicle mounted, started, the throttle held for a moment, and got off. Returns { ran, listed, problems }. */
-export async function rideEach({ ms }) {
+/**
+ * Each vehicle mounted, started, its parking brake let off, a manual put in first, the throttle held for a moment, and got off (#1990). A ride that
+ * moved its vehicle less than `minMetres` is a problem naming it, unless `leftOut` (RIDES_LEFT_OUT's names) says why it can't move. Returns
+ * { ran, listed, problems, rides }, `rides` saying how far each went and why one was left out.
+ */
+export async function rideEach({ ms, keys, minMetres, leftOut }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  // A key goes down or up as a player's does: an event on the window, through the game's listener and key map (src/core/input.ts).
+  const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }));
+  const tap = async (code) => {
+    key('keydown', code);
+    await sleep(50); // a frame or more, so the game sees the press
+    key('keyup', code);
+  };
+  const letGo = () => { for (const code of [keys.throttle, keys.clutch]) key('keyup', code); };
+  // What it was doing, for a ride that didn't move: the gear (a manual's, or an automatic's drive or reverse), the brake and the engine.
+  const stateOf = (q) => {
+    const gear = q.manual ? `gear ${q.drivetrain.gear}` : q.reverse ? 'reverse' : 'drive';
+    return `${gear}, parking brake ${q.parkBrake ? 'on' : 'off'}, engine ${q.engine.isRunning ? 'running' : 'stopped'}, ${q.forwardSpeed.toFixed(2)} m/s`;
+  };
   // Off whatever you are on, driving it or on the back of a girl's (she may need a moment to stop).
   const getOff = async () => {
     for (let i = 0; i < 20 && g.boardUnit; i++) {
@@ -438,32 +497,49 @@ export async function rideEach({ ms }) {
     return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
   };
   const problems = [];
+  const rides = [];
   let ran = 0;
   for (const c of g.companions) g.settleGirl(c); // so none is driving off with you on the back
   for (const u of [...g.units]) {
     window.smokeDoing = `riding ${u.id}`;
     try {
       await getOff();
-      const at = u.quad.position;
-      if (u.quad.rider || u.quad.driver || g.companions.some((c) => c.quad === u.quad && c.fsm.is('driving', 'seated'))) continue; // someone has it
+      const q = u.quad;
+      const at = q.position;
+      if (q.rider || q.driver || g.companions.some((c) => c.quad === q && c.fsm.is('driving', 'seated'))) continue; // someone has it
       g.player.moveTo({ x: at.x + 2, y: g.world.groundHeightAt(at.x + 2, at.z) + 0.5, z: at.z });
       g.mount(u);
       if (g.riddenUnit !== u) throw new Error(g.boardUnit ? `could not get on: still on ${stuckWhy()}` : 'could not get on');
       g.console.host.vehicleVerb(u.id, 'start');
-      g.input.down.add('KeyW');
+      // A vehicle is parked with its brake on (game.ts) and a manual is left in neutral: let the brake off if it is on, and put a manual in first,
+      // the clutch held past the time that rushes a change into a false neutral, and let up as the throttle goes on.
+      if (q.parkBrake) await tap(keys.parkBrake);
+      if (q.manual) {
+        key('keydown', keys.clutch);
+        await sleep(400);
+        await tap(keys.first);
+      }
+      const from = { x: q.position.x, z: q.position.z };
+      key('keydown', keys.throttle);
+      if (q.manual) key('keyup', keys.clutch);
       await sleep(ms);
-      g.input.down.delete('KeyW');
+      key('keyup', keys.throttle);
       await sleep(ms / 3);
+      const moved = Math.hypot(q.position.x - from.x, q.position.z - from.z);
+      // Still ridden, so its engine and drive train run, but not held to the distance when RIDES_LEFT_OUT names why it can't move.
+      const why = leftOut.includes('seizedBrake') && u.barnFind?.brakeSeized ? 'its brake is seized, a barn find\'s job not yet done' : null;
+      rides.push({ id: u.id, moved, leftOut: why });
+      if (!why && !(moved >= minMetres)) problems.push(`riding ${u.id} moved it ${moved.toFixed(2)} m, under ${minMetres} m (${stateOf(q)})`);
       await getOff();
       ran++;
     } catch (e) {
-      g.input.down.delete('KeyW');
+      letGo();
       problems.push(`riding ${u.id} threw: ${e.message}`);
     }
   }
   await getOff();
   if (g.boardUnit) problems.push(`could not get off the last vehicle (${stuckWhy()})`);
-  return { ran, listed: g.units.length, problems };
+  return { ran, listed: g.units.length, problems, rides };
 }
 
 /** Every scene in SCENES, then `scene end`. A scene that stops at a line says so in what it returns (runScene catches), which is a problem. */
