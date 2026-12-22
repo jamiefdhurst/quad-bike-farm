@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 209 pieces.
+50 kit modules, 211 pieces.
 
 ## Kits by thing
 
@@ -149,13 +149,15 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 4 |
+| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 5 |
 | `handLabelTexture` | A label written by hand on card, tape or a tag, a little crooked and smudged | text, { ground, ink, aspect } | card, tape, tag |  | 1 | 2 | 1 | 0 |
 | `tyreWallTexture` | A tyre's sidewall square on, its size moulded round it, for a ring | text, { inner, dust } |  |  | 1 | 2 | 1 | 1 |
 | `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 2 |
 | `tyreWallMaterial` | A tyre's sidewall material, for a ring laid on the tyre's face | text, { inner, dust } |  |  | 1 | 64 | 1 | 1 |
 | `paintedBoardMaterial` | A painted board worn at its edges, with a darker rubbed patch where each thing hangs | colour, rubs, length, height |  |  | 1 | 12 | 1 | 1 |
 | `slottedAngleMaterial` | A leg of slotted steel angle in chipped paint, punched along with slots and round holes | colour |  |  | 1 | 12 | 1 | 1 |
+| `ventedGuardMaterial` | A perforated guard's heat-darkened steel, see-through at its staggered holes | nothing |  |  | 1 | 48 | 1 | 1 |
+| `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, see-through round it | kind |  |  | 1 | 2 | 1 | 1 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings
@@ -185,7 +187,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 33 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 40 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 41 |
 
 ### Village textures
 
@@ -389,7 +391,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 21 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 22 |
 
 ### Fittings
 
@@ -499,7 +501,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildToggle` | A toggle switch, on or off | { on, mats } |  |  | 4 | 208 | 1 | 2 |
+| `buildToggle` | A toggle switch, on or off | { on, mats } |  |  | 4 | 208 | 1 | 3 |
 | `buildRocker` | A rocker switch, on or off | { on, w, h, mats } |  |  | 6 | 1,800 | 3 | 0 |
 | `buildPullKnob` | A pull knob (choke, lights), pulled out by `out` m | { out, mats } |  |  | 6 | 384 | 2 | 1 |
 | `buildRotaryKnob` | A rotary knob turned by `turn` radians | { r, turn, mats } |  |  | 2 | 3,972 | 2 | 0 |

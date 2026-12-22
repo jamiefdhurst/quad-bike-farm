@@ -17,6 +17,8 @@
 //   sleeveMaterial(word)                      a road cone's reflective sleeve, scuffed at its edges, with START or FINISH on it or nothing
 //   paintedBoardMaterial(colour, rubs, l, h)  a painted board worn at its edges with a rubbed patch where each thing hangs on it
 //   slottedAngleMaterial(colour)              a leg of slotted steel angle, painted, punched along with slots and holes
+//   ventedGuardMaterial()                     a perforated guard's heat-darkened steel, see-through at its holes
+//   stainMaterial(kind)                       a fuel or oil spill's stain with a tide line and runs, for a plane laid on a face
 //   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
 //
 // Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
@@ -596,6 +598,96 @@ export function slottedAngleMaterial(colour: string): THREE.MeshStandardMaterial
   }, 384), '#56606a', 0.6);
 }
 
+/** A material made once for its key and shared, with no page to draw on its `plain` colour. */
+function sharedOn(key: string, make: () => THREE.CanvasTexture, plain: string, settings: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const old = flat.get(key);
+  if (old) return old;
+  const page = typeof document !== 'undefined';
+  const m = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : plain, map: page ? make() : null, ...settings });
+  m.name = `workshop ${key}`;
+  flat.set(key, m);
+  return m;
+}
+
+/**
+ * A perforated guard's steel, gone straw, brown and blue with heat and sooted (the heat texture), punched through with staggered round
+ * holes you see the hot part through: alpha-tested and drawn on both sides, for an open shell round a silencer. A quarter of a metre a tile.
+ */
+export function ventedGuardMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('vented guard', () => drawn('vented guard', 256, (ctx, w, h) => {
+    ctx.drawImage(heatTexture().image, 0, 0, w, h);
+    const step = w / 10;
+    const ring = (x: number, y: number) => {
+      for (const dx of [0, -w]) {
+        ctx.fillStyle = 'rgba(20,16,12,0.5)'; // a dark ring where the punch pressed it
+        ctx.beginPath();
+        ctx.arc(x + dx, y, step * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    const hole = (x: number, y: number) => {
+      for (const dx of [0, -w]) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y, step * 0.27, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    const at = (fn: (x: number, y: number) => void) => {
+      for (let row = 0; row < 10; row++) for (let col = 0; col < 10; col++) fn((col + 0.5 + (row % 2) * 0.5) * step, (row + 0.5) * step);
+    };
+    at(ring);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000';
+    at(hole);
+    ctx.globalCompositeOperation = 'source-over';
+  }), '#5a4c44', { roughness: 0.7, metalness: 0.45, alphaTest: 0.5, side: THREE.DoubleSide });
+}
+
+/**
+ * A spill's stain, for a plane laid a millimetre off a face round where it was spilt: `fuel` a brown tide-marked patch with runs out to
+ * its edges, `oil` a black one. See-through where there is none.
+ */
+export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial {
+  const [r, g, b] = kind === 'fuel' ? [52, 32, 12] : [18, 14, 10];
+  return sharedOn(`stain ${kind}`, () => drawn(`stain ${kind}`, 128, (ctx, w, h, random) => {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { // the soaked patch, ragged, round the middle where the cap or the spout stands
+      const a = random() * Math.PI * 2;
+      const at = w * (0.12 + random() * 0.18);
+      const x = w / 2 + Math.cos(a) * at;
+      const y = h / 2 + Math.sin(a) * at;
+      const rad = w * (0.07 + random() * 0.1);
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      grad.addColorStop(0, `rgba(${r},${g},${b},0.75)`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    ctx.strokeStyle = `rgba(${r * 0.6},${g * 0.6},${b * 0.6},0.22)`; // the tide line where a spill dried, soft
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.2) {
+      const rr = w * (0.27 + 0.05 * Math.sin(a * 3 + 1) + random() * 0.03);
+      const x = w / 2 + Math.cos(a) * rr;
+      const y = h / 2 + Math.sin(a) * rr;
+      if (a === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 6; i++) { // runs out from it, the way the tank's top sheds it
+      const a = random() * Math.PI * 2;
+      const len = w * (0.2 + random() * 0.25);
+      ctx.strokeStyle = `rgba(${r},${g},${b},0.35)`;
+      ctx.lineWidth = 2 + random() * 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + Math.cos(a) * w * 0.2, h / 2 + Math.sin(a) * h * 0.2);
+      ctx.lineTo(w / 2 + Math.cos(a) * (w * 0.2 + len), h / 2 + Math.sin(a) * (h * 0.2 + len));
+      ctx.stroke();
+    }
+  }), kind === 'fuel' ? '#5c3c16' : '#120e0a', { transparent: true, depthWrite: false, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
 /** Stretches a geometry's UVs, 0..1 across, to `u` by `v` tiles: a cylinder of radius r and height h as `tiledUVs(geo, 2πr / tile, h / tile)`. */
 export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
   const uv = geo.getAttribute('uv');
@@ -637,6 +729,14 @@ export const KIT: Kit = {
     {
       name: 'slottedAngleMaterial', about: 'A leg of slotted steel angle in chipped paint, punched along with slots and round holes', takes: 'colour',
       sample: () => sampleMesh(new THREE.BoxGeometry(0.04, 0.5, 0.003).translate(0, 0.3, 0), slottedAngleMaterial('#5d6a72')),
+    },
+    {
+      name: 'ventedGuardMaterial', about: 'A perforated guard\'s heat-darkened steel, see-through at its staggered holes', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 24, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0.3, 0), ventedGuardMaterial()),
+    },
+    {
+      name: 'stainMaterial', about: 'A fuel or oil spill\'s stain with a tide line and runs, see-through round it', takes: 'kind',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), stainMaterial('fuel')),
     },
     {
       name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',

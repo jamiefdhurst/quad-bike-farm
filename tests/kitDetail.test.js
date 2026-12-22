@@ -98,6 +98,21 @@ describe('the spares rack (#738)', () => {
   });
 });
 
+describe('the generator (#738)', () => {
+  it('has its fixed parts merged, two sockets, a toggle that shows it running and a maker\'s plate', async () => {
+    const { buildGeneratorModel } = await import('../src/items/generatorModel.ts');
+    const { group, set } = buildGeneratorModel();
+    const body = group.getObjectByName('generatorBody');
+    expect(body.children.length).toBeLessThanOrEqual(12);
+    expect(group.getObjectByName('generatorPlate')).toBeTruthy();
+    const lever = group.getObjectByName('toggleLever');
+    set({ running: true });
+    const on = lever.rotation.x;
+    set({ running: false });
+    expect(lever.rotation.x).not.toBe(on);
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');
