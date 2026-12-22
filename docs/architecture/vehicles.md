@@ -75,7 +75,7 @@ Riding them is in modules of its own, which `Game` calls or keeps a one-line del
 
 ## The rolling road
 
-A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.ts` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.ts` is where the trailer stands, `src/world/rollingRoadModel.ts` the trailer, `src/world/rollingRoadHost.ts` the visit, the run and the girls, and `src/world/rollingRoadView.ts` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.ts`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
+A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.ts` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.ts` is where the trailer stands, `src/visitors/rollingRoadModel.ts` the trailer, `src/visitors/rollingRoadHost.ts` the visit, the run and the girls, and `src/world/rollingRoadView.ts` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.ts`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
 
 ## Where to start reading
 
