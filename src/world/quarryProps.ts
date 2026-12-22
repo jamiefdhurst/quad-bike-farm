@@ -46,6 +46,7 @@ import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fenci
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
 
 import type { BuildContext } from './buildContext.ts';
 import type { Quarry } from './quarry.ts';
@@ -325,10 +326,11 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
     if (!treeB) throw new TypeError('The pit\'s oaks need both tree models'); // reading the second's scene threw
     sets.push([nearA, farA, oaks[0], true], [treeB.scene, farOf(treeB.scene, farTree), oaks[1], true]);
   }
+  // Through the kit (the birch is its piece), near and far each on its own: they swap with the rest of the pit's trees at `treeFullDistance`, not as a piece.
   for (const [model, farModel, list, castShadow] of sets) {
     if (!list.length) continue;
-    near.add(...instanceModel(model, list, { castShadow }).children);
-    far.add(...instanceModel(farModel, list, { castShadow }).children);
+    near.add(...placeInNumbers(model, list, { castShadow }).children);
+    far.add(...placeInNumbers(farModel, list, { castShadow }).children);
   }
   near.name = 'pitScrubNear';
   far.name = 'pitScrubFar';
@@ -363,7 +365,7 @@ function buildBoulders(c: BuildContext, quarry: Quarry, plants: PitPlants, site:
   }
   for (let i = 0; i < S.shapes; i++) {
     const mine = stones.filter((_, k) => k % S.shapes === i);
-    if (mine.length) site.add(tiledInstances(rockGeometry(random, S.detail), material, mine, { tileSize: MODEL_TILE, name: 'quarryStones' })); // sunk in the scree, so no shadow of their own: the big ones keep theirs
+    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.detail), material }, mine, { tileSize: MODEL_TILE, name: 'quarryStones' })); // sunk in the scree, so no shadow of their own: the big ones keep theirs
   }
   const bigShapes = Array.from({ length: S.bigShapes }, (): THREE.Matrix4[] => []);
   plants.big.forEach(([x = NaN, z = NaN, size = NaN], k) => {
@@ -374,7 +376,7 @@ function buildBoulders(c: BuildContext, quarry: Quarry, plants: PitPlants, site:
     bigShapes[k % S.bigShapes]?.push(matrixAt(x, y, z, yaw, s * 1.15, s * 0.8, s));
   });
   for (const mine of bigShapes) {
-    if (mine.length) site.add(tiledInstances(rockGeometry(random, S.bigDetail), material, mine, { tileSize: MODEL_TILE, castShadow: true, name: 'quarryBoulders' }));
+    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.bigDetail), material }, mine, { tileSize: MODEL_TILE, castShadow: true, name: 'quarryBoulders' }));
   }
 }
 
@@ -684,7 +686,7 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
     if (!k.list.length) continue;
     const colour = k.colour;
     const colors = colour ? k.list.map(() => colour()) : undefined;
-    group.add(drawDistance.add(tiledInstances(k.geo, k.mat, k.list, { colors, name: `pit-${name}`, tileSize: MODEL_TILE }), 'roughDistance'));
+    group.add(drawDistance.add(placeInNumbers({ geometry: k.geo, material: k.mat }, k.list, { colors, name: `pit-${name}`, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   site.add(group);
   return group;
@@ -726,7 +728,7 @@ function buildFieldCover(c: BuildContext, quarry: Quarry, site: THREE.Group, rel
     if (!k.list.length) continue;
     const colour = k.colour;
     const colors = colour ? k.list.map(() => colour()) : undefined;
-    group.add(drawDistance.add(tiledInstances(k.geo, k.mat, k.list, { colors, name: `pit-${name}`, tileSize: MODEL_TILE }), 'roughDistance'));
+    group.add(drawDistance.add(placeInNumbers({ geometry: k.geo, material: k.mat }, k.list, { colors, name: `pit-${name}`, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   site.add(group);
   return group;
@@ -756,11 +758,14 @@ function buildLip(c: BuildContext, quarry: Quarry, plants: PitPlants, site: THRE
     lists[0]?.push(new THREE.Matrix4().compose(new THREE.Vector3(r.x, y + 0.012, r.z), q, new THREE.Vector3(r.s * (0.8 + random() * 0.4), r.s, r.s)));
   }
   const leaves = plantMaterial();
-  lists.forEach((m, i) => m.length && group.add(drawDistance.add(tiledInstances(shapes[i] ?? null, leaves, m, { tileSize: MODEL_TILE, name: 'pit-roots' }), 'roughDistance')));
+  lists.forEach((m, i) => {
+    const shape = shapes[i];
+    if (shape && m.length) group.add(drawDistance.add(placeInNumbers({ geometry: shape, material: leaves }, m, { tileSize: MODEL_TILE, name: 'pit-roots' }), 'roughDistance'));
+  });
   // The scree's loose stones, and with them the flints turned up in the rough (quarryPlants' `stones`): small, so a light shape and the rough's draw distance.
   const stones = scree.map((p) => matrixAt(p.x, ground(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s * (1.1 + (p.shape ?? NaN) * 0.5), p.s * (0.6 + (p.shape ?? NaN) * 0.3), p.s));
   for (const [x = NaN, z = NaN, size = NaN] of plants.stones) stones.push(matrixAt(x, ground(x, z) - size * 0.3, z, random() * TAU, size * (1.1 + random() * 0.4), size * (0.55 + random() * 0.3), size));
-  if (stones.length) group.add(drawDistance.add(tiledInstances(rockGeometry(random, 0), rockMaterial(), stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
+  if (stones.length) group.add(drawDistance.add(placeInNumbers({ geometry: rockGeometry(random, 0), material: rockMaterial() }, stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
   site.add(group);
   return group;
 }
@@ -1000,7 +1005,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
       const y = g.onLane ? ground(g.x, g.z) + (lane?.lift ?? 0.076) + (crown ? crownAt(crown, crown.half - (g.u - reach)) : 0) : surface(g.u, g.v);
       return matrixAt(g.x, y + g.size * 0.2, g.z, g.yaw, g.size, g.size * 0.45, g.size * 0.8);
     });
-    const chips = tiledInstances(chippingGeometry(), new THREE.MeshStandardMaterial({ color: 0xa79f8c, roughness: 0.9 }), matrices, { name: 'pitEntranceChippings' });
+    const chips = placeInNumbers({ geometry: chippingGeometry(), material: new THREE.MeshStandardMaterial({ color: 0xa79f8c, roughness: 0.9 }) }, matrices, { name: 'pitEntranceChippings' });
     group.add(chips);
   }
 

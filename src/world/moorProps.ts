@@ -18,6 +18,7 @@ import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { worldBox } from './outbuildingProps.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
 import { buildBridleGate } from './kits/gates.ts';
 import * as kit from './roadSigns.ts';
 import { enableShadows } from './assets.ts';
@@ -500,7 +501,7 @@ export function buildMoorProps(c: BuildContext): {
       for (let k = 0; k < stack; k++) turves.push(matrixAt(x + (random() - 0.5) * 0.1, heights.heightAt(x, z) + 0.06 + k * 0.12, z, Math.atan2(-uz, ux) + (random() - 0.5) * 0.5, 1, 1, 1));
     }
   }
-  scene.add(tiledInstances(turfGeo, turfMat, turves, { tileSize: MODEL_TILE, name: 'peat turves' }));
+  scene.add(placeInNumbers({ geometry: turfGeo, material: turfMat }, turves, { tileSize: MODEL_TILE, name: 'peat turves' })); // the kit's box (worldBox), through the kit
 
   buildSpring(c, M, group);
   enableShadows(group);
