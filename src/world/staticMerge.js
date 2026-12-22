@@ -380,7 +380,7 @@ export class StaticMerge {
         // In the merge (or left out of it by it) and unchanged since, it stays wanted however long the root's hold has grown, or each change elsewhere
         // took the rest apart (#1824).
         const kept = (e.merged.has(o) || e.left.has(o)) && s.since <= e.mergedAt;
-        if (s.shown && s.layers === DRAWN && (kept || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o);
+        if (s.shown && s.layers === DRAWN && (kept || fresh || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o); // DIAGNOSTIC #1928: the fix
       }
       for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
     };
