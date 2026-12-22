@@ -1,5 +1,6 @@
 // Instanced meshes split into tiles of ground (tiles.ts), and the draw distance that hides far tiles of small ground cover. Anything new
-// scattered over the farm in numbers goes through `tiledInstances` (or `instanceModel` for a model), never one InstancedMesh for the lot.
+// scattered over the farm in numbers goes through `tiledInstances` (or `instanceModel` for a model), never one InstancedMesh for the lot, and a kit's
+// piece through `placeInNumbers` (kits/inNumbers.ts, #2029), which draws it with these and can swap it for its far version.
 
 import * as THREE from 'three';
 import { tileInstances, inDrawDistance } from './tiles.ts';
@@ -45,6 +46,8 @@ export class DrawDistance {
   }
 
   add<G extends THREE.Object3D>(group: G, key: string): G {
+    // A piece with a far version is drawn plainly far off rather than hidden, and its tiles are a level down, where this wouldn't find them.
+    if (group.userData.farSwap) throw new TypeError(`${group.name || 'A piece'} has a far version, so it is drawn far off, not cut off by the draw distance`);
     this.groups.push({ group, key });
     return group;
   }

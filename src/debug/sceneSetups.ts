@@ -223,6 +223,7 @@ export function endScene(g: SceneGame): string[] {
   g.kitLineup?.hide(); // the kit line-up (#1895)
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
   g.graphics.treeFullDistance = DEFAULT_GRAPHICS_PARAMS.treeFullDistance;
+  g.graphics.pieceFullDistance = DEFAULT_GRAPHICS_PARAMS.pieceFullDistance;
   return ['the girls are free again, and the hedges go back to swapping at their usual distance'];
 }
 
@@ -633,12 +634,13 @@ export function earlier(g: SceneGame): string[] {
 }
 
 /**
- * The hedges' far strips (world/hedgeFar.ts) and the far oaks and bushes (world/scatter.ts, #837) brought in to 25 m, so most of what you see from the
- * yard is the far version and you can compare.
+ * The hedges' far strips (world/hedgeFar.ts), the far oaks and bushes (world/scatter.ts, #837) and the far version of any kit piece placed in numbers
+ * that carries one (world/kits/inNumbers.ts, #2029) brought in to 25 m, so most of what you see from the yard is the far version and you can compare.
  */
 export function farHedges(g: SceneGame): string[] {
   g.graphics.hedgeFullDistance = 25;
   g.graphics.treeFullDistance = 25;
+  g.graphics.pieceFullDistance = 25;
   return ['every hedge more than 25 m from you is its plain far strip (usually 150 m), and every oak and bush the lighter far one (usually 70 m); walk along a hedge to see the swap, scene end puts it back'];
 }
 

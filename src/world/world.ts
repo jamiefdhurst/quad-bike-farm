@@ -13,6 +13,7 @@ import { createTerrain } from './terrain.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, groundBounds } from './groundTiles.ts';
 import { DrawDistance } from './tiledInstances.ts';
 import { FarDetail, pixelsPerRadian } from './farDetail.ts';
+import { farSwapsIn } from './kits/inNumbers.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { buildProps } from './props.ts';
 import { streamFor } from './propStreams.ts';
@@ -263,6 +264,7 @@ export class World {
     this.props = timed('world · props', () => buildProps(ctx));
     this.farDetail.hedgeSwaps = this.props.hedgeSwaps; // the hedges' and the sheep field wall's far strips swap in by distance (hedgeFar.ts)
     this.farDetail.treeSwaps = this.props.treeSwaps; // and so do the oaks and bushes, every builder's (scatter.ts, treeFar.ts)
+    this.farDetail.pieceSwaps = farSwapsIn(scene); // and every kit piece placed in numbers with a far version, wherever it was placed (kits/inNumbers.ts, #2029)
     timed('world · far batches', () => this.farDetail.batchFar(layout.spawn.player)); // and every far one is drawn a big tile at a time, 300 m for the strips and 240 m for the trees (farBatch.ts, #1076)
 
     // A skin of ice on the track's puddles on a frosty day (puddleIce.js): wheels crack it and break it.
