@@ -29,6 +29,17 @@ interface Rider { rig: { root: Object3D } }
 /** The lane's bodies and riders, as their shaders are prepared. */
 interface LaneView { masters: Map<string, { object: Object3D }>, rigs: Record<string, Rider | undefined>, kidRigs: (Rider | undefined)[] }
 
+/** What the shader step behind the card cost (#372, #1805), and in ms where it went (#2034): asking for the programs, the pauses between slices,
+ * the driver after the last ask, and the shadows' draw. */
+export interface ShaderPrep {
+  children: number;
+  ms: number;
+  split: { asking: number, paused: number, driver: number, shadows: number };
+  snow: number;
+  shadowPrograms: number;
+  programs: number;
+}
+
 /** The game as its shaders are prepared from it. `drawAhead`, `shaderPrep` and `preparedAhead` are the ones this gives it. */
 export interface ShaderGame extends RootsGame {
   renderer: WebGLRenderer;
@@ -37,7 +48,7 @@ export interface ShaderGame extends RootsGame {
   companions: { rig: GarmentRig, phone?: unknown }[];
   weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | null };
   drawAhead?: DrawAhead | null;
-  shaderPrep?: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
+  shaderPrep?: ShaderPrep;
   preparedAhead?: WeakSet<Object3D>;
   moverRig?: { group: Object3D } | null;
   trafficHost: { road: { model: Object3D | null, smoke?: Drawn | null }, view: LaneView }; // the road's model: on a day it comes
@@ -64,11 +75,16 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   // the card (their shirts dealt) while it runs, and what they wear may be new.
   const before = (renderer.info.programs?.length ?? 0);
   const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root) ?? undefined; // null: nothing to take off
-  await prepareShaders(renderer, scene, camera, { around: coat });
-  await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat });
+  const coated = await prepareShaders(renderer, scene, camera, { around: coat });
+  const girls = await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat });
   const snow = (renderer.info.programs?.length ?? 0) - before;
+  const shadowsFrom = performance.now();
   const shadows = prepareShadowShaders(renderer, scene, camera);
-  g.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
+  // Where the step's time went (#2034), summed over the three passes: asking, the pauses between slices, the driver after the last ask, the shadows' draw.
+  const passes = [r, coated, girls];
+  const sum = (k: 'askMs' | 'pausedMs' | 'waitMs'): number => passes.reduce((t, p) => t + p[k], 0);
+  const split = { asking: sum('askMs'), paused: sum('pausedMs'), driver: sum('waitMs'), shadows: performance.now() - shadowsFrom };
+  g.shaderPrep = { children: r.children, ms: performance.now() - started, split, snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
 }
 
 /**

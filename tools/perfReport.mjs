@@ -227,7 +227,10 @@ const median = (xs) => {
 /** Several runs of { load, spots } into one: each number the median of the runs, the slowest features from the run nearest that median. */
 export function combineRuns(runs) {
   const load = {};
-  for (const k of ['readyS', 'mb', 'heapMb']) load[k] = median(runs.map((r) => r.load?.[k]));
+  for (const k of ['readyS', 'shadersS', 'mb', 'heapMb']) load[k] = median(runs.map((r) => r.load?.[k]));
+  // What the game said each run's shader step went on (`g.shaderPrep`, #2034), every run's, as a split is only read beside its own total.
+  const preps = runs.map((r) => r.load?.shaderPrep).filter(Boolean);
+  if (preps.length) load.shaderPreps = preps;
   const memory = combineMemory(runs.map((r) => r.memory).filter(Boolean));
   // The allocation samples (`--alloc`): each total the median of the runs, the lists from the first run.
   let alloc;
@@ -412,7 +415,9 @@ export function report(after, before) {
   // Which load of the farm each was (#1897): `--again` measures the second, in the same browser, with what is kept between loads.
   const which = (m) => `${m.again ? 'second' : 'first'} load${/(^|&)nocache\b/.test(m.query ?? '') ? ' with ?nocache' : ''}`;
   const loads = before && which(before) !== which(after) ? ` (the ${which(after)} against the ${which(before)})` : after.again ? ` (the ${which(after)})` : '';
-  if (after.load) lines.push('', `Load${loads}: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
+  // The start card's shader step on its own (#2034), the longest behind the card, where both sides timed it.
+  const shaders = l.shadersS !== undefined ? `, of it ${cell(l.shadersS, lb.shadersS, NOISE.readyS, s2)} s "Preparing shaders…"` : '';
+  if (after.load) lines.push('', `Load${loads}: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready${shaders}, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
   // What the game allocates (`--alloc`, #1785): MB a second and KB a frame at each place, before and after.
   const alloc = Object.entries(after.alloc ?? {}).map(([place, a]) => {
     const b = before?.alloc?.[place] ?? {};
