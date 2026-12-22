@@ -17,8 +17,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'espree';
-import ts from 'typescript';
-import { isTypeScript, readScript, readSource, sourceFiles, sourcePath } from './sourceFiles.mjs';
+import { readScript, sourceFiles, sourcePath } from './sourceFiles.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -35,6 +34,9 @@ const isTestFile = (path) => /^tests\/.+\.test\.js$/.test(path);
 const isModule = (path) => /\.(js|mjs|cjs|ts)$/.test(path) && !path.endsWith('.d.ts');
 // Vitest's own ways of loading a module by its path, beside import and import().
 const VI_LOADS = ['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock'];
+// tools/sourceFiles.mjs's reads of a source file by its repo path, followed where they are called, not inside the file itself.
+const BY_REPO_PATH = ['readSource', 'readScript'];
+const SOURCE_FILES = 'tools/sourceFiles.mjs';
 
 function walk(node, visit) {
   if (!node || typeof node !== 'object') return;
@@ -47,16 +49,17 @@ const stringOf = (node) => (node?.type === 'Literal' && typeof node.value === 's
   : node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : null);
 
 /**
- * What a module loads: `specs`, each a path as written (`'./x.ts'`, `'three'`), `{ prefix, suffix }` for an import() of a template
- * (`../src/faq/sections/${f}`) or `{ url }` for a file read by its URL, and `unread`, each load whose path can't be read from the text
- * (`import(which)`), as it is written. Imports, re-exports, import(), require(), vi.mock and its kind, and `new URL('<path>', import.meta.url)`,
- * by which a worker or a file beside it is read, from `text`, the module as plain JavaScript (`readScript`); and from `typed`, a TypeScript
- * file's own text, the imports the stripping takes out (`import type`, `export type ... from`), by TypeScript's own scanner, as they are imports
- * too. Parsed so, the whole tree takes about 3 s, against 13 s through typescript-eslint's parser.
+ * What a module loads, from its text as plain JavaScript: `specs`, each a path as written (`'./x.ts'`, `'three'`), `{ prefix, suffix }` for an
+ * import() of a template (`../src/faq/sections/${f}`), `{ url }` for a file read by its URL or `{ repo }` for one read by its repo path
+ * (`readSource('src/npc/companion.ts')`), and `unread`, each load whose path can't be read from the text (`import(which)`), as it is written.
+ * Imports, re-exports, import(), require(), vi.mock and its kind, `new URL('<path>', import.meta.url)`, by which a worker or a file beside it is
+ * read, and tools/sourceFiles.mjs's `readSource` and `readScript`. The text is `readScript`'s, which strips a TypeScript file's types as Vitest
+ * does, so an `import type` is gone, as it is when the tests run; stripped and parsed by espree the whole tree takes about 3 s, against 13 s
+ * through typescript-eslint's parser.
  */
-export function loadsOf(text, typed = '') {
+export function loadsOf(text, { byRepoPath = true } = {}) {
   const ast = parse(text, { ecmaVersion: 'latest', sourceType: 'module', range: true });
-  const specs = typed ? ts.preProcessFile(typed, true, true).importedFiles.map((f) => f.fileName) : [];
+  const specs = [];
   const unread = [];
   const source = (node) => text.slice(node.range[0], node.range[1]);
   walk(ast, (node) => {
@@ -79,6 +82,12 @@ export function loadsOf(text, typed = '') {
       const plain = stringOf(node.arguments[0]);
       if (plain !== null) specs.push(plain);
       else unread.push(`require(${source(node.arguments[0])})`);
+    } else if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && byRepoPath && BY_REPO_PATH.includes(node.callee.name)
+      && node.arguments.length) {
+      // A source file read by its text, as a test that checks how the code is written does (tests/coldShiver.test.js reads companion.ts).
+      const plain = stringOf(node.arguments[0]);
+      if (plain !== null) specs.push({ repo: plain });
+      else unread.push(`${node.callee.name}(${source(node.arguments[0])})`);
     } else if (node.type === 'NewExpression' && node.callee.type === 'Identifier' && node.callee.name === 'URL'
       && node.arguments[1]?.type === 'MemberExpression' && node.arguments[1].object.type === 'MetaProperty') {
       const plain = stringOf(node.arguments[0]);
@@ -106,9 +115,14 @@ export function resolve(root, from, spec) {
     const other = sourcePath(path, root); // './x.js' for a file now TypeScript
     return other !== path && exists(root, other) ? [other] : null;
   }
+  if (spec.repo !== undefined) {
+    const path = sourcePath(posix.normalize(spec.repo), root);
+    return exists(root, path) ? [path] : null;
+  }
   if (spec.url !== undefined) {
     const path = posix.normalize(posix.join(posix.dirname(from), spec.url));
-    if (path.startsWith('..') || !exists(root, path)) return [];
+    // The repo's root, which tools/sourceFiles.mjs reads by its URL to find the files: what it reads is named where it is called.
+    if (path === '.' || path.startsWith('..') || !exists(root, path)) return [];
     return [isDir(root, path) ? `${path.replace(/\/$/, '')}/` : path];
   }
   // import() of a template: every file under its fixed folder whose name could be the one it makes.
@@ -128,7 +142,7 @@ function edgesOf(root, file) {
   if (!isModule(file) || file.endsWith('/')) return { to: [], unread: [] };
   let loads;
   try {
-    loads = loadsOf(readScript(file, root), isTypeScript(file) ? readSource(file, root) : '');
+    loads = loadsOf(readScript(file, root), { byRepoPath: file !== SOURCE_FILES });
   } catch (error) {
     return { to: [], unread: [`${file}: could not be parsed (${String(error.message).split('\n')[0]})`] };
   }
@@ -137,7 +151,7 @@ function edgesOf(root, file) {
   for (const spec of loads.specs) {
     const paths = resolve(root, file, spec);
     if (paths) to.push(...paths);
-    else unread.push(`${file}: ${typeof spec === 'string' ? `'${spec}' leads to no file` : `${spec.text} names no file`}`);
+    else unread.push(`${file}: ${typeof spec === 'string' ? `'${spec}' leads to no file` : spec.repo !== undefined ? `'${spec.repo}', read by its path, is no file` : `${spec.text} names no file`}`);
   }
   return { to: [...new Set(to)], unread };
 }

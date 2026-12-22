@@ -88,11 +88,19 @@ describe('whether a change needs them', () => {
     expect(result).toMatchObject({ needed: true, reached: ['tests/outfit.test.js'] });
     expect(result.why).toContain('src/npc/garment.ts');
   });
-  it('needs them for a change to a file they import only for its types, or to the dressed test file itself', () => {
+  it('needs them for a change to the dressed test file itself', () => {
+    expect(needed(['tests/outfit.test.js'], reach(standIn(FARM))).needed).toBe(true);
+  });
+  it('does not need them for a file imported or re-exported only for its types, which the tests never load (the type check runs beside them)', () => {
     const r = reach(standIn({ ...FARM, 'src/npc/shape.ts': 'export type Shape = number;\n', 'src/npc/garment.ts': "export type { Shape } from './shape.ts';\nexport const garment = 1;\n" }));
-    expect(needed(['src/npc/fit.ts'], r).needed).toBe(true);
-    expect(needed(['src/npc/shape.ts'], r).needed).toBe(true);
-    expect(needed(['tests/outfit.test.js'], r).needed).toBe(true);
+    expect(needed(['src/npc/fit.ts'], r).needed).toBe(false);
+    expect(needed(['src/npc/shape.ts'], r).needed).toBe(false);
+  });
+  it('needs them for a source file a dressed file reads by its path, and fails on one read by a name it cannot read', () => {
+    const reads = standIn({ ...FARM, 'tests/helpers/outfitCheck.js': "import { readSource } from '../../tools/sourceFiles.mjs';\nimport './girlModels.js';\nexport const check = () => readSource('src/npc/order.js');\n", 'src/npc/order.ts': 'export const order = 1;\n', 'tools/sourceFiles.mjs': 'export const readSource = () => 1;\n' });
+    expect(needed(['src/npc/order.ts'], reach(reads)).needed).toBe(true);
+    const named = standIn({ ...FARM, 'tests/helpers/outfitCheck.js': "import { readSource } from '../../tools/sourceFiles.mjs';\nimport './girlModels.js';\nexport const check = (f) => readSource(f);\n", 'tools/sourceFiles.mjs': 'export const readSource = () => 1;\n' });
+    expect(() => reach(named)).toThrow(/tests\/helpers\/outfitCheck\.js: readSource\(f\)/);
   });
   it('does not need them for a change to a tool, or to code they never import, or to another test', () => {
     const r = reach(standIn(FARM));
@@ -174,18 +182,28 @@ describe('on the real tree', () => {
   });
   it('prints what a change to the dust needs, and what one to her dungarees does, naming the dressed files', () => {
     const n = r.dressed.length;
-    const dust = needed(['src/effects/dustCloud.ts'], r);
-    expect(verdictText(r, dust).split('\n')).toEqual([
-      `testReach: ${n} test files dress a girl (their imports lead to ${DRESSING})`,
-      ...(dust.needed
-        ? [`needed: src/effects/dustCloud.ts is in their imports, so a certified run runs them. The ${dust.reached.length} it reaches:`, ...dust.reached.map((f) => `  ${f}`)]
-        : [`not needed: the change reaches none of them, so a certified run leaves all ${n} out`]),
-    ]);
-    expect(verdictText(r, needed(['tools/certify.mjs'], r))).toBe(
-      `testReach: ${n} test files dress a girl (their imports lead to ${DRESSING})\nnot needed: the change reaches none of them, so a certified run leaves all ${n} out`);
+    for (const path of ['src/effects/dustCloud.ts', 'tools/certify.mjs']) {
+      expect(verdictText(r, needed([path], r))).toBe(
+        `testReach: ${n} test files dress a girl (their imports lead to ${DRESSING})\nnot needed: the change reaches none of them, so a certified run leaves all ${n} out`);
+    }
     const dungarees = verdictText(r, needed(['src/npc/dungarees.ts'], r)).split('\n');
     expect(dungarees[1]).toBe(`needed: src/npc/dungarees.ts is in their imports, so a certified run runs them. The ${n} it reaches:`);
     expect(dungarees.slice(2)).toEqual(r.dressed.map((file) => `  ${file}`));
+  });
+  it('finds no module in their graphs that reads files by a name it can\'t follow, but tools/sourceFiles.mjs, whose reads are followed where they are called', () => {
+    const union = new Set([...r.reaches.values()].flatMap((seen) => [...seen]));
+    const reads = {
+      'a command (git ls-files)': /\bchild_process\b/,
+      'a folder listed': /\breaddirSync\(/,
+      'sourceFiles()': /\bsourceFiles\(/,
+      'readSource() or readScript() of a name': /\b(readSource|readScript)\(\s*[^'"`\s]/,
+      'readFileSync() of a name': /\breadFileSync\(\s*(?!new URL\(\s*['"]|['"])/,
+    };
+    const found = [...union].filter((f) => /\.(m?js|ts)$/.test(f) && f !== 'tools/sourceFiles.mjs').flatMap((f) => {
+      const text = readFileSync(join(root, f), 'utf8');
+      return Object.entries(reads).filter(([, pattern]) => pattern.test(text)).map(([what]) => `${f}: ${what}`);
+    });
+    expect(found).toEqual([]);
   });
   it('leaves CI\'s Unit job and a plain npm test running every file', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
