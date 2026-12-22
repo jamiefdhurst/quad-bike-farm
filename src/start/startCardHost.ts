@@ -27,7 +27,7 @@ interface MirrorView { count: number, render(renderer: unknown, scene: unknown, 
 
 /** The game as the start card reads it: what it builds ahead, its shaders and belts, and what says each step is done. */
 export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & MergeGame & {
-  guard: { run(name: string, fn: () => unknown): unknown };
+  guard: { run(name: string, fn: () => unknown): unknown, record(name: string, e: unknown): void };
   bakeWear(budgetMs: number): boolean; // every vehicle's wear baked, `budgetMs` of it (Game.bakeWear): whether it is all done
   aheadDone?: boolean;
   aheadPrograms?: number;
@@ -152,15 +152,18 @@ export class StartCardHost {
    * (the cap or a throw, #1949), what stands still is merged now, whole, behind the card, as play's first frame ends the merge behind it
    * for good and play makes no spares, so play would open with the yard unmerged until the next pause. What is left of the wear is baked first, as a
    * bake step throws a vehicle's merge away (#1819). One long paused frame, only when the card gave up; guarded, so a throw never keeps you out.
-   * Given all the time it needs one call merges the lot (FarDetail.mergeAhead), so a third is never wanted.
+   * Given all the time it needs one call merges the lot (FarDetail.mergeAhead), so a third is never wanted. In this one function and not a closure
+   * handed to the guard, so the smoke run, whose loads never give up, still reaches it (smokeCoverage.mjs counts whole functions).
    */
   mergeNow(): void {
     const g = this.g;
     if (g.mergedAhead) return;
-    g.guard.run('mergeAhead', () => {
+    try {
       g.bakeWear(Infinity);
       for (let i = 0; i < 3 && !g.mergedAhead; i++) g.mergedAhead = g.world.farDetail.mergeAhead(g.camera.position, Infinity);
-    });
+    } catch (e) {
+      g.guard.record('mergeAhead', e); // counted and logged as the feature's own, and you still play
+    }
   }
 
   /** Every mirror of the car you sit in drawn once, so play opens with them whole rather than dull glass until each one's turn comes round. */

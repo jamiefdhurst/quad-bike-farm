@@ -16,7 +16,7 @@ function standIn() {
     mirrorParams: { enabled: true },
     audioHub: { unlock: vi.fn() },
     input: { requestPointerLock: vi.fn(), padPlaying: false },
-    guard: { run: (_name, fn) => fn() },
+    guard: { run: (_name, fn) => fn(), record: vi.fn() },
     units: [], // no vehicles with wear to bake (Game.bakeWear)
     world: { farDetail: { mergeAhead: vi.fn(() => true) } },
     camera: { position: { x: 0, y: 0, z: 0 } },
@@ -173,13 +173,12 @@ describe('the still merge when the cap lets you play first (#1949)', () => {
 
   it('is never stuck by the merge: one that throws is counted by the guard and you still play', () => {
     const { h } = standIn();
-    const caught = [];
-    h.guard = { run: (name, fn) => { try { fn(); } catch (e) { caught.push(name); } } };
     finishAll(h);
     h.mergedAhead = false;
     h.world.farDetail.mergeAhead = () => { throw new Error('merge'); };
     capped(h);
-    expect(caught).toEqual(['mergeAhead']);
+    expect(h.guard.record).toHaveBeenCalledOnce();
+    expect(h.guard.record).toHaveBeenCalledWith('mergeAhead', expect.objectContaining({ message: 'merge' }));
   });
 
   it('never runs on an ordinary load, where everything finished before "Ready"', () => {
