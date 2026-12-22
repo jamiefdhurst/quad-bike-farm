@@ -72,6 +72,8 @@ describe('the kit catalogue (#1895)', () => {
       expect(typeof mod[p.name], `${at} is not exported by its module`).toBe('function');
       expect(p.about, at).toBeTruthy();
       expect(p.takes, at).toBeTruthy();
+      // A far version (#2029) is what `placeInNumbers` is handed as `far`: made by the kit, so the page's column names something that is there.
+      if (p.far) expect(typeof mod[p.far], `${at}'s far version ${p.far} is not exported by its module`).toBe('function');
       for (const kind of p.kinds ?? [undefined]) {
         const o = p.sample(kind);
         expect(o, `${at} ${kind ?? ''}`).toBeInstanceOf(THREE.Object3D);
