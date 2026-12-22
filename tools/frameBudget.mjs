@@ -109,6 +109,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
   const parked = [];
   let clockRate = null;
   let trafficUpdate = null;
+  let roadUpdate = null;
   let farLook = null;
   const park = (o) => {
     if (!o.parent) return;
@@ -131,6 +132,16 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       farLook = g.world.farDetail.update;
       g.world.farDetail.update = () => {};
       out.push(...[...view.shown.values(), ...view.kidBikes.values()].map((b) => b.object));
+      // The rolling road comes with her visit (#2053): she is called once the game has run 20 s on her day, and her trailer is put in the scene out of sight
+      // at the farm's middle until the tow's first frame places it, then towed down the lane behind her van, which is taken out above. So whether it was
+      // there, and where, was how long the page had had: called during a count, it was drawn there and then, 24 calls at the hilltop on one run of four.
+      // Her visit is held still for the count, as the lane's is, and the trailer taken out with her van whenever it is in the scene.
+      const road = g.trafficHost.road;
+      if (road) {
+        roadUpdate = road.update;
+        road.update = () => {};
+        if (road.model) out.push(road.model);
+      }
       out.push(...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root), ...view.parcels);
       g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name)) out.push(o); }); // the lamps' glows come on and go off as the vehicles' lights settle, in the afternoon too
       out.forEach(park);
@@ -138,6 +149,8 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       g.daylight.p.clockRate = clockRate;
       clockRate = null;
       g.trafficHost.view.update = trafficUpdate;
+      if (roadUpdate) g.trafficHost.road.update = roadUpdate;
+      roadUpdate = null;
       g.world.farDetail.update = farLook;
       while (parked.length) {
         const [o, parent] = parked.pop();
