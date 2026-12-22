@@ -16,12 +16,15 @@
 //
 // One run at a time (#1774): a run takes a ticket in a queue beside the records and waits for the runs that joined before it, so several sessions
 // certifying at once go one after another rather than sharing the Mac's cores.
+//
+// Each step has a time limit (STEP_LIMIT_MIN, through tools/limit.mjs), so a step that hangs stops with all it started and fails the run, and
+// the runs queued behind it go on. The wait for a turn has none of its own: the run ahead is held to the same limits.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { needsChecks, needsSmoke } from './ciChanges.mjs';
 import { BUSY_CPU, confirmed, costAllowance, frameLines, frameVerdict } from './frameCheck.mjs';
 import { report } from './perfReport.mjs';
@@ -30,6 +33,14 @@ import { report } from './perfReport.mjs';
 export const CONTEXTS = { unit: 'local/unit', smoke: 'local/smoke' };
 /** GitHub cuts a status's description off at this many characters. */
 export const DESCRIPTION_MAX = 140;
+/** Minutes any one step, or one timing of the frame, may take (tools/limit.mjs). The longest, the unit tests, took about 10 on a busy Mac in December 2026. */
+export const STEP_LIMIT_MIN = 30;
+const LIMIT = fileURLToPath(new URL('./limit.mjs', import.meta.url));
+
+/** A command as it runs under the step limit: `node tools/limit.mjs <minutes> <cmd> <args>`, which stops it and all it started at the limit. */
+export function limited(cmd, args, minutes = STEP_LIMIT_MIN) {
+  return { cmd: process.execPath, args: [LIMIT, String(minutes), cmd, ...args] };
+}
 
 /** Which parts CI would run for these changed paths: the same answer as its Changes job, from the same code (tools/ciChanges.mjs). */
 export function partsNeeded(paths) {
@@ -427,7 +438,8 @@ function realIo() {
       // Main is the commit the branch is on, not whatever origin/main has moved to since: a throwaway worktree of it, built (perf.mjs --main).
       const where = which === 'main' ? ['--main', '--at', git(['merge-base', 'HEAD', 'origin/main']).trim()] : ['--no-build'];
       console.log(`\ncertify: frame, ${which} (node tools/perf.mjs --short ${where.join(' ')})`);
-      const ran = spawnSync('node', ['tools/perf.mjs', '--short', ...where, '--out', out], { stdio: 'inherit' });
+      const perf = limited('node', ['tools/perf.mjs', '--short', ...where, '--out', out]);
+      const ran = spawnSync(perf.cmd, perf.args, { stdio: 'inherit' });
       try {
         return ran.status === 0 ? JSON.parse(readFileSync(out, 'utf8')) : null;
       } catch {
@@ -444,7 +456,8 @@ function realIo() {
     },
     exec(step) {
       console.log(`\ncertify: ${step.name} (${step.cmd} ${step.args.join(' ')})`);
-      return spawnSync(step.cmd, step.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
+      const run = limited(step.cmd, step.args);
+      return spawnSync(run.cmd, run.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
     },
     unitTests() {
       try {
