@@ -17,7 +17,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'espree';
-import { readScript, sourceFiles, sourcePath } from './sourceFiles.mjs';
+import ts from 'typescript';
+import { isTypeScript, readScript, readSource, sourceFiles, sourcePath } from './sourceFiles.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -46,16 +47,16 @@ const stringOf = (node) => (node?.type === 'Literal' && typeof node.value === 's
   : node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : null);
 
 /**
- * What a module loads, from its text as plain JavaScript: `specs`, each a path as written (`'./x.ts'`, `'three'`), `{ prefix, suffix }` for an
- * import() of a template (`../src/faq/sections/${f}`) or `{ url }` for a file read by its URL, and `unread`, each load whose path can't be read
- * from the text (`import(which)`), as it is written. Imports, re-exports, import(), require(), vi.mock and its kind, and `new URL('<path>',
- * import.meta.url)`, by which a worker or a file beside it is read. The text is `readScript`'s, which strips a TypeScript file's types as Vitest
- * does, so an `import type` is gone, as it is when the tests run; and stripped and parsed by espree the whole tree takes about 3 s, against 13 s
- * through typescript-eslint's parser.
+ * What a module loads: `specs`, each a path as written (`'./x.ts'`, `'three'`), `{ prefix, suffix }` for an import() of a template
+ * (`../src/faq/sections/${f}`) or `{ url }` for a file read by its URL, and `unread`, each load whose path can't be read from the text
+ * (`import(which)`), as it is written. Imports, re-exports, import(), require(), vi.mock and its kind, and `new URL('<path>', import.meta.url)`,
+ * by which a worker or a file beside it is read, from `text`, the module as plain JavaScript (`readScript`); and from `typed`, a TypeScript
+ * file's own text, the imports the stripping takes out (`import type`, `export type ... from`), by TypeScript's own scanner, as they are imports
+ * too. Parsed so, the whole tree takes about 3 s, against 13 s through typescript-eslint's parser.
  */
-export function loadsOf(text) {
+export function loadsOf(text, typed = '') {
   const ast = parse(text, { ecmaVersion: 'latest', sourceType: 'module', range: true });
-  const specs = [];
+  const specs = typed ? ts.preProcessFile(typed, true, true).importedFiles.map((f) => f.fileName) : [];
   const unread = [];
   const source = (node) => text.slice(node.range[0], node.range[1]);
   walk(ast, (node) => {
@@ -127,7 +128,7 @@ function edgesOf(root, file) {
   if (!isModule(file) || file.endsWith('/')) return { to: [], unread: [] };
   let loads;
   try {
-    loads = loadsOf(readScript(file, root));
+    loads = loadsOf(readScript(file, root), isTypeScript(file) ? readSource(file, root) : '');
   } catch (error) {
     return { to: [], unread: [`${file}: could not be parsed (${String(error.message).split('\n')[0]})`] };
   }

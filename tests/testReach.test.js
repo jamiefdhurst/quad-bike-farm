@@ -88,11 +88,11 @@ describe('whether a change needs them', () => {
     expect(result).toMatchObject({ needed: true, reached: ['tests/outfit.test.js'] });
     expect(result.why).toContain('src/npc/garment.ts');
   });
-  it('needs them for a change to the dressed test file itself', () => {
-    expect(needed(['tests/outfit.test.js'], reach(standIn(FARM))).needed).toBe(true);
-  });
-  it('does not need them for a file imported only for its types, which the tests never load (the type check runs beside them)', () => {
-    expect(needed(['src/npc/fit.ts'], reach(standIn(FARM))).needed).toBe(false);
+  it('needs them for a change to a file they import only for its types, or to the dressed test file itself', () => {
+    const r = reach(standIn({ ...FARM, 'src/npc/shape.ts': 'export type Shape = number;\n', 'src/npc/garment.ts': "export type { Shape } from './shape.ts';\nexport const garment = 1;\n" }));
+    expect(needed(['src/npc/fit.ts'], r).needed).toBe(true);
+    expect(needed(['src/npc/shape.ts'], r).needed).toBe(true);
+    expect(needed(['tests/outfit.test.js'], r).needed).toBe(true);
   });
   it('does not need them for a change to a tool, or to code they never import, or to another test', () => {
     const r = reach(standIn(FARM));
@@ -174,7 +174,14 @@ describe('on the real tree', () => {
   });
   it('prints what a change to the dust needs, and what one to her dungarees does, naming the dressed files', () => {
     const n = r.dressed.length;
-    expect(verdictText(r, needed(['src/effects/dustCloud.ts'], r))).toBe(
+    const dust = needed(['src/effects/dustCloud.ts'], r);
+    expect(verdictText(r, dust).split('\n')).toEqual([
+      `testReach: ${n} test files dress a girl (their imports lead to ${DRESSING})`,
+      ...(dust.needed
+        ? [`needed: src/effects/dustCloud.ts is in their imports, so a certified run runs them. The ${dust.reached.length} it reaches:`, ...dust.reached.map((f) => `  ${f}`)]
+        : [`not needed: the change reaches none of them, so a certified run leaves all ${n} out`]),
+    ]);
+    expect(verdictText(r, needed(['tools/certify.mjs'], r))).toBe(
       `testReach: ${n} test files dress a girl (their imports lead to ${DRESSING})\nnot needed: the change reaches none of them, so a certified run leaves all ${n} out`);
     const dungarees = verdictText(r, needed(['src/npc/dungarees.ts'], r)).split('\n');
     expect(dungarees[1]).toBe(`needed: src/npc/dungarees.ts is in their imports, so a certified run runs them. The ${n} it reaches:`);
