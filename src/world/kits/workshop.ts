@@ -246,15 +246,21 @@ function plasticTexture(colour: string, dust: number): THREE.CanvasTexture {
  */
 function coneTexture(colour: string, fade: number): THREE.CanvasTexture {
   return drawn(`cone ${colour} ${fade}`, 512, (ctx, w, h, random) => {
-    ctx.fillStyle = `#${new THREE.Color(colour).lerp(SUN, fade * 0.6).getHexString()}`;
+    ctx.fillStyle = `#${new THREE.Color(colour).lerp(SUN, fade * 0.45).getHexString()}`; // faded, but still an orange
     ctx.fillRect(0, 0, w, h);
     mottle(ctx, w, h, random, 40, 0.06);
     scratches(ctx, w, h, random, 40, 'rgba(255,236,214,A)');
     scratches(ctx, w, h, random, 16, 'rgba(90,60,40,A)');
-    // Dried mud is pale and grey beside the orange: a crust round the foot with a ragged top edge where the spray stopped, wetter and darker
-    // at the very bottom, and splashes thrown up above it.
+    // Dried mud: a crust round the foot with a ragged top edge where the spray stopped, wetter and darker at the very bottom, and splashes
+    // thrown up above it.
     const edge = (x: number): number => h * (0.8 + 0.04 * Math.sin(x * 0.05) + 0.03 * Math.sin(x * 0.13 + 1.7));
-    ctx.fillStyle = 'rgba(150,132,104,0.72)';
+    // Thin at its ragged top and built up to a crust at the foot, a dry brown rather than a pale wash (#738's critic: a flat beige band with a
+    // hard top read as the cone gone see-through).
+    const crust = ctx.createLinearGradient(0, h * 0.74, 0, h);
+    crust.addColorStop(0, 'rgba(126,106,78,0.3)');
+    crust.addColorStop(0.45, 'rgba(120,100,72,0.62)');
+    crust.addColorStop(1, 'rgba(104,86,60,0.9)');
+    ctx.fillStyle = crust;
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x <= w; x += 8) ctx.lineTo(x, edge(x) + (random() - 0.5) * 6);
@@ -269,8 +275,8 @@ function coneTexture(colour: string, fade: number): THREE.CanvasTexture {
     for (let i = 0; i < 220; i++) {
       const y = h * (1 - Math.pow(random(), 2) * 0.6); // most near the foot
       const r = 1.5 + random() * 5;
-      blob(ctx, random() * w, y, r, random, `rgba(${138 + random() * 26},${120 + random() * 18},${92 + random() * 12},${0.45 + random() * 0.4})`);
-      if (random() < 0.3) blob(ctx, random() * w, y - r * 2.5, r * 0.4, random, 'rgba(146,128,100,0.6)'); // a fleck thrown off it
+      blob(ctx, random() * w, y, r, random, `rgba(${112 + random() * 26},${94 + random() * 18},${68 + random() * 12},${0.45 + random() * 0.4})`);
+      if (random() < 0.3) blob(ctx, random() * w, y - r * 2.5, r * 0.4, random, 'rgba(118,98,72,0.6)'); // a fleck thrown off it
     }
   }, 256);
 }
@@ -726,11 +732,17 @@ export function dripsMaterial(): THREE.MeshStandardMaterial {
 
 /**
  * Lays a cylinder's UVs (CylinderGeometry's, 0..1) in metres of this kit's tile with u along its `len` and v round its radius `r`: the
- * paint's grimy foot then runs round a tube rather than ringing it at every tile, and on a thin one never shows.
+ * paint's grimy foot then runs round a tube rather than ringing it at every tile, and on a thin one never shows. Its end caps (their normals
+ * along the axis) are laid flat across in metres instead: given the side's mapping, a cap's paint was drawn out into streaks like grain (#738).
  */
 export function tubeUVs<G extends THREE.BufferGeometry>(geo: G, r: number, len: number): G {
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getY(i) * len) / WORKSHOP_TILE, (uv.getX(i) * 2 * Math.PI * r) / WORKSHOP_TILE);
+  const normal = geo.getAttribute('normal');
+  const capped = geo instanceof THREE.CylinderGeometry; // a torus's normals point along y in places too, but it has no caps
+  for (let i = 0; i < uv.count; i++) {
+    if (capped && Math.abs(normal.getY(i)) > 0.99) uv.setXY(i, (uv.getX(i) * 2 * r) / WORKSHOP_TILE, (uv.getY(i) * 2 * r) / WORKSHOP_TILE);
+    else uv.setXY(i, (uv.getY(i) * len) / WORKSHOP_TILE, (uv.getX(i) * 2 * Math.PI * r) / WORKSHOP_TILE);
+  }
   uv.needsUpdate = true;
   return geo;
 }

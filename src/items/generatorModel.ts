@@ -125,7 +125,7 @@ export function buildGeneratorModel(): GeneratorModel {
   handle.rotation.x = Math.PI / 2;
   cord.add(handle);
   // The fuel tank on top in the most worn paint, a cap with the fuel's stain soaked round it, and a sight gauge down the front.
-  box(0.41, 0.16, 0.34, tankMat, 0.175, 0.62, -0.02); // its starter end a centimetre in from the cover's lip's, not in its plane
+  box(0.41, 0.16, 0.34, tankMat, 0.175, 0.62, -0.02, 0.34); // its top in one tile, unseamed; its starter end a centimetre in from the cover's lip's, not in its plane
   cyl(0.04, 0.045, 0.03, 12, dark, 0.28, 0.715, -0.07);
   const stain = own(new THREE.PlaneGeometry(0.2, 0.2), stainMaterial('fuel'), 0.28, 0.7 + 0.001, -0.07, [-Math.PI / 2, 0, 0]);
   stain.castShadow = false;

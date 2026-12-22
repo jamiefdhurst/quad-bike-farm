@@ -87,10 +87,15 @@ export function buildCompressor(): ShedPieceModel {
   const block = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number): void => {
     parts.add(m, worldBox(w, h, d, T), x, y, z);
   };
-  // The tank, lying along x, with domed ends (short, fat cylinders as caps), welded where the ends meet the barrel and along its foot.
+  // The tank, lying along x, with dished ends (a flattened half-sphere on each, as a pressed end is), welded where the ends meet the barrel and
+  // along its foot. Each end is laid in metres of the tile round its pole, so its paint isn't drawn out (#738's critic: a sunk flat disc before).
   tube(0.2, 0.2, 0.86, red, 0, 0.42, 0, 'x', 28);
+  const dish = new THREE.SphereGeometry(0.2, 28, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1); // 6 cm deep: out to where the old ends reached
+  const dishPos = dish.getAttribute('position');
+  const dishUV = dish.getAttribute('uv');
+  for (let i = 0; i < dishUV.count; i++) dishUV.setXY(i, dishPos.getX(i) / T, dishPos.getZ(i) / T); // flat across it, so nothing pinches at its pole
   for (const sx of [-1, 1]) {
-    tube(0.14, 0.2, 0.08, red, sx * 0.45, 0.42, 0, sx < 0 ? 'x' : '-x', 28); // narrow end outwards at both ends (the +x end flared out before)
+    parts.add(red, dish.clone(), sx * 0.43, 0.42, 0, 0, 0, -sx * Math.PI / 2);
     parts.add(red, tubeUVs(new THREE.TorusGeometry(0.2, 0.006, 6, 40), 0.006, 1.26), sx * 0.43, 0.42, 0, 0, Math.PI / 2, 0);
   }
   parts.rod(red, [-0.43, 0.222, 0], [0.43, 0.222, 0], 0.005, 0.005, 8);
@@ -281,6 +286,10 @@ export function buildWasher(): ShedPieceModel {
   const foot: number[] = [W / 2 - 0.03, rim + 0.004, -0.1];
   const head: number[] = [W / 2 - 0.03, 1.193, -0.217]; // a centimetre into the lid's face, where it is pinned
   const at = (t: number): number[] => foot.map((v, i) => v + ((head[i] ?? v) - v) * t);
+  // Its foot pinned in a clevis on the rim, two cheeks and a pin through them, rather than the rod going into the rim (#738's critic).
+  const [fx = 0, fy = 0, fz = 0] = foot;
+  for (const cx of [-0.01, 0.01]) parts.add(steel, worldBox(0.003, 0.03, 0.028, T), fx + cx, fy + 0.009, fz);
+  parts.add(steel, tubeUVs(new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 8), 0.0035, 0.03), fx, fy + 0.008, fz, 0, 0, Math.PI / 2);
   parts.rod(steel, foot, at(0.44), 0.006, 0.006, 8);
   parts.rod(steel, at(0.56), head, 0.006, 0.006, 8);
   parts.rod(brass, at(0.42), at(0.58), 0.011, 0.011, 6); // the fusible link, soldered between the two halves

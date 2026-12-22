@@ -111,7 +111,7 @@ export function buildJack(): THREE.Group {
   // The lift arm: a deep steel box section pivoting on its pin and rising to the saddle, with a cross brace.
   const arm = new THREE.Group();
   arm.name = 'jackArm';
-  put(arm, wbox(0.5, 0.07, 0.1), worn, 0.25, 0, 0);
+  put(arm, wbox(0.5, 0.07, 0.1), paint, 0.25, 0, 0); // painted with the body, as a jack's arm is (#738's critic: bare grey, it read as a plain beam)
   put(arm, wbox(0.4, 0.012, 0.11), paint, 0.22, 0.04, 0);
   put(arm, cyl(0.012, 0.19, 8), steel, 0.02, 0, 0, [Math.PI / 2, 0, 0]).name = 'jackPivot';
   // Saddle: a rubber pad in a steel cup, with a raised lip round it.
