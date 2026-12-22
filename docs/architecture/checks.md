@@ -29,7 +29,7 @@ The TypeScript compiler over every `.ts` file in `src` (`tsconfig.json`), strict
 
 ## The smoke test: `npm run smoke`
 
-`tools/smoke.mjs` builds the game, opens it in headless Chrome with software GL, clears the start card and plays it, in two parts:
+`tools/smoke.mjs` builds the game, opens it in headless Chrome (on the Mac's GPU outside CI, in software in CI or with `SMOKE_GL=software`, as `smokeGL` in `tools/frameBudgetRun.mjs` decides; its first line names what drew it), clears the start card and plays it, in two parts:
 
 - **Load**: a farm loaded, the weather and time changed, and the **frame budget** measured: you stood at fixed spots, looking each way, and the draw calls and triangles counted (`tools/frameBudget.mjs`), compared with the newest merge's numbers.
 - **Play**: on the dev server, the girls made to choose, the sound run silently, and every girl action, vehicle verb, prompt, ride and scene done (`tools/smokeActions.mjs`). It fails on any `console.error`, page error, NaN, error caught by the frame guard, or anything built in a frame of play that should have been built ahead (`tools/builtInPlay.mjs`), and on the share of the code it reaches falling under its floor or, on the Mac, coming within a point of it (`tools/smokeCoverage.mjs`).
@@ -45,7 +45,7 @@ Because the frame guard hides an error from the player, the smoke test is the on
 
 ## The certified run: `node tools/certify.mjs`
 
-Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test`, the lint and the type check, and where the change can reach the game the build, both smoke parts and the frame: main's build and the branch's timed on the Mac's GPU as the laptop (`node tools/perf.mjs --short`), the branch held to `tools/frameCheck.mjs`, which fails it over the laptop's 33 ms where main is under or slower than main beyond the measured noise (#1899). A run that fails keeps the steps that passed, so the next run on the same commit starts at the one that failed, building again first if `dist/` has changed since the build passed (#1987). Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
+Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, stopping at the first step that fails: the lint and the type check, which fail in seconds, then `npm test`, and where the change can reach the game the build, the smoke test's two parts side by side as CI's two jobs are (one that fails lets the other end, #2064) and the frame: main's build and the branch's timed on the Mac's GPU as the laptop (`node tools/perf.mjs --short`), the branch held to `tools/frameCheck.mjs`, which fails it over the laptop's 33 ms where main is under or slower than main beyond the measured noise (#1899). Its unit step leaves out the test files that dress a girl when the change can't reach them, which `tools/testReach.mjs` works out from the imports (#2065). A run that fails keeps the steps that passed, so the next run on the same commit starts at the one that failed, building again first if `dist/` has changed since the build passed (#1987). Only one runs on the Mac at a time; the rest wait their turn, and every run that took one adds a line to a log that `node tools/certify.mjs log` sums up (#2064). After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
 
 ## CI: `.github/workflows/`
 
@@ -63,6 +63,7 @@ The to-do list is the GitHub issues, and these tools run it:
 - `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
 - `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't, giving up after 45 minutes.
 - `tools/limit.mjs`: runs a command with a hard time limit, stopping it and everything it started at the limit; `tools/certify.mjs` runs each step under it.
+- `tools/testReach.mjs`: the test files that dress a girl, and whether a change reaches them; `tools/certify.mjs` leaves them out when it doesn't.
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
 - `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
 - `tools/reviewPack.mjs`, `tools/recheckRate.mjs` and `tools/issueCount.mjs`: a review's reading, the rechecks' rate, and what is left in each milestone.

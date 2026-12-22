@@ -3,30 +3,16 @@ import { oneGirl, dress } from './helpers/clothesThrough.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { legPieces, sitPose, solids, legsInto } from './helpers/sitSpots.js';
 import { ALLOW, vehicleSeats } from './helpers/sitSpotsSuite.js';
-import { isSource } from '../tools/sourceFiles.mjs';
 
 // The girls' legs where they sit on something that isn't a seat (#611). Each girl in every outfit the clothes test tries is measured in
-// sitSpots<Girl><group>.test.js, side by side (#2008): here, that every spot is measured, and that the measure fails her where it should.
+// sitSpots<Girl><group>.test.js, side by side (#2008): here, that the measure fails her where it should. That every spot names a surface to
+// measure is tests/sitSurfaces.test.js, which dresses no one, as it reads all of src and a certified run leaves this file out (#2065).
 
 const { SIT_SURFACES, ROCK, depthIn } = await import('../src/npc/sitSpots.ts');
 const { LAYOUT } = await import('../src/world/layout.ts');
 const { placeFeet, footMarksFor } = await import('../src/npc/carFeet.ts');
 
 describe('the places she sits', () => {
-  // A new place to sit is caught here: a spot made with an id and a seat names the surface she sits on, so the test above can measure it.
-  it('names a surface for every spot the game makes with a seat', async () => {
-    const fs = await import('node:fs');
-    const { execSync } = await import('node:child_process');
-    const files = execSync('git ls-files src', { encoding: 'utf8' }).split('\n').filter(isSource);
-    const bare = [];
-    for (const f of files) {
-      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-        if (/\bid: /.test(line) && /\bkind: '/.test(line) && /\bseat: (?!\{)/.test(line) && !/\bsurface: /.test(line)) bare.push(`${f}:${i + 1}`);
-      });
-    }
-    expect(bare).toEqual([]);
-  });
-
   it("has the rock's surface as the hill's viewpoint is built", () => {
     expect(LAYOUT.hill.viewpoint.height).toBe(ROCK.ry);
   });

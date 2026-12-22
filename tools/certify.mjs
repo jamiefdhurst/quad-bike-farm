@@ -7,6 +7,7 @@
 //   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
 //   node tools/certify.mjs check <pr>   says whether CI may skip Unit and Smoke for the PR, from those statuses (the Changes job runs it, #1523)
 //   node tools/certify.mjs table   prints the frame's before-and-after table for HEAD's tree, for the PR's body, when it moved beyond the noise
+//   node tools/certify.mjs log     prints the last seven days of runs: how many passed, where the others failed, the wait for a turn and a pass's time
 //
 // A change that can reach the game also has its frame timed (#1899), last: main's build and the branch's, each with `node tools/perf.mjs --short`
 // on this Mac's GPU as the laptop, held to tools/frameCheck.mjs. CI draws in software and can't time a frame, so this is the only place it is held.
@@ -17,16 +18,27 @@
 // One run at a time (#1774): a run takes a ticket in a queue beside the records and waits for the runs that joined before it, so several sessions
 // certifying at once go one after another rather than sharing the Mac's cores.
 //
+// The smoke test's two parts run side by side (#2064), as CI's two jobs do: the load part plays the build and the play part the dev server, so
+// neither waits for the other, and each one's output is kept and printed whole when it ends. The lint and the type check go first, as they say
+// in twenty seconds what the unit tests would otherwise sit in front of for four minutes.
+//
+// Every run that took a turn adds a line to `certify/log.jsonl` beside the records (#2064): how long it waited, each step's time and how it
+// ended, so how often a run fails, and where, can be counted (`log`).
+//
 // Each step has a time limit (STEP_LIMIT_MIN, through tools/limit.mjs), so a step that hangs stops with all it started and fails the run, and
 // the runs queued behind it go on. The wait for a turn has none of its own: the run ahead is held to the same limits.
 //
 // A run that fails starts again where it stopped (#1987): each step that passed on a clean worktree is kept beside the records, for that tree
 // and that HEAD only, and the next run on both skips it. The build is kept only while `dist/` is untouched since it (`distMark`), and is made
 // again otherwise before anything that uses it. Nothing kept is ever posted: the record `post` reads is written only when every step has passed.
+//
+// The unit step leaves out the test files that dress a girl when the change can't reach them (#2065, tools/testReach.mjs): 151 files that were
+// three quarters of the unit tests' work in December 2026. The record and the `local/unit` status say how many were left out. CI's own Unit job,
+// when a PR isn't certified, and a plain `npm test` still run every file.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -41,6 +53,9 @@ export const DESCRIPTION_MAX = 140;
 /** Minutes any one step, or one timing of the frame, may take (tools/limit.mjs). The longest, the unit tests, took about 10 on a busy Mac in December 2026. */
 export const STEP_LIMIT_MIN = 30;
 const LIMIT = fileURLToPath(new URL('./limit.mjs', import.meta.url));
+const TEST_REACH = fileURLToPath(new URL('./testReach.mjs', import.meta.url));
+/** Seconds tools/testReach.mjs may take to read the imports: about 4 on a busy Mac in December 2026. */
+const REACH_LIMIT_S = 120;
 
 /** A command as it runs under the step limit: `node tools/limit.mjs <minutes> <cmd> <args>`, which stops it and all it started at the limit. */
 export function limited(cmd, args, minutes = STEP_LIMIT_MIN) {
@@ -63,8 +78,9 @@ export function dirtyRefusal(files) {
 }
 
 // The smoke test's switches for trying something (shorter phases, another set-up, a slowed CPU). CI sets none, so one left set in a session's shell
-// would record a run CI never makes: an undefined value here is taken out of the step's environment.
-const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined };
+// would record a run CI never makes: an undefined value here is taken out of the step's environment. SMOKE_GL too, so a certified run on the Mac
+// is always the GPU's, the one it was measured as (#2066).
+const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined, SMOKE_GL: undefined };
 
 /** A step's environment: the shell's, with the step's own values over it and whatever it sets to undefined taken out. */
 export function envFor(step, base = {}) {
@@ -73,24 +89,31 @@ export function envFor(step, base = {}) {
   return env;
 }
 
+/** The mark the smoke test's load and play parts share: steps next to each other with one mark run at the same time (`stages`, #2064). */
+export const SIDE_BY_SIDE = 'load and play';
+
 /**
- * The commands for the parts, in order, as CI's jobs run them: the unit tests, the lint and the type check, then the build, the smoke test's load part on that build and its
- * play part on the dev server (which the coverage floors need). `unitJson` is where Vitest also writes its results, for the count of tests.
+ * The commands for the parts, in order: the lint and the type check, which fail in seconds, then the unit tests (CI's Unit job runs all three),
+ * then the build, and the smoke test's load part on that build beside its play part on the dev server (which the coverage floors need), as CI's
+ * two Smoke jobs run. `unitJson` is where Vitest also writes its results, for the count of tests; `leaveOut` the test files the unit tests
+ * leave out (#2065), each given to Vitest as `--exclude`, which adds to the config's.
  */
-export function steps(parts, unitJson = '') {
+export function steps(parts, unitJson = '', leaveOut = []) {
   const list = [];
-  const report = unitJson ? ['--', '--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
-  if (parts.unit) list.push({ part: 'unit', name: 'unit', cmd: 'npm', args: ['test', ...report], env: {} });
-  // The lint (#1883) goes with the unit tests: CI runs it in the Unit job, so a certified unit part has to have passed it too.
+  const reporters = unitJson ? ['--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
+  const vitest = [...reporters, ...leaveOut.flatMap((file) => ['--exclude', file])];
+  const report = vitest.length ? ['--', ...vitest] : [];
+  // The lint (#1883) and the type check (#1889) go with the unit tests: CI runs them in the Unit job, so a certified unit part has to have
+  // passed them too. First (#2064): a lint failure used to be found after the unit tests' four minutes.
   if (parts.unit) list.push({ part: 'unit', name: 'lint', cmd: 'npm', args: ['run', 'lint'], env: {} });
-  // The type check (#1889) goes with them too, as the Unit job's first shard runs it.
   if (parts.unit) list.push({ part: 'unit', name: 'typecheck', cmd: 'npm', args: ['run', 'typecheck'], env: {} });
+  if (parts.unit) list.push({ part: 'unit', name: 'unit', cmd: 'npm', args: ['test', ...report], env: {} });
   if (parts.smoke) {
     list.push(
       { part: 'smoke', name: 'build', cmd: 'npm', args: ['run', 'build'], env: {} },
       // SMOKE_DEV set in the shell would play the dev server and never the build: taken out for this step.
-      { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'load', SMOKE_DEV: undefined } },
-      { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'play', SMOKE_DEV: '1' } },
+      { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'load', SMOKE_DEV: undefined }, beside: SIDE_BY_SIDE },
+      { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'play', SMOKE_DEV: '1' }, beside: SIDE_BY_SIDE },
       // The frame's time on this Mac's GPU, main's and the branch's (#1899): not a command but `frameStep`, which runs perf.mjs twice or four times.
       { part: 'smoke', name: 'frame', cmd: 'node', args: ['tools/perf.mjs', '--short'], env: {} },
     );
@@ -104,16 +127,29 @@ export function steps(parts, unitJson = '') {
 /** The steps that use what the build made in `dist/`: the load part plays it, and the frame times it. */
 export const USES_BUILD = ['load', 'frame'];
 
+/** The steps in the groups they run in: steps next to each other that share a `beside` mark run at the same time, and any other runs alone. */
+export function stages(list) {
+  const groups = [];
+  for (const step of list) {
+    const last = groups.at(-1);
+    if (step.beside && last?.[0].beside === step.beside) last.push(step);
+    else groups.push([step]);
+  }
+  return groups;
+}
+
 /**
  * What a run before kept that this one may skip, by step name: the steps from the first that passed, in order, up to the first that didn't.
- * Nothing for another tree or another HEAD, as a changed file or a new commit starts from the beginning.
+ * Of two that run side by side each is kept on its own (#2064), so the one that passed beside one that failed isn't run again; nothing after
+ * them is kept unless both were. Nothing for another tree or another HEAD, as a changed file or a new commit starts from the beginning.
  */
 export function keptFrom(progress, tree, head, list) {
   if (!progress || progress.tree !== tree || progress.head !== head) return {};
   const kept = {};
-  for (const step of list) {
-    if (!progress.steps?.[step.name]) break;
-    kept[step.name] = progress.steps[step.name];
+  for (const stage of stages(list)) {
+    const passed = stage.filter((step) => progress.steps?.[step.name]);
+    for (const step of passed) kept[step.name] = progress.steps[step.name];
+    if (passed.length < stage.length) break;
   }
   return kept;
 }
@@ -131,11 +167,14 @@ export function toRun(list, kept = {}, distFresh = false) {
   return at < 0 ? left : [...left.slice(0, at), build, ...left.slice(at)];
 }
 
+/** What a status says of the test files that dress a girl (#2065): how many were left out, when the record says. */
+const leftOutSaid = (n) => (typeof n !== 'number' ? '' : n ? `, ${n} test files that dress a girl left out` : ', none left out');
+
 /** A status's description: the tree first, as that is what CI compares, then what ran. */
 export function describe(tree, part, result) {
   const what = part === 'unit'
-    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s`
-    : Object.entries(result.seconds).map(([name, s]) => `${name} ${s} s`).join(', ');
+    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s${leftOutSaid(result.leftOut)}`
+    : `${Object.entries(result.seconds).map(([name, s]) => `${name} ${s} s`).join(', ')}${result.together ? `, ${SIDE_BY_SIDE} together ${result.together} s` : ''}`;
   return `tree ${tree} ${what}`.slice(0, DESCRIPTION_MAX);
 }
 
@@ -259,23 +298,152 @@ export function frameStep(io) {
   return { code: verdict.failures.length ? 1 : 0, frame, why: verdict.failures.join('; ') };
 }
 
-const changedParts = (io) => partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
+const changedPaths = (io) => io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n');
+const changedParts = (io) => partsNeeded(changedPaths(io));
+
+/**
+ * The test files the unit tests leave out, and what to say of it (#2065): the ones that dress a girl when `io.testReach` (tools/testReach.mjs)
+ * says the change reaches none of them, otherwise none. A run on the tree and HEAD a run before kept steps for leaves out what that one did,
+ * as origin/main may have moved since and the same files must run the same tests. When the tool fails, none, as it can't say what is reached.
+ */
+export function leaveOut(io, changed, kept) {
+  if (kept && Array.isArray(kept.leftOut)) {
+    const n = kept.leftOut.length;
+    const said = `certify: leaving out the ${n} test files that dress a girl, as the run before on this tree and commit did: the change reaches none of them`;
+    return { files: kept.leftOut, said: n ? said : '' };
+  }
+  let reach;
+  try {
+    reach = io.testReach(changed.map((p) => p.trim()).filter(Boolean));
+  } catch (error) {
+    return { files: [], said: `certify: running every test file, as tools/testReach.mjs failed: ${String(error.message).split('\n')[0]}` };
+  }
+  const n = reach.dressed.length;
+  if (!n) return { files: [], said: '' };
+  if (reach.needed) return { files: [], said: `certify: running the ${n} test files that dress a girl, as ${reach.why}` };
+  return { files: reach.dressed, said: `certify: leaving out the ${n} test files that dress a girl: ${reach.why} (tools/testReach.mjs)` };
+}
 const PROSE_ALONE = { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
+
+/**
+ * Runs the steps of a stage at the same time (#2064), each under the step limit with its output kept in a file, and prints each one's output
+ * whole, in the order they are listed, once it and those before it have ended, so the log reads as it did when they ran one after another.
+ * One that fails doesn't stop the others. `list` is `{ name, cmd, args, env }`, `env` the whole environment each runs in; `say` prints.
+ * Returns `{ name, code, seconds }` for each, in the same order.
+ */
+export async function together(list, say = (text) => process.stdout.write(text)) {
+  const dir = mkdtempSync(join(tmpdir(), 'certify-together-'));
+  const began = Date.now();
+  const children = [];
+  // Stopping this stops them all: each is tools/limit.mjs, which passes the signal on to everything its command started.
+  const stop = (signal) => children.forEach((child) => child.kill(signal));
+  const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  const handlers = SIGNALS.map((signal) => [signal, () => stop(signal)]);
+  for (const [signal, handler] of handlers) process.on(signal, handler);
+  try {
+    const runs = list.map((step) => {
+      const file = join(dir, `${step.name}.log`);
+      const fd = openSync(file, 'w');
+      const run = limited(step.cmd, step.args);
+      const child = spawn(run.cmd, run.args, { stdio: ['ignore', fd, fd], env: step.env });
+      children.push(child);
+      return new Promise((done) => {
+        child.on('error', () => done(127));
+        child.on('close', (code) => done(code ?? 1));
+      }).then((code) => {
+        closeSync(fd);
+        return { name: step.name, code, seconds: Math.round((Date.now() - began) / 1000), file };
+      });
+    });
+    const results = [];
+    for (const [i, run] of runs.entries()) {
+      const { file, ...result } = await run;
+      say(`\ncertify: ${result.name} (${list[i].cmd} ${list[i].args.join(' ')}), ${result.seconds} s${result.code ? `, exit ${result.code}` : ''}\n${readFileSync(file, 'utf8')}`);
+      results.push(result);
+    }
+    return results;
+  } finally {
+    for (const [signal, handler] of handlers) process.off(signal, handler);
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// A line for every run (#2064). The records keep only the runs that passed, so nobody could say how often a run fails, at which step, or how
+// long a session waits for its turn. Every run that took a turn adds one line to `certify/log.jsonl` under the git directory.
+
+/**
+ * A run's line for the log: when it joined the queue, where it ran, how long it waited and ran, each step's seconds, the steps kept from the
+ * run before, and how it ended: `passed`, `failed` (with the steps that did, and why), `refused` (a worktree that wasn't clean when its turn
+ * came) or `nothing to run`.
+ */
+export function logLine({ joined, started, ended, worktree, result }) {
+  const run = result.run ?? {};
+  const outcome = run.failed?.length || result.threw ? 'failed' : result.record ? 'passed' : result.ok ? 'nothing to run' : run.tree ? 'failed' : 'refused';
+  return {
+    at: new Date(joined).toISOString(),
+    worktree,
+    ...(run.tree ? { tree: run.tree, head: run.head } : {}),
+    waited: Math.round((started - joined) / 1000),
+    seconds: Math.round((ended - started) / 1000),
+    steps: run.steps ?? {},
+    kept: run.kept ?? [],
+    result: outcome,
+    ...(run.failed?.length ? { failed: run.failed } : {}),
+    ...(outcome === 'failed' || outcome === 'refused' ? { why: result.message.split('\n')[0].slice(0, 300) } : {}),
+  };
+}
+
+/** The middle one of the numbers, the upper of the two middle ones for an even count: near enough for a summary. */
+const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
+
+/** The log's last `days` days in a few lines: the runs and how they ended, the failures by step, the wait for a turn and the time of a pass. */
+export function logSummary(lines, now, days = 7) {
+  const recent = lines.filter((line) => now - Date.parse(line.at) <= days * 86_400_000);
+  if (!recent.length) return `certify: no runs in the log for the last ${days} days`;
+  const count = (result) => recent.filter((line) => line.result === result).length;
+  const failed = {};
+  for (const line of recent) for (const step of line.failed ?? []) failed[step] = (failed[step] ?? 0) + 1;
+  const failedAt = Object.entries(failed).sort((a, b) => b[1] - a[1]).map(([step, n]) => `${step} ${n}`).join(', ');
+  // A pass that ran every step: one that started where a failed run stopped is shorter, and would make a pass look quicker than it is.
+  const whole = recent.filter((line) => line.result === 'passed' && !line.kept?.length).map((line) => line.seconds);
+  const waits = recent.map((line) => line.waited);
+  const other = recent.length - count('passed') - count('failed');
+  return [
+    `certify: the last ${days} days: ${recent.length} runs, ${count('passed')} passed, ${count('failed')} failed${other ? `, ${other} refused or with nothing to run` : ''}`,
+    `  failed at: ${failedAt || 'nothing'}`,
+    `  waited for a turn: median ${median(waits)} s, longest ${Math.max(...waits)} s`,
+    `  a pass that ran every step: ${whole.length ? `median ${median(whole)} s over ${whole.length}` : 'none'}`,
+  ].join('\n');
+}
+
+/** The `log` command: the summary of the lines kept under the git directory. */
+export function log(io) {
+  return { ok: true, message: logSummary(io.readLog(), io.now()) };
+}
 
 /**
  * Runs what CI would and saves a record if all of it passed, once the runs that joined the queue before it have ended. `io` is everything it
  * touches (git, the commands, the clock, the record, the queue), so the tests give it stand-ins. Returns `{ ok, message, record? }`. A worktree
- * that isn't clean and a branch of prose alone are answered at once, without queueing.
+ * that isn't clean and a branch of prose alone are answered at once, without queueing; a run that took a turn adds its line to the log (#2064).
  */
 export function certify(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
   if (!changedParts(io).unit) return PROSE_ALONE;
+  const joined = io.now();
   const giveBack = takeTurn(io);
+  const started = io.now();
+  let result = { ok: false, threw: true, message: 'certify: the run threw before it ended' };
   try {
-    return runNow(io);
+    result = runNow(io);
+    return { ok: result.ok, message: result.message, ...(result.record ? { record: result.record } : {}) };
   } finally {
     giveBack();
+    try {
+      io.log(logLine({ joined, started, ended: io.now(), worktree: io.turn.worktree, result }));
+    } catch {
+      // The log is for counting runs afterwards: a line that can't be written never fails the run it is about.
+    }
   }
 }
 
@@ -283,39 +451,64 @@ export function certify(io) {
  * The run itself. Everything is read again here, as the wait for a turn can be long: what is tested is what the worktree holds when it starts.
  * Each step that passes is kept (`io.saveProgress`) only once the worktree is seen clean and on the same tree after it, so a rerun skips only
  * what passed on these exact files (#1987); the record `post` reads is written only when every step has passed, this run or the one before.
+ * Steps that share a stage run at the same time (`io.together`, #2064): one that fails lets the other end, and each is kept on its own.
+ * Returns `{ ok, message, record?, run }`, `run` what it did, for the log.
  */
 function runNow(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
   const { tree, head } = where(io);
-  const parts = changedParts(io);
+  const changed = changedPaths(io);
+  const parts = partsNeeded(changed);
   if (!parts.unit) return PROSE_ALONE;
   const at = new Date(io.now()).toISOString();
-  const list = steps(parts, io.unitJson);
-  const progress = { tree, head, steps: keptFrom(io.loadProgress(tree), tree, head, list) };
+  // Progress kept before #2065 has no `leftOut`, so whether its unit step left anything out isn't known: none of it is used.
+  const loaded = io.loadProgress(tree);
+  const then = loaded?.tree === tree && loaded?.head === head && Array.isArray(loaded.leftOut) ? loaded : null;
+  const left = leaveOut(io, changed, then);
+  const list = steps(parts, io.unitJson, left.files);
+  const progress = { tree, head, leftOut: left.files, steps: keptFrom(then, tree, head, list) };
   // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
   const builtThen = progress.steps.build?.dist;
   const run = toRun(list, progress.steps, Boolean(builtThen) && io.distMark() === builtThen);
   const skipped = list.filter((step) => progress.steps[step.name] && !run.includes(step)).map((step) => step.name);
   if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
-  for (const step of run) {
+  if (left.said && run.some((step) => step.name === 'unit')) io.say(left.said);
+  const did = { tree, head, steps: {}, kept: skipped };
+  for (const stage of stages(run)) {
     const started = io.now();
-    const { code, frame, why } = step.name === 'frame' ? frameStep(io) : { code: io.exec(step) };
-    if (code !== 0) {
-      const again = Object.keys(progress.steps).length ? ` What passed is kept: run it again on this commit and it starts at ${step.name}.` : '';
-      return { ok: false, message: `certify: ${step.name} failed (${why || `exit ${code}`}), so nothing is recorded for ${tree}.${again}` };
-    }
-    const passed = { seconds: Math.round((io.now() - started) / 1000) };
-    if (step.name === 'unit') passed.tests = io.unitTests();
-    if (step.name === 'build') passed.dist = io.distMark();
-    if (frame) passed.frame = frame;
+    const results = stage.length > 1
+      ? io.together(stage)
+      : [{ name: stage[0].name, ...(stage[0].name === 'frame' ? frameStep(io) : { code: io.exec(stage[0]) }) }];
+    const all = Math.round((io.now() - started) / 1000);
+    for (const result of results) did.steps[result.name] = result.seconds ?? all;
+    const failed = results.filter((result) => result.code !== 0);
     // A file edited or a commit made while it ran would keep or record something that was never tested as it now stands: nothing after it counts.
     const after = untidy(io);
-    const kept = Object.keys(progress.steps).length ? ` The steps that passed before ${step.name} are kept for this commit.` : '';
-    if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}${kept}` };
-    if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
-    progress.steps[step.name] = passed;
-    io.saveProgress(progress);
+    const same = !after.length && where(io).tree === tree;
+    if (same) {
+      for (const result of results.filter((r) => r.code === 0)) {
+        const passed = { seconds: result.seconds ?? all };
+        if (result.name === 'unit') passed.tests = io.unitTests();
+        if (result.name === 'build') passed.dist = io.distMark();
+        if (result.frame) passed.frame = result.frame;
+        if (stage.length > 1) passed.together = all;
+        progress.steps[result.name] = passed;
+      }
+      if (failed.length < results.length) io.saveProgress(progress);
+    }
+    const names = stage.map((step) => step.name).join(' and ');
+    if (failed.length) {
+      const why = failed.length > 1 ? failed.map((f) => `${f.name}: ${f.why || `exit ${f.code}`}`).join('; ') : failed[0].why || `exit ${failed[0].code}`;
+      // With a file changed or HEAD moved as well, nothing of this stage was kept, and what was kept before is for a tree this no longer is.
+      const again = !same
+        ? ' Files changed or HEAD moved while it ran as well, so nothing it ran is kept.'
+        : Object.keys(progress.steps).length ? ` What passed is kept: run it again on this commit and it starts at ${failed[0].name}.` : '';
+      return { ok: false, message: `certify: ${failed.map((f) => f.name).join(' and ')} failed (${why}), so nothing is recorded for ${tree}.${again}`, run: { ...did, failed: failed.map((f) => f.name) } };
+    }
+    const kept = Object.keys(progress.steps).length ? ` The steps that passed before ${names} are kept for this commit.` : '';
+    if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}${kept}`, run: did };
+    if (!same) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.', run: did };
   }
   // The record, in the steps' own order whichever run each passed in, so a part's times read as they always have.
   const record = { tree, head, at };
@@ -323,14 +516,17 @@ function runNow(io) {
     const passed = progress.steps[step.name];
     record[step.part] ??= { passed: true, seconds: {} };
     record[step.part].seconds[step.name] = passed.seconds;
-    if (step.name === 'unit') record.unit.tests = passed.tests;
+    if (step.name === 'unit') Object.assign(record.unit, { tests: passed.tests, leftOut: progress.leftOut.length });
     if (passed.frame) record.frame = passed.frame;
   }
+  // The time the two parts took side by side, when this run ran them so: on a run that started again at one of them there is no such time.
+  const beside = list.filter((step) => step.beside).map((step) => progress.steps[step.name].together);
+  if (beside.length > 1 && beside.every((seconds) => seconds !== undefined && seconds === beside[0])) record.smoke.together = beside[0];
   io.save(record);
   io.clearProgress(tree);
   const ran = Object.keys(CONTEXTS).filter((part) => record[part]).map((part) => describe(tree, part, record[part]).replace(`tree ${tree} `, `${part}: `));
   const table = record.frame?.table ? '\nThe frame moved beyond the noise: put `node tools/certify.mjs table` in the PR\'s body.' : '';
-  return { ok: true, record, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}${table}\nPush, then: node tools/certify.mjs post` };
+  return { ok: true, record, run: did, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}${table}\nPush, then: node tools/certify.mjs post` };
 }
 
 /** The frame's table from the record for HEAD's tree, for the PR's body (#1899): '' when nothing moved beyond the noise or nothing was timed. */
@@ -356,8 +552,11 @@ export function post(io) {
 // Reading the certificate in CI (#1523). The Changes job runs `check` on the merge commit it checked out; a part whose verdict is certified skips
 // its job, and the Test gate passes on the verdict instead.
 
-/** Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for. A trailing / is a folder. */
-export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs'];
+/**
+ * Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for, and what decides which test
+ * files a local run leaves out (#2065). A trailing / is a folder.
+ */
+export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs', 'tools/testReach.mjs'];
 /** How a push to an open PR waits for `post`, which can only run once the push has started the workflow: a look every 5 s for 20 s. */
 export const WAIT = { every: 5000, for: 20000 };
 
@@ -542,6 +741,48 @@ function realIo() {
       const run = limited(step.cmd, step.args);
       return spawnSync(run.cmd, run.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
     },
+    // Two steps at once (#2064): this run is synchronous from end to end, so a child of its own (`together`, below) starts both, waits for both
+    // and prints each one's output whole; what each came to is read back from a file.
+    together(stage) {
+      const spec = join(tmpdir(), `certify-together-${process.pid}.json`);
+      const out = `${spec}.out`;
+      console.log(`\ncertify: ${stage.map((step) => step.name).join(' and ')}, side by side: each one's output follows when it has ended`);
+      writeFileSync(spec, JSON.stringify(stage.map((step) => ({ name: step.name, cmd: step.cmd, args: step.args, env: envFor(step, process.env) }))));
+      try {
+        spawnSync(process.execPath, [fileURLToPath(import.meta.url), 'together', spec, out], { stdio: 'inherit' });
+        return JSON.parse(readFileSync(out, 'utf8'));
+      } catch {
+        return stage.map((step) => ({ name: step.name, code: 1, why: 'the two could not be run side by side' }));
+      } finally {
+        rmSync(spec, { force: true });
+        rmSync(out, { force: true });
+      }
+    },
+    log(line) {
+      mkdirSync(dir, { recursive: true });
+      appendFileSync(join(dir, 'log.jsonl'), `${JSON.stringify(line)}\n`);
+    },
+    readLog() {
+      try {
+        return readFileSync(join(dir, 'log.jsonl'), 'utf8').split('\n').filter(Boolean).flatMap((line) => {
+          try {
+            return [JSON.parse(line)];
+          } catch {
+            return []; // a line cut short by a run that was stopped as it wrote
+          }
+        });
+      } catch {
+        return [];
+      }
+    },
+    // Which test files dress a girl and whether the change reaches them (#2065), from the tool in a process of its own, as it reads the whole
+    // tree with espree, which CI's Changes job, running `check` from this file without installing anything, does not have.
+    testReach(changed) {
+      const ran = spawnSync(process.execPath, [TEST_REACH, '--json', ...changed], { encoding: 'utf8', timeout: REACH_LIMIT_S * 1000, maxBuffer: 1 << 24 });
+      const why = (ran.stderr ?? '').split('\n').find((line) => line.startsWith('testReach'));
+      if (ran.status !== 0) throw new Error(why ?? `it ended with ${ran.error?.message ?? `exit ${ran.status}`}`);
+      return JSON.parse(ran.stdout);
+    },
     unitTests() {
       try {
         return JSON.parse(readFileSync(unitJson, 'utf8')).numPassedTests;
@@ -604,12 +845,22 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${outputs(result)}\n`);
     process.exit(0);
   }
-  const commands = { run: certify, post, table };
-  if (!commands[command]) {
-    console.error('usage: node tools/certify.mjs [post | table | check <pr>]');
-    process.exit(2);
+  // Not for a session to run: how a run starts two steps at once (`io.together`), given the steps in one file and where to write what each came to.
+  if (command === 'together') {
+    const [spec, out] = process.argv.slice(3);
+    const results = await together(JSON.parse(readFileSync(spec, 'utf8')));
+    writeFileSync(out, JSON.stringify(results));
+    // Not process.exit: each part's whole log has just been written to stdout, and through a pipe an exit here cuts it off at the pipe's
+    // buffer (64 KB on a Mac), which on a failing run is where the failure's own lines are. Left to end by itself, all of it arrives.
+    process.exitCode = results.every((result) => result.code === 0) ? 0 : 1;
+  } else {
+    const commands = { run: certify, post, table, log };
+    if (!commands[command]) {
+      console.error('usage: node tools/certify.mjs [post | table | log | check <pr>]');
+      process.exit(2);
+    }
+    const result = commands[command](realIo());
+    (result.ok ? console.log : console.error)(result.message);
+    process.exit(result.ok ? 0 : 1);
   }
-  const result = commands[command](realIo());
-  (result.ok ? console.log : console.error)(result.message);
-  process.exit(result.ok ? 0 : 1);
 }
