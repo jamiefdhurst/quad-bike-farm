@@ -46,7 +46,7 @@ import { dirname, resolve } from 'node:path';
 import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
-import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
+import { LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
 import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, memoryLists, report } from './perfReport.mjs';
 import { gpuMemory } from './gpuMemory.mjs';
 import { SHORT_SPOTS } from './frameCheck.mjs';
@@ -163,7 +163,10 @@ async function openGame(root) {
     await server.listen();
   } else server = await preview({ root, build: { outDir: resolve(root, 'dist') }, preview: { port: 0, strictPort: false }, logLevel: 'error' });
   const gpu = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
-  const browser = await puppeteer.launch({ executablePath, headless: 'new', args: [...gpu, '--enable-gpu', '--ignore-gpu-blocklist', `--window-size=${screen.width},${screen.height}`] });
+  // A play is one call into the page, so Puppeteer's own 180 s cut off `--play 600` (#2025): the smoke test's limit, or the play and five
+  // minutes if longer, slowed as the CPU is.
+  const protocolTimeout = Math.max(PROTOCOL_TIMEOUT_MS, (playSeconds + 300) * 1000 * throttle);
+  const browser = await puppeteer.launch({ executablePath, headless: 'new', protocolTimeout, args: [...gpu, '--enable-gpu', '--ignore-gpu-blocklist', `--window-size=${screen.width},${screen.height}`] });
   const opened = { server, browser, bytes: 0, marks: [] };
   try {
     const page = (opened.page = await browser.newPage());
