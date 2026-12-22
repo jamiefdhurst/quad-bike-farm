@@ -4,53 +4,20 @@
 // Nothing here is solid: the vehicles are scenery that brake for you.
 
 import * as THREE from 'three';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from '../vehicle/cabModel.ts';
-import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.ts';
-import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET } from '../vehicle/loaderTractorModel.ts';
-import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from '../vehicle/utvModel.ts';
-import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET } from '../vehicle/miniMotoModel.ts';
-import { TZ_WHEELS } from '../vehicle/tz65Body.ts';
-import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/carModel.ts';
-import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.ts';
-import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.ts';
-import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.ts';
-import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.ts';
+import { buildVehicleBody, type BodyWheel, type ModelSpec, type Paint } from '../vehicle/vehicleBodies.ts';
+import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from '../world/traffic.ts';
+import { KIDS_BIKES, KIDS_PARAM_RANGES } from '../world/kids.ts';
 import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit, isOutfit } from '../npc/outfit.ts';
 import { RolesToday, ROLES, type RoleWeather } from '../npc/roles.ts';
-import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
+import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.ts';
-import { SliceClone } from './sliceClone.ts';
-import { addPostLivery } from './postLivery.ts';
-import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT, type QuadLook, type TrailerLook } from './neighbourVehicles.ts';
+import { SliceClone } from '../world/sliceClone.ts';
 import type { Driver, VanBody } from './postieView.ts';
-import type { TrafficVehicle, TrafficParams } from './traffic.ts';
-import type { KidRider } from './kids.ts';
+import type { TrafficVehicle, TrafficParams } from '../world/traffic.ts';
+import type { KidRider } from '../world/kids.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-
-/** A paint, as the models take it. */
-type Paint = THREE.ColorRepresentation | undefined;
-
-/** What the farm's seed dealt a parked quad or trailer (neighbourVehicles.ts). */
-type Look = QuadLook | TrailerLook;
-
-const isQuadLook = (look: Look | null | undefined): look is QuadLook => !!look && 'blanket' in look;
-const isTrailerLook = (look: Look | null | undefined): look is TrailerLook => !!look && 'tarp' in look;
-
-/** A wheel of a model's layout: its node's name, where it is and how big. */
-interface WheelSpot { name: string; x: number; z: number; radius: number; front?: boolean }
-
-/** How to build one of the models, and where its wheels, its ground and its driver's seat are. */
-export interface ModelSpec {
-  build: (c: Paint, reg?: string | null, look?: Look | null) => THREE.Object3D;
-  layout: { wheels: readonly WheelSpot[], spawnSag?: number };
-  offset: number;
-  seat: { x: number, y: number, z: number };
-}
-
-/** A wheel of a built body: its node, the node that spins, and its size. */
-interface BodyWheel { object: THREE.Object3D | null; spin: THREE.Object3D | null | undefined; radius: number; front: boolean }
 
 /** A vehicle body the traffic sends out: its key in the pool, its model, its wheels and its driver's seat. */
 export interface TrafficBody {
@@ -87,28 +54,6 @@ interface VisitorRigs {
 /** A kid's rig, dressed once for her place in the line. */
 interface KidRig { rig: CharacterRig; sitHips: THREE.Vector3; wears: string[] }
 
-export const MODELS: Record<string, ModelSpec> = {
-  crag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  // The post's Crag (#122): the same Crag with the post's made-up logo on both front doors (postLivery.ts, #1505).
-  postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
-  tractor: { build: (c) => buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
-  // The neighbour's newer tractor with a front loader (#926): parked scenery, nobody sits in it.
-  loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.4, z: -0.72 } },
-  // The neighbours' kids' mini moto (kids.js): the TZ 65 stood upright on its two wheels, the rider sat on its anchor.
-  moto: { build: (c) => buildMiniMotoModel({ bodyColor: c }), layout: { wheels: MOTO_LAYOUT.wheels.map((w) => ({ ...w, radius: TZ_WHEELS.radius })) }, offset: MOTO_GROUND_OFFSET, seat: { x: 0, y: 0.78, z: -0.2 } },
-  utv: { build: (c) => buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver ?? { x: -0.4, y: 0.9, z: -0.1 } },
-  // The A-road's traffic (#687): the girls' cars, and a box lorry (lorryModel.ts). Drawn only.
-  finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.finch.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  lorry: { build: (c) => buildLorryModel({ bodyColor: c }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
-  // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by world/deliveryHost.ts. Its glass is dark, so she is barely seen in the seat, and it always has her reg.
-  pickup: { build: (c, reg) => buildPickupModel({ bodyColor: c, reg: reg ?? undefined }), layout: PICKUP_LAYOUT, offset: 0, seat: { x: -0.4, y: 0.98, z: 0.1 } },
-  // The neighbour's farm quad and tipping trailer (#925): parked scenery, worn by what the farm's seed dealt (`look`, neighbourVehicles.ts). Nobody sits in either.
-  quad: { build: (c, reg, look) => buildFarmQuad(c, isQuadLook(look) ? look : undefined), layout: FARM_QUAD_LAYOUT, offset: FARM_QUAD_GROUND_OFFSET, seat: { x: 0, y: 0.9, z: -0.1 } },
-  tipTrailer: { build: (c, reg, look) => buildFarmTrailer(isTrailerLook(look) ? look : undefined), layout: TIP_TRAILER_LAYOUT, offset: 0, seat: { x: 0, y: 0.58, z: 0 } },
-};
-
 const KID_HEIGHT = ROLES.kid.height; // m: a ten-year-old
 
 const SKIN = new THREE.MeshStandardMaterial({ color: 0x2b2926, roughness: 1 });
@@ -122,26 +67,6 @@ function silhouette(): THREE.Group {
   head.position.y = 0.72;
   g.add(torso, head);
   return g;
-}
-
-/**
- * One of the farm's own vehicle models (`model`: crag, tor, tractor, loaderTractor, utv, quad or tipTrailer) in a paint, with its tyres set on the ground and the body
- * sunk by its springs, as quad.js does. Also used for the vehicles parked in the neighbour's yard (neighbourFarmProps.ts).
- */
-export function buildVehicleBody(
-  model: string, colour: Paint, reg: string | null = null, look: Look | null = null,
-): { object: THREE.Object3D, spec: ModelSpec, wheels: BodyWheel[], bodyRoot: THREE.Object3D | undefined } {
-  const spec = MODELS[model];
-  const object = spec.build(colour, reg, look);
-  const wheels = spec.layout.wheels.map((w) => {
-    const o = object.getObjectByName(w.name);
-    if (!o) throw new TypeError(`a ${model} with no ${w.name}`); // setting its place threw
-    o.position.set(w.x, w.radius + spec.offset + (spec.layout.spawnSag ?? 0), w.z); // the tyre on the ground, the body sunk by its springs
-    return { object: o, spin: o.getObjectByName('spin'), radius: w.radius, front: !!w.front };
-  });
-  const bodyRoot = object.getObjectByName('bodyRoot');
-  if (bodyRoot) bodyRoot.position.y = spec.offset; // the body hangs from the chassis origin, as in quad.js
-  return { object, spec, wheels, bodyRoot };
 }
 
 const bodyKey = (model: string, colour: Paint, reg?: string | null): string => `${model}:${colour}:${reg ?? ''}`;
@@ -475,7 +400,7 @@ export class TrafficView {
     if (r.figure) return r.figure.place(visit, body, this.groundAt);
     const d = visit.driver;
     const { rig } = r;
-    rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (world/collectionHost.ts, #1348)
+    rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (visitors/collectionHost.ts, #1348)
     if (d.mode === 'hidden') return;
     if (d.mode === 'seat') {
       if (r.mode !== 'seat') {

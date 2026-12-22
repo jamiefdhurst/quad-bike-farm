@@ -1,5 +1,5 @@
 // A sold vehicle collected the same day (#1348): when the vehicle mover comes for it, what keeps her waiting, the way she brings it to her trailer and how it
-// goes up the tilt bed. Pure: no Three.js. world/collectionHost.ts drives her visit and poses the vehicle from these; farm/collectionJoin.ts takes it off the
+// goes up the tilt bed. Pure: no Three.js. visitors/collectionHost.ts drives her visit and poses the vehicle from these; farm/collectionJoin.ts takes it off the
 // farm. The sale is in the farm save already (Market.sold, or a bought one left out of Market.bought), so a day that ends before she comes has it gone the
 // next morning as before; the collection hour itself is not saved, since the next load is always the next day.
 

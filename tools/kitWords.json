@@ -190,7 +190,7 @@
       "why": "where the Old Pit's lane gate is; builds nothing"
     },
     {
-      "file": "src/world/postLivery.ts",
+      "file": "src/vehicle/postLivery.ts",
       "name": "addPostLivery",
       "why": "the post, as in letters: the post van's livery"
     },
@@ -250,7 +250,7 @@
       "why": "the fingerpost's arms, a sign"
     },
     {
-      "file": "src/world/rollingRoadModel.ts",
+      "file": "src/visitors/rollingRoadModel.ts",
       "name": "packPost",
       "why": "where the rolling road's post stands, packed or set up"
     },

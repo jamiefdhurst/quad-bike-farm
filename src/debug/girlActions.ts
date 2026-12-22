@@ -66,7 +66,7 @@ import type { TidyUpHost } from '../npc/tidyUpHost.ts';
 import type { ToolBoard } from '../workshop/toolBoard.ts';
 import type { ToolsHost } from '../items/toolsHost.ts';
 import type { TowRope } from '../items/towRope.ts';
-import type { TrafficHost } from '../world/trafficHost.ts';
+import type { TrafficHost } from '../visitors/trafficHost.ts';
 import type { TrailerGuide } from '../npc/trailerGuide.ts';
 import type { World } from '../world/world.ts';
 import type { CarsHost } from '../npc/carsHost.ts';

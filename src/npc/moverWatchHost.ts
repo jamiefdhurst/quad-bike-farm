@@ -1,5 +1,5 @@
 // The girls watching the vehicle mover in the running game (#1349; npc/moverWatch.ts has the rules). It tells the pure module what the mover
-// is doing (world/deliveryHost.ts unloading something you bought, world/collectionHost.ts fetching and loading something you sold) and where
+// is doing (visitors/deliveryHost.ts unloading something you bought, visitors/collectionHost.ts fetching and loading something you sold) and where
 // the girls are, walks a girl who chose to come to her spot beside the trailer, holds her there and has her say her line. The minds host
 // (npc/mindsHost.ts) builds it, asks it for offers and calls update() each frame inside its own frame guard (game.ts is at its ceiling).
 
@@ -18,7 +18,7 @@ interface Flat { x: number, z: number }
 /** A vehicle being delivered or collected, as the girls know it. */
 interface MovedUnit { id: string, spec?: { owner?: string } | null }
 
-/** The mover's visit (world/deliveryHost.ts) or the collector's (world/collectionHost.ts), as watching it reads it. */
+/** The mover's visit (visitors/deliveryHost.ts) or the collector's (visitors/collectionHost.ts), as watching it reads it. */
 interface MoverHost {
   visit?: unknown;
   unit?: MovedUnit | null;

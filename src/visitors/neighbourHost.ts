@@ -6,16 +6,16 @@ import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
-import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.ts';
+import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from '../world/neighbourFarm.ts';
 import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.ts';
 import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
 import { applyOutfit, isOutfit } from '../npc/outfit.ts';
-import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.ts';
+import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { DairyAudio } from '../audio/dairyAudio.ts';
-import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from './dairySound.ts';
-import type { DairyPlan, DairyShape, DairySoundParams, DairySpot } from './dairySound.ts';
-import type { NeighbourEvent, NeighbourFarmData, NeighbourTarget } from './neighbourFarm.ts';
+import { DEFAULT_DAIRY_SOUND_PARAMS, DAIRY_SOUND_PARAM_RANGES, DAIRY_SOUNDS, DAIRY_SOUND_NAMES, dairySpots, dairyPlan, buildingAt, outsideYard, describeDairy } from '../world/dairySound.ts';
+import type { DairyPlan, DairyShape, DairySoundParams, DairySpot } from '../world/dairySound.ts';
+import type { NeighbourEvent, NeighbourFarmData, NeighbourTarget } from '../world/neighbourFarm.ts';
 import type { VoiceHub } from '../audio/companionAudio.ts';
 
 /** Her outfit as the roles dress her (npc/roles.ts): its colours and style, and what else the role keeps on it. */

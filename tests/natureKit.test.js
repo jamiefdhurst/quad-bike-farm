@@ -37,7 +37,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);
   return statSync(p).isDirectory() ? walk(p) : isSource(p) ? [p] : [];
 });
-const files = walk('src/world').filter((f) => f !== KIT);
+const files = [...walk('src/world'), ...walk('src/visitors')].filter((f) => f !== KIT); // the visitors were the world's until #1933
 
 /** How many `IcosahedronGeometry` each file builds, as { file: count }, files with none left out. */
 export function lumpsByFile(list, read = (f) => readFileSync(f, 'utf8')) {

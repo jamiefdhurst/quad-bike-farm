@@ -1,4 +1,4 @@
-// What the girls say when you are turned round at the edge of the map (#687, world/turnRoundHost.ts): you crossed a junction's give-way line onto the A-road
+// What the girls say when you are turned round at the edge of the map (#687, visitors/turnRoundHost.ts): you crossed a junction's give-way line onto the A-road
 // (`turnRound`) or the lane's southern line (`turnRoundSouth`), and the girl with you says why you are not going. Alone, the game puts up a toast instead
 // (`TURN_ROUND_TOAST`), or the Moor's ladder stile (`turnRoundMoor`, #713: the footpath over the top to Upper Thornby, which is never reached). Merged into the main line sets (voiceLines.js, jessLines.js).
 

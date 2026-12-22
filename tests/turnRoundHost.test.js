@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 
 import { roadNetwork } from '../src/world/roads.ts';
 import { turnRoundLines } from '../src/world/turnRound.ts';
-import { TurnRoundHost } from '../src/world/turnRoundHost.ts';
+import { TurnRoundHost } from '../src/visitors/turnRoundHost.ts';
 import { TURN_ROUND_TOAST, AMY_TURN_ROUND_LINES, JESS_TURN_ROUND_LINES } from '../src/npc/turnRoundLines.ts';
 
 const two = LAYOUT;

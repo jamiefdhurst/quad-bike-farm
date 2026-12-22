@@ -8,7 +8,7 @@ import { applyOutfit, refitOutfit, isOutfit } from '../npc/outfit.ts';
 import { EMPTY_POSE, type Pose } from '../npc/poseMoves.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
 import { climbPose, type Driver, type VanBody } from './postieView.ts';
-import { TUNER } from './tunerLook.ts';
+import { TUNER } from '../world/tunerLook.ts';
 import { RolesToday, type RoleWeather } from '../npc/roles.ts';
 
 /** The tuner's visit as her figure reads it: her, the cab's driver's door and the Crag's heading. */

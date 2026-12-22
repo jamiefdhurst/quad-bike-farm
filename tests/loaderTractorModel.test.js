@@ -157,7 +157,7 @@ describe('the loader tractor (#926)', () => {
   });
 
   it('puts every tyre on the ground when the yard stands it there, and no two hose couplers in one another', async () => {
-    const { buildVehicleBody } = await import('../src/world/trafficView.ts');
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
     const { object, spec } = buildVehicleBody('loaderTractor', 0x23548f);
     object.updateMatrixWorld(true);
     for (const w of spec.layout.wheels) {

@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 
 /** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules: every one, since #1891. */
-export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop', 'audio', 'effects', 'vehicle', 'npc', 'world', 'debug'];
+export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items', 'workshop', 'audio', 'effects', 'vehicle', 'npc', 'world', 'debug', 'visitors'];
 
 /** The JavaScript files allowed in src: none, since #1891 converted the last. A new one fails. */
 export const JS_FILES_AT_MOST = 0;

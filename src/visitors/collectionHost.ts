@@ -1,15 +1,15 @@
 // The vehicle mover collecting something you sold (#1348; farm/collection.ts has the rules, farm/collectionJoin.ts takes it off the farm). At the hour dealt when
-// you sold it she comes up the drive with her empty tilt-bed trailer, turns on the yard's turning circle as she does to deliver (world/deliveryHost.ts, which
+// you sold it she comes up the drive with her empty tilt-bed trailer, turns on the yard's turning circle as she does to deliver (visitors/deliveryHost.ts, which
 // this extends for the trailer and its drawing) and gets out. While you sit on it she waits by the trailer and says so; once nobody is on it she walks over,
 // drives it back (a tractor, UTV or car, her in the cab) or wheels it back walking beside it (a quad, bike or mower), the bed tips, it is winched up, the bed
 // comes level, it is strapped down, and she drives away with it. TrafficHost builds it beside the delivery's host; she does one job at a time.
 
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';
-import { Visit, VISITOR_KINDS } from './traffic.ts';
-import { planDelivery, RIG, deliveryStop } from './deliveryRoute.ts';
+import { Visit, VISITOR_KINDS } from '../world/traffic.ts';
+import { planDelivery, RIG, deliveryStop } from '../world/deliveryRoute.ts';
 import { DeliveryHost, BED, FAR, type MoverGame, type MoverTraffic, type MoverUnit } from './deliveryHost.ts';
-import type { TrafficCtx, VisitEvent } from './traffic.ts';
+import type { TrafficCtx, VisitEvent } from '../world/traffic.ts';
 import { tiltToGround, dueText } from '../farm/delivery.ts';
 import { dealCollection, bringPath, alongPath, Loading, WAIT_LINES, type CollectHold } from '../farm/collection.ts';
 import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../farm/collectionJoin.ts';

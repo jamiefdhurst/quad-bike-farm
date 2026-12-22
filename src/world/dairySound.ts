@@ -1,6 +1,6 @@
 // What the neighbour's dairy yard sounds like at a given hour (#965), pure: where each sound comes from in her yard (`dairySpots`), which of them
 // are going now (`dairyPlan`, on the milking clock of dairyDay.js), whether one is near enough to be made at all (`keepSound`) and how much a
-// building's wall between it and you dulls it (`muffleFor`). audio/dairyAudio.ts makes the sounds; world/neighbourHost.ts feeds it each frame.
+// building's wall between it and you dulls it (`muffleFor`). audio/dairyAudio.ts makes the sounds; visitors/neighbourHost.ts feeds it each frame.
 
 import { DEFAULT_MILKING_PARAMS, MILKING_PARAM_RANGES, milkingAt, type Milking } from './dairyDay.ts';
 

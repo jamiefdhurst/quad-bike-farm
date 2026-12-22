@@ -8,9 +8,9 @@
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Visit, VISITOR_KINDS, type TrafficCtx, type TrafficParams, type VisitEvent, type VisitPlaces } from './traffic.ts';
-import { planDelivery, RIG, type Circle } from './deliveryRoute.ts';
-import { LORRY_PLAN, fromPlan } from './layout.ts';
+import { Visit, VISITOR_KINDS, type TrafficCtx, type TrafficParams, type VisitEvent, type VisitPlaces } from '../world/traffic.ts';
+import { planDelivery, RIG, type Circle } from '../world/deliveryRoute.ts';
+import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from './moverRig.ts';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
@@ -201,7 +201,7 @@ export class DeliveryHost {
     this.pose();
   }
 
-  /** The mover is out on the other job (a collection, world/collectionHost.ts, or a delivery): she does one at a time. */
+  /** The mover is out on the other job (a collection, visitors/collectionHost.ts, or a delivery): she does one at a time. */
   otherOut(): boolean {
     return [this.t.mover, this.t.collector].some((h) => h && h !== this && h.visit);
   }
@@ -333,7 +333,7 @@ export class DeliveryHost {
 
   onUnload(e: string): void {
     if (e === 'unstrapped') {
-      if (this.straps) this.straps.visible = false; // the trailer's own, off until the next load (world/moverRig.ts)
+      if (this.straps) this.straps.visible = false; // the trailer's own, off until the next load (visitors/moverRig.ts)
       this.straps = null;
     } else if (e === 'down') this.handOver();
   }
@@ -357,7 +357,7 @@ export class DeliveryHost {
 
   /** She has gone: the trailer goes too, and anything still on it is left for the morning's load (it never is, unless the day ended first). */
   tearDown(): void {
-    this.model?.removeFromParent(); // the one trailer, kept for the next visit (world/moverRig.ts)
+    this.model?.removeFromParent(); // the one trailer, kept for the next visit (visitors/moverRig.ts)
     this.model = null;
     this.straps = null;
     this.visit = null;

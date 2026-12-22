@@ -27,7 +27,7 @@ export const CEILINGS = {
   frameGuardRuns: 0, // the lines in Game.frame() that call guard.run
   gameFields: 288, // the fields on Game: each `this.x` it names that isn't one of its methods
   importCycles: 4, // rings of imports in src (KNOWN_CYCLES in eslint.config.js names them)
-  againstLayers: 139, // imports between folders of src that go up the layers (LAYERS in eslint.config.js)
+  againstLayers: 85, // imports between folders of src that go up the layers (LAYERS in eslint.config.js)
 };
 
 /** A class is "big" past this many lines, and gets a row of its own. */

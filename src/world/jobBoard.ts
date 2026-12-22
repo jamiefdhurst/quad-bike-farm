@@ -4,11 +4,13 @@ import { barnShape, placeInBarn } from './barn.ts';
 import { boardFont } from './boardFont.ts';
 import { context2d, elementIn } from '../core/pageElement.ts';
 import type { BarnLayout } from './barn.ts';
-import type { BoardInput } from './classifiedsView.ts';
 import type { Records } from './records.ts';
 import type { Challenges } from './challenges.ts';
 import type { JobBoard } from './farmJobs.ts';
 import { keysIn } from '../input/keysNow.ts';
+
+/** The keys, as the barn's boards read them: this one, the money tin and the classifieds (visitors/classifiedsView.ts). */
+export interface BoardInput { takeWheelSteps(): unknown; wasPressed(code: string): boolean }
 
 /** The game, as the chalkboards read it: the barn they hang in, the scene, whether you can move, and the two challenges they start. */
 export interface JobBoardGame {

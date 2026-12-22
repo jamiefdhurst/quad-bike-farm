@@ -1,12 +1,13 @@
-import './classifieds.css';
+import '../world/classifieds.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.ts';
-import { boardFont } from './boardFont.ts';
+import { barnShape, placeInBarn } from '../world/barn.ts';
+import { boardFont } from '../world/boardFont.ts';
 import { AdPictures, adKey, unitKey } from './adPictures.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import { adSpec, type PictureSpec } from '../vehicle/vehiclePictures.ts';
 import { context2d } from '../core/pageElement.ts';
-import type { BarnLayout } from './barn.ts';
+import type { BarnLayout } from '../world/barn.ts';
+import type { BoardInput } from '../world/jobBoard.ts';
 import { keysIn } from '../input/keysNow.ts';
 
 /** An ad on the board (farm/classifieds.ts), as the board shows it. */
@@ -32,8 +33,6 @@ export interface ClassifiedsGame {
 }
 /** The market as the board shows it. */
 export interface ClassifiedsMarket { ads: BoardAd[], purse: number, bought: unknown[], whyNot(ad: BoardAd): string | null }
-/** The keys, as the board reads them. */
-export interface BoardInput { takeWheelSteps(): unknown; wasPressed(code: string): boolean }
 
 const BOARD_W = 1.2; // metres
 const BOARD_H = 1.15;

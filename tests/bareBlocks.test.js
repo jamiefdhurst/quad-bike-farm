@@ -62,7 +62,6 @@ const NOT_MODELS = {
   'world/villageBuildings.ts: buildCarPark': 'the pub\'s car park, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildShop': 'the shop, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildGarage': 'the garage, made inside buildVillage ("village")',
-  'world/trafficView.ts: buildVehicleBody': 'a car or van body, made inside buildVillage and buildNeighbourFarm and by the traffic; vehicles have their own detail kit and tests (.claude/rules/vehicle-detail.md)',
   'world/hedgeFar.ts: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',
   'world/farVersion.ts: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
   'world/landmarkProps.ts: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',

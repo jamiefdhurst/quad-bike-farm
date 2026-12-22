@@ -23,7 +23,7 @@ export const LAYERS = [
   ['world'],
   ['vehicle', 'items'],
   ['npc', 'player'],
-  ['farm', 'workshop', 'interaction', 'hud', 'photos', 'achievements'],
+  ['farm', 'workshop', 'visitors', 'interaction', 'hud', 'photos', 'achievements'],
   ['console', 'debug', 'faq', 'start'],
 ];
 

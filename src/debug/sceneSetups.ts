@@ -30,15 +30,15 @@ import type { LogStack } from '../items/logSplitter.ts';
 import type { WoodOnTrailers } from '../items/woodOnTrailers.ts';
 import type { TipTrailer } from '../vehicle/tipTrailer.ts';
 import type { MuckLoad } from '../world/farmJobs.ts';
-import type { ClassifiedsView } from '../world/classifiedsView.ts';
+import type { ClassifiedsView } from '../visitors/classifiedsView.ts';
 import type { Mugs } from '../items/mug.ts';
 import type { Flock } from '../world/flock.ts';
 import type { FarmBirdsHost } from '../world/farmBirdsHost.ts';
 import type { Daylight } from '../world/daylight.ts';
 import type { Weather } from '../world/weather.ts';
 import type { DayEvents } from '../farm/dayStory.ts';
-import type { TrafficHost } from '../world/trafficHost.ts';
-import type { TrafficBody } from '../world/trafficView.ts';
+import type { TrafficHost } from '../visitors/trafficHost.ts';
+import type { TrafficBody } from '../visitors/trafficView.ts';
 import type { HandJobSpec } from '../workshop/handJob.ts';
 import type { GraphicsParams } from '../core/graphics.ts';
 import type { DEFAULT_COMPLEXION_PARAMS } from '../npc/complexion.ts';
@@ -61,10 +61,10 @@ import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.ts';
 import { pickupPlace } from '../vehicle/transporterModel.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
-import { MoverRig } from '../world/moverRig.ts';
+import { MoverRig } from '../visitors/moverRig.ts';
 import { SliceClone } from '../world/sliceClone.ts';
 import { VISITOR_KINDS } from '../world/traffic.ts';
-import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.ts';
+import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../vehicle/neighbourVehicles.ts';
 import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { BenchJob } from '../workshop/benchJobs.ts';
 import { jobSpec } from '../workshop/handJob.ts';
@@ -981,7 +981,7 @@ const TRANSPORTER_MIDDLE = 3.3;
 /**
  * The vehicle mover's pickup and tilt-bed trailer (#1345) parked across the yard's turning circle facing east for the drive, a quad strapped on its deck, and you
  * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away. Built of what is
- * already made (#1801): the mover's own trailer (world/moverRig.ts), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
+ * already made (#1801): the mover's own trailer (visitors/moverRig.ts), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
  */
 export function transporter(g: SceneGame, say: Say): string[] {
   dropTransporter(g);

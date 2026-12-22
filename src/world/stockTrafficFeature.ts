@@ -1,5 +1,5 @@
 // The lane's traffic made ahead, as a feature (#1890, from game.ts): its bodies and riders are built a few a frame, more behind the start card,
-// so none is built as it turns in (world/trafficHost.ts). It runs while paused too, once the first frame is done. The traffic is a feature set
+// so none is built as it turns in (visitors/trafficHost.ts). It runs while paused too, once the first frame is done. The traffic is a feature set
 // up after this one, so the game is checked on the first frame it runs. Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

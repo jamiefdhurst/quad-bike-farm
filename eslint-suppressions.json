@@ -226,10 +226,7 @@
       "count": 1
     }
   },
-  "src/world/adPictures.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    },
+  "src/visitors/adPictures.ts": {
     "no-restricted-globals": {
       "count": 1
     }
@@ -237,21 +234,6 @@
   "src/world/barnBuild.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
-    }
-  },
-  "src/world/classifiedsView.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 2
-    }
-  },
-  "src/world/collectionHost.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 4
-    }
-  },
-  "src/world/deliveryHost.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 6
     }
   },
   "src/world/dust.ts": {
@@ -312,11 +294,6 @@
       "count": 2
     }
   },
-  "src/world/moverRig.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 4
-    }
-  },
   "src/world/muckView.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
@@ -327,44 +304,14 @@
       "count": 1
     }
   },
-  "src/world/neighbourHost.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 3
-    }
-  },
-  "src/world/neighbourVehicles.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 4
-    }
-  },
   "src/world/pitClimb.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/world/postLivery.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/world/postieView.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 7
-    }
-  },
   "src/world/props.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
-    }
-  },
-  "src/world/rollingRoadHost.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 2
-    }
-  },
-  "src/world/rollingRoadModel.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 2
     }
   },
   "src/world/rollingRoadView.ts": {
@@ -378,26 +325,6 @@
     }
   },
   "src/world/terrain.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/world/trafficHost.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
-  "src/world/trafficView.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 11
-    }
-  },
-  "src/world/tunerView.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 5
-    }
-  },
-  "src/world/turnRoundHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }

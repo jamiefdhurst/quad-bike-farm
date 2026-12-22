@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createNeighbourFarm } from './neighbourFarm.ts';
 import { canvasTexture, corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
-import { buildVehicleBody } from './trafficView.ts';
+import { buildParkedBody } from '../vehicle/vehicleBodies.ts';
 import { enableShadows } from './assets.ts';
 import { buildFarVersion } from './farVersion.ts';
 import { createRandom } from '../core/random.ts';
@@ -18,7 +18,6 @@ import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.ts';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.ts';
 import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.ts';
-import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import {
   doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
@@ -803,15 +802,14 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   mergeStatic(group);
 
   // The parked vehicles: the farm's own models, scenery with a box each to ride into. They stand on the concrete (1.5 cm above the ground)
-  // and the tractor has no bale spike on its back (it isn't a hay farm's, and the spike is for the player's).
+  // and the tractor has no bale spike on its back (vehicle/vehicleBodies.ts `buildParkedBody`).
   const vehicles: ParkedVehicle[] = [];
   for (const p of s.parked) {
     const spot: ParkedSpot & { reg?: string } = p;
-    const body = buildVehicleBody(p.kind, p.colour, spot.reg ?? null, spot.look ?? null);
+    const body = buildParkedBody(p.kind, p.colour, spot.reg ?? null, spot.look ?? null);
     const behind = p.cz ?? 0; // a model's origin is not always its middle (the trailer's is under its axle): `x`, `z` are the middle
     body.object.position.set(p.x - behind * Math.sin(p.yaw), top - body.spec.offset - (body.spec.layout.spawnSag ?? 0), p.z - behind * Math.cos(p.yaw));
     body.object.rotation.y = p.yaw;
-    if (p.kind === 'tractor') poseBaleSpike(body.object, 0, false);
     mergeParkedVehicle(body.object);
     group.add(body.object);
     const collider = fixedBox(p.x, y0 + p.h / 2, p.z, p.hw, p.h / 2, p.hl, p.yaw);

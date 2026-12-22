@@ -105,7 +105,7 @@ export interface VisitEvent { type: string | undefined; x?: number; z?: number; 
 
 /** The visit's driver, in her seat or on foot, and what she is doing for the view to pose her. */
 export interface VisitDriver {
-  mode: 'seat' | 'foot' | 'hidden'; x: number; // hidden: in the cab of a vehicle the mover collects (world/collectionHost.ts)
+  mode: 'seat' | 'foot' | 'hidden'; x: number; // hidden: in the cab of a vehicle the mover collects (visitors/collectionHost.ts)
   z: number; heading: number; walking: boolean; action: { kind: string | undefined, k: number } | null; carrying: boolean;
 }
 
@@ -168,7 +168,7 @@ export const VISITOR_KINDS: Record<VisitorKind, VisitorSpec> = {
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
   // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.ts). Not dealt with the others.
   tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
-  // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (world/deliveryHost.ts, its own route). Not dealt with the others.
+  // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (visitors/deliveryHost.ts, its own route). Not dealt with the others.
   mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
 };
 

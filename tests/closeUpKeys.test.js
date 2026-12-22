@@ -4,7 +4,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 // .claude/rules/controls.md: a close-up screen is closed by B and Esc only. E acts on it and G does nothing there.
 const SCREENS = [
-  'src/world/classifiedsView.ts', 'src/world/jobBoard.ts', 'src/world/moneyTinView.ts', 'src/photos/photoBoard.ts',
+  'src/visitors/classifiedsView.ts', 'src/world/jobBoard.ts', 'src/world/moneyTinView.ts', 'src/photos/photoBoard.ts',
   'src/workshop/notebook.ts', 'src/workshop/shedView.ts', 'src/workshop/sparesShelf.ts', 'src/workshop/bench.ts',
 ];
 

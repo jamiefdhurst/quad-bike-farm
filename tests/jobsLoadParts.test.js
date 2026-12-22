@@ -89,7 +89,7 @@ vi.mock('../src/world/farmJobsHost.ts', withStubs(['FarmJobsHost']));
 vi.mock('../src/world/jobBoard.ts', withStubs(['JobBoardView']));
 vi.mock('../src/world/mowView.ts', withStubs(['MowView']));
 vi.mock('../src/world/mowHost.ts', withStubs(['MowHost']));
-vi.mock('../src/world/classifiedsView.ts', withStubs(['ClassifiedsView']));
+vi.mock('../src/visitors/classifiedsView.ts', withStubs(['ClassifiedsView']));
 vi.mock('../src/world/moneyTinView.ts', withStubs(['MoneyTinView']));
 vi.mock('../src/audio/coinAudio.ts', withStubs(['CoinAudio']));
 vi.mock('../src/workshop/shedView.ts', withStubs(['ShedView']));

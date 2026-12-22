@@ -3,8 +3,13 @@
 // invisible walls that make a stretch of the lane ridable, and `Neighbour`, who stands about, turns to face whoever comes and greets them.
 
 import { stream } from '../core/random.ts';
-import type { QuadLook, TrailerLook } from './neighbourVehicles.ts';
 import { yardFootprints, yardPiece, type YardPiece, type YardSpot } from './neighbourYard.ts';
+
+/** How worn her trailer is (vehicle/tipTrailerFarm.ts reads it): rust and straw 0..1, the tarp's colour, the side dropped and its own seed. */
+export interface TrailerLook { rust: number; straw: number; tarp: number | string; dropSide?: number | null; seed: number }
+
+/** How the farm quad is worn, as the farm's seed dealt it: its paint's fade, the crate's colour, which blanket, how much mud and its own seed. */
+export interface QuadLook { fade: number; crate: number; blanket: number; mud: number; seed: number }
 
 type XZ = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };

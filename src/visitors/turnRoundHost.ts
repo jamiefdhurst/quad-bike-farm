@@ -2,7 +2,7 @@
 // give-way line onto the A-road, or the lane's southern line, fades to black (the HUD's own fade), puts you and your vehicle, and anyone aboard, about 25 m
 // back up the road you came along facing home, and fades back in. The girl with you says why; alone, you get one toast. The rules are world/turnRound.ts.
 
-import { TurnRound, turnRoundLines, DEFAULT_TURN_ROUND_PARAMS, TURN_ROUND_PARAM_RANGES, type TurnNet, type TurnSpec, type TurnLine, type OnARoad, type PutBack, type TurnRoundParams } from './turnRound.ts';
+import { TurnRound, turnRoundLines, DEFAULT_TURN_ROUND_PARAMS, TURN_ROUND_PARAM_RANGES, type TurnNet, type TurnSpec, type TurnLine, type OnARoad, type PutBack, type TurnRoundParams } from '../world/turnRound.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { TURN_ROUND_TOAST, TURN_ROUND_MOOR_TOAST } from '../npc/turnRoundLines.ts';
 

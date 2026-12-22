@@ -33,7 +33,7 @@ interface MirrorsGame {
   scene: object;
   companions: { root: THREE.Object3D }[];
   units: MirrorUnit[];
-  /** the lane's traffic, a feature's host (world/trafficHost.ts) */
+  /** the lane's traffic, a feature's host (visitors/trafficHost.ts) */
   trafficHost?: { view?: { shown: Map<unknown, { object: THREE.Object3D }>, kidBikes: Map<unknown, { object: THREE.Object3D }> } | null } | null;
 }
 const NEEDS = ['camera', 'companions', 'mirrorParams', 'mirrorViewOf', 'mirrorViews', 'renderer', 'riddenUnit', 'scene', 'trafficHost', 'units'];
