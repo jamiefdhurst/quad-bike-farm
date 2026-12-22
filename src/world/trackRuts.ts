@@ -16,15 +16,15 @@ export const RUT_SHAPE = {
   wander: 0.3, // how far either side of the track's middle the pair may run (m), as far as the track has room
   gapMin: 1.05, // from one wheel line's middle to the other's (m): a quad's about 1 m
   gapMax: 1.75, // a tractor's 1.5 to 1.8 m
-  depthMin: 0.45, // the shallowest a worn wheel line is, where 1 is the deepest
+  depthMin: 0.55, // the shallowest a worn wheel line is, where 1 is the deepest
   widthMin: 0.3, // a wheel line's width (m), at least
   widthMax: 0.6, // and at most
   dryEvery: [30, 80], // metres from one stretch where a wheel runs dry to the next
   dryLength: [6, 18], // how long such a stretch is (m)
   crossEvery: [40, 110], // metres from one place another vehicle's line crosses the pair to the next
   crossLength: [7, 16], // how long its crossing is (m)
-  wobbleStep: 2.5, // metres between the small wobbles of each line
-  wobble: 0.05, // how far a line wobbles either way (m)
+  wobbleStep: 4, // metres between the small wobbles of each line
+  wobble: 0.03, // how far a line wobbles either way (m): more zigzags down a lane seen end on
 } as const;
 
 /** Where the pair is at a knot: its middle across the track, its gap, each wheel line's depth (0 dry to 1) and width, and the crown's grass (0 bare to 1). */

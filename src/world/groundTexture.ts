@@ -306,7 +306,7 @@ function trackSalt(id: string | undefined): number {
 }
 
 /** How a track's ruts are painted: each wheel line's colour `s` metres along, its darker bottom, the worn ground between and the crown's grass. */
-interface RutLook { rut: (s: number) => string; core: string; band?: string; crown?: string; quiet?: Array<[number, number]> }
+interface RutLook { rut: (s: number) => string; core: string; band?: string; crown?: string; quiet?: Array<[number, number]>; wide?: number }
 
 /**
  * Paints a track's ruts (`line`, trackRuts.ts) along `path` over the window of `c`: each wheel line as a run of short soft-ended strokes a few
@@ -323,7 +323,7 @@ function paintRuts(c: PaintContext, { path, line }: RutRun, look: RutLook, salt:
     if (opacity < 0.01 || width <= 0) return;
     const cx = x - tz * off;
     const cz = z + tx * off;
-    const overlap = Math.max(1, (len + width) / every);
+    const overlap = Math.max(1, (len + 0.785 * width) / every); // how many round-ended strokes cover a point of the line, on average across it
     ctx.globalAlpha = 1 - (1 - Math.min(0.97, opacity)) ** (1 / overlap);
     ctx.strokeStyle = style;
     ctx.lineWidth = Math.max(1, width * px);
@@ -358,9 +358,9 @@ function paintRuts(c: PaintContext, { path, line }: RutRun, look: RutLook, salt:
       const wheels = [...here.wheels, ...(crossingAt(line, s) ?? [])];
       for (const w of wheels) {
         const off = w.off + (random() - 0.5) * 0.04;
-        const width = w.width * (0.88 + 0.24 * random());
-        stroke(x, z, tx, tz, off, width, 0.85 * w.depth, colour, step * 0.7, step);
-        stroke(x, z, tx, tz, off + (random() - 0.5) * width * 0.2, width * 0.35, 0.7 * w.depth * w.depth, look.core, step * 0.7, step);
+        const width = w.width * (look.wide ?? 1) * (0.88 + 0.24 * random());
+        stroke(x, z, tx, tz, off, width, Math.min(0.97, 1.15 * w.depth), colour, step * 0.7, step);
+        stroke(x, z, tx, tz, off + (random() - 0.5) * width * 0.2, width * 0.35, 0.8 * w.depth ** 1.5, look.core, step * 0.7, step);
       }
     }
   }
@@ -634,7 +634,7 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
       const mix = (dry: number, wet: number): number => Math.round(dry + (wet - dry) * muddy);
       return `rgba(${mix(110, 60)},${mix(92, 45)},${mix(62, 28)},${(0.8 + 0.15 * muddy).toFixed(2)})`;
     };
-    paintRuts(c, lanes, { rut, core: 'rgba(58,44,30,0.55)' }, S.rutLane);
+    paintRuts(c, lanes, { rut, core: 'rgba(58,44,30,0.55)', wide: 1.4 }, S.rutLane); // a tractor's tyres as well as a quad's: wider than the loop's
   }
 
   if (hill.west) yield* paintPaddocks(c, hill);
@@ -1724,7 +1724,7 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
   line(0, road.halfWidth * 2 - 0.4, 'rgba(138,142,76,0.5)'); // the grass laid over by the wheels and the belly of every quad
   // The ruts: bare earth, darker in their bottoms, wandering as the farm dealt them (#833).
   const path = sm.map((p) => ({ x: p.x, z: p.z, s: p.s }));
-  paintRuts(c, { path, line: plan.ruts }, { rut: () => 'rgba(92,72,48,0.8)', core: 'rgba(58,44,30,0.55)', quiet: plan.quiet }, S.rutTrack * 1000 + trackSalt(road.id));
+  paintRuts(c, { path, line: plan.ruts }, { rut: () => 'rgba(92,72,48,0.8)', core: 'rgba(58,44,30,0.55)', quiet: plan.quiet, wide: 1.2 }, S.rutTrack * 1000 + trackSalt(road.id));
   for (const gate of plan.gates) {
     for (const m of gate.smears) {
       const p = pointAt(road, Math.min(road.length, Math.max(0, m.s)));
