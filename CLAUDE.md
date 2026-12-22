@@ -14,7 +14,7 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 - `controls.md`: anything you can use, pick up or talk to: the one rule for keys, the prompt, feedback, and names from `docs/glossary.md`.
 - `interface.md`: screens, the HUD and messages: the shared tokens, the close-up frame, and when to use a prompt, a toast or a girl's line.
 - `looks.md`: anything new you'll see in the world (buildings, yards, props, items): the **Looks like** brief, how detailed, **The bar** every piece passes, and the piece-by-piece look that `/recheck` checks before the PR.
-- `world.md`: the moving day, light sources, and anything scattered over the farm in numbers (`src/world`, `src/effects`).
+- `world.md`: the moving day, light sources, and anything scattered over the farm in numbers (`src/world`, `src/visitors`, `src/effects`).
 - `checking.md`: the smoke test, the frame guard, headless checks, engine sound renders, frame time and load time.
 
 ## How work is done here
@@ -46,7 +46,7 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 
 ## Code
 
-- `src/game.ts` wires everything together; behaviour lives in modules (`src/npc`, `src/vehicle`, `src/engine`, `src/audio`, `src/effects`, `src/world`, `src/items`, `src/workshop`, `src/farm`, `src/debug`, `src/console`, `src/start`, `src/faq`). `docs/architecture/README.md` is the map, with a page for each part.
+- `src/game.ts` wires everything together; behaviour lives in modules (`src/npc`, `src/vehicle`, `src/engine`, `src/audio`, `src/effects`, `src/world`, `src/visitors`, `src/items`, `src/workshop`, `src/farm`, `src/debug`, `src/console`, `src/start`, `src/faq`). `docs/architecture/README.md` is the map, with a page for each part.
 - Keep logic pure and testable where you can (no Three.js or DOM), with a test in `tests/`; `boredom.ts`, `bog.ts` and `banter.ts` show the pattern.
 - New tunables go in the module's `DEFAULT_*_PARAMS` with a one-line comment, plus a `[min, max, step]` range, registered with `registerTuning` and its Tune tab category (`registerTuning(TUNE.world, 'Dust', ...)`; a test fails a group without one).
 - **A new per-frame feature is a module on the list** (#1885): a `defineFeature` (`src/core/feature.ts`) in its own module, with its `name`, `stage`, `needs`, `tuning`, `setup` and `update`, added to `FEATURES` in `src/features.ts`, which `Game.load` sets up and `Game.frame` runs through the frame guard. Never a `guard.run` line in `frame()` or a field in `src/game.ts`; `tests/gameSize.test.js` holds both counts, and `tests/featureList.test.js` holds `needs` to what the module reads. Its tuning is `tuningGroup(...)` in `tuning`, not `registerTuning`. It names its `tier` and, in one word, `why` (#1892): `half` (about twice a second) or `tenth` (about ten) for what decides, notices or talks, handed the time since it last ran and held to Graphics' `featureSliceMs` with the other slow ones; `every` frame only with a reason, as it moves something you see, answers a key or catches something over in a frame. `docs/architecture/README.md`, "Features and hosts".
