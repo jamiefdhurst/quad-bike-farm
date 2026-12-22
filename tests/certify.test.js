@@ -264,6 +264,16 @@ suite('the test files that dress a girl, left out when the change can\'t reach t
     expect(io.saved.unit.leftOut).toBe(3);
     expect(io.said.join('\n')).not.toContain('leaving out');
   });
+  it('uses none of what a run kept before it said what it left out, as its unit step may have left out none or all', () => {
+    const io = standIn({ changed: ['src/npc/outfit.ts', 'tools/x.mjs'], reach: unreached });
+    io.progress.set(TREE, { tree: TREE, head: HEAD, steps: { lint: { seconds: 1 }, typecheck: { seconds: 1 }, unit: { seconds: 1, tests: 5210 } } });
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
+    expect(io.saved.unit.leftOut).toBe(3);
+  });
+  it('runs in full in CI for a change to what decides which test files a local run leaves out', () => {
+    expect(forcesFull(['tools/testReach.mjs', 'tools/sourceFiles.mjs'])).toEqual(['tools/testReach.mjs']);
+  });
   it('fits the description in 140 characters with a full run\'s count and all of them left out', () => {
     const said = describe(TREE, 'unit', { tests: 9886, seconds: { lint: 6, typecheck: 14, unit: 312 }, leftOut: 151 });
     expect(said).toBe(`tree ${TREE} 9886 tests in 312 s, 151 test files that dress a girl left out`);

@@ -462,8 +462,10 @@ function runNow(io) {
   const parts = partsNeeded(changed);
   if (!parts.unit) return PROSE_ALONE;
   const at = new Date(io.now()).toISOString();
-  const then = io.loadProgress(tree);
-  const left = leaveOut(io, changed, then?.tree === tree && then?.head === head ? then : null);
+  // Progress kept before #2065 has no `leftOut`, so whether its unit step left anything out isn't known: none of it is used.
+  const loaded = io.loadProgress(tree);
+  const then = loaded?.tree === tree && loaded?.head === head && Array.isArray(loaded.leftOut) ? loaded : null;
+  const left = leaveOut(io, changed, then);
   const list = steps(parts, io.unitJson, left.files);
   const progress = { tree, head, leftOut: left.files, steps: keptFrom(then, tree, head, list) };
   // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
@@ -550,8 +552,11 @@ export function post(io) {
 // Reading the certificate in CI (#1523). The Changes job runs `check` on the merge commit it checked out; a part whose verdict is certified skips
 // its job, and the Test gate passes on the verdict instead.
 
-/** Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for. A trailing / is a folder. */
-export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs'];
+/**
+ * Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for, and what decides which test
+ * files a local run leaves out (#2065). A trailing / is a folder.
+ */
+export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs', 'tools/testReach.mjs'];
 /** How a push to an open PR waits for `post`, which can only run once the push has started the workflow: a look every 5 s for 20 s. */
 export const WAIT = { every: 5000, for: 20000 };
 
