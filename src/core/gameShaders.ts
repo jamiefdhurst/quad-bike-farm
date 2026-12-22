@@ -128,7 +128,8 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
 /** The snow coat's programs for `roots`, which the scene's own pass with the coat on may have missed. Resolves with how many were linked. */
 async function prepareCoated(g: ShaderGame, roots: Object3D[]): Promise<number> {
   const before = g.renderer.info.programs?.length ?? 0;
-  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined, sliceMs: CARD_SLICE_MS });
+  // At the default slice: this also runs behind a pause card, which takes the click to play at any moment.
+  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined });
   return (g.renderer.info.programs?.length ?? 0) - before;
 }
 
