@@ -206,8 +206,10 @@ export function* beltShapeSteps(rig: BeltRig, frame: THREE.Object3D): Generator<
       if (known !== undefined) return known;
       let k = -1;
       if (counts(i)) {
-        if (mesh instanceof THREE.SkinnedMesh && bones && where.unbind) skinnedAt(mesh, bones, where.unbind, i, _v);
-        else _v.fromBufferAttribute(pos, i);
+        if (mesh instanceof THREE.SkinnedMesh) {
+          if (!bones || !where.unbind) throw new TypeError(`beltShapeSteps: ${mesh.name || 'a skinned piece'}'s bones were not kept as the lay began`);
+          skinnedAt(mesh, bones, where.unbind, i, _v);
+        } else _v.fromBufferAttribute(pos, i);
         _v.applyMatrix4(where.world).applyMatrix4(toFrame);
         k = positions.length / 3;
         positions.push(_v.x, _v.y, _v.z);

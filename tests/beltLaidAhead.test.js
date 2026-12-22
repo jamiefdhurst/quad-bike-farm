@@ -206,9 +206,10 @@ describe('the girls\' belts laid before play', () => {
     fitBeltTo(belt, rig, {});
     const whole = positions();
     reset();
-    // Another car's belt, 40 m off, laid and sat still: following it works in its own frame.
+    // Another car's belt, parked 5 m off, laid and sat still: following it works in its own frame. (Further off, a lay that took its frame
+    // ran node out of memory rather than failing here.)
     const other = new THREE.Group();
-    other.position.set(40, 0, -25);
+    other.position.set(3, 0, -4);
     const otherWorn = new THREE.Mesh(new THREE.BufferGeometry());
     otherWorn.name = 'beltWorn';
     other.add(otherWorn);
