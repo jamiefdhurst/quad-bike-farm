@@ -9,6 +9,7 @@
 //     boards    vertical boards with dark gaps and the odd grain line, `colour` a CSS colour and `repeat` how often it tiles (the barn's walls)
 //     bark      a cut log's bark with its grain and lichen along it (#738: the wood's logs, the log yard's, the neighbour's, the brushwood)
 //   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
+//   barkMaterial(), cutEndMaterial()        the bark kind as one shared material, and a stick's pale cut end (#738: the brushwood)
 //   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
 
 import * as THREE from 'three';
@@ -199,6 +200,49 @@ export function timberTexture(random: Random, kind: string, colour?: string | re
   throw new Error(`no timber of kind "${kind}": the kinds are ${TIMBER_KINDS.join(', ')}`);
 }
 
+let sharedBark: THREE.MeshStandardMaterial | null = null;
+let cutEnd: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * Bark for sticks and branches (#738): the bark kind above as one shared material, drawn from its own stream so taking it moves no
+ * builder's draws; plain brown where there is no page to draw on. Lay it on a cylinder with its UVs in metres of half a metre a tile.
+ */
+export function barkMaterial(): THREE.MeshStandardMaterial {
+  if (sharedBark) return sharedBark;
+  const page = typeof document !== 'undefined';
+  sharedBark = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x4a3828, map: page ? timberTexture(streamFor('bark material'), 'bark') : null, roughness: 0.95 });
+  sharedBark.name = 'timber bark';
+  return sharedBark;
+}
+
+/** A fresh cut end of a stick (#738): pale wood with a darker heart and a ring of bark round it, for a disc on the end of a cylinder (UVs 0..1). */
+export function cutEndMaterial(): THREE.MeshStandardMaterial {
+  if (cutEnd) return cutEnd;
+  const page = typeof document !== 'undefined';
+  const map = page ? canvasTexture(64, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#3a2a1c'; // the bark's ring
+    ctx.fillRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.42);
+    g.addColorStop(0, '#a88456');
+    g.addColorStop(0.25, '#d6bf92');
+    g.addColorStop(1, '#e2cfa6');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, w * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,90,56,0.35)'; // a ring or two
+    ctx.lineWidth = 1;
+    for (const r of [0.18, 0.3]) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, w * r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }) : null;
+  cutEnd = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0xd6bf92, map, roughness: 0.9 });
+  cutEnd.name = 'timber cut end';
+  return cutEnd;
+}
+
 /** A plank or board `w` by `h` by `d`, its texture in metres over `tile` each way. */
 export function plank(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeometry {
   return worldBox(w, h, d, tile, tile);
@@ -270,6 +314,14 @@ export const KIT: Kit = {
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
     },
     { name: 'plank', about: 'A plank or board with its grain to scale', takes: 'w, h, d, tile', sample: () => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0)) },
+    {
+      name: 'barkMaterial', about: 'Bark for sticks and branches, one shared material', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.6, 12).translate(0, 0.3, 0), barkMaterial()),
+    },
+    {
+      name: 'cutEndMaterial', about: 'A stick\'s fresh cut end, pale wood ringed with bark, one shared material', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.CircleGeometry(0.15, 16).translate(0, 0.3, 0), cutEndMaterial()),
+    },
     {
       name: 'boardedWindow', about: 'Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards`',
       takes: '{ ply, plank, fixing }, w, h, random, { kind, out }', kinds: ['ply', 'planks'],

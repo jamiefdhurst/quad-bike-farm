@@ -224,7 +224,7 @@
   },
   "src/items/brushwood.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 3
     }
   },
   "src/items/chain.ts": {

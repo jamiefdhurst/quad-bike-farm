@@ -124,6 +124,23 @@ describe('the compressor (#738)', () => {
   });
 });
 
+describe('the brushwood (#738)', () => {
+  it('draws what the old bundle did, is barked with pale cut ends, and has its twine round the outside of the sticks', async () => {
+    const { buildBundle } = await import('../src/items/brushwood.ts');
+    const { barkMaterial, cutEndMaterial } = await import('../src/world/kits/timber.ts');
+    const { random, drawn } = counted();
+    const g = buildBundle(random);
+    expect(drawn()).toBe(16 * 7 + 4 * 4); // sixteen sticks and four leafy tufts, as before
+    const used = new Set();
+    g.traverse((o) => o.isMesh && used.add(o.material));
+    expect(used.has(barkMaterial())).toBe(true);
+    expect(used.has(cutEndMaterial())).toBe(true);
+    const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+    expect(size.x).toBeGreaterThan(1.1);
+    expect(size.x).toBeLessThan(1.45);
+  });
+});
+
 describe('the parts washer (#738)', () => {
   it('has its fixed parts merged, the brush on a hose, drips down three sides and its own hazard label', async () => {
     const { buildWasher } = await import('../src/workshop/shedModels.ts');
