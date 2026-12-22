@@ -324,12 +324,77 @@ export interface RayHit { tri: number[], t: number, bary: number[] }
  * distance, and the weights of its three corners. Null if it misses.
  */
 export function rayHit<V extends { rest: V3 }>(mesh: { verts: V[], tris: number[][] }, origin: V3, dir: V3, pos: (v: V) => V3 = (v) => v.rest): RayHit | null {
+  return hitIn(mesh.verts, mesh.tris, 0, mesh.tris.length, origin, dir, pos, null);
+}
+
+const RUN = 16; // triangles in each run a ray caster boxes
+const RUN_PAD = 1e-5; // metres each run's box is grown by: far more than rounding can put a hit outside it
+
+/**
+ * `rayHit` made ready for many rays at one mesh that doesn't move while they are fired (#2022). Its triangles are taken in runs of
+ * RUN in their own order, each with a box round it, and a ray tries only the runs whose box it passes through, each by rayHit's own
+ * arithmetic: a triangle in a run it misses can't be hit, and the runs go in order with the nearer hit kept only when strictly nearer,
+ * so it finds the same triangle, distance and weights as `rayHit` on the whole mesh. A fitting fires hundreds of rays at the same
+ * cloth (a collar's fall, a tie, a placket), and trying every triangle for each was the largest part of the time one took.
+ */
+export function rayCaster<V extends { rest: V3 }>(mesh: { verts: V[], tris: number[][] }, pos: (v: V) => V3 = (v) => v.rest): (origin: V3, dir: V3) => RayHit | null {
+  const { verts, tris } = mesh;
+  const boxes = new Float64Array(Math.ceil(tris.length / RUN) * 6);
+  for (let r = 0; r * RUN < tris.length; r++) {
+    const b = r * 6;
+    boxes.fill(Infinity, b, b + 3);
+    boxes.fill(-Infinity, b + 3, b + 6);
+    for (let t = r * RUN; t < Math.min(tris.length, (r + 1) * RUN); t++) {
+      for (const i of tris[t]) {
+        const p = pos(verts[i]);
+        for (let j = 0; j < 3; j++) {
+          if (p[j] < boxes[b + j]) boxes[b + j] = p[j];
+          if (p[j] > boxes[b + 3 + j]) boxes[b + 3 + j] = p[j];
+        }
+      }
+    }
+    for (let j = 0; j < 3; j++) {
+      boxes[b + j] -= RUN_PAD;
+      boxes[b + 3 + j] += RUN_PAD;
+    }
+  }
+  return (origin, dir) => {
+    let best: RayHit | null = null;
+    for (let r = 0; r * RUN < tris.length; r++) {
+      if (!rayMeetsBox(origin, dir, boxes, r * 6)) continue;
+      best = hitIn(verts, tris, r * RUN, Math.min(tris.length, (r + 1) * RUN), origin, dir, pos, best);
+    }
+    return best;
+  };
+}
+
+/** Whether the ray from `o` along `d` (ahead of `o` only) passes through the box at `boxes[b]` (its least x, y, z, then its most). */
+function rayMeetsBox(o: V3, d: V3, boxes: Float64Array, b: number): boolean {
+  let near = 0;
+  let far = Infinity;
+  for (let j = 0; j < 3; j++) {
+    const lo = boxes[b + j];
+    const hi = boxes[b + 3 + j];
+    if (d[j] === 0) {
+      if (o[j] < lo || o[j] > hi) return false;
+      continue;
+    }
+    const a = (lo - o[j]) / d[j];
+    const c = (hi - o[j]) / d[j];
+    near = Math.max(near, Math.min(a, c));
+    far = Math.min(far, Math.max(a, c));
+    if (near > far) return false;
+  }
+  return true;
+}
+
+/** rayHit's loop over `tris[from]` to `tris[to - 1]`, keeping `best` unless a triangle is met strictly nearer. */
+function hitIn<V extends { rest: V3 }>(verts: V[], tris: number[][], from: number, to: number, origin: V3, dir: V3, pos: (v: V) => V3, best: RayHit | null): RayHit | null {
   // The same arithmetic as the vector helpers, written out on numbers: this runs for every triangle of a garment for every ray of its fitting.
   const [ox, oy, oz] = origin;
   const [dx, dy, dz] = dir;
-  const verts = mesh.verts;
-  let best: RayHit | null = null;
-  for (const tri of mesh.tris) {
+  for (let k = from; k < to; k++) {
+    const tri = tris[k];
     const p0 = pos(verts[tri[0]]);
     const p1 = pos(verts[tri[1]]);
     const p2 = pos(verts[tri[2]]);

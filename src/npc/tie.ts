@@ -5,7 +5,7 @@
 // laid over it afterwards (collar.js), so its points cover the knot's sides. Loosened, the knot is pulled down below the open
 // buttons and its two ends run up from it into the collar either side of the open neck. Pure, on plain data (garmentMesh.js).
 
-import { rayHit, inTriangle, unskin, type BodyData, type GarmentMesh, type GarmentVert, type V3 } from './garmentMesh.ts';
+import { rayCaster, inTriangle, unskin, type BodyData, type GarmentMesh, type GarmentVert, type V3 } from './garmentMesh.ts';
 
 /** The open neck of the shirt (buildTop's `vee`): its point, its top, and its half-width at a height. */
 export interface TieVee { bottom: number, top: number, halfWidth(y: number): number }
@@ -81,10 +81,11 @@ export function buildTie(body: Pick<BodyData, 'bones'> & { waist: number },
   }
   // What's under a point, from in front: at the very top or the open neck's edge a ray can just miss, so step down and out a little
   // (done right up, the knot's top corners are above the neckline as it curves down round her neck: only how far out it is matters).
+  const cast = rayCaster(front); // hundreds of rays at the same cloth
   const hitAt: HitAt = (x, y) => {
     for (let down = 0; down <= 0.045; down += 0.001) {
       for (let out = 0; out < 0.006; out += 0.001) {
-        const h = rayHit(front, [x + 1e-6 + Math.sign(x - x0) * out, y - down, neck[2] + 0.6], [0, 0, -1]);
+        const h = cast([x + 1e-6 + Math.sign(x - x0) * out, y - down, neck[2] + 0.6], [0, 0, -1]);
         if (h) return inTriangle(front, h.tri, h.bary);
       }
     }

@@ -4,7 +4,7 @@
 // her top half is bare (outfit.js paints the body's shirt band her skin colour under it).
 
 import { cleavageShade } from './cleavage.ts';
-import { smoothNormals, unskin, applySkinDir, rayHit, inTriangle, vec } from './garmentMesh.ts';
+import { smoothNormals, unskin, applySkinDir, rayHit, rayCaster, inTriangle, vec } from './garmentMesh.ts';
 import type { V3, GarmentVert, GarmentMesh, BodyData } from './garmentMesh.ts';
 
 const { add, scale, norm } = vec;
@@ -211,6 +211,7 @@ export function buildBand(body: BodyData, F: CropFields, p: CropParams = CROP, g
   if (cx === undefined || cz === undefined) throw new TypeError('crop: the middle of her torso was not measured');
   const COLS = 96;
   const ROWS = 8;
+  const cast = rayCaster(ground); // a ray for every point of the band
   const grid: { d: V3, y: number, v: GarmentVert | null, rad: number | null }[][] = [];
   for (let r = 0; r <= ROWS; r++) {
     const row: { d: V3, y: number, v: GarmentVert | null, rad: number | null }[] = [];
@@ -221,7 +222,7 @@ export function buildBand(body: BodyData, F: CropFields, p: CropParams = CROP, g
       const top = F.top(at);
       const under = F.under(at);
       const y = under + ((top - under) * r) / ROWS;
-      const hit = rayHit(ground, [cx + d[0] * 0.45, y, cz + d[2] * 0.45], [-d[0], 0, -d[2]]);
+      const hit = cast([cx + d[0] * 0.45, y, cz + d[2] * 0.45], [-d[0], 0, -d[2]]);
       const v = hit ? onSkin(ground, hit) : null;
       row.push({ d, y, v, rad: v ? Math.hypot(v.rest[0] - cx, v.rest[2] - cz) : null });
     }
@@ -309,6 +310,7 @@ export function buildStraps(body: BodyData, F: CropFields, p: CropParams = CROP,
   // middle is about 2.5 cm to her left of it, and the straps sat off to her right (#1143, as the polo's placket did in #1134).
   // At her shoulder and back they are either side of her neck's line, so each runs from one to the other as it goes over.
   const mid = body.middle ? body.middle(F.bust.y + p.top) : neck[0];
+  const cast = rayCaster(ground); // hundreds of rays over her shoulders, at the same skin
   for (const side of [-1, 1]) {
     const xAt = (a: number) => neck[0] + (mid - neck[0]) * (1 - smooth01((a + 0.2) / 1.6)) + side * p.strapAcross;
     const x = xAt(Math.PI / 2);
@@ -317,7 +319,7 @@ export function buildStraps(body: BodyData, F: CropFields, p: CropParams = CROP,
     for (let a = -1.2; a <= Math.PI + 1.2; a += 0.04) {
       const d = [0, Math.sin(a), Math.cos(a)];
       const from = [xAt(a), centre[1], centre[2]];
-      const hit = rayHit(ground, add(from, scale(d, 0.35)), scale(d, -1));
+      const hit = cast(add(from, scale(d, 0.35)), scale(d, -1));
       if (!hit) continue;
       const v = onSkin(ground, hit);
       // Only skin on the side of her the ray came from: a low ray at her front can slip under her bust, where none of her skin is
@@ -336,7 +338,7 @@ export function buildStraps(body: BodyData, F: CropFields, p: CropParams = CROP,
       // Evening out cuts the corner over the curve of her bust and shoulder: never in further than her skin is where it now lies.
       rest.forEach((q, i) => {
         const dir = norm([0, q[1] - centre[1], q[2] - centre[2]]);
-        const hit = rayHit(ground, add([q[0], centre[1], centre[2]], scale(dir, 0.35)), scale(dir, -1));
+        const hit = cast(add([q[0], centre[1], centre[2]], scale(dir, 0.35)), scale(dir, -1));
         if (!hit) return;
         const want = 0.35 - hit.t;
         const has = reach(q);

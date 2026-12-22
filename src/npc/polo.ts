@@ -17,6 +17,7 @@ import {
   openEdges,
   smoothNormals,
   rayHit,
+  rayCaster,
   inTriangle,
   applySkin,
   applySkinDir,
@@ -1468,6 +1469,7 @@ export function buildPocket(mesh: GarmentMesh, body: Pick<BodyData, 'bones' | 'b
   const near = (v: GarmentVert) =>
     Math.abs(v.rest[0] - cx) < pk.width && v.rest[2] > neck[2] - 0.08 && Math.abs(v.rest[1] - cy) < pk.height + Math.abs(slant) * pk.width + 0.04 && (!pk.offArms || arm(v) < 0.5);
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
+  const cast = rayCaster(front);
   const cols = 7;
   const rows = 9;
   const verts = [];
@@ -1479,7 +1481,7 @@ export function buildPocket(mesh: GarmentMesh, body: Pick<BodyData, 'bones' | 'b
       // The bottom comes to a shallow point, as a work shirt's does.
       const x = cx + u * pk.width;
       const y = cy + pk.height / 2 - t * pk.height + (t === 1 && !pk.up ? Math.abs(u) * 0.02 : 0) + u * slant * pk.width;
-      const h = rayHit(front, [x, y, neck[2] + 0.6], [0, 0, -1]);
+      const h = cast([x, y, neck[2] + 0.6], [0, 0, -1]);
       if (!h) return null;
       const v = inTriangle(front, h.tri, h.bary);
       const rest = add(v.rest, scale(norm(applySkinDir(v.skin, v.normal)), pk.lift));
@@ -1733,8 +1735,9 @@ function neckTop(mesh: GarmentMesh, body: TopBody, p: TopCut, neckField: (v: Gar
   const mid = middleOf(body);
   const near = (v: GarmentVert) => Math.abs(v.rest[0] - mid(v.rest[1])) < 0.05 && v.rest[2] > neck[2] && v.rest[1] > neck[1] - 0.15;
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
+  const cast = rayCaster(front);
   for (let y = neck[1] + p.neckCap + 0.005; y > neck[1] - 0.1; y -= 0.001) {
-    const h = rayHit(front, [mid(y), y, neck[2] + 0.6], [0, 0, -1]);
+    const h = cast([mid(y), y, neck[2] + 0.6], [0, 0, -1]);
     if (h && neckField(inTriangle(front, h.tri, h.bary)) <= 0) return y;
   }
   return null;
@@ -1846,9 +1849,10 @@ function buildPlacket(mesh: GarmentMesh, body: TopBody, p: TopCut, vee: Vee | nu
   // Her sides too: a wide open front's edges come round towards them at the waist.
   const near = (v: GarmentVert) => Math.abs(v.rest[0] - X(v.rest[1])) < wide && v.rest[2] > neck[2] - (vee ? 0.08 : 0) && v.rest[1] > neck[1] - reach;
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
+  const cast = rayCaster(front); // many rays down her front, at the same cloth
   const hitAt = (x: number, y: number) => {
     // A hair off her middle: split down it, a ray exactly there can fall between the triangles either side.
-    const h = rayHit(front, [x + 1e-6, y, neck[2] + 0.6], [0, 0, -1]);
+    const h = cast([x + 1e-6, y, neck[2] + 0.6], [0, 0, -1]);
     const v = h && inTriangle(front, h.tri, h.bary);
     // Only cloth facing forward or to her sides: at the V's edge a ray could go through the opening on to the back of the shirt,
     // and the half-plackets' rows were laid there, a strip through her (at the top of the V, through her throat, showing at her

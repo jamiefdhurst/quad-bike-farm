@@ -6,8 +6,8 @@
 // has no neckline to sit on; this one stands on the shirt's own cut edge, a smooth ring of points that move with her, and its
 // fall is laid on whatever is outermost there (the shirt, or the jumper over it) by rays, so it never sinks in.
 
-import { rayHit, inTriangle, between, blendWeights, applySkin, unskin, vec } from './garmentMesh.ts';
-import type { V3, GarmentVert, GarmentMesh } from './garmentMesh.ts';
+import { rayCaster, inTriangle, between, blendWeights, applySkin, unskin, vec } from './garmentMesh.ts';
+import type { V3, GarmentVert, GarmentMesh, RayHit } from './garmentMesh.ts';
 
 const { sub, add, scale, cross, norm, lerp, dot } = vec;
 const TAU = Math.PI * 2;
@@ -251,6 +251,16 @@ export function buildCollar(
     const b = binOf(q);
     return { verts: ground.verts, tris: [-1, 0, 1].flatMap((d) => bins[(b + d + BINS) % BINS]) };
   };
+  // Each bin's rays made ready once, as many rays go into each (#2022): the same hits as rayHit on groundNear's mesh.
+  const casters = new Map<number, (origin: V3, dir: V3) => RayHit | null>();
+  const castNear = (q: V3) => {
+    const b = binOf(q);
+    const known = casters.get(b);
+    if (known) return known;
+    const made = rayCaster(groundNear(q));
+    casters.set(b, made);
+    return made;
+  };
 
   const U = [0, 1, 0];
   const outward = (theta: number) => [Math.sin(theta), 0, Math.cos(theta)];
@@ -310,11 +320,10 @@ export function buildCollar(
       let surface = -Infinity;
       for (const d of [0, -p.feel, p.feel]) {
         const from = add(q, scale(down, d));
-        const local = groundNear(from);
-        const hit = rayHit(local, add(from, scale(D, 0.12)), scale(D, -1));
+        const hit = castNear(from)(add(from, scale(D, 0.12)), scale(D, -1));
         if (!hit) continue;
         const [b0, b1, b2] = hit.bary; // inTriangle takes its three weights apart as these
-        const v = inTriangle(local, hit.tri, [b0, b1, b2]);
+        const v = inTriangle(ground, hit.tri, [b0, b1, b2]); // groundNear's points are ground's
         const level = dot(sub(v.rest, centre), D);
         // Over an open neck's V a ray can pass through the gap and find cloth deep inside her; lying on that, or skinned like
         // it, twisted the end of the wing.
