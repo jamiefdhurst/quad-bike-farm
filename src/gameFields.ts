@@ -219,6 +219,7 @@ import type { DEFAULT_TRACTOR_START_PARAMS } from './npc/tractorStart.ts';
 import type { TrailerGuide } from './npc/trailerGuide.ts';
 import type { UtvRide } from './npc/utvRide.ts';
 import type { DEFAULT_WALK_PARAMS } from './npc/walkRound.ts';
+import type { WalkStuckHost } from './npc/walkStuckFeature.ts';
 import type { WarmSit } from './npc/warmSit.ts';
 import type { Warming } from './npc/warming.ts';
 import type { Watching } from './npc/watching.ts';
@@ -842,6 +843,7 @@ export interface GameFields {
   villageHost: VillageHost;
   waitingParams: Rides['waitingParams'];
   walkParams: typeof DEFAULT_WALK_PARAMS;
+  walkStuck: WalkStuckHost;
   wallCalendar: WallCalendar;
   wallClock: WallClock | null;
   warmAsk: { c: Companion, unit: QuadUnit, spot: ReturnType<Game['warmSitSpot']>, done: boolean } | null;

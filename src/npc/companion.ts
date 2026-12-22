@@ -64,6 +64,7 @@ import { gaitMethods, type GaitMixin } from './companionGait.ts';
 import { shiverMethods, type ShiverMixin } from './companionShiver.ts';
 import { climbMethods, type ClimbMixin } from './companionClimbing.ts';
 import { GroundGait } from './groundGait.ts';
+import { freshWalkProgress, type WalkProgress } from './walkStuck.ts';
 import type { GirlGround } from './girlGround.ts';
 import type { Gesture } from './talkGestures.ts';
 import type { Stranded, StrandedEvent } from './stranded.ts';
@@ -250,6 +251,8 @@ export class Companion {
   declare holdTimer: number;
   declare holdAngle: number | null;
   declare stuckTimer: number;
+  declare rerouteTimer: number;
+  declare walkStuck: WalkProgress;
   declare heading: number;
   declare lastPos: THREE.Vector3;
   declare fsm: StateMachine<Companion, GirlData, GirlState<Companion>>;
@@ -504,6 +507,8 @@ export class Companion {
     this.holdTimer = 0; // seconds left of keeping to a way round something
     this.holdAngle = null;
     this.stuckTimer = 0;
+    this.rerouteTimer = 0; // seconds left of keeping to the other way round after getting nowhere (walkStuck.ts)
+    this.walkStuck = freshWalkProgress(); // whether her walk is getting her nearer (walkStuckFeature.ts)
 
     // Start beside the quad on its left, facing it.
     const stand = this.standPoint(1);
@@ -1749,6 +1754,7 @@ export class Companion {
     this.gaitPicking = puddle.picking;
     this.avoidTimer -= dt;
     this.holdTimer -= dt;
+    this.rerouteTimer -= dt;
     if (this.stuckTimer < 5) {
       // A gate she'll climb: look for anything solid short of it, not at it (its collider stands 0.2 m out from its line: props.ts).
       const gate = this.gateInWay(desired, via);
@@ -1760,17 +1766,19 @@ export class Companion {
       } else {
         this.holdAngle = null;
         if (straight) {
-          // Try angles either side, keeping to one side for a while so she doesn't dither.
+          // Try angles either side, keeping to one side for a while so she doesn't dither. Re-routed after getting nowhere (walkStuck.ts),
+          // every angle on her side comes before any on the other, so she goes round the other way rather than back to the near gap.
           const offsets = [0.4, 0.8, 1.2, 1.6, 2.0, 2.5];
+          const tries = this.rerouteTimer > 0
+            ? [...offsets.map((o) => [o, this.avoidSide]), ...offsets.map((o) => [o, -this.avoidSide])]
+            : offsets.flatMap((o) => [[o, this.avoidSide], [o, -this.avoidSide]]);
           let found: number | null = null;
-          for (const o of offsets) {
-            for (const side of [this.avoidSide, -this.avoidSide]) {
-              if (found === null && !this.blocked(desired + side * o, p.probeDistance)) {
-                found = desired + side * o;
-                if (side !== this.avoidSide && this.avoidTimer <= 0) {
-                  this.avoidSide = side;
-                  this.avoidTimer = 1.5;
-                }
+          for (const [o, side] of tries) {
+            if (found === null && !this.blocked(desired + side * o, p.probeDistance)) {
+              found = desired + side * o;
+              if (side !== this.avoidSide && this.avoidTimer <= 0) {
+                this.avoidSide = side;
+                this.avoidTimer = 1.5;
               }
             }
           }
@@ -1802,6 +1810,27 @@ export class Companion {
     else this.stuckTimer = Math.max(0, this.stuckTimer - dt);
     this.lastPos.copy(pos);
     return false;
+  }
+
+  /**
+   * Her walk has got her no nearer for a while (walkStuck.ts): she drops the corner or heading she was holding and goes round the other way,
+   * keeping to that side for `hold` seconds.
+   */
+  reroute(hold: number): void {
+    this.detourCorner = null;
+    this.holdAngle = null;
+    this.holdTimer = 0;
+    this.avoidSide = -this.avoidSide;
+    this.avoidTimer = hold;
+    this.rerouteTimer = hold;
+  }
+
+  /** A walk of her own that has got her nowhere (walkStuck.ts): she gives it up and stands where she is, free to choose something else. */
+  giveUpWalk(): void {
+    if (!this.fsm.is('walking')) return;
+    if (this.fsm.data?.goal === 'rest') this.restSpot = null; // the seat she was going to is free again
+    this.rerouteTimer = 0;
+    this.fsm.transition('idle', { facing: this.heading });
   }
 
   /** Whether the way held at `angle` is still clear at the hold's reach, from the heading she wanted. */

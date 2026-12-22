@@ -12,6 +12,7 @@ import { overGate } from '../npc/gateClimb.ts';
 import { offFacing } from '../npc/talkGestures.ts';
 import { debugCat, debugDog, type AnimalButtonsGame } from '../world/animalsHost.ts';
 import type { GirlQuad } from '../npc/girlState.ts';
+import type { WalkStuckHost } from '../npc/walkStuckFeature.ts';
 import type { CompanionVoice } from '../npc/companionVoice.ts';
 import type { FaultKnowledge } from '../npc/wontRide.ts';
 import type * as THREE from 'three';
@@ -133,6 +134,7 @@ export interface GirlActionsGame extends Omit<AnimalButtonsGame, 'units' | 'play
   riddenUnit: GirlsUnit | null;
   restSpots: RestSpot[];
   showOffParams: Parameters<typeof pickTrick>[1];
+  walkStuck: Pick<WalkStuckHost, 'params'>;
   helmetCarried: { owner: string } | null;
   tryst: unknown;
   askGo: asking.AlongGame['askGo'];
@@ -347,6 +349,16 @@ export function girlActions(g: GirlActionsGame): {
           .sort((a, b) => Math.hypot(a.x - c.root.position.x, a.z - c.root.position.z) - Math.hypot(b.x - c.root.position.x, b.z - c.root.position.z))[0];
         if (!spot) return toast('No free bale to sit on');
         g.handlePlaceAction({ girl: id, do: 'doze', spot });
+      },
+    },
+    {
+      verb: 'reroute',
+      label: '% goes round the other way',
+      run: (id) => {
+        const c = girl(id);
+        if (!c.fsm.is('walking')) return toast(`${c.name} isn't walking anywhere`);
+        c.reroute(g.walkStuck.params.rerouteHold);
+        toast(`${c.name} goes round the other way, as when her walk gets her nowhere`);
       },
     },
     {

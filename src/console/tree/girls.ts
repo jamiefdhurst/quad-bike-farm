@@ -3,6 +3,7 @@
 
 import type { Companion } from '../../npc/companion.ts';
 import { describeGait } from '../../npc/groundGait.ts';
+import { describeWalkProgress } from '../../npc/walkStuck.ts';
 import { NEEDS, NEED_LABELS, type NeedName } from '../../npc/needs.ts';
 import { describeMind, OFFER_KINDS } from '../../npc/chooser.ts';
 import { describeLift } from '../../npc/farWalk.ts';
@@ -117,6 +118,7 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.ts)'),
       low: text(() => c().lowLookText(), 'whether she is down to look: kneeling by a wheel, ducked under the engine, crouched down, or stood (npc/lookingLow.ts)'),
       ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.ts)'),
+      gettingThere: text(() => describeWalkProgress(c().walkStuck, c().fsm.is('walking')), 'whether her walk is getting her nearer where she is going: seconds no nearer, re-routes in a row, and how many re-routes and given-up walks this game (the verb reroute sends her round the other way; npc/walkStuck.ts)'),
       riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.ts)'),
       reversing: text(() => describeShoulderLook(c().shoulderLook, c().fsm.is('driving')), 'whether she is looking over her shoulder backing up, and which (npc/shoulderLook.ts)'),
       armSignal: text(() => (c().fsm.is('driving') ? describeArmSignal(c().drive?.armSignal) : 'not driving'), 'whether she has an arm out for a turn off the lane, on a quad with no indicators, and which (npc/girlControls.ts)'),

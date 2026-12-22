@@ -162,6 +162,13 @@ export const GIRLS = {
       tip: 'The girls climb shut field gates on foot rather than opening them. Jess often vaults them.',
     },
     {
+      q: 'Why did she turn round and go the other way?',
+      a: `She was getting nowhere. A girl walks straight at where she is going and round the buildings she knows, and if something still holds her up for a few
+          seconds (a wall she can't see the end of, a corner) she gives up that way and goes round the other side instead. If it was only a stroll or somewhere
+          to sit, and she still can't get there after a while, she gives up and stands where she is to think of something else. Somewhere you or a job sent her
+          she keeps trying.`,
+    },
+    {
       q: 'Can I teach them to ride better?',
       a: `Yes. Each is better or worse at starting, the choke, cornering and mud (and at bump-starting and double-declutching, which you teach by showing her). Riding on the back while she drives, the wheel has "Coach her" when there's
           something to coach. Advice at the right moment teaches her a good step; the same advice again straight away is nagging and annoys her. They also

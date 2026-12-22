@@ -844,6 +844,28 @@ export function walkGround(g: SceneGame): string[] {
 }
 
 /**
+ * Amy behind the Dutch barn's clad back, sent to the stackyard in front of it, with you off its east end where you see both sides (#615):
+ * she walks round its end to the front, where she used to pace up and down the back wall for good.
+ */
+export function dutchBarnWalk(g: SceneGame, say: Say): string[] {
+  const amy = g.companions.find((c) => c.character.id === 'amy');
+  const db = g.world.layout.dutchBarn;
+  if (!amy || !db) return ['this farm needs Amy and the Dutch barn'];
+  g.settleGirl(amy);
+  const slow = stillDown(g);
+  if (slow.length) return slow;
+  const from = { x: db.x - 1, z: db.z - db.halfZ - 2.5 };
+  const to = { x: db.x - 2, z: db.z + db.halfZ + 6 };
+  const me = { x: db.x + db.halfX + 12, z: db.z };
+  say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(db.x - me.x, db.z - me.z) * 180) / Math.PI)}`);
+  amy.root.position.set(from.x, ground(g, from.x, from.z), from.z);
+  amy.heading = Math.atan2(to.x - from.x, to.z - from.z);
+  amy.root.rotation.y = amy.heading;
+  amy.walkTo(amy.root.position.clone().set(to.x, ground(g, to.x, to.z), to.z), amy.heading);
+  return ['Amy walks from behind the Dutch barn round its end to the front', 'girl.amy.gettingThere says how her walk is going; girl amy reroute sends her round the other way'];
+}
+
+/**
  * The pit's farm gate shut, you to one side of it, and the girls on foot in front of it: Amy sent over it climbing, then Jess vaulting it (#191).
  */
 export function gateClimb(g: SceneGame, say: Say): string[] {
@@ -1601,4 +1623,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, rackTea, lightUp, girlAtBench, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, rackTea, lightUp, girlAtBench, end: endScene };
