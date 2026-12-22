@@ -55,6 +55,7 @@ const n = (x) => x.toLocaleString('en-GB');
 /** The page, as Markdown. */
 export function renderPage(rows) {
   const pieces = rows.reduce((s, r) => s + r.pieces.length + r.heard.length, 0);
+  const withFar = rows.flatMap((r) => r.pieces.filter(({ piece }) => piece.far).map(({ piece }) => `\`${piece.name}\``));
   const out = [
     '# The kits',
     '',
@@ -63,6 +64,9 @@ export function renderPage(rows) {
     '`scene kits` stands every piece in the game in rows by kit, its name beside it.',
     '',
     'Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display\'s, not its own.',
+    '',
+    'A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.',
+    withFar.length ? `${withFar.length} pieces carry a far version: ${withFar.join(', ')}.` : 'No piece carries a far version yet.',
     '',
     `${rows.length} kit modules, ${pieces} pieces.`,
   ];

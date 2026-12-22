@@ -11,6 +11,7 @@ export const DEFAULT_GRAPHICS_PARAMS = {
   neighbourFullDistance: 90, // the same for the neighbour's farm, which is seen from the lane 45 m off its wall: from the lane you see the dairy's detail (0: always full)
   hedgeFullDistance: 150, // metres from a tile of hedge or wall within which its leafy blocks are drawn, and beyond which a plain strip is (0: always the blocks)
   treeFullDistance: 70, // metres from a tile of oaks and bushes (the wood's, the hedgerows', every builder's: scatter.ts) within which they are drawn in full, and beyond which as the lighter far ones (0: always in full)
+  pieceFullDistance: 60, // metres from a tile of a kit's piece placed in numbers within which it is drawn in full, and beyond which as its plain far version, if it carries one (kits/inNumbers.ts; 0: always in full)
   barnPropsDistance: 35, // metres the barn's racks, charger, generator and jacks are drawn out to, from their nearest edge: more than the barn's corner to corner, so none vanish from inside it (0: all of them)
   vehicleDetailDistance: 60, // metres beyond which a vehicle loses its small parts (bolts, cables, decals, brake bits; 0: never)
   shadowDistance: 80, // metres beyond which a vehicle casts no shadow (0: always)
@@ -37,6 +38,7 @@ export const GRAPHICS_PARAM_RANGES: Record<keyof GraphicsParams, [number, number
   neighbourFullDistance: [0, 400, 5],
   hedgeFullDistance: [0, 600, 10],
   treeFullDistance: [0, 300, 5],
+  pieceFullDistance: [0, 300, 5],
   barnPropsDistance: [0, 200, 5],
   vehicleDetailDistance: [0, 300, 5],
   shadowDistance: [0, 400, 5],

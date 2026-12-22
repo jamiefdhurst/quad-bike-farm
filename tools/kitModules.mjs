@@ -5,7 +5,7 @@ import { sourceFiles } from './sourceFiles.mjs';
 
 /** Whether `path` (from the repo's root, as `src/world/kits/stone.ts`) is a kit module. */
 export function isKitModule(path) {
-  return (/^src\/world\/kits\/[^/]+\.ts$/.test(path) && !path.endsWith('/catalogue.ts'))
+  return (/^src\/world\/kits\/[^/]+\.ts$/.test(path) && !path.endsWith('/catalogue.ts') && !path.endsWith('/inNumbers.ts')) // the kits' own machinery, not kits
     || /^src\/vehicle\/detail\/[^/]+\.ts$/.test(path)
     || /^src\/world\/[a-z]+Kit\.ts$/.test(path)
     || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts', 'src/audio/soundKit.ts', 'src/effects/puffKit.ts'].includes(path);

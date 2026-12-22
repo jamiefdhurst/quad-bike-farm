@@ -193,6 +193,7 @@ export class FarDetail {
   declare centre: THREE.Vector3;
   declare hedgeSwaps: DistanceSwap[];
   declare treeSwaps: DistanceSwap[];
+  declare pieceSwaps: DistanceSwap[];
   declare farBatches: Array<FarStrips | FarInstances>;
   declare batchSync: { ms: number, worst: number, rebuilt: number };
   declare merge: StaticMerge;
@@ -221,6 +222,7 @@ export class FarDetail {
     this.centre = new THREE.Vector3();
     this.hedgeSwaps = []; // the swaps of the hedges' blocks and the wall's stones for far strips (hedgeFar.ts), set by the world once the props are built
     this.treeSwaps = []; // the swap of every oak and bush for its far version (scatter.ts, treeFar.ts), set the same way
+    this.pieceSwaps = []; // the swap of every kit piece placed in numbers that carries a far version (kits/inNumbers.ts, #2029), found in the scene the same way
     this.farBatches = []; // the far strips drawn a 300 m tile at a time and the far oaks and bushes a 240 m one (farBatch.ts, #1076), made by `batchFar` once the swaps are set
     this.batchSync = { ms: 0, worst: 0, rebuilt: 0 }; // the last sync's time, the worst since load, and how many big tiles it rebuilt (`perf`, the panel)
     this.merge = new StaticMerge(); // the still meshes of the vehicles, the barn and the farm animals, drawn as a few (and their shadows as one, once `drawShadowsWith` is called)
@@ -256,6 +258,7 @@ export class FarDetail {
     }
     for (const swap of this.hedgeSwaps) swap.update(position, this.params.hedgeFullDistance, fresh);
     for (const swap of this.treeSwaps) swap.update(position, this.params.treeFullDistance, fresh);
+    for (const swap of this.pieceSwaps) swap.update(position, this.params.pieceFullDistance, fresh);
     this.syncFarBatches();
     this.smallShadows(position, fresh);
     this.leaveOutSpecks(position, fresh);
@@ -280,14 +283,16 @@ export class FarDetail {
     return (this.mergedAhead = true);
   }
 
-  /** Draws the far strips, oaks and bushes of `hedgeSwaps` and `treeSwaps` in big tiles from now on (farBatch.ts). The swaps are settled from `position`
-   * (where you start) first, so the batches are built as they will be drawn and the first frame has nothing to rebuild: on cold code that was 1 ms. */
+  /** Draws the far strips, oaks and bushes of `hedgeSwaps` and `treeSwaps`, and the far versions of `pieceSwaps`, in big tiles from now on (farBatch.ts). The
+   * swaps are settled from `position` (where you start) first, so the batches are built as they will be drawn and the first frame has nothing to rebuild: on
+   * cold code that was 1 ms. */
   batchFar(position?: Here | null): void {
     if (position) {
       for (const swap of this.hedgeSwaps) swap.update(position, this.params.hedgeFullDistance, true);
       for (const swap of this.treeSwaps) swap.update(position, this.params.treeFullDistance, true);
+      for (const swap of this.pieceSwaps) swap.update(position, this.params.pieceFullDistance, true);
     }
-    this.farBatches = [new FarStrips(this.hedgeSwaps), new FarInstances(this.treeSwaps)];
+    this.farBatches = [new FarStrips(this.hedgeSwaps), new FarInstances([...this.treeSwaps, ...this.pieceSwaps])];
   }
 
   /** How the far batches stand (`perf`, the Frame time folder): how many big tiles, how many drawn, and the last and worst sync's time. */

@@ -1,5 +1,6 @@
 // Instanced meshes split into tiles of ground (tiles.ts), and the draw distance that hides far tiles of small ground cover. Anything new
-// scattered over the farm in numbers goes through `tiledInstances` (or `instanceModel` for a model), never one InstancedMesh for the lot.
+// scattered over the farm in numbers goes through `tiledInstances` (or `instanceModel` for a model), never one InstancedMesh for the lot, and a kit's
+// piece through `placeInNumbers` (kits/inNumbers.ts, #2029), which draws it with these and can swap it for its far version.
 
 import * as THREE from 'three';
 import { tileInstances, inDrawDistance } from './tiles.ts';
@@ -15,11 +16,15 @@ const at = (m: THREE.Matrix4): { x: number, z: number } => ({ x: m.elements[12],
  */
 export function tiledInstances(
   geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], matrices: THREE.Matrix4[],
-  { colors, tileSize = COVER_TILE, castShadow = false, receiveShadow = true, name }: { colors?: THREE.Color[] | null, tileSize?: number, castShadow?: boolean, receiveShadow?: boolean, name?: string } = {},
+  { colors, tileSize = COVER_TILE, castShadow = false, receiveShadow = true, name, tileAt }: {
+    colors?: THREE.Color[] | null, tileSize?: number, castShadow?: boolean, receiveShadow?: boolean, name?: string,
+    /** Where each copy is tiled by, if not where its matrix puts it: a model's meshes by the model's origin, so its far version tiles the same (kits/inNumbers.ts). */
+    tileAt?: ReadonlyArray<{ x: number, z: number }>,
+  } = {},
 ): THREE.Group {
   const group = new THREE.Group();
   if (name) group.name = name;
-  for (const tile of tileInstances(matrices.map(at), tileSize)) {
+  for (const tile of tileInstances(tileAt ?? matrices.map(at), tileSize)) {
     const mesh = new THREE.InstancedMesh(geometry, material, tile.indices.length);
     tile.indices.forEach((i, k) => {
       mesh.setMatrixAt(k, matrices[i]);
@@ -45,6 +50,8 @@ export class DrawDistance {
   }
 
   add<G extends THREE.Object3D>(group: G, key: string): G {
+    // A piece with a far version is drawn plainly far off rather than hidden, and its tiles are a level down, where this wouldn't find them.
+    if (group.userData.farSwap) throw new TypeError(`${group.name || 'A piece'} has a far version, so it is drawn far off, not cut off by the draw distance`);
     this.groups.push({ group, key });
     return group;
   }

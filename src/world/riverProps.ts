@@ -14,6 +14,7 @@ import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -192,7 +193,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
 
 /**
  * The new farm's wet edges, meadow and brook (#999), from `riverPlaces.js`: rushes and sedge, loose stones at the crossing, the meadow's tussocks,
- * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (kits/fencing.ts), a set piece of its own.
+ * thistles, docks and cowpats through the kit (`placeInNumbers`) with the draw distance, and the stock fence along the brook (kits/fencing.ts), a set piece of its own.
  */
 function buildRiversideCover(
   { scene, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
@@ -210,12 +211,12 @@ function buildRiversideCover(
   for (const [name, geo, spots, colour, sink] of kinds) {
     if (!spots.length) continue;
     const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
-    scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   // The crossing's loose stones: grey-brown cobbles half sunk in the bed and the landings.
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
   const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
-  scene.add(drawDistance.add(tiledInstances(stoneModel(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
+  scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
   // The brook's stock fence, post and wire to the lane's verge.
   if (places.fence) {
     const parts = new Parts();
@@ -381,7 +382,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   for (const [k, set] of Object.entries(reedSets)) {
     if (!set.matrices.length) continue;
     const geo = places ? reedModel(reedRandom, kinds[k]) : reedGeometry(random, kinds[k]);
-    scene.add(drawDistance.add(tiledInstances(geo, reedMaterial, set.matrices, { colors: set.colors, name: `reeds-${k}`, tileSize: places ? MODEL_TILE : undefined }), 'roughDistance'));
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: reedMaterial }, set.matrices, { colors: set.colors, name: `reeds-${k}`, tileSize: places ? MODEL_TILE : undefined }), 'roughDistance'));
   }
   if (places && plants) buildRiversideCover(c, places, plants);
 
