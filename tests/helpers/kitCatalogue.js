@@ -7,16 +7,11 @@ import { dirname, join } from 'node:path';
 import { pieceCost } from './worldModels.js';
 import { sourceFiles } from '../../tools/sourceFiles.mjs';
 
+// The kit modules by where they are, which the lint also reads (#2028): the files tests/kitCatalogue.test.js expects each to export `KIT`.
+export { isKitModule } from '../../tools/kitModules.mjs';
+
 export const PAGE = 'docs/kits.md';
 export const LIST = 'src/debug/kitList.ts';
-
-/** The kit modules by where they are: the files tests/kitCatalogue.test.js expects each to export `KIT` and be on the list. */
-export function isKitModule(path) {
-  return (/^src\/world\/kits\/[^/]+\.ts$/.test(path) && !path.endsWith('/catalogue.ts'))
-    || /^src\/vehicle\/detail\/[^/]+\.ts$/.test(path)
-    || /^src\/world\/[a-z]+Kit\.ts$/.test(path)
-    || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts', 'src/audio/soundKit.ts', 'src/effects/puffKit.ts'].includes(path);
-}
 
 /** Which family a kit module is in, for the page's headings, in the order they come. */
 export const FAMILIES = [

@@ -93,13 +93,33 @@
       "count": 1
     }
   },
+  "src/debug/kitLineup.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
   "src/debug/sceneSetups.ts": {
     "no-restricted-globals": {
       "count": 21
     }
   },
+  "src/effects/cabMistView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/effects/exhaustSmoke.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/effects/girlMud.ts": {
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/effects/hazeLayer.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
@@ -113,8 +133,41 @@
       "count": 2
     }
   },
+  "src/effects/mudRuts.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/effects/mudSpray.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/effects/rain.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/effects/rainbowView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    },
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/effects/screenRainView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/effects/snow.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/effects/studioShot.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
@@ -134,6 +187,9 @@
     }
   },
   "src/game.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    },
     "no-restricted-globals": {
       "count": 6
     },
@@ -141,19 +197,128 @@
       "count": 1
     }
   },
+  "src/items/battery.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/items/boosterPack.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/items/bottle.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/bottleModels.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/items/bottlesHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/brushwood.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/items/chain.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/items/dipModels.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/items/feedBucket.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/items/feedingHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/fuelTank.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/items/generatorModel.ts": {
+    "farm/material-from-kit": {
+      "count": 11
+    }
+  },
+  "src/items/hose.ts": {
+    "farm/material-from-kit": {
+      "count": 9
+    }
+  },
+  "src/items/jerryCan.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/items/jumpLeads.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/items/lunchBag.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/items/mug.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
   "src/items/powerHost.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    },
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
+  "src/items/rackHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/rackStrap.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
   "src/items/slungCoat.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    },
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/items/toolModels.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/toolbox.ts": {
+    "farm/material-from-kit": {
+      "count": 6
     }
   },
   "src/items/toolsHost.ts": {
@@ -161,8 +326,83 @@
       "count": 5
     }
   },
+  "src/items/towKitHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/towRope.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/items/tractorWorkHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/winch.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/items/woodOnTrailers.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/items/woodPieces.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/npc/characterRig.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/npc/companion.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/npc/companionControlHands.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/npc/companionVoice.ts": {
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/npc/companionWaiting.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/npc/contestsHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/npc/eyelids.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/npc/eyes.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/npc/face.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/npc/fireHost.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
@@ -181,9 +421,29 @@
       "count": 2
     }
   },
+  "src/npc/helmetModel.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/npc/outfit.ts": {
+    "farm/material-from-kit": {
+      "count": 22
+    }
+  },
+  "src/npc/prankActs.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/npc/tidyUpHost.ts": {
     "no-restricted-globals": {
       "count": 2
+    }
+  },
+  "src/photos/photoBoard.ts": {
+    "farm/material-from-kit": {
+      "count": 3
     }
   },
   "src/photos/photoHost.ts": {
@@ -201,13 +461,173 @@
       "count": 1
     }
   },
+  "src/vehicle/bodgeModel.ts": {
+    "farm/material-from-kit": {
+      "count": 11
+    }
+  },
+  "src/vehicle/bruinControls.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/vehicle/bruinDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/cabModel.ts": {
+    "farm/material-from-kit": {
+      "count": 23
+    }
+  },
+  "src/vehicle/carShell.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/carbDripFeature.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/coolantLeakFeature.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/cragModel.ts": {
+    "farm/material-from-kit": {
+      "count": 15
+    }
+  },
+  "src/vehicle/dash.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/vehicle/dashParts.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
   "src/vehicle/dashState.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
+  "src/vehicle/engineBay.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/farm300Controls.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/vehicle/farm300Detail.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/finchModel.ts": {
+    "farm/material-from-kit": {
+      "count": 25
+    }
+  },
+  "src/vehicle/griffinModel.ts": {
+    "farm/material-from-kit": {
+      "count": 35
+    }
+  },
+  "src/vehicle/harrowModel.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/vehicle/hayTrailer.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/hornetDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/vehicle/juniorDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/lPlateModel.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/vehicle/loaderTractorModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/vehicle/looksAhead.ts": {
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/vehicle/miniMotoModel.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/mirrorView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/mowerDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/vehicle/mowerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/vehicle/neighbourVehicles.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/vehicle/pickupModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/plantTrailerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/plasticMarks.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/ploverDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/vehicle/ploverModel.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/postLivery.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
@@ -217,8 +637,171 @@
     }
   },
   "src/vehicle/quad.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    },
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/vehicle/quadModel.ts": {
+    "farm/material-from-kit": {
+      "count": 80
+    }
+  },
+  "src/vehicle/racerDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/rb300Controls.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/rb300Detail.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/vehicle/rustyDamage.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/vehicle/rustyLook.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/shepherdDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/vehicle/shepherdModel.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/snorkelModel.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/vehicle/snowBladeModel.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
+  "src/vehicle/snowChainsModel.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
+  "src/vehicle/spotlampModel.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/vehicle/sprayerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/vehicle/sprayerTrailer.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/t185Detail.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/vehicle/t185Model.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/tipTrailer.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/tipTrailerFarm.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/vehicle/tipTrailerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
+  "src/vehicle/torModel.ts": {
+    "farm/material-from-kit": {
+      "count": 13
+    }
+  },
+  "src/vehicle/tractorModel.ts": {
+    "farm/material-from-kit": {
+      "count": 26
+    }
+  },
+  "src/vehicle/trailerLoads.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/trailerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 12
+    }
+  },
+  "src/vehicle/trailerParts.ts": {
+    "farm/material-from-kit": {
+      "count": 21
+    }
+  },
+  "src/vehicle/transporterModel.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/vehicle/tz65Detail.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/vehicle/underSeat.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/utvModel.ts": {
+    "farm/material-from-kit": {
+      "count": 35
+    }
+  },
+  "src/vehicle/vauclairModel.ts": {
+    "farm/material-from-kit": {
+      "count": 37
+    }
+  },
+  "src/vehicle/wiperModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/yakBay.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/vehicle/yakDetail.ts": {
+    "farm/material-from-kit": {
+      "count": 2
     }
   },
   "src/vibration/vibrationModel.ts": {
@@ -231,9 +814,232 @@
       "count": 1
     }
   },
+  "src/visitors/classifiedsView.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/visitors/postieView.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/visitors/rollingRoadHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/visitors/rollingRoadModel.ts": {
+    "farm/material-from-kit": {
+      "count": 19
+    }
+  },
+  "src/visitors/trafficHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/visitors/trafficView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/bench.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/chargerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 9
+    }
+  },
+  "src/workshop/deskModel.ts": {
+    "farm/material-from-kit": {
+      "count": 12
+    }
+  },
+  "src/workshop/handJobHost.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/workshop/jackModel.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/workshop/keyBoard.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/workshop/keyBoardModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/manualHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/manualModel.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/workshop/notebook.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/notebookModel.ts": {
+    "farm/material-from-kit": {
+      "count": 9
+    }
+  },
+  "src/workshop/partModels.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/workshop/pitHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/shedModels.ts": {
+    "farm/material-from-kit": {
+      "count": 20
+    }
+  },
+  "src/workshop/shedPictures.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/shedView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/sparesModel.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/workshop/sparesShelf.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/workshop/toolBoard.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/workshop/toolBoardModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/workshop/tyreRackModel.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/workshop/yardPick.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/aRoadProps.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/autumnView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/backLaneProps.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
   "src/world/barnBuild.ts": {
+    "farm/material-from-kit": {
+      "count": 12
+    },
     "import-x/no-restricted-paths": {
       "count": 2
+    }
+  },
+  "src/world/barnTrim.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/barnWide.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
+  "src/world/bellBuild.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
+  "src/world/biscuitTin.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/world/bonfireView.ts": {
+    "farm/material-from-kit": {
+      "count": 9
+    }
+  },
+  "src/world/bottleShelfModel.ts": {
+    "farm/material-from-kit": {
+      "count": 10
+    }
+  },
+  "src/world/brookProps.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
+  "src/world/catView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/cattleModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/containerModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/dogView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/dragStrip.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/driveProps.ts": {
+    "farm/material-from-kit": {
+      "count": 7
     }
   },
   "src/world/dust.ts": {
@@ -241,9 +1047,39 @@
       "count": 1
     }
   },
+  "src/world/electricFenceBuild.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
   "src/world/entranceKit.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/world/excavatorModel.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/farLandView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/farVersion.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/farmAnimalsView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/farmBridge.ts": {
+    "farm/material-from-kit": {
+      "count": 7
     }
   },
   "src/world/farmJobsHost.ts": {
@@ -252,6 +1088,11 @@
     },
     "no-restricted-globals": {
       "count": 1
+    }
+  },
+  "src/world/farmsteadProps.ts": {
+    "farm/material-from-kit": {
+      "count": 3
     }
   },
   "src/world/fieldNames.ts": {
@@ -264,29 +1105,124 @@
       "count": 3
     }
   },
+  "src/world/flockView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/harrowView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/hayView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/hedgeFar.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
   "src/world/helmetHooks.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
+  "src/world/hillProps.ts": {
+    "farm/material-from-kit": {
+      "count": 9
+    }
+  },
+  "src/world/hutBuild.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
   "src/world/hutHost.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    },
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
+  "src/world/jobBoard.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/world/jumpRamp.ts": {
+    "farm/material-from-kit": {
+      "count": 5
+    }
+  },
   "src/world/jumperRail.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    },
     "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/kits/catalogue.ts": {
+    "farm/material-from-kit": {
       "count": 2
     }
   },
   "src/world/landmarkProps.ts": {
+    "farm/material-from-kit": {
+      "count": 10
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
+  "src/world/laneFittingsProps.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/world/laneVerge.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/lineUpBays.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/logYardProps.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/world/lorryModel.ts": {
+    "farm/material-from-kit": {
+      "count": 14
+    }
+  },
+  "src/world/moneyTin.ts": {
+    "farm/material-from-kit": {
+      "count": 7
+    }
+  },
   "src/world/moneyTinView.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    },
     "import-x/no-restricted-paths": {
       "count": 2
+    }
+  },
+  "src/world/moorProps.ts": {
+    "farm/material-from-kit": {
+      "count": 13
     }
   },
   "src/world/motHost.ts": {
@@ -294,14 +1230,35 @@
       "count": 2
     }
   },
+  "src/world/mowView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
   "src/world/muckView.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
   "src/world/neighbourFarmProps.ts": {
+    "farm/material-from-kit": {
+      "count": 17
+    },
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/world/neighbourLandProps.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/neighbourYardProps.ts": {
+    "farm/material-from-kit": {
+      "count": 2
     }
   },
   "src/world/pitClimb.ts": {
@@ -310,28 +1267,128 @@
     }
   },
   "src/world/props.ts": {
+    "farm/material-from-kit": {
+      "count": 16
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
+  "src/world/quarryDebris.ts": {
+    "farm/material-from-kit": {
+      "count": 4
+    }
+  },
+  "src/world/quarryProps.ts": {
+    "farm/material-from-kit": {
+      "count": 10
+    }
+  },
+  "src/world/riverProps.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/world/roadFurniture.ts": {
+    "farm/material-from-kit": {
+      "count": 18
+    }
+  },
+  "src/world/roadMesh.ts": {
+    "farm/material-from-kit": {
+      "count": 6
+    }
+  },
+  "src/world/roadSigns.ts": {
+    "farm/material-from-kit": {
+      "count": 14
+    }
+  },
   "src/world/rollingRoadView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    },
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/screeningPlantModel.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/siteCabinModel.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/sky.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/snowCoatView.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
   "src/world/sprayView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    },
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/squareBale.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/startLine.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/world/staticMerge.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
   "src/world/terrain.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    },
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
+  "src/world/trailProps.ts": {
+    "farm/material-from-kit": {
+      "count": 15
+    }
+  },
+  "src/world/trophyShelf.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
   "src/world/villageBuildings.ts": {
+    "farm/material-from-kit": {
+      "count": 38
+    },
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/world/villageFarm.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/villageFurniture.ts": {
+    "farm/material-from-kit": {
+      "count": 2
     }
   },
   "src/world/villageHost.ts": {
@@ -339,14 +1396,59 @@
       "count": 1
     }
   },
+  "src/world/villageMaterials.ts": {
+    "farm/material-from-kit": {
+      "count": 23
+    }
+  },
+  "src/world/villageProps.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
   "src/world/villageTextures.ts": {
     "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/wallCalendar.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/waterIceView.ts": {
+    "farm/material-from-kit": {
       "count": 1
     }
   },
   "src/world/weatherHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/world/weatherStation.ts": {
+    "farm/material-from-kit": {
+      "count": 8
+    }
+  },
+  "src/world/weatherVane.ts": {
+    "farm/material-from-kit": {
+      "count": 3
+    }
+  },
+  "src/world/wildlifeView.ts": {
+    "farm/material-from-kit": {
+      "count": 2
+    }
+  },
+  "src/world/woodPlants.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/world/woodsProps.ts": {
+    "farm/material-from-kit": {
+      "count": 2
     }
   },
   "src/world/world.ts": {
@@ -360,6 +1462,11 @@
   "src/world/yardKit.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
+    }
+  },
+  "src/world/yardLights.ts": {
+    "farm/material-from-kit": {
+      "count": 6
     }
   },
   "tests/airFilter.test.js": {
