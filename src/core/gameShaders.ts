@@ -3,7 +3,7 @@
 // out of the scene, and the girls' changes of clothes as each garment is made. docs/decisions/performance.md, "No shader linked in a frame of
 // play (#1805)".
 
-import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.ts';
+import { prepareApart, prepareShaders, prepareShadowShaders, type ShaderSplit } from './shaderPrep.ts';
 import { readyGarmentShaders } from '../npc/outfit.ts';
 import { propsAheadRoots, type GlassAhead, type RootsGame } from '../start/propsAhead.ts';
 import { Group } from 'three';
@@ -29,12 +29,12 @@ interface Rider { rig: { root: Object3D } }
 /** The lane's bodies and riders, as their shaders are prepared. */
 interface LaneView { masters: Map<string, { object: Object3D }>, rigs: Record<string, Rider | undefined>, kidRigs: (Rider | undefined)[] }
 
-/** What the shader step behind the card cost (#372, #1805), and in ms where it went (#2034): asking for the programs, the pauses between slices,
- * the driver after the last ask, and the shadows' draw. */
+/** What the shader step behind the card cost (#372, #1805), and in ms where it went (#2034). */
 export interface ShaderPrep {
   children: number;
   ms: number;
-  split: { asking: number, paused: number, driver: number, shadows: number };
+  split: ShaderSplit;
+  pauses: number; // how many times the page was given back between slices
   snow: number;
   shadowPrograms: number;
   programs: number;
@@ -55,6 +55,14 @@ export interface ShaderGame extends RootsGame {
   looksAhead?: { looks: Map<string, GlassAhead & { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
 }
 
+/**
+ * Milliseconds of asking for programs between giving the page back, behind the card (#2034). Each time it is given back the card's paused frame
+ * runs whole (the wear's bake, a vehicle's look built ahead, the girls' clothes fitted: about 280 ms as the laptop), so at `prepareShaders`' own
+ * 8 ms the step was 80% that frame's work and 13% its own, and at 50 still 74%. At 250 it gives the page back about seven times as the laptop
+ * rather than 170; the card is drawn twice a second, its tips change every few seconds and it takes no click before "Ready".
+ */
+export const CARD_SLICE_MS = 250;
+
 /** Everything the scene draws with, then the snow coat's and the shadows' variants. Resolves once linked, with `g.shaderPrep` set to what it cost. */
 export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   const { renderer, scene, camera } = g;
@@ -70,21 +78,22 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   }
   for (const c of g.companions) c.rig.drawAhead = g.drawAhead;
   const started = performance.now();
-  const r = await prepareShaders(renderer, scene, camera);
+  const sliceMs = CARD_SLICE_MS;
+  const r = await prepareShaders(renderer, scene, camera, { sliceMs });
   // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted behind
   // the card (their shirts dealt) while it runs, and what they wear may be new.
   const before = (renderer.info.programs?.length ?? 0);
   const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root) ?? undefined; // null: nothing to take off
-  const coated = await prepareShaders(renderer, scene, camera, { around: coat });
-  const girls = await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat });
+  const coated = await prepareShaders(renderer, scene, camera, { around: coat, sliceMs });
+  const girls = await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat, sliceMs });
   const snow = (renderer.info.programs?.length ?? 0) - before;
   const shadowsFrom = performance.now();
   const shadows = prepareShadowShaders(renderer, scene, camera);
   // Where the step's time went (#2034), summed over the three passes: asking, the pauses between slices, the driver after the last ask, the shadows' draw.
   const passes = [r, coated, girls];
-  const sum = (k: 'askMs' | 'pausedMs' | 'waitMs'): number => passes.reduce((t, p) => t + p[k], 0);
+  const sum = (k: 'askMs' | 'pausedMs' | 'pauses' | 'waitMs'): number => passes.reduce((t, p) => t + p[k], 0);
   const split = { asking: sum('askMs'), paused: sum('pausedMs'), driver: sum('waitMs'), shadows: performance.now() - shadowsFrom };
-  g.shaderPrep = { children: r.children, ms: performance.now() - started, split, snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
+  g.shaderPrep = { children: r.children, ms: performance.now() - started, split, pauses: sum('pauses'), snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
 }
 
 /**
@@ -119,7 +128,7 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
 /** The snow coat's programs for `roots`, which the scene's own pass with the coat on may have missed. Resolves with how many were linked. */
 async function prepareCoated(g: ShaderGame, roots: Object3D[]): Promise<number> {
   const before = g.renderer.info.programs?.length ?? 0;
-  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined });
+  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined, sliceMs: CARD_SLICE_MS });
   return (g.renderer.info.programs?.length ?? 0) - before;
 }
 

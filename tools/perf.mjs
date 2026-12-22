@@ -94,6 +94,9 @@ const drive = args.includes('--drive');
 // Where and how fast --drive goes: from 30 m along the lane, about 30 mph.
 const DRIVE = { from: 30, speed: 13 };
 const SHADER_STEP = 'Preparing shaders'; // the start card's line for the shader step (src/start/finishing.ts), timed on every run (#2034)
+// The functions that ask for programs behind the card (src/core/shaderPrep.ts, gameShaders.ts) and three.js's own that they call: time with any
+// of them on the stack is the preparing itself, the rest the card's other work in the same seconds. Names need --dev.
+const PREPARING = /^(prepareGameShaders|prepareShaders|prepareShadowShaders|prepareApart|prepareCoated|readyGarmentShaders|compileAsync|checkMaterialsReady)$/;
 if (args.includes('--short') && (playSeconds || args.includes('--alloc') || args.includes('--refits'))) throw new Error('--short measures the spots alone: leave out --play, --alloc and --refits');
 if (drive && !playSeconds) throw new Error('--drive drives the lane during --play: give --play <seconds> too');
 if (!(clickAfter >= 0)) throw new Error(`--click takes a number of seconds after "Ready", not ${arg('--click')}`);
@@ -568,10 +571,6 @@ async function profileStep(page, opened, step) {
   };
 }
 
-// The functions that ask for programs behind the card (src/core/shaderPrep.ts, gameShaders.ts) and three.js's own that they call: time with any
-// of them on the stack is the preparing itself, the rest the card's other work in the same seconds. Names need --dev.
-const PREPARING = /^(prepareGameShaders|prepareShaders|prepareShadowShaders|prepareApart|prepareCoated|readyGarmentShaders|compileAsync|checkMaterialsReady)$/;
-
 /**
  * The shader step's profile taken apart (#2034): the preparing's own JavaScript (three.js working out each program and the game asking), its
  * calls into WebGL (handing the driver each program, and waiting on it where a call has to), the card's other work in the same seconds (its
@@ -621,7 +620,7 @@ function shaderSplit(prof, prep) {
     `${s(parts.gc)} ${pc(parts.gc)}  garbage collection`,
     `${s(parts.program)} ${pc(parts.program)}  the browser's own (program)`,
   ];
-  if (prep?.split) lines.push(`the game's own split: ${Object.entries(prep.split).map(([k, ms]) => `${k} ${(ms / 1000).toFixed(2)} s`).join(', ')}`);
+  if (prep?.split) lines.push(`the game's own split: ${Object.entries(prep.split).map(([k, ms]) => `${k} ${(ms / 1000).toFixed(2)} s`).join(', ')}${prep.pauses ? `, in ${prep.pauses} pauses` : ''}`);
   lines.push('PREPARING, SELF (JavaScript)', top(js, 20), 'PREPARING, CALLS INTO WEBGL', top(webgl, 10), "THE CARD'S OTHER WORK, BY THE GAME'S FUNCTION", top(other, 12));
   return lines.join('\n');
 }

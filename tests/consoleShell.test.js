@@ -534,6 +534,12 @@ describe('perf', () => {
     expect(text(shell.run('perf')).split('\n')).toContain("behind the start card: 270 shaders in 3.1 s; the first view's ground, 40 tiles built and 3 painted in 127 ms");
   });
 
+  it('says where the shader step behind the start card went (#2034)', () => {
+    const { shell, state } = makeWorld();
+    state.perfExtra = { shaderPrep: { programs: 371, ms: 4630, split: { asking: 1740, paused: 2120, driver: 280, shadows: 440 } } };
+    expect(text(shell.run('perf')).split('\n')).toContain('behind the start card: 371 shaders in 4.6 s (asking 1.7 s, between slices 2.1 s, the driver 0.3 s, shadows 0.4 s); its ground not yet');
+  });
+
   it('says how the ground\'s painting is getting on (#759)', () => {
     const { shell, state } = makeWorld();
     state.perfExtra = { groundPainting: { painted: 31, waiting: 4, worstFrameMs: 4.93, worstFinishMs: 0.71 } };

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { prepareApart, prepareShaders, prepareShadowShaders, showHidden } from '../src/core/shaderPrep.ts';
+import { prepareApart, prepareShaders, prepareShadowShaders, showHidden, shaderSplitText } from '../src/core/shaderPrep.ts';
+import { CARD_SLICE_MS } from '../src/core/gameShaders.ts';
 
 /** A renderer that, like three's, only sees what is visible when it is asked, and links each program a moment later. */
 function fakeRenderer() {
@@ -56,6 +57,37 @@ describe('shader preparation (#372)', () => {
     const r = await prepareShaders(fakeRenderer(), scene, new THREE.PerspectiveCamera(), { pause: async () => void pauses++, now: () => (t += 10), sliceMs: 5 });
     expect(pauses).toBeGreaterThan(0);
     expect(r.ms).toBeGreaterThan(0);
+  });
+
+  it('says where its time went: asking, the pauses between slices and the wait for the driver (#2034)', async () => {
+    const scene = new THREE.Scene();
+    for (let i = 0; i < 6; i++) scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+    let t = 0;
+    const linked = [];
+    const renderer = { compileAsync: () => { t += 10; return new Promise((r) => linked.push(r)); } }; // 10 ms each to ask, linked when let go
+    const pause = async () => void (t += 60); // the card's paused frame between slices
+    const going = prepareShaders(renderer, scene, new THREE.PerspectiveCamera(), { pause, now: () => t, sliceMs: 20 });
+    await new Promise((r) => setTimeout(r, 0));
+    t += 30; // the driver still linking after the last ask
+    for (const r of linked) r();
+    const r = await going;
+    expect(r).toMatchObject({ children: 6, askMs: 60, pausedMs: 180, pauses: 3, waitMs: 30, ms: 270 }); // a pause after every second child
+    expect(shaderSplitText({ asking: r.askMs, paused: r.pausedMs, driver: r.waitMs, shadows: 440 })).toBe('asking 0.1 s, between slices 0.2 s, the driver 0.0 s, shadows 0.4 s');
+  });
+
+  it('pauses less often with a bigger slice, for the same asking (#2034)', async () => {
+    const scene = new THREE.Scene();
+    for (let i = 0; i < 100; i++) scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+    const run = async (sliceMs) => {
+      let t = 0;
+      let pauses = 0;
+      const renderer = { compileAsync: () => ((t += 5), Promise.resolve()) };
+      await prepareShaders(renderer, scene, new THREE.PerspectiveCamera(), { pause: async () => void pauses++, now: () => t, sliceMs });
+      return pauses;
+    };
+    expect(await run(8)).toBe(50);
+    expect(await run(CARD_SLICE_MS)).toBe(2); // 500 ms of asking
+    expect(CARD_SLICE_MS).toBeGreaterThanOrEqual(200); // behind the card a pause costs a whole paused frame, about 280 ms as the laptop
   });
 
   it('puts visibility back even when the renderer throws', async () => {
