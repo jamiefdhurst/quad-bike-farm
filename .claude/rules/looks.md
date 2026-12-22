@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/world/**"
+  - "src/visitors/**"
   - "src/items/**"
   - "src/workshop/**"
   - "src/effects/**"
