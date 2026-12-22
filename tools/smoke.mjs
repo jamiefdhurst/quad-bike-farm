@@ -189,6 +189,8 @@ async function checkStill(page, note) {
 // The frame's budget, from fixed spots on the farm while it is still sunny at the start (tools/frameBudget.mjs); the numbers go to a file for the job summary.
 async function measureBudget(page, note) {
   const measured = await page.evaluate(measureInPage, MEASURE_ARGS);
+  const diag = await page.evaluate(() => window.__diag1928 ?? []); // DIAGNOSTIC #1928 (not to merge)
+  for (const d of diag.slice(1, 5)) console.log(`diag1928 yard ${JSON.stringify(d)}`); // the spawn's count is the first, then the yard's four headings
   if (measured.error) note(`budget: ${measured.error}`);
   else {
     const { rows, failures, missing } = check(measured.spots);
