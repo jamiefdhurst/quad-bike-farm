@@ -6,7 +6,7 @@ Written by `node tools/kitCatalogue.mjs` from each kit module's `KIT` list (`src
 
 Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display's, not its own.
 
-48 kit modules, 195 pieces.
+49 kit modules, 196 pieces.
 
 ## Kits by thing
 
@@ -16,7 +16,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 14 |
+| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding |  | 1 | 2 | 1 | 15 |
 
 ### Concrete paint
 
@@ -70,9 +70,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 10 |
+| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 10 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 11 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 1 |
 
 ### Nature
@@ -98,13 +98,21 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin | random, { height, branches, facing } |  |  | 1 | 252 | 1 | 1 |
 | `rootTangleModel` | Roots hanging from a cut bank's edge, x along the edge and +z down the face | random, { roots, length, steps } |  |  | 1 | 142 | 1 | 1 |
 
+### Palette
+
+`src/world/kits/palette.ts`: The farm's stuff by name, each one shared material with its colour and wear as settings: take a material from here, never make one.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 0 |
+
 ### Stone
 
 `src/world/kits/stone.ts`: Stone textures for walls, buildings and the pit, by kind.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit |  | 1 | 2 | 1 | 12 |
+| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit |  | 1 | 2 | 1 | 13 |
 
 ### Timber
 
@@ -113,7 +121,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
-| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards |  | 1 | 2 | 1 | 29 |
+| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards |  | 1 | 2 | 1 | 30 |
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 6 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
 
@@ -162,7 +170,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `brickTexture` | Red brick in stretcher bond for the houses and walls | random |  |  | 1 | 2 | 1 | 1 |
+| `brickTexture` | Red brick in stretcher bond for the houses and walls | random |  |  | 1 | 2 | 1 | 2 |
 | `clayTileTexture` | Clay roof tiles in courses | random |  |  | 1 | 2 | 1 | 1 |
 | `thatchTexture` | Straw thatch for the cottage roofs | random |  |  | 1 | 2 | 1 | 1 |
 | `pavingTexture` | Paving slabs for the village footways | random |  |  | 1 | 2 | 1 | 1 |
