@@ -37,7 +37,9 @@
 //
 // Memory, on every run (#1894): the JavaScript heap after a forced collection at "Ready", after each spot and with --play at the click and at the
 // end of the play, and what the graphics card holds (tools/gpuMemory.mjs, worked out in the page) at the same points but the spots' own, with
-// the twenty biggest textures and geometries listed after the table. Held to `LOCAL_BUDGETS.heapMb`, `graphicsMb` and `growthMbMin`.
+// the twenty biggest textures and geometries listed after the table. Held to `LOCAL_BUDGETS.heapMb`, `graphicsMb` and `growthMbMin`. The growth
+// is measured past the ramp at the start of play (#2067): with --play 120 or more both are read a minute after the click too, what grew before
+// it is given on a line of its own and only what grew after it is held to `growthMbMin`; a shorter play gives the ramp alone.
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -47,7 +49,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
-import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, memoryLists, report } from './perfReport.mjs';
+import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, MEMORY_RAMP_S, RATE_MIN_PLAY_S, allocLists, allocSummary, combineRuns, incomparable, memoryLists, report } from './perfReport.mjs';
 import { gpuMemory } from './gpuMemory.mjs';
 import { SHORT_SPOTS } from './frameCheck.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
@@ -286,9 +288,13 @@ async function measureOnce(root, profileFor, showSteps) {
     // A minute of play starts at the click (#1799): the first seconds are what a player feels most (#1429), and the settling wait hid them.
     await clickThrough(page, !playSeconds);
     // The memory at the click, before the play is timed, so the collection it forces isn't one of its long frames.
-    if (playSeconds) Object.assign(memory, { start: await memoryAt(page), seconds: playSeconds });
+    if (playSeconds) Object.assign(memory, { start: await memoryAt(page), seconds: playSeconds, rampS: MEMORY_RAMP_S });
+    // And a minute on, past the ramp at the start of play (#2067), when the play goes on long enough to measure a minute's growth after it: the
+    // play calls out for it and doesn't count its frames while it is read.
+    const minuteAt = playSeconds >= RATE_MIN_PLAY_S ? MEMORY_RAMP_S : 0;
+    if (minuteAt) await page.exposeFunction('perfMinute', async () => void (memory.minute = await memoryAt(page)));
     // With --play, the profile is of the play's first seconds, from the click, so it names what makes them long.
-    const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds, drive ? DRIVE : null) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
+    const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds, drive ? DRIVE : null, minuteAt) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
     if (playSeconds) memory.end = await memoryAt(page);
     if (profileFor && !playSeconds) await profile(page, profileFor);
     await page.exposeFunction('perfHeap', () => heapNow(page)); // measureInPage's heap after each spot
@@ -309,9 +315,11 @@ async function measureOnce(root, profileFor, showSteps) {
 /**
  * `seconds` of play sat at the spawn from the click past the start card, as the game opens, with everything running (#1799): every frame the game records and every long frame's
  * cause as it names them. Read by wrapping the game's own `frameStats.record` and `stutters.log.note` for the while, so a build of main from
- * before this measures the same way; `stutters.log` keeps only the last five, and a minute has more.
+ * before this measures the same way; `stutters.log` keeps only the last five, and a minute has more. With `minuteAt`, that many seconds in it
+ * calls `perfMinute` for the memory past the ramp at the start of play (#2067), and counts no frame from then until two frames after it is back,
+ * as the collection it forces and the graphics' walk make a long one that isn't the game's.
  */
-async function playInPage(seconds, drive) {
+async function playInPage(seconds, drive, minuteAt) {
   const g = window.game;
   const out = { seconds, frames: 0, longFrames: 0, longestMs: 0, causes: [] };
   const t0 = performance.now();
@@ -363,14 +371,16 @@ async function playInPage(seconds, drive) {
   }
   const record = g.frameStats.record;
   const note = g.stutters?.log.note;
+  let reading = false; // the memory a minute on being read (#2067): its frames aren't the game's
   g.frameStats.record = function (at, ms) {
+    if (reading) return record.call(this, at, ms);
     out.frames++;
     if (ms > 33) out.longFrames++; // LONG_FRAME_MS (src/core/frameStats.ts)
     out.longestMs = Math.max(out.longestMs, ms);
     return record.call(this, at, ms);
   };
   if (note) g.stutters.log.note = function (at, ms, cause) {
-    out.causes.push({ ms: Math.round(ms * 10) / 10, cause, s: Math.round((performance.now() - t0) / 100) / 10 }); // s: seconds after the click
+    if (!reading) out.causes.push({ ms: Math.round(ms * 10) / 10, cause, s: Math.round((performance.now() - t0) / 100) / 10 }); // s: seconds after the click
     return note.call(this, at, ms, cause);
   };
   // Each still-merge root merged again in play, and each merged part whose change took its root apart, with what changed (#1824). Watched from
@@ -429,7 +439,14 @@ async function playInPage(seconds, drive) {
     };
   }
   try {
-    await new Promise((ok) => setTimeout(ok, seconds * 1000));
+    if (minuteAt) {
+      await new Promise((ok) => setTimeout(ok, minuteAt * 1000));
+      reading = true;
+      await window.perfMinute();
+      for (let i = 0; i < 2; i++) await new Promise((ok) => requestAnimationFrame(ok));
+      reading = false;
+    }
+    await new Promise((ok) => setTimeout(ok, (seconds - (minuteAt || 0)) * 1000));
   } finally {
     if (merge) {
       merge.update = update;

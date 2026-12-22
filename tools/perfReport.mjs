@@ -28,8 +28,14 @@ export const LOCAL_BUDGETS = {
   // is measured today, and changed only on Jamie's word (14 December 2026):
   heapMb: 700, // the JavaScript heap after a forced collection, at Ready, at any spot or after a minute's play
   graphicsMb: 1000, // what the graphics card holds (tools/gpuMemory.mjs), at Ready, after the spots or after a minute's play
-  growthMbMin: 5, // how much either grows a minute over `--play`, after a collection: more is something kept that should be let go
+  growthMbMin: 5, // how much either grows a minute in `--play` past its first minute's ramp (#2067), after a collection: more is something kept that should be let go
 };
+
+/** The ramp at the start of play (#2025, #2067): the ground painted out to `paintNear` and V8 compiling the game's code, both done within about
+ * a minute of the click. `--play` reads the memory this long after the click, gives what grew before it on a line of its own and holds only what
+ * grew after it to `growthMbMin`; a play shorter than `RATE_MIN_PLAY_S` doesn't reach a minute past it, so gives the ramp alone. */
+export const MEMORY_RAMP_S = 60;
+export const RATE_MIN_PLAY_S = 2 * MEMORY_RAMP_S;
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
@@ -97,14 +103,15 @@ export function allocLists(place, a) {
 }
 
 /**
- * Several runs' memory (#1894) into one: at each point measured (`ready`, after the `spots`, and with `--play` its `start` and `end`) the heap
- * and the graphics total the median of the runs, with the graphics' parts and the counts from the run nearest that median; the growth over the play
- * the end's less the start's, and a minute's worth of it; the biggest textures and geometries from the first run's last point.
+ * Several runs' memory (#1894) into one: at each point measured (`ready`, after the `spots`, and with `--play` its `start`, `minute` and `end`) the heap
+ * and the graphics total the median of the runs, with the graphics' parts and the counts from the run nearest that median; the ramp at the start
+ * of play and the growth past it (#2067), each a later point's median less an earlier one's; the biggest textures and geometries from the first
+ * run's last point.
  */
 export function combineMemory(mems) {
   if (!mems.length) return undefined;
   const out = {};
-  for (const at of ['ready', 'spots', 'start', 'end']) {
+  for (const at of ['ready', 'spots', 'start', 'minute', 'end']) {
     const all = mems.map((m) => m[at]).filter(Boolean);
     if (!all.length) continue;
     const graphicsMb = median(all.map((p) => p.graphics?.mb));
@@ -117,12 +124,22 @@ export function combineMemory(mems) {
     };
   }
   const played = mems.filter((m) => m.start && m.end && m.seconds);
-  if (played.length) {
+  // Each a later point's median less an earlier one's, so the growth is what the line's two numbers show.
+  const grew = (from, to) => ({ heapMb: out[to].heapMb - out[from].heapMb, graphicsMb: out[to].graphicsMb - out[from].graphicsMb });
+  const rate = (g, seconds) => ({ heapMbMin: (g.heapMb * 60) / seconds, graphicsMbMin: (g.graphicsMb * 60) / seconds });
+  const rampS = played[0]?.rampS;
+  if (played.length && rampS === undefined) {
+    // A result from before #2067: the growth from the click, the ramp in it, as it was measured.
     const seconds = played[0].seconds;
-    // The end's median less the start's, so the growth is what the line's two numbers show.
-    const heapMb = out.end.heapMb - out.start.heapMb;
-    const graphicsMb = out.end.graphicsMb - out.start.graphicsMb;
-    out.growth = { seconds, heapMb, graphicsMb, heapMbMin: (heapMb * 60) / seconds, graphicsMbMin: (graphicsMb * 60) / seconds };
+    const g = grew('start', 'end');
+    out.growth = { seconds, ...g, ...rate(g, seconds) };
+  } else if (played.length) {
+    const seconds = played[0].seconds;
+    if (played.every((m) => m.minute)) {
+      out.ramp = { seconds: rampS, ...grew('start', 'minute') };
+      const g = grew('minute', 'end');
+      out.growth = { from: rampS, seconds: seconds - rampS, ...g, ...rate(g, seconds - rampS) };
+    } else out.ramp = { seconds, ...grew('start', 'end') }; // too short to reach a minute past the ramp: the ramp alone, no rate
   }
   const last = mems[0].end ?? mems[0].spots ?? mems[0].ready;
   out.biggestTextures = last?.graphics?.biggestTextures ?? [];
@@ -163,11 +180,31 @@ export function memoryReport(after, before) {
     const waiting = g.notOnCardMb > 0 ? ` Not yet on the card: ${mb(g.notOnCardMb)} MB of textures in the scene.` : '';
     lines.push(`Graphics card: ${ready}${cell(g.graphicsMb, gb?.graphicsMb, NOISE.graphicsMb, mb)} MB ${m.spots ? 'after the spots' : 'at Ready'} (${parts}${three}).${waiting}`);
   }
-  if (m.growth) {
+  const signed = (v) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}`;
+  if (m.growth && !m.ramp) {
+    // A result from before #2067, its growth measured from the click with the ramp in it.
     const gr = m.growth;
-    const bg = b?.growth;
-    const signed = (v) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}`;
-    lines.push(`Growth over ${gr.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, signed)} MB a minute; graphics ${mb(m.start.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, signed)} MB a minute.`);
+    const bg = b?.ramp ? undefined : b?.growth;
+    lines.push(`Growth over ${gr.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, signed)} MB a minute; graphics ${mb(m.start.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, signed)} MB a minute. Measured from the click, with the ramp at the start of play in it: a result from before #2067.`);
+    if (b?.ramp) lines.push(`The before gave the ramp apart (#2067)${b.growth ? `, and grew ${signed(b.growth.heapMbMin)} MB a minute for the heap and ${signed(b.growth.graphicsMbMin)} for the graphics past it` : ''}, so its growth is not set against this one from the click.`);
+  }
+  if (m.ramp) {
+    // The ramp at the start of play (#2025, #2067), held to nothing, so it is seen but doesn't hide a leak in the rate.
+    const r = m.ramp;
+    // Only a ramp over as many seconds is set against it: a play of 90 s gives its whole 90 as the ramp.
+    const rb = b?.ramp?.seconds === r.seconds ? b.ramp : undefined;
+    const at = m.minute ? 'minute' : 'end';
+    // Signed alone; before and after, plain, as the change in brackets carries the sign.
+    const fmtFor = (before) => (before ? (v) => v.toFixed(1) : signed);
+    const rf = fmtFor(rb);
+    lines.push(`Ramp in the first ${r.seconds} s of play: heap ${mb(m.start.heapMb)} → ${mb(m[at].heapMb)} MB, ${cell(r.heapMb, rb?.heapMb, NOISE.heapMb, rf)} MB; graphics ${mb(m.start.graphicsMb)} → ${mb(m[at].graphicsMb)} MB, ${cell(r.graphicsMb, rb?.graphicsMb, NOISE.graphicsMb, rf)} MB.`);
+    const gr = m.growth;
+    const bg = b?.ramp ? b.growth : undefined; // only a rate measured past the ramp too is set against it
+    const fmt = fmtFor(bg);
+    if (gr) lines.push(`Growth past the first ${gr.from} s, over the next ${gr.seconds} s: heap ${mb(m.minute.heapMb)} → ${mb(m.end.heapMb)} MB, ${cell(gr.heapMbMin, bg?.heapMbMin, NOISE.growthMbMin, fmt)} MB a minute; graphics ${mb(m.minute.graphicsMb)} → ${mb(m.end.graphicsMb)} MB, ${cell(gr.graphicsMbMin, bg?.graphicsMbMin, NOISE.growthMbMin, fmt)} MB a minute.`);
+    else lines.push(`Growth a minute past the ramp: not measured, as ${r.seconds} s of play doesn't reach a minute past the first ${MEMORY_RAMP_S} s (give --play ${RATE_MIN_PLAY_S} or more).`);
+    if (b?.ramp && !rb) lines.push(`The before's ramp was over its first ${b.ramp.seconds} s, so it is not set against this one over ${r.seconds}.`);
+    if (b?.growth && !b.ramp) lines.push(`The before is from before the ramp was given apart (#2067): its growth, ${signed(b.growth.heapMbMin)} MB a minute for the heap and ${signed(b.growth.graphicsMbMin)} for the graphics, was measured from the click, so it is not set against the rate past the ramp.`);
   }
   return lines;
 }
@@ -304,9 +341,11 @@ export function overBudget(m) {
   const peak = memoryPeaks(m.memory, m.spots);
   if (peak.heap?.[0] > LOCAL_BUDGETS.heapMb) over.push(`heap: ${n0(peak.heap[0])} MB ${peak.heap[1]} > ${LOCAL_BUDGETS.heapMb}`);
   if (peak.graphics?.[0] > LOCAL_BUDGETS.graphicsMb) over.push(`graphics card: ${n0(peak.graphics[0])} MB ${peak.graphics[1]} > ${n0(LOCAL_BUDGETS.graphicsMb)}`);
+  // The growth past the first minute's ramp (#2067); a result from before it, from the click, as it was measured. The ramp is held to nothing.
   const gr = m.memory?.growth;
-  if (gr?.heapMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`heap grew ${gr.heapMbMin.toFixed(1)} MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`);
-  if (gr?.graphicsMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`graphics grew ${gr.graphicsMbMin.toFixed(1)} MB a minute in play > ${LOCAL_BUDGETS.growthMbMin}`);
+  const past = gr?.from !== undefined ? ` past the first ${gr.from} s` : '';
+  if (gr?.heapMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`heap grew ${gr.heapMbMin.toFixed(1)} MB a minute in play${past} > ${LOCAL_BUDGETS.growthMbMin}`);
+  if (gr?.graphicsMbMin > LOCAL_BUDGETS.growthMbMin) over.push(`graphics grew ${gr.graphicsMbMin.toFixed(1)} MB a minute in play${past} > ${LOCAL_BUDGETS.growthMbMin}`);
   return over;
 }
 
@@ -339,8 +378,11 @@ export function verdict(after, before) {
   const [pa, pb] = [memoryPeaks(after.memory, after.spots), memoryPeaks(before.memory, before.spots)];
   cmp(pa.heap?.[0], pb.heap?.[0], NOISE.heapMb);
   cmp(pa.graphics?.[0], pb.graphics?.[0], NOISE.graphicsMb);
-  cmp(after.memory?.growth?.heapMbMin, before.memory?.growth?.heapMbMin, NOISE.growthMbMin);
-  cmp(after.memory?.growth?.graphicsMbMin, before.memory?.growth?.graphicsMbMin, NOISE.growthMbMin);
+  // A rate past the ramp is set only against another (#2067): one from the click, from before it, had the ramp in it.
+  if (!after.memory?.ramp === !before.memory?.ramp) {
+    cmp(after.memory?.growth?.heapMbMin, before.memory?.growth?.heapMbMin, NOISE.growthMbMin);
+    cmp(after.memory?.growth?.graphicsMbMin, before.memory?.growth?.graphicsMbMin, NOISE.growthMbMin);
+  }
   return better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same';
 }
 
