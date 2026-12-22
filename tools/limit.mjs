@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 export const TIMED_OUT = 124; // what coreutils' `timeout` exits with, so a caller reads it the same way
 const GRACE_MS = 10_000;
+const CHECK_MS = 5_000;
 
 /** `{ minutes, cmd, args }` from the arguments after the script's own name, or `{ error }` saying what is wrong. */
 export function parseLimit(argv) {
@@ -40,21 +41,25 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { minutes, cmd, args } = parsed;
   const child = spawn(cmd, args, { stdio: 'inherit', detached: true });
   let timedOut = false;
-  const timer = setTimeout(() => {
+  // By the wall clock, checked every few seconds, not one long timer: a timer doesn't count the time the Mac is asleep, which is how a script's
+  // own 400 s timer never fired in the eight hours (#1918).
+  const deadline = Date.now() + minutes * 60_000;
+  const timer = setInterval(() => {
+    if (timedOut || Date.now() < deadline) return;
     timedOut = true;
     console.error(`\nlimit: stopped after ${minutes} min: ${[cmd, ...args].join(' ')}`);
     signalGroup(child.pid, 'SIGTERM');
     setTimeout(() => signalGroup(child.pid, 'SIGKILL'), GRACE_MS).unref();
-  }, minutes * 60_000);
+  }, Math.min(CHECK_MS, minutes * 60_000));
   // Stopping this stops the command and all it started, as it would have without the group of its own.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => signalGroup(child.pid, signal));
   child.on('error', (error) => {
-    clearTimeout(timer);
+    clearInterval(timer);
     console.error(`limit: couldn't start ${cmd} (${error.message})`);
     process.exit(127);
   });
   child.on('exit', (code, signal) => {
-    clearTimeout(timer);
+    clearInterval(timer);
     signalGroup(child.pid, timedOut ? 'SIGKILL' : 'SIGTERM');
     process.exit(timedOut ? TIMED_OUT : (code ?? (signal ? 128 : 1)));
   });
