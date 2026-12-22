@@ -1347,7 +1347,7 @@
   },
   "src/world/startLine.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 4
     }
   },
   "src/world/staticMerge.ts": {

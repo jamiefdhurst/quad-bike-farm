@@ -1,0 +1,538 @@
+// The workshop's kit (#738): the surfaces the barn's machines and racks are made of, so the generator, the compressor, the jack, the racks and the
+// cones are worn the same way and no model paints its own. Each texture is drawn once from its own stream (propStreams.ts `streamFor`), so taking
+// one moves no builder's draws, and each material is made once for its settings and shared: never change or dispose of one taken from here.
+//
+//   workshopMaterial(stuff, { colour, chips, oil, dust }):
+//     paint     painted steel: the paint mottled, chipped through to dark steel at the edges and rusting in the chips, scratched, oil run down it,
+//               grime at the foot and, with `dust`, dust settled over it
+//     steel     bare steel worn bright in streaks, scratched, with oil and a dark bloom
+//     heat      steel that has been hot: blued and browned in bands, sooty (an exhaust and its guard)
+//     rubber    black moulded rubber, scuffed grey, with dust in it
+//     plastic   moulded plastic in `colour`, satin with scuffs, a scratch or two and dust
+//     cone      a road cone's orange (or `colour`) with mud thrown up from the foot and scrapes, foot to top; `fade` bleaches it in the sun
+//     mesh      a woven steel mesh, cut out (a parts washer's tray)
+//   handLabelTexture(text, { ground, ink })   a label written by hand in the barn's hand font on card, tape or a brown tag, a smudge on it
+//   tyreWallTexture(text, { inner, dust })    a tyre's sidewall seen square on, its size moulded round it twice, for a RingGeometry from `inner` to 1
+//   labelMaterial, tyreWallMaterial           those two as shared materials, plain with no page to draw on
+//   sleeveMaterial(word)                      a road cone's reflective sleeve, scuffed at its edges, with START or FINISH on it or nothing
+//   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
+//
+// Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
+
+import * as THREE from 'three';
+import { canvasTexture } from '../outbuildingProps.ts';
+import { streamFor } from '../propStreams.ts';
+import { boardFont } from '../boardFont.ts';
+import { reflectiveTapeTexture } from '../villageTextures.ts';
+import { materialBall, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
+
+export const WORKSHOP_STUFFS = ['paint', 'steel', 'heat', 'rubber', 'plastic', 'cone', 'mesh'] as const;
+export type WorkshopStuff = typeof WORKSHOP_STUFFS[number];
+
+/** How a stuff is set: its colour, how chipped, how oily and how dusty, each 0 to 1 and taken in tenths. */
+export interface WorkshopSettings {
+  colour?: string;
+  chips?: number;
+  oil?: number;
+  dust?: number;
+}
+
+/** A metre of a texture's tile, for the models that lay it out by hand. */
+export const WORKSHOP_TILE = 0.25;
+
+type Draw = (ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number) => void;
+
+const textures = new Map<string, THREE.CanvasTexture>();
+const materials = new Map<string, THREE.MeshStandardMaterial>();
+
+/** A texture of `key`, drawn once from its own stream. */
+function drawn(key: string, size: number, draw: Draw, height = size): THREE.CanvasTexture {
+  const old = textures.get(key);
+  if (old) return old;
+  const random = streamFor(`workshop ${key}`);
+  const t = canvasTexture(size, height, (ctx, w, h) => draw(ctx, w, h, random));
+  textures.set(key, t);
+  return t;
+}
+
+const tenth = (v = 0): number => Math.round(Math.min(1, Math.max(0, v)) * 10) / 10;
+
+/** Soft blots of light and dark over the whole tile, so no surface is one flat colour. */
+function mottle(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n: number, strength: number): void {
+  for (let i = 0; i < n; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const r = w * (0.05 + random() * 0.2);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const c = random() < 0.5 ? '0,0,0' : '255,255,255';
+    g.addColorStop(0, `rgba(${c},${strength})`);
+    g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+/** Thin scratches in `colour`, short and mostly one way. */
+function scratches(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n: number, colour: string): void {
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const a = (random() < 0.6 ? 0.2 : 1.4) + (random() - 0.5) * 0.6;
+    const len = 4 + random() * w * 0.18;
+    ctx.strokeStyle = colour.replace('A', (0.25 + random() * 0.45).toFixed(2));
+    ctx.lineWidth = 0.6 + random() * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(a) * len * 0.5 + (random() - 0.5) * 3, y + Math.sin(a) * len * 0.5, x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
+  }
+}
+
+/** A ragged blob: a ring of points at `r` give or take, filled. */
+function blob(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, random: () => number, fill: string): void {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  const n = 7 + Math.floor(random() * 5);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const rr = r * (0.55 + random() * 0.6);
+    if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** Oil: dark soft blots with a run or two down from each (canvas y down is the foot of a face). */
+function oilStains(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const x = random() * w;
+    const y = random() * h * 0.8;
+    const r = w * (0.03 + random() * 0.08);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(22,16,8,${0.35 + random() * 0.3})`);
+    g.addColorStop(0.6, 'rgba(30,22,10,0.18)');
+    g.addColorStop(1, 'rgba(30,22,10,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    for (let k = 0; k < 2; k++) {
+      const rx = x + (random() - 0.5) * r;
+      const len = r + random() * h * 0.25;
+      const run = ctx.createLinearGradient(0, y, 0, y + len);
+      run.addColorStop(0, 'rgba(26,18,8,0.4)');
+      run.addColorStop(1, 'rgba(26,18,8,0)');
+      ctx.fillStyle = run;
+      ctx.fillRect(rx, y, 1 + random() * 2.5, len);
+    }
+  }
+}
+
+/** Grime at the foot of the tile and, with `dust`, a pale dust laid over it and speckled. */
+function footAndDust(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, grime: number, dust: number): void {
+  const foot = ctx.createLinearGradient(0, h * 0.7, 0, h);
+  foot.addColorStop(0, 'rgba(40,32,22,0)');
+  foot.addColorStop(1, `rgba(40,32,22,${grime})`);
+  ctx.fillStyle = foot;
+  ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  if (dust <= 0) return;
+  ctx.fillStyle = `rgba(196,186,166,${0.16 * dust})`;
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 400 * dust; i++) {
+    ctx.fillStyle = `rgba(206,196,176,${0.08 + random() * 0.16})`;
+    ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1 + random() * 1.5);
+  }
+}
+
+/** Paint on steel: mottled, chipped through at random with rust in the deeper chips, scratched, run with oil, grimy at the foot, dusty if asked. */
+function paintTexture(colour: string, chips: number, oil: number, dust: number): THREE.CanvasTexture {
+  return drawn(`paint ${colour} ${chips} ${oil} ${dust}`, 256, (ctx, w, h, random) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 40, 0.07);
+    for (let i = 0; i < 160; i++) { // the paint's own orange peel, fine
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,255,255'},0.05)`;
+      ctx.fillRect(random() * w, random() * h, 2, 2);
+    }
+    scratches(ctx, w, h, random, Math.round(14 + chips * 30), 'rgba(196,192,184,A)');
+    const n = Math.round(chips * 46);
+    for (let i = 0; i < n; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 1.5 + random() * random() * 9;
+      blob(ctx, x, y, r * 1.25, random, 'rgba(255,255,255,0.18)'); // the paint lifted round the chip
+      blob(ctx, x, y, r, random, random() < 0.6 ? '#4b4a47' : '#6a4428');
+      if (r > 4 && random() < 0.6) blob(ctx, x + 1, y + 1, r * 0.5, random, 'rgba(120,64,26,0.75)');
+    }
+    oilStains(ctx, w, h, random, Math.round(oil * 7));
+    footAndDust(ctx, w, h, random, 0.25 + oil * 0.25, dust);
+  });
+}
+
+/** Bare steel: grey worn bright in streaks one way, scratched, with oil spots and a dark bloom. */
+function steelTexture(oil: number, dust: number): THREE.CanvasTexture {
+  return drawn(`steel ${oil} ${dust}`, 256, (ctx, w, h, random) => {
+    ctx.fillStyle = '#7c8084';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 240; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '210,214,218' : '40,42,44'},${0.04 + random() * 0.08})`;
+      ctx.fillRect(random() * w, random() * h, 6 + random() * 50, 1);
+    }
+    mottle(ctx, w, h, random, 24, 0.1);
+    scratches(ctx, w, h, random, 40, 'rgba(224,226,228,A)');
+    oilStains(ctx, w, h, random, Math.round(oil * 6));
+    footAndDust(ctx, w, h, random, 0.2, dust);
+  });
+}
+
+/** Steel that has been hot: bands of straw, brown and blue, a black soot over the middle and rust spots. */
+function heatTexture(): THREE.CanvasTexture {
+  return drawn('heat', 256, (ctx, w, h, random) => {
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#6f6a60');
+    g.addColorStop(0.25, '#8a6a3a');
+    g.addColorStop(0.45, '#4a3a4e');
+    g.addColorStop(0.6, '#2e3446');
+    g.addColorStop(0.8, '#6a5236');
+    g.addColorStop(1, '#6f6a60');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 50, 0.16);
+    const soot = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.6);
+    soot.addColorStop(0, 'rgba(18,16,14,0.55)');
+    soot.addColorStop(1, 'rgba(18,16,14,0)');
+    ctx.fillStyle = soot;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) blob(ctx, random() * w, random() * h, 1 + random() * 4, random, `rgba(128,62,24,${0.3 + random() * 0.4})`);
+  });
+}
+
+/** Black rubber: a faint mottle and grain, grey scuffs and the dust that settles in it. */
+function rubberTexture(dust: number): THREE.CanvasTexture {
+  return drawn(`rubber ${dust}`, 128, (ctx, w, h, random) => {
+    ctx.fillStyle = '#222220';
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 20, 0.08);
+    scratches(ctx, w, h, random, 18, 'rgba(110,108,102,A)');
+    footAndDust(ctx, w, h, random, 0.1, dust);
+  });
+}
+
+/** Moulded plastic in `colour`: a satin mottle, scuffs, a scratch or two and dust. */
+function plasticTexture(colour: string, dust: number): THREE.CanvasTexture {
+  return drawn(`plastic ${colour} ${dust}`, 128, (ctx, w, h, random) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 18, 0.06);
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.06 + random() * 0.1})`;
+      ctx.fillRect(random() * w, random() * h, 3 + random() * 14, 1 + random() * 2);
+    }
+    scratches(ctx, w, h, random, 10, 'rgba(255,255,255,A)');
+    footAndDust(ctx, w, h, random, 0.18, dust);
+  });
+}
+
+/**
+ * A road cone's moulding in `colour`, bleached towards the sun's by `fade`: scrapes, and mud thrown up from the foot, a band heaviest at the
+ * bottom going ragged upwards with splashes above it. Canvas y down is down the cone, the whole canvas from its foot to its top; twice as wide as
+ * high, as a cone is about a metre round its foot and half a metre tall, so a splash stays round.
+ */
+function coneTexture(colour: string, fade: number): THREE.CanvasTexture {
+  return drawn(`cone ${colour} ${fade}`, 512, (ctx, w, h, random) => {
+    ctx.fillStyle = `#${new THREE.Color(colour).lerp(SUN, fade * 0.6).getHexString()}`;
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 40, 0.06);
+    scratches(ctx, w, h, random, 40, 'rgba(255,236,214,A)');
+    scratches(ctx, w, h, random, 16, 'rgba(90,60,40,A)');
+    // Dried mud is pale and grey beside the orange: a crust round the foot with a ragged top edge where the spray stopped, wetter and darker
+    // at the very bottom, and splashes thrown up above it.
+    const edge = (x: number): number => h * (0.8 + 0.04 * Math.sin(x * 0.05) + 0.03 * Math.sin(x * 0.13 + 1.7));
+    ctx.fillStyle = 'rgba(150,132,104,0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) ctx.lineTo(x, edge(x) + (random() - 0.5) * 6);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+    const wet = ctx.createLinearGradient(0, h * 0.86, 0, h);
+    wet.addColorStop(0, 'rgba(96,78,54,0)');
+    wet.addColorStop(1, 'rgba(96,78,54,0.7)');
+    ctx.fillStyle = wet;
+    ctx.fillRect(0, h * 0.86, w, h * 0.14);
+    for (let i = 0; i < 220; i++) {
+      const y = h * (1 - Math.pow(random(), 2) * 0.6); // most near the foot
+      const r = 1.5 + random() * 5;
+      blob(ctx, random() * w, y, r, random, `rgba(${138 + random() * 26},${120 + random() * 18},${92 + random() * 12},${0.45 + random() * 0.4})`);
+      if (random() < 0.3) blob(ctx, random() * w, y - r * 2.5, r * 0.4, random, 'rgba(146,128,100,0.6)'); // a fleck thrown off it
+    }
+  }, 256);
+}
+
+/** A woven steel mesh, square holes and round wires, on a clear ground (alpha-tested). */
+function meshTexture(): THREE.CanvasTexture {
+  return drawn('mesh', 128, (ctx, w, h, random) => {
+    ctx.clearRect(0, 0, w, h);
+    const step = w / 8;
+    for (let i = 0; i < 8; i++) {
+      for (const along of [true, false]) {
+        const g = along ? ctx.createLinearGradient(0, i * step, 0, i * step + 5) : ctx.createLinearGradient(i * step, 0, i * step + 5, 0);
+        g.addColorStop(0, '#5d6064');
+        g.addColorStop(0.5, '#b4b8bc');
+        g.addColorStop(1, '#4a4d50');
+        ctx.fillStyle = g;
+        if (along) ctx.fillRect(0, i * step, w, 5);
+        else ctx.fillRect(i * step, 0, 5, h);
+      }
+    }
+    for (let i = 0; i < 18; i++) blob(ctx, random() * w, random() * h, 2 + random() * 4, random, `rgba(28,22,12,${0.4 + random() * 0.4})`); // old oil caught in it
+  });
+}
+
+const LOOKS: Record<WorkshopStuff, { roughness: number, metalness: number }> = {
+  paint: { roughness: 0.62, metalness: 0.2 },
+  steel: { roughness: 0.45, metalness: 0.65 },
+  heat: { roughness: 0.7, metalness: 0.45 },
+  rubber: { roughness: 0.92, metalness: 0 },
+  plastic: { roughness: 0.55, metalness: 0 },
+  cone: { roughness: 0.6, metalness: 0 },
+  mesh: { roughness: 0.5, metalness: 0.6 },
+};
+
+/** The texture a stuff is drawn on, for its settings. */
+function textureFor(stuff: WorkshopStuff, colour: string, chips: number, oil: number, dust: number, fade: number): THREE.CanvasTexture {
+  if (stuff === 'paint') return paintTexture(colour, chips, oil, dust);
+  if (stuff === 'steel') return steelTexture(oil, dust);
+  if (stuff === 'heat') return heatTexture();
+  if (stuff === 'rubber') return rubberTexture(dust);
+  if (stuff === 'plastic') return plasticTexture(colour, dust);
+  if (stuff === 'cone') return coneTexture(colour, fade);
+  return meshTexture();
+}
+
+/** What a stuff looks like with no page to draw on (a test that doesn't stand one in): its colour, plain. */
+const PLAIN: Record<WorkshopStuff, string | null> = { paint: null, steel: '#7c8084', heat: '#5a4c44', rubber: '#222220', plastic: null, cone: null, mesh: '#9a9ea2' };
+
+/** The sun's bleach a faded stuff goes towards. */
+const SUN = new THREE.Color(0xf0c49a);
+
+/**
+ * The shared material of the workshop's `stuff` with its settings: the same one for the same settings. Its texture is a quarter of a metre a
+ * tile, so lay it on with `worldBox(..., WORKSHOP_TILE)` or `tiledUVs`. A cone's `fade` bleaches its colour towards the sun's.
+ * Plain colour where there is no page to draw on. Never change or dispose of it.
+ */
+export function workshopMaterial(
+  stuff: WorkshopStuff, { colour = '#a8281c', chips = 0.5, oil = 0.2, dust = 0, fade = 0 }: WorkshopSettings & { fade?: number } = {},
+): THREE.MeshStandardMaterial {
+  const c = tenth(chips);
+  const o = tenth(oil);
+  const d = tenth(dust);
+  const f = tenth(fade);
+  const key = `${stuff} ${colour} ${c} ${o} ${d} ${f}`;
+  const old = materials.get(key);
+  if (old) return old;
+  const look = LOOKS[stuff];
+  const page = typeof document !== 'undefined';
+  const tint = page ? new THREE.Color(0xffffff) : new THREE.Color(PLAIN[stuff] ?? colour).lerp(SUN, f * 0.6);
+  const m = new THREE.MeshStandardMaterial({ color: tint, map: page ? textureFor(stuff, colour, c, o, d, f) : null, roughness: look.roughness, metalness: look.metalness });
+  if (stuff === 'mesh') {
+    m.alphaTest = 0.5;
+    m.side = THREE.DoubleSide;
+  }
+  m.name = `workshop ${key}`;
+  materials.set(key, m);
+  return m;
+}
+
+/** What a label is written on: a white card, a strip of masking tape or a brown luggage tag. */
+const GROUNDS: Record<string, { fill: string, edge: string }> = {
+  card: { fill: '#ebe4cf', edge: 'rgba(120,100,70,0.5)' },
+  tape: { fill: '#dccd9a', edge: 'rgba(150,130,80,0.45)' },
+  tag: { fill: '#c49c62', edge: 'rgba(90,62,30,0.55)' },
+};
+
+/**
+ * A label written by hand in the barn's hand font (boardFont 'board'): `text` on `ground` (card, tape or tag) in `ink`, fitted to the label, a
+ * little crooked, with a thumb smudge and dirty edges. `aspect` is its width over its height. Drawn once for each text and look.
+ */
+export function handLabelTexture(text: string, { ground = 'card', ink = '#1d2a4a', aspect = 4 }: { ground?: string, ink?: string, aspect?: number } = {}): THREE.CanvasTexture {
+  const look = GROUNDS[ground] ?? GROUNDS.card;
+  const h = 64;
+  const w = Math.round(h * aspect);
+  return drawn(`label ${text} ${ground} ${ink} ${aspect}`, w, (ctx, cw, ch, random) => {
+    ctx.fillStyle = look?.fill ?? '#ebe4cf';
+    ctx.fillRect(0, 0, cw, ch);
+    mottle(ctx, cw, ch, random, 8, 0.05);
+    ctx.strokeStyle = look?.edge ?? 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(0, 0, cw, ch);
+    let px = 44;
+    ctx.font = boardFont('board', px);
+    while (px > 14 && ctx.measureText(text).width > cw * 0.86) ctx.font = boardFont('board', --px);
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2 + 2);
+    ctx.rotate((random() - 0.5) * 0.06);
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+    const r = 10 + random() * 8;
+    const x = random() * cw;
+    const sm = ctx.createRadialGradient(x, ch * 0.7, 0, x, ch * 0.7, r);
+    sm.addColorStop(0, 'rgba(40,30,20,0.22)');
+    sm.addColorStop(1, 'rgba(40,30,20,0)');
+    ctx.fillStyle = sm;
+    ctx.fillRect(x - r, ch * 0.7 - r, r * 2, r * 2);
+  }, h);
+}
+
+/**
+ * A tyre's sidewall seen square on, for a `THREE.RingGeometry(inner * R, R)` (its UVs are flat across the ring): dull black rubber, the rim's
+ * bead a ring darker, `text` moulded twice round it in raised letters that catch the light, a made-up maker's name between, and with `dust`
+ * a pale dust settled on it.
+ */
+export function tyreWallTexture(text: string, { inner = 0.55, dust = 0.5 }: { inner?: number, dust?: number } = {}): THREE.CanvasTexture {
+  return drawn(`tyre wall ${text} ${tenth(inner)} ${tenth(dust)}`, 512, (ctx, w, h, random) => {
+    const c = w / 2;
+    ctx.fillStyle = '#242422';
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 30, 0.07);
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(c, c, c * (inner + 0.04), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,118,112,0.35)'; // a moulded rib round the wall
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(c, c, c * (inner + (1 - inner) * 0.72), 0, Math.PI * 2);
+    ctx.stroke();
+    const words = [text, 'MOORGRIP', text, 'TUBELESS'];
+    const r = c * (inner + (1 - inner) * 0.42);
+    const px = Math.round(c * (1 - inner) * 0.26);
+    ctx.font = boardFont('label', px, 'bold');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    words.forEach((word, k) => {
+      const span = ctx.measureText(word).width / r; // the angle the word covers
+      let a = (k / words.length) * Math.PI * 2 - span / 2;
+      for (const ch of word) {
+        const cw = ctx.measureText(ch).width / r;
+        ctx.save();
+        ctx.translate(c + Math.cos(a + cw / 2 - Math.PI / 2) * r, c + Math.sin(a + cw / 2 - Math.PI / 2) * r);
+        ctx.rotate(a + cw / 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.6)'; // the shadow under the raised letter
+        ctx.fillText(ch, 1, 1.5);
+        ctx.fillStyle = k % 2 ? '#5c5b56' : '#8a8882';
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+        a += cw;
+      }
+    });
+    footAndDust(ctx, w, h, random, 0, dust);
+  });
+}
+
+/**
+ * A cone's reflective sleeve (#738): white prismatic tape, scuffed and dirtied at its top and bottom edges where it is handled and stacked, and
+ * with `word` lettered twice round it on opposite faces (START, FINISH). Canvas y down is down the sleeve.
+ */
+function sleeveTexture(word: string | null): THREE.CanvasTexture {
+  return drawn(`sleeve ${word ?? ''}`, 512, (ctx, w, h, random) => {
+    // The farm's white reflective tape (villageTextures.ts), its prismatic weave and all, laid round the sleeve, then worn here.
+    const tape = reflectiveTapeTexture('white').image;
+    for (let x = 0; x < w; x += 128) ctx.drawImage(tape, x, 0, 128, h);
+    ctx.fillStyle = 'rgba(232,230,222,0.25)'; // a touch off the tape's clean white, from a season in a field
+    ctx.fillRect(0, 0, w, h);
+    if (word) {
+      ctx.fillStyle = '#1d1d1d';
+      ctx.font = '700 70px Arial Narrow, Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const x of [128, 384]) ctx.fillText(word, x, h / 2 + 3, word.length > 5 ? 168 : 140); // under half way round, so a face reads from the side
+    }
+    for (const edge of [0, h]) {
+      const g = ctx.createLinearGradient(0, edge, 0, edge === 0 ? h * 0.14 : h * 0.86);
+      g.addColorStop(0, 'rgba(120,108,90,0.45)');
+      g.addColorStop(1, 'rgba(120,108,90,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, edge === 0 ? 0 : h * 0.86, w, h * 0.14);
+      for (let i = 0; i < 40; i++) { // the tape lifted and rubbed away along the edge
+        const y = edge === 0 ? random() * h * 0.1 : h - random() * h * 0.1;
+        blob(ctx, random() * w, y, 1 + random() * 3, random, `rgba(${150 + random() * 40},${120 + random() * 30},${96},${0.3 + random() * 0.4})`);
+      }
+    }
+    scratches(ctx, w, h, random, 16, 'rgba(160,154,144,A)');
+  }, 96);
+}
+
+const flat = new Map<string, THREE.MeshStandardMaterial>();
+
+/** A flat material on a texture `make` draws, once for `key`, drawn a little towards the camera so it never fights what it lies on; plain `plain` with no page. */
+function onTexture(key: string, make: () => THREE.CanvasTexture, plain: string, roughness: number): THREE.MeshStandardMaterial {
+  const old = flat.get(key);
+  if (old) return old;
+  const page = typeof document !== 'undefined';
+  const m = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : plain, map: page ? make() : null, roughness, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.name = `workshop ${key}`;
+  flat.set(key, m);
+  return m;
+}
+
+/** A hand-written label's material (`handLabelTexture`), shared for the same text and look. */
+export function labelMaterial(text: string, opts: { ground?: string, ink?: string, aspect?: number } = {}): THREE.MeshStandardMaterial {
+  return onTexture(`label ${text} ${JSON.stringify(opts)}`, () => handLabelTexture(text, opts), '#ebe4cf', 0.9);
+}
+
+/** A tyre's sidewall material (`tyreWallTexture`), for a ring laid on the tyre's face. */
+export function tyreWallMaterial(text: string, opts: { inner?: number, dust?: number } = {}): THREE.MeshStandardMaterial {
+  return onTexture(`tyre wall ${text} ${JSON.stringify(opts)}`, () => tyreWallTexture(text, opts), '#242422', 0.9);
+}
+
+/** A cone's reflective sleeve's material, `word` lettered on it or none: white tape scuffed at its edges. */
+export function sleeveMaterial(word: string | null = null): THREE.MeshStandardMaterial {
+  return onTexture(`sleeve ${word ?? ''}`, () => sleeveTexture(word), '#f2f2ee', 0.45);
+}
+
+/** Stretches a geometry's UVs, 0..1 across, to `u` by `v` tiles: a cylinder of radius r and height h as `tiledUVs(geo, 2πr / tile, h / tile)`. */
+export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
+  uv.needsUpdate = true;
+  return geo;
+}
+
+/** What the workshop kit holds (#1895, catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Workshop',
+  about: 'The barn\'s machines\' and racks\' worn paint, bare and heated steel, rubber, plastic, a cone\'s orange, mesh, hand-written labels and tyre walls',
+  pieces: [
+    {
+      name: 'workshopMaterial', about: 'One workshop stuff\'s shared material, worn by its settings, its texture a quarter of a metre a tile',
+      takes: 'stuff, { colour, chips, oil, dust }', kinds: WORKSHOP_STUFFS,
+      sample: (kind = 'paint') => materialBall(workshopMaterial(WORKSHOP_STUFFS.find((s) => s === kind) ?? 'paint', { oil: 0.5, dust: 0.3 })),
+    },
+    {
+      name: 'handLabelTexture', about: 'A label written by hand on card, tape or a tag, a little crooked and smudged', takes: 'text, { ground, ink, aspect }',
+      kinds: Object.keys(GROUNDS), sample: (kind = 'card') => texturePanel(handLabelTexture('PLUGS', { ground: kind }), 0.4, 0.1),
+    },
+    {
+      name: 'tyreWallTexture', about: 'A tyre\'s sidewall square on, its size moulded round it, for a ring', takes: 'text, { inner, dust }',
+      sample: () => texturePanel(tyreWallTexture('25x10-12'), 0.6, 0.6),
+    },
+    {
+      name: 'labelMaterial', about: 'A hand-written label\'s material, shared for the same text and look', takes: 'text, { ground, ink, aspect }',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(0.4, 0.1).translate(0, 0.05, 0), labelMaterial('PLUGS')),
+    },
+    {
+      name: 'tyreWallMaterial', about: 'A tyre\'s sidewall material, for a ring laid on the tyre\'s face', takes: 'text, { inner, dust }',
+      sample: () => sampleMesh(new THREE.RingGeometry(0.17, 0.3, 32).translate(0, 0.3, 0), tyreWallMaterial('25x10-12', { inner: 0.57 })),
+    },
+    {
+      name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',
+      sample: () => sampleMesh(new THREE.CylinderGeometry(0.08, 0.11, 0.16, 20, 1, true).translate(0, 0.08, 0), sleeveMaterial('START')),
+    },
+  ],
+  helpers: { tiledUVs: 'only stretches a geometry\'s texture coordinates to metres, as worldBox does a box\'s: nothing of its own to show' },
+};

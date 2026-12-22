@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-49 kit modules, 201 pieces.
+50 kit modules, 207 pieces.
 
 ## Kits by thing
 
@@ -35,7 +35,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addPost` | A line post of a post-and-wire fence, put into a `Parts` standing at (x, y, z) | parts, mats, x, y, z, { lean, slant, ... } |  |  | 1 | 12 | 1 | 1 |
 | `addSpan` | The three strands of barbed wire from one post to the next, put into a `Parts` | parts, mats, a, b, random, slack |  |  | 1 | 12 | 1 | 1 |
-| `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 3 |
+| `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 4 |
 | `fenceRailGeometry` | One rail of a post-and-rail fence, `span` m long | span, kind | sawn, board, heavy, stout |  | 1 | 12 | 1 | 3 |
 | `wireFenceRun` | A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three strands of barbed wire | { parts, mats, points, gaps, groundY, fixedBox, random } |  |  | 3 | 108 | 3 | 2 |
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
@@ -129,7 +129,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
-| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards |  | 1 | 2 | 1 | 30 |
+| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 31 |
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 6 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
 
@@ -142,6 +142,19 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `drystoneWall` | A run of drystone wall with its coping and a collider a piece, along the sides given, laid as the garden's or by its look | { sides, heights, fixedBox, random, look?, stone?, cap?, collider? } |  |  | 2 | 216 | 2 | 3 |
 | `blockTexture` | Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m | random |  |  | 1 | 2 | 1 | 3 |
 | `blockWallGeometry` | A run of block wall centred on its origin, the blocks to scale | len, h, thick |  |  | 1 | 12 | 1 | 1 |
+
+### Workshop
+
+`src/world/kits/workshop.ts`: The barn's machines' and racks' worn paint, bare and heated steel, rubber, plastic, a cone's orange, mesh, hand-written labels and tyre walls.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 1 |
+| `handLabelTexture` | A label written by hand on card, tape or a tag, a little crooked and smudged | text, { ground, ink, aspect } | card, tape, tag |  | 1 | 2 | 1 | 0 |
+| `tyreWallTexture` | A tyre's sidewall square on, its size moulded round it, for a ring | text, { inner, dust } |  |  | 1 | 2 | 1 | 0 |
+| `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 0 |
+| `tyreWallMaterial` | A tyre's sidewall material, for a ring laid on the tyre's face | text, { inner, dust } |  |  | 1 | 64 | 1 | 0 |
+| `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings
 
@@ -168,9 +181,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 32 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 33 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 37 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 38 |
 
 ### Village textures
 
@@ -204,7 +217,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `cattleGridSignTexture` | A cattle grid warning sign | nothing |  |  | 1 | 2 | 1 | 2 |
 | `reflectorPostTexture` | A roadside reflector post | random |  |  | 1 | 2 | 1 | 1 |
 | `bladeSignTexture` | A projecting blade sign's board, each line the same size, fitted to the width | random, lines, { bg, fg, width, height } |  |  | 1 | 2 | 1 | 1 |
-| `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 1 |
+| `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
 | `privatePlateTexture` | A small private plate for a gate | random, lines |  |  | 1 | 2 | 1 | 1 |
 | `heightPlateTexture` | A height barrier's plate with its limit | text |  |  | 1 | 2 | 1 | 1 |

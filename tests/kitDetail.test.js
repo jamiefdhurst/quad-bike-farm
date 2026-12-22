@@ -1,0 +1,75 @@
+// #738: the logs, the cones, the tyre rack and the workshop's kit brought up to the standard. What a test can hold of it: each model's draws from
+// the props' streams are what they were (so nothing else on the farm moves), no two of its faces fight, and the differences the brief names are there.
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { coplanarOverlaps } from './helpers/coplanar.js';
+
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+});
+
+/** A random that counts how many times it is drawn from. */
+function counted() {
+  let n = 0;
+  let s = 7;
+  const random = () => {
+    n++;
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+  return { random, drawn: () => n };
+}
+
+describe('the logs\' bark and cut ends (#738)', () => {
+  it('draw from the props\' stream exactly what the old log bark and ends did, so nothing built after them moves', async () => {
+    const { barkTexture, logEndTexture } = await import('../src/world/neighbourTextures.ts');
+    const bark = counted();
+    barkTexture(bark.random);
+    expect(bark.drawn()).toBe(90 * 6 + 14 * 4); // the old bark's streaks and lichen flecks
+    // The ends' rings, counted out on the old 128-pixel face, and the two splits: the same draws for the same stream as before.
+    const ends = counted();
+    logEndTexture(ends.random);
+    const again = counted();
+    let rings = 0;
+    for (let r = 64 * 0.85; r > 3; r -= 3 + again.random() * 3) rings++;
+    expect(ends.drawn()).toBe(rings * 4 + 2);
+  });
+
+  it('give the bark kind to the timber kit, the logs\' and the brushwood\'s', async () => {
+    const { TIMBER_KINDS, timberTexture } = await import('../src/world/kits/timber.ts');
+    expect(TIMBER_KINDS).toContain('bark');
+    expect(timberTexture(counted().random, 'bark').image).toBeTruthy();
+  });
+});
+
+describe('the cone course\'s cones (#738)', () => {
+  it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
+    const { buildConeCourse } = await import('../src/world/startLine.ts');
+    const spots = [0, 1, 2, 3].map((i) => ({ x: i * 3, z: 0 }));
+    const { cones } = buildConeCourse(new THREE.Group(), () => 0, spots);
+    const body = (i) => cones[i].children[0].children[0];
+    const lean = cones.map((p) => Math.abs(p.children[0].rotation.z));
+    expect(lean.filter((l) => l > 0.05)).toHaveLength(1);
+    expect(lean[1]).toBeGreaterThan(0.05);
+    const looks = cones.map((_, i) => body(i).material);
+    expect(new Set(looks).size).toBe(2); // one bleached, the rest their orange
+    expect(looks[2]).not.toBe(looks[0]);
+    expect(looks[2].map).not.toBe(looks[0].map); // the bleach is in its texture
+  });
+
+  it('stand on a square base with its corners cut, a hollow top under a rolled lip, and nothing fights', async () => {
+    const { cone } = await import('../src/world/startLine.ts');
+    for (const kind of ['orange', 'start', 'finish']) {
+      const c = cone(kind);
+      const box = new THREE.Box3().setFromObject(c);
+      expect(box.min.y, kind).toBeCloseTo(0, 2); // on the ground
+      const body = c.children[0];
+      expect(body.geometry.type, kind).toBe('LatheGeometry');
+      // The outline goes up the outside, over the lip and back down inside the top: a hollow, not a point.
+      const ys = body.geometry.parameters.points.map((p) => p.y);
+      expect(Math.max(...ys) - ys[ys.length - 1], kind).toBeGreaterThan(0.05);
+      expect(coplanarOverlaps(c, { gap: 0.001, minArea: 2e-5, textured: true }), kind).toEqual([]);
+    }
+  });
+});

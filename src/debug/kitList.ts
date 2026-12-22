@@ -13,6 +13,7 @@ import { KIT as palette } from '../world/kits/palette.ts';
 import { KIT as stone } from '../world/kits/stone.ts';
 import { KIT as timber } from '../world/kits/timber.ts';
 import { KIT as walls } from '../world/kits/walls.ts';
+import { KIT as workshop } from '../world/kits/workshop.ts';
 import { KIT as villageKit } from '../world/villageKit.ts';
 import { KIT as outbuildingProps } from '../world/outbuildingProps.ts';
 import { KIT as villageTextures } from '../world/villageTextures.ts';
@@ -68,6 +69,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/stone.ts', kit: stone },
   { file: 'src/world/kits/timber.ts', kit: timber },
   { file: 'src/world/kits/walls.ts', kit: walls },
+  { file: 'src/world/kits/workshop.ts', kit: workshop },
   // The buildings'
   { file: 'src/world/villageKit.ts', kit: villageKit },
   { file: 'src/world/outbuildingProps.ts', kit: outbuildingProps },
