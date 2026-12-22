@@ -1,6 +1,6 @@
 // Checks that an issue is ready to be started, before /todo reads it and before /idea files it (#774). Sessions stalled or finished short when an
 // issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say what
-// makes a new place lived in, no price for something that adds to the world or the frame, a claim about all of something with no way to count it, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
+// makes a new place lived in, no price for something that adds to the world or the frame, no word of which kit pieces a new look uses, a claim about all of something with no way to count it, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
 // lines than one session holds well.
 //
 //   node tools/issueLint.mjs <n>              one open issue
@@ -130,8 +130,53 @@ export function cost(body = '', labels = [], number) {
   return missing.length ? [`Cost: line doesn't say ${missing.join(', ')} (a number, or "none" where it doesn't apply): ${ask}`] : [];
 }
 
-const PATH = /^(?:src|tests|tools|docs|\.claude)\/\S*$/;
 const backticked = (line) => [...line.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
+
+/** The kit catalogue's page, written from every kit's list by `tools/kitCatalogue.mjs` (#1895). */
+export const KITS_PAGE = resolve(import.meta.dirname, '..', 'docs/kits.md');
+
+/** The pieces the catalogue holds, by the names it gives them: the first cell of each row of its tables. */
+export function cataloguePieces(text = readFileSync(KITS_PAGE, 'utf8')) {
+  return new Set([...text.matchAll(/^\|\s*`([^`\n]+)`\s*\|/gm)].map((m) => m[1]));
+}
+
+let catalogue;
+/** The catalogue's pieces, read once however many issues are linted. */
+const knownPieces = () => (catalogue ??= cataloguePieces());
+
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/**
+ * A world or vehicles issue with a Looks like list says on a Kit: line which of the catalogue's pieces it uses, by their names in `docs/kits.md`,
+ * and the piece it adds to which kit, or "Kit: none" and why, so the build looks in the kits before it makes its own (#2030). A name the
+ * catalogue doesn't have passes only where its part of the line (up to a ";") says it is added or new and names the kit it goes in.
+ */
+export function kitLine(body = '', labels = [], pieces = knownPieces()) {
+  if (!labels.some((l) => ['🌾 world', '🏍️ vehicles'].includes(l)) || !heading('looks like').test(body ?? '')) return [];
+  const ask =
+    'add a "Kit:" line: the pieces it uses from the catalogue (`docs/kits.md`) by their names there, and the piece it adds to which kit, or "none" and why';
+  const m = /^[\s>*_-]*kit:\**[ \t]*(.*)$/im.exec(body ?? ''); // on the line itself, never read from the next one
+  const said = tidy((m?.[1] ?? '').replace(/^[*_\s]+/, ''));
+  if (!said) return [`has a Looks like list and no Kit: line: ${ask}`];
+  if (/^none\b/i.test(said)) return tidy(said.replace(/^none\b[\s,.:;-]*/i, '')).split(' ').filter(Boolean).length < 3 ? [`Kit: says "none" without why: ${ask}`] : [];
+  const problems = [];
+  let named = 0;
+  for (const clause of said.split(';')) {
+    for (const m of clause.matchAll(/`([^`\n]+)`/g)) {
+      if (!IDENTIFIER.test(m[1])) continue;
+      named++;
+      if (pieces.has(m[1])) continue;
+      const before = clause.slice(0, m.index);
+      const words = clause.replace(/`[^`\n]*`/g, (t) => (/\//.test(t) ? t : ''));
+      if (/\b(adds?|new)\b/i.test(before) && /kit/i.test(words)) continue;
+      problems.push(`Kit: names \`${m[1]}\`, which isn't in the catalogue (\`docs/kits.md\`): give the piece's name there, or say in its part of the line that it is added and to which kit`);
+    }
+  }
+  if (!named) return [`Kit: names no piece: ${ask}`];
+  return problems;
+}
+
+const PATH = /^(?:src|tests|tools|docs|\.claude)\/\S*$/;
 
 /** The same file under its other ending: an issue written before a folder became TypeScript still means the file that is there now (#1893). */
 const otherEnding = (path) => (/\.js$/.test(path) ? path.replace(/\.js$/, '.ts') : path.replace(/\.ts$/, '.js'));
@@ -206,7 +251,7 @@ function countClaims(parts) {
 }
 
 /** Every check on one issue ({ number, title, body, labels: [names] }): [{ check, text }]. */
-export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined, every = countClaims } = {}) {
+export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined, every = countClaims, pieces = knownPieces() } = {}) {
   const { number, title = '', body = '' } = issue;
   const labels = (issue.labels ?? []).map((l) => l.name ?? l);
   if (labels.includes(QUESTION)) return [];
@@ -218,6 +263,7 @@ export function lint(issue, { exists = existsSync, verdict = () => undefined, lo
     ...tag('scale', scale(body, labels)),
     ...tag('lived-in', livedIn(body, labels, number)),
     ...tag('cost', cost(body, labels, number)),
+    ...tag('kit', kitLine(body, labels, pieces)),
     ...tag('every', every(claimParts(issue))),
     ...tag('path', missingPaths(body, exists)),
     ...tag('console', consoleProblems(body, verdict)),

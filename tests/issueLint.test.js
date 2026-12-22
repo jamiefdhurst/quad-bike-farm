@@ -12,6 +12,8 @@ import {
   LIVED_IN_FROM,
   cost,
   COST_FROM,
+  kitLine,
+  cataloguePieces,
   missingPaths,
   consoleLines,
   consoleProblems,
@@ -131,6 +133,60 @@ describe('cost', () => {
   });
 });
 
+describe('Kit: line', () => {
+  const PIECES = new Set(['gatePostPieces', 'drystoneWall', 'paletteMaterial', 'cableGeometry']);
+  const W = ['✨ feature', '🌾 world'];
+  const looks = '## Looks like\n\n- a gate\n- its posts\n';
+  const kit = (line, labels = W, body = looks) => kitLine(`${body}\n## Where it fits\n\nScale: one gate.\n\n${line}\n`, labels, PIECES);
+  it('fails a world or vehicles issue with a Looks like list and no Kit: line, whatever its type', () => {
+    expect(kit('')[0]).toMatch(/no Kit: line/);
+    expect(kit('Kit:')[0]).toMatch(/no Kit: line/);
+    expect(kit('', ['🐛 bug', '🏍️ vehicles'], '**Looks like**\n\n- a lamp\n')).toHaveLength(1);
+    expect(kit('', ['🔨 task', '🌾 world'], '### Looks like\n\n- a lamp\n')).toHaveLength(1);
+  });
+  it('passes "Kit: none" with a reason, and fails it without one', () => {
+    expect(kit('Kit: none, an animal is a model of its own.')).toEqual([]);
+    expect(kit('- **Kit:** none, as no kit holds a creature.')).toEqual([]);
+    expect(kit('Kit: none')[0]).toMatch(/without why/);
+    expect(kit('Kit: none at all')[0]).toMatch(/without why/);
+  });
+  it('passes the pieces it uses by their names in the catalogue, and a piece it adds with the kit it goes in', () => {
+    expect(kit('Kit: uses `gatePostPieces` (stone) and `drystoneWall`.')).toEqual([]);
+    expect(kit('- **Kit:** `paletteMaterial` (plastic); adds `gritBinModel` to the Ground kit (`src/world/kits/ground.ts`).')).toEqual([]);
+    expect(kit('Kit: adds `troughModel` to a new kit of troughs.')).toEqual([]);
+  });
+  it('fails a line that names no piece, a piece the catalogue does not have, or a piece added to no kit', () => {
+    expect(kit('Kit: the gate kit.')[0]).toMatch(/names no piece/);
+    expect(kit('Kit: uses `gatePostPeices` (stone).')[0]).toMatch(/`gatePostPeices`, which isn't in the catalogue/);
+    expect(kit('Kit: uses `drystoneWall`; adds `troughModel`.')[0]).toMatch(/`troughModel`, which isn't in the catalogue/);
+  });
+  it('reads the Kit: line on its own line, not the next one', () => {
+    expect(kit('Kit:\nnone, an animal is a model of its own.')[0]).toMatch(/no Kit: line/);
+  });
+  it('leaves alone an issue with no Looks like list, or not for the world or the vehicles', () => {
+    expect(kit('', W, 'A rule about issues. Looks like a gate.\n')).toEqual([]);
+    expect(kit('', ['✨ feature', '👭 girls'])).toEqual([]);
+    expect(kit('', ['🔨 task', '🔊 sound'])).toEqual([]);
+  });
+  it('knows the catalogue from docs/kits.md by its piece names', () => {
+    const pieces = cataloguePieces();
+    for (const name of ['drystoneWall', 'gatePostPieces', 'paletteMaterial', 'treadTyre', 'PuffPool', 'owlHoot']) expect(pieces.has(name)).toBe(true);
+    expect(pieces.has('Piece')).toBe(false);
+    expect(cataloguePieces('| Piece | What |\n| --- | --- |\n| `a` | one |\n| `b` | two |\n')).toEqual(new Set(['a', 'b']));
+  });
+});
+
+describe('lint asks for the Kit: line', () => {
+  const body = `${READY}\n## Looks like\n\n- a gate\n\n## Where it fits\n\nNot placed.\n\nScale: none, it is one gate in a test.\n`;
+  const checks = (extra, labels = ['🔨 task', '🏍️ vehicles']) =>
+    lint({ number: 2100, title: 'x', body: body + extra, labels: labels.map((name) => ({ name })) }, { exists: () => true, pieces: new Set(['gateLeaf']) }).map((f) => f.check);
+  it('fails an issue with a Looks like list and no Kit: line, and passes one with "Kit: none" and why', () => {
+    expect(checks('')).toEqual(['kit']);
+    expect(checks('\nKit: none, the gate is a test of the lint.\n')).toEqual([]);
+    expect(checks('\nKit: uses `gateLeaf` (five-bar).\n')).toEqual([]);
+  });
+});
+
 describe('paths', () => {
   const here = new Set(['src/game.ts', 'tools/issueCheck.mjs']);
   const exists = (p) => here.has(p);
@@ -223,7 +279,7 @@ describe('lint', () => {
 });
 
 describe('lint asks a new place for its Lived in list', () => {
-  const body = `${READY}\n## Looks like\n\n- a gate\n\n## Where it fits\n\n- **Place:** the Old Pit.\n- **Scale:** none, it is one gate in a field.\n`;
+  const body = `${READY}\n## Looks like\n\n- a gate\n\n## Where it fits\n\n- **Place:** the Old Pit.\n- **Scale:** none, it is one gate in a field.\n- **Kit:** none, as the gate is a test's.\n`;
   const checks = (number) => lint({ number, title: 'x', body, labels: [{ name: '🌾 world' }] }, { exists: () => true }).map((f) => f.check);
   it('fails a draft or a new issue, and leaves an older one', () => {
     expect(checks(undefined)).toEqual(['lived-in']);
