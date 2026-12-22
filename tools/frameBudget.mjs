@@ -51,7 +51,9 @@ export const BUDGETS = {
   viewBackLane: { calls: 820, triangles: 2.83e6 },
   river: { calls: 1010, triangles: 2.33e6 }, // the river's crossing, 6 m back on its north landing (#999): 1,029 calls and 2.16M triangles there since #1076, held to about 8% over; 935 calls since #753
   laneApproach: { calls: 1070, triangles: 2.35e6 }, // on the lane by the small farm's track, the approach in full and the street 118 m off (#1087): 1,125 calls and 2.18M triangles, held to about 8% over; 991 calls since #753
-  movers: { calls: 5920, triangles: 1.64e6 }, // 1.52M since every woman's hands are split once more (#1674), held to about 8% over; 5,902 calls since everyone else is dressed from the girls' wardrobe (#867)
+  // 1.52M since every woman's hands are split once more (#1674), held to about 8% over; 5,902 calls since everyone else is dressed from the girls' wardrobe (#867);
+  // and the rolling road's trailer's own 72 calls and 14,386 triangles on top since it is counted here (#2082, Jamie: "Yes ok as you recommend").
+  movers: { calls: 5920 + 72, triangles: 1.64e6 + 14386 },
 };
 
 /** Spots over their budget today, which are reported and not failed on until the issue that brings them back under makes them strict. None now:
@@ -109,6 +111,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
   const parked = [];
   let clockRate = null;
   let trafficUpdate = null;
+  let roadUpdate = null;
   let farLook = null;
   const park = (o) => {
     if (!o.parent) return;
@@ -131,6 +134,16 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       farLook = g.world.farDetail.update;
       g.world.farDetail.update = () => {};
       out.push(...[...view.shown.values(), ...view.kidBikes.values()].map((b) => b.object));
+      // The rolling road comes with her visit (#2053): she is called once the game has run 20 s on her day, and her trailer is put in the scene out of sight
+      // at the farm's middle until the tow's first frame places it, then towed down the lane behind her van, which is taken out above. So whether it was
+      // there, and where, was how long the page had had: called during a count, it was drawn there and then, 24 calls at the hilltop on one run of four.
+      // Her visit is held still for the count, as the lane's is, and the trailer taken out with her van whenever it is in the scene.
+      const road = g.trafficHost.road;
+      if (road) {
+        roadUpdate = road.update;
+        road.update = () => {};
+        if (road.model) out.push(road.model);
+      }
       out.push(...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root), ...view.parcels);
       g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name)) out.push(o); }); // the lamps' glows come on and go off as the vehicles' lights settle, in the afternoon too
       out.forEach(park);
@@ -138,6 +151,8 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       g.daylight.p.clockRate = clockRate;
       clockRate = null;
       g.trafficHost.view.update = trafficUpdate;
+      if (roadUpdate) g.trafficHost.road.update = roadUpdate;
+      roadUpdate = null;
       g.world.farDetail.update = farLook;
       while (parked.length) {
         const [o, parent] = parked.pop();
@@ -169,6 +184,10 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     roots.push(...g.companions.map((c) => c.root));
     // One idle body of each kind: the pool keeps `spares` copies of each out of the scene (#1827), and a body's draws are what it adds, not its spares'.
     roots.push(...[...view.pool.values()].map((p) => p[0]?.object).filter(Boolean), ...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root));
+    // The rolling road's trailer, taken out of every spot with her visit (#2053) and built behind the start card on every load, whether or not she has come
+    // (Jamie, #2082: so a costlier trailer shows).
+    const trailer = g.trafficHost.road?.model;
+    if (trailer) roots.push(trailer);
     // Not the halos of what is out on the road either: a kid riding by as it counted was two calls more, and over the budget (#1950).
     const out = new Set([...view.shown.values(), ...view.kidBikes.values()].map((b) => b.object));
     const onRoad = (o) => !!o && (out.has(o) || onRoad(o.parent));

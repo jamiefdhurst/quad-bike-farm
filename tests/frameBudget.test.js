@@ -283,6 +283,25 @@ describe('counting the draws (#597)', () => {
     expect(looks.at(-1)).toBe(false);
   });
 
+  it('holds the rolling road\'s visit still while it counts and keeps her trailer out, whenever she was called (#2053)', async () => {
+    // She is called once the game has run 20 s on her day, and her trailer put in the scene there and then: before a count it stood in it, and called
+    // during one it was drawn in it, as on CI's hilltop (823 calls against 799).
+    const counted = [];
+    for (const calledOn of [1, 12]) { // the first frame (in the scene when the count begins), or one of the count's own (frames 11 to 14)
+      const trailer = node('rolling-road-trailer');
+      const { g, scene, all } = standIn({ onFrame: (g) => g.trafficHost.road.update(0.1) });
+      all.push(trailer);
+      const road = { frames: 0, model: trailer, update() { if (++this.frames === calledOn) scene.add(trailer); } };
+      const update = road.update;
+      g.trafficHost.road = road;
+      const r = await measureInPage(args);
+      counted.push(r.spots.yard.calls);
+      expect(g.trafficHost.road.update).toBe(update); // her visit carries on once it has counted
+      if (calledOn === 1) expect(trailer.parent).toBe(scene); // and her trailer is back where it was
+    }
+    expect(counted).toEqual([2, 2]); // the wall and the lamp
+  });
+
   it('finishes what the page does a little at a time after Ready before it counts, and looks at the far detail from scratch', async () => {
     const { calls } = standIn({ stock: 3 });
     await measureInPage({ ...args, movers: true });
@@ -318,6 +337,23 @@ describe('counting the draws (#597)', () => {
       expect(r.spots.movers.calls).toBe(8 + 1 + 1 + 2 + 1);
       // triangles: a panel 1, the glass 2, the bolts 12 each of 50 = 600; so 603 a body
       expect(r.spots.movers.triangles).toBeGreaterThanOrEqual(2 * 603);
+    });
+
+    it('counts the rolling road\'s trailer, the same whether or not she has brought it into the scene (#2082)', async () => {
+      const counted = [];
+      for (const here of [false, true]) {
+        const { g, scene, all } = standIn();
+        const trailer = node('rolling-road-trailer', { isMesh: false });
+        trailer.add(node('deck'));
+        trailer.add(node('rollers', { material: [{}, {}], geometry: { groups: [{}, {}], attributes: { position: { count: 3 } } } }));
+        all.push(trailer);
+        if (here) scene.add(trailer);
+        g.trafficHost.road = { model: trailer, update() {} };
+        const r = await measureInPage({ ...args, movers: true });
+        counted.push(r.spots.movers.calls);
+      }
+      // the flock, the dog, the girl, the lamp's halo (4), and the trailer's deck and its two-material rollers (3)
+      expect(counted).toEqual([7, 7]);
     });
 
     it('is the same however often it is measured, and does not count the few vehicles out on the road', async () => {
