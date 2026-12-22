@@ -649,27 +649,60 @@ suite('a line for every run (#2064)', () => {
     const at = (daysAgo) => new Date(now - daysAgo * 86_400_000).toISOString();
     const lines = [
       { at: at(8), result: 'failed', failed: ['unit'], waited: 9999, seconds: 5, kept: [] }, // too long ago to count
-      { at: at(6), result: 'passed', waited: 0, seconds: 540, kept: [] },
-      { at: at(5), result: 'passed', waited: 30, seconds: 560, kept: [] },
-      { at: at(4), result: 'failed', failed: ['play'], waited: 600, seconds: 400, kept: [] },
-      { at: at(4), result: 'passed', waited: 0, seconds: 300, kept: ['lint', 'typecheck', 'unit', 'build', 'load'] }, // started at play: not a whole pass
-      { at: at(3), result: 'failed', failed: ['load', 'play'], waited: 10, seconds: 380, kept: [] },
-      { at: at(2), result: 'failed', failed: ['lint'], waited: 0, seconds: 12, kept: [] },
+      { at: at(6), result: 'passed', waited: 0, seconds: 540, kept: [] }, // from before the log kept what was left out (#2076): it ran them all
+      { at: at(5), result: 'passed', waited: 30, seconds: 560, kept: [], leftOut: 0 },
+      { at: at(4), result: 'failed', failed: ['play'], waited: 600, seconds: 400, kept: [], leftOut: 151 },
+      { at: at(4), result: 'passed', waited: 0, seconds: 300, kept: ['lint', 'typecheck', 'unit', 'build', 'load'], leftOut: 151 }, // started at play: not a whole pass
+      { at: at(3), result: 'failed', failed: ['load', 'play'], waited: 10, seconds: 380, kept: [], leftOut: 0 },
+      { at: at(2), result: 'failed', failed: ['lint'], waited: 0, seconds: 12, kept: [], leftOut: 151 },
       { at: at(1), result: 'refused', waited: 45, seconds: 0, kept: [] },
-      { at: at(0), result: 'passed', waited: 5, seconds: 580, kept: [] },
+      { at: at(1), result: 'passed', waited: 0, seconds: 371, kept: [], leftOut: 151 },
+      { at: at(1), result: 'passed', waited: 0, seconds: 352, kept: [], leftOut: 151 },
+      { at: at(0), result: 'passed', waited: 5, seconds: 580, kept: [], leftOut: 0 },
     ];
     expect(logSummary(lines, now)).toBe([
-      'certify: the last 7 days: 8 runs, 4 passed, 3 failed, 1 refused or with nothing to run',
+      'certify: the last 7 days: 10 runs, 6 passed, 3 failed, 1 refused or with nothing to run',
       '  failed at: play 2, load 1, lint 1',
-      '  waited for a turn: median 10 s, longest 600 s',
-      '  a pass that ran every step: median 560 s over 3',
+      '  waited for a turn: median 5 s, longest 600 s',
+      '  left the tests that dress a girl out: 5 of 9 runs',
+      '  a pass that ran every step, with those left out: median 371 s over 2',
+      '  a pass that ran every step, every test file run: median 560 s over 3',
     ].join('\n'));
+    // A week with no pass of one kind says so, and one of old lines alone counts every run as having run them all.
+    expect(logSummary(lines.slice(1, 2), now).split('\n').slice(3)).toEqual([
+      '  left the tests that dress a girl out: 0 of 1 runs',
+      '  a pass that ran every step, with those left out: none',
+      '  a pass that ran every step, every test file run: median 540 s over 1',
+    ]);
     expect(logSummary([], now)).toBe('certify: no runs in the log for the last 7 days');
     expect(logSummary(lines.slice(0, 1), now)).toBe('certify: no runs in the log for the last 7 days');
     const io = standIn();
     certify(io);
     expect(log(io)).toMatchObject({ ok: true });
     expect(log(io).message).toContain('1 runs, 1 passed, 0 failed');
+  });
+  it('keeps how many test files the unit step left out: for a pass, for a failure, and none where nothing was decided (#2076)', () => {
+    const DRESSED = ['tests/outfitAmy1.test.js', 'tests/sitSpots.test.js', 'tests/belts.test.js'];
+    const unreached = { dressed: DRESSED, needed: false, why: 'the change reaches none of them', reached: [] };
+    const reached = { dressed: DRESSED, needed: true, why: 'src/npc/dungarees.ts is in their imports', reached: DRESSED };
+    const out = standIn({ changed: ['tools/certify.mjs'], reach: unreached });
+    certify(out);
+    expect(out.logged[0]).toMatchObject({ result: 'passed', leftOut: DRESSED.length });
+    const all = standIn({ changed: ['src/npc/dungarees.ts'], reach: reached });
+    certify(all);
+    expect(all.logged[0]).toMatchObject({ result: 'passed', leftOut: 0 });
+    const failed = standIn({ changed: ['tools/certify.mjs'], reach: unreached, fail: 'unit' });
+    certify(failed);
+    expect(failed.logged[0]).toMatchObject({ result: 'failed', failed: ['unit'], leftOut: DRESSED.length });
+    // The run after it starts at the unit step with the same files left out, and its line says so too.
+    failed.fail = '';
+    certify(failed);
+    expect(failed.logged[1]).toMatchObject({ result: 'passed', kept: ['lint', 'typecheck'], leftOut: DRESSED.length });
+    // Refused when its turn came: nothing was decided, so the line has no count at all.
+    const refused = standIn({ queue: { '1000-50.json': { pid: 50, worktree: '/work/other', at: '2026-12-10T09:00:00.000Z' } }, waiting: (run) => { run.porcelain = ' M src/game.ts\n'; run.turn.tickets.delete('1000-50.json'); } });
+    certify(refused);
+    expect('leftOut' in refused.logged[0]).toBe(false);
+    expect(log(out).message).toContain('left the tests that dress a girl out: 1 of 1 runs');
   });
 });
 

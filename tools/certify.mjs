@@ -7,7 +7,8 @@
 //   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
 //   node tools/certify.mjs check <pr>   says whether CI may skip Unit and Smoke for the PR, from those statuses (the Changes job runs it, #1523)
 //   node tools/certify.mjs table   prints the frame's before-and-after table for HEAD's tree, for the PR's body, when it moved beyond the noise
-//   node tools/certify.mjs log     prints the last seven days of runs: how many passed, where the others failed, the wait for a turn and a pass's time
+//   node tools/certify.mjs log     prints the last seven days of runs: how many passed, where the others failed, the wait for a turn, how many
+//                                  left the tests that dress a girl out, and a pass's time of each kind
 //
 // A change that can reach the game also has its frame timed (#1899), last: main's build and the branch's, each with `node tools/perf.mjs --short`
 // on this Mac's GPU as the laptop, held to tools/frameCheck.mjs. CI draws in software and can't time a frame, so this is the only place it is held.
@@ -387,6 +388,8 @@ export function logLine({ joined, started, ended, worktree, result }) {
     seconds: Math.round((ended - started) / 1000),
     steps: run.steps ?? {},
     kept: run.kept ?? [],
+    // How many test files its unit step left out (#2065, #2076): a run that never got as far as deciding has none.
+    ...(typeof run.leftOut === 'number' ? { leftOut: run.leftOut } : {}),
     result: outcome,
     ...(run.failed?.length ? { failed: run.failed } : {}),
     ...(outcome === 'failed' || outcome === 'refused' ? { why: result.message.split('\n')[0].slice(0, 300) } : {}),
@@ -396,7 +399,10 @@ export function logLine({ joined, started, ended, worktree, result }) {
 /** The middle one of the numbers, the upper of the two middle ones for an even count: near enough for a summary. */
 const median = (numbers) => [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)];
 
-/** The log's last `days` days in a few lines: the runs and how they ended, the failures by step, the wait for a turn and the time of a pass. */
+/**
+ * The log's last `days` days in a few lines: the runs and how they ended, the failures by step, the wait for a turn, how many left the tests that
+ * dress a girl out, and the time of a pass of each kind.
+ */
 export function logSummary(lines, now, days = 7) {
   const recent = lines.filter((line) => now - Date.parse(line.at) <= days * 86_400_000);
   if (!recent.length) return `certify: no runs in the log for the last ${days} days`;
@@ -405,14 +411,21 @@ export function logSummary(lines, now, days = 7) {
   for (const line of recent) for (const step of line.failed ?? []) failed[step] = (failed[step] ?? 0) + 1;
   const failedAt = Object.entries(failed).sort((a, b) => b[1] - a[1]).map(([step, n]) => `${step} ${n}`).join(', ');
   // A pass that ran every step: one that started where a failed run stopped is shorter, and would make a pass look quicker than it is.
-  const whole = recent.filter((line) => line.result === 'passed' && !line.kept?.length).map((line) => line.seconds);
+  const whole = recent.filter((line) => line.result === 'passed' && !line.kept?.length);
+  // The two kinds of pass apart (#2076), as one that leaves the tests that dress a girl out (#2065) is minutes shorter and a median over both says
+  // nothing of either. A line from before the log kept it has no `leftOut` and ran them all: nothing could leave them out before #2065 merged.
+  const leftOut = (line) => line.leftOut > 0;
+  const ran = recent.filter((line) => line.result === 'passed' || line.result === 'failed');
+  const pass = (lines) => (lines.length ? `median ${median(lines.map((line) => line.seconds))} s over ${lines.length}` : 'none');
   const waits = recent.map((line) => line.waited);
   const other = recent.length - count('passed') - count('failed');
   return [
     `certify: the last ${days} days: ${recent.length} runs, ${count('passed')} passed, ${count('failed')} failed${other ? `, ${other} refused or with nothing to run` : ''}`,
     `  failed at: ${failedAt || 'nothing'}`,
     `  waited for a turn: median ${median(waits)} s, longest ${Math.max(...waits)} s`,
-    `  a pass that ran every step: ${whole.length ? `median ${median(whole)} s over ${whole.length}` : 'none'}`,
+    `  left the tests that dress a girl out: ${ran.filter(leftOut).length} of ${ran.length} runs`,
+    `  a pass that ran every step, with those left out: ${pass(whole.filter(leftOut))}`,
+    `  a pass that ran every step, every test file run: ${pass(whole.filter((line) => !leftOut(line)))}`,
   ].join('\n');
 }
 
@@ -474,7 +487,7 @@ function runNow(io) {
   const skipped = list.filter((step) => progress.steps[step.name] && !run.includes(step)).map((step) => step.name);
   if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
   if (left.said && run.some((step) => step.name === 'unit')) io.say(left.said);
-  const did = { tree, head, steps: {}, kept: skipped };
+  const did = { tree, head, steps: {}, kept: skipped, leftOut: left.files.length };
   for (const stage of stages(run)) {
     const started = io.now();
     const results = stage.length > 1
