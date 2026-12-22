@@ -253,7 +253,7 @@ export class FarDetail {
         this.swap(o, position, fresh);
         if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399)
       }
-      else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance);
+      else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance, fresh);
       else this.findSmall(o);
     }
     for (const swap of this.hedgeSwaps) swap.update(position, this.params.hedgeFullDistance, fresh);
@@ -487,10 +487,13 @@ export class FarDetail {
 
   /** The ground bounds of an object's meshes, found once (set pieces and fixtures do not move). One marked `userData.moves` (the rolling road trailer,
    * towed in and set up wherever the tuner stops) has its reach from its own middle found once instead, and the box laid round where it stands now,
-   * whichever way it is turned: a box kept from its first look hid it by a spot it had long left (#823). */
-  box(o: THREE.Object3D): TileBounds {
+   * whichever way it is turned: a box kept from its first look hid it by a spot it had long left (#823). Its reach depends on how it stood then (turned, its
+   * ramp down), so with `fresh` (the frame budget's look from scratch) it is found again as it stands now, and what it was first seen as counts for
+   * nothing (#2053). */
+  box(o: THREE.Object3D, fresh = false): TileBounds {
     let b = this.boxes.get(o);
-    if (!b) {
+    const again = !!b && fresh && 'reach' in b;
+    if (!b || again) {
       o.updateWorldMatrix(true, true);
       const box = new THREE.Box3();
       o.traverse((m) => {
@@ -513,7 +516,7 @@ export class FarDetail {
         b = box.isEmpty() ? { minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z } : { minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z };
       }
       this.boxes.set(o, b);
-      skipMatricesWhileHidden(o);
+      if (!again) skipMatricesWhileHidden(o); // once: it wraps the object's own update
     }
     if (!('reach' in b)) return b;
     const p = o.position;
@@ -533,9 +536,9 @@ export class FarDetail {
     o.userData.farVersion.visible = !full;
   }
 
-  /** Draws `o` only within `distance` metres of its nearest edge; 0 draws it always. */
-  within(o: THREE.Object3D, position: Here, distance: number): void {
-    const far = distance > 0 && distanceToTile(this.box(o), position.x, position.z) > distance;
+  /** Draws `o` only within `distance` metres of its nearest edge; 0 draws it always. `fresh` as `update` has it. */
+  within(o: THREE.Object3D, position: Here, distance: number, fresh = false): void {
+    const far = distance > 0 && distanceToTile(this.box(o, fresh), position.x, position.z) > distance;
     if (far && o.visible) {
       o.visible = false;
       this.hidden.add(o);
