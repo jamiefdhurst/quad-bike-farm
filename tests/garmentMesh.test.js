@@ -9,6 +9,7 @@ import {
   openEdges,
   edgeLoops,
   rayHit,
+  rayCaster,
   inTriangle,
   smoothNormals,
   smoothSkinning,
@@ -114,6 +115,29 @@ describe('cutting along a line', () => {
     expect(v.bind[1]).toBeCloseTo(0.6, 9);
     expect(rayHit(m, [2, 2, 1], [0, 0, -1])).toBe(null);
     expect(openEdges(m).length).toBe(16);
+  });
+
+  it('finds the same hits made ready for many rays as one at a time, ties and rays from inside it included (#2022)', () => {
+    // A crumpled sheet folded back over itself, and a copy of part of it on top of itself, so rays meet several layers and some meet
+    // two triangles at the same distance, where the first in the mesh's order must win.
+    const m = grid(24);
+    let seed = 11;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    m.verts.forEach((v) => (v.rest = [v.rest[0], v.rest[1], 0.05 * Math.sin(v.rest[0] * 9) * Math.cos(v.rest[1] * 7)]));
+    const n = m.verts.length;
+    for (const v of m.verts.slice()) m.verts.push({ ...v, rest: [v.rest[0], v.rest[1], 0.2 - v.rest[2]] });
+    m.tris.push(...m.tris.map((t) => t.map((i) => i + n)), ...m.tris.slice(100, 300));
+    const cast = rayCaster(m);
+    let hits = 0;
+    for (let k = 0; k < 3000; k++) {
+      const inside = k % 3 === 0;
+      const origin = inside ? [r(), r(), 0.1 + (r() - 0.5) * 0.1] : [r() * 2 - 0.5, r() * 2 - 0.5, (r() - 0.5) * 3];
+      const dir = k % 4 === 0 ? [0, 0, origin[2] > 0.1 ? -1 : 1] : [r() - 0.5, r() - 0.5, r() - 0.5];
+      const want = rayHit(m, origin, dir);
+      expect(cast(origin, dir), `ray ${k}`).toEqual(want);
+      if (want) hits++;
+    }
+    expect(hits).toBeGreaterThan(1000);
   });
 });
 

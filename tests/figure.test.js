@@ -119,12 +119,15 @@ describe('two breasts, not one', () => {
 });
 
 describe('the drawn bust (#1143)', () => {
+  // Both girls built once for the two tests that look at them, neither of which changes them (#2022).
+  let girls = null;
+  const builtGirls = () => (girls ??= import('./helpers/girlModels.js').then(({ buildAllGirls }) => buildAllGirls()));
+
   it('turns no triangle on her chest into her, on either girl', async () => {
-    const { buildAllGirls } = await import('./helpers/girlModels.js');
     const { bodyMesh } = await import('../src/npc/outfit.ts');
     const { bodyFrame } = await import('../src/npc/figure.ts');
     const { bodyFacingIn } = await import('../src/npc/facing.ts');
-    for (const { id, rig } of await buildAllGirls()) {
+    for (const { id, rig } of await builtGirls()) {
       const body = bodyMesh(rig);
       const g = body.geometry;
       const idx = g.index.array;
@@ -139,11 +142,11 @@ describe('the drawn bust (#1143)', () => {
     // The cover (bustPatch.js, coverBust): its last smoothing pulled up to 2 cm of its sheet into the lower outer side of each breast,
     // where a top fitted close then went into her. None of its own points over her bust is inside her, along the lines it is drawn on.
     const THREE = await import('three');
-    const { buildAllGirls } = await import('./helpers/girlModels.js');
+    const { quickRays } = await import('./helpers/rays.js');
     const { bodyMesh } = await import('../src/npc/outfit.ts');
     const { bodyFrame } = await import('../src/npc/figure.ts');
     const { BUST_SHEET } = await import('../src/npc/bustPatch.ts');
-    for (const { id, rig } of await buildAllGirls()) {
+    for (const { id, rig } of await builtGirls()) {
       const body = bodyMesh(rig);
       const cover = body.userData.cover;
       expect(cover, id).toBeTruthy();
@@ -153,7 +156,7 @@ describe('the drawn bust (#1143)', () => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(frame.toBody(body.geometry.attributes.position.array), 3));
       g.setIndex(body.geometry.index ? [...body.geometry.index.array] : null);
-      const her = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const her = quickRays(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); // the same hits, quicker
       const pts = frame.toBody(cover.position);
       const ray = new THREE.Raycaster();
       // Along the lines it is drawn on, out from a line behind her chest, as far out as her front is there.

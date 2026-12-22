@@ -13,14 +13,38 @@ type Tris = ArrayLike<number>;
 /** Where on her a triangle counts (CHEST). */
 type Chest = typeof CHEST;
 
+/** Each triangle's bounds, six numbers a triangle (its least x, y and z, then its most), for skipping those a short ray can't reach. */
+export function bounds(tris: Tris): Float64Array {
+  const out = new Float64Array((tris.length / 9) * 6);
+  for (let t = 0; t < tris.length / 9; t++) {
+    for (let j = 0; j < 3; j++) {
+      const a = tris[t * 9 + j], b = tris[t * 9 + 3 + j], c = tris[t * 9 + 6 + j];
+      out[t * 6 + j] = Math.min(a, b, c);
+      out[t * 6 + 3 + j] = Math.max(a, b, c);
+    }
+  }
+  return out;
+}
+
+const PAD = 1e-4; // how far past a short ray's own bounds a triangle's may start and still be tried: far more than any rounding
+
 /**
  * Where the ray from `o` in direction `d` crosses each of `tris`' triangles (skipping triangle `skip`): its distance, and `inside`, true
- * when it meets the triangle's back (it was inside the surface).
+ * when it meets the triangle's back (it was inside the surface). Given `reach` and the triangles' `box` (`bounds`), only those whose
+ * bounds meet the ray's first `reach` are tried, in the same order with the same arithmetic, so every crossing nearer than `reach` is
+ * the same and only further ones can be missing (#2022).
  */
-function crossings(o: number[], d: number[], tris: Tris, skip = -1) {
+function crossings(o: number[], d: number[], tris: Tris, skip = -1, reach = Infinity, box: Float64Array | null = null) {
   const out: { dist: number, inside: boolean }[] = [];
+  const cull = box && Number.isFinite(reach);
+  const lo = cull ? [0, 1, 2].map((j) => Math.min(o[j], o[j] + d[j] * reach) - PAD) : [];
+  const hi = cull ? [0, 1, 2].map((j) => Math.max(o[j], o[j] + d[j] * reach) + PAD) : [];
   for (let t = 0; t < tris.length / 9; t++) {
     if (t === skip) continue;
+    if (cull) {
+      const b = t * 6;
+      if (box[b] > hi[0] || box[b + 3] < lo[0] || box[b + 1] > hi[1] || box[b + 4] < lo[1] || box[b + 2] > hi[2] || box[b + 5] < lo[2]) continue;
+    }
     const k = t * 9;
     const e1x = tris[k + 3] - tris[k], e1y = tris[k + 4] - tris[k + 1], e1z = tris[k + 5] - tris[k + 2];
     const e2x = tris[k + 6] - tris[k], e2y = tris[k + 7] - tris[k + 1], e2z = tris[k + 8] - tris[k + 2];
@@ -111,8 +135,8 @@ export function foldedOver(tris: Tris, chest: Chest): Set<number> {
  * Whether a ray from `o` along `d` first meets `body` from inside, within `reach` (about 12 cm): `o` is inside her. Further, a ray
  * from cloth under her bust reaches the flap of the model's old shirt hem round her hips and meets it from behind.
  */
-export function insideOf(o: number[], d: number[], body: Tris, skip = -1, reach = 0.3): boolean {
-  const hits = crossings(o, d, body, skip).filter((h) => h.dist < reach);
+export function insideOf(o: number[], d: number[], body: Tris, skip = -1, reach = 0.3, box: Float64Array | null = null): boolean {
+  const hits = crossings(o, d, body, skip, reach, box).filter((h) => h.dist < reach);
   if (!hits.length) return false;
   return hits.reduce((a, b) => (b.dist < a.dist ? b : a)).inside;
 }
@@ -125,11 +149,12 @@ export function insideOf(o: number[], d: number[], body: Tris, skip = -1, reach 
  */
 export function bodyFacingIn(body: Tris, chest: Chest = CHEST): number[] {
   const folded = foldedOver(body, chest);
+  const box = bounds(body);
   const bad: number[] = [];
   for (let t = 0; t < body.length / 9; t++) {
     const f = face(body, t);
     if (!f || !onChest(f.m, chest)) continue;
-    if (folded.has(t) || insideOf(f.m.map((v, j) => v + f.n[j] * 1e-5), f.n, body, t)) bad.push(t);
+    if (folded.has(t) || insideOf(f.m.map((v, j) => v + f.n[j] * 1e-5), f.n, body, t, undefined, box)) bad.push(t);
   }
   return bad;
 }
@@ -158,11 +183,12 @@ export function isClosed(tris: Tris): boolean {
 export function clothFacingIn(cloth: Tris, body: Tris, chest: Chest = CHEST): number[] {
   if (isClosed(cloth)) return [];
   const folded = foldedOver(cloth, chest);
+  const box = bounds(body);
   const bad: number[] = [];
   for (let t = 0; t < cloth.length / 9; t++) {
     const f = face(cloth, t);
     if (!f || !onChest(f.m, chest)) continue;
-    if (folded.has(t) || insideOf(f.m, f.n, body)) bad.push(t);
+    if (folded.has(t) || insideOf(f.m, f.n, body, -1, undefined, box)) bad.push(t);
   }
   return bad;
 }
