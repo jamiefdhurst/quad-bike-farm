@@ -232,6 +232,7 @@ async function measureBudget(page, note) {
   const measured = await page.evaluate(measureInPage, MEASURE_ARGS);
   const diag = await page.evaluate(() => window.__diag1928 ?? []); // DIAGNOSTIC #1928 (not to merge)
   for (const d of diag.slice(1, 5)) console.log(`diag1928 yard ${JSON.stringify(d)}`); // the spawn's count is the first, then the yard's four headings
+  for (const d of diag.slice(5)) console.log(`diag1928 all ${JSON.stringify({ at: d.at, calls: d.calls, byRoot: d.byRoot.slice(0, 40), restless: d.restless })}`); // every other count, for the river
   if (measured.error) note(`budget: ${measured.error}`);
   else {
     const { rows, failures, missing } = check(measured.spots);
