@@ -6,7 +6,8 @@ import { defineFeature } from '../core/feature.ts';
 
 const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what stands still at the spawn behind the card
 
-interface MergeGame {
+/** The game as the merge behind the card reads it. */
+export interface MergeGame {
   world: { farDetail: { mergeAhead(position: object, ms: number): boolean } };
   camera: { position: object };
   /** whether the merge is done, read by the start card (start/startCardHost.ts) */

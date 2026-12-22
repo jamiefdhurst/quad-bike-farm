@@ -34,6 +34,13 @@ export const BASICS = {
           which part it is on. Waiting for it means play starts smoothly, with your car's wear and mirrors whole from the first moment.`,
     },
     {
+      q: 'The start screen has been on one line for ages. Is it stuck?',
+      a: `On a slow or busy computer a step can take a while, and the line only changes when the step it names is done. If nothing finishes for a
+          whole minute it lets you play anyway, and says so in the browser's console. Before it does, it finishes the wear on the vehicles and settles
+          the yard in one go, which can hold the screen still for a moment, so the farm is no slower to draw when you start. Anything else left is done
+          as you play.`,
+    },
+    {
       q: 'What does the prompt in the middle of the screen mean?',
       a: `Look at anything you can use and it says what <kbd>E</kbd> does. "hold E" means the job takes time (pouring, filling, washing, forking muck): keep the key down until it is done.
           Other keys that work on the same thing are listed under it, such as <kbd>G</kbd> to put down what you are holding. A line with no key is the game saying why you can't, such as "The jerry can is full".`,

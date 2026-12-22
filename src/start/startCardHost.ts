@@ -8,6 +8,7 @@ import { layBeltsAhead } from '../npc/beltSurface.ts';
 import type { BeltCab, SeatedGirl } from '../npc/beltSurface.ts';
 import type { Object3D } from 'three';
 import { needs } from '../core/needs.ts';
+import type { MergeGame } from '../world/mergeAheadFeature.ts';
 
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layGirlsBelts, #1818), as the wear's bake has
 const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.ts, #1801): a vehicle's look is built whole, then baked a piece at a time
@@ -25,8 +26,9 @@ export interface BeltsGame {
 interface MirrorView { count: number, render(renderer: unknown, scene: unknown, i: number, hidden: unknown): void, setLive(on: boolean): void }
 
 /** The game as the start card reads it: what it builds ahead, its shaders and belts, and what says each step is done. */
-export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & {
-  guard: { run(name: string, fn: () => unknown): unknown };
+export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & MergeGame & {
+  guard: { run(name: string, fn: () => unknown): unknown, record(name: string, e: unknown): void };
+  bakeWear(budgetMs: number): boolean; // every vehicle's wear baked, `budgetMs` of it (Game.bakeWear): whether it is all done
   aheadDone?: boolean;
   aheadPrograms?: number;
   groundPrimed?: object | null; // what priming the ground did, once it has
@@ -138,10 +140,30 @@ export class StartCardHost {
   /** Says "Ready" and takes the click. With `why`, it was let go before it had finished, which is said, so it is never stuck. */
   letPlay(why?: string): void {
     if (why) console.warn(`The start card let you play before it had finished: ${why}`);
+    this.mergeNow(); // done already unless it was let go early
     this.playable = true;
     this.readyAt = performance.now(); // ms from opening the page, for the frame report (#1780)
     this.onStatus?.((this.line = 'Ready'));
     this.g.redraw = true;
+  }
+
+  /**
+   * Before "Ready", the merge behind the card made sure of. On an ordinary load it is done and this does nothing. Let go before it had finished
+   * (the cap or a throw, #1949), what stands still is merged now, whole, behind the card, as play's first frame ends the merge behind it
+   * for good and play makes no spares, so play would open with the yard unmerged until the next pause. What is left of the wear is baked first, as a
+   * bake step throws a vehicle's merge away (#1819). One long paused frame, only when the card gave up; guarded, so a throw never keeps you out.
+   * Given all the time it needs one call merges the lot (FarDetail.mergeAhead), so a third is never wanted. In this one function and not a closure
+   * handed to the guard, so the smoke run, whose loads never give up, still reaches it (smokeCoverage.mjs counts whole functions).
+   */
+  mergeNow(): void {
+    const g = this.g;
+    if (g.mergedAhead) return;
+    try {
+      g.bakeWear(Infinity);
+      for (let i = 0; i < 3 && !g.mergedAhead; i++) g.mergedAhead = g.world.farDetail.mergeAhead(g.camera.position, Infinity);
+    } catch (e) {
+      g.guard.record('mergeAhead', e); // counted and logged as the feature's own, and you still play
+    }
   }
 
   /** Every mirror of the car you sit in drawn once, so play opens with them whole rather than dull glass until each one's turn comes round. */

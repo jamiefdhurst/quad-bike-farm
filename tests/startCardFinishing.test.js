@@ -16,6 +16,10 @@ function standIn() {
     mirrorParams: { enabled: true },
     audioHub: { unlock: vi.fn() },
     input: { requestPointerLock: vi.fn(), padPlaying: false },
+    guard: { run: (_name, fn) => fn(), record: vi.fn() },
+    units: [], // no vehicles with wear to bake (Game.bakeWear)
+    world: { farDetail: { mergeAhead: vi.fn(() => true) } },
+    camera: { position: { x: 0, y: 0, z: 0 } },
   });
   h.card = new StartCardHost(h);
   h.padHost = new PadHost(h); // where the game's startFromPad hands to (input/padHost.ts)
@@ -108,6 +112,81 @@ describe('a slow machine that is still getting on (#1950)', () => {
     expect(h.card.playable).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('60 s after the last step finished'));
     now.mockRestore();
+  });
+});
+
+describe('the still merge when the cap lets you play first (#1949)', () => {
+  // Play's first frame ends the merge behind the card for good (FarDetail.mergeAhead), and in play it makes no spares, so a card let go before the
+  // merge had finished opened play with the yard unmerged until the next pause.
+  function capped(h) {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    h.card.update(true);
+    expect(h.card.playable).toBeFalsy();
+    now.mockReturnValue(1000 + 61000); // nothing more finished in the cap's 60 s
+    h.card.update(true);
+    expect(h.card.playable).toBe(true);
+  }
+
+  it('finishes the merge whole before "Ready" when the cap is reached before the merge step', () => {
+    const { h, lines } = standIn();
+    finishAll(h);
+    h.mergedAhead = false; // the merge step not done: a slice a frame never finishes here, all of it at once does
+    const mergeAhead = vi.fn((_at, ms) => ms === Infinity);
+    h.world.farDetail.mergeAhead = mergeAhead;
+    capped(h);
+    expect(mergeAhead).toHaveBeenCalledWith(h.camera.position, Infinity);
+    expect(h.mergedAhead).toBe(true);
+    expect(lines.at(-1)).toBe('Ready');
+  });
+
+  it('bakes what is left of the wear first, as a bake step throws a vehicle\'s merge away', () => {
+    const { h } = standIn();
+    const order = [];
+    h.card.coverBuilt = true;
+    Object.assign(h, { shaderPrep: {}, groundPrimed: {} }); // stuck at the wear, before the merge has begun
+    h.bakeWear = vi.fn(() => (order.push('wear'), true));
+    h.world.farDetail.mergeAhead = vi.fn(() => (order.push('merge'), true));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    h.card.update(false);
+    now.mockReturnValue(1000 + 61000);
+    h.card.update(false);
+    expect(h.card.playable).toBe(true);
+    expect(order).toEqual(['wear', 'merge']);
+    expect(h.bakeWear).toHaveBeenCalledWith(Infinity);
+    expect(h.mergedAhead).toBe(true);
+  });
+
+  it('merges nothing more when the merge was done before the cap', () => {
+    const { h } = standIn();
+    finishAll(h); // the merge done, the wear not baked: the cap is reached at the wear
+    const mergeAhead = h.world.farDetail.mergeAhead;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    h.card.update(false);
+    now.mockReturnValue(1000 + 61000);
+    h.card.update(false);
+    expect(h.card.playable).toBe(true);
+    expect(mergeAhead).not.toHaveBeenCalled();
+  });
+
+  it('is never stuck by the merge: one that throws is counted by the guard and you still play', () => {
+    const { h } = standIn();
+    finishAll(h);
+    h.mergedAhead = false;
+    h.world.farDetail.mergeAhead = () => { throw new Error('merge'); };
+    capped(h);
+    expect(h.guard.record).toHaveBeenCalledOnce();
+    expect(h.guard.record).toHaveBeenCalledWith('mergeAhead', expect.objectContaining({ message: 'merge' }));
+  });
+
+  it('never runs on an ordinary load, where everything finished before "Ready"', () => {
+    const { h } = standIn();
+    finishAll(h);
+    h.card.update(true);
+    expect(h.card.playable).toBe(true);
+    expect(h.world.farDetail.mergeAhead).not.toHaveBeenCalled();
   });
 });
 
