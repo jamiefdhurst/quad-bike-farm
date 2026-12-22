@@ -189,6 +189,7 @@ describe('a tarp over every part of what it covers, wheels included (#1618)', ()
     for (const w of layout.wheels) tyres.union(new THREE.Box3().setFromObject(model.getObjectByName(w.name)));
     layTarpOnFloor(tarp, () => tyres.min.y);
     model.updateMatrixWorld(true);
+    quickRays(tarp); // laid: a ray down each column, the same hits as three's own, quicker (#2022)
     const tops = new Map();
     model.traverse((o) => {
       if (!o.isMesh || o === tarp || !o.visible || /proxy|beam|halo/i.test(o.name) || o.userData.rustyDamage || (o.material?.transparent && o.material.opacity < 0.05)) return;
