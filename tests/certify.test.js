@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe as suite, expect, it } from 'vitest';
 import {
   CONTEXTS, frameStep, othersCpu, table, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, limited, outputs, partsNeeded, STEP_LIMIT_MIN, post, queued, steps, stillARun, summary, takeTurn,
-  toPost, verdict, distMark,
+  toPost, verdict, distMark, SIDE_BY_SIDE, keptFrom, log, logLine, logSummary, stages, together,
 } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
@@ -18,7 +18,8 @@ const ME = 100;
 
 /**
  * A stand-in for git, npm, gh, the record and the queue: `changed` is the branch's files, `porcelain` what git status prints, `fail` the step that
- * fails (`io.fail`, to change between runs). `queue` is the tickets already there (name to what the file holds), `dead` the processes among them
+ * fails (`io.fail`, to change between runs; `'load,play'` for both). `io.side` is each set of steps run at the same time and `io.logged` the lines
+ * added to the log (#2064). `queue` is the tickets already there (name to what the file holds), `dead` the processes among them
  * that have gone, and `waiting` is called each time the run sleeps for its turn, with how many times it has. `io.commit` is HEAD, and
  * `io.progress` the steps a run that failed kept, by tree (#1987).
  */
@@ -69,8 +70,17 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
       io.ran.push(step.name);
       during(io, step);
       if (step.name === 'build') io.dist = `build ${io.ran.length} at ${io.clock}`; // every build writes dist/ afresh
-      return step.name === io.fail ? 1 : 0;
+      return io.fail.split(',').includes(step.name) ? 1 : 0;
     },
+    // Two steps at once (#2064): each is run, whichever fails, and says how long it took by itself.
+    side: [],
+    together(stage) {
+      io.side.push(stage.map((step) => step.name));
+      return stage.map((step) => ({ name: step.name, code: io.exec(step), seconds: step.name === 'load' ? 120 : 190 }));
+    },
+    logged: [],
+    log: (line) => io.logged.push(line),
+    readLog: () => io.logged,
     dist: '',
     distMark: () => io.dist,
     // The frame's time (#1899): main 20 ms a frame at each spot, the branch the same, or 40 when the frame step is the one that fails.
@@ -118,17 +128,29 @@ suite('which parts a change needs', () => {
   it('runs nothing for prose alone', () => {
     expect(partsNeeded(PROSE)).toEqual({ unit: false, smoke: false });
   });
-  it('runs what CI runs, in the order its jobs do, with the smoke test on the build and then on the dev server', () => {
+  it('runs what CI runs, the lint and the type check first as they fail in seconds, with the smoke test on the build and on the dev server', () => {
     const list = steps({ unit: true, smoke: true }, '/tmp/unit.json');
-    expect(list.map((s) => s.name)).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
-    expect(list[0].args).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
-    expect(list[1].args).toEqual(['run', 'lint']);
-    expect(list[2].args).toEqual(['run', 'typecheck']);
+    expect(list.map((s) => s.name)).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
+    expect(list[0].args).toEqual(['run', 'lint']);
+    expect(list[1].args).toEqual(['run', 'typecheck']);
+    expect(list[2].args).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
     expect(list[3].args).toEqual(['run', 'build']);
     expect(envFor(list[4])).toStrictEqual({ SMOKE_PART: 'load' });
     expect(envFor(list[5])).toStrictEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
-    expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['unit', 'lint', 'typecheck']);
+    expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['lint', 'typecheck', 'unit']);
     expect(steps({ unit: false, smoke: false })).toEqual([]);
+  });
+  it('runs the load part and the play part at the same time, as CI\'s two jobs do, and every other step alone (#2064)', () => {
+    const list = steps({ unit: true, smoke: true });
+    expect(list.filter((s) => s.beside).map((s) => s.name)).toEqual(['load', 'play']);
+    expect(stages(list).map((stage) => stage.map((s) => s.name))).toEqual([['lint'], ['typecheck'], ['unit'], ['build'], ['load', 'play'], ['frame']]);
+    // One of the two alone, as on a run that starts again at it, is a stage of its own; two marks apart are not put together.
+    expect(stages(list.filter((s) => s.name !== 'load')).map((stage) => stage.map((s) => s.name))).toEqual([['lint'], ['typecheck'], ['unit'], ['build'], ['play'], ['frame']]);
+    expect(stages([{ name: 'a', beside: 'x' }, { name: 'b' }, { name: 'c', beside: 'x' }]).map((stage) => stage.length)).toEqual([1, 1, 1]);
+    const io = standIn();
+    expect(certify(io).ok).toBe(true);
+    expect(io.side).toEqual([['load', 'play']]);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
   });
   it('runs every step under a time limit, so one that hangs fails the run rather than holding the queue', () => {
     const run = limited('npm', ['run', 'smoke']);
@@ -172,18 +194,18 @@ suite('the run', () => {
     const io = standIn();
     const result = certify(io);
     expect(result.ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
     expect(io.saved).toMatchObject({
       tree: TREE,
       head: HEAD,
       unit: { passed: true, tests: 5210, seconds: { unit: 2 } },
-      smoke: { passed: true, seconds: { build: 2, load: 2, play: 2, frame: 2 } },
+      smoke: { passed: true, seconds: { build: 2, load: 120, play: 190, frame: 2 }, together: 2 }, // the two parts' own times, and the stand-in clock's for the two together
     });
   });
   it('runs the unit tests alone, and records no smoke part, for a change that cannot reach the game', () => {
     const io = standIn({ changed: ['tests/certify.test.js'] });
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck']);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit']);
     expect(io.saved.smoke).toBeUndefined();
   });
   it('runs and records nothing for prose alone', () => {
@@ -192,13 +214,65 @@ suite('the run', () => {
     expect(io.ran).toEqual([]);
     expect(io.saved).toBe(null);
   });
-  it.each(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame'])('stops at %s if it fails, and records nothing', (fail) => {
+  it.each(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame'])('stops at %s if it fails, and records nothing', (fail) => {
     const io = standIn({ fail });
     const result = certify(io);
     expect(result.ok).toBe(false);
     expect(result.message).toContain(`${fail} failed`);
-    expect(io.ran.at(-1)).toBe(fail);
+    // The play part runs beside the load part, so it still runs to its end when the load part fails (#2064); nothing after the two does.
+    expect(io.ran.at(-1)).toBe(fail === 'load' ? 'play' : fail);
     expect(io.saved).toBe(null);
+  });
+
+  it('lets the play part run to its end when the load part fails beside it, keeps it, and starts again at the load part alone (#2064)', () => {
+    const io = standIn({ fail: 'load' });
+    const first = certify(io);
+    expect(first.message).toBe(`certify: load failed (exit 1), so nothing is recorded for ${TREE}. What passed is kept: run it again on this commit and it starts at load.`);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play']);
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['lint', 'typecheck', 'unit', 'build', 'play']);
+    io.fail = '';
+    io.ran = [];
+    io.side = [];
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['load', 'frame']);
+    expect(io.side).toEqual([]); // the load part alone, as a step of its own
+    expect(io.said).toContain('certify: kept from the run before on this tree and commit: lint, typecheck, unit, build, play');
+    expect(io.saved.smoke.together).toBeUndefined(); // the two never ran side by side in the run that passed
+  });
+  it('names both parts when both fail, keeps neither, and runs both again', () => {
+    const io = standIn({ fail: 'load,play' });
+    expect(certify(io).message).toBe(`certify: load and play failed (load: exit 1; play: exit 1), so nothing is recorded for ${TREE}. What passed is kept: run it again on this commit and it starts at load.`);
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['lint', 'typecheck', 'unit', 'build']);
+    io.fail = '';
+    io.ran = [];
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['load', 'play', 'frame']);
+  });
+  it('keeps nothing after the two unless both passed: a frame kept from before is not trusted past a part that has not passed', () => {
+    const list = steps({ unit: true, smoke: true });
+    const all = Object.fromEntries(list.map((s) => [s.name, { seconds: 1 }]));
+    const { load: _load, ...noLoad } = all;
+    expect(Object.keys(keptFrom({ tree: TREE, head: HEAD, steps: noLoad }, TREE, HEAD, list))).toEqual(['lint', 'typecheck', 'unit', 'build', 'play']);
+    const { unit: _unit, ...noUnit } = all;
+    expect(Object.keys(keptFrom({ tree: TREE, head: HEAD, steps: noUnit }, TREE, HEAD, list))).toEqual(['lint', 'typecheck']);
+  });
+  it('keeps neither of the two when a file changed while they ran', () => {
+    const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.ts\n') });
+    const result = certify(io);
+    expect(result.message).toContain('The steps that passed before load and play are kept for this commit.');
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['lint', 'typecheck', 'unit', 'build']);
+  });
+  it('records each step\'s own seconds, and the time the two parts took side by side, which the status says too', () => {
+    const io = standIn();
+    expect(certify(io).ok).toBe(true);
+    expect(io.saved.smoke.seconds).toMatchObject({ load: 120, play: 190 }); // each one's own, from when the two started
+    expect(io.saved.smoke.together).toBeGreaterThan(0);
+    expect(Object.keys(io.saved.smoke.seconds)).toEqual(['build', 'load', 'play', 'frame']);
+    const said = describe(TREE, 'smoke', io.saved.smoke);
+    expect(said).toContain(`load 120 s, play 190 s`);
+    expect(said.endsWith(`, ${SIDE_BY_SIDE} together ${io.saved.smoke.together} s`)).toBe(true);
+    expect(said.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    expect(describe(TREE, 'smoke', { seconds: { build: 2, load: 128, play: 198, frame: 98 }, together: 201 }).length).toBeLessThan(DESCRIPTION_MAX);
   });
   it('records nothing if a file changed while it ran', () => {
     const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.porcelain = ' M src/game.ts\n') });
@@ -215,7 +289,7 @@ suite('the run', () => {
 });
 
 suite('a run that failed starts again where it stopped (#1987)', () => {
-  const ALL = ['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame'];
+  const ALL = ['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame'];
   /** A run that fails at `fail`, then the run again with nothing failing: the stand-in after both, with what the second one ran in `ran`. */
   const failedThen = (fail, between = () => {}, opts = {}) => {
     const io = standIn({ fail, ...opts });
@@ -232,10 +306,10 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
     const io = failedThen('play');
     expect(io.result.ok).toBe(true);
     expect(io.ran).toEqual(['play', 'frame']);
-    expect(io.said).toContain('certify: kept from the run before on this tree and commit: unit, lint, typecheck, build, load');
+    expect(io.said).toContain('certify: kept from the run before on this tree and commit: lint, typecheck, unit, build, load');
   });
   it.each([
-    ['load', ['build', 'load', 'play', 'frame']],
+    ['load', ['build', 'load', 'frame']], // the play part passed beside it and is kept, and it plays the dev server, not dist/
     ['play', ['play', 'build', 'frame']],
     ['frame', ['build', 'frame']],
   ])('builds again just before the first step that uses dist/ when it has been built over since, after a failure at %s', (fail, rerun) => {
@@ -275,17 +349,17 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
     const io = failedThen('play');
     expect(io.counted).toBe(0);
     expect(io.saved).toMatchObject({ tree: TREE, head: HEAD, unit: { passed: true, tests: 5210 }, smoke: { passed: true } });
-    expect(Object.keys(io.saved.unit.seconds)).toEqual(['unit', 'lint', 'typecheck']);
+    expect(Object.keys(io.saved.unit.seconds)).toEqual(['lint', 'typecheck', 'unit']);
     expect(Object.keys(io.saved.smoke.seconds)).toEqual(['build', 'load', 'play', 'frame']);
     expect(Object.values({ ...io.saved.unit.seconds, ...io.saved.smoke.seconds }).every((s) => s > 0)).toBe(true);
     expect(io.progress.size).toBe(0); // nothing kept once it has all passed
   });
   it.each([
-    ['unit', ALL],
-    ['lint', ['lint', 'typecheck', 'build', 'load', 'play', 'frame']],
-    ['typecheck', ['typecheck', 'build', 'load', 'play', 'frame']],
+    ['lint', ALL],
+    ['typecheck', ['typecheck', 'unit', 'build', 'load', 'play', 'frame']],
+    ['unit', ['unit', 'build', 'load', 'play', 'frame']],
     ['build', ['build', 'load', 'play', 'frame']],
-    ['load', ['load', 'play', 'frame']],
+    ['load', ['load', 'frame']],
     ['play', ['play', 'frame']],
     ['frame', ['frame']],
   ])('starts at %s if that is where it failed, with dist/ still the build that passed', (fail, rerun) => {
@@ -312,28 +386,28 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
   });
   it('keeps no step that passed while a file changed under it, and stops there', () => {
     let once = true;
-    const io = standIn({ during: (run, step) => step.name === 'lint' && once && (run.porcelain = ' M src/game.ts\n') });
+    const io = standIn({ during: (run, step) => step.name === 'typecheck' && once && (run.porcelain = ' M src/game.ts\n') });
     const first = certify(io);
     once = false;
     expect(first.ok).toBe(false);
     expect(first.message).toContain('src/game.ts');
-    expect(first.message).toContain('The steps that passed before lint are kept for this commit.');
-    expect(io.ran).toEqual(['unit', 'lint']);
+    expect(first.message).toContain('The steps that passed before typecheck are kept for this commit.');
+    expect(io.ran).toEqual(['lint', 'typecheck']);
     io.porcelain = ''; // the change taken back: the same tree as before
     io.ran = [];
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['lint', 'typecheck', 'build', 'load', 'play', 'frame']);
+    expect(io.ran).toEqual(['typecheck', 'unit', 'build', 'load', 'play', 'frame']);
   });
   it('keeps the unit tests alone for a change that cannot reach the game, and builds nothing', () => {
-    const io = failedThen('typecheck', () => {}, { changed: ['tests/certify.test.js'] });
-    expect(io.ran).toEqual(['typecheck']);
+    const io = failedThen('unit', () => {}, { changed: ['tests/certify.test.js'] });
+    expect(io.ran).toEqual(['unit']);
     expect(io.saved.smoke).toBeUndefined();
     expect(io.saved.unit.tests).toBe(5210);
   });
   it('never posts what a run that failed kept: post needs every step of both parts passed for the tree', () => {
     const io = standIn({ fail: 'play' });
     expect(certify(io).message).toBe(`certify: play failed (exit 1), so nothing is recorded for ${TREE}. What passed is kept: run it again on this commit and it starts at play.`);
-    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['unit', 'lint', 'typecheck', 'build', 'load']);
+    expect(Object.keys(io.progress.get(TREE).steps)).toEqual(['lint', 'typecheck', 'unit', 'build', 'load']);
     expect(io.saved).toBe(null);
     const result = post(io);
     expect(result.ok).toBe(false);
@@ -345,6 +419,119 @@ suite('a run that failed starts again where it stopped (#1987)', () => {
   });
 });
 
+suite('two steps at the same time (#2064)', () => {
+  const quick = (name, script) => ({ name, cmd: process.execPath, args: ['-e', script], env: { PATH: process.env.PATH } });
+
+  it('runs both to the end, prints each one\'s output whole in the order listed, and says what each came to', async () => {
+    const printed = [];
+    // The first takes longer and the second fails at once: the second's output still waits for the first's.
+    const results = await together([
+      quick('slow', 'setTimeout(() => { console.log("slow line 1"); console.error("slow line 2"); }, 400)'),
+      quick('quick', 'console.log("quick line"); process.exit(3)'),
+    ], (text) => printed.push(text));
+    expect(results.map((r) => [r.name, r.code])).toEqual([['slow', 0], ['quick', 3]]);
+    expect(results.every((r) => Number.isInteger(r.seconds))).toBe(true);
+    expect(printed).toHaveLength(2);
+    expect(printed[0]).toMatch(/^\ncertify: slow \(.* -e .*\), \d+ s\nslow line 1\nslow line 2\n$/);
+    expect(printed[1]).toMatch(/^\ncertify: quick \(.*\), \d+ s, exit 3\nquick line\n$/);
+  });
+  it('runs each in the environment it is given and nothing else', async () => {
+    const printed = [];
+    const results = await together([{ ...quick('env', 'console.log(process.env.SMOKE_PART, process.env.SMOKE_SECONDS)'), env: { PATH: process.env.PATH, SMOKE_PART: 'load' } }], (text) => printed.push(text));
+    expect(results[0].code).toBe(0);
+    expect(printed[0]).toContain('load undefined');
+  });
+  it('gives a command that cannot be started a failure, not a throw', async () => {
+    const results = await together([{ name: 'gone', cmd: '/no/such/command', args: [], env: { PATH: process.env.PATH } }], () => {});
+    expect(results[0].code).not.toBe(0);
+  });
+});
+
+suite('a line for every run (#2064)', () => {
+  it('adds one for a run that passed: when it joined, where, each step\'s seconds, and no wait with nobody ahead', () => {
+    const io = standIn();
+    certify(io);
+    expect(io.logged).toHaveLength(1);
+    const [line] = io.logged;
+    expect(line).toMatchObject({ worktree: '/work/mine', tree: TREE, head: HEAD, result: 'passed', kept: [] });
+    expect(Object.keys(line.steps)).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
+    expect(line.steps).toMatchObject({ load: 120, play: 190 });
+    expect(Number.isNaN(Date.parse(line.at))).toBe(false);
+    expect(line.seconds).toBeGreaterThan(0);
+    expect(line.failed).toBeUndefined();
+    expect(line.why).toBeUndefined();
+  });
+  it('adds one for a run that failed, with the step that failed and its time, and for the run after it what was kept', () => {
+    const io = standIn({ fail: 'play' });
+    certify(io);
+    expect(io.logged[0]).toMatchObject({ result: 'failed', failed: ['play'], why: `certify: play failed (exit 1), so nothing is recorded for ${TREE}. What passed is kept: run it again on this commit and it starts at play.` });
+    expect(Object.keys(io.logged[0].steps)).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play']);
+    io.fail = '';
+    certify(io);
+    expect(io.logged[1]).toMatchObject({ result: 'passed', kept: ['lint', 'typecheck', 'unit', 'build', 'load'] });
+    expect(Object.keys(io.logged[1].steps)).toEqual(['play', 'frame']);
+  });
+  it('names both parts when both failed', () => {
+    const io = standIn({ fail: 'load,play' });
+    certify(io);
+    expect(io.logged[0].failed).toEqual(['load', 'play']);
+  });
+  it('says how long it waited for its turn', () => {
+    // A run ahead that goes after three looks: the stand-in's clock moves 1.5 s each time it is read, and the wait is read from it.
+    const io = standIn({ queue: { '1000-50.json': { pid: 50, worktree: '/work/other', at: '2026-12-10T09:00:00.000Z' } }, waiting: (run, looks) => looks === 3 && run.turn.tickets.delete('1000-50.json') });
+    expect(certify(io).ok).toBe(true);
+    const quiet = standIn();
+    certify(quiet);
+    expect(io.logged[0].waited).toBeGreaterThanOrEqual(quiet.logged[0].waited);
+    expect(logLine({ joined: 0, started: 840_000, ended: 1_400_000, worktree: '/w', result: { ok: true, record: {}, run: { tree: TREE, head: HEAD, steps: {}, kept: [] } } })).toMatchObject({ waited: 840, seconds: 560, result: 'passed' });
+  });
+  it('adds one for a run refused when its turn came, and for one that threw, and none for a run answered before it queued', () => {
+    const changed = standIn({ queue: { '1000-50.json': { pid: 50, worktree: '/work/other', at: '2026-12-10T09:00:00.000Z' } }, waiting: (run) => { run.porcelain = ' M src/game.ts\n'; run.turn.tickets.delete('1000-50.json'); } });
+    expect(certify(changed).ok).toBe(false);
+    expect(changed.logged[0]).toMatchObject({ result: 'refused', steps: {} });
+    expect(changed.logged[0].why).toContain("the worktree isn't clean");
+    const threw = standIn({ during: () => { throw new Error('npm went away'); } });
+    expect(() => certify(threw)).toThrow('npm went away');
+    expect(threw.logged[0]).toMatchObject({ result: 'failed', why: 'certify: the run threw before it ended' });
+    // A log that can't be written never fails the run it is about.
+    const full = standIn();
+    full.log = () => { throw new Error('no space left'); };
+    expect(certify(full).ok).toBe(true);
+    const dirtyFirst = standIn({ porcelain: ' M src/game.ts\n' });
+    certify(dirtyFirst);
+    const prose = standIn({ changed: PROSE });
+    certify(prose);
+    expect([...dirtyFirst.logged, ...prose.logged]).toEqual([]);
+  });
+  it('sums up the last seven days: the runs, the passes, the failures by step, the wait and a whole pass\'s time', () => {
+    const now = Date.parse('2026-12-22T12:00:00.000Z');
+    const at = (daysAgo) => new Date(now - daysAgo * 86_400_000).toISOString();
+    const lines = [
+      { at: at(8), result: 'failed', failed: ['unit'], waited: 9999, seconds: 5, kept: [] }, // too long ago to count
+      { at: at(6), result: 'passed', waited: 0, seconds: 540, kept: [] },
+      { at: at(5), result: 'passed', waited: 30, seconds: 560, kept: [] },
+      { at: at(4), result: 'failed', failed: ['play'], waited: 600, seconds: 400, kept: [] },
+      { at: at(4), result: 'passed', waited: 0, seconds: 300, kept: ['lint', 'typecheck', 'unit', 'build', 'load'] }, // started at play: not a whole pass
+      { at: at(3), result: 'failed', failed: ['load', 'play'], waited: 10, seconds: 380, kept: [] },
+      { at: at(2), result: 'failed', failed: ['lint'], waited: 0, seconds: 12, kept: [] },
+      { at: at(1), result: 'refused', waited: 45, seconds: 0, kept: [] },
+      { at: at(0), result: 'passed', waited: 5, seconds: 580, kept: [] },
+    ];
+    expect(logSummary(lines, now)).toBe([
+      'certify: the last 7 days: 8 runs, 4 passed, 3 failed, 1 refused or with nothing to run',
+      '  failed at: play 2, load 1, lint 1',
+      '  waited for a turn: median 10 s, longest 600 s',
+      '  a pass that ran every step: median 560 s over 3',
+    ].join('\n'));
+    expect(logSummary([], now)).toBe('certify: no runs in the log for the last 7 days');
+    expect(logSummary(lines.slice(0, 1), now)).toBe('certify: no runs in the log for the last 7 days');
+    const io = standIn();
+    certify(io);
+    expect(log(io)).toMatchObject({ ok: true });
+    expect(log(io).message).toContain('1 runs, 1 passed, 0 failed');
+  });
+});
+
 suite('one run at a time', () => {
   const OTHER_RUN = '1000-50.json';
   const other = (worktree = '/work/other') => ({ pid: 50, worktree, at: '2026-12-10T09:00:00.000Z' });
@@ -352,7 +539,7 @@ suite('one run at a time', () => {
   it('starts at once with nobody ahead, says nothing, and gives its ticket back', () => {
     const io = standIn();
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
     expect(io.turn.wrote).toHaveLength(1);
     expect(io.turn.slept).toEqual([TURN.settle]); // only the pause before its first look
     expect(io.said).toEqual([]);
@@ -371,7 +558,7 @@ suite('one run at a time', () => {
     expect(steps).toEqual([0, 0, 0, 0]);
     expect(io.turn.slept).toEqual([TURN.settle, TURN.every, TURN.every, TURN.every]);
     expect(io.said).toEqual(['certify: waiting for its turn, 1 run ahead. Running now: /work/other']);
-    expect(io.ran).toEqual(['unit', 'lint', 'typecheck', 'build', 'load', 'play', 'frame']);
+    expect(io.ran).toEqual(['lint', 'typecheck', 'unit', 'build', 'load', 'play', 'frame']);
     expect(io.turn.list()).toEqual([]);
   });
   it('says so again when the run ahead changes', () => {
