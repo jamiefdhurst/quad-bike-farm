@@ -17,7 +17,7 @@ import { keysIn } from '../input/keysNow.ts';
 /** The keys, as a card open on the screen reads them. */
 export type CardKeys = Pick<Input, 'takeWheelSteps' | 'wasPressed'>;
 
-/** The post van and the girls about the yard (world/trafficHost.ts), as the rack sends for the post and says a part has run low. */
+/** The post van and the girls about the yard (visitors/trafficHost.ts), as the rack sends for the post and says a part has run low. */
 interface SparesTraffic {
   places: { parcel: { x: number, z: number } };
   view: { addParcel(x: number, z: number, size: number): void, clearParcel(): void };

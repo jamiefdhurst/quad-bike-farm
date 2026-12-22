@@ -26,7 +26,7 @@ interface GoingHomeGame {
   /** girl id -> which way she drives out */
   homeVia: Record<string, string>;
   world: { layout: HomeLayout };
-  /** the lane's traffic: a feature set up after this one (world/trafficHost.ts), so it is not asked for at setup */
+  /** the lane's traffic: a feature set up after this one (visitors/trafficHost.ts), so it is not asked for at setup */
   trafficHost?: { gate(which: string): { set(shut: boolean, blockers: unknown[]): void } | null | undefined, blockers(): unknown[] };
   driveHome(c: CarGirl | undefined): void;
   girlGone(id: string, o?: { gaveUp?: boolean }): void;

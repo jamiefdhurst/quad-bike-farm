@@ -149,13 +149,13 @@ export async function buildWorldModels() {
   const { buildHenHouse, buildPigArk } = await import('../../src/world/orchardKit.ts');
   add('world', 'henHouse', buildHenHouse, (b) => b(seeded(61)));
   add('world', 'pigArk', buildPigArk, (b) => b(seeded(127)));
-  const { buildFarmQuad } = await import('../../src/world/neighbourVehicles.ts');
+  const { buildFarmQuad } = await import('../../src/vehicle/neighbourVehicles.ts');
   add('world', 'farmQuad', buildFarmQuad, (b) => b(0x4c6a3c)); // the neighbour's quad, worn (#925); her trailer is the tipper's own model, built by tests/vehicleModels.test.js
   const { buildLoaderTractorModel } = await import('../../src/vehicle/loaderTractorModel.ts');
   add('world', 'loaderTractor', buildLoaderTractorModel, (b) => b({ bodyColor: 0x23548f })); // the neighbour's newer tractor with its front loader (#926)
   const { buildTransporter } = await import('../../src/vehicle/transporterModel.ts');
   add('world', 'transporter', buildTransporter); // the vehicle mover's pickup and tilt-bed trailer (#1345)
-  const { buildRollingRoadModel } = await import('../../src/world/rollingRoadModel.ts');
+  const { buildRollingRoadModel } = await import('../../src/visitors/rollingRoadModel.ts');
   add('setPiece', 'rolling-road-trailer', buildRollingRoadModel, (b) => b(seeded(524)));
   const { buildBundle } = await import('../../src/items/brushwood.ts');
   add('setPiece', 'brushwood', buildBundle, (b) => b(c.random));
@@ -665,15 +665,18 @@ export function isPlain(group) {
   return s.area >= MIN_PLAIN_AREA && s.textured < MIN_TEXTURED;
 }
 
-/** Every `export function build[A-Z]...` of src/items, src/workshop and src/world and every `export class` of src/items and src/workshop, as `dir/file.js: Name`. */
+/**
+ * Every `export function build[A-Z]...` of src/items, src/workshop, src/world and src/visitors (which was the world's until #1933) and every
+ * `export class` of src/items and src/workshop, as `dir/file.js: Name`.
+ */
 export function exportedMakers() {
   const functions = [];
   const classes = [];
-  for (const dir of ['items', 'workshop', 'world']) {
+  for (const dir of ['items', 'workshop', 'world', 'visitors']) {
     for (const f of fs.readdirSync(new URL(`../../src/${dir}/`, import.meta.url)).filter(isSource)) {
       const src = fs.readFileSync(new URL(`../../src/${dir}/${f}`, import.meta.url), 'utf8');
       for (const m of src.matchAll(/^export function (build[A-Z]\w*)/gm)) functions.push(`${dir}/${f}: ${m[1]}`);
-      if (dir !== 'world') for (const m of src.matchAll(/^export class (\w+)/gm)) classes.push(`${dir}/${f}: ${m[1]}`);
+      if (dir !== 'world' && dir !== 'visitors') for (const m of src.matchAll(/^export class (\w+)/gm)) classes.push(`${dir}/${f}: ${m[1]}`);
     }
   }
   return { functions, classes };

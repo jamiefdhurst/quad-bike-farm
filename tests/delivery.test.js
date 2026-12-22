@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { DEFAULT_DELIVERY_PARAMS, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../src/farm/delivery.ts';
 import { Market, makeAd, withBought, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
 import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.ts';
-import { DeliveryHost } from '../src/world/deliveryHost.ts';
+import { DeliveryHost } from '../src/visitors/deliveryHost.ts';
 import { joinDelivered } from '../src/farm/deliveryJoin.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';

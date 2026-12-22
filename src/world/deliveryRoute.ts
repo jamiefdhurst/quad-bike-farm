@@ -1,6 +1,6 @@
 // The vehicle mover's way in and out (#1347): up the lane and the drive as every visitor comes (traffic.ts planVisit), on into the yard, round the turning circle
 // so the pickup faces back down the drive with the trailer behind it, stopped there while the vehicle comes off, then out the way it came. Pure; the steps are a
-// `Visit`'s (traffic.ts) and world/deliveryHost.ts drives them. The circle is the one kept clear for the lorries (layout.js LORRY_PLAN, docs/farm-plan.md "Room to turn").
+// `Visit`'s (traffic.ts) and visitors/deliveryHost.ts drives them. The circle is the one kept clear for the lorries (layout.js LORRY_PLAN, docs/farm-plan.md "Room to turn").
 
 import { planVisit, type VisitPlaces } from './traffic.ts';
 

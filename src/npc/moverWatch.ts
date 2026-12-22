@@ -1,5 +1,5 @@
-// A girl coming over to watch the vehicle mover (#1349). While the mover is unloading something you bought (world/deliveryHost.ts) or loading
-// something you sold (world/collectionHost.ts), a girl who is free and in the yard may walk over and stand clear of the trailer, on the side
+// A girl coming over to watch the vehicle mover (#1349). While the mover is unloading something you bought (visitors/deliveryHost.ts) or loading
+// something you sold (visitors/collectionHost.ts), a girl who is free and in the yard may walk over and stand clear of the trailer, on the side
 // away from the mover's pump, to watch it come down or go up. She doesn't help. Once she's there she says one line: about a new one,
 // pleased with it or doubtful of it, or about an old one going, fond of it or glad to see the back of it. Pure: the game says where
 // everything is and does the walking, the holding and the talking this asks for (npc/moverWatchHost.ts).

@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import { chances, stream } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Visit, VISITOR_KINDS } from './traffic.ts';
-import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.ts';
+import { Visit, VISITOR_KINDS } from '../world/traffic.ts';
+import { rigSite, RIG, toWorld, onDeck } from '../world/rollingRoadSite.ts';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.ts';
-import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.ts';
-import { barnShape } from './barn.ts';
+import { RoadSheet, RoadSlip, sheetAnchor } from '../world/rollingRoadView.ts';
+import { barnShape } from '../world/barn.ts';
 import { sayName, thePhrase } from '../vehicle/names.ts';
 import { VanAudio, type DEFAULT_VAN_SOUND } from '../audio/vanAudio.ts';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.ts';
@@ -19,12 +19,12 @@ import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, da
   type RoadParams, type RoadSpec, type RunResult, type RoadEvent,
 } from '../farm/rollingRoad.ts';
 import type * as R from '@dimforge/rapier3d';
-import type { RigSite } from './rollingRoadSite.ts';
-import type { SheetSpec } from './rollingRoadView.ts';
-import type { BarnLayout, BarnData } from './barn.ts';
-import type { TrafficCtx, TrafficParams, VisitPlaces, Drive, VisitEvent } from './traffic.ts';
+import type { RigSite } from '../world/rollingRoadSite.ts';
+import type { SheetSpec } from '../world/rollingRoadView.ts';
+import type { BarnLayout, BarnData } from '../world/barn.ts';
+import type { TrafficCtx, TrafficParams, VisitPlaces, Drive, VisitEvent } from '../world/traffic.ts';
 import type { TrafficView } from './trafficView.ts';
-import type { PostParams } from './traffic.ts';
+import type { PostParams } from '../world/traffic.ts';
 import type { AudioHub } from '../audio/engineAudio.ts';
 import type { SmokeParams } from '../effects/exhaustSmoke.ts';
 import { keysIn } from '../input/keysNow.ts';

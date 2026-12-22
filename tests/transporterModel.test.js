@@ -45,7 +45,7 @@ const solidBox = (model) => {
 
 /** A strapped rig: the transporter with the neighbour's farm quad on its deck, as the scene builds it. */
 async function strappedRig() {
-  const { buildVehicleBody } = await import('../src/world/trafficView.ts');
+  const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
   const rig = rigMod.buildTransporter();
   const quad = buildVehicleBody('quad', 0xa8241c);
   const got = rigMod.strapOn(rig.userData.trailer, quad.object, quad.spec.layout, quad.spec.offset);

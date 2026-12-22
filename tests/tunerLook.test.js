@@ -58,7 +58,7 @@ describe('her look', () => {
     expect(tunerOutfit({ temperature: 5 }).outfit.logo.text).toBe('HARGREAVE'); // on the softshell's chest too (outfit.js `addSoftshell`)
   });
   it('takes the firm\'s colours from the trailer\'s signboard', async () => {
-    const src = readSource('src/world/rollingRoadModel.ts');
+    const src = readSource('src/visitors/rollingRoadModel.ts');
     expect(src).toContain(HARGREAVE.slate);
     expect(src).toContain(HARGREAVE.cream);
   });
@@ -68,7 +68,7 @@ describe('her Crag', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
   it('is always the farm\'s Crag, with its own back door and tailpipe', async () => {
     expect(VISITOR_KINDS.tuner.model).toBe('crag');
-    const { MODELS } = await import('../src/world/trafficView.ts');
+    const { MODELS } = await import('../src/vehicle/vehicleBodies.ts');
     const model = MODELS.crag.build(VISITOR_KINDS.tuner.colour, VISITOR_KINDS.tuner.regs[0]);
     expect(model.getObjectByName('backDoor')).toBeTruthy();
     expect(model.getObjectByName('exhaustTip')).toBeTruthy();

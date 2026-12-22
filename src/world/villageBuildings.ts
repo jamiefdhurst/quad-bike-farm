@@ -5,9 +5,8 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
-import { buildVehicleBody } from './trafficView.ts';
+import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
-import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.ts';
 import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer } from './villageKit.ts';
 import type { VillageShape, GardenHouse } from './village.ts';
@@ -65,8 +64,6 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
   return { ...a, ...b };
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, carParkBays, noticeTexture, bladeSignTexture } from './villageTextures.ts';
-
-void poseBaleSpike;
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'heights' | 'root' | 'groups' | 'fixedBox'>, b: { id: string, x: number, z: number, yaw: number }): Frame {

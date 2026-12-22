@@ -244,7 +244,7 @@ describe('her yard seen from afar and from behind its buildings', () => {
 describe('her parked vehicles drawn as a few meshes', () => {
   it('are merged to one mesh a material, with every triangle and the same shape, and still hide as one', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildVehicleBody } = await import('../src/world/trafficView.ts');
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
     for (const kind of ['tor', 'utv', 'tractor', 'quad', 'tipTrailer', 'loaderTractor']) {
       const { object } = buildVehicleBody(kind, 0x5d6d4a, null);
       object.position.set(5, 1, -3);

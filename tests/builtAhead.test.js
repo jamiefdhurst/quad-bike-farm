@@ -27,7 +27,7 @@ beforeAll(async () => {
     ...(await import('../src/vehicle/underSeat.ts')),
     ...(await import('../src/vehicle/utvModel.ts')),
     ...(await import('../src/vehicle/detail/tread.ts')),
-    ...(await import('../src/world/moverRig.ts')),
+    ...(await import('../src/visitors/moverRig.ts')),
     ...(await import('../src/vehicle/transporterModel.ts')),
     ...(await import('../src/vehicle/plantTrailerModel.ts')),
   };
@@ -168,7 +168,7 @@ describe('parts made ahead, shown in play (partsAhead.js)', () => {
   });
 });
 
-describe('the mover\'s one trailer (world/moverRig.ts)', () => {
+describe('the mover\'s one trailer (visitors/moverRig.ts)', () => {
   const wheelsA = [{ name: 'fl', x: 0.45, z: 0.6, radius: 0.28 }, { name: 'fr', x: -0.45, z: 0.6, radius: 0.28 }, { name: 'rl', x: 0.45, z: -0.6, radius: 0.28 }, { name: 'rr', x: -0.45, z: -0.6, radius: 0.28 }];
   const wheelsB = wheelsA.map((w) => ({ ...w, z: w.z * 1.4 + 0.3, radius: 0.5, x: w.x * 1.3 }));
 

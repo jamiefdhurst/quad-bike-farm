@@ -18,7 +18,7 @@ import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost, type MowGame } from '../world/mowHost.ts';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';
 import { MowView } from '../world/mowView.ts';
-import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../world/classifiedsView.ts';
+import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../visitors/classifiedsView.ts';
 import { MoneyTinView } from '../world/moneyTinView.ts';
 import { TrophyShelf } from '../world/trophyShelf.ts';
 import { WallCalendar } from '../world/wallCalendar.ts';

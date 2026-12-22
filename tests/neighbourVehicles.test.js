@@ -13,7 +13,7 @@ let buildVehicleBody;
 let buildTipTrailerModel;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  ({ buildVehicleBody } = await import('../src/world/trafficView.ts'));
+  ({ buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts'));
   ({ buildTipTrailerModel } = await import('../src/vehicle/tipTrailerModel.ts'));
 });
 
@@ -133,14 +133,14 @@ describe('what the neighbour\'s dressing adds does not fight with what it lies o
   it('puts no coplanar overlap on the quad that the plain Farm 300 body does not have', async () => {
     const { buildQuadModel } = await import('../src/vehicle/quadModel.ts');
     const plain = faces(buildQuadModel({ bodyColor: 0x4c6a3c, dashStyle: 'farm300', style: 'utility' }));
-    const { buildFarmQuad } = await import('../src/world/neighbourVehicles.ts');
+    const { buildFarmQuad } = await import('../src/vehicle/neighbourVehicles.ts');
     const hers = faces(buildFarmQuad(0x4c6a3c));
     expect(hers.filter((f) => !plain.includes(f))).toEqual([]);
   });
 
   it('puts none on the trailer that the player\'s does not have', async () => {
     const plain = faces(buildTipTrailerModel());
-    const { DEFAULT_TRAILER_LOOK } = await import('../src/world/neighbourVehicles.ts');
+    const { DEFAULT_TRAILER_LOOK } = await import('../src/vehicle/neighbourVehicles.ts');
     const hers = faces(buildTipTrailerModel({ farm: DEFAULT_TRAILER_LOOK })); // with its let-down side
     expect(hers.filter((f) => !plain.includes(f))).toEqual([]);
   });
@@ -149,7 +149,7 @@ describe('what the neighbour\'s dressing adds does not fight with what it lies o
 describe('her trailer as the yard builds it (#1149)', () => {
   it('has the let-down side resting above the wheel and its mudguard, and the guards the same rusted steel as the tub', async () => {
     const THREE_ = THREE;
-    const { DEFAULT_TRAILER_LOOK } = await import('../src/world/neighbourVehicles.ts');
+    const { DEFAULT_TRAILER_LOOK } = await import('../src/vehicle/neighbourVehicles.ts');
     const model = buildTipTrailerModel({ farm: DEFAULT_TRAILER_LOOK });
     model.updateMatrixWorld(true);
     const side = named(model, 'dropSide')[0];

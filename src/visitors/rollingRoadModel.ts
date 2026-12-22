@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, chequerPlate } from '../vehicle/trailerParts.ts';
-import { galvanised } from './kits/metal.ts';
-import { oilStainTexture } from './kits/ground.ts';
+import { galvanised } from '../world/kits/metal.ts';
+import { oilStainTexture } from '../world/kits/ground.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.ts';
-import { RIG } from './rollingRoadSite.ts';
+import { RIG } from '../world/rollingRoadSite.ts';
 import { context2d } from '../core/pageElement.ts';
 
 // The tuner's rolling road (farm/rollingRoad.ts): a low flat-bed trailer with a pit in the deck for two steel rollers, a ramp that folds up

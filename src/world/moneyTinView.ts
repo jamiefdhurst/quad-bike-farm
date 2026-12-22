@@ -7,7 +7,7 @@ import { barnFrame, barnLocal, placeInBarn } from './barn.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { BarnData } from './barn.ts';
 import type { MoneyTin } from './moneyTin.ts';
-import type { BoardInput } from './classifiedsView.ts';
+import type { BoardInput } from './jobBoard.ts';
 import { keysIn } from '../input/keysNow.ts';
 
 /** Where the tin stands in the barn's frame: along the wall, its shelf's height, and the wall. */
