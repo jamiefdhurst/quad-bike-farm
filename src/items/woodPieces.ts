@@ -263,6 +263,10 @@ export class StackView {
     this.face.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.face.instanceMatrix.needsUpdate = true;
+    // Bounded again over the logs now there: three works an instanced mesh's bounds out once and keeps them, so a stack first drawn empty was
+    // culled for good and the logs put on it never seen (found shooting it for #738).
+    this.mesh.boundingSphere = null;
+    this.face.boundingSphere = null;
   }
 
   /** The world position of slot `index` (where a carried log is placed). */
