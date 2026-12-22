@@ -241,4 +241,12 @@ describe('the certified run before the push', () => {
     expect(recheck).toMatch(/fix pushed to an open PR is certified and posted too \(`node tools\/certify\.mjs`, push, then `node tools\/certify\.mjs post`/);
     expect(recheck).toMatch(/never `node tools\/certify\.mjs`: the certified run is the session's/);
   });
+
+  // A failure already traced and filed was run into again and again: #1912 four times and #1911 five, about 15 minutes a run (#1986).
+  it('fixes a smoke failure seen twice next, in the same words in checking, /todo step 9 and /queue\'s brief', () => {
+    const rule = 'on its second sighting the issue gets `🔜 next`, and the session fixes it (its own worktree and PR) before certifying again, or stops and says so, never a third run';
+    expect(read('.claude/rules/checking.md'), 'the checking rules').toContain(rule);
+    expect(step(9), '/todo step 9').toContain(rule);
+    expect(read('.claude/commands/queue.md'), '/queue\'s brief').toContain(rule);
+  });
 });
