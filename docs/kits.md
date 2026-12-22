@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 211 pieces.
+50 kit modules, 212 pieces.
 
 ## Kits by thing
 
@@ -158,6 +158,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `slottedAngleMaterial` | A leg of slotted steel angle in chipped paint, punched along with slots and round holes | colour |  |  | 1 | 12 | 1 | 1 |
 | `ventedGuardMaterial` | A perforated guard's heat-darkened steel, see-through at its staggered holes | nothing |  |  | 1 | 48 | 1 | 1 |
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, see-through round it | kind |  |  | 1 | 2 | 1 | 2 |
+| `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings
@@ -272,7 +273,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `lockMaterials` | A chain's and a padlock's materials: chain gone brown, the lock's steel, its dark keyway | nothing |  |  | 3 | 864 | 3 | 1 |
 | `entranceMaterials` | The kit's materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth | random |  |  | 10 | 2,880 | 10 | 1 |
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
-| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 5 |
+| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 6 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
 | `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
 | `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 2 |

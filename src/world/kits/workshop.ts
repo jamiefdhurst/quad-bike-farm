@@ -19,6 +19,7 @@
 //   slottedAngleMaterial(colour)              a leg of slotted steel angle, painted, punched along with slots and holes
 //   ventedGuardMaterial()                     a perforated guard's heat-darkened steel, see-through at its holes
 //   stainMaterial(kind)                       a fuel or oil spill's stain with a tide line and runs, for a plane laid on a face
+//   dripsMaterial()                           solvent run down a side from the rim above it, a dark tide and drips
 //   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
 //
 // Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
@@ -598,6 +599,13 @@ export function slottedAngleMaterial(colour: string): THREE.MeshStandardMaterial
   }, 384), '#56606a', 0.6);
 }
 
+/** `t` not repeated past its edges: a decal whose dark top edge, wrapped, drew a line along its foot. */
+function clamped(t: THREE.CanvasTexture): THREE.CanvasTexture {
+  t.wrapS = THREE.ClampToEdgeWrapping;
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}
+
 /** A material made once for its key and shared, with no page to draw on its `plain` colour. */
 function sharedOn(key: string, make: () => THREE.CanvasTexture, plain: string, settings: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   const old = flat.get(key);
@@ -689,6 +697,34 @@ export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial 
 }
 
 /**
+ * Solvent and oil run down a painted side from the rim above it: a dark tide just under the edge and drips down from it, see-through
+ * elsewhere. For a plane laid a millimetre off the side with its top at the rim (the canvas's top is the plane's top), twice as wide as tall.
+ */
+export function dripsMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('drips', () => clamped(drawn('drips', 256, (ctx, w, h, random) => {
+    ctx.clearRect(0, 0, w, h);
+    const band = ctx.createLinearGradient(0, 0, 0, h * 0.3);
+    band.addColorStop(0, 'rgba(34,26,14,0.6)');
+    band.addColorStop(1, 'rgba(34,26,14,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 0, w, h * 0.3);
+    for (let i = 0; i < 18; i++) {
+      const x = random() * w;
+      const len = h * (0.15 + random() * random() * 0.8);
+      const wide = 1.5 + random() * 3;
+      const run = ctx.createLinearGradient(0, 0, 0, len);
+      run.addColorStop(0, 'rgba(30,22,12,0.65)');
+      run.addColorStop(1, 'rgba(30,22,12,0.3)');
+      ctx.fillStyle = run;
+      ctx.fillRect(x, 0, wide, len);
+      ctx.beginPath(); // the bead at its foot
+      ctx.arc(x + wide / 2, len, wide * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, 128)), '#2a2216', { transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+/**
  * Lays a cylinder's UVs (CylinderGeometry's, 0..1) in metres of this kit's tile with u along its `len` and v round its radius `r`: the
  * paint's grimy foot then runs round a tube rather than ringing it at every tile, and on a thin one never shows.
  */
@@ -748,6 +784,10 @@ export const KIT: Kit = {
     {
       name: 'stainMaterial', about: 'A fuel or oil spill\'s stain with a tide line and runs, see-through round it', takes: 'kind',
       sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), stainMaterial('fuel')),
+    },
+    {
+      name: 'dripsMaterial', about: 'Solvent run down a painted side from the rim above it: a dark tide under the edge and drips', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(0.4, 0.2).translate(0, 0.3, 0), dripsMaterial()),
     },
     {
       name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',

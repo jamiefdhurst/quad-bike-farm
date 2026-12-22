@@ -3,7 +3,8 @@ import { boardFont } from '../world/boardFont.ts';
 import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.ts';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
-import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { addBolts } from '../world/entranceKit.ts';
 import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
@@ -62,12 +63,6 @@ function plate(w: number, h: number, text: string, bg: string, fg: string, x: nu
   m.position.set(x, y, z);
   m.rotation.y = rotY;
   return m;
-}
-
-/** A hose: tube along a curve through the points. */
-function hose(points: [number, number, number][], r: number, material: THREE.Material) {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, 40, r, 8), material);
 }
 
 /** The workshop compressor: a horizontal red tank on two legs and a pair of wheels, a black pump and motor on top, a gauge, a regulator and a coiled hose. */
@@ -210,40 +205,110 @@ function gaugeTexture(): THREE.CanvasTexture {
 export function buildWasher(): ShedPieceModel {
   const g = new THREE.Group();
   g.name = 'parts-washer';
-  const blue = mat(0x2f5f86, 0.5, 0.3);
-  const steel = mat(0x8f979e, 0.35, 0.8);
-  const dark = mat(0x16191c, 0.6, 0.2);
-  const black = mat(0x1a1a1a, 0.7);
+  // #738: a pressed-steel tank in the workshop kit's worn blue, run with solvent below its rolled rim, its lid on hinges and held up by a
+  // stay with a fusible link in it, a mesh tray of oily parts over the pool, a brush on a hose, a tap on the spout and the hazard label.
+  const blue = workshopMaterial('paint', { colour: '#2f5f86', chips: 0.5, oil: 0.5 });
+  const steel = workshopMaterial('steel', { oil: 0.4 });
+  const oily = workshopMaterial('paint', { colour: '#4a4844', chips: 0, oil: 1 }); // steel parts in black sludge, waiting to be washed
+  const dark = workshopMaterial('paint', { colour: '#16191c', chips: 0.3, oil: 0.5, dust: 0.3 });
+  const black = workshopMaterial('rubber', { dust: 0.2 });
+  const brass = mat(0xb8913f, 0.4, 0.7);
+  const parts = new Parts();
+  const T = WORKSHOP_TILE;
+  const block = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number, tall = T): void => {
+    parts.add(m, worldBox(w, h, d, T, Math.max(T, tall)), x, y, z);
+  };
   const W = 0.9;
   const D = 0.55;
+  const rim = 0.87; // the rim's top
   // The cabinet and the legs.
-  g.add(box(W, 0.55, D, blue, 0, 0.55, 0));
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(box(0.05, 0.28, 0.05, dark, (x * (W - 0.1)) / 2, 0.14, (z * (D - 0.1)) / 2));
-  g.add(box(W - 0.1, 0.03, D - 0.1, dark, 0, 0.3, 0)); // the lower shelf
-  // The sink: a steel rim round a dark pool of solvent.
-  g.add(box(W + 0.04, 0.04, D + 0.04, steel, 0, 0.85, 0));
-  g.add(box(W - 0.14, 0.01, D - 0.14, mat(0x2a2310, 0.15, 0.2), 0, 0.87, 0.02));
-  // A grate over the pool with a few parts on it.
-  g.add(box(W - 0.2, 0.012, D - 0.2, steel, 0, 0.88, 0.02));
-  g.add(box(0.1, 0.04, 0.08, mat(0x6b6f73, 0.5, 0.7), -0.15, 0.905, 0.05));
-  g.add(cyl(0.04, 0.04, 0.05, mat(0x6b6f73, 0.5, 0.7), 0.12, 0.915, 0.0));
-  // The lid, hinged at the back and propped up nearly vertical.
+  block(W, 0.55, D, blue, 0, 0.55, 0, 0.55);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) block(0.05, 0.28, 0.05, dark, (x * (W - 0.1)) / 2, 0.14, (z * (D - 0.1)) / 2, 0.28);
+  block(W - 0.1, 0.03, D - 0.1, dark, 0, 0.3, 0); // the lower shelf
+  // The sink: a pressed-steel top round a basin sunk into it, its outer edge rolled, and the solvent's dark pool down in it.
+  const band = 0.07; // the top's width round the basin
+  block(W + 0.04, 0.045, band, steel, 0, rim - 0.0225, D / 2 + 0.02 - band / 2);
+  block(W + 0.04, 0.045, band, steel, 0, rim - 0.0225, -D / 2 - 0.02 + band / 2);
+  for (const s of [-1, 1]) block(band, 0.045, D + 0.04 - 2 * band, steel, s * (W / 2 + 0.02 - band / 2), rim - 0.0225, 0);
+  const lip = 0.012;
+  const ox = W / 2 + 0.02;
+  const oz = D / 2 + 0.02;
+  for (const [a, b] of [[[-ox, rim, oz], [ox, rim, oz]], [[ox, rim, -oz], [-ox, rim, -oz]], [[ox, rim, oz], [ox, rim, -oz]], [[-ox, rim, -oz], [-ox, rim, oz]]]) {
+    parts.rod(steel, a ?? [], b ?? [], lip, lip, 8);
+  }
+  for (const [x, z] of [[-ox, -oz], [ox, -oz], [-ox, oz], [ox, oz]]) parts.add(steel, new THREE.SphereGeometry(lip, 8, 6), x, rim, z); // the rolled corners
+  const pool = 0.84;
+  parts.add(mat(0x2a2310, 0.15, 0.2), new THREE.BoxGeometry(W + 0.04 - 2 * band, 0.01, D + 0.04 - 2 * band), 0, pool - 0.005, 0);
+  // A mesh tray over the pool on a steel frame, with oily parts lying in it.
+  const trayW = W - 0.24;
+  const trayD = D - 0.22;
+  const ty = 0.858;
+  parts.add(workshopMaterial('mesh'), tiledUVs(new THREE.PlaneGeometry(trayW, trayD), trayW / 0.1, trayD / 0.1), 0, ty, 0.02, -Math.PI / 2, 0, 0);
+  for (const s of [-1, 1]) {
+    parts.rod(steel, [-trayW / 2, ty, 0.02 + s * trayD / 2], [trayW / 2, ty, 0.02 + s * trayD / 2], 0.005, 0.005, 6);
+    parts.rod(steel, [s * trayW / 2, ty, 0.02 - trayD / 2], [s * trayW / 2, ty, 0.02 + trayD / 2], 0.005, 0.005, 6);
+  }
+  block(0.1, 0.04, 0.08, oily, -0.15, ty + 0.02, 0.05);
+  parts.add(oily, tubeUVs(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 16), 0.04, 0.05), 0.12, ty + 0.025, 0.0);
+  parts.add(oily, new THREE.TorusGeometry(0.03, 0.008, 6, 16), -0.02, ty + 0.008, -0.07, Math.PI / 2, 0, 0); // a bearing race
+  addBolts(parts, oily, [[0.02, ty, 0.08], [0.06, ty, 0.1], [-0.06, ty, 0.12]], [0, 1, 0], 0.016, { washer: true }); // and loose bolts
+  // Solvent run down the sides below the rim.
+  const drips = dripsMaterial();
+  const run = (w: number, x: number, z: number, ry: number): void => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.545), drips); // down to the cabinet's foot, so its edge is never seen across a side
+    m.position.set(x, 0.825 - 0.545 / 2, z);
+    m.rotation.y = ry;
+    m.name = 'washerDrips';
+    g.add(m);
+  };
+  run(W - 0.02, 0, D / 2 + 0.001, 0);
+  run(D - 0.02, W / 2 + 0.001, 0, Math.PI / 2);
+  run(D - 0.02, -W / 2 - 0.001, 0, -Math.PI / 2);
+  // The lid, hinged at the back on two hinges and propped up nearly vertical by a stay with a fusible link in it, which lets go in a fire.
   const lid = new THREE.Group();
-  lid.position.set(0, 0.87, -D / 2 - 0.02);
+  lid.position.set(0, rim, -D / 2 - 0.02);
   lid.rotation.x = -1.35;
-  lid.add(box(W + 0.04, 0.03, D, blue, 0, 0, D / 2));
+  const lidPanel = new THREE.Mesh(worldBox(W + 0.04, 0.03, D, T, D), blue); // the paint once across its depth, or its grimy foot bands it
+  lidPanel.position.set(0, 0, D / 2);
+  lid.add(lidPanel);
   g.add(lid);
-  g.add(box(0.02, 0.4, 0.02, steel, W / 2 - 0.03, 1.05, -D / 2 + 0.06)); // the stay
-  // The spout: a pipe from the back over the pool.
-  g.add(cyl(0.015, 0.015, 0.3, steel, 0.25, 1.0, -D / 2 + 0.06));
-  g.add(box(0.015, 0.015, 0.2, steel, 0.25, 1.15, -D / 2 + 0.16));
-  g.add(cyl(0.02, 0.02, 0.04, steel, 0.25, 1.13, -D / 2 + 0.26));
-  // The brush on a flexible arm.
-  g.add(hose([[-0.3, 0.88, -D / 2 + 0.05], [-0.34, 1.05, -D / 2 + 0.1], [-0.25, 1.12, -0.05], [-0.2, 1.0, 0.05]], 0.012, black));
-  g.add(box(0.02, 0.02, 0.1, mat(0xc9b36b, 0.9), -0.2, 0.95, 0.08));
+  for (const hx of [-0.3, 0.3]) {
+    parts.add(steel, tubeUVs(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 10), 0.012, 0.08), hx, rim + 0.004, -D / 2 - 0.028, 0, 0, Math.PI / 2);
+    parts.add(steel, worldBox(0.07, 0.003, 0.04, T), hx, rim + 0.002, -D / 2 - 0.006);
+  }
+  const foot: number[] = [W / 2 - 0.03, rim + 0.004, -0.1];
+  const head: number[] = [W / 2 - 0.03, 1.193, -0.217]; // a centimetre into the lid's face, where it is pinned
+  const at = (t: number): number[] => foot.map((v, i) => v + ((head[i] ?? v) - v) * t);
+  parts.rod(steel, foot, at(0.44), 0.006, 0.006, 8);
+  parts.rod(steel, at(0.56), head, 0.006, 0.006, 8);
+  parts.rod(brass, at(0.42), at(0.58), 0.011, 0.011, 6); // the fusible link, soldered between the two halves
+  for (const t of [0.44, 0.56]) {
+    const [lx = 0, ly = 0, lz = 0] = at(t);
+    parts.add(steel, new THREE.TorusGeometry(0.009, 0.0025, 6, 12), lx, ly, lz, 0.3, 0, 0); // the link's eyes
+  }
+  // The spout: a pipe from the back over the pool, a tap at its elbow and the nozzle.
+  parts.add(steel, tubeUVs(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 12), 0.015, 0.3), 0.25, 1.0, -D / 2 + 0.06);
+  parts.rod(steel, [0.25, 1.15, -D / 2 + 0.06], [0.25, 1.15, -D / 2 + 0.26], 0.0095, 0.0095, 10);
+  parts.add(steel, tubeUVs(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 12), 0.02, 0.04), 0.25, 1.13, -D / 2 + 0.26);
+  parts.add(brass, new THREE.CylinderGeometry(0.02, 0.02, 0.035, 12), 0.25, 1.15, -D / 2 + 0.1, Math.PI / 2, 0, 0); // the tap's body
+  parts.add(brass, new THREE.CylinderGeometry(0.005, 0.005, 0.03, 6), 0.25, 1.18, -D / 2 + 0.1);
+  parts.add(workshopMaterial('plastic', { colour: '#a8281c', dust: 0.3 }), new THREE.BoxGeometry(0.06, 0.008, 0.012), 0.25, 1.198, -D / 2 + 0.1, 0, 0.5, 0); // its lever
+  // The brush on its hose, out of the back over the tray, its head of bristles.
+  const brushHose = hoseGeometry([[-0.3, rim, -D / 2 + 0.05], [-0.34, 1.05, -D / 2 + 0.1], [-0.25, 1.12, -0.05], [-0.2, 1.0, 0.05]], 0.012, { clamps: false, sag: 0.01 });
+  const brushLine = new THREE.Mesh(brushHose.hose, black);
+  brushLine.name = 'brushHose';
+  g.add(brushLine);
+  parts.add(workshopMaterial('plastic', { colour: '#1c1d1e', dust: 0.2 }), worldBox(0.03, 0.025, 0.12, T), -0.2, 0.97, 0.09);
+  parts.add(workshopMaterial('plastic', { colour: '#c9b36b', dust: 0.5 }), worldBox(0.026, 0.03, 0.1, T), -0.2, 0.945, 0.09); // the bristles
   g.add(plate(0.3, 0.08, 'MOORLAND SOLVENT', '#f4efe2', '#2f5f86', -0.2, 0.58, D / 2 + 0.005));
-  g.add(plate(0.16, 0.12, 'CAUTION', '#e2c230', '#1b1b1b', 0.3, 0.58, D / 2 + 0.005));
-  for (const m of g.children) m.castShadow = true;
+  const words = 'DANGER|FLAMMABLE SOLVENT. No smoking or naked flames.|Wear gloves and eye protection.|Keep the lid shut when not in use.|The lid drops if the link melts.';
+  const hazard = decalMesh('warning', { text: words }, { width: 0.16, name: 'washerHazard' });
+  hazard.position.set(0.3, 0.58, D / 2 + 0.005);
+  g.add(hazard);
+  const fixed = parts.build();
+  fixed.name = 'washerBody';
+  g.add(fixed);
+  for (const m of g.children) m.castShadow = m.name !== 'washerDrips' && m !== hazard;
   return { group: g, size: { x: W + 0.06, y: 1.2, z: D + 0.1 } };
 }
 

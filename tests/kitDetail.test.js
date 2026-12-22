@@ -124,6 +124,21 @@ describe('the compressor (#738)', () => {
   });
 });
 
+describe('the parts washer (#738)', () => {
+  it('has its fixed parts merged, the brush on a hose, drips down three sides and its own hazard label', async () => {
+    const { buildWasher } = await import('../src/workshop/shedModels.ts');
+    const { decalLayout } = await import('../src/vehicle/detail/decals.ts');
+    const { group, size } = buildWasher();
+    expect(size).toEqual({ x: 0.96, y: 1.2, z: 0.65 });
+    expect(group.getObjectByName('washerBody').children.length).toBeLessThanOrEqual(12);
+    expect(group.getObjectByName('brushHose')).toBeTruthy();
+    expect(group.children.filter((c) => c.name === 'washerDrips')).toHaveLength(3);
+    const words = decalLayout('warning', { text: 'DANGER|FLAMMABLE SOLVENT' }).ops.filter((o) => o.op === 'text').map((o) => o.text);
+    expect(words).toEqual(['DANGER', 'FLAMMABLE SOLVENT']);
+    expect(group.getObjectByName('washerHazard')).toBeTruthy();
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');

@@ -70,7 +70,7 @@ export function chassisNumber(maker: string, seed = 1): string {
  * { op: 'oval', x, y, rx, ry, fill, stroke? }. Kinds and their options:
  * - 'badge' { maker, model? }: the maker's name in its badge style, the model name under it if given.
  * - 'stripes' { colours: [css...], text?, ink? }: bands across a sticker that fade out at one end, with a model name on them.
- * - 'warning' {}: the yellow and black warning label.
+ * - 'warning' { text? }: the yellow and black warning label, the quad's words or `text`'s, its lines split at '|' and the heading first.
  * - 'chassis' { maker, seed, year?, model? }: a riveted plate with the stamped maker, model, number and year.
  * - 'number' { text, ground?, ink? }: a race number board.
  * - 'dealer' {}: the dealer's sticker.
@@ -110,13 +110,14 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
     case 'warning': {
       const w = 512;
       const h = 256;
+      const lines = opts.text ? opts.text.split('|') : WARNING_LINES; // another machine's own words, the heading first (#738)
       const ops: DecalOp[] = [
         { op: 'rect', x: 0, y: 0, w, h, fill: '#f2c200', r: 10 },
         { op: 'rect', x: 0, y: 0, w, h: 58, fill: '#111111', r: 10 },
         { op: 'tri', x: 46, y: 29, size: 40, fill: '#f2c200', stroke: '#111111' },
-        { op: 'text', text: WARNING_LINES[0], x: w / 2 + 24, y: 30, size: 40, maxW: w - 120, fill: '#f2c200', weight: '900' },
+        { op: 'text', text: lines[0] ?? '', x: w / 2 + 24, y: 30, size: 40, maxW: w - 120, fill: '#f2c200', weight: '900' },
       ];
-      WARNING_LINES.slice(1).forEach((text, i) => ops.push({ op: 'text', text, x: w / 2, y: 92 + i * 44, size: 26, maxW: w - 30, fill: '#111111', weight: i === 0 ? 'bold' : 'normal' }));
+      lines.slice(1).forEach((text, i) => ops.push({ op: 'text', text, x: w / 2, y: 92 + i * 44, size: 26, maxW: w - 30, fill: '#111111', weight: i === 0 ? 'bold' : 'normal' }));
       return { w, h, ops };
     }
     case 'chassis': {
