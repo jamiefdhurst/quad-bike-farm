@@ -237,9 +237,21 @@ function atlasTexture(words: SignWords, random: () => number): THREE.CanvasTextu
     into(R.dial, () => dialFace(g, R.dial, 0.35 + random() * 0.4));
     into(R.counter, () => counterFace(g, R.counter, String(Math.floor(100 + random() * 800)).padStart(5, '0')));
     into(R.spill, () => spillLabel(g, R.spill));
-    // A little weather over the lot, so the boards are not new.
-    for (let i = 0; i < 80; i++) {
-      g.fillStyle = `rgba(110,100,80,${0.05 + random() * 0.08})`;
+    // Weather over the lot, so the boards are years old: faded by the sun, dirt run down from their top edges and specks of grime.
+    g.fillStyle = 'rgba(235,230,215,0.12)';
+    g.fillRect(0, 0, ATLAS.w, ATLAS.h);
+    for (const r of [R.grade, R.noSmoking]) {
+      for (let i = 0; i < 14; i++) {
+        const x = r.x + random() * r.w;
+        const run = g.createLinearGradient(0, r.y, 0, r.y + r.h * (0.3 + random() * 0.6));
+        run.addColorStop(0, 'rgba(80,70,50,0.22)');
+        run.addColorStop(1, 'rgba(80,70,50,0)');
+        g.fillStyle = run;
+        g.fillRect(x, r.y, 2 + random() * 6, r.h);
+      }
+    }
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = `rgba(110,100,80,${0.06 + random() * 0.1})`;
       g.fillRect(random() * ATLAS.w, random() * ATLAS.h, 2 + random() * 8, 1 + random() * 3);
     }
   });
@@ -284,11 +296,31 @@ function paintTexture(colour: number, random: () => number): THREE.CanvasTexture
       ctx.ellipse(random() * w, random() * h, 0.6 + random() * 1.8, 0.5 + random() * 1.2, random() * 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    const foot = ctx.createLinearGradient(0, h * 0.75, 0, h);
+    // Faded and chalky towards the top where the sun gets it, green-grey bloom in patches, and road dirt splashed up the foot.
+    const sun = ctx.createLinearGradient(0, 0, 0, h * 0.4);
+    sun.addColorStop(0, 'rgba(215,215,195,0.22)');
+    sun.addColorStop(1, 'rgba(215,215,195,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h * 0.4);
+    for (let i = 0; i < 10; i++) {
+      const x = random() * w;
+      const y = h * (0.3 + random() * 0.7);
+      const r = 10 + random() * 30;
+      const bloom = ctx.createRadialGradient(x, y, 0, x, y, r);
+      bloom.addColorStop(0, `rgba(96,104,70,${0.12 + random() * 0.12})`);
+      bloom.addColorStop(1, 'rgba(96,104,70,0)');
+      ctx.fillStyle = bloom;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const foot = ctx.createLinearGradient(0, h * 0.7, 0, h);
     foot.addColorStop(0, 'rgba(92,78,58,0)');
-    foot.addColorStop(1, 'rgba(92,78,58,0.5)');
+    foot.addColorStop(1, 'rgba(92,78,58,0.7)');
     ctx.fillStyle = foot;
-    ctx.fillRect(0, h * 0.75, w, h * 0.25);
+    ctx.fillRect(0, h * 0.7, w, h * 0.3);
+    for (let i = 0; i < 60; i++) { // the splashes
+      ctx.fillStyle = `rgba(88,74,52,${0.2 + random() * 0.3})`;
+      ctx.fillRect(random() * w, h * (0.8 + random() * 0.2), 1 + random() * 3, 1 + random() * 3);
+    }
   });
 }
 
@@ -459,6 +491,11 @@ export class FuelTank {
     p.rod(dark, [0.92, 0.545, -CAB.z + 0.05], [0.95, pumpY + 0.08, -0.12], 0.008);
     // The delivery pipe up the back to the meter, and on through the end to the hose's outlet.
     p.rod(galv, [0.72, pumpY + 0.08, -0.1], [0.72, 1.1, -0.1], 0.022);
+    p.add(grey, new THREE.CylinderGeometry(0.05, 0.05, 0.16, 14), 0.72, 0.5, -0.1); // the filter bowl on the riser
+    p.add(dark, new THREE.CylinderGeometry(0.056, 0.056, 0.03, 14), 0.72, 0.595, -0.1); // its head
+    p.add(dark, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10).rotateX(Math.PI / 2), 0.72, 0.72, -0.07); // the isolating valve
+    p.add(galv, worldBox(0.012, 0.012, 0.1, 0.1), 0.72, 0.72, -0.01); // and its lever
+    p.add(dark, new THREE.CylinderGeometry(0.014, 0.014, 0.02, 8).rotateZ(Math.PI / 2), 0.86, 0.58, -0.4); // the cable's gland on the junction box
     p.rod(galv, [0.72, 1.1, -0.1], [0.72, 1.1, CAB.z - 0.01], 0.022);
     // The flow meter on the cabinet's face over the doorway, its counter behind a window and a reset knob on its side.
     const meter = { x: 0.85, y: 1.1, z: CAB.z + 0.042 };
@@ -514,8 +551,13 @@ export class FuelTank {
     clamps.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(clamps.getAttribute('position').count * 2), 2)); // to merge with the rest of the steel
     p.add(galv, clamps);
 
-    // The drip under the nozzle: a dark blot on the slab where it has been hung back wet.
-    const drip = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({
+    // The drip under the nozzle: a dark blot on the slab where it has been hung back wet, and the old spills that have run into the bund's
+    // corners, in the same mesh.
+    const blots = [new THREE.PlaneGeometry(0.26, 0.32).rotateX(-Math.PI / 2)];
+    for (const [x, z, sx, sz] of [[-1.15, 0.66, 0.4, 0.22], [0.1, -0.68, 0.7, 0.2], [1.2, 0.6, 0.18, 0.3]]) {
+      blots.push(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2).translate(x - HOLSTER.x, 0, z - HOLSTER.z - 0.02));
+    }
+    const drip = new THREE.Mesh(mergeGeometries(blots, false), new THREE.MeshStandardMaterial({
       map: oilStainTexture(null, 'blot'), transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2,
     }));
     drip.name = 'drip';
