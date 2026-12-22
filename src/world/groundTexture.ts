@@ -448,9 +448,6 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
     strokeLoop(0, hw * 2 + 0.6, '#5b4a31', 0.9, 3);
     strokeLoop(0, hw * 2 - 0.4, '#54422b', 1, 1);
     yield;
-    // The ruts, the darker ground they run over and the grass between them, wandering as the farm dealt them (#833).
-    paintRuts(c, plan.loopRuts, { rut: () => '#3b2c1c', core: '#2f2316', band: '#4d3c27', crown: '#5d6436' }, S.rutLoop);
-    yield;
 
     // Mottling on the mud so it isn't a flat colour.
     if (c.fine) {
@@ -472,6 +469,10 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
         ctx.fill();
       }
     }
+    yield;
+    // The ruts, the darker ground they run over and the grass between them, wandering as the farm dealt them (#833): over the mottling, so they
+    // read as two wheel lines and not as more of its blotches.
+    paintRuts(c, plan.loopRuts, { rut: () => '#3b2c1c', core: '#2f2316', band: '#4d3c27', crown: '#5d6436' }, S.rutLoop);
   }
 
   // Bogs: a churned, dark, wet patch with a ragged edge.
@@ -634,7 +635,7 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
       const mix = (dry: number, wet: number): number => Math.round(dry + (wet - dry) * muddy);
       return `rgba(${mix(110, 60)},${mix(92, 45)},${mix(62, 28)},${(0.8 + 0.15 * muddy).toFixed(2)})`;
     };
-    paintRuts(c, lanes, { rut, core: 'rgba(58,44,30,0.55)', wide: 1.4 }, S.rutLane); // a tractor's tyres as well as a quad's: wider than the loop's
+    paintRuts(c, lanes, { rut, core: 'rgba(52,39,26,0.85)', wide: 1.4 }, S.rutLane); // a tractor's tyres as well as a quad's: wider than the loop's
   }
 
   if (hill.west) yield* paintPaddocks(c, hill);
@@ -1724,7 +1725,7 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
   line(0, road.halfWidth * 2 - 0.4, 'rgba(138,142,76,0.5)'); // the grass laid over by the wheels and the belly of every quad
   // The ruts: bare earth, darker in their bottoms, wandering as the farm dealt them (#833).
   const path = sm.map((p) => ({ x: p.x, z: p.z, s: p.s }));
-  paintRuts(c, { path, line: plan.ruts }, { rut: () => 'rgba(92,72,48,0.8)', core: 'rgba(58,44,30,0.55)', quiet: plan.quiet, wide: 1.2 }, S.rutTrack * 1000 + trackSalt(road.id));
+  paintRuts(c, { path, line: plan.ruts }, { rut: () => 'rgba(92,72,48,0.8)', core: 'rgba(52,39,26,0.85)', quiet: plan.quiet, wide: 1.2 }, S.rutTrack * 1000 + trackSalt(road.id));
   for (const gate of plan.gates) {
     for (const m of gate.smears) {
       const p = pointAt(road, Math.min(road.length, Math.max(0, m.s)));

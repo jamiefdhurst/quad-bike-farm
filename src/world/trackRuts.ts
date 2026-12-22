@@ -11,8 +11,8 @@ import type { Random } from '../core/saveData.ts';
  * could see until the farm was loaded again.
  */
 export const RUT_SHAPE = {
-  knotMin: 6, // metres between the points where the pair changes its line, gap, depth and width, at least
-  knotMax: 20, // and at most
+  knotMin: 10, // metres between the points where the pair changes its line, gap, depth and width, at least: a wheel can't swing in less
+  knotMax: 24, // and at most
   wander: 0.3, // how far either side of the track's middle the pair may run (m), as far as the track has room
   gapMin: 1.05, // from one wheel line's middle to the other's (m): a quad's about 1 m
   gapMax: 1.75, // a tractor's 1.5 to 1.8 m
