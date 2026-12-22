@@ -113,6 +113,17 @@ describe('the generator (#738)', () => {
   });
 });
 
+describe('the compressor (#738)', () => {
+  it('has its fixed parts merged, the detail kit\'s gauge and knob, a data plate, oil by the pump and its air line coiled', async () => {
+    const { buildCompressor } = await import('../src/workshop/shedModels.ts');
+    const { group, size } = buildCompressor();
+    expect(size).toEqual({ x: 0.95, y: 0.95, z: 0.5 });
+    expect(group.getObjectByName('compressorBody').children.length).toBeLessThanOrEqual(8);
+    for (const name of ['gaugeBezel', 'rotaryKnob', 'compressorPlate', 'pumpOil', 'airLine']) expect(group.getObjectByName(name), name).toBeTruthy();
+    expect(group.getObjectByName('pumpOil').castShadow).toBe(false);
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');

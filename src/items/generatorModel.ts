@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
-import { WORKSHOP_TILE, stainMaterial, tiledUVs, ventedGuardMaterial, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, stainMaterial, tiledUVs, tubeUVs, ventedGuardMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { buildToggle } from '../vehicle/detail/switchgear.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 
@@ -79,10 +79,7 @@ export function buildGeneratorModel(): GeneratorModel {
   };
   // A tube takes it along its length, the foot's grime round it, where on a thin tube it never reaches.
   const cyl = (r: number, r2: number, len: number, seg: number, mat: THREE.Material, x: number, y: number, z: number, rot: Turn = [0, 0, 0]): void => {
-    const geo = new THREE.CylinderGeometry(r, r2, len, seg);
-    const uv = geo.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getY(i) * len) / T, (uv.getX(i) * 2 * Math.PI * Math.max(r, r2)) / T);
-    parts.add(mat, geo, x, y, z, ...rot);
+    parts.add(mat, tubeUVs(new THREE.CylinderGeometry(r, r2, len, seg), Math.max(r, r2), len), x, y, z, ...rot);
   };
   const own = <M extends THREE.Material>(geo: THREE.BufferGeometry, mat: M, x: number, y: number, z: number, rot?: Turn): THREE.Mesh<THREE.BufferGeometry, M> => {
     const m = new THREE.Mesh(geo, mat);

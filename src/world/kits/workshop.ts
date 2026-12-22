@@ -688,6 +688,17 @@ export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial 
   }), kind === 'fuel' ? '#5c3c16' : '#120e0a', { transparent: true, depthWrite: false, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
+/**
+ * Lays a cylinder's UVs (CylinderGeometry's, 0..1) in metres of this kit's tile with u along its `len` and v round its radius `r`: the
+ * paint's grimy foot then runs round a tube rather than ringing it at every tile, and on a thin one never shows.
+ */
+export function tubeUVs<G extends THREE.BufferGeometry>(geo: G, r: number, len: number): G {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getY(i) * len) / WORKSHOP_TILE, (uv.getX(i) * 2 * Math.PI * r) / WORKSHOP_TILE);
+  uv.needsUpdate = true;
+  return geo;
+}
+
 /** Stretches a geometry's UVs, 0..1 across, to `u` by `v` tiles: a cylinder of radius r and height h as `tiledUVs(geo, 2πr / tile, h / tile)`. */
 export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
   const uv = geo.getAttribute('uv');
@@ -743,5 +754,8 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.CylinderGeometry(0.08, 0.11, 0.16, 20, 1, true).translate(0, 0.08, 0), sleeveMaterial('START')),
     },
   ],
-  helpers: { tiledUVs: 'only stretches a geometry\'s texture coordinates to metres, as worldBox does a box\'s: nothing of its own to show' },
+  helpers: {
+    tiledUVs: 'only stretches a geometry\'s texture coordinates to metres, as worldBox does a box\'s: nothing of its own to show',
+    tubeUVs: 'only lays a cylinder\'s texture coordinates along it in metres: nothing of its own to show',
+  },
 };

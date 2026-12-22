@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.ts';
 import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.ts';
+import { Parts } from '../world/parts.ts';
+import { worldBox } from '../world/outbuildingProps.ts';
+import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
+import { hoseGeometry } from '../vehicle/detail/cables.ts';
+import { decalMesh } from '../vehicle/detail/decals.ts';
 
 // The shed kit for the barn (farm/shed.ts), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the
 // vehicles). Each is a group with its feet at y 0 and its front towards +z, placed by the layout. The names and the maker are made up.
@@ -68,47 +74,136 @@ function hose(points: [number, number, number][], r: number, material: THREE.Mat
 export function buildCompressor(): ShedPieceModel {
   const g = new THREE.Group();
   g.name = 'compressor';
-  const red = mat(0xb02a22, 0.45, 0.2);
-  const black = mat(0x1d1d1f, 0.55, 0.3);
-  const steel = mat(0x9aa1a8, 0.35, 0.8);
-  const rubber = mat(0x151515, 0.9);
+  // #738: worn red paint from the workshop kit with oil about the pump, the tank's welds, the detail kit's gauge, regulator knob and data
+  // plate, a guard over the flywheel, and the air line coiled on a hook on the handle. The fixed parts merge into a mesh a material.
+  const red = workshopMaterial('paint', { colour: '#b02a22', chips: 0.6, oil: 0.4 });
+  const black = workshopMaterial('paint', { colour: '#1d1d1f', chips: 0.3, oil: 0.8 });
+  const steel = workshopMaterial('steel', { oil: 0.3 });
+  const rubber = workshopMaterial('rubber', { dust: 0.4 });
   const brass = mat(0xb8913f, 0.4, 0.7);
-  // The tank, lying along x, with domed ends (short, fat cylinders as caps).
-  g.add(cyl(0.2, 0.2, 0.86, red, 0, 0.42, 0, 'x'));
-  for (const sx of [-1, 1]) g.add(cyl(0.14, 0.2, 0.08, red, sx * 0.45, 0.42, 0, 'x'));
+  const parts = new Parts();
+  const T = WORKSHOP_TILE;
+  const tube = (r: number, r2: number, len: number, m: THREE.Material, x: number, y: number, z: number, axis = 'y', segments = 20): void => {
+    const geo = tubeUVs(new THREE.CylinderGeometry(r, r2, len, segments), Math.max(r, r2), len);
+    parts.add(m, geo, x, y, z, axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : axis === '-x' ? -Math.PI / 2 : 0); // '-x': its top to +x
+  };
+  const block = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number): void => {
+    parts.add(m, worldBox(w, h, d, T), x, y, z);
+  };
+  // The tank, lying along x, with domed ends (short, fat cylinders as caps), welded where the ends meet the barrel and along its foot.
+  tube(0.2, 0.2, 0.86, red, 0, 0.42, 0, 'x', 28);
+  for (const sx of [-1, 1]) {
+    tube(0.14, 0.2, 0.08, red, sx * 0.45, 0.42, 0, sx < 0 ? 'x' : '-x', 28); // narrow end outwards at both ends (the +x end flared out before)
+    parts.add(red, tubeUVs(new THREE.TorusGeometry(0.2, 0.006, 6, 40), 0.006, 1.26), sx * 0.43, 0.42, 0, 0, Math.PI / 2, 0);
+  }
+  parts.rod(red, [-0.43, 0.222, 0], [0.43, 0.222, 0], 0.005, 0.005, 8);
   // Legs and wheels at the back end, feet at the front.
   for (const dz of [-0.13, 0.13]) {
-    g.add(box(0.05, 0.24, 0.05, black, 0.32, 0.2, dz));
-    g.add(cyl(0.1, 0.1, 0.05, rubber, 0.32, 0.1, dz * 1.45, 'z'));
-    g.add(box(0.05, 0.24, 0.05, black, -0.32, 0.12, dz));
-    g.add(box(0.09, 0.025, 0.09, rubber, -0.32, 0.0125, dz));
+    block(0.05, 0.24, 0.05, black, 0.32, 0.2, dz);
+    tube(0.1, 0.1, 0.05, rubber, 0.32, 0.1, dz * 1.45, 'z');
+    tube(0.035, 0.035, 0.012, steel, 0.32, 0.1, dz * 1.45 + Math.sign(dz) * 0.029, 'z', 12); // the hub
+    block(0.05, 0.24, 0.05, black, -0.32, 0.12, dz);
+    block(0.09, 0.025, 0.09, rubber, -0.32, 0.0125, dz);
   }
-  // The pump head and motor on top: finned cylinder, a flywheel guard and a motor can.
-  g.add(box(0.5, 0.05, 0.3, black, 0, 0.64, 0));
-  g.add(cyl(0.07, 0.07, 0.2, black, -0.08, 0.76, 0));
-  for (let i = 0; i < 5; i++) g.add(cyl(0.085, 0.085, 0.012, black, -0.08, 0.7 + i * 0.035, 0));
-  g.add(cyl(0.11, 0.11, 0.12, black, 0.14, 0.74, 0, 'z'));
-  g.add(cyl(0.09, 0.09, 0.18, black, 0.14, 0.74, -0.15, 'z'));
-  // A carrying handle over the top.
-  g.add(box(0.03, 0.03, 0.34, steel, 0.24, 0.9, 0));
-  for (const dz of [-0.16, 0.16]) g.add(box(0.03, 0.2, 0.03, steel, 0.24, 0.8, dz));
-  // The gauge and regulator on the front: a round face and a brass knob.
-  const face = new THREE.Mesh(
-    new THREE.CircleGeometry(0.045, 24),
-    new THREE.MeshStandardMaterial({ map: label('PSI', 0.09, 0.09, '#eeeae0', '#222', 56), roughness: 0.4 }),
-  );
-  face.position.set(-0.12, 0.58, 0.2);
-  g.add(cyl(0.05, 0.05, 0.03, steel, -0.12, 0.58, 0.19, 'z'));
+  // The pump head and motor on top: finned cylinder, a flywheel under its guard and a motor can.
+  block(0.5, 0.05, 0.3, black, 0, 0.64, 0);
+  tube(0.07, 0.07, 0.2, black, -0.08, 0.76, 0);
+  for (let i = 0; i < 5; i++) tube(0.085, 0.085, 0.012, black, -0.08, 0.7 + i * 0.035, 0);
+  tube(0.11, 0.11, 0.12, black, 0.14, 0.74, 0, 'z');
+  tube(0.09, 0.09, 0.18, black, 0.14, 0.74, -0.15, 'z');
+  tube(0.122, 0.122, 0.025, red, 0.14, 0.74, 0.0725, 'z', 28); // the guard's rim over the flywheel and belt
+  parts.add(workshopMaterial('mesh'), new THREE.CircleGeometry(0.1, 24), 0.14, 0.74, 0.086); // and its grille
+  // A carrying handle over the top, with a hook on its front leg for the air line.
+  block(0.03, 0.03, 0.34, steel, 0.24, 0.9, 0);
+  for (const dz of [-0.16, 0.16]) block(0.03, 0.2, 0.03, steel, 0.24, 0.8, dz);
+  parts.rod(steel, [0.24, 0.79, 0.175], [0.24, 0.79, 0.235], 0.005, 0.005, 8);
+  parts.rod(steel, [0.24, 0.79, 0.235], [0.24, 0.815, 0.245], 0.005, 0.005, 8);
+  // The gauge in the detail kit's bezel and the regulator's knob on the front, on a brass block, and the outlet's coupling.
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshStandardMaterial({ map: gaugeTexture(), roughness: 0.4 }));
+  face.position.set(-0.12, 0.58, 0.206);
   g.add(face);
-  face.position.z = 0.206;
-  g.add(cyl(0.025, 0.025, 0.04, brass, 0.0, 0.6, 0.2, 'z'));
-  g.add(cyl(0.02, 0.02, 0.04, brass, 0.1, 0.6, 0.2, 'z'));
-  // The drain tap under the tank and a coiled hose hung off the front.
-  g.add(cyl(0.012, 0.012, 0.07, brass, 0, 0.18, 0.05));
-  g.add(hose([[0.1, 0.6, 0.22], [0.16, 0.52, 0.3], [0.3, 0.44, 0.34], [0.3, 0.3, 0.38], [0.18, 0.22, 0.34], [0.06, 0.28, 0.3], [0.1, 0.4, 0.26]], 0.012, mat(0xd2a21c, 0.7)));
+  tube(0.05, 0.05, 0.03, steel, -0.12, 0.58, 0.19, 'z');
+  const bezel = buildGaugeBezel({ r: 0.045, depth: 0.01, mats: { bezel: steel } });
+  bezel.position.set(-0.12, 0.58, 0.205);
+  g.add(bezel);
+  tube(0.025, 0.025, 0.03, brass, 0.0, 0.6, 0.195, 'z');
+  const knob = buildRotaryKnob({ r: 0.02, turn: 0.6 });
+  knob.position.set(0.0, 0.6, 0.21);
+  g.add(knob);
+  tube(0.02, 0.02, 0.04, brass, 0.1, 0.6, 0.2, 'z');
+  // The drain tap under the tank: a boss, the tap and its lever.
+  tube(0.012, 0.012, 0.05, brass, 0, 0.2, 0, 'y', 10);
+  parts.add(brass, new THREE.BoxGeometry(0.035, 0.006, 0.01), 0.012, 0.185, 0, 0, 0.4, 0);
+  // The air line from the outlet up to its coil, hung in loops on the hook.
+  const R = 0.08;
+  const cx = 0.24;
+  const cy = 0.79 - R;
+  const coil: number[][] = [[0.1, 0.6, 0.225], [0.14, 0.6, 0.25]];
+  for (let i = 0; i <= 44; i++) {
+    const a = -Math.PI / 2 + (i / 11) * Math.PI * 2; // four loops from the bottom, round and round
+    coil.push([cx + Math.cos(a) * R * (1 + (i % 11) * 0.004), cy + Math.sin(a) * R, 0.245 + i * 0.0009]);
+  }
+  const line = hoseGeometry(coil, 0.008, { sag: 0.002, steps: 3, radial: 8, clamps: false });
+  const airLine = new THREE.Mesh(line.hose, workshopMaterial('plastic', { colour: '#d2a21c', dust: 0.3 }));
+  airLine.name = 'airLine';
+  g.add(airLine);
+  // Oil seeped from the pump's base down the tank's front, its data plate, and the maker's name.
+  const seep = new THREE.Mesh(new THREE.CylinderGeometry(0.201, 0.201, 0.26, 12, 1, true, 0.45, 0.8).rotateZ(Math.PI / 2), stainMaterial('oil'));
+  seep.position.set(-0.06, 0.42, 0);
+  seep.name = 'pumpOil';
+  g.add(seep);
+  const data = decalMesh('chassis', { maker: 'ashby', model: 'AC 50/24', seed: 50, year: 2008 }, { width: 0.07, name: 'compressorPlate' });
+  data.position.set(-0.3, 0.44, 0.2);
+  data.rotation.x = -0.1; // laid on the tank's curve, a little above its middle
+  g.add(data);
   g.add(plate(0.2, 0.06, 'ASHBY AIR', '#b02a22', '#f4efe2', 0.0, 0.42, 0.205));
-  for (const m of g.children) m.castShadow = true;
+  const fixed = parts.build();
+  fixed.name = 'compressorBody';
+  g.add(fixed);
+  for (const m of g.children) m.castShadow = m !== seep && m !== data; // a stain or a plate on a face throws no shadow of its own
   return { group: g, size: { x: 0.95, y: 0.95, z: 0.5 } };
+}
+
+/** The compressor's gauge face: a cream dial with its ticks and figures round from 0 to 150 PSI and a red line at the top of its working. */
+function gaugeTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = context2d(c);
+  ctx.fillStyle = '#eeeae0';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#222';
+  ctx.fillStyle = '#222';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = boardFont('label', 12, 'bold');
+  for (let i = 0; i <= 15; i++) {
+    const a = -2.3 + (i / 15) * 4.6; // round from bottom left to bottom right
+    const long = i % 5 === 0;
+    ctx.lineWidth = long ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(64 + Math.sin(a) * (long ? 40 : 46), 64 - Math.cos(a) * (long ? 40 : 46));
+    ctx.lineTo(64 + Math.sin(a) * 54, 64 - Math.cos(a) * 54);
+    ctx.stroke();
+    if (long) ctx.fillText(String(i * 10), 64 + Math.sin(a) * 30, 64 - Math.cos(a) * 30);
+  }
+  ctx.strokeStyle = '#b52418';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(64, 64, 52, -Math.PI / 2 + 1.2, -Math.PI / 2 + 1.75);
+  ctx.stroke();
+  ctx.font = boardFont('label', 11, 'bold');
+  ctx.fillStyle = '#222';
+  ctx.fillText('PSI', 64, 92);
+  ctx.strokeStyle = '#1b1b1b'; // the needle, at about ninety
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(64, 64);
+  ctx.lineTo(64 + Math.sin(0.46) * 44, 64 - Math.cos(0.46) * 44);
+  ctx.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** The parts washer: a steel cabinet with a sink top, a hinged lid propped open, a spout over the solvent and a brush on a flexible arm. */
