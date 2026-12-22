@@ -24,6 +24,7 @@ import { USE_CUES, useSamples } from './useAudio.ts';
 import { STEP_KINDS, stepSamples } from './footstepSamples.ts';
 import { wantsBank } from './bankWant.ts';
 import { built, liveContext, type Where } from './soundHub.ts';
+import { SoundFailure, type SoundFailureHooks } from './soundFailure.ts';
 import type { EngineEvent, EnginePulse } from '../engine/engineModel.ts';
 import type { DoorBuffers, RideBuffers } from './rideAudio.ts';
 import type { Random } from '../core/saveData.ts';
@@ -41,6 +42,11 @@ export type EngineSoundParams = typeof DEFAULT_AUDIO_PARAMS;
 
 /** A recorded pulse bank as it loaded: its JSON (the file it came from and its slices) and the decoded samples. */
 export interface PulseBank { file: string; data: Float32Array; [key: string]: unknown }
+
+/** What the game hands the hub for the sound failing mid-game: its seeds for the log line, and the toast (#2015). */
+type FailureHooks = Pick<SoundFailureHooks, 'describe' | 'tell'>;
+/** A hub made without them (a tool, a test) logs the line without seeds and tells nobody. */
+const NO_FAILURE_HOOKS: FailureHooks = { describe: () => 'no seeds given', tell: () => {} };
 
 /** Whatever a constructor of the browser's audio context is (Safari's old prefixed one is found by name). */
 const isContextClass = (v: unknown): v is typeof AudioContext => typeof v === 'function';
@@ -144,9 +150,13 @@ export class AudioHub {
   declare rideBuffers?: RideBuffers;
   /** The doors' buffers, made once for every vehicle by rideAudio.ts. */
   declare doorBuffers?: DoorBuffers;
+  declare failureHooks: FailureHooks;
+  /** The watch on the context's own error, once there is a context (soundFailure.ts). */
+  declare failure?: SoundFailure;
 
-  constructor(chance: Chances, params: SoundParams = { ...DEFAULT_SOUND_PARAMS }) {
+  constructor(chance: Chances, params: SoundParams = { ...DEFAULT_SOUND_PARAMS }, failureHooks: FailureHooks = NO_FAILURE_HOOKS) {
     this.params = params;
+    this.failureHooks = failureHooks;
     this.chance = chance;
     this.random = chance('hubSounds');
     this.ctx = null;
@@ -168,6 +178,8 @@ export class AudioHub {
     this.ctx = ctx;
     // If the browser pauses the sound (it can, after a while, if it thinks nothing's playing) say so in the console and keep trying to resume it.
     ctx.onstatechange = () => console.warn(`Audio context ${ctx.state}`);
+    // If the device or the renderer fails (#2015): a line with the seeds, a resume, and the player told once if it doesn't come back.
+    this.failure = new SoundFailure(ctx, { ...this.failureHooks, paused: () => this.paused === true });
     let done = 0;
     this.loading = ctx.audioWorklet
       .addModule(workletUrl)
@@ -558,6 +570,7 @@ export class AudioHub {
 
   /** Points the listener at the camera and drives the master volume and wind. */
   update(dt: number, listener: THREE.Object3D): void {
+    this.failure?.update(dt); // before the ready check: a context can fail while the banks still load
     if (!this.ready) return;
     const ctx = liveContext(this);
     if (ctx.state !== 'running' && ctx.state !== 'closed' && (this.resumeWait = (this.resumeWait ?? 0) - dt) <= 0) {
