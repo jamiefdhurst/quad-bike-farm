@@ -52,7 +52,7 @@ export class SoundFailure {
   onError(): void {
     this.errors++;
     // A warning, not an error: the browser's own error is already on the console, and the smoke test fails on that and on its own watch.
-    (this.hooks.warn ?? console.warn)(`Audio context error ${this.errors}: the context is ${this.ctx.state} (${this.hooks.describe()}), so it is asked to resume`);
+    (this.hooks.warn ?? console.warn)(`Audio context error ${this.errors}: the context is ${this.ctx.state} (${this.hooks.describe()}), so it will be asked to resume${this.isPaused() ? ' once the game is unpaused' : ''}`);
     this.waiting = RESUME_WAIT_S;
     this.asked = false;
     if (!this.isPaused()) this.ask();

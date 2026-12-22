@@ -470,5 +470,5 @@ GitHub's Smoke play job failed twice (20 and 22 December 2026) on Chrome's own w
 - **The line is a warning, not an error.** Chrome's own line is already a `console.error`, which still fails the smoke test, so the game's would only fail it twice over; the watch below fails it even if a browser logged nothing.
 - **A toast**, as `interface.md` gives one for something that didn't work; not a girl's line, as neither would know the sound had gone.
 - **The smoke test** (`tools/smokeSound.mjs`) watches every audio context the page makes from before it loads, keeps each error with `window.smokeDoing` (now set for the load part's steps and phases too), the game's time and the state, and fails the run beside the browser's line with one of its own: "sound: the audio context's own error came while riding hornet, 171 s of game time, the context suspended then and running again by the end".
-- No console command or panel button fires it: a stand-in error on a working context would show the toast but not the failure, and `tests/soundFailure.test.js` covers what it would.
+- No console command or panel button fires it: a stand-in error on a working context would log the line and fail the smoke test but never show the toast, as the context resumes at once, and `tests/soundFailure.test.js` covers what it would.
 

@@ -23,13 +23,13 @@ class StandInContext extends EventTarget {
   }
 }
 
-const watch = (ctx, { paused = false } = {}) => {
+const watch = (ctx, pause = { on: false }) => {
   const logged = [];
   const told = [];
   const failure = new SoundFailure(ctx, {
     describe: () => 'seed 1234, farm 5678',
     tell: (text) => told.push(text),
-    paused: () => paused,
+    paused: () => pause.on,
     warn: (line) => logged.push(line),
   });
   return { failure, logged, told };
@@ -90,12 +90,20 @@ describe('the sound failing mid-game (#2015)', () => {
     expect(told).toEqual([SOUND_STOPPED]);
   });
 
-  it('leaves the resume to the unpause while the game is paused, and waits no time then', () => {
+  it('leaves the resume to the unpause while the game is paused, waits no time then, and asks it once unpaused', async () => {
     const ctx = new StandInContext({ resumes: false });
-    const { failure, told } = watch(ctx, { paused: true });
+    const pause = { on: true };
+    const { failure, told, logged } = watch(ctx, pause);
     ctx.fail();
     for (let t = 0; t < RESUME_WAIT_S * 2; t += 0.1) failure.update(0.1);
     expect(ctx.resumeAsked).toBe(0);
     expect(told).toEqual([]);
+    expect(logged[0]).toContain('once the game is unpaused');
+    pause.on = false;
+    failure.update(0.1);
+    expect(ctx.resumeAsked).toBe(1);
+    await flush();
+    await flush();
+    expect(told).toEqual([SOUND_STOPPED]);
   });
 });
