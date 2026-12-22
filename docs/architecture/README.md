@@ -108,7 +108,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble, and the keys a message names as they are now (`keysNow.ts`). |
 | `src/audio/` | 3 | Every sound: the engine worklet and its recordings, the ride, the girls' voices played back, animals, birds, places, the radio and the cues for using things. |
 | `src/effects/` | 3 | What the vehicles and weather put in the air and on surfaces: exhaust smoke, dust, mud, rain on glass, snow, breath, lights. |
-| `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the lane's traffic and the village. |
+| `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the rules of the lane's traffic and its visits (drawn and run from `src/visitors/`) and the village. |
 | `src/world/kits/` | 4 | Shared builders the world's props are made from: fencing, gates, timber, stone, walls. |
 | `src/vehicle/` | 5 | Every vehicle: its spec, model, physics, drivetrain, controls, dash, faults, wear and attachments, and the `QuadUnit` that ties them together. |
 | `src/vehicle/detail/` | 5 | The detail kit every vehicle model is dressed with: fixings, cables, decals, lamps, seats, tread, wear and real sizes. |
