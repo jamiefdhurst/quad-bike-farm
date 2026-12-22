@@ -35,7 +35,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
-import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, spawnEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
+import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDES_LEFT_OUT, RIDE_KEYS, RIDE_MIN_M, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, spawnEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
@@ -304,7 +304,7 @@ async function play(page, note) {
     ['spawns', spawnEach, { wait: ACTION_WAIT_MS }], // one put on the farm in each condition by the console's spawn, and taken off again (#2006)
     ['vehicle verbs', doVehicleVerbs, { wait: VERB_WAIT_MS, leftOut: VEHICLE_VERBS_LEFT_OUT }],
     ['prompts', pressPrompts, { wait: VERB_WAIT_MS, leftOut: PROMPTS_LEFT_OUT.map((p) => p.name) }],
-    ['rides', rideEach, { ms: RIDE_MS }],
+    ['rides', rideEach, { ms: RIDE_MS, keys: RIDE_KEYS, minMetres: RIDE_MIN_M, leftOut: RIDES_LEFT_OUT.map((r) => r.name) }], // each must move its vehicle (#1990)
     ['scenes', runEveryScene, { wait: ACTION_WAIT_MS }],
     ['the post\'s call', postCall, { wait: ACTION_WAIT_MS }], // Bev's word at the barn door, which no short run reaches by chance (#122)
   ];
@@ -313,6 +313,7 @@ async function play(page, note) {
     await page.evaluate((n) => (window.smokeDoing = n), name); // each stage names its own steps more closely as it goes (smokeActions.mjs)
     const r = await page.evaluate(fn, arg);
     console.log(`${name}: ${r.ran} of ${r.listed} done in ${Math.round((Date.now() - started) / 1000)} s`);
+    for (const ride of r.rides ?? []) console.log(`  ride ${ride.id}: moved ${ride.moved.toFixed(2)} m${ride.leftOut ? ` (not held to it: ${ride.leftOut})` : ''}`);
     if (!r.listed) note(`${name}: the list came back empty, so nothing of it was tried`);
     for (const p of r.problems) note(p);
   }
