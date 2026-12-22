@@ -472,7 +472,8 @@ export class FuelTank {
     door.add(paint, worldBox(dw - 0.06, 0.03, 0.02, 0.5), -dw / 2, CAB.door - 0.08, 0.016);
     door.add(paint, worldBox(dw - 0.06, 0.03, 0.02, 0.5), -dw / 2, BUND.y0 + 0.08, 0.016);
     const vent = buildVent({ w: dw - 0.14, h: 0.12, slats: 4 });
-    mergeKitPiece(door, vent, (name) => (name === 'ventDark' ? dark : paint), -dw / 2, CAB.door - 0.185, 0.0235);
+    mergeKitPiece(door, vent, (name) => (name === 'ventDark' ? dark : paint), -dw / 2, CAB.door - 0.185, 0.0165); // the frame's back bedded in the door, its own dark back hidden in the panel
+    door.add(dark, worldBox(dw - 0.146, 0.114, 0.004, 0.1), -dw / 2, CAB.door - 0.185, 0.02); // and the dark behind the louvres standing 4 mm proud of the door
     // The door's two hinges, their straps on its face and their knuckles on its hanging edge.
     for (const y of [0.28, 0.66]) mergeKitPiece(door, buildHinge({ len: 0.07, w: 0.05 }), () => galv, 0, y, 0.0185, Math.PI);
     door.add(galv, worldBox(0.03, 0.12, 0.006, 0.1), -dw + 0.04, CAB.door - 0.16, 0.021);
