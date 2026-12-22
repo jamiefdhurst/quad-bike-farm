@@ -9,6 +9,7 @@ export const READ_BY_TESTS = [
   'docs/glossary.md', 'docs/game.md', 'docs/farm-plan.md', 'docs/console-and-panel.md', // the last by tests/noOldFarm.test.js
   'docs/architecture/README.md', // and the folder's every page, below, by tests/architectureDocs.test.js and tests/noOldFarm.test.js
   '.claude/commands/todo.md', '.claude/commands/tidy.md', '.claude/commands/perf.md', '.claude/commands/recheck.md', '.claude/commands/test.md', 'CLAUDE.md',
+  '.claude/commands/queue.md', '.claude/rules/checking.md', // by tests/commands.test.js, which holds the second-sighting rule to the same words in each (#1986)
   'tests/fixtures/issue-1893.md',
   'docs/kits.md', // by tests/kitCatalogue.test.js, which fails when it is behind the kits (#1895)
 ];
