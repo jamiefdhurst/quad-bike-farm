@@ -1,7 +1,18 @@
 import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.ts';
+import { Parts } from '../world/parts.ts';
+import { worldBox } from '../world/outbuildingProps.ts';
+import { addBolts } from '../world/entranceKit.ts';
+import { plank } from '../world/kits/timber.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { WORKSHOP_TILE, labelMaterial, slottedAngleMaterial, tiledUVs, workshopMaterial } from '../world/kits/workshop.ts';
 
-// The parts rack on the barn's back wall: a plywood back board on timber uprights with two shelves and pegs, and the eight parts in the
+type Vec3 = number[];
+const BIN_PLASTIC = () => workshopMaterial('plastic', { colour: '#2c5c9e', dust: 0.4 }); // the blue of a parts bin
+const STEEL = '#5d6a72'; // the rack's grey-blue enamel
+
+// The parts rack on the barn's back wall: a ply back board with a rack of slotted steel angle in front of it, two pressed-steel shelves and
+// pegs (#738: the shelves and bins worn, the labels hand-written, from the workshop kit), and the eight parts in the
 // kind of thing each comes in: the shed jobs' gaskets and bearings in printed card boxes, the valve cores in bags on cards on a peg. Origin on the floor under the middle of the board, the board against the wall, facing +z. Every part
 // is built to its maximum and `setCounts` shows as many as are on the shelf, so a part that runs out leaves an empty tray or bare pegs.
 
@@ -21,25 +32,46 @@ function context2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
-/** A small card label with the part's name, lettered like a shelf tag. */
-function tagTexture(text: string) {
-  const c = document.createElement('canvas');
-  c.width = 192;
-  c.height = 48;
-  const ctx = context2d(c);
-  ctx.fillStyle = '#e9e1c6';
-  ctx.fillRect(0, 0, 192, 48);
-  ctx.strokeStyle = '#6b5a35';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, 188, 44);
-  ctx.fillStyle = '#2a241a';
-  ctx.font = boardFont('label', 26, 'bold');
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 96, 25);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+/**
+ * A plastic parts bin (#738), open on top, its origin on the floor in the middle: a hopper front cut low and sloping back up the sides, a lip
+ * moulded round every top edge, and a label holder on the front with `text` written in it by hand. `w` wide, `d` deep and `h` tall at the back.
+ */
+function bin(w: number, d: number, h: number, text: string): THREE.Group {
+  const parts = new Parts();
+  const plastic = BIN_PLASTIC();
+  const t = 0.006;
+  const front = h * 0.55; // the front's height, cut low so you can reach in
+  const slope = d * 0.3; // how far back the sides slope up from the front
+  // The walls stand on the floor and the back and front between the sides, so no two faces lie together.
+  parts.add(plastic, worldBox(w, t, d, WORKSHOP_TILE), 0, t / 2, 0);
+  parts.add(plastic, worldBox(w - 2 * t, h - t, t, WORKSHOP_TILE), 0, (h + t) / 2, -d / 2 + t / 2);
+  parts.add(plastic, worldBox(w - 2 * t, front - t, t, WORKSHOP_TILE), 0, (front + t) / 2, d / 2 - t / 2);
+  const side = new THREE.Shape([
+    new THREE.Vector2(-d / 2, t), new THREE.Vector2(d / 2, t), new THREE.Vector2(d / 2, front), new THREE.Vector2(d / 2 - slope, h), new THREE.Vector2(-d / 2, h),
+  ]);
+  for (const s of [-1, 1]) {
+    const geo = new THREE.ExtrudeGeometry(side, { depth: t, bevelEnabled: false }).translate(0, 0, -t / 2).rotateY(-Math.PI / 2);
+    parts.add(plastic, tiledUVs(geo, 1 / WORKSHOP_TILE, 1 / WORKSHOP_TILE), s * (w / 2 - t / 2), 0, 0);
+  }
+  // The moulded lip, a rolled edge round the top.
+  const r = 0.004;
+  const lip = (a: Vec3, b: Vec3) => parts.rod(plastic, a, b, r, r, 8); // eight sides, so no flat of it lies on a wall's face
+  const inside = w / 2 - t / 2; // the lips' ends, tucked into the sides' tops
+  lip([-inside, h, -d / 2 + t / 2], [inside, h, -d / 2 + t / 2]);
+  lip([-inside, front, d / 2], [inside, front, d / 2]);
+  for (const s of [-1, 1]) {
+    const x = s * (w / 2 - t / 2);
+    lip([x, front, d / 2 - t / 2], [x, h, d / 2 - slope]);
+    lip([x, h, d / 2 - slope], [x, h, -d / 2 + t / 2]);
+  }
+  // The label holder: a moulded frame on the front with the card slid in behind its lip.
+  const lh = Math.min(0.024, front * 0.62);
+  const lw = Math.min(0.09, w * 0.5);
+  parts.add(plastic, worldBox(lw + 0.008, lh + 0.006, 0.003, WORKSHOP_TILE), 0, front * 0.46, d / 2 + 0.0015);
+  parts.add(labelMaterial(text, { ground: 'card', aspect: lw / lh }), new THREE.PlaneGeometry(lw, lh), 0, front * 0.46, d / 2 + 0.0045);
+  const g = parts.build({ castShadow: true });
+  g.name = `bin ${text}`;
+  return g;
 }
 
 /** An open tray: a floor and four low walls. */
@@ -263,9 +295,6 @@ export function buildSparesModel(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'sparesRack';
   const M: Mats = {
-    wood: mat(0x7a5a3a, { roughness: 0.85 }),
-    timber: mat(0x4a3524, { roughness: 0.9 }),
-    board: mat(0x9c8a66, { roughness: 0.9 }),
     steel: mat(0x8a8d90, { roughness: 0.4, metalness: 0.8 }),
     brass: mat(0xc2993c, { roughness: 0.35, metalness: 0.85 }),
     alloy: mat(0xb9bcc0, { roughness: 0.3, metalness: 0.85 }),
@@ -273,10 +302,7 @@ export function buildSparesModel(): THREE.Group {
     dark: mat(0x1c1c1e, { roughness: 0.6 }),
     rubber: mat(0x1b1b1d, { roughness: 0.9 }),
     cordRubber: mat(0x3d3d40, { roughness: 0.9 }),
-    card: mat(0xb89a68, { roughness: 0.95 }),
-    plugBox: mat(0xd8b83a, { roughness: 0.9 }),
-    pistonBox: mat(0x3d5f86, { roughness: 0.9 }),
-    organiser: mat(0xb3201a, { roughness: 0.5 }),
+    organiser: workshopMaterial('plastic', { colour: '#b3201a', dust: 0.2 }),
     lid: mat(0xd9d4c8, { roughness: 0.2, transparent: true, opacity: 0.45, depthWrite: false }),
     peg: mat(0x55595c, { roughness: 0.5, metalness: 0.7 }),
     gasket: mat(0x6b4a2e, { roughness: 0.95 }),
@@ -294,24 +320,55 @@ export function buildSparesModel(): THREE.Group {
     return o;
   };
   const W = RACK_WIDTH;
-  // Back board on two uprights, with a top rail.
-  add(new THREE.BoxGeometry(W, BOARD_Y[1] - BOARD_Y[0], 0.018), M.board, 0, (BOARD_Y[0] + BOARD_Y[1]) / 2, -0.115);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.05, BOARD_Y[1] - BOARD_Y[0] + 0.04, 0.05), M.timber, sx * (W / 2 - 0.02), (BOARD_Y[0] + BOARD_Y[1]) / 2, -0.105);
-  add(new THREE.BoxGeometry(W + 0.02, 0.05, 0.06), M.timber, 0, BOARD_Y[1] + 0.03, -0.1);
-  // Two plank shelves with a front lip, each on a pair of steel brackets.
-  for (const y of SHELF_Y) {
-    add(new THREE.BoxGeometry(W - 0.08, 0.03, 0.26), M.wood, 0, y, 0.01);
-    add(new THREE.BoxGeometry(W - 0.1, 0.03, 0.02), M.timber, 0, y + 0.02, 0.125);
-    for (const sx of [-0.55, 0.55]) {
-      add(new THREE.BoxGeometry(0.02, 0.14, 0.02), M.peg, sx, y - 0.08, -0.095);
-      const strut = add(new THREE.BoxGeometry(0.016, 0.2, 0.016), M.peg, sx, y - 0.07, -0.02);
-      strut.rotation.x = -0.9;
-    }
+  // The ply back board on the wall, and in front of it a rack of slotted steel angle (#738): a post at each corner, an angle along the top,
+  // and two pressed-steel shelves bolted to the posts, each folded down at the front and up at the back. The lower shelf carries oil and
+  // scratches, the top one dust as well, where nothing disturbs it.
+  const frame = new Parts();
+  const angle = slottedAngleMaterial(STEEL);
+  const steel = workshopMaterial('steel', { oil: 0.3, dust: 0.2 });
+  frame.add(paletteMaterial('timber'), plank(W, BOARD_Y[1] - BOARD_Y[0], 0.018), 0, (BOARD_Y[0] + BOARD_Y[1]) / 2, -0.115);
+  const L = 0.04; // the angle's legs
+  const T = 0.003; // and its steel
+  const end = W / 2 - 0.04; // the shelves' ends
+  const z0 = -0.103; // the back posts' back legs, clear of the board
+  const z1 = 0.1415; // the front posts' front legs
+  const y0 = BOARD_Y[0] - 0.02;
+  const y1 = BOARD_Y[1] + 0.02;
+  const postH = y1 - y0;
+  const leg = (w: number, d: number, x: number, z: number) => frame.add(angle, worldBox(w, postH, d, L, 0.25), x, (y0 + y1) / 2, z);
+  for (const s of [-1, 1]) {
+    const xo = s * (end + T / 2); // the side legs, against the shelves' ends
+    leg(T, L, xo, z0 + L / 2 - T / 2);
+    leg(L - T, T, s * (end - (L - T) / 2), z0); // the other leg, butted to the first
+    leg(T, L, xo, z1 - L / 2 + T / 2);
+    leg(L - T, T, s * (end - (L - T) / 2), z1);
+    addBolts(frame, steel, [[s * (end - 0.02), y0 + 0.03, z0 + T / 2], [s * (end - 0.02), y1 - 0.03, z0 + T / 2]], [0, 0, 1], 0.012); // into the board
   }
-  // Name tags stuck to each lip.
-  const tag = (text: string, x: number, y: number, z = 0.148) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshStandardMaterial({ map: tagTexture(text), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  // The top: an angle from back post to back post, its flat leg out over the board's top.
+  frame.add(angle, worldBox(2 * end, T, L, L, 0.25), 0, y1 - T / 2, z0 + T / 2 + L / 2);
+  const shelfLen = 2 * end - 0.002;
+  const depth = z1 - z0 - 2 * T - 0.002;
+  const zMid = (z0 + z1) / 2;
+  SHELF_Y.forEach((y, i) => {
+    const paint = workshopMaterial('paint', { colour: STEEL, chips: 0.5, oil: i ? 0.3 : 0.7, dust: i ? 1 : 0 });
+    const top = y + 0.015; // the deck's top, where the bins stand
+    frame.add(paint, worldBox(shelfLen, T, depth, WORKSHOP_TILE), 0, top - T / 2, zMid);
+    frame.add(paint, worldBox(shelfLen, 0.035, T, WORKSHOP_TILE), 0, top - 0.0175, zMid + depth / 2 + T / 2); // folded down at the front
+    frame.add(paint, worldBox(shelfLen, T, 0.014, WORKSHOP_TILE), 0, top - 0.035 + T / 2, zMid + depth / 2 - 0.007); // and back under
+    frame.add(paint, worldBox(shelfLen, 0.025, T, WORKSHOP_TILE), 0, top + 0.0125, zMid - depth / 2 + T / 2); // and up at the back
+    for (const s of [-1, 1]) {
+      addBolts(frame, steel, [[s * (end - L / 2), top - 0.017, z1 + T / 2]], [0, 0, 1], 0.012); // through the front posts into the fold
+      addBolts(frame, steel, [[s * (end + T), top - 0.017, z1 - L / 2], [s * (end + T), top + 0.012, z0 + L / 2]], [s, 0, 0], 0.012); // and the sides
+    }
+  });
+  const fixed = frame.build();
+  fixed.name = 'rackFrame';
+  g.add(fixed);
+  // Labels written on masking tape on the shelves' front folds, and one on the board by the cores.
+  const tag = (text: string, x: number, y: number, z = z1 + T + 0.001) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.026), labelMaterial(text, { ground: 'tape', aspect: 0.15 / 0.026 }));
     m.position.set(x, y, z);
+    m.rotation.z = (text.length % 3 - 1) * 0.015; // stuck on by hand
     g.add(m);
   };
 
@@ -319,9 +376,10 @@ export function buildSparesModel(): THREE.Group {
   const top = SHELF_Y[1] + 0.017;
   const low = SHELF_Y[0] + 0.017;
 
-  // Plugs: a yellow box open on top, two rows of four standing in it.
+  const fold = (y: number) => y - 0.0025; // a shelf's front fold's middle, for its label
+  // Plugs: a parts bin, two rows of four standing in it.
   {
-    const box = tray(0.4, 0.17, 0.05, M.plugBox);
+    const box = bin(0.4, 0.17, 0.06, 'PLUGS');
     box.position.set(-0.58, top, 0.02);
     g.add(box);
     shown.plug = [];
@@ -331,7 +389,6 @@ export function buildSparesModel(): THREE.Group {
       box.add(p);
       shown.plug.push(p);
     }
-    tag('PLUGS', -0.58, top - 0.01);
   }
   // Jets: a red organiser case, eight compartments, its clear lid propped open behind.
   {
@@ -350,11 +407,11 @@ export function buildSparesModel(): THREE.Group {
       c.add(j);
       shown.jet.push(j);
     }
-    tag('JETS', -0.06, top - 0.01);
+    tag('JETS', -0.06, fold(SHELF_Y[1]));
   }
-  // Pistons and rings: a blue box with the pistons stood in it, up to three.
+  // Pistons and rings: a parts bin with the pistons stood in it, up to three.
   {
-    const box = tray(0.4, 0.18, 0.035, M.pistonBox);
+    const box = bin(0.4, 0.18, 0.06, 'PISTONS');
     box.position.set(0.42, top, 0.02);
     g.add(box);
     shown.piston = [];
@@ -364,12 +421,11 @@ export function buildSparesModel(): THREE.Group {
       box.add(p);
       shown.piston.push(p);
     }
-    tag('PISTONS', 0.42, top - 0.01);
   }
-  // Inner tubes: a cardboard tray with the tubes laid in a stack, up to four.
+  // Inner tubes: a big parts bin with the tubes laid in a stack, up to four.
   {
-    const box = tray(0.3, 0.25, 0.06, M.card);
-    box.position.set(-0.5, low, 0.02);
+    const box = bin(0.3, 0.23, 0.07, 'TUBES');
+    box.position.set(-0.5, low, 0.017);
     g.add(box);
     shown.tube = [];
     for (let i = 0; i < 4; i++) {
@@ -380,7 +436,6 @@ export function buildSparesModel(): THREE.Group {
       box.add(t);
       shown.tube.push(t);
     }
-    tag('TUBES', -0.5, low - 0.01);
   }
   // Belts: hung in loops from two steel pegs on the board above the top shelf, two to a peg.
   {
@@ -397,7 +452,7 @@ export function buildSparesModel(): THREE.Group {
         shown.belt.push(b);
       }
     }
-    tag('BELTS', 0.46, low - 0.01);
+    tag('BELTS', 0.46, fold(SHELF_Y[0]));
   }
   // Sump gaskets: flat white boxes with a green band, stacked at the back, and the front one opened with its gasket propped up in its tray.
   {
@@ -419,7 +474,7 @@ export function buildSparesModel(): THREE.Group {
       g.add(box);
       shown.gasket.push(box);
     }
-    tag('GASKETS', -0.19, low - 0.01);
+    tag('GASKETS', -0.19, fold(SHELF_Y[0]));
   }
   // Wheel bearings: small orange cube boxes in a row at the back, and the front one opened with its bearing stood on edge beside it.
   {
@@ -442,7 +497,7 @@ export function buildSparesModel(): THREE.Group {
       g.add(box);
       shown.bearing.push(box);
     }
-    tag('BEARINGS', 0.12, low - 0.01);
+    tag('BEARINGS', 0.12, fold(SHELF_Y[0]));
   }
   // Valve cores: one to a clear bag stapled to a printed card, the cards hung on a peg on the board above the pistons, the front one first.
   {

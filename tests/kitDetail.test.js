@@ -83,6 +83,21 @@ describe('the helmet hooks (#738)', () => {
   });
 });
 
+describe('the spares rack (#738)', () => {
+  it('is slotted angle and pressed-steel shelves in one merged frame that nothing fights, with its bins labelled by hand', async () => {
+    const { buildSparesModel } = await import('../src/workshop/sparesModel.ts');
+    const rack = buildSparesModel();
+    const frame = rack.getObjectByName('rackFrame');
+    expect(frame.children.length).toBeLessThanOrEqual(5); // the board, the angle, the two shelves' paint and the bolts
+    expect(coplanarOverlaps(frame, { gap: 0.001, minArea: 2e-5, textured: true })).toEqual([]);
+    for (const text of ['PLUGS', 'PISTONS', 'TUBES']) {
+      const bin = rack.getObjectByName(`bin ${text}`);
+      expect(bin, text).toBeTruthy();
+      expect(coplanarOverlaps(bin, { gap: 0.001, minArea: 2e-5, textured: true }), text).toEqual([]);
+    }
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');

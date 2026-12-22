@@ -16,6 +16,7 @@
 //   labelMaterial, tyreWallMaterial           those two as shared materials, plain with no page to draw on
 //   sleeveMaterial(word)                      a road cone's reflective sleeve, scuffed at its edges, with START or FINISH on it or nothing
 //   paintedBoardMaterial(colour, rubs, l, h)  a painted board worn at its edges with a rubbed patch where each thing hangs on it
+//   slottedAngleMaterial(colour)              a leg of slotted steel angle, painted, punched along with slots and holes
 //   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
 //
 // Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
@@ -551,6 +552,50 @@ export function paintedBoardMaterial(colour: string, rubs: readonly number[], le
   }, colour, 0.75);
 }
 
+/**
+ * Slotted steel angle's material, for one 40 mm leg of it: chipped paint in `colour` punched along its length with a long slot and a round
+ * hole in turn, the way shelving angle comes. The texture is the leg's width across (u 0..1) and a quarter of a metre along (v), so a leg
+ * `l` long takes it as `worldBox(0.04, l, t, 0.04, 0.25)`.
+ */
+export function slottedAngleMaterial(colour: string): THREE.MeshStandardMaterial {
+  return onTexture(`slotted ${colour}`, () => drawn(`slotted ${colour}`, 64, (ctx, w, h, random) => {
+    ctx.fillStyle = colour; // the paint as paintTexture's, without its grimy foot, which banded a long post every tile
+    ctx.fillRect(0, 0, w, h);
+    mottle(ctx, w, h, random, 30, 0.07);
+    scratches(ctx, w, h, random, 30, 'rgba(196,192,184,A)');
+    for (let i = 0; i < 26; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 1 + random() * random() * 5;
+      blob(ctx, x, y, r * 1.25, random, 'rgba(255,255,255,0.18)');
+      blob(ctx, x, y, r, random, random() < 0.6 ? '#4b4a47' : '#6a4428');
+    }
+    const pitch = h / 3;
+    const hole = (draw: (grow: number) => void): void => {
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; // the pressed edge, catching the light
+      draw(2);
+      ctx.fillStyle = 'rgba(110,62,30,0.7)'; // rust on the cut edge
+      draw(1);
+      ctx.fillStyle = '#121110';
+      draw(0);
+    };
+    for (let i = 0; i < 3; i++) {
+      const y = pitch * i + pitch * 0.12;
+      const x = w * (0.42 + (random() - 0.5) * 0.02);
+      hole((g) => {
+        ctx.beginPath();
+        ctx.roundRect(x - 6.5 - g, y - g, 13 + g * 2, pitch * 0.48 + g * 2, 6.5 + g);
+        ctx.fill();
+      });
+      hole((g) => {
+        ctx.beginPath();
+        ctx.arc(w * 0.58, y + pitch * 0.75, 7 + g, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  }, 384), '#56606a', 0.6);
+}
+
 /** Stretches a geometry's UVs, 0..1 across, to `u` by `v` tiles: a cylinder of radius r and height h as `tiledUVs(geo, 2πr / tile, h / tile)`. */
 export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
   const uv = geo.getAttribute('uv');
@@ -588,6 +633,10 @@ export const KIT: Kit = {
     {
       name: 'paintedBoardMaterial', about: 'A painted board worn at its edges, with a darker rubbed patch where each thing hangs', takes: 'colour, rubs, length, height',
       sample: () => sampleMesh(new THREE.BoxGeometry(0.8, 0.16, 0.03).translate(0, 0.3, 0), paintedBoardMaterial('#5d7458', [0.25, 0.75], 0.8, 0.16)),
+    },
+    {
+      name: 'slottedAngleMaterial', about: 'A leg of slotted steel angle in chipped paint, punched along with slots and round holes', takes: 'colour',
+      sample: () => sampleMesh(new THREE.BoxGeometry(0.04, 0.5, 0.003).translate(0, 0.3, 0), slottedAngleMaterial('#5d6a72')),
     },
     {
       name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',
