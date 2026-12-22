@@ -99,11 +99,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 1 |
 | `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 1 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood | random, { height, branches, facing, mature, leaf } |  |  | 1 | 252 | 1 | 2 |
-| `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,690 | 1 | 1 |
-| `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 4,062 | 1 | 1 |
+| `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
+| `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 3,242 | 1 | 1 |
 | `hazelModel` | A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins | random, { height, leaf } |  | farShrubModel | 1 | 888 | 1 | 1 |
-| `hollyModel` | A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries | random, { height, leaf } |  | farShrubModel | 1 | 1,208 | 1 | 1 |
-| `snagModel` | A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x | random, { height } |  | farTreeModel | 1 | 724 | 1 | 1 |
+| `hollyModel` | A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries | random, { height, leaf } |  | farShrubModel | 1 | 1,232 | 1 | 1 |
+| `snagModel` | A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x | random, { height } |  | farTreeModel | 1 | 778 | 1 | 1 |
 | `rootTangleModel` | Roots hanging from a cut bank's edge, x along the edge and +z down the face | random, { roots, length, steps } |  |  | 1 | 142 | 1 | 1 |
 
 ### Palette

@@ -55,6 +55,14 @@ describe('the wood\'s trees (#848)', () => {
         expect(tris(far)).toBeLessThan(tris(geo) / 2);
       });
 
+      it('stays inside those whatever it is dealt', () => {
+        for (let i = 0; i < 24; i++) {
+          const g = t.make(seeded(1000 + i));
+          expect(tris(g)).toBeLessThanOrEqual(4000);
+          expect(tris(t.far(g))).toBeLessThanOrEqual(1200);
+        }
+      });
+
       it('keeps its far version where the tree stands, a crown about as wide', () => {
         const near = size(geo);
         const away = size(far);

@@ -208,8 +208,7 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
       const y = 30 + rnd() * (h - 60);
       g.strokeStyle = 'rgba(48,46,42,0.35)';
       g.lineWidth = 1.5;
-      g.beginPath(); g.ellipse(x, y, 4, 2.2, 0, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(x - 7, y + 3); g.lineTo(x, y + 1); g.lineTo(x + 7, y + 3); g.stroke(); // the brow over it
+      g.beginPath(); g.ellipse(x, y, 4, 2.2, 0, 0, Math.PI * 2); g.stroke(); // no brow: drawn on every face of the trunk, a brow read as a letter
     }
   }
   { // Dead wood: bleached silver-grey where the bark has gone, split along the grain, the last brown bark in patches, beetle holes.
@@ -843,7 +842,8 @@ function trunkStem(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, c
   const [u0, u1] = ATLAS[col];
   for (let t = 0; t < uv.count; t += 3) {
     const face = Math.floor(Math.min(uv.getX(t), uv.getX(t + 1), uv.getX(t + 2)) * sides + 1e-4);
-    for (let i = t; i < t + 3; i++) uv.setXY(i, u0 + 0.004 + (uv.getX(i) * sides - face) * (u1 - u0 - 0.008), v0 + uv.getY(i) * (v1 - v0));
+    // Kept off the atlas's top and bottom rows, which the filtering blends with the other end of the column into a dark ring at a join.
+    for (let i = t; i < t + 3; i++) uv.setXY(i, u0 + 0.004 + (uv.getX(i) * sides - face) * (u1 - u0 - 0.008), 0.01 + (v0 + uv.getY(i) * (v1 - v0)) * 0.98);
   }
   const c = new THREE.Color(shade);
   const colors = new Float32Array(geo.attributes.position.count * 3);
@@ -852,17 +852,22 @@ function trunkStem(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, c
   return geo;
 }
 
-/** A stem through `points` (Vector3s) from radius `r0` to `r1`, its bark mirrored up it every `every` m so the joins don't show; `whole` lays the column once up all of it. */
+/**
+ * A stem through `points` (Vector3s) from radius `r0` to `r1`, its bark mirrored up it every `every` m so the joins don't show; `whole` lays the
+ * column once up all of it. `flare` widens the foot of the first stretch, so a trunk spreads into the ground in one piece rather than a collar.
+ */
 function stemRun(
   points: THREE.Vector3[], r0: number, r1: number, col: AtlasColumn,
-  { every = 2.2, whole = false, sides = 7, shade = '#ffffff' }: { every?: number, whole?: boolean, sides?: number, shade?: THREE.ColorRepresentation } = {},
+  { every = 2.2, whole = false, sides = 7, shade = '#ffffff', flare = 1 }: {
+    every?: number, whole?: boolean, sides?: number, shade?: THREE.ColorRepresentation, flare?: number,
+  } = {},
 ): THREE.BufferGeometry[] {
   const total = points.reduce((s, p, i) => s + (i ? p.distanceTo(points[i - 1]) : 0), 0);
   const out: THREE.BufferGeometry[] = [];
   let along = 0;
   for (let i = 0; i + 1 < points.length; i++) {
     const len = points[i].distanceTo(points[i + 1]);
-    const ra = r0 + (r1 - r0) * (along / total);
+    const ra = (r0 + (r1 - r0) * (along / total)) * (i ? 1 : flare);
     const rb = r0 + (r1 - r0) * ((along + len) / total);
     const v = (m: number): number => {
       if (whole) return m / total;
@@ -870,10 +875,30 @@ function stemRun(
       const f = k - Math.floor(k);
       return Math.floor(k) % 2 ? 1 - f : f; // up the column, then back down it, so each join meets its own row of pixels
     };
-    out.push(trunkStem(points[i], points[i + 1], ra, rb, col, v(along), v(along + len), sides, shade));
+    // Each stretch runs a few centimetres into the next, so where the stem bends the two rims overlap rather than open a crack.
+    const end = i + 2 < points.length ? points[i + 1].clone().addScaledVector(points[i + 1].clone().sub(points[i]).normalize(), Math.min(0.05, rb * 0.3)) : points[i + 1];
+    // Cut where the bark turns back down the column, so a stretch never runs its texture from one side of a turn to the other squeezed flat.
+    const cuts = [0];
+    if (!whole) for (let m = (Math.floor(along / every) + 1) * every; m < along + len - 0.05; m += every) cuts.push((m - along) / len);
+    cuts.push(1);
+    for (let j = 0; j + 1 < cuts.length; j++) {
+      const [f0, f1] = [cuts[j], cuts[j + 1]];
+      const a = points[i].clone().lerp(points[i + 1], f0);
+      const b = f1 === 1 ? end : points[i].clone().lerp(points[i + 1], f1);
+      const from = along + len * f0;
+      const rising = Math.floor(from / every + 1e-6) % 2 === 0;
+      const to = j + 2 < cuts.length ? (rising ? 1 : 0) : v(along + len);
+      out.push(trunkStem(a, b, ra + (rb - ra) * f0, ra + (rb - ra) * f1, col, v(from), to, sides, shade));
+    }
     along += len;
   }
   return out;
+}
+
+/** `points` with one more `rise` m up the first stretch, so a `flare` spreads only the foot of the trunk. */
+function withFoot(points: THREE.Vector3[], rise: number): THREE.Vector3[] {
+  const [a, b] = points;
+  return [a, a.clone().lerp(b, Math.min(0.5, rise / a.distanceTo(b))), ...points.slice(1)];
 }
 
 /** A bough of a tree: from `a` to `b`, radius `r0` to `r1`, `depth` forks from the trunk; `tip` where it ends in a twig with nothing growing on from it. */
@@ -964,7 +989,7 @@ export function ashModel(random: Random, { height = 15, leaf = NO_TINT }: { heig
   const lean = new THREE.Vector3((random() - 0.5) * 0.3, 0, (random() - 0.5) * 0.3);
   const bole = [0, 0.33, 0.66, 1].map((t) => new THREE.Vector3(lean.x * t * t * 2, -0.25 + t * height * 0.4, lean.z * t * t * 2));
   const top = bole[bole.length - 1];
-  const solid = [...stemRun([new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, 0.9, 0)], 0.5 * k, 0.33 * k, 'ashBark'), ...stemRun(bole, 0.34 * k, 0.24 * k, 'ashBark')];
+  const solid = stemRun(withFoot(bole, 1.1), 0.34 * k, 0.24 * k, 'ashBark', { flare: 1.45 });
   const boughs: Bough[] = [];
   branchOut(random, top, UP, { fork: 4, len: height * 0.3, radius: 0.2 * k, levels: 2, spread: 0.8, upward: 0.28, shrink: 0.72 }, boughs);
   solid.push(...boughBark(boughs, 'ashBark', 2.2));
@@ -996,13 +1021,12 @@ export function beechModel(random: Random, { height = 18, leaf = NO_TINT }: { he
   const bole = [0, 0.5, 1].map((t) => new THREE.Vector3((random() - 0.5) * 0.15 * t, -0.25 + t * height * 0.3, (random() - 0.5) * 0.15 * t));
   const leader = [bole[2], new THREE.Vector3(0.2, height * 0.5, -0.1), new THREE.Vector3(0.1, height * 0.68, 0.15)];
   const solid = [
-    ...stemRun([new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, 1.1, 0)], 0.78 * k, 0.5 * k, 'beechBark', { sides: 9 }),
-    ...stemRun(bole, 0.52 * k, 0.42 * k, 'beechBark', { sides: 9 }),
+    ...stemRun(withFoot(bole, 1.3), 0.52 * k, 0.42 * k, 'beechBark', { sides: 9, flare: 1.5 }),
     ...stemRun(leader, 0.4 * k, 0.16 * k, 'beechBark', { sides: 8 }),
   ];
   const boughs: Bough[] = [];
   branchOut(random, bole[2], UP, { fork: 4, len: height * 0.26, radius: 0.28 * k, levels: 2, spread: 1.0, upward: 0.08, shrink: 0.7, bend: 0.3 }, boughs);
-  branchOut(random, leader[1], UP, { fork: 3, len: height * 0.2, radius: 0.17 * k, levels: 2, spread: 0.8, upward: 0.2, shrink: 0.7 }, boughs);
+  branchOut(random, leader[1], UP, { fork: 3, len: height * 0.22, radius: 0.17 * k, levels: 1, spread: 0.8, upward: 0.2, shrink: 0.75 }, boughs);
   solid.push(...boughBark(boughs, 'beechBark', 2.4));
   const sprays: THREE.BufferGeometry[] = [];
   const reach = height * 0.42;
@@ -1010,9 +1034,9 @@ export function beechModel(random: Random, { height = 18, leaf = NO_TINT }: { he
     if (b.depth < 1) continue;
     const out = b.b.clone().sub(b.a).normalize();
     const inner = 1 - Math.min(1, Math.hypot(b.b.x, b.b.z) / reach);
-    const n = b.tip === true ? 7 : b.depth >= 2 ? 4 : 2;
+    const n = b.tip === true ? 6 : b.depth >= 2 ? 4 : 2;
     for (let i = 0; i < n; i++) {
-      const at = b.tip === true && i < 4 ? b.b : along(b, 0.3 + random() * 0.7);
+      const at = b.tip === true && i < 3 ? b.b : along(b, 0.3 + random() * 0.7);
       const { yaw } = aim(out);
       // Beech holds its leaves in flat fans, near level, layer over layer.
       sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 1.8 * k, 0.9 * k, 0.12, 'beech', leafShade(random, leaf, inner)));
@@ -1126,8 +1150,7 @@ export function snagModel(random: Random, { height = 8 }: { height?: number } = 
   const trunk = [0, 0.33, 0.66, 1].map((t) => new THREE.Vector3(0.12 * t * t, -0.2 + t * height, -0.06 * t));
   const radiusAt = (y: number): number => R * (1 - 0.35 * Math.min(1, y / height));
   const solid = [
-    ...stemRun([new THREE.Vector3(0, -0.3, 0), new THREE.Vector3(0, 0.8, 0)], R * 1.45, R * 1.02, 'deadBark', { sides: 9 }),
-    ...stemRun(trunk, R, R * 0.64, 'deadBark', { sides: 9 }),
+    ...stemRun(withFoot(trunk, 1), R, R * 0.64, 'deadBark', { sides: 9, flare: 1.45 }),
   ];
   const top = trunk[3];
   // The snapped top: a stump of torn wood closing the trunk and splinters standing up round its rim.
