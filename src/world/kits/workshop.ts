@@ -15,6 +15,7 @@
 //   tyreWallTexture(text, { inner, dust })    a tyre's sidewall seen square on, its size moulded round it twice, for a RingGeometry from `inner` to 1
 //   labelMaterial, tyreWallMaterial           those two as shared materials, plain with no page to draw on
 //   sleeveMaterial(word)                      a road cone's reflective sleeve, scuffed at its edges, with START or FINISH on it or nothing
+//   paintedBoardMaterial(colour, rubs, l, h)  a painted board worn at its edges with a rubbed patch where each thing hangs on it
 //   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
 //
 // Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
@@ -24,6 +25,7 @@ import { canvasTexture } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
 import { boardFont } from '../boardFont.ts';
 import { reflectiveTapeTexture } from '../villageTextures.ts';
+import { timberTexture } from './timber.ts';
 import { materialBall, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
 
 export const WORKSHOP_STUFFS = ['paint', 'steel', 'heat', 'rubber', 'plastic', 'cone', 'mesh'] as const;
@@ -495,6 +497,60 @@ export function sleeveMaterial(word: string | null = null): THREE.MeshStandardMa
   return onTexture(`sleeve ${word ?? ''}`, () => sleeveTexture(word), '#f2f2ee', 0.45);
 }
 
+/**
+ * A painted board's material, for a box whose front face takes the whole texture (UVs 0..1 across it): the Timber kit's painted wood in
+ * `colour`, its brush marks along the board, the paint worn back to the grain along its edges, and a darker rubbed patch under each of `rubs`
+ * (0..1 along the board) where something hung there rubs it. `length` over `height` is the board's shape, so the patches stay round.
+ */
+export function paintedBoardMaterial(colour: string, rubs: readonly number[], length: number, height: number): THREE.MeshStandardMaterial {
+  return onTexture(`board ${colour} ${rubs.join(',')} ${length.toFixed(2)}`, () => {
+    const w = 512;
+    const h = Math.max(32, Math.round((w * height) / length));
+    return drawn(`board ${colour} ${rubs.join(',')} ${length.toFixed(2)}`, w, (ctx, cw, ch, random) => {
+      // The Timber kit's painted wood turned on its side, so its brush marks run along the board.
+      const wood = timberTexture(random, 'painted', colour).image;
+      for (let x = 0; x < cw; x += ch * 3) {
+        ctx.save();
+        ctx.translate(x, ch);
+        ctx.rotate(-Math.PI / 2);
+        ctx.drawImage(wood, 0, 0, ch, ch * 3);
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      for (let i = 0; i < 40; i++) { // long brush strokes along the board
+        const y = random() * ch;
+        ctx.lineWidth = 1 + random() * 2;
+        ctx.beginPath();
+        ctx.moveTo(random() * cw * 0.3, y);
+        ctx.lineTo(cw * (0.6 + random() * 0.4), y + (random() - 0.5) * 2);
+        ctx.stroke();
+      }
+      for (const edge of [0, ch]) { // the paint worn back to the grain along its edges
+        for (let i = 0; i < 40; i++) blob(ctx, random() * cw, edge + (edge ? -1 : 1) * random() * 4, 1 + random() * 3, random, `rgba(${120 + random() * 30},${92 + random() * 20},60,0.7)`);
+      }
+      for (const at of rubs) { // where a helmet rests: greyed and darkened, the paint polished thin
+        const x = at * cw;
+        const g = ctx.createRadialGradient(x, ch * 0.75, 0, x, ch * 0.75, ch * 0.8);
+        g.addColorStop(0, 'rgba(70,58,44,0.7)');
+        g.addColorStop(0.55, 'rgba(70,58,44,0.35)');
+        g.addColorStop(1, 'rgba(70,58,44,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - ch, 0, ch * 2, ch);
+        for (let i = 0; i < 10; i++) {
+          ctx.strokeStyle = `rgba(30,24,18,${0.2 + random() * 0.2})`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          const sx = x + (random() - 0.5) * ch;
+          const sy = ch * (0.5 + random() * 0.4);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + (random() - 0.5) * 10, sy + random() * 6);
+          ctx.stroke();
+        }
+      }
+    }, h);
+  }, colour, 0.75);
+}
+
 /** Stretches a geometry's UVs, 0..1 across, to `u` by `v` tiles: a cylinder of radius r and height h as `tiledUVs(geo, 2πr / tile, h / tile)`. */
 export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
   const uv = geo.getAttribute('uv');
@@ -528,6 +584,10 @@ export const KIT: Kit = {
     {
       name: 'tyreWallMaterial', about: 'A tyre\'s sidewall material, for a ring laid on the tyre\'s face', takes: 'text, { inner, dust }',
       sample: () => sampleMesh(new THREE.RingGeometry(0.17, 0.3, 32).translate(0, 0.3, 0), tyreWallMaterial('25x10-12', { inner: 0.57 })),
+    },
+    {
+      name: 'paintedBoardMaterial', about: 'A painted board worn at its edges, with a darker rubbed patch where each thing hangs', takes: 'colour, rubs, length, height',
+      sample: () => sampleMesh(new THREE.BoxGeometry(0.8, 0.16, 0.03).translate(0, 0.3, 0), paintedBoardMaterial('#5d7458', [0.25, 0.75], 0.8, 0.16)),
     },
     {
       name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',

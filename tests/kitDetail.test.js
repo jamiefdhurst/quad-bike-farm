@@ -70,6 +70,19 @@ describe('the tyre rack (#738)', () => {
   });
 });
 
+describe('the helmet hooks (#738)', () => {
+  it('are a painted board screwed to the wall with a bent hook for each thing, in one merged group, and nothing fights', async () => {
+    const { HelmetHooks, HOOK_ITEMS } = await import('../src/world/helmetHooks.ts');
+    const layout = { helmetHooks: { x: 0, z: 0, y: 1.5, length: 1.6 } };
+    const hooks = new HelmetHooks(new THREE.Group(), layout, () => 0);
+    const board = hooks.group.getObjectByName('hooksBoard');
+    expect(board).toBeTruthy();
+    expect(board.children.length).toBeLessThanOrEqual(3); // the board, the hooks' paint and the steel (the bends and the screws)
+    expect(coplanarOverlaps(board, { gap: 0.001, minArea: 2e-5, textured: true })).toEqual([]);
+    expect(Object.keys(hooks.items)).toEqual(HOOK_ITEMS);
+  });
+});
+
 describe('the cone course\'s cones (#738)', () => {
   it('are not a matched set: the second sits crooked and the third is faded, by place, not by a draw', async () => {
     const { buildConeCourse } = await import('../src/world/startLine.ts');

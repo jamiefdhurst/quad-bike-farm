@@ -1127,7 +1127,7 @@
   },
   "src/world/helmetHooks.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 1
     },
     "import-x/no-restricted-paths": {
       "count": 1

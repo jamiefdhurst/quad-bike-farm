@@ -24,7 +24,6 @@ const KNOWN_THIN = {
 
 /** Existing models that are plain colour all over, with why; each is for a detail item to fix and then remove. Never add a new thing here. */
 const KNOWN_PLAIN = {
-  helmetHooks: 'a painted board and plain hooks',
   sparesRack: 'a steel shelf and bins in flat colour',
   generator: 'a red painted housing in flat colour',
   compressor: 'a red painted tank in flat colour',
