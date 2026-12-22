@@ -225,3 +225,13 @@ describe('what the farm seed deals her quad and trailer (#925)', () => {
     expect(dealNeighbourVehicles(bare, 3)).toBe(bare);
   });
 });
+
+describe('her vehicles as parked in the yard (#1933)', () => {
+  it('leaves the bale spike off her tractor, and every other one as the traffic builds it', async () => {
+    const { buildParkedBody } = await import('../src/vehicle/vehicleBodies.ts');
+    expect(buildVehicleBody('tractor', 0x2f5a2f, null, null).object.getObjectByName('baleSpike').visible).toBe(true); // the lane's has it on
+    expect(buildParkedBody('tractor', 0x2f5a2f, null, null).object.getObjectByName('baleSpike').visible).toBe(false);
+    const meshes = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && m.visible) n++; }); return n; };
+    expect(meshes(buildParkedBody('tor', 0x5d6d4a, null, null).object)).toBe(meshes(buildVehicleBody('tor', 0x5d6d4a, null, null).object));
+  });
+});
