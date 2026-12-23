@@ -33,6 +33,7 @@
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
 //   --spots spawn,yard (only those of the frame budget's spots)
+//   --spot gateway=-92.4,180.1 (a spot of your own by its x and z in metres, measured as the budget's are and named as given; as many as wanted, #998)
 //   --short (the certified run's measurement, #1899: as the laptop, at `SHORT_SPOTS` only, one load, with the stages and none of the memory's
 //   extra collections. The load and the click are not slowed, as only the frames at the spots are measured: the CPU is slowed just before them.
 //   About a minute. tools/certify.mjs runs it on the branch and on main's build and holds the branch to tools/frameCheck.mjs)
@@ -115,8 +116,16 @@ const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).tr
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
 let root = here;
 let throwaway = null;
-const onlySpots = short ? SHORT_SPOTS : arg('--spots')?.split(',');
-const unknownSpot = onlySpots?.find((s) => !MEASURE_ARGS.spots.includes(s));
+// `--spot gateway=-92.4,180.1` (#998, as many as wanted): a spot of your own, stood at that x and z in metres and measured like the budget's, so a
+// place with no budget spot is measured on both builds from the same ground. With --spots only those are measured, with it; without, after the budget's.
+const placed = Object.fromEntries(args.flatMap((a, i) => (a === '--spot' ? [args[i + 1]] : [])).map((s) => {
+  const m = /^(\w+)=(-?[\d.]+),(-?[\d.]+)$/.exec(s ?? '');
+  if (!m) throw new Error(`--spot: say it as name=x,z in metres, not "${s}"`);
+  return [m[1], { x: Number(m[2]), z: Number(m[3]) }];
+}));
+const givenSpots = short ? SHORT_SPOTS : arg('--spots')?.split(',');
+const onlySpots = givenSpots || Object.keys(placed).length ? [...new Set([...(givenSpots ?? MEASURE_ARGS.spots), ...Object.keys(placed)])] : undefined;
+const unknownSpot = onlySpots?.find((s) => !MEASURE_ARGS.spots.includes(s) && !placed[s]);
 if (unknownSpot) throw new Error(`--spots: no spot ${unknownSpot} (${MEASURE_ARGS.spots.join(', ')})`);
 if (args.includes('--main')) {
   git('fetch', '-q', 'origin', 'main');
@@ -321,7 +330,7 @@ async function measureOnce(root, profileFor, showSteps) {
     await page.exposeFunction('perfHeap', () => heapNow(page)); // measureInPage's heap after each spot
     if (short && throttle > 1) await opened.slow();
     const spots = [...(onlySpots ?? MEASURE_ARGS.spots), ...(args.includes('--barn') ? ['barnLit'] : [])];
-    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots, frames: 10, dwell, movers: false, heap: !short });
+    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots, frames: 10, dwell, movers: false, heap: !short, placed });
     if (!refitsOnly && memory) memory.spots = await memoryAt(page);
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES, day: refitDay }) : undefined;

@@ -49,11 +49,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 3 |
-| `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 2 |
-| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 4 |
-| `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 7 |
-| `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 7 |
+| `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 4 |
+| `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 3 |
+| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 5 |
+| `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 6 |
+| `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 6 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
 | `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 15 | 180 | 2 | 1 |
 
@@ -112,7 +112,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 4 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 5 |
 
 ### Stone
 
@@ -130,7 +130,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 32 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 8 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 9 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
@@ -191,7 +191,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 33 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 44 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 45 |
 
 ### Village textures
 
@@ -276,7 +276,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `lockMaterials` | A chain's and a padlock's materials: chain gone brown, the lock's steel, its dark keyway | nothing |  |  | 3 | 864 | 3 | 1 |
 | `entranceMaterials` | The kit's materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth | random |  |  | 10 | 2,880 | 10 | 1 |
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
-| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 8 |
+| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 9 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
 | `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
 | `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 2 |

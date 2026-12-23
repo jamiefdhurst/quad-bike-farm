@@ -1,15 +1,17 @@
-// What stands in the riverside meadow (world/river.ts): the white posts that mark the crossing, the sheep hurdle that shuts the river in at the
-// meadow's east end, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
+// What stands in the riverside meadow (world/river.ts): the white posts that mark the crossing, the water gates where the river crosses a
+// boundary, the gateway from Hay Meadow, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
 // thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.ts).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
-import { canvasTexture } from './outbuildingProps.ts';
-import { matrixAt } from './hillProps.ts';
+import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
+import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { createRiver } from './river.ts';
-import { gateLeaf, gatePost } from './kits/gates.ts';
+import { addPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { plank } from './kits/timber.ts';
+import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
@@ -228,6 +230,76 @@ function buildRiversideCover(
   }
 }
 
+/** The gateway's two ends as `riverGateway` reads them: the gap's ends and how wide it is. */
+interface Gateway { pa: { x: number, z: number }; pb: { x: number, z: number }; gap?: { half: number } | null }
+
+/** A five-bar piece's u and v swapped on its two broad faces (a box's first eight corners), so the timber's grain runs along a rail, not across it. */
+function grainAlong(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < Math.min(8, uv.count); i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+  return geo;
+}
+
+/**
+ * The gateway from Hay Meadow (#998): a square hanging post with the leaf's two pins in its face and a shutting post with the latch's keeper, and the
+ * kit's five-bar leaf hung open on the pins, lying back along the way through's line, so it stands clear of it; all in the palette's timber and cast
+ * iron, the leaf's grain along its rails. The leaf has a collider along it, so you can't ride through it, and its group carries where it is hung
+ * (`userData.hinge`: x, y, z and the yaw it is turned by, its length along +z from there).
+ */
+function riverGateway(
+  gateway: Gateway, heights: Pick<TerrainHeight, 'heightAt'>, fixedBox: BuildContext['fixedBox'], { timber, iron }: { timber: THREE.Material, iron: THREE.Material },
+): THREE.Group {
+  const cx = (gateway.pa.x + gateway.pb.x) / 2;
+  const cz = (gateway.pa.z + gateway.pb.z) / 2;
+  const nx = gateway.pb.x - gateway.pa.x;
+  const nz = gateway.pb.z - gateway.pa.z;
+  const nl = Math.hypot(nx, nz) || 1;
+  const tx = -nz / nl;
+  const tz = nx / nl;
+  const half = (gateway.gap?.half ?? 2.5) + 0.25;
+  const posts = new Parts();
+  for (const sgn of [-1, 1]) {
+    const px = cx + tx * half * sgn;
+    const pz = cz + tz * half * sgn;
+    const foot = heights.heightAt(px, pz) - 0.4;
+    addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz); // 40 cm of it in the ground
+    fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
+  }
+  // The hinge line 6 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
+  const off = 0.06;
+  const hx = cx + tx * (half - 0.14 - off);
+  const hz = cz + tz * (half - 0.14 - off);
+  const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.07; // its latch end, downhill, still clear of the grass
+  // The hooks the leaf's straps hang on: an arm out of the hanging post's face and a pin up from its end, and the keeper its latch drops into on the
+  // shutting post's face.
+  for (const y of [0.3, 1.0]) {
+    posts.add(iron, new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), hx, hy + y, hz);
+    posts.add(iron, new THREE.CylinderGeometry(0.02, 0.02, off + 0.04, 6), cx + tx * (half - 0.14 - off / 2), hy + y - 0.05, cz + tz * (half - 0.14 - off / 2),
+      Math.PI / 2, Math.atan2(tx, tz));
+  }
+  const sy = heights.heightAt(cx - tx * half, cz - tz * half) + 0.02;
+  posts.add(iron, worldBox(0.08, 0.12, 0.05, 0.4), cx - tx * (half - 0.16), sy + 0.95, cz - tz * (half - 0.16), 0, Math.atan2(tx, tz));
+  const postGroup = posts.build();
+  postGroup.name = 'riverGatewayPosts';
+
+  const yaw = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
+  const len = half * 1.8;
+  const pieces = gateLeafPieces('five-bar', len).map((p) => {
+    p.geo.computeBoundingBox();
+    const box = p.geo.boundingBox;
+    return box && p.role === 'wood' && box.max.z - box.min.z > box.max.y - box.min.y ? { ...p, geo: grainAlong(p.geo) } : p;
+  });
+  const leaf = addPieces(new Parts(), { wood: timber, iron }, pieces, hx, hy, hz, yaw).build();
+  leaf.name = 'riverGatewayLeaf';
+  leaf.userData.hinge = { x: hx, y: hy, z: hz, yaw, len };
+  // Its collider: the leaf's 1.34 m stiles and its length, a hand's breadth thick, turned with it.
+  fixedBox(hx + Math.sin(yaw) * len / 2, hy + 0.66, hz + Math.cos(yaw) * len / 2, 0.06, 0.68, len / 2, yaw);
+  const all = new THREE.Group();
+  all.name = 'riverGateway';
+  all.add(postGroup, leaf);
+  return all;
+}
+
 /** Builds the riverside meadow's props and their colliders. `c` is the props context (props.ts). */
 export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType<typeof createRiver>> } | null {
   const { scene, models, layout, heights, physics, RAPIER, random, anchors, fixedBox, drawDistance, fields } = c;
@@ -253,67 +325,67 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     physics.createCollider(RAPIER.ColliderDesc.cuboid(0.08, (top - foot) / 2, 0.08).setTranslation(p.x, foot + (top - foot) / 2, p.z));
   }
 
-  // The river gates, wherever the river crosses a boundary: two stout posts, a rail across and boards hung from it by a chain's length that swing out
-  // downstream in the current, so the water runs through and nothing rides out. Their fence either side is #696's.
+  // The river gates, wherever the river crosses a boundary: a water gate as the farm would put one in (#998, Natural England's FG15): two stout
+  // sawn posts in the banks with iron caps, a peeled pole slung between them on iron straps, and a row of sawn droppers hung from it on loops of
+  // fencing wire, each cut to just clear the bank under it or dip into the water, so the water runs through, the droppers swing out downstream in
+  // the current and nothing rides out. All the farm's timber and cast iron from the palette. Their fence either side is #696's.
+  const timber = paletteMaterial('timber');
+  const iron = paletteMaterial('castIron');
   for (const h of river.hurdles(fields.gateways)) {
     const base = surface(h.x, h.z);
-    const top = base + 1.25;
     const span = h.half * 2;
-    const g = [];
+    // The pole 1.25 m over the water, or a metre over the bank at a post where the bank stands higher, as the fence beside it does: straight between.
+    const ends = [-1, 1].map((sgn) => Math.max(base + 1.25, heights.heightAt(h.x, h.z + sgn * h.half) + 1));
+    const topAt = (z: number): number => (ends[0] ?? NaN) + ((ends[1] ?? NaN) - (ends[0] ?? NaN)) * ((z - (h.z - h.half)) / span);
+    const parts = new Parts();
     for (const sgn of [-1, 1]) {
       const z = h.z + sgn * h.half;
+      const top = topAt(z);
       const foot = Math.min(heights.heightAt(h.x, z), base) - 0.4;
-      g.push(part(new THREE.BoxGeometry(0.26, top + 0.1 - foot, 0.26), h.x, foot + (top + 0.1 - foot) / 2, z, '#6e5a40'));
-      g.push(part(new THREE.BoxGeometry(0.33, 0.06, 0.33), h.x, top + 0.13, z, '#4f4332'));
-      g.push(part(new THREE.BoxGeometry(0.05, 0.22, 0.28), h.x - 0.15, top - 0.2, z, '#3b3d3f')); // the strap the rail bolts to
+      const tall = top + 0.2 - foot;
+      addPieces(parts, { post: timber, cap: iron }, gatePostPieces('square', { w: 0.26, h: tall, mid: tall / 2, tile: 1, cap: { w: 0.3, h: 0.05, y: tall + 0.024 } }), h.x, foot, z);
+      // The strap over the pole's end on the post's inner face, 5 mm into the post, bolted through above and below the pole, the heads proud of it.
+      const face = z - sgn * 0.13;
+      parts.add(iron, worldBox(0.2, 0.26, 0.04, 0.4), h.x, top, face - sgn * 0.015);
+      addBolts(parts, iron, [[h.x, top - 0.1, face - sgn * 0.035], [h.x, top + 0.1, face - sgn * 0.035]], [0, 0, -sgn], 0.02, { washer: false });
     }
-    g.push(part(new THREE.BoxGeometry(0.12, 0.14, span), h.x, top, h.z, '#7d6849'));
+    // The pole: 14 cm across, its grain along it, its ends in the posts.
+    const rise = (ends[1] ?? NaN) - (ends[0] ?? NaN);
+    const length = Math.hypot(span, rise);
+    const pole = new THREE.CylinderGeometry(0.07, 0.07, length, 8, 1);
+    const puv = pole.getAttribute('uv');
+    for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 0.44, puv.getY(i) * length);
+    parts.add(timber, pole, h.x, topAt(h.z), h.z, Math.atan2(span, rise));
     const n = Math.max(2, Math.round(span / 0.42));
     for (let i = 0; i < n; i++) {
-      const z = h.z - h.half + 0.3 + (i * (span - 0.6)) / (n - 1);
-      const len = 0.8 + random() * 0.3;
-      const board = new THREE.BoxGeometry(0.03, len, 0.14);
-      board.translate(0, -len / 2, 0);
-      board.rotateZ(-(0.1 + random() * 0.15)); // swung out downstream, east
-      g.push(paint(board.translate(h.x + 0.1, top - 0.08, z), ['#8a7455', '#7a6347', '#95805f'][Math.floor(random() * 3)]));
-      g.push(part(new THREE.BoxGeometry(0.012, 0.1, 0.012), h.x + 0.1, top - 0.06, z, '#2f3133')); // the chain's last link
+      const z = h.z - h.half + 0.4 + (i * (span - 0.8)) / (n - 1); // the end ones a hand's breadth clear of the posts
+      // Three draws a dropper, in the order the plain boards drew them, so nothing after them on the riverside's stream moves.
+      const cut = random();
+      const swing = 0.1 + random() * 0.15; // swung out downstream, its foot to the east (+x), where the river runs
+      const grain = Math.floor(random() * 3);
+      const top = topAt(z);
+      const hang = top - 0.17; // its top, under the pole, where the wire goes through it
+      // The ground under the pole and under where the swung foot ends up, whichever is higher, so a foot swung over a rising bank still clears it.
+      const below = heights.heightAt(h.x, z);
+      const under = Math.max(below, heights.heightAt(h.x + Math.max(0, hang - below) * Math.sin(swing), z));
+      const foot = under < base - 0.02 ? base - 0.04 - cut * 0.06 : under + 0.05 + cut * 0.1; // into the water a little, or clear of the bank
+      const len = hang - foot;
+      if (len < 0.2) continue; // the bank comes up too near the pole here: no room for one, nor its wire
+      parts.add(iron, new THREE.TorusGeometry(0.08, 0.005, 3, 6).scale(1, 1.72, 1), h.x, top - 0.0625, z); // the wire, round the pole and through the dropper: 36 triangles, as 88 of them are most of the gates' price
+      const dropper = plank(0.05, len, 0.12, 1).translate(0, -len / 2, 0);
+      const uv = dropper.getAttribute('uv');
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) + grain * 0.31 + i * 0.07, uv.getY(k) + grain * 0.4); // each cut from another part of the plank
+      parts.add(timber, dropper, h.x, hang, z, 0, 0, swing);
     }
-    const gate = new THREE.Mesh(mergeGeometries(g.map((x) => x.toNonIndexed())), solid);
+    const gate = parts.build();
     gate.name = 'riverGate';
-    gate.castShadow = true;
     group.add(gate);
     fixedBox(h.x, base + 0.3, h.z, 0.2, 1.8, h.half);
   }
 
   // The gateway from Hay Meadow (the plan's (420, 545)): two stout posts and a five-bar leaf hung open, standing clear of the way through.
   const gateway = (fields.gateways ?? []).find((w) => w.a === 'hay' && w.b === 'brook');
-  if (gateway && layout.hill.riverside.gates) {
-    const wood = new THREE.MeshStandardMaterial({ color: 0x7a6a52, roughness: 0.95 });
-    const iron = new THREE.MeshStandardMaterial({ color: 0x3b3d3f, roughness: 0.6, metalness: 0.5 });
-    const cx0 = (gateway.pa.x + gateway.pb.x) / 2;
-    const cz0 = (gateway.pa.z + gateway.pb.z) / 2;
-    const nx = gateway.pb.x - gateway.pa.x;
-    const nz = gateway.pb.z - gateway.pa.z;
-    const nl = Math.hypot(nx, nz) || 1;
-    const tx = -nz / nl;
-    const tz = nx / nl;
-    const half = (gateway.gap?.half ?? 2.5) + 0.25;
-    for (const sgn of [-1, 1]) {
-      const px = cx0 + tx * half * sgn;
-      const pz = cz0 + tz * half * sgn;
-      const foot = heights.heightAt(px, pz) - 0.4;
-      const post = gatePost('square', { post: wood, cap: wood }, { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }); // 40 cm of it in the ground
-      post.position.set(px, foot, pz);
-      group.add(post);
-      fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
-    }
-    const pivot = new THREE.Group();
-    pivot.position.set(cx0 + tx * (half - 0.14), heights.heightAt(cx0 + tx * half, cz0 + tz * half) + 0.02, cz0 + tz * (half - 0.14));
-    const leaf = gateLeaf('five-bar', half * 1.8, { wood, iron });
-    pivot.rotation.y = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
-    pivot.add(leaf);
-    group.add(pivot);
-  }
+  if (gateway && layout.hill.riverside.gates) group.add(riverGateway(gateway, heights, fixedBox, { timber, iron }));
 
   // The gravel laid over the crossing, a hand's breadth under the surface: a strip across the river between the posts, its pebbles breaking it. With
   // shaped banks (#999) it runs on up both landings to the field, narrowing as it climbs, so it tapers into the banks rather than stopping on the grass.

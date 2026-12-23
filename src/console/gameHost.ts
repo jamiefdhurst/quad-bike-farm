@@ -23,6 +23,7 @@ import { layByOf } from '../world/aRoadFittings.ts';
 import { gridPlace } from '../world/moor.ts';
 import { faceYaw } from '../world/trailProps.ts';
 import { waterEdge } from '../world/riverPlaces.ts';
+import { pointInPolygon } from '../world/polygons.ts';
 import { addRadioMusic, type RadiosGame } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload, type LoadDebugGame } from '../debug/loadDebug.ts';
 import type * as THREE from 'three';
@@ -96,7 +97,7 @@ export interface PlacesLayout {
   publicLane: { x: number, open: { minZ: number } };
   village?: { green: Maybe, pub?: { stop: Maybe } | null, approach?: { signs: { z: number }[], farm: { gateway: Point } } | null } | null;
   hill?: {
-    lane: { x: number }, stream: { z: number }, river?: { steps?: unknown } | null, viewpoint: Maybe, climb?: { points: XZ[] } | null,
+    lane: { x: number }, stream: { z: number }, river?: { steps?: unknown } | null, riverside?: { maxX: number } | null, viewpoint: Maybe, climb?: { points: XZ[] } | null,
     paddocks?: { east: { terraces?: { stand: Point } | null } } | null, pasture: Rect,
   } | null;
   woods?: Woods | null;
@@ -246,6 +247,33 @@ export function riffleSpot(brook: Brook): Point | null {
   return r ? { x: r.x, z: brook.zAt(r.x) + r.side * (waterEdge(brook, r.x, r.side) + 1.5) } : null;
 }
 
+/** A gap in a boundary as the river gates' places read it: its two ends, and its gap, shut and with no gate where the river runs through it. */
+export interface HostGateway { a?: string, b?: string, pa: Point, pb: Point, gap?: { half: number, shut?: boolean, gate?: unknown } | null }
+
+/**
+ * `tp me to rivergate` and `rivergateway` (#998). The first on the river's south bank 7 m upstream of the water gate at Brook Meadow's east end
+ * (`eastEnd`, its x), 2 m back from the water, so `face me 90` looks at it; the second 6 m into Brook Meadow through the gateway from Hay Meadow,
+ * beside its open leaf (`inMeadow` says which side that is). Either is null on a farm without it.
+ */
+export function brookMeadowPlaces(
+  brook: Brook, gateways: readonly HostGateway[], eastEnd: number, inMeadow: (x: number, z: number) => boolean,
+): { rivergate: Point | null, rivergateway: Point | null } {
+  const mid = (w: HostGateway): Point => ({ x: (w.pa.x + w.pb.x) / 2, z: (w.pa.z + w.pb.z) / 2 });
+  const gates = gateways.filter((w) => w.gap?.shut && !w.gap.gate && Math.abs(mid(w).z - brook.zAt(mid(w).x)) < 4);
+  const gate = gates.reduce<HostGateway | null>((best, w) => (!best || Math.abs(mid(w).x - eastEnd) < Math.abs(mid(best).x - eastEnd) ? w : best), null);
+  const x = gate ? mid(gate).x - 7 : NaN;
+  const rivergate = gate ? { x, z: brook.zAt(x) + waterEdge(brook, x, 1) + 2 } : null;
+  const way = gateways.find((w) => w.a === 'hay' && w.b === 'brook');
+  let rivergateway = null;
+  if (way) {
+    const m = mid(way);
+    const l = Math.hypot(way.pb.x - way.pa.x, way.pb.z - way.pa.z) || 1;
+    const through = [-1, 1].map((s) => ({ x: m.x + (s * (way.pb.x - way.pa.x) * 6) / l, z: m.z + (s * (way.pb.z - way.pa.z) * 6) / l })); // pa to pb crosses the line
+    rivergateway = through.find((p) => inMeadow(p.x, p.z)) ?? null;
+  }
+  return { rivergate, rivergateway };
+}
+
 /**
  * The farm's tracks' places (#689), on the new farm: `stonetrack` on the stone track north a third of the way to the pit, `farmbridge` 9 m up the south track from the
  * bridge, `boundarytrack` on the grass track in Lane Field, and `headland` on the headland inside Lane Field's north-west corner.
@@ -295,6 +323,7 @@ interface HostOwnGame {
     fields: {
       polygons: Record<string, XZ[]>;
       quarry?: Quarry | null;
+      gateways?: HostGateway[]; // the river gates' and the gateway's places read them (#998)
     };
     hutShape?: { footOfSteps: Point } | null;
     spawn: { player: Point & { yaw: number } };
@@ -400,6 +429,10 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     const moorSpots = moorPlaces(layout, g.world.roads);
     const trackSpots = trackPlaces(layout, g.world.roads);
     const heard = villageSoundPlaces(g.villageHost.spots); // where each of the village's sounds is its own (#1027)
+    const brookMeadow = layout.hill?.river && layout.hill.riverside && g.world.fields.polygons.brook
+      ? brookMeadowPlaces(needs(g.world.heights.brook, 'the brook'), g.world.fields.gateways ?? [], layout.hill.riverside.maxX,
+        (x, z) => pointInPolygon(g.world.fields.polygons.brook ?? [], x, z))
+      : null;
     const spots = {
       start: { x: layout.spawn.player.x, z: layout.spawn.player.z },
       yard: layout.yard,
@@ -471,6 +504,8 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       veteranoak: layout.woods?.oak ? { x: layout.woods.oak.x, z: layout.woods.oak.z + 12 } : null, // the great oak in the glade by the pond, twelve metres south of it
       river: layout.hill?.river ? needs(needs(g.world.heights.brook, 'the brook').crossing(), "the river's crossing").landing(1, 8) : null, // on the crossing's south landing, 8 m back from the water: from its one anchor (#999)
       riffle: layout.hill?.river?.steps ? riffleSpot(needs(g.world.heights.brook, 'the brook')) : null, // on the gravel bar beside the first riffle below the crossing (#1000)
+      rivergate: brookMeadow?.rivergate ?? null, // on the bank 7 m upstream of the water gate at Brook Meadow's east end (#998)
+      rivergateway: brookMeadow?.rivergateway ?? null, // 6 m into Brook Meadow from the gateway from Hay Meadow, its leaf hung open (#998)
       brookford: g.world.heights?.brook?.ford?.()?.landing(-1, 6) ?? null, // on the boundary track 6 m north of its ford over the east brook (#1060)
       pit: quarry ? (() => { const r = quarry.roadPoints.find((p) => p.t > 0.02); return r ? { x: r.x, z: r.z } : null; })() : null,
       pitgate: quarry ? (() => { const w = quarry.way; return { x: w.x + w.inward[0] * 6, z: w.z + w.inward[1] * 6 }; })() : null, // just inside the gate you come in by: the farm gate on the new farm (#685)

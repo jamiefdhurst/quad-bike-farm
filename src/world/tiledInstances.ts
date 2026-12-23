@@ -8,6 +8,14 @@ import { tileInstances, inDrawDistance } from './tiles.ts';
 export const COVER_TILE = 30; // metres a side for ground cover: small enough that the draw distance cuts cleanly
 export const MODEL_TILE = 60; // for hedges, trees and bushes, which have only frustum culling to gain
 
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** An instance's matrix: at (x, y, z), turned `yaw` about up and scaled. Here, below the props that use it, so none imports another for it (#998). */
+export function matrixAt(x: number, y: number, z: number, yaw: number, sx: number, sy = sx, sz = sx): THREE.Matrix4 {
+  const q = new THREE.Quaternion().setFromAxisAngle(UP, yaw);
+  return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
+}
+
 const at = (m: THREE.Matrix4): { x: number, z: number } => ({ x: m.elements[12], z: m.elements[14] });
 
 /**
