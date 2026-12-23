@@ -144,6 +144,14 @@ describe('each rule, on things made up for it', () => {
     expect(buildingBreak({ kind: 'prop', name: 'a crate', x: bx, z: bz, corners: boxCorners(bx, bz, 0.4, 0.4), solid: true }, ctx)).toBeNull(); // in the barn, not in its walls
   });
 
+  it('leaves a thing kept in a building on purpose alone in that building, and in no other (#1227)', () => {
+    expect(buildingBreak(post([446, 270], { inside: 'the Dutch barn' }), ctx)).toBeNull();
+    expect(buildingBreak(post([446, 270], { inside: 'the field shed' }), ctx)).toMatch(/Dutch barn/);
+    const listed = things.filter((t) => t.inside);
+    expect(listed.map((t) => t.name)).toContain("the stackyard's stack of square bales");
+    for (const t of listed) expect(t.inside, t.name).toBe('the Dutch barn');
+  });
+
   it('answers a builder asking before it places: a trough moved into a gateway breaks the gateway rule', () => {
     const [x, z] = at([420, 440]);
     const trough = { kind: 'trough', name: 'a trough', x, z, corners: boxCorners(x, z, 1.2, 0.4), solid: true };
