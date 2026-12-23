@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { TOOLS } from './toolKit.ts';
 import { TOOL_SHAPES } from './toolShapes.ts';
+import { streamFor } from '../world/propStreams.ts';
+import { brassMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 
 export { TOOL_SHAPES };
 
@@ -100,12 +102,43 @@ function materials(): ToolMaterials {
   shared = {
     chrome: mat(0xffffff, { map: texture(cc), roughness: 0.3, metalness: 0.85 }),
     oily: mat(0xffffff, { map: texture(oc), roughness: 0.45, metalness: 0.75 }),
-    steel: mat(0x8e9193, { roughness: 0.45, metalness: 0.7 }),
-    black: mat(0x1b1b1c, { roughness: 0.8 }),
-    rubber: mat(0x262422, { roughness: 0.9 }),
-    brass: mat(0xb08d45, { roughness: 0.4, metalness: 0.7 }),
+    steel: workshopMaterial('steel', { oil: 0.4 }), // worn bright in streaks, scratched and oily (#1358)
+    black: workshopMaterial('plastic', { colour: '#1b1b1c', chips: 0.6, dust: 0.2 }),
+    rubber: workshopMaterial('rubber', { dust: 0.3 }),
+    brass: brassMaterial(),
   };
   return shared;
+}
+
+/**
+ * A wooden handle's grain (#1358), from its own stream so no tool's draws move: dark lines wandering along it (canvas y, along the handle), the
+ * odd knot they part round, and the middle worn darker and smoother where the hand holds it.
+ */
+function woodGrain(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const random = streamFor('tool handle grain');
+  for (let i = 0; i < 26; i++) {
+    const x0 = random() * w;
+    ctx.strokeStyle = `rgba(60,36,16,${0.12 + random() * 0.18})`;
+    ctx.lineWidth = 0.6 + random() * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    for (let y = 0; y <= h; y += 16) ctx.lineTo(x0 + Math.sin(y * 0.03 + i) * (2 + random() * 3), y);
+    ctx.stroke();
+  }
+  for (let k = 0; k < 2; k++) {
+    const kx = random() * w;
+    const ky = 40 + random() * (h - 80);
+    ctx.fillStyle = 'rgba(70,40,18,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(kx, ky, 3 + random() * 3, 6 + random() * 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const held = ctx.createLinearGradient(0, h * 0.3, 0, h * 0.8);
+  held.addColorStop(0, 'rgba(40,24,10,0)');
+  held.addColorStop(0.5, 'rgba(40,24,10,0.22)');
+  held.addColorStop(1, 'rgba(40,24,10,0)');
+  ctx.fillStyle = held;
+  ctx.fillRect(0, h * 0.3, w, h * 0.5);
 }
 
 /** A grimy handle's material: a plastic or wooden colour, with streaks, smudges and fingerprints. */
@@ -115,8 +148,12 @@ function handleMaterial(base: string, random: () => number, { plastic = true, ch
   ctx.fillRect(0, 0, 128, 256);
   for (let i = 0; i < 40; i++) {
     ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.07})`;
-    ctx.fillRect(0, random() * 256, 128, 1 + random() * 3); // the moulding's lines, or the wood's grain
+    const at = random() * 256;
+    const width = 1 + random() * 3;
+    if (plastic) ctx.fillRect(0, at, 128, width); // the moulding's lines round it
+    else ctx.fillRect(at / 2, 0, width, 256); // the wood's grain, along it (#1358; the same draws, so nothing after them moves)
   }
+  if (!plastic) woodGrain(ctx, 128, 256);
   grime(ctx, 128, 256, random, 12);
   if (chewed) {
     for (let i = 0; i < 26; i++) {

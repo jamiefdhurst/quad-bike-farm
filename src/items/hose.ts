@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { worldBox } from '../world/outbuildingProps.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { brassMaterial, gardenHoseMaterial, tiledUVs, tubeUVs, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
 import { holdInView } from './heldView.ts';
 import type { ItemWorld } from './itemShapes.ts';
 
@@ -31,23 +35,35 @@ const HOSE_RADIUS = 0.0125; // metres: a 3/4 inch garden hose
 function buildReel(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'hoseReel';
-  const green = new THREE.MeshStandardMaterial({ color: 0x2f7a3a, roughness: 0.55 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.4, metalness: 0.7 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb08a3c, roughness: 0.35, metalness: 0.8 });
+  // The kits' stuff (#1358): the hose's ribbed green with its stripe, the reel's moulded green flanges, galvanised steel and worn brass.
+  const green = gardenHoseMaterial();
+  const flange = workshopMaterial('plastic', { colour: '#2f6a34', dust: 0.4, oil: 0 });
+  const steel = paletteMaterial('galvanised', { wear: 0.3 });
+  const brass = brassMaterial();
   // A post with a tap, and a wall-style reel on a frame.
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 0.9 }));
-  post.position.y = 0.55;
+  const post = new THREE.Mesh(worldBox(0.1, 1.25, 0.1, 0.5), paletteMaterial('timber', { wear: 0.4 })); // driven 15 cm into the ground
+  post.position.y = 0.475;
   g.add(post);
-  const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 10), brass);
-  tap.rotation.x = Math.PI / 2;
-  tap.position.set(0, 0.95, 0.1);
+  // A brass bib tap on its plate on the post's front: the body out from the plate, the spout turned down to the connector, the lever on top.
+  const tapParts = [
+    new THREE.BoxGeometry(0.06, 0.08, 0.008).translate(0, 0.95, 0.054), // the plate
+    new THREE.CylinderGeometry(0.016, 0.016, 0.07, 12).rotateX(Math.PI / 2).translate(0, 0.95, 0.09), // the body
+    new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10).translate(0, 0.93, 0.12), // the spout
+    new THREE.CylinderGeometry(0.006, 0.006, 0.025, 8).translate(0, 0.977, 0.09), // the spindle
+    new THREE.BoxGeometry(0.012, 0.008, 0.07).rotateX(-0.3).translate(0, 0.99, 0.105), // the lever
+  ];
+  const tap = new THREE.Mesh(mergeGeometries(tapParts.map((p) => p.toNonIndexed()), false), brass);
+  tap.name = 'hoseTap';
   g.add(tap);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 12), brass);
-  handle.position.set(0, 1.0, 0.12);
-  g.add(handle);
+  // The short feed from the tap's connector round into the reel's hub on the far side from the crank.
+  const feed = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.865, 0.12), new THREE.Vector3(0.12, 0.85, 0.2), new THREE.Vector3(0.22, 0.79, 0.25), new THREE.Vector3(0.225, 0.63, 0.25),
+    new THREE.Vector3(0.2, 0.55, 0.25), // over the flange's rim and down into the hub
+  ]), 20, 0.011, 8, false), green);
+  g.add(feed);
   for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.6, 0.04), steel);
-    leg.position.set(side * 0.16, 0.3, 0.25);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.04), steel); // its foot pushed into the ground
+    leg.position.set(side * 0.16, 0.225, 0.25);
     g.add(leg);
   }
   const drum = new THREE.Group();
@@ -63,10 +79,26 @@ function buildReel(): THREE.Group {
     drum.add(coil);
   }
   for (const side of [-1, 1]) {
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.015, 20), green);
+    const rim = new THREE.Mesh(tiledUVs(new THREE.CylinderGeometry(0.24, 0.24, 0.015, 24), 6, 0.1), flange);
     rim.position.y = side * 0.16;
     drum.add(rim);
+    for (let k = 0; k < 6; k++) { // the flange's moulded spokes
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.012, 0.022), flange);
+      spoke.rotation.y = (k / 6) * Math.PI;
+      spoke.position.y = side * 0.172;
+      drum.add(spoke);
+    }
   }
+  // The crank on the right-hand flange: an arm and a handle to turn it by.
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.17), flange);
+  arm.position.set(0, 0.185, 0.08);
+  drum.add(arm);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 10), workshopMaterial('plastic', { colour: '#1b1b1b', chips: 0.8 }));
+  knob.position.set(0, 0.23, 0.16);
+  drum.add(knob);
+  const connector = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.05, 10), brass); // the tap's connector, the hose's tail on it
+  connector.position.set(0, 0.885, 0.12); // on the spout
+  g.add(connector);
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
   });
@@ -83,19 +115,38 @@ function gunPart(gun: THREE.Object3D, name: string): THREE.Object3D {
 function buildGun(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'hoseGun';
-  const body = new THREE.MeshStandardMaterial({ color: 0xe0a020, roughness: 0.45 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.7 });
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.2, 10), body);
+  // The kits' stuff (#1358): scuffed yellow plastic, a black rubber grip, the trigger's black worn grey where the finger goes, and brass.
+  const body = workshopMaterial('plastic', { colour: '#e0a020', dust: 0.3, oil: 0.2 });
+  const black = workshopMaterial('rubber', { dust: 0.3 });
+  const worn = workshopMaterial('plastic', { colour: '#1b1b1b', chips: 0.9, dust: 0.2 });
+  const barrel = new THREE.Mesh(tiledUVs(new THREE.CylinderGeometry(0.016, 0.02, 0.2, 12), 0.5, 0.8), body);
   barrel.rotation.x = Math.PI / 2;
   barrel.position.z = -0.1;
   g.add(barrel);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.04), black);
-  grip.position.set(0, -0.06, 0.0);
+  const housing = new THREE.Mesh(tubeUVs(new THREE.CapsuleGeometry(0.021, 0.05, 4, 12), 0.021, 0.09), body); // the valve body where the barrel and the grip meet
+  housing.rotation.x = Math.PI / 2;
+  housing.position.set(0, -0.004, 0.0);
+  g.add(housing);
+  const rose = new THREE.Mesh(tiledUVs(new THREE.CylinderGeometry(0.024, 0.024, 0.035, 14), 0.6, 0.14), black); // the spray head's turning ring
+  rose.rotation.x = Math.PI / 2;
+  rose.position.z = -0.19;
+  g.add(rose);
+  const tipPiece = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.012, 12), brassMaterial());
+  tipPiece.rotation.x = Math.PI / 2;
+  tipPiece.position.z = -0.211;
+  g.add(tipPiece);
+  const grip = new THREE.Mesh(tubeUVs(new THREE.CapsuleGeometry(0.017, 0.09, 4, 12), 0.017, 0.12).scale(0.9, 1, 1.15), black); // the rubber grip, rounded to the hand
+  grip.position.set(0, -0.065, 0.004);
   grip.rotation.x = -0.25;
   g.add(grip);
-  const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.06, 0.012), black);
-  trigger.position.set(0, -0.04, -0.035);
+  const trigger = new THREE.Mesh(worldBox(0.014, 0.075, 0.012, WORKSHOP_TILE), worn); // the lever squeezed against the grip, worn grey
+  trigger.position.set(0, -0.046, -0.038); // its top pivoting up in the valve body
+  trigger.rotation.x = -0.25;
   g.add(trigger);
+  const click = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 12), workshopMaterial('plastic', { colour: '#d8701c', dust: 0.3 })); // the hose's click connector
+  click.position.set(0, -0.125, 0.027);
+  click.rotation.x = -0.25;
+  g.add(click);
   const tip = new THREE.Object3D();
   tip.name = 'nozzle';
   tip.position.z = -0.21;
@@ -189,7 +240,7 @@ export class Hose {
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute('position', new THREE.BufferAttribute(this.linePoints, 3).setUsage(THREE.DynamicDrawUsage));
     // Drawn as a tube the hose's own thickness (a 3/4 inch garden hose, about 2.5 cm across), rebuilt along the curve each frame it is held: a line is one pixel wide.
-    this.line = new THREE.Mesh(lineGeo, new THREE.MeshStandardMaterial({ color: 0x2f7a3a, roughness: 0.6 }));
+    this.line = new THREE.Mesh(lineGeo, gardenHoseMaterial());
     this.line.frustumCulled = false;
     this.line.visible = false;
     scene.add(this.line);

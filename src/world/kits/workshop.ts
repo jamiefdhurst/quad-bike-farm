@@ -18,8 +18,11 @@
 //   paintedBoardMaterial(colour, rubs, l, h)  a painted board worn at its edges with a rubbed patch where each thing hangs on it
 //   slottedAngleMaterial(colour)              a leg of slotted steel angle, painted, punched along with slots and holes
 //   ventedGuardMaterial()                     a perforated guard's heat-darkened steel, see-through at its holes
-//   stainMaterial(kind)                       a fuel or oil spill's stain with a tide line and runs, for a plane laid on a face
+//   stainMaterial(kind)                       a fuel or oil spill's stain with a tide line and runs, for a plane laid on a face, or feed spilt round
+//                                             a bin's foot (#1358)
 //   dripsMaterial()                           solvent run down a side from the rim above it, a dark tide and drips
+//   gardenHoseMaterial(), brassMaterial()     a ribbed green hose with its maker's stripe, and worn brass fittings (#1358: the hose and its reels)
+//   mouldedPlasticMaterial(colour, dust)      a big matt polyethylene moulding, faded at the top and scuffed low down (#1358: the feed bin)
 //   tiledUVs(geometry, u, v)                  stretches a geometry's 0..1 UVs to metres of its texture, as worldBox does a box's
 //
 // Its texture's scale is a quarter of a metre a tile: a box takes it as `worldBox(w, h, d, 0.25)`, a cylinder as `tiledUVs`.
@@ -794,13 +797,53 @@ export function ventedGuardMaterial(): THREE.MeshStandardMaterial {
 
 /**
  * A spill's stain, for a plane laid a millimetre off a face round where it was spilt: `fuel` a brown tide-marked patch with runs out to
- * its edges, `oil` the ground kit's black blot. See-through where there is none.
+ * its edges, `oil` the ground kit's black blot, `feed` dust and spilt pellets round a bin's foot, thickest where the scoop comes out at the
+ * canvas's foot (#1358). See-through where there is none.
  */
-export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial {
+export function stainMaterial(kind: 'fuel' | 'oil' | 'feed'): THREE.MeshStandardMaterial {
   const [r, g, b] = [52, 32, 12];
   const settings = { transparent: true, depthWrite: false, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   // Oil is the ground kit's soft blot, the farm's one oil stain, so no second one is drawn here (#738's recheck); fuel is its own, tide-marked.
   if (kind === 'oil') return sharedOn('stain oil', () => oilStainTexture(null, 'blot'), '#120e0a', settings);
+  if (kind === 'feed') {
+    return sharedOn('stain feed', () => drawn('stain feed', 256, (ctx, w, h, random) => {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) { // pale meal dust, a ragged ring round the foot, heaviest at the front
+        const a = random() * Math.PI * 2;
+        const front = Math.max(0, Math.sin(a));
+        const at = w * (0.3 + random() * 0.08 + front * 0.08);
+        const x = w / 2 + Math.cos(a) * at;
+        const y = h / 2 + Math.sin(a) * at;
+        const rad = w * (0.05 + random() * 0.06 + front * 0.05);
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        grad.addColorStop(0, `rgba(196,172,120,${0.5 + front * 0.3})`);
+        grad.addColorStop(1, 'rgba(196,172,120,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      for (let i = 0; i < 420; i++) { // the pellets: short brown cylinders lying every way, most in front
+        const a = random() < 0.6 ? Math.PI * (0.2 + random() * 0.6) : random() * Math.PI * 2;
+        const at = w * (0.3 + random() * 0.17);
+        const x = w / 2 + Math.cos(a) * at;
+        const y = h / 2 + Math.sin(a) * at;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(random() * Math.PI);
+        ctx.fillStyle = 'rgba(40,28,14,0.45)';
+        ctx.fillRect(-2.2, -0.6, 5, 2.6);
+        ctx.fillStyle = `rgb(${150 + random() * 40},${116 + random() * 30},${60 + random() * 20})`;
+        ctx.fillRect(-2.5, -1.2, 5, 2.4);
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'destination-in'; // faded out before the plane's edge, so it never shows as a square
+      const edge = ctx.createRadialGradient(w / 2, h / 2, w * 0.4, w / 2, h / 2, w * 0.5);
+      edge.addColorStop(0, 'rgba(0,0,0,1)');
+      edge.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+    }), '#b89a62', { ...settings, roughness: 0.9 });
+  }
   return sharedOn(`stain ${kind}`, () => drawn(`stain ${kind}`, 128, (ctx, w, h, random) => {
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < 18; i++) { // the soaked patch, ragged, round the middle where the cap or the spout stands
@@ -838,6 +881,83 @@ export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial 
       ctx.stroke();
     }
   }), '#5c3c16', settings);
+}
+
+/**
+ * A green garden hose's reinforced PVC (#1358), for a tube or a torus whose u runs along the hose and v round it: fine moulded ribs round it,
+ * a yellow maker's stripe along it with its name printed in it, the green dulled and scuffed with dirt in places. The ribs repeat 40 times
+ * over u, about every 5 cm on a two metre length. Shared; never change it.
+ */
+export function gardenHoseMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('garden hose', () => {
+    const t = drawn('garden hose', 128, (ctx, w, h, random) => {
+      ctx.fillStyle = '#2f7a3a';
+      ctx.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 4) { // the ribs, a dark line and a lit one round the hose
+        ctx.fillStyle = 'rgba(10,40,16,0.35)';
+        ctx.fillRect(x, 0, 1, h);
+        ctx.fillStyle = 'rgba(150,210,150,0.18)';
+        ctx.fillRect(x + 1, 0, 1, h);
+      }
+      ctx.fillStyle = '#d8b62a'; // the stripe along it, with the maker's mark in it, a quarter of the way round from where u starts
+      ctx.fillRect(0, h * 0.19, w, h * 0.12);
+      ctx.fillStyle = 'rgba(40,60,20,0.7)';
+      for (let x = 6; x < w; x += 30) ctx.fillRect(x, h * 0.22, 14, h * 0.06);
+      for (let i = 0; i < 30; i++) { // dirt and scuffs
+        ctx.fillStyle = `rgba(${random() < 0.5 ? '70,58,40' : '180,190,170'},${0.1 + random() * 0.2})`;
+        ctx.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 4);
+      }
+    }, 32);
+    t.repeat.set(40, 1);
+    return t;
+  }, '#2f7a3a', { roughness: 0.5 });
+}
+
+/**
+ * A big moulding in matt polyethylene (#1358), for a bin's side whose v runs from its foot (0) to its top (1) and whose u goes twice round it:
+ * the colour sun-faded towards the top, the faint swirl of the moulding, scuffed grey and grimed low down where boots and the barrow knock it,
+ * and with `dust` a pale film of feed dust and chaff over all of it (for a lid). Shared for each colour and dust; never change it.
+ */
+export function mouldedPlasticMaterial(colour: string, dust = 0): THREE.MeshStandardMaterial {
+  return sharedOn(`moulded ${colour} ${dust}`, () => drawn(`moulded ${colour} ${dust}`, 256, (ctx, w, h, random) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
+    const sun = ctx.createLinearGradient(0, 0, 0, h * 0.6); // faded towards the top
+    sun.addColorStop(0, 'rgba(214,214,186,0.22)');
+    sun.addColorStop(1, 'rgba(214,214,186,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h * 0.6);
+    mottle(ctx, w, h, random, 26, 0.05);
+    for (let i = 0; i < 36; i++) { // scuffs low down, short and mostly sideways
+      const y = h * (1 - Math.pow(random(), 1.6) * 0.35);
+      ctx.fillStyle = `rgba(${random() < 0.6 ? '150,150,140' : '46,40,30'},${0.12 + random() * 0.22})`;
+      ctx.fillRect(random() * w, y, 3 + random() * 16, 1 + random() * 2);
+    }
+    footAndDust(ctx, w, h, random, 0.3, dust);
+    for (let i = 0; i < 60 * dust; i++) { // chaff
+      ctx.fillStyle = `rgba(${170 + random() * 40},${140 + random() * 30},${80 + random() * 20},${0.4 + random() * 0.4})`;
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 4, 1);
+    }
+  }), colour, { roughness: 0.78 });
+}
+
+/**
+ * Brass fittings (#1358): a dull brown tarnish worn back to bright yellow brass in streaks and at the edges where hands and threads rub it,
+ * with green verdigris in a few pits. A quarter of a metre a tile. Shared; never change it.
+ */
+export function brassMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('brass', () => drawn('brass', 64, (ctx, w, h, random) => {
+    ctx.fillStyle = '#8a6a30';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { // worn bright
+      ctx.fillStyle = `rgba(226,190,100,${0.25 + random() * 0.4})`;
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 14, 1 + random() * 3);
+    }
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = `rgba(80,130,100,${0.2 + random() * 0.3})`;
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+  }), '#b08a3c', { roughness: 0.35, metalness: 0.8 });
 }
 
 /**
@@ -937,12 +1057,22 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 24, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0.3, 0), ventedGuardMaterial()),
     },
     {
-      name: 'stainMaterial', about: 'A fuel or oil spill\'s stain with a tide line and runs, see-through round it', takes: 'kind',
-      sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), stainMaterial('fuel')),
+      name: 'stainMaterial', about: 'A fuel or oil spill\'s stain with a tide line and runs, or feed spilt round a bin\'s foot, see-through round it',
+      takes: 'kind', kinds: ['fuel', 'oil', 'feed'],
+      sample: (kind = 'fuel') => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), stainMaterial(kind === 'oil' || kind === 'feed' ? kind : 'fuel')),
     },
     {
       name: 'dripsMaterial', about: 'Solvent run down a painted side from the rim above it: a dark tide under the edge and drips', takes: 'nothing',
       sample: () => sampleMesh(new THREE.PlaneGeometry(0.4, 0.2).translate(0, 0.3, 0), dripsMaterial()),
+    },
+    {
+      name: 'gardenHoseMaterial', about: 'A green garden hose, ribbed, with a yellow maker\'s stripe along it, for a tube whose u runs along it', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.TorusGeometry(0.2, 0.03, 10, 32).translate(0, 0.3, 0), gardenHoseMaterial()),
+    },
+    { name: 'brassMaterial', about: 'Brass fittings, tarnished and worn bright where they are handled', takes: 'nothing', sample: () => materialBall(brassMaterial()) },
+    {
+      name: 'mouldedPlasticMaterial', about: 'A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked', takes: 'colour, dust',
+      sample: () => sampleMesh(new THREE.CylinderGeometry(0.3, 0.27, 0.8, 32).translate(0, 0.4, 0), mouldedPlasticMaterial('#4c6a3c')),
     },
     {
       name: 'sleeveMaterial', about: 'A road cone\'s reflective sleeve, white tape scuffed at its edges, a word on it or none', takes: 'word',

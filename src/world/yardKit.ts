@@ -14,6 +14,7 @@ import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
+import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
 import { Track } from './track.ts';
@@ -195,8 +196,8 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
   const oldTimber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [96, 82, 62]), roughness: 0.97 });
   const rubber = new THREE.MeshStandardMaterial({ map: rubberTexture(random), roughness: 0.95 });
-  const hoseGreen = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.55 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3c, roughness: 0.4, metalness: 0.7 });
+  const hoseGreen = gardenHoseMaterial(); // the hose's ribbed green with its stripe, and its worn brass, from the workshop kit (#1358)
+  const brass = brassMaterial();
   const bristle = new THREE.MeshStandardMaterial({ color: 0x4a3c2a, roughness: 1 });
   const blue = new THREE.MeshStandardMaterial({ color: 0x2c5fae, roughness: 0.8 });
   const b = bag();
