@@ -42,6 +42,22 @@ function label(): THREE.CanvasTexture {
   return t;
 }
 
+const OPEN_TURN = 1.75; // radians the lid turns up about its back edge when the tin is open
+
+/** How the look bench poses the tin (#2155, debug/benchPieces.ts): open, as `setOpen(1)` leaves it, with the biscuits showing. */
+export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
+  {
+    name: 'open',
+    pose(model: THREE.Object3D): void {
+      const lid = model.getObjectByName('biscuit-tin-lid');
+      const biscuits = model.getObjectByName('biscuits');
+      if (!lid || !biscuits) throw new TypeError('the biscuit tin has no lid or biscuits to open');
+      lid.rotation.z = OPEN_TURN;
+      biscuits.visible = true;
+    },
+  },
+];
+
 /** The tin: a cream body with a blue band and printed label, rolled rims, a liner, biscuits, and a lid on a hinge. Returns { group, lid, setOpen, openness }. */
 /** The money tin as built: its group, its lid, and how far open the lid is. */
 export interface BiscuitTin {
@@ -73,6 +89,7 @@ export function buildBiscuitTin(): BiscuitTin {
   group.add(liner);
   // Biscuits stacked and leaning: rounds, some with a dark edge, as many as fit.
   const biscuits = new THREE.Group();
+  biscuits.name = 'biscuits';
   [[0, 0.03, 0], [0.04, -0.02, 0.1], [-0.045, -0.02, -0.12], [0.0, -0.055, 0.3], [-0.03, 0.055, -0.2]].forEach(([x, z, tilt], i) => {
     const b = new THREE.Group();
     b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.007, 16), MATS.biscuit));
@@ -117,7 +134,7 @@ export function buildBiscuitTin(): BiscuitTin {
     /** 0 shut to 1 open (the lid turns up about its back edge). */
     setOpen(t: number) {
       openness = Math.max(0, Math.min(1, t));
-      lid.rotation.z = openness * 1.75;
+      lid.rotation.z = openness * OPEN_TURN;
       biscuits.visible = openness > 0.02;
     },
     get openness() {

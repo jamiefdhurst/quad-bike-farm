@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 237 pieces.
+50 kit modules, 238 pieces.
 
 ## Kits by thing
 
@@ -61,7 +61,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 6 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 6 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
-| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 15 | 180 | 2 | 1 |
+| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 15 | 180 | 2 | 2 |
 
 ### Ground
 
@@ -71,9 +71,10 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `gratePieces` | A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x | kind | road, gully |  | 11 | 132 | 1 | 1 |
-| `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 1 |
+| `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 2 |
 | `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, or the tracks alone | kind | ramp, bank, ruts |  | 1 | 2 | 1 | 0 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
+| `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it | across, tile |  |  | 1 | 288 | 1 | 1 |
 
 ### Metal
 
@@ -283,8 +284,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildHenHouse` | The hens' house: a boarded box on four short legs under a felt apex roof, pop-hole, slide and one ramp, nest box with its lid hinged at the wall, netted vents, and a feeder; facing +x, 1.0 by 1.4 m | random, merge |  |  | 8 | 1,856 | 8 | 1 |
-| `buildPigArk` | The pig's ark: three curved galvanised sheets lapped on two timber runners, capped ends, a boarded back, a boarded front with a low doorway, straw inside; facing +x, 2.4 m long | random, merge |  |  | 6 | 2,084 | 6 | 1 |
+| `buildHenHouse` | The hens' house: a boarded box on four short legs under a felt apex roof, pop-hole, slide and one ramp, nest box with its lid hinged at the wall, netted vents, and a feeder; facing +x, 1.0 by 1.4 m | random, merge |  |  | 8 | 1,856 | 8 | 2 |
+| `buildPigArk` | The pig's ark: three curved galvanised sheets lapped on two timber runners, capped ends, a boarded back, a boarded front with a low doorway, straw inside; facing +x, 2.4 m long | random, merge |  |  | 6 | 2,084 | 6 | 2 |
 | `feedTexture` | Layers pellets and mixed corn, a tile every 10 cm | random |  |  | 1 | 2 | 1 | 0 |
 | `feedMaterial` | The feed as one shared material: the hens' feeder and the feed bucket | nothing |  |  | 1 | 288 | 1 | 1 |
 
