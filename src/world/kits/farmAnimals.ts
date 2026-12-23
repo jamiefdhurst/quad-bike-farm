@@ -27,8 +27,8 @@ export interface HenBreed {
   about: string;
   /** The body's feathers: each one's middle, its edge, and the shaft down it; `tip` a pale spot at the end of most (the speckled one's). */
   body: { base: string, edge: string, shaft: string, tip?: string };
-  /** The neck's long pointed hackles: their middle and their edge (the Sussex's black laced with white). */
-  hackle: { base: string, edge: string };
+  /** The neck's long pointed hackles: their middle, their edge (the Sussex's black laced with white), and how much of each the edge takes. */
+  hackle: { base: string, edge: string, rim: number };
   /** The head's small feathers. */
   head: string;
   /** The tail's feathers and their edge. */
@@ -47,7 +47,7 @@ export const HEN_BREEDS = {
   hybrid: {
     about: 'a rust-red hybrid layer (the commonest backyard hen): chestnut feathers with darker edges, a golden neck, pale in the tail and wing, yellow legs',
     body: { base: '#a2562b', edge: '#7c3c1c', shaft: '#c08550' },
-    hackle: { base: '#c99040', edge: '#8a5222' },
+    hackle: { base: '#c99040', edge: '#8a5222', rim: 0.2 },
     head: '#b8743a',
     tail: { base: '#4a2c1a', edge: '#d8c39c' },
     wing: { coverts: '#9a4e26', flight: '#8a4420', flightEdge: '#c9a070', primaries: '#d8c39c' },
@@ -57,7 +57,7 @@ export const HEN_BREEDS = {
   speckled: {
     about: 'a speckled hybrid: near-black feathers each tipped with a white speckle, a bronze-flecked neck, pale legs',
     body: { base: '#31241e', edge: '#17110e', shaft: '#4a3a30', tip: '#eee8da' },
-    hackle: { base: '#2e221c', edge: '#7a5a3c' }, // near-black like her body, bronze only at the edges (the critic read a brighter edge as a leopard collar)
+    hackle: { base: '#2e221c', edge: '#7a5a3c', rim: 0.08 }, // near-black, bronze only in a thin edge (a wide one read as a tan leopard collar)
     head: '#3a2c24',
     tail: { base: '#1e1714', edge: '#6a5a4c' },
     wing: { coverts: '#33251f', flight: '#2a201b', flightEdge: '#6e5c4a', primaries: '#1a1412' },
@@ -67,7 +67,7 @@ export const HEN_BREEDS = {
   sussex: {
     about: 'a Light Sussex: white, her neck\'s hackles black laced with white, a black tail and black in her wing, pale legs',
     body: { base: '#efebe0', edge: '#cfc7b4', shaft: '#f8f6ef' },
-    hackle: { base: '#1c1c1e', edge: '#e9e5d9' },
+    hackle: { base: '#1c1c1e', edge: '#e9e5d9', rim: 0.12 }, // a black stripe down each, edged white: a narrow edge, so the black shows
     head: '#ece8dd',
     tail: { base: '#1c1d20', edge: '#5a5e62' }, // black with a green-grey sheen at the edges, so its feathers read and it is not a black slab
     wing: { coverts: '#ebe6da', flight: '#e4dfd2', flightEdge: '#2a2a2c', primaries: '#1e1e20' },
@@ -126,15 +126,18 @@ function inPatch(g: Ctx, patch: Patch, draw: (x: number, y: number, w: number, h
  * One feather, its tip down: the whole shape in its edge colour, its middle over that drawn a little smaller and higher so the edge shows as a
  * darker rim round the tip, and its shaft. `long` stretches it (a hackle, a flight feather); `tip` a pale speckle at its end.
  */
-function feather(g: Ctx, random: Random, cx: number, cy: number, rx: number, ry: number, c: { base: string, edge: string, shaft?: string, tip?: string }): void {
+type FeatherColours = { base: string, edge: string, shaft?: string, tip?: string, rim?: number };
+
+function feather(g: Ctx, random: Random, cx: number, cy: number, rx: number, ry: number, c: FeatherColours): void {
   const f = 0.9 + random() * 0.2;
+  const rim = c.rim ?? 0.2; // how much of the feather its edge takes: the lower part of each is all that shows below the row laid over it
   g.fillStyle = tint(c.edge, f);
   g.beginPath();
   g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = tint(c.base, f);
   g.beginPath();
-  g.ellipse(cx, cy - ry * 0.16, rx * 0.8, ry * 0.82, 0, 0, Math.PI * 2);
+  g.ellipse(cx, cy - ry * rim * 0.8, rx * (1 - rim), ry * (1 - rim * 0.9), 0, 0, Math.PI * 2);
   g.fill();
   if (c.shaft) {
     g.strokeStyle = tint(c.shaft, f);
@@ -159,7 +162,7 @@ function feather(g: Ctx, random: Random, cx: number, cy: number, rx: number, ry:
  * width either side, so a patch that wraps round her has no seam.
  */
 function featherRows(
-  g: Ctx, random: Random, patch: Patch, w: number, rowH: number, c: { base: string, edge: string, shaft?: string, tip?: string }, wrap = false,
+  g: Ctx, random: Random, patch: Patch, w: number, rowH: number, c: FeatherColours, wrap = false,
   band: readonly [number, number] = [-1, 2],
 ): void {
   // `band` keeps to rows whose middles lie that far down the patch (0 its top, 1 its bottom), so a band of them ends in whole tips
@@ -272,7 +275,7 @@ function paintHen(g: Ctx, b: HenBreed, random: Random): void {
     g.fillStyle = tint(b.hackle.base, 0.7);
     g.fillRect(x, y, pw, ph);
   });
-  featherRows(g, random, 'hackle', 9, 11, { base: b.hackle.base, edge: b.hackle.edge }, true);
+  featherRows(g, random, 'hackle', 9, 11, b.hackle, true);
   featherRows(g, random, 'head', 9, 6, { base: b.head, edge: tint(b.head, 0.9), tip: b.body.tip });
   inPatch(g, 'comb', (x, y, pw, ph) => { // red, mottled, with a sheen
     g.fillStyle = '#b4241c';
@@ -510,7 +513,8 @@ function bodyGeometry(): THREE.BufferGeometry {
   const cape = fringe(new THREE.Vector3(0, 0.71, 0.7), 0.78, 11, 0.05, 0.012);
   onto(cape, 'hackle');
   parts.push(shaded(cape, shade));
-  const saddle = fringe(new THREE.Vector3(0, 0.41, -0.91), 0.5, 8, 0.06, 0.014);
+  // small and low, its edge all but into her: wider and prouder it read as a cap a third her size with a hard rim (the recheck)
+  const saddle = fringe(new THREE.Vector3(0, 0.41, -0.91), 0.36, 8, 0.035, 0.004);
   onto(saddle, 'body');
   parts.push(shaded(saddle, shade));
   // The tail. The second way of building it (#955): the first, ten flat blades splayed in two fans, read as cards stuck on her rump after
@@ -567,13 +571,16 @@ function wingGeometry(side: number): THREE.BufferGeometry {
     const z = -0.8 + 1.25 * un;
     const low = -0.4 + 0.5 * (1 - un) ** 1.5; // its lower edge sweeping up toward the tips
     const high = 0.55 - 0.1 * (1 - un);
+    // its back end rounds to the folded primaries' point, a little below its middle, not a straight cut across (the recheck)
+    const tipEnd = Math.min(1, un / 0.3);
+    const k = Math.max(0.06, Math.sqrt(1 - (1 - tipEnd) ** 2));
     for (let j = 0; j <= NV; j++) {
       const vn = j / NV;
-      const y = low + (high - low) * vn;
+      const y = low + (high - low) * (0.4 + (vn - 0.4) * k);
       const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
       // proud at its lower back edge, and sunk steeply at its top and front so it goes into her cleanly (a shallow crossing tore its front edge)
       const g = (1 - vn ** 3) * (1 - un ** 3);
-      const lift = 0.035 * g - 0.07 * (1 - g);
+      const lift = (0.035 * (0.6 + 0.4 * k)) * g - 0.07 * (1 - g);
       const p = trunkPoint(d.x, d.y, d.z, lift).sub(pivot);
       pos.push(p.x, p.y, p.z);
       uv.push(un, vn);
@@ -602,11 +609,14 @@ function wingGeometry(side: number): THREE.BufferGeometry {
  * Her neck, from its base: a round full ruff of hackles that swells out over her shoulders and sinks well into her body (so no rim of it
  * shows), narrowing up to her head, its base swept back a little. Turned like a pot (a lathe), so its uvs run round it and up it.
  */
+// The neck's root (sunk in her body) and its end (inside her head), from the neck's pivot. Built along +y from its root and turned and set
+// there by its mesh, so stretching it for a peck lengthens it along itself only (scaling it in the pivot's frame opened its ruff into a cape).
+const NECK_ROOT = new THREE.Vector3(0, -0.045, -0.045);
+const NECK_END = new THREE.Vector3(0, HEN.head[1] - 0.004, HEN.head[2] - 0.002);
+const NECK_TURN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), NECK_END.clone().sub(NECK_ROOT).normalize());
+
 function neckGeometry(): THREE.BufferGeometry {
-  const [, hy, hz] = HEN.head;
-  const a = new THREE.Vector3(0, -0.045, -0.045);
-  const b = new THREE.Vector3(0, hy - 0.004, hz - 0.002);
-  const len = a.distanceTo(b);
+  const len = NECK_ROOT.distanceTo(NECK_END);
   // narrow well inside her head, so it never lies just under the skull's surface where it could show through
   const profile: Array<[number, number]> = [[0.05, 0], [0.062, 0.15], [0.058, 0.32], [0.046, 0.5], [0.032, 0.66], [0.024, 0.78], [0.016, 0.88], [0.008, 1]];
   const geo = new THREE.LatheGeometry(profile.map(([r, t]) => new THREE.Vector2(r, t * len)), 22); // 22 round: at 16 its outline showed facets on her back
@@ -615,8 +625,6 @@ function neckGeometry(): THREE.BufferGeometry {
     const t = pos.getY(i) / len;
     pos.setZ(i, pos.getZ(i) - 0.018 * (1 - t) ** 2); // the base swept back over her shoulders (too little to need its normals again)
   }
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
-  geo.translate(a.x, a.y, a.z);
   onto(geo, 'hackle');
   return bake([shaded(geo)]);
 }
@@ -806,7 +814,10 @@ export function henModel(breed: HenBreedName): HenModel {
   group.add(body);
   const neck = new THREE.Group();
   neck.position.set(HEN.neck[0], HEN.neck[1], HEN.neck[2]);
-  neck.add(mesh(shared('neck', neckGeometry), 'hen neck'));
+  const neckMesh = mesh(shared('neck', neckGeometry), 'hen neck');
+  neckMesh.position.copy(NECK_ROOT);
+  neckMesh.quaternion.copy(NECK_TURN);
+  neck.add(neckMesh);
   body.add(neck);
   const head = new THREE.Group();
   head.position.set(HEN.head[0], HEN.head[1], HEN.head[2]);
@@ -869,7 +880,7 @@ export function henPose({ mode, t, phase, pace }: HenState): HenPose {
   };
   if (mode === 'run') {
     return {
-      bodyPitch: 0.28, bodyLift: Math.abs(Math.sin(Math.PI * steps)) * 0.025, neckPitch: 0.55, neckStretch: 1.15, headPitch: 0.1 - 0.83, headForward: 0.012,
+      bodyPitch: 0.28, bodyLift: Math.abs(Math.sin(Math.PI * steps)) * 0.025, neckPitch: 0.55, neckStretch: 1.08, headPitch: 0.1 - 0.83, headForward: 0.012,
       legSwing: [swing(0) * 0.7, swing(1) * 0.7], legLift: [lift(0, 0.7, 0.05), lift(1, 0.7, 0.05)], wingOpen: 0.45 + Math.sin(t * 26 + phase * 5) * 0.4,
     };
   }
@@ -892,8 +903,9 @@ export function henPose({ mode, t, phase, pace }: HenState): HenPose {
   const mix = (low: number, full: number, up: number) => (low + (full - low) * peck) * (1 - look) + up * look;
   const bodyPitch = mix(0.3, 0.72, 0.05); // she tips well forward to peck, not only her neck (the critic)
   const neckPitch = mix(0.55, 1.1, -0.1);
+  // the stretch is from the neck's root, so 1.06 to 1.33 puts the head about where a stretch from its pivot of 1.1 to 1.6 did
   return {
-    bodyPitch, bodyLift: mix(-0.012, -0.024, 0), neckPitch, neckStretch: mix(1.1, 1.6, 1), headPitch: mix(0.9, 1.5, -0.05) - bodyPitch - neckPitch, headForward: 0,
+    bodyPitch, bodyLift: mix(-0.012, -0.024, 0), neckPitch, neckStretch: mix(1.06, 1.33, 1), headPitch: mix(0.9, 1.5, -0.05) - bodyPitch - neckPitch, headForward: 0,
     legSwing: [0, 0], legLift: [0, 0], wingOpen: 0,
   };
 }
@@ -903,9 +915,11 @@ export function poseHen(model: HenModel, pose: HenPose): void {
   model.body.rotation.x = pose.bodyPitch;
   model.body.position.y = HEN.hip[1] + pose.bodyLift;
   model.neck.rotation.x = pose.neckPitch;
-  model.neck.children[0]?.scale.set(1, pose.neckStretch, pose.neckStretch);
+  model.neck.children[0]?.scale.set(1, pose.neckStretch, 1); // along itself only: its mesh is turned to lie along the neck
   model.head.rotation.x = pose.headPitch;
-  model.head.position.set(HEN.head[0], HEN.head[1] * pose.neckStretch, HEN.head[2] * pose.neckStretch + pose.headForward);
+  // the head rides the neck's end, which the stretch moves out from the neck's root along the neck
+  const s = pose.neckStretch;
+  model.head.position.set(HEN.head[0], NECK_ROOT.y + (HEN.head[1] - NECK_ROOT.y) * s, NECK_ROOT.z + (HEN.head[2] - NECK_ROOT.z) * s + pose.headForward);
   for (const w of model.wings) w.pivot.rotation.z = w.side * pose.wingOpen;
   model.legs.forEach((leg, k) => {
     leg.rotation.x = -(pose.legSwing[k] ?? 0);
