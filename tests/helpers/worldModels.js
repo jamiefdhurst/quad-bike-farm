@@ -159,9 +159,9 @@ export async function buildWorldModels() {
   const { coneGates, coneSpots, courseRules, DEFAULT_CONE_PARAMS } = await import('../../src/npc/coneCourse.ts');
   const course = coneGates({ ...LAYOUT.coneCourse, x: 0, z: 0 });
   add('setPiece', 'coneCourse', buildConeCourse, (b) => b(c.scene, heightAt, coneSpots(course), { gates: course, rules: courseRules(course, DEFAULT_CONE_PARAMS) }).group);
-  // The orchard's houses and a hen (#1397), the neighbour's quad and tractor (her trailer is the tipper's own model, built by tests/vehicleModels.test.js), the
+  // The orchard's houses, a hen (#1397) and the pig (#1398), the neighbour's quad and tractor (her trailer is the tipper's own model, built by tests/vehicleModels.test.js), the
   // vehicle mover's pickup, the rolling road's trailer and a bundle of brushwood.
-  shared('henHouse', 'pigArk', 'hen', 'henSussex', 'henSpeckled', 'farmQuad', 'loaderTractor', 'transporter', 'rolling-road-trailer', 'brushwood');
+  shared('henHouse', 'pigArk', 'hen', 'henSussex', 'henSpeckled', 'pig', 'farmQuad', 'loaderTractor', 'transporter', 'rolling-road-trailer', 'brushwood');
   // The field landmarks (#815) stand on the new farm, so they are built on its ground and with its places.
   const c2 = { ...c, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)) };
   const spot = (kind) => two.fieldLandmarks.find((l) => l.kind === kind);
