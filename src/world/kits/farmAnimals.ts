@@ -47,10 +47,10 @@ export const HEN_BREEDS = {
   hybrid: {
     about: 'a rust-red hybrid layer (the commonest backyard hen): chestnut feathers with darker edges, a golden neck, pale in the tail and wing, yellow legs',
     body: { base: '#a2562b', edge: '#7c3c1c', shaft: '#c08550' },
-    hackle: { base: '#c99040', edge: '#8a5222', rim: 0.2 },
+    hackle: { base: '#c4863a', edge: '#dcae5e', rim: 0.25 }, // gold streaked with straw, close in tone: a darker edge read as a lattice
     head: '#b8743a',
-    tail: { base: '#4a2c1a', edge: '#d8c39c' },
-    wing: { coverts: '#9a4e26', flight: '#8a4420', flightEdge: '#c9a070', primaries: '#d8c39c' },
+    tail: { base: '#7a3a1a', edge: '#4a220e' }, // chestnut close to her body, edged darker (Jamie, 23 December 2026)
+    wing: { coverts: '#9a4e26', flight: '#8a4420', flightEdge: '#5e2c12', primaries: '#6e3418' }, // no cream: it read as stripes at the wing's end
     legs: '#d8a838',
     beak: '#d7b350',
   },
@@ -67,7 +67,7 @@ export const HEN_BREEDS = {
   sussex: {
     about: 'a Light Sussex: white, her neck\'s hackles black laced with white, a black tail and black in her wing, pale legs',
     body: { base: '#efebe0', edge: '#cfc7b4', shaft: '#f8f6ef' },
-    hackle: { base: '#1c1c1e', edge: '#e9e5d9', rim: 0.12 }, // a black stripe down each, edged white: a narrow edge, so the black shows
+    hackle: { base: '#1c1c1e', edge: '#e9e5d9', rim: 0.25 }, // a black stripe down the middle of each, white either side
     head: '#ece8dd',
     tail: { base: '#1c1d20', edge: '#5a5e62' }, // black with a green-grey sheen at the edges, so its feathers read and it is not a black slab
     wing: { coverts: '#ebe6da', flight: '#e4dfd2', flightEdge: '#2a2a2c', primaries: '#1e1e20' },
@@ -226,6 +226,42 @@ function scales(g: Ctx, random: Random, colour: string): void {
   });
 }
 
+/**
+ * The neck's hackles (their third way, #955): long narrow pointed feathers in rows down her neck, each laid over the roots of the row below,
+ * their tips toward her shoulders, each in its edge colour with its middle down it in its base (`rim` of its width the edge takes each side):
+ * streaks down her neck as a hen's are, where rows of round-ended feathers read as a lattice.
+ */
+function hackles(g: Ctx, random: Random, c: { base: string, edge: string, rim: number }): void {
+  const lancet = (cx: number, tip: number, hw: number, len: number, colour: string) => {
+    g.fillStyle = colour;
+    g.beginPath();
+    g.moveTo(cx, tip);
+    g.quadraticCurveTo(cx + hw * 1.7, tip - len * 0.45, cx + hw * 0.5, tip - len);
+    g.lineTo(cx - hw * 0.5, tip - len);
+    g.quadraticCurveTo(cx - hw * 1.7, tip - len * 0.45, cx, tip);
+    g.fill();
+  };
+  inPatch(g, 'hackle', (x, y, pw, ph) => {
+    g.fillStyle = tint(c.base, 0.7);
+    g.fillRect(x, y, pw, ph);
+    const w = 7;
+    const rowH = 9;
+    let row = 0;
+    for (let tip = y + ph + rowH; tip > y - rowH; tip -= rowH, row++) { // the bottom row first, so each row above lies over its roots
+      for (let cx = x - w + (row % 2) * (w / 2); cx < x + pw + w; cx += w) {
+        const jx = cx + (random() - 0.5) * w * 0.3;
+        const jt = tip + (random() - 0.5) * rowH * 0.3;
+        const len = 34 * (0.85 + random() * 0.3);
+        const f = 0.88 + random() * 0.24;
+        for (const dx of [-pw, 0, pw]) { // the patch wraps round her neck
+          lancet(jx + dx, jt, w * 0.6, len, tint(c.edge, f));
+          lancet(jx + dx, jt - len * 0.06, w * 0.6 * (1 - 2 * c.rim), len * 0.9, tint(c.base, f));
+        }
+      }
+    }
+  });
+}
+
 /** Paints a breed's whole atlas. Draws from its own stream, so a breed's feathers are the same every time and move nothing else. */
 function paintHen(g: Ctx, b: HenBreed, random: Random): void {
   g.fillStyle = b.body.base;
@@ -270,12 +306,7 @@ function paintHen(g: Ctx, b: HenBreed, random: Random): void {
     featherRows(g, random, 'wing', 16, 10, { base: b.wing.coverts, edge: b.body.edge, shaft: b.body.shaft, tip: b.body.tip }, false, [-0.5, 0.2]); // the bow
   });
   longFeathers(g, random, 'tail', 12, b.tail, 'down'); // six a side of the closed tail, round which the patch wraps
-  // The hackles: long narrow pointed feathers in rows down her neck, each laid over the roots of the row below, their tips toward her shoulders.
-  inPatch(g, 'hackle', (x, y, pw, ph) => {
-    g.fillStyle = tint(b.hackle.base, 0.7);
-    g.fillRect(x, y, pw, ph);
-  });
-  featherRows(g, random, 'hackle', 9, 11, b.hackle, true);
+  hackles(g, random, b.hackle);
   featherRows(g, random, 'head', 9, 6, { base: b.head, edge: tint(b.head, 0.9), tip: b.body.tip });
   inPatch(g, 'comb', (x, y, pw, ph) => { // red, mottled, with a sheen
     g.fillStyle = '#b4241c';
@@ -510,45 +541,57 @@ function bodyGeometry(): THREE.BufferGeometry {
   const parts = [trunk];
   // Her hackle falling over her shoulders and breast round the neck's root, in points, so the neck grows out of feathers and not out of a
   // collar (the critic's lampshade); and her saddle's feathers round the tail's root, so the tail grows out from under them.
-  const cape = fringe(new THREE.Vector3(0, 0.71, 0.7), 0.78, 11, 0.05, 0.012);
+  const cape = fringe(new THREE.Vector3(0, 0.71, 0.7), 0.78, 11, 0.05, 0.004); // its edge all but into her: prouder, it left a rim at her back
   onto(cape, 'hackle');
   parts.push(shaded(cape, shade));
   // small and low, its edge all but into her: wider and prouder it read as a cap a third her size with a hard rim (the recheck)
   const saddle = fringe(new THREE.Vector3(0, 0.41, -0.91), 0.36, 8, 0.035, 0.004);
   onto(saddle, 'body');
   parts.push(shaded(saddle, shade));
-  // The tail. The second way of building it (#955): the first, ten flat blades splayed in two fans, read as cards stuck on her rump after
-  // three rounds. A hen's tail, from the breed pages and the poultry glossaries, is a closed fan of stiff feathers carried up at 35 to 45
-  // degrees, broad from the side and narrow from behind, its root hidden in the soft feathers of her rump. So it is one closed wedge, a
-  // ball drawn out along its axis, its root buried in her rump, widening to a rounded end and thinning as it goes, its feathers painted
-  // along it with their tips stepped at its end. Its poles lie on its axis, so its uvs run along it (v 1 at the root) and round it (u).
-  const lift = 0.7; // radians up from straight back
-  const axis = new THREE.Vector3(0, Math.sin(lift), -Math.cos(lift));
-  const across = new THREE.Vector3(0, -Math.cos(lift), -Math.sin(lift)); // in her middle plane, square to the axis (this way round keeps the faces out)
-  const root = new THREE.Vector3(0, 0.122, -0.1);
-  const L = 0.15;
-  const tail = shapedSphere(14, 14, (x, y, z) => {
-    const t = (1 - y) / 2; // 0 at the root, 1 at the end
+  // The tail. The third way of building it (#955, Jamie agreed 23 December 2026): the first, ten flat blades splayed apart, read as cards
+  // stuck on her rump; the second, one closed wedge, as a painted block from behind and a box from the side. A hen's tail is two fans of stiff
+  // feathers, one each side, meeting low at her rump and opening upward into an upturned V with a gap between, each fan closed (its feathers
+  // overlap) with their tips stepped. So each feather is a blade of its own, five a side fanned from 22 to 58 degrees up, the upper ones
+  // splayed further out, their roots together under the saddle's feathers and their tips drooping a little.
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 5; k++) {
+      const up = 0.38 + 0.16 * k;
+      const dir = new THREE.Vector3(s * (0.05 + 0.025 * k), Math.sin(up), -Math.cos(up)).normalize();
+      const from = new THREE.Vector3(s * (0.006 + 0.0015 * k), 0.118, -0.092);
+      const length = 0.1 + 0.012 * k;
+      const across = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(s, 0, 0)).normalize();
+      const out = new THREE.Vector3().crossVectors(across, dir).normalize();
+      const droop = (t: number) => new THREE.Vector3(0, -0.016 * t * t, 0);
+      const blade = featherBlade((t) => ({ p: from.clone().addScaledVector(dir, t * length).add(droop(t)), out }), 0.016, 0.0035, s < 0 ? k : 11 - k, 12);
+      onto(blade, 'tail');
+      parts.push(shaded(blade, (_x, y) => 0.78 + 0.2 * Math.min(1, Math.max(0, (y - 0.12) / 0.1))));
+    }
+  }
+  return bake(parts);
+}
+
+/**
+ * One stiff feather as a thin blade of its own (#955: the tail's third way, and the wing's primaries): `centre(t)` gives its middle line from
+ * its root (t 0) to its tip (t 1) and which way is out of its flat face; it is `half` wide either side, narrower at its root and rounded at its
+ * tip, `thick` through. Its uvs take one feather's slot of `count` across a patch painted by `longFeathers` (v 1 at its root).
+ */
+function featherBlade(centre: (t: number) => { p: THREE.Vector3, out: THREE.Vector3 }, half: number, thick: number, slot: number, count: number): THREE.BufferGeometry {
+  const geo = shapedSphere(6, 10, (x, y, z) => {
+    const t = (1 - y) / 2;
     const r = Math.hypot(x, z);
     const nx = r > 1e-6 ? x / r : 0;
     const nz = r > 1e-6 ? z / r : 0;
-    // its outline: thick and soft at the root (her rump's cushion), widening to a blunt end rounded off only in its last part, where the
-    // feathers' tips step (a ball's own taper made round one of this way a paddle)
-    const end = t > 0.84 ? Math.sqrt(Math.max(0, 1 - ((t - 0.84) / 0.16) ** 2)) : 1;
-    const start = t < 0.12 ? Math.sqrt(Math.max(0, 1 - ((0.12 - t) / 0.12) ** 2)) : 1;
-    const wide = (0.024 + 0.044 * t) * end * start;
-    const thick = (0.022 - 0.014 * t) * end * start;
-    // each feather's tip its own: round it, alternate ones a little shorter, so its end is a row of points and not a plank's end
-    const k = Math.round(((Math.atan2(nz, nx) + Math.PI) / (Math.PI * 2)) * 14);
-    const reach = t * L * (k % 2 ? 0.93 : 1);
-    const p = root.clone().addScaledVector(axis, reach).addScaledVector(across, nz * wide);
-    // its two sides spread apart toward its top edge, an upturned V from behind as a hen's two fans of tail feathers are, not a post
-    p.x += nx * thick + Math.sign(nx) * 0.016 * Math.max(0, -nz) * t;
+    const { p, out } = centre(t);
+    const along = centre(Math.min(1, t + 0.02)).p.sub(centre(Math.max(0, t - 0.02)).p).normalize();
+    const across = new THREE.Vector3().crossVectors(out, along).normalize();
+    const face = new THREE.Vector3().crossVectors(along, across).normalize();
+    const end = t > 0.7 ? Math.sqrt(Math.max(0, 1 - ((t - 0.7) / 0.3) ** 2)) : 1;
+    p.addScaledVector(across, nx * half * (0.5 + 0.5 * Math.min(1, t / 0.3)) * end).addScaledVector(face, nz * thick * (1 - 0.5 * t) * Math.max(end, 0.3));
     return [p.x, p.y, p.z];
   });
-  onto(tail, 'tail');
-  parts.push(shaded(tail, (_x, y) => 0.78 + 0.2 * Math.min(1, Math.max(0, (y - 0.12) / 0.1))));
-  return bake(parts);
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (slot + 0.5 - 0.42 * Math.cos(Math.PI * 2 * uv.getX(i))) / count);
+  return geo;
 }
 
 /**
@@ -568,7 +611,7 @@ function wingGeometry(side: number): THREE.BufferGeometry {
   const uv: number[] = [];
   for (let i = 0; i <= NU; i++) {
     const un = i / NU;
-    const z = -0.8 + 1.25 * un;
+    const z = -0.62 + 1.07 * un; // its back end over the primaries, which lie on her behind it
     const low = -0.4 + 0.5 * (1 - un) ** 1.5; // its lower edge sweeping up toward the tips
     const high = 0.55 - 0.1 * (1 - un);
     // its back end rounds to the folded primaries' point, a little below its middle, not a straight cut across (the recheck)
@@ -602,7 +645,27 @@ function wingGeometry(side: number): THREE.BufferGeometry {
   geo.setIndex(index);
   geo.computeVertexNormals();
   onto(geo, 'wing');
-  return bake([shaded(geo, (_x, y) => 0.8 + 0.2 * Math.min(1, Math.max(0, (y + 0.08) / 0.1)))]);
+  // The primaries (the wing's third way, #955): four long feathers of their own lying along her side under the shell's back end, their tips
+  // stepping out behind it, in her tail's feathers; painted on the shell's end they read as a hard cut with stripes.
+  const centre = new THREE.Vector3(TRUNK.at[0], TRUNK.at[1], TRUNK.at[2]);
+  const blades: THREE.BufferGeometry[] = [];
+  for (let j = 0; j < 4; j++) {
+    const y0 = 0.02 + 0.045 * j;
+    const tipZ = -0.9 + 0.035 * j;
+    const at = (t: number) => {
+      const z = -0.4 + (tipZ + 0.4) * t;
+      const y = y0 - 0.05 * t;
+      const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
+      return trunkPoint(d.x, d.y, d.z, 0.012 + 0.003 * (3 - j) + 0.018 * t);
+    };
+    const blade = featherBlade((t) => {
+      const p = at(t);
+      return { p: p.clone().sub(pivot), out: p.clone().sub(centre).normalize() };
+    }, 0.013, 0.0015, 4 + j, 12);
+    onto(blade, 'tail');
+    blades.push(shaded(blade, (_x, y) => 0.75 + 0.2 * Math.min(1, Math.max(0, (y + 0.08) / 0.1))));
+  }
+  return bake([shaded(geo, (_x, y) => 0.8 + 0.2 * Math.min(1, Math.max(0, (y + 0.08) / 0.1))), ...blades]);
 }
 
 /**
@@ -837,7 +900,9 @@ export function henModel(breed: HenBreedName): HenModel {
     group.add(leg);
     return leg;
   });
-  return { group, body, neck, head, wings, legs };
+  const model = { group, body, neck, head, wings, legs };
+  BUILT.set(group, model);
+  return model;
 }
 
 /** What she is doing, for her pose: her mode (`walk`, `run`, `peck`), the time, her own phase so no two move together, and how fast she goes (m/s). */
@@ -928,6 +993,25 @@ export function poseHen(model: HenModel, pose: HenPose): void {
 }
 
 /** What the farm animals' kit holds (#1895, world/kits/catalogue.ts). */
+/** The hens henModel has built, by their group, so the look bench can pose one it holds only as a model. */
+const BUILT = new WeakMap<THREE.Object3D, HenModel>();
+
+const benchPose = (name: string, state: HenState) => ({
+  name,
+  pose(model: THREE.Object3D): void {
+    const hen = BUILT.get(model);
+    if (!hen) throw new TypeError('the bench handed the hen\'s pose something henModel did not build');
+    poseHen(hen, henPose(state));
+  },
+});
+
+/** How the look bench poses a hen (#2155, debug/benchPieces.ts): mid-step walking, at the bottom of a peck, and stood still. */
+export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
+  benchPose('walk', { mode: 'walk', t: 0.1, phase: 0, pace: 0.5 }),
+  benchPose('peck', { mode: 'peck', t: 0, phase: 0, pace: 0 }),
+  benchPose('stand', { mode: 'walk', t: 0, phase: 0, pace: 0 }),
+];
+
 export const KIT: Kit = {
   name: 'Farm animals',
   about: 'The farm\'s animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, and the sheep, #885, join it)',
