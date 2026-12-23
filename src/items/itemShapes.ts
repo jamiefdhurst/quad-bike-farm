@@ -43,6 +43,8 @@ export interface ItemInteractable {
   hold?: (dt: number) => boolean;
   range?: () => number;
   priority?: number;
+  cone?: () => number; // a near-miss cone of its own, in degrees (interaction/interaction.ts, #2118)
+  coneFirst?: () => boolean;
 }
 
 /** A Rapier collider's description, as an item builds one. */

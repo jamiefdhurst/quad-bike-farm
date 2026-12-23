@@ -57,8 +57,11 @@ export const DEFAULT_YARD_PICK_PARAMS = {
   reach: 2.5, // m from the open box to the vehicle for its parts to offer the box's jobs
   byReach: 5, // m from the middle of the vehicle the box was put down by, for that one to keep its parts' jobs (a long car or the tractor)
   every: 0.3, // seconds between looks at which vehicle is by the box and what its parts offer
+  coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
 };
-export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAMS, [number, number, number]> = { reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05] };
+export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAMS, [number, number, number]> = {
+  reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05], coneDegrees: [0, 20, 0.5],
+};
 
 const PART_REACH = 2.2; // m from the part: you have to be stood at it
 
@@ -220,6 +223,7 @@ export class YardPick {
       priority: 2, // over the vehicle itself, which would otherwise be hit first
       isAvailable: () => !!this.unit && i < this.groups.length && !this.game.handsFull && !this.host?.active,
       range: () => PART_REACH,
+      cone: () => this.params.coneDegrees, // a look near the part is enough (#2118)
       prompt: () => this.prompt(this.groups[i]),
       feedback: 'own', // a job by hand's first step has its own sound and the part moving; a quick job says what it did; a wheel is its own
       interact: () => this.use(this.groups[i]),
