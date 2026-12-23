@@ -1,0 +1,97 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
+import { LAYOUT } from '../src/world/layout.ts';
+import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { createFields } from '../src/world/fields.ts';
+import { Track } from '../src/world/track.ts';
+import { streamFor } from '../src/world/propStreams.ts';
+import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
+import { buildARoadProps } from '../src/world/aRoadProps.ts';
+import { buildMoorProps } from '../src/world/moorProps.ts';
+import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
+import { buildVillage } from '../src/world/villageProps.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { glbModel } from './helpers/hedgeModels.js';
+
+// The lanes', the village's and the Moor's fittings stand where they stood (#1228). Their five builders work their places out in pure modules, which the
+// placement list reads, and each draws its random numbers in the order it did; these are the numbers main built before that move: every fixed box and
+// every collider made in the physics world (the trees' and the cairn's trunks, the outcrops'), every oak handed to the scatter, and every mesh's
+// vertices, matrix and instances, built on the farm's ground from each builder's own stream as buildProps runs it. A change that moves anything of
+// theirs, or draws one number more or less before something it places, changes a hash here.
+
+const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+const fields = createFields(LAYOUT);
+const BUILDERS = { buildBackLaneProps, buildARoadProps, buildMoorProps, buildLaneFittings, buildVillage };
+
+/** FNV-1a over a string, as hex. */
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
+
+/** The hedge model as the game loads it, from its .glb: the lanes' hedges lay their blocks by its reach. */
+function hedgeModel() {
+  const { verts } = glbModel('hedge');
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts.flat(), 3));
+  return new THREE.Mesh(geo);
+}
+const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1)), scenes: [], animations: [] });
+
+/** What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered. */
+function built(name) {
+  const scene = new THREE.Scene();
+  const boxes = [];
+  const cylinders = [];
+  const oaks = [];
+  const RAPIER = {
+    ColliderDesc: {
+      cylinder: (hh, r) => ({ setTranslation: (x, y, z) => ({ shape: 'cylinder', at: [x, y, z, hh, r] }) }),
+      ball: (r) => ({ setTranslation: (x, y, z) => ({ shape: 'ball', at: [x, y, z, r] }) }),
+    },
+  };
+  const physics = { createCollider: (d) => cylinders.push(d.at) };
+  const hedge = hedgeModel();
+  const c = {
+    scene, layout: LAYOUT, heights, fields, track: new Track(LAYOUT.trackPoints),
+    fixedBox: (...a) => boxes.push(a), random: streamFor(name), streamFor, later: [], anchors: [], gateParams: {},
+    physics, RAPIER,
+    drawDistance: { add: (o) => o },
+    scatter: { oaks: (_m, lists) => oaks.push(...lists.map((l, i) => `${i}:${l.map((m) => fixed(m.elements, 4)).join(';')}`)), bushes: () => {} },
+    models: new Proxy({}, { get: (_t, k) => (k === 'hedge' ? { scene: hedge, scenes: [], animations: [] } : stand()) }),
+    laneTexture: () => fakeCanvas(),
+  };
+  BUILDERS[name](c);
+  scene.updateMatrixWorld(true);
+  const drawn = [];
+  scene.traverse((o) => {
+    if (o.isMesh) {
+      drawn.push(`${o.name}|${fixed(o.matrixWorld.elements, 4)}|${fixed(o.geometry.getAttribute('position').array, 3)}`);
+      if (o.isInstancedMesh) drawn.push(`${o.count}|${fixed(o.instanceMatrix.array.slice(0, o.count * 16), 4)}`);
+    }
+  });
+  drawn.push(...oaks);
+  const colliders = [...boxes.map((b) => `box|${fixed(b, 5)}`), ...cylinders.map((k) => `cyl|${fixed(k, 5)}`)];
+  return { colliders: colliders.length, colliderHash: hash(colliders.join(';')), drawnHash: hash(drawn.join(';')) };
+}
+
+/** Main's, before #1228. */
+const BEFORE = {
+  buildBackLaneProps: { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '42e2bb93' },
+  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '3156b3aa' },
+  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
+  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '6dac52be' },
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '0518cfd7' },
+};
+
+describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it.each(Object.keys(BUILDERS))('%s: every collider and everything drawn as main built it', (name) => {
+    const now = built(name);
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
+    expect(now).toEqual(BEFORE[name]);
+  });
+});
