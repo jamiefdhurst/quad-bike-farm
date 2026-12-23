@@ -572,7 +572,7 @@ export function placementContext(
   if (kept) return kept;
   const h = heights ?? createTerrainHeight(layout, new Track(layout.trackPoints));
   // The openings: every gateway of the farm's (`GATEWAYS_PLAN`, through `fields.gateways`), a rectangle `half` m either side of its middle along the line and
-  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, the stile and the bridle gates). A shut one has no way through, so is left out.
+  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, any stile and the bridle gates). A shut one has no way through, so is left out.
   const openings: Opening[] = [];
   for (const g of fields.gateways) {
     if (!g.gap || g.gap.shut) continue; // a way across with no gap of its own (fieldPlan.js) has no opening to keep clear

@@ -76,7 +76,7 @@ export const FORD_OPEN = 6; // m either side of the ford that the hedges are ope
 export const STILE_HALF = 1.1; // m either side of the stile that the hedge is open
 export const STILE_SOLID_HALF = 0.45; // m either side of the hedge line that the stile is solid: its step boards stand out 0.43 m
 export const STILE_SOLID_TOP = 1.1; // m above the ground that it is solid to, just over its posts
-export const STILE_OWN_HALF = 0.62; // m either side of the stile's middle along the lane that it stands: its posts' outer faces, and a hand
+export const STILE_OWN_HALF = 0.62; // m either side of the stile's middle along the lane that it stands: its posts' outer faces, and a hand (a stile with no hedge beside it; Back Lane has none since #1241)
 
 /**
  * Whether the footpath leaves the lane on the common: on the Moor's side between the cattle grids, where the lane is unfenced. A footpath leaving a road

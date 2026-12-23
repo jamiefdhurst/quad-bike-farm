@@ -74,7 +74,7 @@ export function laneSignSpots(road: Road): Array<{ kind: string, s: number, side
   });
 }
 
-/** The footpath's fingerpost, 3 m before its stile on the stile's side, or null with no footpath; `s` is the stile's. */
+/** The footpath's fingerpost, 3 m before where the footpath leaves the lane, on its side, or null with no footpath; `s` is the crossing's. */
 export function laneFingerpost(road: Road): { s: number, x: number, z: number } | null {
   if (!road.footpath) return null;
   const s = sAlong(road, road.footpath.at[0], road.footpath.at[1]);
