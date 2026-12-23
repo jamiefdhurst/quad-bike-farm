@@ -41,7 +41,7 @@ import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from '../vehicle/seatBelts.t
 import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from '../vehicle/bikeLean.ts';
 import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from '../vehicle/riderLean.ts';
 import { DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, pickQuirks, featuresOf, QuirkSet, dealBlownBulb } from '../vehicle/quirks.ts';
-import { isBrandNew } from '../vehicle/pristine.ts';
+import { isBrandNew, DEFAULT_PRISTINE_PARAMS, PRISTINE_PARAM_RANGES } from '../vehicle/pristine.ts';
 import { BODGE_PARAMS, BODGE_PARAM_RANGES, dealBodges, BODGE_KINDS } from '../vehicle/bodges.ts';
 import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, dealSticky, canStick } from '../vehicle/stickyStarter.ts';
 import { DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, Sump, startLevel } from '../vehicle/sump.ts';
@@ -287,6 +287,7 @@ export class VehicleDeal {
     const marketParams = (g.marketParams = { ...DEFAULT_MARKET_PARAMS });
     registerTuning(TUNE.items, 'Second-hand market', marketParams, MARKET_PARAM_RANGES);
     registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.ts, #1695)
+    registerTuning(TUNE.engines, 'Brand new', DEFAULT_PRISTINE_PARAMS, PRISTINE_PARAM_RANGES); // how smooth a brand-new one runs, from the next one dealt (vehicle/pristine.ts, #2124)
     const market = new Market(marketParams, stream(g.farmSeed, 'market'));
     g.market = market;
     market.restore(g.farm.save?.market);

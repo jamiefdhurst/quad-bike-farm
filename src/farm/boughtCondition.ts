@@ -23,7 +23,10 @@ interface ProjectFaults {
   leave(kind: string, level: number): void;
   fix(kind: string): unknown; // every fault cleared first (debug/vehicleDebug.ts clearFaults)
 }
-interface ProjectEngine { startBlocked?: boolean, wear?: number, fouling?: number, seized?: boolean, params?: { terminalsClickAt?: number, [k: string]: unknown } }
+interface ProjectEngine {
+  startBlocked?: boolean, wear?: number, fouling?: number, seized?: boolean,
+  params?: { terminalsClickAt?: number, baseRoughness: number, coldRoughness: number, [k: string]: unknown }, // how rough it runs, which a brand-new one has eased (#2124)
+}
 /** A bought unit, as its condition is dealt and read. */
 export interface BoughtUnit {
   id: string;

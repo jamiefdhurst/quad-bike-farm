@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { bustOutline } from '../src/npc/bustShape.ts';
 import { DEFAULT_BODY_SHAKE_PARAMS as P, BODY_SHAKE_PARAM_RANGES, SPRINGS, REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, figureGive } from '../src/npc/bodyShake.ts';
+import { byId, dealt, warmTickover } from './helpers/newAndUsed.js';
 
 const AMY = { bust: 1, hips: 0.95 };
 const JESS = { bust: 1.5, hips: 1.3 };
@@ -131,5 +132,20 @@ describe('which parts of her move', () => {
     expect(at({ x: 0.1, y: -0.45, z: 0 }, { ...none, legL: 1 }).thighL).toBeGreaterThan(0.7);
     const both = at({ x: 0.1, y: -0.35, z: -0.15 }, { ...none, legL: 1 });
     expect(both.seat + both.thighL + both.thighR).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});
+
+describe("a brand-new quad's body shake (#2124)", () => {
+  it("ticks over warm with under half the shake of a used one of its model, even the smoothest a used one is dealt", () => {
+    const fresh = dealt('rb300', { brandNew: true }).unit;
+    const used = dealt('rb300').unit;
+    const vibration = byId.rb300.vibration;
+    const n = warmTickover(fresh.engine.params, vibration);
+    const u = warmTickover(used.engine.params, vibration);
+    const least = warmTickover({ ...used.engine.params, baseRoughness: byId.rb300.roughnessRange[0] }, vibration);
+    console.info(`RB300 body shake warm at tickover: brand new ${n.shake.toFixed(2)} mm, used ${u.shake.toFixed(2)} mm, smoothest used ${least.shake.toFixed(2)} mm`);
+    expect(n.shake).toBeLessThan(u.shake / 2);
+    expect(n.shake).toBeLessThan(least.shake / 2);
+    expect(n.shake).toBeGreaterThan(0); // it still has its beat
   });
 });
