@@ -299,7 +299,7 @@ function inTheWay(s, key, eye, at, drawn) {
  * `piece: 'pit'`): along the vehicle's middle, within the pit's width less your own, eye at the pit's floor plus your eye height, within
  * `reach` of `at`, nearest first.
  */
-function pitPlaces(model, at, reach) {
+export function pitPlaces(model, at, reach) {
   const floor = floorUnder(model) - PIT_DEPTH;
   const across = PIT.halfZ - 0.3; // your half width (the capsule) in from its sides
   const out = [];
