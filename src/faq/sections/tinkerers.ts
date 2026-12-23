@@ -154,7 +154,8 @@ export const TINKERERS = {
           whether a look from a place you could stand reaches it, and where not, what the look lands on instead: the vehicle, another part by name, or nothing.
           <code>byhand flash</code> draws each of the job's targets in turn for a second, red where a look can't reach it, its name under the crosshair, and
           <code>byhand flash off</code> stops it. <code>byhand aim plugCap</code> turns you to a part and says what that look picks. With the toolbox standing open by a
-          vehicle and no job on, the three work on the parts the box offers.`,
+          vehicle and no job on, the three work on the parts the box offers. How far off a part a look can be and still take it is "coneDegrees" in the Tune tab's
+          "Jobs by hand" and "Toolbox in the yard" (6 degrees), and how far off the step's part glows from is "glowFrom" (8 m).`,
     },
     {
       q: 'How do I see what is slowing the game down?',

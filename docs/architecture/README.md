@@ -73,7 +73,7 @@ flowchart TD
 ```
 
 - **Building ahead.** What would otherwise be built in a frame of play is built a little at a time here: the vehicles' wear baked into their textures, the lane's traffic, the girls' changes of clothes (`src/npc/swapQueue.ts`). Its features run behind the start card and the pause card too, each with a `when` that says so (`src/start/startCardFeature.ts` and the rest), and `FrameState.baked` says whether the wear bake ran.
-- **Input and prompts.** Keys and the pad (`src/core/input.ts`, `src/input/gamepad.ts`, read at the top of the frame by `src/input/padHost.ts`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.ts`) finds what you are looking at and shows its prompt.
+- **Input and prompts.** Keys and the pad (`src/core/input.ts`, `src/input/gamepad.ts`, read at the top of the frame by `src/input/padHost.ts`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.ts`) finds what you are looking at and shows its prompt: a direct hit by priority, except that a thing naming a near-miss cone of its own (a job by hand's parts, the open toolbox's) takes a look inside it from anything of lower priority (#2118).
 - **Physics.** The time since the last frame is spent in fixed steps of 1/60 s (`fixedUpdate`): you, the winch and tow ropes, and every vehicle's physics. What is drawn is interpolated between the last two steps.
 - **Vehicles.** Each `QuadUnit.update`: fuel, engine, vibration, the model posed, smoke, mud and sound.
 - **Farm features.** Each job, trailer and farm feature that updates every frame, and the first points of the features list.
