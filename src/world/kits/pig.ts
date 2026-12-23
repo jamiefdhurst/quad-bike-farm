@@ -37,7 +37,7 @@ type Patch = keyof typeof ATLAS;
 /** Her colours (the Old Spot photographs, .scratch/looks-1398.md): skin, spots, mud, horn and the snout's disc. */
 const COLOUR = {
   skin: '#f2c8b6', pink: '#e3ada0', spot: '#29242a', spotEdge: '#3d3c44', mud: '#6b5138', mudDark: '#47372a',
-  horn: '#a99a7e', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#e5998b', eye: '#1c1412',
+  horn: '#9d9282', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#dca59a', eye: '#1c1412',
 };
 
 /** The patch's rectangle on the canvas in pixels: x, y (from the top), w, h. */
@@ -127,9 +127,9 @@ function paintPig(g: Ctx, r: Random): void {
       g.quadraticCurveTo(cx, cy - 4, cx + 40, cy + 3);
       g.stroke();
     }
-    for (const [half, alpha] of [[0.14, 0.2], [0.09, 0.3], [0.05, 0.3]] as const) { // pinker along her back, fading out to her sides
+    for (const [half, alpha] of [[0.16, 0.22], [0.11, 0.3], [0.06, 0.35]] as const) { // pinker along her back, where the sun would yellow her, fading out to her sides
       g.globalAlpha = alpha;
-      g.fillStyle = '#eeb09c';
+      g.fillStyle = '#e9a08c';
       g.fillRect(x + w * (0.5 - half), y, w * half * 2, h);
     }
     g.globalAlpha = 1;
@@ -154,7 +154,7 @@ function paintPig(g: Ctx, r: Random): void {
       mud(g, r, x + shift, y + h * 0.55, w * 0.1, h * 0.42, 1400, 0.55, COLOUR.mud);
       mud(g, r, x + shift, y + h * 0.6, w * 0.05, h * 0.36, 500, 0.5, COLOUR.mudDark);
     }
-    for (const [from, to] of [[0, 0.07], [1, 0.9]] as const) { // plain skin where the body closes at the neck and the rump, so nothing pinches to a star there
+    for (const [from, to] of [[0, 0.08], [1, 0.86]] as const) { // plain skin where the body closes at the neck and the rump, so nothing pinches to a star there
       const fade = g.createLinearGradient(0, y + from * h, 0, y + to * h);
       fade.addColorStop(0, COLOUR.skin);
       fade.addColorStop(0.55, COLOUR.skin);
@@ -211,8 +211,9 @@ function paintPig(g: Ctx, r: Random): void {
   });
   inPatch(g, 'ear', (x, y, w, h) => {
     const half = w / 2;
-    g.fillStyle = '#f0bcaa'; // the outer side (left half): pink skin with veins and bristles
+    g.fillStyle = '#e9b09e'; // the outer side (left half): pink skin, mottled, with veins and bristles
     g.fillRect(x, y, half, h);
+    mud(g, r, x + half / 2, y + h / 2, half * 0.5, h * 0.5, 120, 0.12, COLOUR.pink);
     g.strokeStyle = 'rgba(175, 120, 115, 0.35)';
     g.lineWidth = 1.2;
     g.strokeStyle = 'rgba(175, 120, 115, 0.18)';
@@ -334,14 +335,14 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.48],
   headTilt: 0.45,
-  ear: [0.065, 0.12, 0.08],
+  ear: [0.07, 0.125, 0.12],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
-  eye: [0.106, 0.045, 0.12],
+  eye: [0.1, 0.045, 0.12],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.25, yaw: 0, roll: 0.3, length: 0.26, width: 0.09 };
+const EAR = { pitch: 0.15, yaw: 0, roll: 0.15, length: 0.22, width: 0.08 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
@@ -377,7 +378,7 @@ function bodyGeometry(): THREE.BufferGeometry {
 
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
 const HEAD = {
-  front: 0.38, length: 0.49,
+  front: 0.38, length: 0.52,
   w: [[0, 0.048], [0.12, 0.052], [0.24, 0.065], [0.4, 0.125], [0.55, 0.158], [0.75, 0.168], [1, 0.16]],
   up: [[0, 0.041], [0.15, 0.044], [0.27, 0.05], [0.42, 0.088], [0.55, 0.125], [0.7, 0.135], [1, 0.13]], // a brow rising off the snout
   down: [[0, 0.041], [0.14, 0.046], [0.27, 0.065], [0.45, 0.13], [0.62, 0.185], [0.85, 0.19], [1, 0.18]],
@@ -441,7 +442,7 @@ function earGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < pos.count; i++) {
     const outer = normal.getY(i) >= 0;
     uv.setXY(i, (0.5 + pos.getX(i) / (EAR.width * 2.6)) * 0.5 + (outer ? 0 : 0.5), pos.getZ(i) / EAR.length);
-    const s = outer ? 1 : 0.72;
+    const s = outer ? 0.95 : 0.85;
     colour.push(s, s - 0.02, s - 0.05);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
@@ -455,7 +456,7 @@ function trotter(ground: number): THREE.BufferGeometry[] {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
       const lean = y > 0 ? 0.6 * front : 0; // the top slopes down to the toe's point
-      return [side * (0.0155 + 0.012 * front) + x * 0.0145 * (1 - 0.5 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.025 + z * 0.04]; // wedges no wider than her leg, a V cleft between
+      return [side * (0.0128 + 0.008 * front) + x * 0.0116 * (1 - 0.5 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.025 + z * 0.04]; // wedges no wider than her leg, a V cleft between
     });
     parts.push(shaded(onto(toe, 'hoof'), () => 0.9));
     const dew = new THREE.SphereGeometry(0.011, 6, 5);
@@ -473,10 +474,11 @@ function trotter(ground: number): THREE.BufferGeometry[] {
  */
 function legGeometry(hind: boolean): THREE.BufferGeometry {
   const path: ReadonlyArray<readonly [number, number, number, number]> = hind
-    ? [[0, 0.06, 0.01, 0.045], [0, 0, 0, 0.06], [0, -0.06, -0.025, 0.056], [0, -0.14, -0.05, 0.047], [0, -0.19, -0.04, 0.044], [0, -0.26, -0.01, 0.04], [0, -0.32, 0.012, 0.038]]
-    : [[0, 0.06, 0, 0.04], [0, 0, 0, 0.055], [0, -0.07, 0.003, 0.054], [0, -0.14, 0.008, 0.049], [0, -0.18, 0.008, 0.051], [0, -0.22, 0.006, 0.044], [0, -0.28, 0.012, 0.04], [0, -0.3, 0.02, 0.038]];
+    ? [[0, 0.13, 0.01, 0.08], [0, 0.04, 0, 0.072], [0, 0, 0, 0.062], [0, -0.06, -0.025, 0.056], [0, -0.14, -0.05, 0.047], [0, -0.19, -0.04, 0.044], [0, -0.26, -0.01, 0.04], [0, -0.32, 0.012, 0.038]]
+    : [[0, 0.13, 0, 0.075], [0, 0.04, 0, 0.066], [0, 0, 0, 0.057], [0, -0.07, 0.003, 0.054], [0, -0.14, 0.008, 0.049], [0, -0.18, 0.008, 0.051], [0, -0.22, 0.006, 0.044], [0, -0.28, 0.012, 0.04], [0, -0.3, 0.02, 0.038]];
   const ground = -(hind ? PIG.hindLeg[1] : PIG.frontLeg[1]);
-  const leg = shaded(onto(limb(path, 14), 'leg'), (_x, y) => 0.78 + 0.22 * Math.min(1, Math.max(0, (y - ground) / 0.45)));
+  const belly = 0.02; // in the shade of her belly at the top, as her belly is, lit lower down
+  const leg = shaded(onto(limb(path, 14), 'leg'), (_x, y) => (y > belly - 0.1 ? 0.62 + 0.3 * Math.min(1, (belly - y) / 0.1) : 0.92));
   return bake([leg, ...trotter(ground)]);
 }
 
