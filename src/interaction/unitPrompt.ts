@@ -1,8 +1,9 @@
-// E on a vehicle (#1890, from game.ts's addUnitPrompt): what looking at one says and what E, or holding E, does with it. Ride it, get on the
-// back or the bench beside a girl driving, hook the winch, chain, rope or jump leads on, wash it, fill it from a can, top up its coolant,
-// treat its diesel, boost it, put the toolbox down by it, strap it down on the bale trailer, knock on a sulker's window or right it. Each
-// vehicle on the farm has one, a delivered one from when it is unloaded (#1347). The prompts and keys follow .claude/rules/controls.md and
-// are as they were. Tested on stand-in games in tests/ridingLoadParts.test.js.
+// E and Space on a vehicle (#1890, from game.ts's addUnitPrompt): what looking at one says and what E, holding E, or Space does with it. E
+// hooks the winch, chain, rope or jump leads on, washes it, fills it from a can, tops up its coolant, treats its diesel, boosts it, puts the
+// toolbox down by it, straps it down on the bale trailer, knocks on a sulker's window or rights it; Space gets you on or in (#2119): riding
+// it, on the back or the bench beside a girl driving, or asking her to pull up and let you on, so a press of E that misses a part can't put
+// you on it. Each vehicle on the farm has one, a delivered one from when it is unloaded (#1347). The prompts and keys follow
+// .claude/rules/controls.md. Tested on stand-in games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
 import { washMud } from '../effects/mudBuildUp.ts';
@@ -66,7 +67,7 @@ export interface UnitPromptGame extends GetOnOffGame, Omit<LoadingGame, 'compani
   mixWrongFor(quad: unknown, can: Can): unknown;
 }
 
-/** Whether you are looking at the passenger's or the back seat rather than the driver's: E there sits you in it (interaction/seatLook.js). */
+/** Whether you are looking at the passenger's or the back seat rather than the driver's: Space there sits you in it (interaction/seatLook.js). */
 export function lookingAtPassengerSeat(game: GetOnOffGame, quad: PromptQuad): boolean {
   const at = game.interaction.focusPoint;
   if (!at || game.interaction.focused?.unit?.quad !== quad) return false;
@@ -83,7 +84,7 @@ export function lookingAtPassengerSeat(game: GetOnOffGame, quad: PromptQuad): bo
 /**
  * Whether `unit` is being worked on (#2118): 'job' with a job by hand on it, 'toolbox' with the toolbox standing open by it, else null.
  * Getting on or sitting on it waits until it isn't, so a look that misses a part can't put you on it and stop the job; the seat, the
- * bonnet, the bed and what you hold still work. Getting on is the one thing it holds back, so moving getting on to its own key is one place.
+ * bonnet, the bed and what you hold still work. Getting on is the one thing it holds back, with Space (#2119) as it was with E.
  */
 export function workedOn(game: Pick<UnitPromptGame, 'bench' | 'yardPick'>, unit: PromptUnit): 'job' | 'toolbox' | null {
   const hand = game.bench?.hand;
@@ -118,7 +119,10 @@ function rideKeys(game: UnitPromptGame, unit: PromptUnit): (string | undefined)[
   ];
 }
 
-/** What looking at a vehicle says: the first of the things you could do with it that applies, in the order E tries them. */
+/** A prompt for getting on or in, which Space does (#2119): the prompt's own key, so the HUD names the key that does it now or the pad's button. */
+const onWithSpace = (action: string): { action: string, key: string } => ({ action, key: 'Space' });
+
+/** What looking at a vehicle says: the first of the things you could do with it that applies, in the order E and Space try them. */
 export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
   const quad = unit.quad;
   if (quad.loadedOn) return loadedPrompt(game, quad);
@@ -129,7 +133,7 @@ export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
     return { text: `${what}: an old shape under a tarp   ·   take it off at the workbench` };
   }
   const driving = game.herDriving(quad);
-  if (game.tooFastToMount(quad) && driving && !quad.hasBench) return `Ask ${driving.name} to stop and let you on`;
+  if (game.tooFastToMount(quad) && driving && !quad.hasBench) return onWithSpace(`Ask ${driving.name} to stop and let you on`);
   if (game.tooFastToMount(quad)) {
     return { text: `The ${unit.label} is going too fast to get on   ·   [K] ignition` };
   }
@@ -180,18 +184,61 @@ export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
   if (sulker) return { text: `${sulker.name} is sulking in the ${unit.label}   ·   [E] knock on the window` };
   if (quad.isTipped || tools.seatOffPrompt(unit)) return quad.isTipped ? `Right the ${unit.label}` : tools.seatOffPrompt(unit); // its seat off: nobody gets on (#922)
   const front = game.herAtTheFront(quad);
-  if (front && canRideBench(game, quad)) return lookingAtBack(game, quad) ? `Get in the back (${front.name}'s driving)` : `Get in beside ${front.name} (she's driving)`;
+  if (front && canRideBench(game, quad)) return onWithSpace(lookingAtBack(game, quad) ? `Get in the back (${front.name}'s driving)` : `Get in beside ${front.name} (she's driving)`);
   if (front && quad.hasBench && !quad.passenger && !benchSeatFor(game, quad)) return { text: `${front.name}'s driving and the bench is full` };
   const back = game.herOnBack(quad);
   if (front && quad.hasPillion && !quad.passenger && back) return { text: `${front.name}'s driving and ${back.name}'s on the back: no room` };
-  if (front && quad.hasPillion && !quad.passenger) return `Get on the back (${front.name}'s driving)`;
+  if (front && quad.hasPillion && !quad.passenger) return onWithSpace(`Get on the back (${front.name}'s driving)`);
   if (canSitOnBack(game, quad) && lookingAtPassengerSeat(game, quad)) {
-    return `Sit ${quad.hasBench ? (lookingAtBack(game, quad) ? 'in the back' : 'in the passenger seat') : 'on the back'} of the ${unit.label}`;
+    return onWithSpace(`Sit ${quad.hasBench ? (lookingAtBack(game, quad) ? 'in the back' : 'in the passenger seat') : 'on the back'} of the ${unit.label}`);
   }
-  return { action: `Ride the ${unit.label}`, keys: [...rideKeys(game, unit), ['U', tools.tankKey(unit)]] };
+  return { ...onWithSpace(`Ride the ${unit.label}`), keys: [...rideKeys(game, unit), ['U', tools.tankKey(unit)]] };
 }
 
-/** E on a vehicle: the first of the things you could do with it that applies, as its prompt said. */
+/**
+ * Whether nothing E does at the vehicle comes before getting on (#2119): it isn't loaded or under its tarp, nothing is hooked on it or in
+ * your hands, you aren't at its seat's catch or its bonnet, and it isn't being worked on (#2118). Space gets you on only where E used to,
+ * so it reads what E's press would have spent itself on, without spending it.
+ */
+function freeToBoard(game: UnitPromptGame, unit: PromptUnit): boolean {
+  const quad = unit.quad;
+  if (quad.loadedOn || (unit.barnFind && !unit.barnFind.tarpOff)) return false;
+  if (game.leads.held || game.leads.ends.includes(quad)) return false;
+  const winch = game.winch;
+  if (winch?.state === 'carried' || (winch?.state === 'hooked' && winch.target === quad)) return false;
+  if (game.bigs.carriedChain() || game.bigs.chainOn(quad)) return false;
+  const rope = game.towRope;
+  if (rope.state === 'carried' || (rope.state === 'hooked' && rope.target === quad)) return false;
+  const tools = game.tools;
+  if (tools.seatPrompt(unit) || tools.bonnetPrompt(unit) || tools.bedPrompt(unit)) return false;
+  if (quad.crank && quad.atCrank) return false; // its prompt there is the crank's, with no Space on it
+  if (game.can.held || game.hose.held || game.coolantBottle.held || game.antiGelBottle.held || game.power.heldBattery() || game.toolbox.held) return false;
+  return !workedOn(game, unit);
+}
+
+/** Space on a vehicle (#2119): on or in it, as its prompt said, or asking her to pull up and let you on. Nothing where E is for something else. */
+export function unitGetOn(game: UnitPromptGame, unit: PromptUnit): void {
+  const quad = unit.quad;
+  if (quad.loadedOn || (unit.barnFind && !unit.barnFind.tarpOff)) return;
+  const driving = game.herDriving(quad);
+  if (game.tooFastToMount(quad) && driving && !quad.hasBench) {
+    // She pulls up and moves onto the back for you: before what you hold, as the prompt says it is, so the key it names does it.
+    driving.requestMount(quad);
+    driving.voice.onRequest('back');
+    return;
+  }
+  if (!freeToBoard(game, unit)) return;
+  if (game.tooFastToMount(quad) || quad.isTipped || game.tools.seatOffPrompt(unit) || game.sulkerIn(quad)) return; // (its seat off, #922; righting and knocking are E)
+  const front = game.herAtTheFront(quad);
+  if (canRideBench(game, quad)) mountBench(game, unit);
+  else if (quad.hasBench && front) return; // she's driving and the bench is full
+  else if (front && game.herOnBack(quad)) return;
+  else if (front && quad.hasPillion && !quad.passenger) mountPillion(game, unit);
+  else if (canSitOnBack(game, quad) && lookingAtPassengerSeat(game, quad)) sitOnBack(game, unit);
+  else mount(game, unit);
+}
+
+/** E on a vehicle: the first of the things you could do with it that applies, as its prompt said. Getting on is Space's (unitGetOn). */
 export function unitPress(game: UnitPromptGame, unit: PromptUnit): void {
   const quad = unit.quad;
   const latch = () => game.audioHub.useCue('latch');
@@ -228,24 +275,10 @@ export function unitPress(game: UnitPromptGame, unit: PromptUnit): void {
     return game.workshop.putDownBy(unit); // down open by it: the jobs are on its parts (#1616)
   }
   if (workedOn(game, unit)) return; // E on its bodywork does nothing while it is worked on: B stops the job, or pick the toolbox up (#2118)
-  const driving = game.herDriving(quad);
-  if (game.tooFastToMount(quad) && driving && !quad.hasBench) {
-    // She pulls up and moves onto the back for you.
-    driving.requestMount(quad);
-    driving.voice.onRequest('back');
-    return;
-  }
-  if (game.tooFastToMount(quad) || (!quad.isTipped && tools.seatOffPrompt(unit))) return; // (or its seat off, #922)
+  if (game.tooFastToMount(quad)) return;
   const sulker = game.sulkerIn(quad);
   if (sulker) return game.knockOnWindow(sulker);
-  const front = game.herAtTheFront(quad);
-  if (quad.isTipped) quad.rightItself();
-  else if (canRideBench(game, quad)) mountBench(game, unit);
-  else if (quad.hasBench && front) return; // she's driving and the bench is full
-  else if (front && game.herOnBack(quad)) return;
-  else if (front && quad.hasPillion && !quad.passenger) mountPillion(game, unit);
-  else if (canSitOnBack(game, quad) && lookingAtPassengerSeat(game, quad)) sitOnBack(game, unit);
-  else mount(game, unit);
+  if (quad.isTipped) quad.rightItself(); // anything else here is getting on, which is Space (unitGetOn, #2119)
 }
 
 /** Holding E by a vehicle: coolant, anti-gel, a boost from the pack, the hose's jet or a can's pour. Whether anything went in. */
@@ -275,7 +308,7 @@ export function unitHold(game: UnitPromptGame, unit: PromptUnit, dt: number): bo
   return poured;
 }
 
-/** E on a vehicle (`interaction.add`): its prompt, what E does and what holding E does. */
+/** E and Space on a vehicle (`interaction.add`): its prompt, what E does, what holding E does and what Space does (getting on, #2119). */
 export function addUnitPrompt(game: UnitPromptGame, unit: PromptUnit): void {
   unit.interaction = game.interaction.add({
     unit,
@@ -284,5 +317,6 @@ export function addUnitPrompt(game: UnitPromptGame, unit: PromptUnit): void {
     feedback: 'own',
     interact: () => unitPress(game, unit),
     hold: (dt: number) => unitHold(game, unit, dt),
+    board: () => unitGetOn(game, unit),
   });
 }

@@ -8,7 +8,7 @@ export const STARTING = {
     {
       q: 'How do I start a cold quad?',
       a: `<ol>
-          <li>Get on with <kbd>E</kbd> (or work it from beside it: the same keys work stood at a quad).</li>
+          <li>Get on with <kbd>Space</kbd> (or work it from beside it: the same keys work stood at a quad).</li>
           <li>Hold <kbd>Q</kbd> to pull the choke right out. Watch the lever move: each quad's is in a different place.</li>
           <li>Turn the fuel tap on with <kbd>F</kbd> (the loan quad has no tap: its fuel always flows). They're left OFF; forget, and it starts, runs a few seconds on what's in the carb and dies.</li>
           <li><kbd>K</kbd> for the ignition. It needs its key: take it from the key board inside the barn doors (<kbd>E</kbd> at the board) if it isn't in it.</li>

@@ -508,7 +508,7 @@ export const BIG = {
     },
     {
       q: 'How do I get a girl to steer the quad I am towing?',
-      a: `With the rope hooked on, look at her, press <kbd>E</kbd> for her wheel and choose "Steer the towed quad". She sits on the dead quad, steers it after you and works the brake. Amy brakes early and keeps her eyes on the rope.
+      a: `With the rope hooked on, look at her, press <kbd>Enter</kbd> for her wheel and choose "Steer the towed quad". She sits on the dead quad, steers it after you and works the brake. Amy brakes early and keeps her eyes on the rope.
           Jess brakes later and now and then looks away, so if you stop sharply she may run into your back. "Get off the towed quad" lets her down again, and she gets off by herself if you unhook the rope.`,
     },
     {
@@ -523,7 +523,7 @@ export const BIG = {
     {
       q: 'Can the girls ride in the Yak and the Moorland?',
       a: `Yes. Stop with the engine running and they may climb in, squabbling over the middle seat. Jess may ride in the Yak's bed, which is against the rules.
-          They drive both too (Amy only once she's had her day on the tractor), and you can ride beside the driver. The Crag has a back bench as well: ask a girl to "Get in the back", or look at its back half and press <kbd>E</kbd> to sit there yourself.`,
+          They drive both too (Amy only once she's had her day on the tractor), and you can ride beside the driver. The Crag has a back bench as well: ask a girl to "Get in the back", or look at its back half and press <kbd>Space</kbd> to sit there yourself.`,
     },
     {
       q: 'What is the other Moorland, the Crag?',

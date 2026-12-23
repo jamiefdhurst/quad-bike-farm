@@ -1,8 +1,8 @@
 // What the smoke test does with the game once it is up (#767): every girl action for each girl who can do it, every vehicle verb, E on every prompt
-// that offers an action, a ride on every vehicle and every scene. Each is read from the game's own list (`girlActions(game).all`, `VEHICLE_VERBS`,
-// `game.interaction.items`, `game.units`, `SCENES`), so a new one is covered with nothing added here, and each stage reports how many it ran so a list
-// that came back empty fails (smoke.mjs). A throw in anything done is caught and returned as a problem naming it: the frame guard would only see what
-// throws on a frame.
+// that offers an action (Space on a vehicle's for getting on, #2119), a ride on every vehicle and every scene. Each is read from the game's own
+// list (`girlActions(game).all`, `VEHICLE_VERBS`, `game.interaction.items`, `game.units`, `SCENES`), so a new one is covered with nothing added
+// here, and each stage reports how many it ran so a list that came back empty fails (smoke.mjs). A throw in anything done is caught and
+// returned as a problem naming it: the frame guard would only see what throws on a frame.
 //
 // These functions run in the page (puppeteer sends their source), so each is self-contained and takes what it needs as its argument.
 //
@@ -217,7 +217,9 @@ export async function pressPrompts({ wait, leftOut }) {
       const y = g.world.groundHeightAt(box.x + 1, box.z);
       if (!g.riddenUnit) g.player.moveTo({ x: box.x + 1, y: y + 0.5, z: box.z });
       g.interaction.focused = item;
-      item.interact();
+      // A prompt on Space is getting on or in a vehicle (#2119), which Space does with `board`; everything else is E's.
+      if (typeof said === 'object' && said.key === 'Space' && item.board) item.board();
+      else item.interact();
       if (item.hold) for (let i = 0; i < 5; i++) item.hold(0.1);
       ran++;
     } catch (e) {

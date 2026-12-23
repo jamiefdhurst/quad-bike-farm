@@ -61,6 +61,16 @@ describe('the control map', () => {
     expect(all.find((e) => e.id === 'back' && e.key === 'KeyE').what).toMatch(/get off/i);
   });
 
+  it('has Space get you on or in on foot, once, and E on foot no longer say "sit"; off is still E and Space in the seat the parking brake (#2119)', () => {
+    const space = all.filter((e) => e.id === 'foot' && e.key === 'Space');
+    expect(space).toHaveLength(1);
+    expect(space[0].mode).toBe('press');
+    expect(space[0].what).toMatch(/get on or in/i);
+    for (const e of all.filter((x) => x.id === 'foot' && x.key === 'KeyE')) expect(e.what).not.toMatch(/\bsit\b/i);
+    expect(all.find((e) => e.id === 'ride' && e.key === 'KeyE').what).toMatch(/get off/i);
+    expect(all.find((e) => e.id === 'ride' && e.key === 'Space').what).toMatch(/parking brake/i);
+  });
+
   it('names a piece of #416 for anything the game does not do yet', () => {
     const pieces = new Set(['wheel']);
     for (const e of all) if (e.moves) expect(pieces.has(e.moves)).toBe(true);

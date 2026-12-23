@@ -67,7 +67,7 @@ import { buildFieldTrailers, buildRides } from './npc/ridingKit.ts';
 import { addUnitPrompt } from './interaction/unitPrompt.ts';
 import { boardCab, cabContext, handleCabEvent, handleTidyLoad, handleTrailerGuide, tidyLoadContext, trailerGuideContext } from './npc/ridingJobs.ts';
 import {
-  benchMountOf, canSitOnBack, findDismountSpot, getOffBack, hintHandbrake, mount, sitOnBack, throwOff, toggleParkBrake, tryDismount,
+  benchMountOf, canSitOnBack, findDismountSpot, getOffBack, hintHandbrake, mount, pressSpace, sitOnBack, throwOff, tryDismount,
 } from './player/getOnOff.ts';
 import {
   drawbarAction, handleLoadEvents, hitchBlock, loadBlock, looseOf, setUpDrawbars, toggleHitch, trailerOf, updateLooseBed, updateTrailerLoad,
@@ -2594,7 +2594,7 @@ export class Game {
       ridden.quad.handleFrameInput(dt);
       if (ridden.quad.bike?.takeFall()) throwOff(this, ridden);
       else {
-        if (input.wasPressed('Space')) toggleParkBrake(this, ridden.quad);
+        pressSpace(this, ridden.quad, null); // the parking brake
         if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.tryDismount(); // E at a free seat moves you to it instead
         // Enter talks to the girl you are looking at, from the seat too, or opens your own wheel (a race and the rest).
         if (wheel.talkPressed(this, input)) {
@@ -2650,6 +2650,8 @@ export class Game {
         focused.interact();
         if (cue) this.audioHub.useCue(cue);
       }
+      pressSpace(this, null, focused); // Space gets you on or in the vehicle you look at (#2119); E is for its parts and the rest
+
       if (wheel.talkPressed(this, input)) {
         if (focused?.person) wheel.openCompanionMenu(this, focused.person);
         else wheel.openYourWheel(this);

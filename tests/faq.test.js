@@ -73,6 +73,22 @@ describe('FAQ sections', () => {
     expect(spoilers).toEqual([]);
   });
 
+  it('never say E gets you on or in a vehicle: that is Space (#2119)', () => {
+    const E = String.raw`(?:\[E\]|\bE\b)`;
+    const says = [
+      // "press E to get in", "E at whatever: a quad to get on"; not "E asks a girl to sit", which is her getting on
+      new RegExp(String.raw`${E}(?:(?!\bask)[^.;]){0,70}?\bto (?:get (?:on|in)|sit|ride)\b`, 'i'),
+      new RegExp(String.raw`\b(?:get|gets|getting|sit|sits|ride)(?: you)? (?:on|in)\b[^.;]{0,50}\bwith ${E}`, 'i'), // "Get on with E"
+      new RegExp(String.raw`${E}[^.;]{0,15}\b(?:at|on) (?:its|the) (?:back|passenger) seat`, 'i'), // "E at its back seat"
+      new RegExp(String.raw`(?:back|passenger) seat[^.;]{0,25}\b(?:press|and) ${E}`, 'i'), // "its back seat and press E"
+      new RegExp(String.raw`${E}[^.;]{0,30}\bsits you\b`, 'i'),
+    ];
+    const plain = (text) => text.replace(/<kbd>([^<]+)<\/kbd>/g, '[$1]').replace(/<[^>]+>/g, '').replace(/`([^`]+)`/g, '[$1]').replace(/\s+/g, ' ');
+    const prose = [...allProse(), ...CONTROLS.flatMap((s) => s.lines)];
+    const found = prose.map(plain).flatMap((text) => says.map((re) => re.exec(text)?.[0]).filter(Boolean));
+    expect(found).toEqual([]);
+  });
+
   it('tells you to sell a vehicle with the right arrow, not S (#940)', () => {
     const tip = FAQ_SECTIONS.flatMap((s) => s.entries).find((e) => e.q === 'How do I sell a vehicle?').tip;
     expect(tip).toMatch(/right arrow/);

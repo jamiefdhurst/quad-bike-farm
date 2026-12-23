@@ -14,7 +14,7 @@ import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.ts';
 import {
   benchSeatFor, canRideBench, canSitOnBack, getOffBack, hintHandbrake, mount, mountBench, mountPillion, throwOff, toggleParkBrake, tryDismount,
 } from '../src/player/getOnOff.ts';
-import { unitPrompt, unitPress, unitHold } from '../src/interaction/unitPrompt.ts';
+import { unitPrompt, unitPress, unitGetOn, unitHold } from '../src/interaction/unitPrompt.ts';
 import {
   boardCab, cabContext, handleCabEvent, handleTidyLoad, handleTrailerGuide, tidyLoadContext, trailerGuideContext,
 } from '../src/npc/ridingJobs.ts';
@@ -454,7 +454,7 @@ describe('E on a vehicle (unitPrompt)', () => {
     expect(unitPrompt(game({ can: { held: true, litres: 5 } }), unit({}, quad({ fuel: { level: 1, space: 0, params: {} } })))).toEqual({ text: 'The Farm 300 is full   ·   [G] put the can down' });
     expect(unitPrompt(game({ leads: { held: true, ends: [] } }), unit())).toBe('Clamp the jump leads on the Farm 300   ·   [G] put them down');
     expect(unitPrompt(game(), unit({}, quad({ speed: 5 })))).toEqual({ text: 'The Farm 300 is going too fast to get on   ·   [K] ignition' });
-    expect(unitPrompt(game({ herDriving: () => ({ name: 'Jess' }) }), unit({}, quad({ speed: 5 })))).toBe('Ask Jess to stop and let you on');
+    expect(unitPrompt(game({ herDriving: () => ({ name: 'Jess' }) }), unit({}, quad({ speed: 5 })))).toEqual({ action: 'Ask Jess to stop and let you on', key: 'Space' });
     expect(unitPrompt(game(), unit({}, quad({ isTipped: true })))).toBe('Right the Farm 300');
   });
 
@@ -484,21 +484,102 @@ describe('E on a vehicle (unitPrompt)', () => {
     expect(leads.tools.clampLeads).toHaveBeenCalledWith(u.quad);
   });
 
-  it('gets you on with E, and asks her to stop if she is driving it', () => {
+  it('gets you on with Space, and asks her to stop if she is driving it; E rights a tipped one', () => {
     const g = game();
     const u = unit();
-    unitPress(g, u);
+    unitGetOn(g, u);
     expect(g.player.mount).toHaveBeenCalledWith(u.quad);
     const her = { requestMount: vi.fn(), voice: { onRequest: vi.fn() } };
     const h = game({ herDriving: () => her });
     const fast = unit({}, quad({ speed: 5 }));
-    unitPress(h, fast);
+    unitGetOn(h, fast);
     expect(her.requestMount).toHaveBeenCalledWith(fast.quad);
     expect(her.voice.onRequest).toHaveBeenCalledWith('back');
     expect(h.player.mount).not.toHaveBeenCalled();
     const tipped = unit({}, quad({ isTipped: true }));
     unitPress(game(), tipped);
     expect(tipped.quad.rightItself).toHaveBeenCalled();
+  });
+
+  it('gets you on or in with Space and never with E, with your hands empty; E still takes the seat off; Space with her driving asks her to pull up (#2119)', () => {
+    // Riding it: the prompt names Space, E does nothing, Space gets you on.
+    const g = game();
+    const u = unit();
+    expect(normalisePrompt(unitPrompt(g, u))).toMatchObject({ action: 'Ride the Farm 300', key: 'Space' });
+    unitPress(g, u);
+    expect(g.player.mount).not.toHaveBeenCalled();
+    unitGetOn(g, u);
+    expect(g.player.mount).toHaveBeenCalledWith(u.quad);
+    // On the back while she drives.
+    const jess = { name: 'Jess', voice: { onRequest: vi.fn() } };
+    const back = unit({}, quad({ hasPillion: true, driver: {} }));
+    const h = game({ herAtTheFront: () => jess });
+    expect(unitPrompt(h, back)).toEqual({ action: 'Get on the back (Jess\'s driving)', key: 'Space' });
+    unitPress(h, back);
+    expect(h.player.mount).not.toHaveBeenCalled();
+    unitGetOn(h, back);
+    expect(h.player.mount).toHaveBeenCalledWith(back.quad, 'pillion');
+    // On the back of a parked one, looking at its back seat.
+    const parked = quad({ hasPillion: true });
+    const at = (z) => {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(0, 1, z);
+      return anchor;
+    };
+    parked.cameraAnchor = at(0.2);
+    parked.pillionCameraAnchor = at(-0.4);
+    parked.model.add(parked.cameraAnchor, parked.pillionCameraAnchor);
+    const sit = unit({}, parked);
+    const s = game({ interaction: { focused: { unit: sit }, focusPoint: new THREE.Vector3(0, 1, -0.45) } });
+    expect(unitPrompt(s, sit)).toEqual({ action: 'Sit on the back of the Farm 300', key: 'Space' });
+    unitPress(s, sit);
+    expect(s.player.mount).not.toHaveBeenCalled();
+    unitGetOn(s, sit);
+    expect(s.player.mount).toHaveBeenCalledWith(parked, 'pillion');
+    // E still takes the seat off, and Space there leaves it on and doesn't get you on.
+    const tools = { ...game().tools, seatPrompt: () => ({ action: 'Take the seat off' }), pressAtSeat: vi.fn(() => true) };
+    const seat = game({ tools });
+    unitGetOn(seat, u);
+    expect(tools.pressAtSeat).not.toHaveBeenCalled();
+    expect(seat.player.mount).not.toHaveBeenCalled();
+    unitPress(seat, u);
+    expect(tools.pressAtSeat).toHaveBeenCalled();
+    expect(seat.player.mount).not.toHaveBeenCalled();
+    // Her driving it too fast to get on: Space asks her to pull up, E doesn't.
+    const her = { name: 'Amy', requestMount: vi.fn(), voice: { onRequest: vi.fn() } };
+    const d = game({ herDriving: () => her });
+    const fast = unit({}, quad({ speed: 5 }));
+    unitPress(d, fast);
+    expect(her.requestMount).not.toHaveBeenCalled();
+    unitGetOn(d, fast);
+    expect(her.requestMount).toHaveBeenCalledWith(fast.quad);
+    // A tipped one is righted with E, and Space leaves it.
+    const tipped = unit({}, quad({ isTipped: true }));
+    const t = game();
+    unitGetOn(t, tipped);
+    expect(tipped.quad.rightItself).not.toHaveBeenCalled();
+    expect(t.player.mount).not.toHaveBeenCalled();
+    // A job on it (#2118): Space keeps you off as E did, and its prompt stays the worked-on one.
+    const j = game({ bench: { hand: { active: true, unit: u } } });
+    unitGetOn(j, u);
+    expect(j.player.mount).not.toHaveBeenCalled();
+    expect(unitPrompt(j, u)).toEqual({ info: 'The Farm 300: a job by hand is on', keys: [['B', 'Stop the job']] });
+    // What you hold comes first: with the leads in your hands Space doesn't get you on.
+    const leads = game({ leads: { held: true, ends: [] } });
+    unitGetOn(leads, u);
+    expect(leads.player.mount).not.toHaveBeenCalled();
+    // At a crank-start's crank the prompt is the crank's, with no Space on it, so Space doesn't get you on there either.
+    const cranked = unit({}, quad({ crank: {}, atCrank: true }));
+    const c = game({ crankPrompt: () => 'Pull the crank' });
+    expect(unitPrompt(c, cranked)).toEqual({ text: 'Pull the crank' });
+    unitGetOn(c, cranked);
+    expect(c.player.mount).not.toHaveBeenCalled();
+    // But asking her to pull up comes before what you hold, in the prompt and so in Space: the key it names does what it says.
+    const asking = game({ herDriving: () => her, leads: { held: true, ends: [] } });
+    her.requestMount.mockClear();
+    expect(unitPrompt(asking, fast)).toEqual({ action: 'Ask Amy to stop and let you on', key: 'Space' });
+    unitGetOn(asking, fast);
+    expect(her.requestMount).toHaveBeenCalledWith(fast.quad);
   });
 
   it('pours from the can while E is held, and notes a wrong mix', () => {

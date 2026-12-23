@@ -11,6 +11,7 @@ export interface Interactable {
   isAvailable?: () => boolean;
   prompt: () => RawPrompt;
   interact?: () => void;
+  board?: () => void; // Space on foot: getting on or in a vehicle (#2119, interaction/unitPrompt.ts)
   feedback: Feedback;
   hold?: (dt: number) => boolean;
   range?: () => number;
@@ -32,9 +33,10 @@ export interface Viewer {
  *   {
  *     target: Object3D,          raycast against this (usually an invisible proxy)
  *     isAvailable(): boolean,    optional, defaults to true
- *     prompt(): string | {text} | {action, hold, keys} | {info, keys}: an E action ("Ride the quad") or a line saying why not
+ *     prompt(): string | {text} | {action, hold, keys} | {info, keys}: an E action ("Pick up the jerry can") or a line saying why not
  *                                ({ text: 'The can is full' }); prompt.js sets the shapes
  *     interact(): void,          called when E is pressed while focused
+ *     board(): void,             optional, called when Space is pressed on foot while focused: getting on or in a vehicle (#2119)
  *     feedback: string | () => string, what it gives back: a cue (pickUp, putDown, latch, paper), 'own' or 'hold' (feedback.js)
  *     hold(dt): boolean,         optional, called every frame E is held; true while something is happening
  *     range(): number,           optional, how far away it can be reached (defaults to the player's reach)
