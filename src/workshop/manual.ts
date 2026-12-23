@@ -1,6 +1,7 @@
 // The workshop manual (#221, was TODO 330): the fat paperback lying open on the bench, a chapter for every vehicle and a page for every
 // job the bench does on it. Each page has the job's tools, its steps in order (the bench's own, from benchJobs.js, so the two never
-// drift), the figures it wants (clearances, torques, pressures, by the kind of vehicle) and a drawing. The book stays open at one page:
+// drift), the figures it wants (clearances, torques, pressures, by the kind of vehicle) and a drawing. Each chapter opens on the vehicle's
+// specifications (#2123, specSheet.ts), whose tickover and pressure the job pages print too. The book stays open at one page:
 // you turn it, or Amy has it open at the job before you ask. With the steps on the card turned off, the manual is the only place they
 // are. Pure: no Three.js or DOM.
 
@@ -16,6 +17,7 @@ import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.ts';
 import { hasSump } from '../vehicle/sump.ts';
 import { engineFamily } from '../vehicle/engineSwap.ts';
 import { PLOVER_ID, RUSTY_ID } from '../vehicle/barnFind.ts';
+import { specRows, type SpecRow } from './specSheet.ts';
 
 export const DEFAULT_MANUAL_PARAMS = {
   turnRange: 6, // m from the bench a girl has to be to have the page open for you when a job starts
@@ -51,6 +53,9 @@ export interface ManualSpec {
   chainDrive?: boolean;
   noHeadlight?: boolean;
   style?: string;
+  idleRange?: readonly number[]; // the warm tickover it is dealt inside, and the rest the specifications page reads (specSheet.ts)
+  topRpmRange?: readonly number[];
+  vehicle?: object;
 }
 
 /** An engine's spec, as the manual reads it. */
@@ -63,7 +68,7 @@ export interface ManualEngine {
   boreKit?: number;
 }
 
-/** A page of the book: a job's title, tools, steps, figures (what and value) and drawing. */
+/** A page of the book: a job's title, tools, steps, figures (what and value) and drawing; the specifications page has its rows instead. */
 export interface ManualPage {
   kind: string;
   title: string;
@@ -71,7 +76,11 @@ export interface ManualPage {
   steps: string[];
   figures: string[][];
   drawing: string;
+  specs?: SpecRow[];
 }
+
+/** The specifications page's kind, as the console opens it by name (`manual farm300 specs`). */
+export const SPECS_KIND = 'specs';
 
 /** A vehicle's chapter: its heading and its pages. */
 export interface ManualChapter {
@@ -155,6 +164,8 @@ export function factsOf(spec: ManualSpec, P: ManualParams = DEFAULT_MANUAL_PARAM
       pod: !spec.utv && !spec.car && !book.mot, // a pod mount on its bars, dash or cowl: not the UTV's or a car's (#1615)
       swap: !!engineFamily(spec, e),
     },
+    // Its specifications (#2123): the clutch's springs are a manual clutch's or a CVT's pulley's, as its clutch spring pages are.
+    sheet: specRows(spec, { springs: kinds.has('clutch') || kinds.has('belt') }),
   };
 }
 
@@ -190,6 +201,7 @@ export interface ManualFacts {
     pod: boolean;
     swap: boolean;
   };
+  sheet: SpecRow[];
 }
 
 /** Whether the bench offers job `kind` on a vehicle with these facts (bench.ts canBegin, benchJobs.ts jobAvailable), so its chapter has a page for it. */
@@ -293,11 +305,20 @@ export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AI
 
 const BY_KIND = <T>(f: ManualFacts, table: Record<string, T | undefined> & { quad: T }): T => table[f.kind] ?? table.quad;
 const WHEEL_NUTS = { quad: 45, bike: 85, mower: 40, tractor: 200, utv: 75, car: 110 }; // N m
-const PSI = { quad: '4 psi (0.28 bar)', bike: '22 psi front, 26 psi rear', mower: '10 psi front, 14 psi rear', tractor: '20 psi front, 14 psi rear', utv: '15 psi front, 18 psi rear', car: '28 psi front, 30 psi rear' };
 const SUMP_LITRES = { quad: 2.2, bike: 1.2, mower: 1.6, tractor: 6.5, utv: 4.5, car: 5.5 };
 const nm = (n: number) => `${n} N m`;
 const mm = (n: number) => `${n} mm`;
 const big = (f: ManualFacts) => f.kind === 'car' || f.kind === 'tractor' || f.kind === 'utv';
+
+/** A row of the vehicle's specifications page (#2123), which every chapter has a tickover and a tyres row on. */
+function sheetRow(f: ManualFacts, key: string): SpecRow {
+  const row = f.sheet.find((r) => r.key === key);
+  if (!row) throw new TypeError(`${f.id}'s specifications have no ${key} row`);
+  return row;
+}
+// The job pages' tickover and pressure are the specifications page's own (#2123), so the two never disagree.
+const PSI = (f: ManualFacts): string => sheetRow(f, 'tyres').factory;
+const TICKOVER = (f: ManualFacts): string => sheetRow(f, 'idle').tolerance;
 
 /** A job's figures on a vehicle: [what, value] pairs. */
 type Figures = (f: ManualFacts) => string[][];
@@ -307,9 +328,9 @@ export const FIGURES: Record<string, Figures | undefined> = {
   plug: (f) => [['Plug gap', mm(f.strokes === 2 ? 0.6 : f.years[0] < 1960 ? 0.5 : 0.8)], ['Plug torque', nm(big(f) ? 25 : f.cc > 250 ? 18 : 12)], ['New plug', f.strokes === 2 ? 'hot grade for a two-stroke' : 'standard grade']],
   carb: (f) => [['Float height', mm(f.cc > 300 ? 17 : 14)], ['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out`], ['Bowl screws', nm(2)]],
   mounts: (f) => [['Mount bolts', nm(BY_KIND(f, { quad: 40, bike: 35, mower: 25, tractor: 80, utv: 55, car: 45 }))], ['Rubbers', 'renew in pairs']],
-  tyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
-  plugTyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Plug, trimmed to', '5 mm proud']],
-  newTyres: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))], ['Least tread', mm(big(f) ? 1.6 : 3)]],
+  tyre: (f) => [['Tyre pressure', PSI(f)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
+  plugTyre: (f) => [['Tyre pressure', PSI(f)], ['Plug, trimmed to', '5 mm proud']],
+  newTyres: (f) => [['Tyre pressure', PSI(f)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))], ['Least tread', mm(big(f) ? 1.6 : 3)]],
   oil: () => [['Pre-mix', '50:1, 20 ml to the litre'], ['Tank cap', 'hand tight']],
   packing: (f) => [['Silencer bolts', nm(10)], ['Packing', `${f.cc > 150 ? 120 : 80} g glass wool`]],
   sump: (f) => [['Oil', f.diesel ? '15W-40 diesel' : '10W-40'], ['Capacity', `${BY_KIND(f, SUMP_LITRES)} l with filter`], ['Sump plug', nm(big(f) ? 30 : 20)]],
@@ -341,9 +362,9 @@ export const FIGURES: Record<string, Figures | undefined> = {
   kick: () => [['Kickstart pinch bolt', nm(10)]],
   chargeOn: () => [['Terminals', nm(4)], ['Off first', 'the black (negative)']],
   chargeOff: () => [['Terminals', nm(4)], ['On first', 'the red (positive)']],
-  pressures: (f) => [['Tyre pressure', BY_KIND(f, PSI)]],
+  pressures: (f) => [['Tyre pressure', PSI(f)]],
   bead: (f) => [['To seat the bead, most', f.kind === 'quad' ? '12 psi' : '40 psi'], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
-  valveCore: (f) => [['Valve core', '0.3 N m'], ['Tyre pressure', BY_KIND(f, PSI)]],
+  valveCore: (f) => [['Valve core', '0.3 N m'], ['Tyre pressure', PSI(f)]],
   degum: () => [['Soak', '20 minutes in the washer'], ['Bowl screws', nm(2)]],
   tap: () => [['Filter gauze', 'clean, not torn'], ['Tap nut', nm(6)]],
   chainWash: (f) => [['Chain slack', f.kind === 'bike' ? '20 to 30 mm' : '25 to 35 mm'], ['Oil', 'chain oil, a light coat']],
@@ -354,14 +375,14 @@ export const FIGURES: Record<string, Figures | undefined> = {
   bearing: (f) => [['Hub nut', nm(big(f) ? 250 : 120)], ['Bearing', 'pressed in by its outer race']],
   // The toolbox's adjustments (#1470): what a click is, and the mark to come back to.
   // The idle and the mixture are set by ear with it running (#2122).
-  ...Object.fromEntries(['idleUp', 'idleDown'].map((k) => [k, (f: ManualFacts) => [['Engine', 'warm and running'], ['Tickover, warm', f.diesel ? '800 to 900 rpm' : f.cc > 300 ? '1,300 to 1,500 rpm' : '1,500 to 1,700 rpm'], ['A click of the screw', 'about 50 rpm']]])),
+  ...Object.fromEntries(['idleUp', 'idleDown'].map((k) => [k, (f: ManualFacts) => [['Engine', 'warm and running'], ['Tickover, warm', TICKOVER(f)], ['A click of the screw', 'about 50 rpm']]])),
   ...Object.fromEntries(['leaner', 'richer'].map((k) => [k, (f: ManualFacts) => [['Engine', 'warm and running'], ['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out from seated`], ['A click', 'an eighth of a turn']]])),
   ...Object.fromEntries(['jetBigger', 'jetSmaller'].map((k) => [k, () => [['Main jet', 'right at 12 °C as it comes'], ['Jet', nm(1.5)], ['Bowl screws', nm(2)]]])),
   ...Object.fromEntries(['stopOut', 'stopIn'].map((k) => [k, () => [['Stop screw', 'three turns out is right off'], ['Locknut', nm(5)]]])),
   ...Object.fromEntries(['revsUp', 'revsDown'].map((k) => [k, () => [['A click of the dial', 'about 5% of the revs'], ['Six clicks up', 'more than it was built for']]])),
   ...Object.fromEntries(['clutchStiffer', 'clutchSofter', 'pulleyStiffer', 'pulleySofter'].map((k) => [k, () => [['A spring a step', 'about 150 rpm on the bite'], ['Spring bolts', nm(10)]]])),
-  ...Object.fromEntries(['tyresUp', 'tyresDown'].map((k) => [k, (f: ManualFacts) => [['Tyre pressure', BY_KIND(f, PSI)]]])),
-  stock: (f) => [['Every setting', 'back to its mark'], ['Tyre pressure', BY_KIND(f, PSI)]],
+  ...Object.fromEntries(['tyresUp', 'tyresDown'].map((k) => [k, (f: ManualFacts) => [['Tyre pressure', PSI(f)]]])),
+  stock: (f) => [['Every setting', 'back to its mark'], ['Tyre pressure', PSI(f)]],
   // The toolbox's fuel jobs (#1613).
   bleed: () => [['Bleed screw', `10 mm, ${nm(6)}`], ['Work the lever', 'until no bubbles come']],
   pumpOut: (f) => [['Drain screw', nm(2)], ['Fill after', f.diesel ? 'red diesel' : f.strokes === 2 ? 'petrol with 50:1 oil' : 'unleaded petrol']],
@@ -448,9 +469,32 @@ function needsFigures(kind: string): Figures {
   return figures;
 }
 
-/** A vehicle's chapter: its heading and a page for every job the bench does on it, in the manual's order. */
+/**
+ * The specifications page (#2123): each setting it has as it left the factory and its tolerance, as [what, factory, tolerance] figures and
+ * as the rows themselves. It has no tools or steps: it is what the job pages set things to.
+ */
+export function specsPage(f: ManualFacts): ManualPage {
+  return { kind: SPECS_KIND, title: 'Specifications', tools: [], steps: [], figures: f.sheet.map((r) => [r.what, r.factory, r.tolerance]), drawing: 'engine', specs: f.sheet };
+}
+
+/** The line under the specifications page's title, and the column heads of its table. */
+export const SPECS_SUB = 'As it left the factory, and how far each may be off';
+export const SPECS_HEADS = ['', 'Factory', 'Tolerance'];
+
+/** The notes beside the specifications table: how its settings are read, said only of what the vehicle has. */
+export function specsNotes(page: ManualPage): string[] {
+  const has = (key: string): boolean => !!page.specs?.some((r) => r.key === key);
+  return [
+    `Set the tickover${has('mixture') ? ' and the mixture' : ''} warm, with the engine running.`,
+    'Read each tyre at its valve with the gauge, front and rear alike.',
+    'Inside its tolerance a setting is as the factory left it. The idle screw and the gauge say how far out one is.',
+  ];
+}
+
+/** A vehicle's chapter: its heading, its specifications page first, then a page for every job the bench does on it, in the manual's order. */
 export function chapter(f: ManualFacts): ManualChapter {
-  return { id: f.id, name: f.name, years: f.years, older: f.older, kind: f.kind, pages: MANUAL_KINDS.filter((k) => hasPage(k, f)).map((k) => manualPage(k, f)) };
+  const jobs = MANUAL_KINDS.filter((k) => hasPage(k, f)).map((k) => manualPage(k, f));
+  return { id: f.id, name: f.name, years: f.years, older: f.older, kind: f.kind, pages: [specsPage(f), ...jobs] };
 }
 
 /** The years a copy covers, as its cover and running head print them. */

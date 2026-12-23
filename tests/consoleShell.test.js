@@ -646,6 +646,11 @@ describe('the workshop manual (#221)', () => {
     expect(text(shell.run('manual'))).toBe('manual bench plug');
     expect(text(shell.run('manual plover points read'))).toBe('manual plover points read');
   });
+
+  it('opens a vehicle\'s specifications page by name (#2123)', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('manual farm300 specs read'))).toBe('manual farm300 specs read');
+  });
 });
 
 describe('a job by hand (#220)', () => {

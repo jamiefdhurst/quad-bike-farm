@@ -8,6 +8,9 @@
 import { mixOil } from '../engine/lubrication.ts';
 import { DEFAULT_FUEL_WATER_PARAMS, settleWater } from './fuelWater.ts';
 
+/** A diesel's tank under this share of diesel has petrol in it worth pumping out (game.ts utvTainted, the manual's specifications, #2123). */
+export const DIESEL_CLEAN = 0.98;
+
 export const DEFAULT_FUEL_PARAMS = {
   tankCapacity: 12, // litres
   reserveLitres: 2, // only reachable with the tap on RESERVE
@@ -167,6 +170,11 @@ export class FuelSystem {
   /** Whether there is water to let out at the tap: in the bowl, the tank or the carb. */
   get hasWater(): boolean {
     return this.sediment > 0.02 || this.water > 0.002 || this.bowlWater > 0.002;
+  }
+
+  /** Whether a diesel's tank has petrol in it worth pumping out (game.ts utvTainted): its fuel under `DIESEL_CLEAN` diesel. */
+  get petrolInDiesel(): boolean {
+    return this.litres > 0.05 && this.diesel < DIESEL_CLEAN;
   }
 
   /** Opens the sediment bowl's drain: the water runs out of the bowl, the tank's bottom and the carb, with a little fuel. Returns the litres lost. */

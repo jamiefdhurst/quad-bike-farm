@@ -130,6 +130,34 @@
   text-align: right;
 }
 
+/* The specifications page (#2123): what, as it left the factory and its tolerance, ruled as the figures are, the first column bold. */
+.mn-specs {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+}
+
+.mn-specs th {
+  padding: 2px 6px 3px 0;
+  text-align: left;
+  border-bottom: 1.2px solid #1d1a16;
+}
+
+.mn-specs td {
+  padding: 3px 6px 3px 0;
+  vertical-align: top;
+  border-bottom: 0.5px solid rgba(29, 26, 22, 0.4);
+}
+
+.mn-specs td:first-child {
+  width: 34%;
+  font-weight: 700;
+}
+
+.mn-notes p {
+  margin: 4px 0 6px;
+}
+
 .mn-drawing {
   display: block;
   width: 100%;

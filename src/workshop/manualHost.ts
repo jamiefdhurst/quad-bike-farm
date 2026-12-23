@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
-import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.ts';
-import type { ManualParams, ManualSpec, ManualChapter } from './manual.ts';
+import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, SPECS_HEADS, SPECS_SUB, bookChapters, readGuide, specsNotes, whoTurnsTo, writeGuide, yearsText } from './manual.ts';
+import type { ManualParams, ManualSpec, ManualChapter, ManualPage } from './manual.ts';
 import { drawSketch, drawStains } from './manualDrawing.ts';
 import { buildManualModel } from './manualModel.ts';
 import { needs } from '../core/needs.ts';
@@ -259,6 +259,13 @@ export class WorkshopManual {
       this.leftEl.innerHTML = `${this.head('Contents')}<div class="mn-chapter">${esc(c.name)}</div><div class="mn-sub">Workshop manual  ·  ${yearsText(c.years)}</div>${rows(0, half)}<div class="mn-folio">${folio}</div>`;
       this.rightEl.innerHTML = `${this.head('Contents')}${rows(half, c.pages.length)}<div class="mn-folio">${folio + 1}</div>`;
       this.keysEl.textContent = keysIn('← → another vehicle   ·   [W] [S] pick a job   ·   [E] turn to it   ·   [B] put it down', 'notebook');
+    } else if (page.specs) {
+      // The specifications (#2123): the table on the left, the drawing and how they are read on the right.
+      this.fillPage(this.leftEl, true);
+      const notes = specsNotes(page).map((n) => `<p>${esc(n)}</p>`).join('');
+      this.rightEl.innerHTML = `${this.head(page.title)}<canvas class="mn-drawing" width="360" height="300"></canvas><div class="mn-label">Notes</div><div class="mn-notes">${notes}</div><div class="mn-folio">${folio + 1}</div>`;
+      this.sketch(this.rightEl.querySelector<HTMLCanvasElement>('.mn-drawing'), page.drawing);
+      this.keysEl.textContent = keysIn('← → turn the page   ·   [B] put it down', 'notebook');
     } else {
       this.fillPage(this.leftEl, true);
       const fig = page.figures.map(([what, value]) => `<tr><td>${esc(what)}</td><td>${esc(value)}</td></tr>`).join('');
@@ -266,7 +273,14 @@ export class WorkshopManual {
       this.sketch(this.rightEl.querySelector<HTMLCanvasElement>('.mn-drawing'), page.drawing);
       this.keysEl.textContent = keysIn('← → turn the page   ·   [B] put it down', 'notebook');
     }
-    this.stain(this.stainsEl, c.older, folio);
+    this.stain(this.stainsEl, c.older, folio, !!page?.specs);
+  }
+
+  /** The specifications table (#2123): what, as it left the factory, and its tolerance, a row each. */
+  specsTable(page: ManualPage): string {
+    const head = `<tr>${SPECS_HEADS.map((t) => `<th>${esc(t)}</th>`).join('')}</tr>`;
+    const rows = (page.specs ?? []).map((r) => `<tr><td>${esc(r.what)}</td><td>${esc(r.factory)}</td><td>${esc(r.tolerance)}</td></tr>`).join('');
+    return `<table class="mn-specs">${head}${rows}</table>`;
   }
 
   /** A job's page of words (tools and steps) into `el`; `spread` for the close-up's left page, otherwise the single page shown while you work. */
@@ -276,6 +290,10 @@ export class WorkshopManual {
     el.classList.toggle('older', !!c.older);
     if (!page) {
       el.innerHTML = `${this.head('Contents')}<div class="mn-chapter">${esc(c.name)}</div><div class="mn-hint">Open at the contents: turn it to the job with ← →</div>`;
+      return;
+    }
+    if (page.specs) {
+      el.innerHTML = `${this.head(page.title)}<div class="mn-title">${esc(page.title)}</div><div class="mn-sub">${esc(SPECS_SUB)}</div>${this.specsTable(page)}${spread ? `<div class="mn-folio">${this.book.folio}</div>` : ''}`;
       return;
     }
     const steps = page.steps.map((s) => `<li>${esc(s)}</li>`).join('');
@@ -290,13 +308,20 @@ export class WorkshopManual {
     drawSketch(ctx, kind, 10, 10, canvas.width - 20, canvas.height - 20);
   }
 
-  stain(canvas: HTMLCanvasElement | null, older: boolean | undefined, folio: number): void {
+  /** An old copy's stains over the spread; on the specifications only over the right page, beside the table and never on a figure. */
+  stain(canvas: HTMLCanvasElement | null, older: boolean | undefined, folio: number, besideTable = false): void {
     const ctx = canvas?.getContext?.('2d');
     if (!canvas || !ctx) return;
     canvas.width = 800;
     canvas.height = 520;
     ctx.clearRect(0, 0, 800, 520);
-    if (older) drawStains(ctx, 800, 520, folio * 977 + this.chapter.id.length * 131);
+    if (!older) return;
+    const seed = folio * 977 + this.chapter.id.length * 131;
+    if (!besideTable) return void drawStains(ctx, 800, 520, seed);
+    ctx.save();
+    ctx.translate(400, 0);
+    drawStains(ctx, 400, 520, seed);
+    ctx.restore();
   }
 
   /** The page beside the bench's card while a job is under way there (bench.ts): the book as it lies, whatever page that is. */

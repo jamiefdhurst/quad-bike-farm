@@ -2,7 +2,7 @@
 // one for each kind of part a job works on (manual.ts DRAWINGS), and the open spread as the book on the bench shows it, oil stains and a
 // torn corner on an old copy. Everything draws on a canvas 2D context, so the screen and the model's texture share it.
 
-import { yearsText, type ManualChapter, type ManualPage } from './manual.ts';
+import { SPECS_HEADS, SPECS_SUB, specsNotes, yearsText, type ManualChapter, type ManualPage } from './manual.ts';
 
 const INK = '#1d1a16';
 const PAPER = '#ecdcb4'; // a yellowed cream: a paler one reads blue-grey in the barn's daylight
@@ -364,6 +364,60 @@ function wrap(ctx: Ctx, text: string, x: number, y: number, width: number, line:
   return y + line;
 }
 
+/** `text` broken into lines no wider than `width` in the context's font. */
+function linesOf(ctx: Ctx, text: string, width: number): string[] {
+  const out: string[] = [];
+  let row = '';
+  for (const w of text.split(' ')) {
+    const next = row ? `${row} ${w}` : w;
+    if (ctx.measureText(next).width > width && row) {
+      out.push(row);
+      row = w;
+    } else row = next;
+  }
+  if (row) out.push(row);
+  return out;
+}
+
+/**
+ * The specifications page (#2123): its title and the line under it, then the table on the left page (what, as it left the factory, its
+ * tolerance), ruled, each cell wrapped in its column; the drawing and the notes on how they are read on the right.
+ */
+function drawSpecs(ctx: Ctx, page: ManualPage, m: number, top: number, half: number, h: number, body: number): void {
+  const rows = page.specs ?? [];
+  const width = half - m * 2;
+  ctx.font = `bold ${Math.round(h * 0.036)}px Georgia, serif`;
+  let y = wrap(ctx, page.title, m, top + h * 0.02, width, h * 0.042);
+  ctx.font = `italic ${body}px Georgia, serif`;
+  y = wrap(ctx, SPECS_SUB, m, y, width, body * 1.25) + body * 0.4;
+  const cols = [m, m + width * 0.34, m + width * 0.65, m + width]; // what, factory, tolerance: the last two take the longer words
+  const line = body * 1.2;
+  const rule = (at: number, thick: number) => ctx.fillRect(m, at, width, thick);
+  ctx.font = `bold ${body}px Georgia, serif`;
+  SPECS_HEADS.forEach((t, i) => ctx.fillText(t, cols[i], y));
+  rule(y + body * 0.4, 1.2);
+  y += body * 0.4;
+  for (const r of rows) {
+    const cells = [r.what, r.factory, r.tolerance].map((t, i) => {
+      ctx.font = `${i ? '' : 'bold '}${body}px Georgia, serif`;
+      return linesOf(ctx, t, cols[i + 1] - cols[i] - body * 0.6);
+    });
+    const tall = Math.max(...cells.map((c) => c.length));
+    cells.forEach((c, i) => {
+      ctx.font = `${i ? '' : 'bold '}${body}px Georgia, serif`;
+      c.forEach((t, k) => ctx.fillText(t, cols[i], y + line * (k + 1)));
+    });
+    y += line * tall + body * 0.45;
+    rule(y, 0.6);
+  }
+  drawSketch(ctx, page.drawing, half + m, top - body, width, h * 0.42);
+  let ny = h * 0.6;
+  ctx.font = `bold ${body}px Georgia, serif`;
+  ctx.fillText('Notes', half + m, ny);
+  ctx.font = `${body}px Georgia, serif`;
+  for (const n of specsNotes(page)) ny = wrap(ctx, n, half + m, ny + body * 1.5, width, body * 1.25) - body * 0.5;
+}
+
 /**
  * The open spread as the book on the bench shows it, on a w by h canvas (the left page then the right): the running head, the job's
  * title, tools and steps on the left, the drawing and figures on the right; a contents page lists the chapter's jobs. An old copy is
@@ -408,6 +462,8 @@ export function drawSpread(ctx: Ctx, w: number, h: number, chapter: ManualChapte
       const row = col ? i - Math.ceil(chapter.pages.length / 2) : i;
       ctx.fillText(`${i + 1}  ${p.title}`, m + col * half, y + row * body * 1.35);
     });
+  } else if (page.specs) {
+    drawSpecs(ctx, page, m, y, half, h, body);
   } else {
     ctx.font = `bold ${Math.round(h * 0.036)}px Georgia, serif`;
     y = wrap(ctx, page.title, m, y + h * 0.02, half - m * 2, h * 0.042);
@@ -435,7 +491,13 @@ export function drawSpread(ctx: Ctx, w: number, h: number, chapter: ManualChapte
     }
   }
   if (chapter.older) {
-    drawStains(ctx, w, h, folio * 977 + chapter.id.length * 131);
+    if (page?.specs) {
+      // On the specifications the thumbprints and the mug ring are on the right page, beside the table, never over a figure (#2123).
+      ctx.save();
+      ctx.translate(half, 0);
+      drawStains(ctx, half, h, folio * 977 + chapter.id.length * 131);
+      ctx.restore();
+    } else drawStains(ctx, w, h, folio * 977 + chapter.id.length * 131);
     // The top right corner torn off in a ragged line: the page under it shows, a shade darker, with the torn edge's white fibres.
     const c = w * 0.09;
     const edge: [number, number][] = [[w - c, 0]];

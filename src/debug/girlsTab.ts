@@ -38,6 +38,7 @@ import type { CompleteStyle } from '../npc/outfits.ts';
 import type { NamedColour } from '../npc/accessories.ts';
 import { buttonText } from './buttonText.ts';
 import { needs } from '../core/needs.ts';
+import { SPECS_KIND } from '../workshop/manual.ts';
 import { debugBuy } from '../farm/secondBigs.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.ts';
 import { SEASONS } from '../world/seasons.ts';
@@ -496,6 +497,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   show(shop, 'the workshop manual', () => manual().describe());
   button(shop, 'Turn the workshop manual to the plug change on the vehicle at the bench, as Amy does', () => toast(manual().debugOpen('bench', 'plug', { by: 'amy' })));
   button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(manual().debugOpen('plover', 'points', { read: true })));
+  button(shop, "Open the workshop manual's close-up at the Farm 300's specifications", () => toast(manual().debugOpen('farm300', SPECS_KIND, { read: true })));
   button(shop, 'Turn the steps on the bench card off, or on again', () => (manual().setGuide(!manual().guide), toast(`Steps on the card ${manual().guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
   // Whether a look reaches each part (#2117): the job's own parts in the toast, every part it names with byhand targets in the console.
