@@ -10,6 +10,7 @@ import { nodeMiddle } from './partReach.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
+import type { ToolKit } from '../items/toolKit.ts';
 
 /** A vehicle, as the box's jobs find its parts: the toolbox's, and whether anyone is on it. */
 type YardUnit = WorkshopUnit & { quad: { driver?: unknown, rider?: unknown } };
@@ -33,7 +34,7 @@ interface PartGroup extends PartPlace {
 interface YardGame {
   bench?: { hand: HandJobHost | null, isOpen: boolean } | null;
   toolbox?: { held: boolean, carried?: boolean, model: THREE.Object3D } | null;
-  toolBoard?: { standingOpen?: boolean } | null;
+  toolBoard?: { standingOpen?: boolean, kit?: Pick<ToolKit, 'held'> } | null;
   player: { isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
   workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun' | 'yardWhyNot'>;
   units?: YardUnit[];
@@ -227,7 +228,7 @@ export class YardPick {
     this.game.interaction.add({
       target: proxy,
       priority: 2, // over the vehicle itself, which would otherwise be hit first
-      isAvailable: () => !!this.unit && i < this.groups.length && !this.game.handsFull && !this.host?.active,
+      isAvailable: () => !!this.unit && i < this.groups.length && (!this.game.handsFull || this.pumpLeadsIn(this.groups[i])) && !this.host?.active,
       range: () => PART_REACH,
       cone: () => this.params.coneDegrees, // a look near the part is enough (#2118)
       prompt: () => this.prompt(this.groups[i]),
@@ -235,6 +236,11 @@ export class YardPick {
       interact: () => this.use(this.groups[i]),
     });
     return proxy;
+  }
+
+  /** Whether the foot pump in your hands still finds `group`: a punctured tyre's, whose job it ends on, so the pump leads you in (#1862). */
+  pumpLeadsIn(group: PartGroup | undefined): boolean {
+    return this.game.toolBoard?.kit?.held() === 'footPump' && !!group?.jobs.some((j) => j.kind === 'puncture');
   }
 
   /** What looking at a part says: its one job, with its reading, or that E opens a wheel of its jobs. */

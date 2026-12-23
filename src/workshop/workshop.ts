@@ -963,10 +963,13 @@ export class Workshop {
     return at === 'jess' ? 'Jess has the foot pump' : at === 'ground' ? 'The foot pump was left lying somewhere' : 'The foot pump is on the tool board';
   }
 
-  /** Why yard job `job` won't start on `unit` from its part, for the prompt or its slice of the wheel (#2121): the foot pump not to hand. */
+  /**
+   * Why yard job `job` won't start on `unit` from its part, for the prompt or its slice of the wheel: the foot pump not to hand, for the
+   * tyres without the compressor (#2121) or a puncture's plug or tube, which both end on it (#1862), said before E rather than after.
+   */
   yardWhyNot(unit: WorkshopUnit, job: YardJob): string | null {
     const kind = job.row === 'tyres' ? job.kinds[0] : null;
-    const why = kind ? this.tuneWhyNot(unit, kind) : null;
+    const why = kind ? this.tuneWhyNot(unit, kind) : job.kind === 'puncture' && unit.quad.faults.started.puncture ? this.footPumpWhere() : null;
     return why && `${why}: fetch it to ${job.label[0].toLowerCase()}${job.label.slice(1)}`;
   }
 
