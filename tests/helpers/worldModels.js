@@ -57,21 +57,37 @@ export async function buildWorldModels() {
    * `(Cls, scene) => new Cls({ scene, ... })`: the builder given to `call` records that it ran, so naming one here and never calling it leaves it
    * out of `ran`. A function or `.group` / `.mesh` / `.model` is the model; for a class that only adds to the scene it is given, that scene is.
    */
-  const add = (kind, name, builder, call = (b) => b()) => {
-    const scratch = new THREE.Scene();
-    const traced = new Proxy(builder, {
+  const trace = (builder) =>
+    new Proxy(builder, {
       apply: (target, self, a) => (ran.add(builder.name), Reflect.apply(target, self, a)),
       construct: (target, a) => (ran.add(builder.name), Reflect.construct(target, a)),
     });
-    const made = call(traced, scratch);
+  const keep = (kind, name, made, scratch) => {
     const isObject = (o) => o && o.isObject3D;
     const group = isObject(made) ? made : [made?.group, made?.mesh, made?.model, made?.root].find(isObject) ?? (scratch.children.length ? scratch : null);
     if (!group) throw new Error(`${name} was not built`);
     group.updateMatrixWorld(true);
     out.push({ name, kind, group });
   };
+  const add = (kind, name, builder, call = (b) => b()) => {
+    const scratch = new THREE.Scene();
+    keep(kind, name, call(trace(builder), scratch), scratch);
+  };
 
   const c = headlessContext();
+  // The models built from nothing of the farm are on the look bench's list (src/debug/benchPieces.ts, #2155), one list for both. Each is built
+  // here by name where it always was, from the same streams, so it draws just what it did; a piece on the list this never builds fails.
+  const { BENCH_PIECES } = await import('../../src/debug/benchPieces.ts');
+  const kit = { trace, random: c.random, wear: seeded(1003), seeded, layout: LAYOUT, heightAt: c.heights.heightAt }; // `wear` weathers the pit's relics (#1003)
+  const sharedNames = new Set();
+  const shared = (...names) => {
+    for (const name of names) {
+      const p = BENCH_PIECES.find((q) => q.name === name);
+      if (!p) throw new Error(`${name} is not on the bench's list (src/debug/benchPieces.ts)`);
+      sharedNames.add(name);
+      keep(p.kind, name, p.build(kit), new THREE.Scene());
+    }
+  };
   // The stubs (the draw distance's instanced tiles) land in the scene as well, and answer any lookup, so walk it for real objects only.
   const found = (name) => {
     let hit = null;
@@ -102,9 +118,7 @@ export async function buildWorldModels() {
   const { buildNeighbourFarm } = await import('../../src/world/neighbourFarmProps.ts');
   add('setPiece', 'neighbourFarm', buildNeighbourFarm, (b) => (b(c), found('neighbourFarm')));
   // Her farmhouse (#910), built on its own as well as inside the yard's group.
-  const { buildFarmhouse } = await import('../../src/world/neighbourFarmProps.ts');
-  const { neighbourFarmShape: houseShape } = await import('../../src/world/neighbourFarm.ts');
-  add('world', 'farmhouse', buildFarmhouse, (b) => b(houseShape(c.layout), 0, { fixedBox: c.fixedBox, random: c.random }).group);
+  shared('farmhouse');
   const { buildRiverside } = await import('../../src/world/riverProps.ts');
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
@@ -125,15 +139,7 @@ export async function buildWorldModels() {
   const { buildQuarry } = await import('../../src/world/quarryProps.ts');
   add('setPiece', 'quarrySite', buildQuarry, (b) => (b(c), found('quarrySite')));
   // The pit's relics on their own as well, weathered as they stand there (#1003), so each is held to the test and not only the pit as a whole.
-  const wear = seeded(1003);
-  const { buildExcavator, excavatorMaterials } = await import('../../src/world/excavatorModel.ts');
-  add('world', 'excavator', buildExcavator, (b) => b(excavatorMaterials(c.random, wear)).group);
-  const { buildContainer, containerMaterials } = await import('../../src/world/containerModel.ts');
-  add('world', 'container', buildContainer, (b) => b(containerMaterials(c.random, wear), c.random).group);
-  const { buildCabin, cabinMaterials } = await import('../../src/world/siteCabinModel.ts');
-  add('world', 'siteCabin', buildCabin, (b) => b(cabinMaterials(c.random, wear)).group);
-  const { buildScreeningPlant, plantMaterials } = await import('../../src/world/screeningPlantModel.ts');
-  add('world', 'screeningPlant', buildScreeningPlant, (b) => b(plantMaterials(c.random, wear), { headX: 16, headY: 4.2, ground: () => -0.06, side: 1 }).group);
+  shared('excavator', 'container', 'siteCabin', 'screeningPlant');
   const { buildPitBoundary } = await import('../../src/world/quarryProps.ts');
   const two = LAYOUT;
   add('setPiece', 'pitFence', buildPitBoundary, (b) => b({ ...c, layout: two })); // the new farm's pit boundary needs the new farm's fields
@@ -153,19 +159,9 @@ export async function buildWorldModels() {
   const { coneGates, coneSpots, courseRules, DEFAULT_CONE_PARAMS } = await import('../../src/npc/coneCourse.ts');
   const course = coneGates({ ...LAYOUT.coneCourse, x: 0, z: 0 });
   add('setPiece', 'coneCourse', buildConeCourse, (b) => b(c.scene, heightAt, coneSpots(course), { gates: course, rules: courseRules(course, DEFAULT_CONE_PARAMS) }).group);
-  const { buildHenHouse, buildPigArk } = await import('../../src/world/orchardKit.ts');
-  add('world', 'henHouse', buildHenHouse, (b) => b(seeded(61)));
-  add('world', 'pigArk', buildPigArk, (b) => b(seeded(127)));
-  const { buildFarmQuad } = await import('../../src/vehicle/neighbourVehicles.ts');
-  add('world', 'farmQuad', buildFarmQuad, (b) => b(0x4c6a3c)); // the neighbour's quad, worn (#925); her trailer is the tipper's own model, built by tests/vehicleModels.test.js
-  const { buildLoaderTractorModel } = await import('../../src/vehicle/loaderTractorModel.ts');
-  add('world', 'loaderTractor', buildLoaderTractorModel, (b) => b({ bodyColor: 0x23548f })); // the neighbour's newer tractor with its front loader (#926)
-  const { buildTransporter } = await import('../../src/vehicle/transporterModel.ts');
-  add('world', 'transporter', buildTransporter); // the vehicle mover's pickup and tilt-bed trailer (#1345)
-  const { buildRollingRoadModel } = await import('../../src/visitors/rollingRoadModel.ts');
-  add('setPiece', 'rolling-road-trailer', buildRollingRoadModel, (b) => b(seeded(524)));
-  const { buildBundle } = await import('../../src/items/brushwood.ts');
-  add('setPiece', 'brushwood', buildBundle, (b) => b(c.random));
+  // The orchard's houses, the neighbour's quad and tractor (her trailer is the tipper's own model, built by tests/vehicleModels.test.js), the
+  // vehicle mover's pickup, the rolling road's trailer and a bundle of brushwood.
+  shared('henHouse', 'pigArk', 'farmQuad', 'loaderTractor', 'transporter', 'rolling-road-trailer', 'brushwood');
   // The field landmarks (#815) stand on the new farm, so they are built on its ground and with its places.
   const c2 = { ...c, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)) };
   const spot = (kind) => two.fieldLandmarks.find((l) => l.kind === kind);
@@ -182,12 +178,9 @@ export async function buildWorldModels() {
   // The Moor's set pieces and the models they are made of (#713), on the new farm.
   const moor = await import('../../src/world/moorProps.ts');
   add('setPiece', 'moor', moor.buildMoorProps, (b) => (b(c2), found('moor')));
-  add('world', 'trigPillar', moor.buildTrigPillar, (b) => b(c.random));
-  add('world', 'cairn', moor.buildCairn, (b) => b(c.random));
+  shared('trigPillar', 'cairn');
   add('world', 'moorGrid', moor.buildMoorGrid, (b) => b(c2, 1.6));
-  add('world', 'bridleGate', (await import('../../src/world/kits/gates.ts')).buildBridleGate, (b) => b(c.random));
-  const signKit = await import('../../src/world/roadSigns.ts');
-  add('world', 'ladderStile', signKit.buildLadderStile, (b) => b(c.random));
+  shared('bridleGate', 'ladderStile');
   // Hollow Wood's veteran oak and the woodpile's scenery (#683), on the new farm.
   add('setPiece', 'veteranOak', land.buildVeteranOak, (b) => b(c2, { at: [two.woods.oak.x, two.woods.oak.z] }));
   const { buildLogYardScenery } = await import('../../src/world/logYardProps.ts');
@@ -242,30 +235,9 @@ export async function buildWorldModels() {
     for (const x of b({ ...c2, scene: new THREE.Group() }, roadNetwork(two).road('backLane'), () => false)) g.add(x);
     return g;
   });
-  const signs = await import('../../src/world/roadSigns.ts');
-  add('world', 'passingPlaceSign', signs.buildPassingPlaceSign);
-  add('world', 'singleTrackSign', signs.buildSingleTrackSign);
-  add('world', 'nationalLimitSign', signs.buildNationalLimitSign);
-  add('world', 'bendsSign', signs.buildBendsSign);
-  add('world', 'fordSign', signs.buildFordSign);
-  add('world', 'chevronBoard', signs.buildChevronBoard);
-  add('world', 'signPost', signs.buildSignPost, (b) => b(signs.chevronTexture(), 0.9, 0.56));
-  add('world', 'depthGauge', signs.buildDepthGauge, (b) => b(c.random));
-  add('world', 'fingerpost', signs.buildFingerpost, (b) => b(c.random));
-  // The A-road's junctions and the lane's fittings (#687).
-  add('world', 'giveWaySign', signs.buildGiveWaySign);
-  add('world', 'fingerpostArms', signs.buildFingerpostArms, (b) => b(c.random, [{ lines: ['Kelby 4'], yaw: 0 }, { lines: ['Ashwell 3'], yaw: Math.PI }]));
-  const furniture = await import('../../src/world/roadFurniture.ts');
-  add('world', 'gritBin', furniture.buildGritBin);
-  add('world', 'gritHeap', furniture.buildGritHeap);
-  add('world', 'postbox', furniture.buildPostbox, (b) => b(c.random));
-  add('world', 'binStand', furniture.buildBinStand, (b) => b(c.random));
-  add('world', 'busStopFlag', furniture.buildBusStopFlag);
-  const lorry = await import('../../src/world/lorryModel.ts');
-  add('world', 'lorry', lorry.buildLorryModel);
-  const ground = await import('../../src/world/kits/ground.ts');
-  add('world', 'drainGrate', ground.buildDrainGrate);
-  add('world', 'stile', signs.buildStile, (b) => b(c.random));
+  // The lanes' signs, the A-road's junctions and the lane's fittings (#687), the lorry, a drain and a stile.
+  shared('passingPlaceSign', 'singleTrackSign', 'nationalLimitSign', 'bendsSign', 'fordSign', 'chevronBoard', 'signPost', 'depthGauge', 'fingerpost');
+  shared('giveWaySign', 'fingerpostArms', 'gritBin', 'gritHeap', 'postbox', 'binStand', 'busStopFlag', 'lorry', 'drainGrate', 'stile');
   // The neighbour's dairy (#569): the four pieces, each on the new farm's neighbour's own shape and yard ground, with the materials they share.
   const dairy = await import('../../src/world/dairyKit.ts');
   const { neighbourFarmShape } = await import('../../src/world/neighbourFarm.ts');
@@ -280,47 +252,13 @@ export async function buildWorldModels() {
   const yardProps = await import('../../src/world/neighbourYardProps.ts');
   add('world', 'yardFurniture', yardProps.buildYardFurniture, (b) => b(nf, y0, dm, { random: c.random }));
   const cattle = await import('../../src/world/cattleModel.ts');
-  add('world', 'cow', cattle.buildCow, (b) => b(0));
+  shared('cow');
   add('world', 'herd', cattle.buildHerd, (b) => b(two.neighbourLand.cows, () => 0));
   add('world', 'driveVerge', drive.buildDriveVerge, (b) => b(c2));
 
-  const { buildTyreRackModel } = await import('../../src/workshop/tyreRackModel.ts');
-  add('barnProp', 'tyreRack', buildTyreRackModel);
-  const { buildSparesModel } = await import('../../src/workshop/sparesModel.ts');
-  add('barnProp', 'sparesRack', buildSparesModel);
-  const { buildBottleShelfModel } = await import('../../src/world/bottleShelfModel.ts');
-  add('barnProp', 'bottleShelf', buildBottleShelfModel, (b) => b(c.random));
-  const { buildKeyBoardModel, buildHungKey } = await import('../../src/workshop/keyBoardModel.ts');
-  add('item', 'lyingKey', buildHungKey, (b) => b('twine', 0xc8302c, () => 0.5));
-  const { buildToolBoardModel } = await import('../../src/workshop/toolBoardModel.ts');
-  add('barnProp', 'toolBoard', buildToolBoardModel);
-  const { buildToolModel, buildToolModels } = await import('../../src/items/toolModels.ts');
-  add('item', 'toolHammer', buildToolModel, (b) => b('hammer'));
-  add('item', 'toolKit', buildToolModels, (b) => {
-    const g = new THREE.Group();
-    g.name = 'toolKit';
-    Object.values(b()).forEach((m, i) => {
-      m.position.x = i * 0.35;
-      g.add(m);
-    });
-    return g;
-  });
-  add('barnProp', 'keyBoard', buildKeyBoardModel, (b) => b(['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'], () => 0.5));
-  const { buildChargerModel } = await import('../../src/workshop/chargerModel.ts');
-  add('barnProp', 'batteryCharger', buildChargerModel);
-  const { buildJack, buildAxleStand } = await import('../../src/workshop/jackModel.ts');
-  add('barnProp', 'trolley-jack', buildJack);
-  add('barnProp', 'axle-stand', buildAxleStand);
-  const { JumperRail } = await import('../../src/world/jumperRail.ts');
-  add('barnProp', 'jumperRack', JumperRail, (Rail, scene) => new Rail(scene, LAYOUT, heightAt));
-  const { HelmetHooks } = await import('../../src/world/helmetHooks.ts');
-  add('barnProp', 'helmetHooks', HelmetHooks, (Hooks, scene) => new Hooks(scene, LAYOUT, heightAt));
-  const { buildDesk } = await import('../../src/workshop/deskModel.ts');
-  add('barnProp', 'barn-desk', buildDesk, (b) => b(c.random));
-  const { WallClock } = await import('../../src/world/weatherStation.ts');
-  add('barnProp', 'wallClock', WallClock, (Clock, scene) => (new Clock(scene), scene));
-  const { BiscuitTinView } = await import('../../src/world/biscuitTinView.ts');
-  add('barnProp', 'snackTin', BiscuitTinView, (View, scene) => (new View({ scene, world: { layout: LAYOUT, heightAt } }), scene));
+  // The barn's props and what hangs or lies on them.
+  shared('tyreRack', 'sparesRack', 'bottleShelf', 'lyingKey', 'toolBoard', 'toolHammer', 'toolKit', 'keyBoard', 'batteryCharger', 'trolley-jack', 'axle-stand');
+  shared('jumperRack', 'helmetHooks', 'barn-desk', 'wallClock', 'snackTin');
 
   // The rest of what the world's builders make, each into a scene of its own so the model is what it put there.
   const into = (b, scene, more = {}) => (b({ ...c, scene, ...more }), scene);
@@ -346,122 +284,56 @@ export async function buildWorldModels() {
   add('world', 'dragStrip', buildDragStrip, (b, scene) => (b(scene, heightAt, LAYOUT.dragStrip), scene));
   const { buildStartLine } = await import('../../src/world/startLine.ts');
   add('world', 'startLine', buildStartLine, (b, scene) => b(scene, heightAt, c.track ?? new Track(LAYOUT.trackPoints), 0.5, 4));
-  const { buildTin } = await import('../../src/world/moneyTin.ts');
-  add('world', 'moneyTin', buildTin);
-  const { buildBiscuitTin, buildPlankShelf } = await import('../../src/world/biscuitTin.ts');
-  add('world', 'biscuitTin', buildBiscuitTin);
-  add('world', 'biscuitShelf', buildPlankShelf);
-  const { buildRosette } = await import('../../src/world/trophyShelf.ts');
-  add('world', 'rosette', buildRosette, (b) => b(0xc03030));
+  shared('moneyTin', 'biscuitTin', 'biscuitShelf', 'rosette');
 
   // Carried items and the workshop's fixtures: the builders that need no scene or physics world, then the classes that put their own model in the scene.
-  const { buildBoosterModel } = await import('../../src/items/boosterPack.ts');
-  add('item', 'boosterPack', buildBoosterModel);
-  const { buildBatteryModel } = await import('../../src/items/battery.ts');
-  add('item', 'battery small', buildBatteryModel, (b) => b('small', 'Test'));
-  add('item', 'battery big', buildBatteryModel, (b) => b('big', 'Test'));
-  const { buildLunchBag } = await import('../../src/items/lunchBag.ts');
-  add('item', 'lunchBag', buildLunchBag);
-  const { buildGeneratorModel } = await import('../../src/items/generatorModel.ts');
-  add('item', 'generator', buildGeneratorModel);
-  const { buildSlungCoat } = await import('../../src/items/slungCoat.ts');
-  add('item', 'slungCoat gate', buildSlungCoat, (b) => b('#4b4a32'));
-  add('item', 'slungCoat rack', buildSlungCoat, (b) => b('#5a4630', { flat: 0.3, rise: 0.05, back: 0.46, fronts: 0.34 }));
-  const { buildRackStrap } = await import('../../src/items/rackStrap.ts');
-  add('item', 'rackStrap', buildRackStrap, (b) => b('can'));
-  const { buildRound, buildLog } = await import('../../src/items/woodPieces.ts');
-  add('item', 'woodRound', buildRound, (b) => b(c.random));
-  add('item', 'woodLog', buildLog);
-  const { buildNotebookModel } = await import('../../src/workshop/notebookModel.ts');
-  add('item', 'notebook', buildNotebookModel);
-  const { buildManualModel } = await import('../../src/workshop/manualModel.ts');
-  add('item', 'workshop manual', buildManualModel);
-  const shed = await import('../../src/workshop/shedModels.ts');
-  add('item', 'compressor', shed.buildCompressor);
-  add('item', 'washer', shed.buildWasher);
-  add('item', 'pit', shed.buildPit);
-  add('item', 'pitCover', shed.buildPitCover); // the pit's roll-up cover, wound over (#329)
-  add('item', 'catalogue', shed.buildCatalogue);
-  const parts = await import('../../src/workshop/partModels.ts');
-  add('item', 'heldPlug', parts.buildPlugPart, (b) => b({ part: 'plug', kind: 'rich', gap: 0.7 }));
-  add('item', 'heldFilter', parts.buildFilterPart, (b) => b({ part: 'filter', kind: 'caked', clog: 0.8 }));
-  add('item', 'heldPiston', parts.buildPistonPart, (b) => b({ part: 'piston', kind: 'seized' }));
-  add('item', 'heldChain', parts.buildChainPart, (b) => b({ part: 'chain', kind: 'slack', dry: true }));
-  const dips = await import('../../src/items/dipModels.ts');
-  add('item', 'heldDipstick', dips.buildDipstick, (b) => b());
-  add('item', 'heldRag', dips.buildDipRag, (b) => b());
-  add('item', 'tankNeck', dips.buildTankNeck, (b) => b({ diesel: true }));
-  add('item', 'heldTankStick', dips.buildTankStick, (b) => b());
-  await addItemClasses(add, c, heightAt);
+  shared('boosterPack', 'battery small', 'battery big', 'lunchBag', 'generator', 'slungCoat gate', 'slungCoat rack', 'rackStrap', 'woodRound', 'woodLog');
+  shared('notebook', 'workshop manual', 'compressor', 'washer', 'pit', 'pitCover', 'catalogue', 'heldPlug', 'heldFilter', 'heldPiston', 'heldChain');
+  shared('heldDipstick', 'heldRag', 'tankNeck', 'heldTankStick');
+  await addItemClasses(add, shared, c, heightAt);
 
+  const unbuiltPieces = BENCH_PIECES.filter((p) => !sharedNames.has(p.name)).map((p) => p.name);
+  if (unbuiltPieces.length) throw new Error(`on the bench's list but never built here: ${unbuiltPieces.join(', ')}`);
   return { models: out, ran };
 }
 
-/** The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts, game.ts). */
-async function addItemClasses(add, c, heightAt) {
+/**
+ * The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts,
+ * game.ts): those on the bench's list by name (`shared`), and here the ones built with stand-ins the list can't type (a vehicle, a physics world).
+ */
+async function addItemClasses(add, shared, c, heightAt) {
   const world = { layout: LAYOUT, heights: c.heights, heightAt, groundHeightAt: heightAt };
   const stub = c.physics;
   const here = { position: new THREE.Vector3(0, 0, 0), yaw: 0 };
   const placed = (scene, more = {}) => ({ scene, world, ...here, ...more });
   const from = (file) => import(`../../src/items/${file}.ts`);
 
-  const { AntiGelBottle } = await from('antiGelBottle');
-  add('item', 'antiGelBottle', AntiGelBottle, (C, scene) => new C(placed(scene)));
+  shared('antiGelBottle');
   const { BatteryItem } = await from('battery');
   add('item', 'batteryItem', BatteryItem, (C, scene) => new C({ scene, world, unit: { id: 'test', name: 'Test', quad: { model: new THREE.Group() } } }));
-  const { BoosterPack } = await from('boosterPack');
-  add('item', 'boosterPackItem', BoosterPack, (C, scene) => new C({ scene, world }));
-  const { BrushwoodHeap } = await from('brushwood');
-  add('item', 'brushwoodHeap', BrushwoodHeap, (C, scene) => new C({ scene, world, x: 0, z: 0, random: c.random }));
+  shared('boosterPackItem', 'brushwoodHeap');
   const { Chain } = await from('chain');
   add('item', 'chain', Chain, (C, scene) => {
     const chain = new C({ scene, tractor: { position: new THREE.Vector3(), model: new THREE.Group() }, anchor: () => new THREE.Vector3() });
     scene.add(chain.handHook); // the hook in your hand: the chain itself is a line
     return scene;
   });
-  const { CoolantBottle } = await from('coolantBottle');
-  add('item', 'coolantBottle', CoolantBottle, (C, scene) => new C(placed(scene)));
-  const { FeedBucket, FeedBin } = await from('feedBucket');
-  add('item', 'feedBucket', FeedBucket, (C, scene) => new C(placed(scene)));
-  add('item', 'feedBin', FeedBin, (C, scene) => new C(placed(scene)));
+  shared('coolantBottle', 'feedBucket', 'feedBin');
   const { FuelTank } = await from('fuelTank');
   add('item', 'fuelTank', FuelTank, (C, scene) => new C(placed(scene, { physics: stub, RAPIER: stub })));
   const { Hose } = await from('hose');
   add('item', 'hose', Hose, (C, scene) => new C(placed(scene)));
-  const { JerryCan } = await from('jerryCan');
-  add('item', 'jerryCan', JerryCan, (C, scene) => new C(placed(scene)));
-  const { JumpLeads } = await from('jumpLeads');
-  add('item', 'jumpLeads', JumpLeads, (C, scene) => new C(placed(scene)));
+  shared('jerryCan', 'jumpLeads');
   const { Mugs } = await from('mug');
   add('item', 'mug', Mugs, (C, scene) => new C(scene, heightAt).make(0xaa3333));
   add('item', 'flaskCup', Mugs, (C, scene) => new C(scene, heightAt).makeFlaskCup());
-  const { OilBottle } = await from('oilBottle');
-  add('item', 'oilBottle', OilBottle, (C, scene) => new C(placed(scene)));
-  const { PlugAdditive } = await from('plugAdditive');
-  add('item', 'plugAdditive', PlugAdditive, (C, scene) => new C(placed(scene)));
-  const { CarriedBottle } = await from('bottle');
-  add('item', 'carriedBottle', CarriedBottle, (C, scene) => new C(placed(scene, { name: 'coolantBottle', params: {} })));
-  const { buildBottleModel } = await from('bottleModels');
-  add('item', 'bottleModel', buildBottleModel, (b) => b('antiGelBottle'));
-  const { Toolbox } = await from('toolbox');
-  add('item', 'toolbox', Toolbox, (C, scene) => new C(placed(scene)));
-  const { TowRope } = await from('towRope');
-  add('item', 'towRope', TowRope, (C, scene) => {
-    scene.add(new C({ scene }).handHook);
-    return scene;
-  });
+  shared('oilBottle', 'plugAdditive', 'carriedBottle', 'bottleModel', 'toolbox', 'towRope');
   const { Winch } = await from('winch');
   add('item', 'winch', Winch, (C, scene) => {
     scene.add(new C({ scene, unit: { quad: { model: new THREE.Group() } } }).handHook);
     return scene;
   });
-  const { WoodPiece, StackView } = await from('woodPieces');
-  add('item', 'woodPiece', WoodPiece, (C, scene) => new C({ scene, world, kind: 'round', random: c.random }));
-  add('item', 'woodStack', StackView, (C, scene) => {
-    const stack = new C({ scene, heightAt, site: { x: 0, z: 0, yaw: 0 }, capacity: 24 });
-    stack.set(24); // a full stack: it is built empty and the logs arrive as you split them
-    return stack.group;
-  });
+  shared('woodPiece', 'woodStack');
 }
 
 /** A mesh nobody sees: every material invisible (the boxes the player looks at to use something). It is not part of the model. */

@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
 import { streamFor } from '../propStreams.ts';
+import { grassStripTexture } from '../roadMesh.ts';
 import { materialBall, rolePieces, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 /** A piece of a grate: its geometry, lying flat in the grate's frame, and the material it takes by role. */
@@ -248,6 +249,15 @@ export function earthMaterial(kind = 'ramp'): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** The verge's grass (`grassStripTexture`, world/roadMesh.ts) as a ground of its own, a tile every `tile` m over a patch `across` m wide: the look bench's ground (#2155). */
+export function grassMaterial(across: number, tile = 1.5): THREE.MeshStandardMaterial {
+  const t = new THREE.CanvasTexture(grassStripTexture());
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(across / tile, across / tile);
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });
+}
+
 const at = (role: string, geo: THREE.BufferGeometry, x: number, y: number, z: number): GratePiece => ({ role, geo: geo.translate(x, y, z) });
 
 /** The road grate: roles frame (its concrete), sump (the dark below the bars) and bars (cast iron). Its slots run across +x. */
@@ -314,5 +324,6 @@ export const KIT: Kit = {
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
     },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
+    { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it', takes: 'across, tile', sample: () => materialBall(grassMaterial(2)) },
   ],
 };

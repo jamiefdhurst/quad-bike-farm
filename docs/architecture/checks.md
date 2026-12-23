@@ -40,7 +40,7 @@ Because the frame guard hides an error from the player, the smoke test is the on
 
 - `node tools/perf.mjs` builds the checkout and loads it in Chrome on the Mac's own GPU: frame time, load time, each load step (`--steps`) and what the game allocates (`--alloc`). The console's `perf` gives the same in a running game.
 - `node tools/cost.mjs <name>` builds one piece of the world or one vehicle in node and counts its draw calls, triangles and materials, to measure a new thing against its issue's `Cost:` line.
-- `node tools/shot.mjs` photographs something new in the running game from four sides and close up, for judging a look (`.claude/rules/looks.md`).
+- `node tools/bench.mjs` photographs one piece alone under the game's light from four sides and close up in seconds, for every round of a look, and `node tools/shot.mjs` the same in the running game once at the end, for how it sits in place (`.claude/rules/looks.md`).
 - `node tools/codeHealth.mjs` measures the code's shape (folder sizes, cycles, the biggest classes, imports against the layers), kept in `docs/code-health.json` between checks.
 
 ## The certified run: `node tools/certify.mjs`

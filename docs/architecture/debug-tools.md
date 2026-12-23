@@ -40,6 +40,10 @@ Whether a look can reach each part of a job by hand (`byhand targets`, `flash` a
 
 A scene sets a feature up in one go, so it can be judged by eye or ear in half a minute: a list of console `lines` (the weather, the time, where you are) and, where it has to place or dress a girl or move a flock, a `setup` from `src/debug/sceneSetups.ts` that uses the game's own methods. Each area has its file (`src/debug/scenes/vehicles.ts`, `src/debug/scenes/workshop.ts`, `src/debug/scenes/world.ts` and `src/debug/scenes/girls.ts`), which `src/debug/scenes.ts` gathers into `SCENES`. The console's `scene <name>` and the Girls tab's Scenes folder run the same list, and the smoke test runs every one of them (see [The checks](checks.md)).
 
+## The look bench: `bench.html`
+
+Every round of a look is shot here (#2155, `.claude/rules/looks.md`, "Checking the look"), and `tools/shot.mjs` once at the end, in place. `bench.html` (on the dev server only: the build's `input` leaves it out) runs `src/debug/bench.ts`, which builds one piece alone on a patch of the verge's grass, lit by the game's own `Sky` (`src/world/sky.ts`) with `skyAt` and `sunAt` (`src/world/daylight.ts`) at `?time=` and `?weather=`, and nothing else of the game: no `Game`, physics world, start card or farm. `src/debug/benchLookup.ts` finds the piece by name: the shared list in `src/debug/benchPieces.ts` (which `tests/helpers/worldModels.js` builds by name for the bare-block test), a kit piece from `src/debug/kitList.ts`, or a vehicle's id; `?pose=` runs one of the `BENCH_POSES` its module exports. `src/debug/benchViews.ts` frames the five shots as `tools/shot.mjs` does, and `node tools/bench.mjs --piece <name>` takes them in seconds. Open by hand, the page turns with the mouse and Vite rebuilds the piece in place when its source changes.
+
 ## The frame report
 
 `?report` in the address (`src/debug/frameReport.ts`, `src/debug/frameReportRun.ts`) measures the game at the frame budget's spots on whatever machine opened it, and shows the result as text to copy, so a real laptop's numbers can come from anyone; `node tools/perfReport.mjs <file>` reads it back.
