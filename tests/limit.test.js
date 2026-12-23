@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseLimit, TIMED_OUT } from '../tools/limit.mjs';
+import { parseLimit, parseStarted, strayCrashReporters, TIMED_OUT } from '../tools/limit.mjs';
 
 const alive = (pid) => {
   try {
@@ -44,5 +44,64 @@ describe('a command run with a time limit (tools/limit.mjs)', () => {
 
   it('refuses a missing or wrong limit without running anything', () => {
     expect(limit('none', ['true']).status).toBe(2);
+  });
+});
+
+// Chrome starts its crash reporter outside its own process group, and it is left with launchd as its parent, so stopping the command's group
+// misses it (#2153). limit.mjs stops those the run left, and only those: never Jamie's own Chrome's, nor another session's run's.
+describe('the crash reporters a run leaves behind (tools/limit.mjs, #2153)', () => {
+  const HANDLER = '/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/159.0.8154.113/Helpers/chrome_crashpad_handler --monitor-self-annotation=ptype=crashpad-handler';
+  const here = '/Users/jamie/Sites/quad-bike-sim-worktrees/issue-2153';
+  const since = new Date(2026, 11, 23, 18, 40, 2, 700).getTime(); // when the command started
+  const at = (s) => new Date(2026, 11, 23, 18, 40, s).getTime(); // ps gives a start to the second
+  const reporter = (pid, more = {}) => ({ pid, ppid: 1, started: at(5), cwd: here, command: HANDLER, ...more });
+
+  it("reads a process's start as ps gives it, in either order of day and month", () => {
+    expect(parseStarted('Wed Dec 23 18:40:02 2026')).toBe(at(2));
+    expect(parseStarted('Wed 23 Dec 18:40:02 2026')).toBe(at(2));
+    expect(parseStarted('Wed Dec  3 08:05:09 2026')).toBe(new Date(2026, 11, 3, 8, 5, 9).getTime());
+    expect(parseStarted('soon')).toBeNaN();
+  });
+
+  it("stops one the run started in the command's folder, its parent launchd", () => {
+    expect(strayCrashReporters([reporter(10)], { cwd: here, since })).toEqual([10]);
+  });
+
+  it('counts one started in the same second as the command, as ps gives only seconds', () => {
+    expect(strayCrashReporters([reporter(11, { started: at(2) })], { cwd: here, since })).toEqual([11]);
+  });
+
+  it('leaves one started before the command, one in another folder or none it could read, and one Chrome still holds', () => {
+    const others = [
+      reporter(20, { started: at(1) }), // there before the run: another session's in this folder, or one of its own Chrome's
+      reporter(21, { cwd: '/' }), // Jamie's own Chrome's
+      reporter(22, { cwd: '/Users/jamie/Sites/quad-bike-sim-worktrees/issue-2125' }), // another session's run
+      reporter(23, { cwd: `${here}/tools` }), // a folder inside the command's is not the command's
+      reporter(24, { cwd: null }), // no folder to read
+      reporter(25, { ppid: 4242 }), // still a Chrome's child
+      reporter(26, { started: Number.NaN }), // no start to read
+    ];
+    expect(strayCrashReporters(others, { cwd: here, since })).toEqual([]);
+  });
+
+  it('leaves anything that is not a crash reporter, whatever its folder and start', () => {
+    const vite = { pid: 30, ppid: 1, started: at(5), cwd: here, command: 'node node_modules/.bin/vite --port 5180' };
+    const grep = { pid: 31, ppid: 1, started: at(5), cwd: here, command: "grep -c [c]hrome_crashpad_handler" };
+    expect(strayCrashReporters([vite, grep, reporter(32)], { cwd: here, since })).toEqual([32]);
+  });
+
+  it('stops one the command left running outside its group, with launchd its parent', () => {
+    // A stand-in reporter: a script named as Chrome's, started in a group of its own by a node that then exits, as Chrome's is.
+    const dir = mkdtempSync(join(tmpdir(), 'limit-'));
+    const handler = join(dir, 'chrome_crashpad_handler');
+    const pidFile = join(dir, 'pid');
+    writeFileSync(handler, 'setTimeout(() => {}, 60_000);\n');
+    const start = `const c = require('node:child_process').spawn(process.execPath, [${JSON.stringify(handler)}], { detached: true, stdio: 'ignore' });
+      require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(c.pid)); c.unref();`;
+    const run = limit(5, ['node', '-e', start]);
+    expect(run.status).toBe(0);
+    const pid = Number(readFileSync(pidFile, 'utf8'));
+    expect(alive(pid)).toBe(false);
+    expect(run.stderr).toContain(`limit: stopped 1 crash reporter the run left (${pid})`);
   });
 });
