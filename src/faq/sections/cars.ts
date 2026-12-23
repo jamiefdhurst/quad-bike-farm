@@ -61,7 +61,7 @@ export const CARS = {
     {
       q: 'Why is Amy (or Jess) cross that I took her car?',
       a: `If she sees you drive off in it without her, she minds, and it costs you a little with her. Bring it back with something wrong with it, or stuck in the mud, and
-          she minds more. Take her with you instead: ask her to get in first (look at her, <kbd>E</kbd>, and pick her car on the wheel), and she is happy to come, though she will tell you what she thinks of your
+          she minds more. Take her with you instead: ask her to get in first (look at her, <kbd>Enter</kbd>, and pick her car on the wheel), and she is happy to come, though she will tell you what she thinks of your
           driving. Amy hates you going fast in her Finch; Jess hates you dawdling in her Griffin, and neither likes you stalling it.`,
     },
     {

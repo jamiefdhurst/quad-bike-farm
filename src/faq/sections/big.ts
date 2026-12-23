@@ -508,7 +508,7 @@ export const BIG = {
     },
     {
       q: 'How do I get a girl to steer the quad I am towing?',
-      a: `With the rope hooked on, look at her, press <kbd>E</kbd> for her wheel and choose "Steer the towed quad". She sits on the dead quad, steers it after you and works the brake. Amy brakes early and keeps her eyes on the rope.
+      a: `With the rope hooked on, look at her, press <kbd>Enter</kbd> for her wheel and choose "Steer the towed quad". She sits on the dead quad, steers it after you and works the brake. Amy brakes early and keeps her eyes on the rope.
           Jess brakes later and now and then looks away, so if you stop sharply she may run into your back. "Get off the towed quad" lets her down again, and she gets off by herself if you unhook the rope.`,
     },
     {
