@@ -518,9 +518,13 @@ function oakFrame(random: () => number, s: number, bole: number, top: number, st
   const wood = living.flatMap((b) => [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((f) => ({ b, f, ...along(b.pts, f) })));
   const twigs: Twig[] = [];
   const shoots: THREE.Vector3[] = [];
-  for (const t of tips) for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, t, t.clone().sub(mid).normalize(), mid, (0.9 + random() * 0.6) * s));
+  // Two twigs at each branch's end, the second a little back along it, so the two never start at one point face on face.
+  for (const [j, b] of living.entries()) {
+    const t = tips[j] ?? mid;
+    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, along(b.pts, 1 - 0.12 * k).at, t.clone().sub(mid).normalize(), mid, (0.9 + random() * 0.6) * s));
+  }
   for (let i = 0; i < OAK_SHOOTS; i++) {
-    const y = 1 - (i + 0.5) / OAK_SHOOTS * 1.35; // from the top of the sphere down to a third below its middle
+    const y = 1 - (i + 0.5) / OAK_SHOOTS * 1.6; // from the top of the sphere down to well below its middle, so the mass comes down the sides
     const ring = Math.sqrt(Math.max(0, 1 - y * y));
     const a = i * 2.39996 + random() * 0.3;
     const q = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring).multiply(radii).multiplyScalar(0.8 + random() * 0.14).add(mid);
@@ -536,40 +540,45 @@ function oakFrame(random: () => number, s: number, bole: number, top: number, st
     if (shoots.some((o) => o.distanceTo(end) < 0.8 * s) || way.clone().normalize().dot(near.dir) > 0.8) continue;
     shoots.push(end);
     parts.push(limb(start, end, 0.05 * s, 0.02 * s, 4, true));
-    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, end, way.clone().normalize(), mid, (0.8 + random() * 0.6) * s));
+    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, start.clone().lerp(end, 1 - 0.3 * k), way.clone().normalize(), mid, (0.8 + random() * 0.6) * s));
   }
   for (const t of twigs) parts.push(limb(t.a, t.b, 0.03 * s, 0.008 * s, 3, true));
   return { parts, twigs };
 }
 
 /**
- * A weeping willow's frame (#955, the second build, from photographs: a short trunk, a few great limbs rising steeply from its top and arching out
- * and over, branches off them arching out and down, and from the outer parts of all of them the thin whips that fall nearly to the ground): the bark
- * and where each whip leaves its branch, with the way out of the crown there. `top` is the trunk's top and `r` its radius there, `toward` the way the
- * tree leans. Draws from `random` only.
+ * A weeping willow's frame (#955, the third build, from photographs: a short trunk and from the top of it many limbs rising steeply, arching out
+ * and over and down, so the crown is a mound of their arches, wider than it is tall; branches off each arching over the same way, and whips from
+ * along all of them): the bark and where each whip leaves its branch, with the way out of the crown there. `foot` and `top` are the trunk's ends
+ * and `r` its radius at the top, `toward` the way the tree leans. Draws from `random` only.
  */
-function willowFrame(random: () => number, top: THREE.Vector3, r: number, toward: number): { parts: THREE.BufferGeometry[], starts: Array<{ at: THREE.Vector3, out: THREE.Vector3 }> } {
+function willowFrame(
+  random: () => number, foot: THREE.Vector3, top: THREE.Vector3, r: number, toward: number,
+): { parts: THREE.BufferGeometry[], starts: Array<{ at: THREE.Vector3, out: THREE.Vector3 }> } {
   const parts: THREE.BufferGeometry[] = [];
   const branches: Branch[] = [];
-  const n = 5;
-  for (let i = 0; i < n; i++) {
-    const pts = arc(top, toward + (i / n) * TAU + random() * 0.5, 1.0 + random() * 0.2, -0.3 + random() * 0.25, 6 + random() * 1.2, 5, (random() - 0.5) * 0.4);
-    branches.push({ pts, r: r * 0.7, dead: false });
-    for (const f of [0.45, 0.7]) {
+  for (let i = 0; i < WILLOW_LIMBS; i++) {
+    const az = toward + (i / WILLOW_LIMBS) * TAU + (random() - 0.5) * 0.4;
+    // From inside the trunk's top, round its edge, so the limbs grow out of it rather than all from one point on it.
+    const from = foot.clone().lerp(top, 0.82 + random() * 0.18).add(new THREE.Vector3(Math.cos(az), 0, Math.sin(az)).multiplyScalar(r * 0.4));
+    const pts = arc(from, az, 1.05 + random() * 0.2, -0.75 + random() * 0.2, 5.6 + random() * 1.6, 6, (random() - 0.5) * 0.4);
+    branches.push({ pts, r: r * 0.42, dead: false });
+    for (const f of [0.4, 0.65]) {
       const { at, dir } = along(pts, f);
-      const az = Math.atan2(dir.z, dir.x) + (f < 0.5 ? 1 : -1) * (0.6 + random() * 0.3);
-      branches.push({ pts: arc(at, az, 0.55, -0.5, 1.8 + random() * 0.8, 3, (random() - 0.5) * 0.4), r: r * 0.22, dead: false });
+      const side = Math.atan2(dir.z, dir.x) + (f < 0.5 ? 1 : -1) * (0.5 + random() * 0.4);
+      branches.push({ pts: arc(at, side, 0.5, -0.9, 2.0 + random() * 1.0, 3, (random() - 0.5) * 0.4), r: r * 0.18, dead: false });
     }
   }
   const starts: Array<{ at: THREE.Vector3, out: THREE.Vector3 }> = [];
   for (const b of branches) {
-    const big = b.r > r * 0.5;
-    parts.push(...curved(b.pts, b.r, 0.03, big ? 6 : 4));
+    const big = b.r > r * 0.3;
+    parts.push(...curved(b.pts, b.r, 0.03, big ? 5 : 3));
     const len = b.pts.reduce((sum, p, k) => sum + (k ? p.distanceTo(b.pts[k - 1] ?? p) : 0), 0);
-    const from = 0.15;
+    const from = 0.1;
     const count = Math.floor((len * (1 - from)) / WHIP_EVERY);
     for (let k = 0; k <= count; k++) {
       const { at, dir } = along(b.pts, from + ((1 - from) * k) / Math.max(1, count));
+      if (starts.some((o) => o.at.distanceTo(at) < WHIP_EVERY * 0.6)) continue; // where a branch leaves its limb, one whip, not two in one place
       const out = at.clone().sub(top).setY(0).addScaledVector(dir.setY(0), 0.5);
       starts.push({ at, out: out.lengthSq() > 1e-6 ? out.normalize() : new THREE.Vector3(1, 0, 0) });
     }
@@ -588,7 +597,9 @@ const ASH_CARDS = 680;
 const ALDER_CARDS = 420;
 /** How wide a willow's whip is with its leaves, at the top (it comes to a point at its end), and how far apart along a branch they leave it. */
 const WHIP_WIDTH = 0.45;
-const WHIP_EVERY = 0.12;
+const WHIP_EVERY = 0.22;
+/** How many great limbs arch out of a willow's trunk. */
+const WILLOW_LIMBS = 9;
 
 /**
  * A field oak at (x, z) `s` times a big oak's size (a bole 1.1 m across, a domed crown about 20 m across and 12 m high at 1): a short bole dividing
@@ -1065,13 +1076,15 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     const { segs } = grow(random, { dir: kick(UP, 0.16, toward), length: 2.4, radius: 0.4, taper: 0.72, levels: 1, fork: 3, spread: 0.55, upward: 0.2, shrink: 1.1 });
     keepDraws(random, WILLOW_CROWN_DRAWS);
     const stem = need(segs[0], 'the willow\'s trunk');
-    const tree = willowFrame(leaves, stem.b, stem.r1, toward);
+    const tree = willowFrame(leaves, stem.a, stem.b, stem.r1, toward);
     local.add(mesh(mergeGeometries([limb(stem.a, stem.b, stem.r0, stem.r1, 8), ...tree.parts]), willowBark, 'willowBark'));
-    // Each whip ends a little off the ground under it, the inner ones higher, so the trunk shows through the curtain close to.
+    // Most whips fall to just off the ground and the rest stop short, so the curtain is layered and ragged at its foot; those near the trunk all
+    // stop short, so you see the trunk in the shade under the mound close to.
     const bottom = tree.starts.map(({ at }) => {
       const d = Math.hypot(at.x - stem.b.x, at.z - stem.b.z);
       const ground = heights.heightAt(wx + at.x, wz + at.z) - y;
-      return ground + (d > 2.5 ? 0.3 + leaves() * 0.6 : 1.4 + (2.5 - d) * 0.6 + leaves() * 0.5);
+      const short = d < 2 || leaves() < 0.35;
+      return short ? Math.max(ground + 0.3, at.y - 1.5 - leaves() * 2) : ground + 0.25 + leaves() * 0.35;
     });
     local.add(mesh(weepingWhips(leaves, 'willow', tree.starts, bottom, { width: WHIP_WIDTH }), treeLeafMaterial('willow'), 'willowCrown'));
     swayMaterials(local, 'tree', SWAY_HEIGHT);

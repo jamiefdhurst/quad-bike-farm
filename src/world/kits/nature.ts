@@ -1670,13 +1670,15 @@ export function twigSprays(
     level.normalize();
     const facing = level.clone().add(new THREE.Vector3(0, Math.min(0, e.y) * 0.6, 0)).addScaledVector(inBall(random), 0.45).normalize();
     // Along the twig and out level, laid in the plane the spray faces, turned a little either way: never all pointing at the sky (a starburst).
-    const reach = dir.clone().multiplyScalar(0.5).addScaledVector(level, 0.8).addScaledVector(across(facing, random()), 0.6);
+    // At the rim they droop and are shorter, so the outline rounds off rather than bristling with fronds.
+    const depth = Math.min(1, e.length());
+    const rim = Math.max(0, (depth - 0.75) / 0.25);
+    const reach = dir.clone().multiplyScalar(0.5).addScaledVector(level, 0.8).addScaledVector(across(facing, random()), 0.6).addScaledVector(UP, -0.6 * rim);
     const along = reach.addScaledVector(facing, -reach.dot(facing)).normalize();
     along.y *= 1 - spec.level;
     along.normalize();
     const side = new THREE.Vector3().crossVectors(facing, along).normalize();
-    const len = spec.len * size * (0.7 + random() * 0.5);
-    const depth = Math.min(1, e.length());
+    const len = spec.len * size * (0.7 + random() * 0.5) * (1 - 0.3 * rim);
     const low = Math.min(1, Math.max(0, (e.y + 1) / 2));
     const k = Math.max(0.62, 1 - spec.dark * (1 - depth)) * (0.84 + 0.16 * low) * (0.9 + random() * 0.2);
     addCard(out, foot.addScaledVector(along, -len * 0.08), along, side, len, len / SPRAY_SHAPE, spec.segs, spec.bend, spec.col, sprayShade(random, leaf, k), light);
@@ -1748,6 +1750,8 @@ export function weepingWhips(
     // Turned any way round its fall: the whips facing out alone are edges from either side, and the curtain is thin there.
     const twist = (random() - 0.5) * Math.PI;
     const face = level.clone().applyAxisAngle(UP, twist);
+    // Never square to north or east: two whips falling side by side in one such plane flicker where they cross.
+    if (Math.max(Math.abs(face.x), Math.abs(face.z)) > 0.995) face.applyAxisAngle(UP, 0.15);
     const shade = sprayShade(random, leaf, 0.92 + random() * 0.16);
     const light = level.clone().addScaledVector(UP, 0.3).normalize();
     let run = 0;
