@@ -202,10 +202,10 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
   { // Beech: smooth silver-grey, mottled, with faint rings round it, the odd dark eye where a branch was, and green algae at the foot.
     const [x0, bw] = ground('beechBark', '#5f6a52', '#a3a29a');
     for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '200,200,192' : '110,110,104'},${0.12 + rnd() * 0.18})`; g.beginPath(); g.ellipse(x0 + rnd() * bw, rnd() * h, 2 + rnd() * 6, 3 + rnd() * 9, 0, 0, Math.PI * 2); g.fill(); }
-    for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(70,70,66,0.16)'; g.fillRect(x0, rnd() * h, bw, 1); }
+    for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(70,70,66,0.07)'; g.fillRect(x0, rnd() * h, bw, 1); } // faint: stronger, they read as seams
     for (let i = 0; i < 1; i++) { // one, faint: on a trunk the column repeats up, and more stack into a zip
       const x = x0 + 6 + rnd() * (bw - 12);
-      const y = 30 + rnd() * (h - 60);
+      const y = 30 + rnd() * (h * 0.5 - 30); // the upper half of the column, so it never sits at a trunk's foot
       g.strokeStyle = 'rgba(48,46,42,0.35)';
       g.lineWidth = 1.5;
       g.beginPath(); g.ellipse(x, y, 4, 2.2, 0, 0, Math.PI * 2); g.stroke(); // no brow: drawn on every face of the trunk, a brow read as a letter
@@ -343,7 +343,8 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
         const ny = y - (12 + rnd() * 8) * s;
         g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
         [x, y] = [nx, ny];
-        if (rnd() < 0.85) leafAt(x, y, (10 + rnd() * 4) * s, 5.5 * s, (rnd() - 0.5) * 3.4, tone(112, 150, 62, 0.4), 'rgba(200,220,150,0.4)', 1);
+        // A fresh yellowish green, paler than the oaks': a crowd of small leaves the light comes through, not dark tufts.
+        if (rnd() < 0.85) leafAt(x, y, (10 + rnd() * 4) * s, 5.5 * s, (rnd() - 0.5) * 3.4, tone(138, 172, 74, 0.4), 'rgba(214,232,160,0.45)', 1);
       }
     }
     g.restore();
@@ -1045,8 +1046,8 @@ export function beechModel(random: Random, { height = 18, leaf = NO_TINT }: { he
     for (let i = 0; i < n; i++) {
       const at = b.tip === true && i < 3 ? b.b : along(b, 0.3 + random() * 0.7);
       const { yaw } = aim(out);
-      // Beech holds its leaves in flat fans, near level, layer over layer.
-      sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 2.3 * k, 1.3 * k, 0.12, 'beech', leafShade(random, leaf, inner)));
+      // Beech holds its leaves in fans near level, layer over layer, each drooping at its end: a flat one seen edge on was a blade.
+      sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 2.3 * k, 1.3 * k, 0.35, 'beech', leafShade(random, leaf, inner)));
     }
   }
   return tree(solid, sprays);
@@ -1078,6 +1079,11 @@ function matureBirch(random: Random, height: number, leaf: Tint): THREE.BufferGe
     }
   }
   for (let i = 0; i < 6; i++) sprays.push(spray(trunk[5], random() * TAU, 0.5 + random() * 1.2, 1.2 * k, 0.6 * k, 0.4, 'birchSpray', leafShade(random, leaf, 0))); // the leader's tip
+  // Twigs hanging all up the leader above the last bough, so the stem ends in leaves rather than standing bare above the crown.
+  for (let i = 0; i < 8; i++) {
+    const at = trunk[4].clone().lerp(trunk[5], 0.1 + (i / 8) * 0.85);
+    sprays.push(spray(at, random() * TAU, Math.PI - 0.6 - random() * 0.7, 1.1 * k, 0.55 * k, 0.1, 'birchSpray', leafShade(random, leaf, 0)));
+  }
   return tree(solid, sprays);
 }
 
@@ -1320,8 +1326,9 @@ export const KIT: Kit = {
     { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
     { name: 'stoneModel', about: 'A loose stone or cobble, flattened', takes: 'nothing', sample: () => plantSample(stoneModel().translate(0, 0.55, 0)) },
     {
-      name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood',
-      takes: 'random, { height, branches, facing, mature, leaf }', sample: () => plantSample(birchModel(sampleRandom(), { height: 2 })),
+      name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version)',
+      takes: 'random, { height, branches, facing, mature, leaf }', kinds: ['young', 'grown'], far: 'farTreeModel',
+      sample: (kind) => plantSample(kind === 'grown' ? birchModel(sampleRandom(), { height: 12, mature: true }) : birchModel(sampleRandom(), { height: 2 })),
     },
     { name: 'ashModel', about: 'An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(ashModel(sampleRandom())) },
     { name: 'beechModel', about: 'A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(beechModel(sampleRandom())) },

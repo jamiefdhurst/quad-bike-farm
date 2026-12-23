@@ -7,7 +7,7 @@ Written by `node tools/kitCatalogue.mjs` from each kit module's `KIT` list (`src
 Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display's, not its own.
 
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
-5 pieces carry a far version: `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
+6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
 49 kit modules, 201 pieces.
 
@@ -98,7 +98,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint | random, kind |  |  | 1 | 288 | 1 | 1 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 1 |
 | `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 1 |
-| `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood | random, { height, branches, facing, mature, leaf } |  |  | 1 | 252 | 1 | 2 |
+| `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
 | `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 3,242 | 1 | 1 |
 | `hazelModel` | A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins | random, { height, leaf } |  | farShrubModel | 1 | 899 | 1 | 1 |
