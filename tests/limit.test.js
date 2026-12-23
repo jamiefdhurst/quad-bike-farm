@@ -90,7 +90,8 @@ describe('the crash reporters a run leaves behind (tools/limit.mjs, #2153)', () 
     expect(strayCrashReporters([vite, grep, reporter(32)], { cwd: here, since })).toEqual([32]);
   });
 
-  it('stops one the command left running outside its group, with launchd its parent', () => {
+  // On a Mac only: the leak is the Mac Chrome's, and a Linux runner may hand an orphan to a reaper of its own rather than to pid 1.
+  it.runIf(process.platform === 'darwin')('stops one the command left running outside its group, with launchd its parent', () => {
     // A stand-in reporter: a script named as Chrome's, started in a group of its own by a node that then exits, as Chrome's is.
     const dir = mkdtempSync(join(tmpdir(), 'limit-'));
     const handler = join(dir, 'chrome_crashpad_handler');

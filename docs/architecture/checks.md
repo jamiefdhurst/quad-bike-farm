@@ -62,7 +62,7 @@ The to-do list is the GitHub issues, and these tools run it:
 - `tools/proof/`: those counts and runs, with nothing of this game's in them, so another project can take the folder (its README). `proof.config.json` says where the code is and what may be run.
 - `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
 - `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't, giving up after 45 minutes.
-- `tools/limit.mjs`: runs a command with a hard time limit, stopping it and everything it started at the limit; `tools/certify.mjs` runs each step under it.
+- `tools/limit.mjs`: runs a command with a hard time limit, stopping it and everything it started at the limit, and any Chrome crash reporter the run left behind once it ends (#2153); `tools/certify.mjs` runs each step under it.
 - `tools/testReach.mjs`: the test files that dress a girl, and whether a change reaches them; `tools/certify.mjs` leaves them out when it doesn't.
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
 - `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
