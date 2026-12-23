@@ -458,6 +458,32 @@ describe('E on a vehicle (unitPrompt)', () => {
     expect(unitPrompt(game(), unit({}, quad({ isTipped: true })))).toBe('Right the Farm 300');
   });
 
+  it('offers no ride or seat while a job by hand is on it or the toolbox stands open by it, and E on it does nothing; the seat, the bonnet and what you hold still work (#2118)', () => {
+    const u = unit({}, quad({ hasPillion: true }));
+    const onJob = (o = {}) => game({ bench: { hand: { active: true, unit: u } }, ...o });
+    const byBox = (o = {}) => game({ yardPick: { unit: u }, ...o });
+    expect(unitPrompt(onJob(), u)).toEqual({ info: 'The Farm 300: a job by hand is on', keys: [['B', 'Stop the job']] });
+    expect(unitPrompt(byBox(), u)).toEqual({ info: 'The Farm 300: pick the toolbox up to ride it', keys: [] });
+    for (const g of [onJob(), byBox()]) {
+      unitPress(g, u);
+      expect(g.player.mount).not.toHaveBeenCalled();
+    }
+    // Another vehicle, or the job on another, is no matter: it is ridden as before.
+    expect(normalisePrompt(unitPrompt(game({ bench: { hand: { active: true, unit: {} } }, yardPick: { unit: {} } }), u))).toMatchObject({ action: 'Ride the Farm 300' });
+    // The seat, the bonnet and the bed come first, as a job needs them; and what you hold still goes on it.
+    const tools = { ...game().tools, seatPrompt: () => 'Take the seat off', pressAtSeat: vi.fn(() => true) };
+    const seat = onJob({ tools });
+    expect(unitPrompt(seat, u)).toBe('Take the seat off');
+    unitPress(seat, u);
+    expect(tools.pressAtSeat).toHaveBeenCalled();
+    const bonnet = byBox({ tools: { ...game().tools, bonnetPrompt: () => 'Lift the bonnet' } });
+    expect(unitPrompt(bonnet, u)).toBe('Lift the bonnet');
+    const leads = onJob({ leads: { held: true, ends: [] }, tools: { ...game().tools, clampLeads: vi.fn() } });
+    expect(unitPrompt(leads, u)).toBe('Clamp the jump leads on the Farm 300   ·   [G] put them down');
+    unitPress(leads, u);
+    expect(leads.tools.clampLeads).toHaveBeenCalledWith(u.quad);
+  });
+
   it('gets you on with E, and asks her to stop if she is driving it', () => {
     const g = game();
     const u = unit();

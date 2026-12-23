@@ -116,6 +116,8 @@ export const DEFAULT_HAND_JOB_PARAMS = {
   jessWrongChance: 0.33, // how often Jess hands you the wrong tool when you ask her for one
   settleSeconds: 4, // seconds the oil is left to settle into the sump before the dipstick reads it true (#1461)
   flashSeconds: 1, // seconds `byhand flash` draws each part's target for before the next (#2117)
+  coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
+  glowFrom: 8, // m from the step's part it glows from, so it shows across the bay; what draws through the bodywork waits until you're at it (#2118)
 };
 
 export type HandJobParams = typeof DEFAULT_HAND_JOB_PARAMS;
@@ -126,6 +128,8 @@ export const HAND_JOB_PARAM_RANGES = {
   jessWrongChance: [0, 1, 0.01],
   settleSeconds: [0, 60, 0.5],
   flashSeconds: [0.2, 5, 0.1],
+  coneDegrees: [0, 20, 0.5],
+  glowFrom: [2, 20, 0.5],
 };
 
 /** `with` a step can name besides a tool's id: your bare hands (a cap, a new part screwed in by hand, an old part to look at). */
