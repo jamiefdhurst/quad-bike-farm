@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { stream } from '../core/random.ts';
 import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from '../world/farmAnimals.ts';
 import { FarmAnimalsView } from '../world/farmAnimalsView.ts';
+import { henKeepOut } from '../world/runGround.ts';
 import { FeedBucket, FeedBin } from './feedBucket.ts';
 import type { ItemWorld } from './itemShapes.ts';
 import { AnimalAudio } from '../audio/animalAudio.ts';
@@ -69,7 +70,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
   const scene = game.scene;
   const params = { ...DEFAULT_ANIMAL_PARAMS };
   game.animalParams = params;
-  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), params });
+  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), henKeepOut: henKeepOut(L.pen, L.sty), params });
   game.farmAnimals = a;
   game.farmAnimalsView = new FarmAnimalsView({ scene, animals: a, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), physics: game.physics, RAPIER: game.RAPIER });
   game.animalAudio = new AnimalAudio(game.audioHub, stream(game.seed, 'animalSound'));

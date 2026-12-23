@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, distanceToRect, nearestEdge } from '../src/world/farmAnimals.ts';
+import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, distanceToRect, nearestEdge, crowdSlots, turnToward } from '../src/world/farmAnimals.ts';
+import { henKeepOut } from '../src/world/runGround.ts';
 import { FARM_JOBS, JobBoard, availableJobs, feedWanted, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES } from '../src/world/farmJobs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { spawnKeepOut } from '../src/world/spawns.ts';
@@ -8,7 +9,8 @@ import { AMY_FARM_JOB_LINES, JESS_FARM_JOB_LINES } from '../src/npc/farmJobLines
 
 const pen = { minX: 0, maxX: 7, minZ: 0, maxZ: 7 };
 const sty = { minX: 10, maxX: 15, minZ: 0, maxZ: 5 };
-const make = (params = {}, seed = 3) => new FarmAnimals({ pen, sty, random: createRandom(seed), params: { ...DEFAULT_ANIMAL_PARAMS, ...params } });
+const make = (params = {}, seed = 3, henKeepOut = []) =>
+  new FarmAnimals({ pen, sty, random: createRandom(seed), henKeepOut, params: { ...DEFAULT_ANIMAL_PARAMS, ...params } });
 const run = (a, seconds, ctx = {}, dt = 0.1) => {
   const events = [];
   for (let t = 0; t < seconds; t += dt) events.push(...a.update(dt, ctx));
@@ -243,6 +245,113 @@ describe('where they live', () => {
 
   it('is a short walk from the bin to the run and the sty', () => {
     for (const r of [P, S]) expect(distanceToRect(r, bin.x, bin.z)).toBeLessThan(25);
+  });
+});
+
+describe('the hens in the run for a minute (#1397)', () => {
+  // A hen is about 25 cm across the body: two closer than that are on each other. "A moment" is half a second, long enough for a nudge to part
+  // two that walk into each other, too short to read as one standing in the other.
+  const BODY = 0.25;
+  const MOMENT = 0.5;
+  const turned = (a, b) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+  // The minute: wandering on their own, then you at the fence with them hungry, then a quad left running by the run and gone again, at 60 frames a second.
+  const minute = (seed, where = { pen, sty, keepOut: [] }) => {
+    const P = where.pen;
+    const a = new FarmAnimals({
+      pen: P, sty: where.sty, random: createRandom(seed), henKeepOut: where.keepOut, params: { ...DEFAULT_ANIMAL_PARAMS, startHunger: 0 },
+    });
+    const p = a.p;
+    const steps = [];
+    const dt = 1 / 60;
+    let worstTogether = 0;
+    let worstTurn = 0;
+    let inside = 0;
+    const together = new Map();
+    for (let t = 0; t < 60; t += dt) {
+      if (t > 20 && t < 40) a.hunger.hens = 1;
+      else if (t >= 40) a.hunger.hens = 0;
+      const ctx = {
+        you: t > 20 && t < 40 ? { x: P.minX - 1.5, z: P.minZ + 2 } : { x: P.minX - 40, z: P.minZ },
+        threats: t > 44 && t < 47 ? [quad(P.minX + 9, P.minZ + 5)] : [],
+      };
+      const before = a.hens.map((h) => ({ heading: h.heading, mode: h.mode }));
+      a.update(dt, ctx);
+      inside += a.hens.filter((h) => where.keepOut.some((r) => h.x > r.minX + 0.01 && h.x < r.maxX - 0.01 && h.z > r.minZ + 0.01 && h.z < r.maxZ - 0.01)).length;
+      a.hens.forEach((h, i) => {
+        const run = h.mode === 'run' || before[i].mode === 'run';
+        const limit = run ? p.henTurnRun : p.henTurn;
+        const rate = turned(before[i].heading, h.heading) / dt;
+        worstTurn = Math.max(worstTurn, rate / limit);
+        if (!(rate <= limit + 1e-6)) steps.push(`t ${t.toFixed(2)} hen ${i} ${h.mode} turned ${rate.toFixed(1)} rad/s, limit ${limit}`);
+      });
+      for (let i = 0; i < a.hens.length; i++) {
+        for (let j = i + 1; j < a.hens.length; j++) {
+          const key = `${i}-${j}`;
+          const close = Math.hypot(a.hens[i].x - a.hens[j].x, a.hens[i].z - a.hens[j].z) < BODY;
+          const held = close ? (together.get(key) ?? 0) + dt : 0;
+          together.set(key, held);
+          worstTogether = Math.max(worstTogether, held);
+        }
+      }
+    }
+    return { worstTogether, worstTurn, steps, inside };
+  };
+
+  for (const seed of [3, 41, 977]) {
+    it(`seed ${seed}: no two on each other for more than a moment, and none turning faster than the limit`, () => {
+      const { worstTogether, worstTurn, steps } = minute(seed);
+      expect(worstTogether, `two hens closer than ${BODY} m for ${worstTogether.toFixed(2)} s`).toBeLessThanOrEqual(MOMENT);
+      expect(steps.slice(0, 5), `turned up to ${worstTurn.toFixed(1)} times the limit, ${steps.length} frames over it`).toEqual([]);
+    });
+  }
+
+  it('in the farm\'s own run, round its house, ramp, feeder and drinker, the same holds and none walks through them', () => {
+    const { pen: P, sty: S } = LAYOUT.farmAnimals;
+    for (const seed of [5, 88]) {
+      const { worstTogether, steps, inside } = minute(seed, { pen: P, sty: S, keepOut: henKeepOut(P, S) });
+      expect(worstTogether).toBeLessThanOrEqual(MOMENT);
+      expect(steps.slice(0, 5)).toEqual([]);
+      expect(inside, 'hen-frames inside the house, the ramp or a pan').toBe(0);
+    }
+  });
+
+  it('keeps a hen\'s heading while she pecks: she settles, she doesn\'t twitch round', () => {
+    const a = make({}, 7);
+    run(a, 5);
+    const h = a.hens[0];
+    Object.assign(h, { mode: 'peck', timer: 3, heading: 1.234 });
+    for (let k = 0; k < 20; k++) a.update(0.1, {});
+    expect(h.mode).toBe('peck');
+    expect(h.heading).toBe(1.234);
+  });
+
+  it('turns a hen on the spot before she sets off, as a hen does, rather than wheeling round a circle', () => {
+    const a = make({}, 9);
+    const h = a.hens[0];
+    Object.assign(h, { x: 3.5, z: 3.5, heading: 0, mode: 'walk', tx: 3.5, tz: 1, timer: 6 }); // her target straight behind her
+    a.update(0.1, {});
+    expect(Math.hypot(h.x - 3.5, h.z - 3.5)).toBeLessThan(0.01); // she has turned a little and not yet moved
+    expect(Math.abs(h.heading)).toBeCloseTo(DEFAULT_ANIMAL_PARAMS.henTurn * 0.1, 5);
+  });
+
+  it('crowds hungry hens along the fence nearest you a body\'s width and more apart, out of anything in the run, facing you', () => {
+    const { slots, along } = crowdSlots(pen, { x: -3, z: 3.5 }, 4, 0.32, [{ minX: 0, maxX: 1, minZ: 3, maxZ: 3.8 }]);
+    expect(slots).toHaveLength(4);
+    expect(along).toEqual({ x: 0, z: 1 });
+    for (const s of slots) expect(s.x).toBeCloseTo(0.4, 6);
+    for (const s of slots) expect(s.z >= 3 && s.z <= 3.8).toBe(false);
+    for (let i = 1; i < slots.length; i++) expect(slots[i].z - slots[i - 1].z).toBeGreaterThanOrEqual(0.32);
+    const a = make({ startHunger: 1 });
+    run(a, 25, { you: { x: -3, z: 3.5 } }, 1 / 30);
+    for (const h of a.hens) expect(h.mode).toBe('peck');
+    for (const h of a.hens) expect(Math.abs(Math.atan2(Math.sin(h.heading + Math.PI / 2), Math.cos(h.heading + Math.PI / 2)))).toBeLessThan(0.8); // facing -x, toward you
+    for (let i = 0; i < HEN_COUNT; i++) for (let j = i + 1; j < HEN_COUNT; j++) expect(Math.hypot(a.hens[i].x - a.hens[j].x, a.hens[i].z - a.hens[j].z)).toBeGreaterThan(0.3);
+  });
+
+  it('turns from any heading by the short way round, never more than it is allowed', () => {
+    expect(turnToward(3, -3, 0.1)).toBeCloseTo(3.1, 6); // across the back, not the long way through 0
+    expect(turnToward(0, 0.05, 0.1)).toBeCloseTo(0.05, 6);
+    expect(turnToward(1, -2, 0.5)).toBeCloseTo(0.5, 6);
   });
 });
 
