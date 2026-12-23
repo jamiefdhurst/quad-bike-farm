@@ -111,8 +111,8 @@ Graded from my own shots at about 30 spots by day (13:00), 8 at night (19:30) an
 | Object | Grade | What it lacks |
 | --- | --- | --- |
 | Wood floor (leaf litter) | passable | Blotchy brown and green with moss patches, and square blocks of tone showing where the texture is too coarse (at the bog and at the sign); no drifts of leaves, fungi, stones or moss on the roots; in autumn the fallen leaves are pastel ellipses |
-| Oaks (170, the farm's two GLB models) | passable | (walk) A thin wood, and more trees are wanted (#848). Good shapes, with forked limbs and bark; two models only, one lime green, so the wood reads as one tree repeated; about 6,000 triangles each, the heaviest thing in the wood (see the review) |
-| Hazel and holly (110, one model) | passable | (walk) Some tree variety is wanted (#848). A mound of broad leaves like a lettuce; hazel and holly are the same model, with no catkins, nuts or glossy spiked holly leaf |
+| Oaks (170, the farm's two GLB models) | passable | (walk) A thin wood, and more trees are wanted (#848). Good shapes, with forked limbs and bark; two models only, one lime green, so the wood reads as one tree repeated; about 6,000 triangles each, the heaviest thing in the wood (see the review). Since #848: 266 oaks, with ash, a birch stand and a dead oak from the nature kit among them |
+| Hazel and holly (110, one model) | passable | (walk) Some tree variety is wanted (#848). A mound of broad leaves like a lettuce; hazel and holly are the same model, with no catkins, nuts or glossy spiked holly leaf. Since #848: the nature kit's coppiced hazel and holly in the wood, the farm's bush kept for the thorn at its arable edge |
 | Hollow Run: bed and ruts | passable | Two dark ruts and a grass strip that read well; no puddles in the ruts, no leaf drift, no root crossings, one colour all the way round |
 | Hollow Run: berms, whoops and the swell | good | The shapes are good and are kept (`woods.profile`) |
 | Lead-in from the gate | passable | As the Run: a plain dark strip, with no gateway mud or worn grass at the gate |

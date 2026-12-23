@@ -1,11 +1,16 @@
-// The things in the wood through the north gate (world/woods.ts): oaks and hazel between the trunks you steer round, fallen logs across the
-// Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the trees; the logs are procedural.
+// The things in the wood through the north gate (world/woods.ts): oaks, ash, birch and a dead oak with hazel and holly between the trunks
+// you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the oaks, the nature
+// kit's for the rest (#848); the logs are procedural.
 
 import * as THREE from 'three';
 import { modelBounds } from './assets.ts';
 import { matrixAt, buildPond } from './hillProps.ts';
-import { woodsPlants } from './woods.ts';
-import { buildConkers } from './autumnView.ts';
+import { woodsPlants, TRUNK_RADIUS, type MixKind, type WoodsMixDeal } from './woods.ts';
+import { buildConkers, WOOD_AUTUMN, WOOD_WINTER, type WoodKind } from './autumnView.ts';
+import { ashModel, beechModel, birchModel, hazelModel, hollyModel, snagModel, farTreeModel, farShrubModel, plantMaterial as natureMaterial, type Tint } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
+import { MODEL_TILE } from './tiledInstances.ts';
+import { streamFor } from './propStreams.ts';
 import { CONKERS_PER_TREE } from './autumn.ts';
 import { buildTrail } from './trailProps.ts';
 import { buildLogYardScenery } from './logYardProps.ts';
@@ -42,13 +47,15 @@ export function buildWoods(c: BuildContext): object {
 }
 
 /**
- * Oaks of all sizes with trunks you can't ride through, and hazel and holly between them. The oaks are the wood's frame cost, so each tile of them is
- * drawn in full within `treeFullDistance` and as the far oak (treeFar.ts) beyond, scattered with the farm's other oaks and bushes (scatter.ts).
+ * Oaks of all sizes with trunks you can't ride through, and between them the mix (#848): more oaks, ash, a birch stand, the beeches the layout asks for (none yet), the snag, and
+ * hazel and holly where the bushes were. The oaks are the wood's frame cost, so each tile of them is drawn in full within `treeFullDistance` and as the
+ * far oak (treeFar.ts) beyond, scattered with the farm's other oaks and bushes (scatter.ts); the mix's trees are the nature kit's, each with its far
+ * version beyond `pieceFullDistance` (kits/inNumbers.ts). The first deal draws from the wood's stream as it always did, and the mix from its own.
  */
 function buildTrees(c: BuildContext, woods: Wood): void {
   const { models, layout, heights, physics, RAPIER, random, anchors } = c;
-  const { trees, bushes } = woodsPlants(woods, layout, random);
-  woods.oaks = trees.map(([x, z, s]) => ({ x, z, s })); // dealt fresh each load, so the map (hud/farmMap.ts) reads them from here
+  const mixRandom = streamFor('woodTrees');
+  const { trees, bushes, mix } = woodsPlants(woods, layout, random, mixRandom);
   const mats: THREE.Matrix4[][] = [[], []];
   for (const [x, z, s] of trees) {
     const y = heights.heightAt(x, z);
@@ -56,12 +63,82 @@ function buildTrees(c: BuildContext, woods: Wood): void {
     physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, 0.32 * s).setTranslation(x, y + 2.5 * s, z));
     anchors.push({ x, y, z, r: 0.32 * s });
   }
+  const moreOaks = (mix?.trees ?? []).filter((t) => t.kind === 'oak');
+  for (const { x, z, s, yaw } of moreOaks) {
+    const y = heights.heightAt(x, z);
+    const r = TRUNK_RADIUS.oak * s;
+    mats[mixRandom() < 0.5 ? 0 : 1].push(matrixAt(x, y - 0.15, z, yaw, s));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, r).setTranslation(x, y + 2.5 * s, z));
+    anchors.push({ x, y, z, r });
+  }
+  // Dealt fresh each load, so the map (hud/farmMap.ts) reads them from here: every tree of the canopy, the first deal's oaks first.
+  woods.oaks = [...trees.map(([x, z, s]) => ({ x, z, s })), ...(mix?.trees ?? []).map(({ x, z, s }) => ({ x, z, s }))];
   c.scatter.oaks(models, mats); // with the farm's other oaks, the far oak beyond treeFullDistance (scatter.ts)
   if (c.autumn) buildConkers(c, woods, trees, CONKERS_PER_TREE, random);
+  // The bush spots draw their turn and size from the wood's stream as they always did, whatever grows there now.
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
-  const matrices = bushes.map(([x, z]) => matrixAt(x, heights.heightAt(x, z) - 0.2, z, random() * Math.PI * 2, (1.2 + random() * 1.4) / bushSize.y));
-  c.scatter.bushes(models, matrices);
+  const spots = bushes.map(([x, z]) => ({ x, y: heights.heightAt(x, z), z, yaw: random() * Math.PI * 2, tall: 1.2 + random() * 1.4 }));
+  if (!mix) {
+    c.scatter.bushes(models, spots.map(({ x, y, z, yaw, tall }) => matrixAt(x, y - 0.2, z, yaw, tall / bushSize.y)));
+    return;
+  }
+  // The conkers and the trees' shapes each from a stream of their own, so the trees come out the same in every season.
+  if (c.autumn && moreOaks.length) buildConkers(c, woods, moreOaks.map(({ x, z, s }) => [x, z, s]), CONKERS_PER_TREE, streamFor('woodConkers'));
+  buildMix(c, mix, spots, streamFor('woodTreeShapes'));
 }
+
+/** What each of the mix's kinds is drawn as: its models, how far its foot sinks, whether it casts a shadow, and its far version (a shrub's is lighter). */
+interface MixKindLook { models: THREE.BufferGeometry[]; sink: number; shadow: boolean; far?: (geo: THREE.BufferGeometry) => THREE.BufferGeometry }
+
+/**
+ * The mix's trees and the hazel and holly at the bush spots (#848), each kind the nature kit's model in the plants' one material (two of ash, birch
+ * and hazel, so a stand is not one tree over and over), placed in numbers with its far version, a trunk you can't ride through and one the winch can
+ * hook. Their leaves are turned on an autumn day and dulled on a winter's one.
+ */
+function buildMix(c: BuildContext, mix: WoodsMixDeal, spots: Array<{ x: number, y: number, z: number, yaw: number, tall: number }>, random: () => number): void {
+  const { scene, physics, RAPIER, anchors, heights } = c;
+  const turned = c.autumn ? WOOD_AUTUMN : c.winter ? WOOD_WINTER : null;
+  const leaf = (k: WoodKind): Tint => turned?.[k] ?? [1, 1, 1];
+  const looks: Record<LookKind, MixKindLook> = {
+    ash: { models: [ashModel(random, { leaf: leaf('ash') }), ashModel(random, { height: 16, leaf: leaf('ash') })], sink: 0.2, shadow: true },
+    beech: { models: [beechModel(random, { leaf: leaf('beech') })], sink: 0.2, shadow: true },
+    birch: { models: [birchModel(random, { height: 12, mature: true, leaf: leaf('birch') }), birchModel(random, { height: 11, mature: true, leaf: leaf('birch') })], sink: 0.1, shadow: true },
+    snag: { models: [snagModel(random)], sink: 0.2, shadow: true },
+    hazel: { models: [hazelModel(random, { leaf: leaf('hazel') }), hazelModel(random, { height: 4, leaf: leaf('hazel') })], sink: 0.1, shadow: false, far: farShrubModel },
+    holly: { models: [hollyModel(random, { leaf: leaf('holly') })], sink: 0.1, shadow: false, far: farShrubModel },
+  };
+  const placed = new Map<LookKind, THREE.Matrix4[][]>();
+  const put = (kind: LookKind, x: number, z: number, yaw: number, s: number, y = heights.heightAt(x, z)): void => {
+    const look = looks[kind];
+    let lists = placed.get(kind);
+    if (!lists) placed.set(kind, (lists = look.models.map(() => [])));
+    lists[look.models.length > 1 && random() < 0.5 ? 1 : 0].push(matrixAt(x, y - look.sink * s, z, yaw, s));
+    const r = TRUNK_RADIUS[kind] * s;
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, r).setTranslation(x, y + 2.5 * s, z));
+    anchors.push({ x, y, z, r });
+  };
+  for (const t of mix.trees) if (t.kind !== 'oak') put(t.kind, t.x, t.z, t.yaw, t.s);
+  spots.forEach((p, i) => {
+    const kind = mix.bushKinds[i];
+    if (kind) put(kind, p.x, p.z, p.yaw, 0.7 + ((p.tall - 1.2) / 1.4) * 0.4, p.y); // the bush's 1.2 to 2.6 m as a hazel or holly of 0.7 to 1.1 of its size
+  });
+  const material = natureMaterial();
+  const group = new THREE.Group();
+  group.name = 'woodTrees';
+  for (const [kind, lists] of placed) {
+    const look = looks[kind];
+    look.models.forEach((geometry, i) => {
+      if (!lists[i].length) return;
+      group.add(placeInNumbers({ geometry, material }, lists[i], {
+        name: `wood-${kind}`, tileSize: MODEL_TILE, castShadow: look.shadow, far: { geometry: (look.far ?? farTreeModel)(geometry), material },
+      }));
+    });
+  }
+  scene.add(group);
+}
+
+/** The kinds the mix draws from the nature kit: its trees but the oaks (the farm's own models), and the hazel and holly at the bush spots. */
+type LookKind = Exclude<MixKind, 'oak'> | 'hazel' | 'holly';
 
 /** How far apart along the wood's hedges the edge scrub stands, how far in from the hedge's line it stands, and how far it keeps from a gate. */
 const EDGE_EVERY = 2.2;
@@ -98,11 +175,54 @@ export function edgeScrubSpots(
   return spots;
 }
 
+/** How far apart the thorn thickening the wood's arable sides stands (#848), and how far in from the hedge's line. */
+const ARABLE_EVERY = 2.6;
+const ARABLE_IN = [1.0, 4.5];
+
+/**
+ * Where the thorn goes that thickens the wood's sides against arable fields (#848), as { x, z }: along each boundary between the wood and a field
+ * `kinds` calls arable, a spot every ~2.6 m, 1 to 4.5 m in, none within 5.5 m of a gate or 3 m of a track or the water, between the edge's own. Pure.
+ */
+export function arableThornSpots(
+  woods: Pick<Wood, 'inWoods' | 'trackDistance' | 'halfWidth' | 'waterAt'>, boundaries: ReadonlyArray<{ points: number[][], between?: string[] | null }>,
+  kinds: Record<string, string | undefined>, gates: readonly { x: number, z?: number | null }[], random: () => number,
+): { x: number, z: number }[] {
+  const out: { x: number, z: number }[] = [];
+  for (const b of boundaries) {
+    const other = b.between?.find((k) => k !== 'wood');
+    if (!b.between?.includes('wood') || other === undefined || kinds[other] !== 'arable') continue;
+    for (let i = 0; i + 1 < b.points.length; i++) {
+      const [ax, az] = b.points[i];
+      const [bx, bz] = b.points[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const dx = (bx - ax) / len;
+      const dz = (bz - az) / len;
+      const sign = woods.inWoods((ax + bx) / 2 - dz * 2, (az + bz) / 2 + dx * 2) ? 1 : -1; // the wood's side of the line
+      for (let s = ARABLE_EVERY / 2; s < len; s += ARABLE_EVERY * (0.75 + random() * 0.5)) {
+        const inward = ARABLE_IN[0] + random() * (ARABLE_IN[1] - ARABLE_IN[0]);
+        const x = ax + dx * s - dz * sign * inward;
+        const z = az + dz * s + dx * sign * inward;
+        if (!woods.inWoods(x, z, 0.8)) continue;
+        if (gates.some((g) => Math.hypot(g.x - x, Number(g.z) - z) < EDGE_GATE_CLEAR)) continue;
+        if (woods.trackDistance(x, z) < woods.halfWidth + 3 || woods.waterAt(x, z) > 0) continue;
+        out.push({ x, z });
+      }
+    }
+  }
+  return out;
+}
+
 /** The thorn and bramble edge (#683): against the hedges, the thorn and bramble that close a wood's edge so the middle stays open in glades. Brambles are the trail's, textured (woodPlants.ts); thorns are the farm's bush, larger. */
 function buildEdgeScrub(c: BuildContext, woods: Wood): void {
   const { scene, models, heights, random, drawDistance, autumn } = c;
   const w = c.layout.woods;
   const spots = edgeScrubSpots(woods, [w.gate, w.backLane].filter(Boolean), random);
+  // The sides against the arable thickened with more thorn (#848), from a stream of their own so the edge's own stand where they did.
+  const more = streamFor('woodThorns');
+  const bushHeight = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3()).y;
+  const thick = arableThornSpots(woods, c.layout.boundaries, c.fields.kinds, [w.gate, w.backLane].filter(Boolean), more)
+    .map(({ x, z }) => matrixAt(x, heights.heightAt(x, z) - 0.25, z, more() * Math.PI * 2, (1.6 + more() * 1.2) / bushHeight));
+  c.scatter.bushes(models, thick, { castShadow: false });
   const brambles: THREE.Matrix4[] = [];
   const thorns: THREE.Matrix4[] = [];
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());

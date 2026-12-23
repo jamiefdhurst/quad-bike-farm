@@ -287,7 +287,7 @@ describe('the wood the boundary track goes through', () => {
     const { woodsPlants } = await import('../src/world/woods.ts');
     let seed = 11;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    const { trees, bushes } = woodsPlants(fields.woods, two, random);
+    const { trees, bushes } = woodsPlants(fields.woods, two, random, null);
     expect(trees.length).toBeGreaterThan(20);
     const inWood = step(loop, 2).filter((p) => fields.areaOf(p.x, p.z) === 'wood');
     expect(inWood.length).toBeGreaterThan(40); // along its north and west edges

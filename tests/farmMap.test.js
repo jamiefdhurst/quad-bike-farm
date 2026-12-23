@@ -300,7 +300,7 @@ describe('a farm drawn from fields that are polygons', () => {
 
 describe('the wood\'s oaks on the map (#847)', () => {
   const woods = createWoods(LAYOUT);
-  const { trees } = woodsPlants(woods, LAYOUT, createRandom(7));
+  const { trees } = woodsPlants(woods, LAYOUT, createRandom(7), null);
   woods.oaks = trees.map(([x, z, s]) => ({ x, z, s }));
   const f = farmMapFeatures(LAYOUT, { ...fields, woods }, track);
 

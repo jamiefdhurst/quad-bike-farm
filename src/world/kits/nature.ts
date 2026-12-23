@@ -12,6 +12,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { canvasTexture } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
 import { stoneTexture } from './stone.ts';
+import { simplifyGeometry } from '../treeFar.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Point3 } from '../parts.ts';
 import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
@@ -19,15 +20,28 @@ import { materialBall, sampleMesh, sampleRandom, texturePanel, type Kit } from '
 const TAU = Math.PI * 2;
 
 /** A column of the plants' atlas. */
-export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch';
+export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
+  | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly';
 
-/** The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. */
-export const ATLAS: Record<AtlasColumn, readonly [number, number]> = { blade: [0, 0.125], plume: [0.125, 0.25], rush: [0.25, 0.375], sedge: [0.375, 0.5], thistle: [0.5, 0.625], dock: [0.625, 0.75], bark: [0.75, 0.8], white: [0.8, 0.9], birch: [0.9, 1] };
+/**
+ * The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. The left
+ * half is the first atlas's, pixel for pixel; the right half the wood's trees (#848): three barks and a silver birch's, and the grown birch's, ash's,
+ * beech's, hazel's and holly's leaves, each a spray from its twig's foot to its tip.
+ */
+export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
+  blade: [0, 0.0625], plume: [0.0625, 0.125], rush: [0.125, 0.1875], sedge: [0.1875, 0.25], thistle: [0.25, 0.3125], dock: [0.3125, 0.375], bark: [0.375, 0.4],
+  white: [0.4, 0.45], birch: [0.45, 0.5],
+  ashBark: [0.5, 0.55], beechBark: [0.55, 0.6], deadBark: [0.6, 0.65], silverBark: [0.65, 0.7], birchSpray: [0.7, 0.75], ash: [0.75, 0.8125], beech: [0.8125, 0.875],
+  hazel: [0.875, 0.9375], holly: [0.9375, 1],
+};
 
-/** The plants' texture (`draw` given a 2D context, so a test can draw it on a stand-in). 256 by 256: six columns of 32 px, the white patch, and the birch's bark and leaves. */
-export function drawPlantAtlas(g: CanvasRenderingContext2D, w = 256, h = 256): void {
+/**
+ * The plants' texture (`draw` given a 2D context, so a test can draw it on a stand-in). 512 by 256: six columns of 32 px, the white patch and the
+ * young birch's bark and leaves in the left half, the wood's barks and leaves in the right (#848).
+ */
+export function drawPlantAtlas(g: CanvasRenderingContext2D, w = 512, h = 256): void {
   const col = (k: AtlasColumn): number => ATLAS[k][0] * w;
-  const cw = w / 8;
+  const cw = w / 16;
   const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
   g.clearRect(0, 0, w, h);
   // Canvas y runs down and the texture's v up, so a blade's tip (v 1) is at the top.
@@ -149,12 +163,252 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = 256, h = 256): v
       g.fill();
     }
   }
+  drawWoodColumns(g, w, h, rnd);
+}
+
+/** How many times as long as it is wide a leaf spray of the wood's trees is (#848): its column is painted for that shape. */
+export const SPRAY_SHAPE = 2;
+
+/** The wood's columns (#848): bark you can see the grain of from the saddle, and leaves on a twig you'd know the tree by. */
+function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number): void {
+  const span = (k: AtlasColumn): [number, number] => [ATLAS[k][0] * w, (ATLAS[k][1] - ATLAS[k][0]) * w];
+  // Bark: a ground colour darkening to the foot, then what makes each one.
+  const ground = (k: AtlasColumn, foot: string, top: string): [number, number] => {
+    const [x0, bw] = span(k);
+    const grad = g.createLinearGradient(0, h, 0, 0);
+    grad.addColorStop(0, foot);
+    grad.addColorStop(0.3, top);
+    grad.addColorStop(1, top);
+    g.fillStyle = grad;
+    g.fillRect(x0, 0, bw, h);
+    return [x0, bw];
+  };
+  { // Ash: pale grey, its ridges interlacing in a net of shallow fissures, lichen in patches.
+    const [x0, bw] = ground('ashBark', '#6e6c62', '#8f8d83');
+    for (let i = 0; i < 9; i++) {
+      let x = x0 + rnd() * bw;
+      g.strokeStyle = `rgba(52,50,44,${0.45 + rnd() * 0.3})`;
+      g.lineWidth = 1 + rnd() * 1.4;
+      g.beginPath();
+      g.moveTo(x, h);
+      for (let y = h; y > 0; y -= 10 + rnd() * 14) {
+        x = Math.max(x0 + 1, Math.min(x0 + bw - 1, x + (rnd() - 0.5) * 9));
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${150 + rnd() * 30},${160 + rnd() * 30},${120 + rnd() * 20},${0.25 + rnd() * 0.3})`; g.fillRect(x0 + rnd() * bw, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+  }
+  { // Beech: smooth silver-grey, mottled, with faint rings round it, the odd dark eye where a branch was, and green algae at the foot.
+    const [x0, bw] = ground('beechBark', '#5f6a52', '#a3a29a');
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '200,200,192' : '110,110,104'},${0.12 + rnd() * 0.18})`; g.beginPath(); g.ellipse(x0 + rnd() * bw, rnd() * h, 2 + rnd() * 6, 3 + rnd() * 9, 0, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(70,70,66,0.07)'; g.fillRect(x0, rnd() * h, bw, 1); } // faint: stronger, they read as seams
+    for (let i = 0; i < 1; i++) { // one, faint: on a trunk the column repeats up, and more stack into a zip
+      const x = x0 + 6 + rnd() * (bw - 12);
+      const y = 30 + rnd() * (h * 0.5 - 30); // the upper half of the column, so it never sits at a trunk's foot
+      g.strokeStyle = 'rgba(48,46,42,0.35)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(x, y, 4, 2.2, 0, 0, Math.PI * 2); g.stroke(); // no brow: drawn on every face of the trunk, a brow read as a letter
+    }
+  }
+  { // Dead wood: bleached silver-grey where the bark has gone, split along the grain, the last brown bark in patches, beetle holes.
+    const [x0, bw] = ground('deadBark', '#7d7466', '#b4ad9e');
+    for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(60,54,46,${0.4 + rnd() * 0.4})`; g.fillRect(x0 + rnd() * bw, rnd() * h, 1, 20 + rnd() * 80); }
+    for (let i = 0; i < 3; i++) { // the last of the bark: ragged plates, low down, split along the grain, not spots
+      const cx = x0 + rnd() * bw;
+      const cy = h * (0.55 + rnd() * 0.4);
+      const pw = 6 + rnd() * 8;
+      const ph = 30 + rnd() * 40;
+      g.fillStyle = `rgba(${78 + rnd() * 16},${64 + rnd() * 12},${50},0.85)`;
+      g.beginPath();
+      for (let j = 0; j < 12; j++) {
+        const a = (j / 12) * TAU;
+        const r = 0.7 + rnd() * 0.3;
+        g.lineTo(cx + Math.cos(a) * pw * r, cy + Math.sin(a) * ph * r);
+      }
+      g.closePath();
+      g.fill();
+      for (let j = 0; j < 4; j++) { g.fillStyle = 'rgba(40,34,28,0.7)'; g.fillRect(cx + (rnd() - 0.5) * pw, cy - ph * 0.8, 1, ph * 1.4); }
+    }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(30,26,22,0.8)'; g.fillRect(x0 + rnd() * bw, rnd() * h, 1.2, 1.2); }
+  }
+  { // Silver birch: white, black lenticels across it and black diamonds below the boughs, the foot black and cracked into ridges.
+    const [x0, bw] = span('silverBark');
+    const grad = g.createLinearGradient(0, h, 0, 0);
+    // The black only at the very foot, then breaking up into fissures in the white: a fade up the trunk read as a pole dipped in ink.
+    grad.addColorStop(0, '#2c2924');
+    grad.addColorStop(0.04, '#3a352e');
+    grad.addColorStop(0.07, '#d0cdc3');
+    grad.addColorStop(1, '#ebe8df');
+    g.fillStyle = grad;
+    g.fillRect(x0, 0, bw, h);
+    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(210,205,190,${0.3 + rnd() * 0.3})`; g.fillRect(x0 + rnd() * bw, h * (0.94 + rnd() * 0.06), 1.5, 4 + rnd() * 8); } // the foot's grey ridges
+    for (let i = 0; i < 14; i++) { // black fissures rising out of it into the white, ragged, thinning upwards
+      const x = x0 + rnd() * bw;
+      const top = h * (0.84 + rnd() * 0.1);
+      g.fillStyle = `rgba(36,33,29,${0.75 + rnd() * 0.2})`;
+      g.beginPath(); g.moveTo(x - 2 - rnd() * 3, h * 0.95); g.lineTo(x + (rnd() - 0.5) * 3, top); g.lineTo(x + 2 + rnd() * 3, h * 0.95); g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = `rgba(28,26,24,${0.55 + rnd() * 0.4})`;
+      g.fillRect(x0 + rnd() * bw * 0.7, h * (0.05 + rnd() * 0.75), 3 + rnd() * bw * 0.4, 1 + rnd() * 1.2);
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = x0 + 4 + rnd() * (bw - 8);
+      const y = h * (0.1 + rnd() * 0.62);
+      g.fillStyle = 'rgba(24,22,20,0.9)';
+      g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 5, y); g.lineTo(x, y + 7); g.lineTo(x - 5, y); g.closePath(); g.fill();
+    }
+  }
+  // Leaves: a spray, a twig up the middle from its foot (v 0) to its tip with side shoots off it, crowded with leaves so a crown of them reads as
+  // leaf, not as twigs; the gaps see-through. A spray is twice as long as it is wide (`SPRAY_SHAPE`) and its column eight times, so each is painted
+  // on a column `SPRAY_SHAPE` times as wide as it is and squeezed into it: on the spray the leaves come out their own shape. Clipped to its column.
+  const s = h / 256; // sizes are for a 256 px tall atlas
+  const vw = h / SPRAY_SHAPE; // the column's width as painted, before it is squeezed
+  const leafy = (k: AtlasColumn, stem: string, shoots: number, leavesPerShoot: number, leaf: (x: number, y: number, angle: number) => void): void => {
+    const [x0, bw] = span(k);
+    const mid = vw / 2;
+    g.save();
+    g.beginPath();
+    g.rect(x0, 0, bw, h);
+    g.clip();
+    g.translate(x0, 0);
+    g.scale(bw / vw, 1);
+    g.strokeStyle = stem;
+    g.lineWidth = 2.2 * s;
+    g.beginPath(); g.moveTo(mid, h); g.lineTo(mid + 3 * s, h * 0.5); g.lineTo(mid, 3 * s); g.stroke();
+    for (let i = 0; i < shoots; i++) {
+      const side = i % 2 ? 1 : -1;
+      const y0 = h * (0.95 - (i / shoots) * 0.85);
+      const reach = vw * (0.3 + rnd() * 0.14) * (1 - (i / shoots) * 0.35); // longer low down, so the spray is a leaf-shaped fan
+      const rise = h * (0.05 + rnd() * 0.04);
+      g.lineWidth = 1.3 * s;
+      g.beginPath(); g.moveTo(mid, y0); g.lineTo(mid + side * reach, y0 - rise); g.stroke();
+      for (let j = 0; j < leavesPerShoot; j++) {
+        const t = (j + 0.5) / leavesPerShoot;
+        const lr = j % 2 ? 1 : -1;
+        leaf(mid + side * reach * t, y0 - rise * t, side * (0.6 + rnd() * 0.4) + lr * (0.45 + rnd() * 0.3));
+      }
+    }
+    for (let j = 0; j < 3; j++) leaf(mid + (rnd() - 0.5) * 6 * s, h * (0.06 + j * 0.05), (rnd() - 0.5) * 0.8); // and the leaves at its tip
+    g.restore();
+  };
+  const leafAt = (x: number, y: number, len: number, wide: number, angle: number, fill: string, vein: string, teeth = 0): void => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(0, 0);
+    const n = 10;
+    for (let i = 0; i <= n; i++) { // up one side and back down the other, with teeth on the edge if it has them
+      const t = i / n;
+      const half = Math.sin(Math.PI * Math.pow(t, 0.8)) * wide * (teeth && i % 2 ? 1.12 : 1);
+      g.lineTo(half, -len * t);
+    }
+    for (let i = n; i >= 0; i--) {
+      const t = i / n;
+      const half = Math.sin(Math.PI * Math.pow(t, 0.8)) * wide * (teeth && i % 2 ? 1.12 : 1);
+      g.lineTo(-half, -len * t);
+    }
+    g.fill();
+    g.strokeStyle = vein;
+    g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.95); g.stroke();
+    g.restore();
+  };
+  const tone = (r: number, gr: number, b: number, spread = 0.3): string => {
+    const t = 1 - spread / 2 + rnd() * spread;
+    return `rgb(${Math.round(r * t)},${Math.round(gr * t)},${Math.round(b * t)})`;
+  };
+  // The grown birch: a hanging twig with fine twiglets off it, crowded with small toothed triangular leaves, fresh light green, the spray thin enough
+  // that light comes through it.
+  // Not `leafy`'s paired shoots, which read as an ash's: thin wandering twiglets, and single leaves on short stalks off them at any angle.
+  {
+    const [x0, bw] = span('birchSpray');
+    g.save();
+    g.beginPath();
+    g.rect(x0, 0, bw, h);
+    g.clip();
+    g.translate(x0, 0);
+    g.scale(bw / vw, 1);
+    for (let t = 0; t < 7; t++) {
+      let x = vw / 2 + (rnd() - 0.5) * vw * 0.3;
+      let y = h - rnd() * h * 0.25;
+      const drift = (rnd() - 0.5) * 1.2;
+      g.strokeStyle = '#4e3e32';
+      g.lineWidth = 0.9 * s;
+      for (let i = 0; i < 14 && y > 6 * s; i++) {
+        const nx = Math.max(6 * s, Math.min(vw - 6 * s, x + (drift + (rnd() - 0.5)) * 7 * s));
+        const ny = y - (12 + rnd() * 8) * s;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+        [x, y] = [nx, ny];
+        // A fresh yellowish green, paler than the oaks': a crowd of small leaves the light comes through, not dark tufts.
+        if (rnd() < 0.85) leafAt(x, y, (10 + rnd() * 4) * s, 5.5 * s, (rnd() - 0.5) * 3.4, tone(138, 172, 74, 0.4), 'rgba(214,232,160,0.45)', 1);
+      }
+    }
+    g.restore();
+  }
+  // Sizes below are as painted, on a 1.6 m spray (an ash's; the others are shorter, so their leaves come out smaller): 256 px is the spray's length.
+  // Ash: compound leaves, each shoot a stalk of narrow pointed leaflets in pairs, mid to yellowish green and see-through between them (an ash's
+  // crown is light), and a bunch of keys near the tip.
+  leafy('ash', '#76804a', 10, 8, (x, y, a) => leafAt(x, y, (15 + rnd() * 5) * s, 3.6 * s, a, tone(104, 140, 62), 'rgba(210,225,160,0.45)', 1));
+  {
+    g.save();
+    g.translate(span('ash')[0], 0);
+    g.scale(span('ash')[1] / vw, 1);
+    for (let j = 0; j < 5; j++) leafAt(vw * 0.55 + j * 2 * s, h * 0.2, 14 * s, 3 * s, 2.6 + j * 0.15, '#a79a62', 'rgba(120,100,50,0.6)'); // the keys, hanging
+    g.restore();
+  }
+  // Beech: a zigzag of oval pointed leaves, crowded and overlapping, fresh glossy green with straight veins and a wavy edge, a light gloss on each.
+  leafy('beech', '#5a4434', 13, 8, (x, y, a) => {
+    leafAt(x, y, (23 + rnd() * 5) * s, 10 * s, a, tone(66, 108, 38), 'rgba(160,190,110,0.5)');
+    g.fillStyle = 'rgba(235,245,210,0.16)';
+    g.save(); g.translate(x, y); g.rotate(a); g.fillRect(1.5 * s, -15 * s, 2.4 * s, 8 * s); g.restore();
+  });
+  // Hazel: broad round leaves ending in a point, double-toothed, soft mid green and downy (paler), a nut in its frilled husk.
+  leafy('hazel', '#6a5440', 8, 4, (x, y, a) => leafAt(x, y, (30 + rnd() * 6) * s, 13 * s, a, tone(98, 134, 54), 'rgba(185,205,135,0.5)', 1));
+  {
+    g.save();
+    g.translate(span('hazel')[0], 0);
+    g.scale(span('hazel')[1] / vw, 1);
+    g.fillStyle = '#9a9050';
+    g.beginPath(); g.ellipse(vw * 0.58, h * 0.5, 5 * s, 6 * s, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // Holly: stiff leaves crowded on the stem, their wavy edges spined, dark glossy green with a bright gloss down each, and red berries in clusters.
+  leafy('holly', '#41602e', 10, 5, (x, y, a) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.fillStyle = tone(44, 84, 38, 0.35);
+    g.beginPath();
+    g.moveTo(0, 0);
+    for (let i = 1; i <= 5; i++) g.lineTo((i % 2 ? 11 : 6.5) * s, -i * 6 * s); // the spined edge, in and out
+    g.lineTo(0, -34 * s);
+    for (let i = 5; i >= 1; i--) g.lineTo(-(i % 2 ? 11 : 6.5) * s, -i * 6 * s);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(225,240,220,0.3)';
+    g.fillRect(-1.5 * s, -28 * s, 3.2 * s, 19 * s);
+    g.restore();
+  });
+  {
+    g.save();
+    g.translate(span('holly')[0], 0);
+    g.scale(span('holly')[1] / vw, 1);
+    for (let i = 0; i < 7; i++) { // a cluster or two tight on the stem, not over the whole spray
+      g.fillStyle = i % 3 ? '#a81c14' : '#d03626';
+      g.beginPath(); g.arc(vw * (0.45 + rnd() * 0.1), h * (0.55 + (i < 4 ? 0 : 0.18) + rnd() * 0.04), 3.2 * s, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
 }
 
 let atlas: THREE.CanvasTexture | null = null;
 /** The one atlas texture, made on first use. */
 export function plantAtlas(): THREE.CanvasTexture {
-  atlas ??= canvasTexture(256, 256, (g, w, h) => drawPlantAtlas(g, w, h));
+  atlas ??= canvasTexture(512, 256, (g, w, h) => drawPlantAtlas(g, w, h));
   return atlas;
 }
 
@@ -502,11 +756,15 @@ function barkStem(a: Point3, b: Point3, r0: number, r1: number, v0 = 0, v1 = 1, 
  * A young birch (#1003), the first tree into waste ground: a white stem `height` m tall, a little crooked, `branches` slender side shoots up its top
  * two-thirds, and sprays of small leaves along each and at the top. A seedling at half a metre or a sapling at three, the bark and the leaves from
  * the atlas; its foot at the origin. For the pit's heaps, the sleepers under its container, and anywhere ground has been left. `facing` (radians,
- * the way `strip` takes a yaw) is for one growing against a wall: it leans that way and puts its shoots out on that side only.
+ * the way `strip` takes a yaw) is for one growing against a wall: it leans that way and puts its shoots out on that side only. `mature` grows the
+ * wood's silver birch instead (#848, `matureBirch`): a grown tree `height` m tall with `leaf` multiplied into its leaves.
  */
 export function birchModel(
-  random: Random, { height = 1, branches = 4, facing = null }: { height?: number, branches?: number, facing?: number | null } = {},
+  random: Random, { height = 1, branches = 4, facing = null, mature = false, leaf = NO_TINT }: {
+    height?: number, branches?: number, facing?: number | null, mature?: boolean, leaf?: Tint,
+  } = {},
 ): THREE.BufferGeometry {
+  if (mature) return matureBirch(random, height, leaf);
   const parts: THREE.BufferGeometry[] = [];
   const r0 = 0.006 + height * 0.012;
   const lean = facing === null ? (random() - 0.5) * 0.12 : 0.1 + random() * 0.06;
@@ -566,6 +824,471 @@ export function rootTangleModel(
   return merge(parts);
 }
 
+// ---- The wood's trees (#848) ----
+// Each is one geometry in the plants' material, so a tile of them is one draw: its stems and solid parts first (`userData.solid` triangles of them),
+// then its leaf sprays, each a strip of `userData.spray` triangles, so `farTreeModel` can thin them. Their foot is at the origin.
+
+/** A colour multiplied into a tree's leaves, [r, g, b]: 1 leaves the atlas's green as it is, and above 1 in red turns it gold (the autumn's, autumnView.ts). */
+export type Tint = readonly [number, number, number];
+const NO_TINT: Tint = [1, 1, 1];
+const UP = new THREE.Vector3(0, 1, 0);
+/** Segments along a leaf spray: two bend it enough and keep it to four triangles. */
+const SPRAY_SEGS = 2;
+
+/**
+ * A tapered stem from `a` to `b`, radius `r0` to `r1`, `sides` faces round, with the bark column `col` laid across each face rather than once round it,
+ * so a trunk half a metre across still shows its grain; v up it from `v0` to `v1`, its vertex colour `shade`. Non-indexed.
+ */
+function trunkStem(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, col: AtlasColumn, v0 = 0, v1 = 1, sides = 7, shade: THREE.ColorRepresentation = '#ffffff'): THREE.BufferGeometry {
+  const dir = b.clone().sub(a);
+  const len = dir.length();
+  const geo = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true).toNonIndexed();
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()));
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  geo.translate(mid.x, mid.y, mid.z);
+  const uv = geo.attributes.uv;
+  const [u0, u1] = ATLAS[col];
+  for (let t = 0; t < uv.count; t += 3) {
+    const face = Math.floor(Math.min(uv.getX(t), uv.getX(t + 1), uv.getX(t + 2)) * sides + 1e-4);
+    // Kept off the atlas's top and bottom rows, which the filtering blends with the other end of the column into a dark ring at a join.
+    for (let i = t; i < t + 3; i++) uv.setXY(i, u0 + 0.004 + (uv.getX(i) * sides - face) * (u1 - u0 - 0.008), 0.01 + (v0 + uv.getY(i) * (v1 - v0)) * 0.98);
+  }
+  const c = new THREE.Color(shade);
+  const colors = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < geo.attributes.position.count; i++) c.toArray(colors, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
+/**
+ * A stem through `points` (Vector3s) from radius `r0` to `r1`, its bark mirrored up it every `every` m so the joins don't show; `whole` lays the
+ * column once up all of it. `flare` widens the foot of the first stretch, so a trunk spreads into the ground in one piece rather than a collar.
+ */
+function stemRun(
+  points: THREE.Vector3[], r0: number, r1: number, col: AtlasColumn,
+  { every = 2.2, whole = false, sides = 7, shade = '#ffffff', flare = 1 }: {
+    every?: number, whole?: boolean, sides?: number, shade?: THREE.ColorRepresentation, flare?: number,
+  } = {},
+): THREE.BufferGeometry[] {
+  const total = points.reduce((s, p, i) => s + (i ? p.distanceTo(points[i - 1]) : 0), 0);
+  const out: THREE.BufferGeometry[] = [];
+  let along = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const len = points[i].distanceTo(points[i + 1]);
+    const ra = (r0 + (r1 - r0) * (along / total)) * (i ? 1 : flare);
+    const rb = r0 + (r1 - r0) * ((along + len) / total);
+    const v = (m: number): number => {
+      if (whole) return m / total;
+      const k = m / every;
+      const f = k - Math.floor(k);
+      return Math.floor(k) % 2 ? 1 - f : f; // up the column, then back down it, so each join meets its own row of pixels
+    };
+    // Each stretch runs a few centimetres into the next, so where the stem bends the two rims overlap rather than open a crack.
+    const end = i + 2 < points.length ? points[i + 1].clone().addScaledVector(points[i + 1].clone().sub(points[i]).normalize(), Math.min(0.05, rb * 0.3)) : points[i + 1];
+    // Cut where the bark turns back down the column, so a stretch never runs its texture from one side of a turn to the other squeezed flat.
+    const cuts = [0];
+    if (!whole) for (let m = (Math.floor(along / every) + 1) * every; m < along + len - 0.05; m += every) cuts.push((m - along) / len);
+    cuts.push(1);
+    for (let j = 0; j + 1 < cuts.length; j++) {
+      const [f0, f1] = [cuts[j], cuts[j + 1]];
+      const a = points[i].clone().lerp(points[i + 1], f0);
+      const b = f1 === 1 ? end : points[i].clone().lerp(points[i + 1], f1);
+      const from = along + len * f0;
+      const rising = Math.floor(from / every + 1e-6) % 2 === 0;
+      const to = j + 2 < cuts.length ? (rising ? 1 : 0) : v(along + len);
+      out.push(trunkStem(a, b, ra + (rb - ra) * f0, ra + (rb - ra) * f1, col, v(from), to, sides, shade));
+    }
+    along += len;
+  }
+  return out;
+}
+
+/** `points` with one more `rise` m up the first stretch, so a `flare` spreads only the foot of the trunk. */
+function withFoot(points: THREE.Vector3[], rise: number): THREE.Vector3[] {
+  const [a, b] = points;
+  return [a, a.clone().lerp(b, Math.min(0.5, rise / a.distanceTo(b))), ...points.slice(1)];
+}
+
+/** A bough of a tree: from `a` to `b`, radius `r0` to `r1`, `depth` forks from the trunk; `tip` where it ends in a twig with nothing growing on from it. */
+interface Bough { a: THREE.Vector3; b: THREE.Vector3; r0: number; r1: number; depth: number; tip?: boolean }
+
+/** `d` turned `angle` away from itself, round it by `az`. */
+function kick(d: THREE.Vector3, angle: number, az: number): THREE.Vector3 {
+  const side = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize().applyAxisAngle(d, az);
+  return d.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)).normalize();
+}
+
+/**
+ * Boughs from `from` going `dir`: `fork` of them, `len` m and `radius` thick, then two or three from the end of each for `levels` more, each `shrink`
+ * as long, turned out by `spread` and drawn up to the sky by `upward` (negative arches them over). Each is two pieces with a bend between.
+ */
+function branchOut(
+  random: Random, from: THREE.Vector3, dir: THREE.Vector3,
+  { fork, len, radius, levels, spread, upward, shrink, bend = 0.15, depth = 1 }: { fork: number, len: number, radius: number, levels: number, spread: number, upward: number, shrink: number, bend?: number, depth?: number },
+  out: Bough[],
+): void {
+  for (let i = 0; i < fork; i++) {
+    const d = kick(dir, spread * (0.7 + random() * 0.6), (i / fork) * TAU + random() * 1.1).lerp(UP, Math.max(0, upward)).normalize();
+    if (upward < 0) d.y += upward; // arching over
+    d.normalize();
+    const l = len * (0.8 + random() * 0.4);
+    const mid = from.clone().addScaledVector(d, l * 0.5);
+    const d2 = kick(d, bend * random(), random() * TAU).lerp(UP, Math.max(0, upward) * 0.5).normalize();
+    if (upward < 0) d2.y += upward * 1.5;
+    d2.normalize();
+    const end = mid.clone().addScaledVector(d2, l * 0.5);
+    out.push({ a: from, b: mid, r0: radius, r1: radius * 0.82, depth }, { a: mid, b: end, r0: radius * 0.82, r1: radius * 0.62, depth, tip: levels === 0 });
+    if (levels > 0) branchOut(random, end, d2, { fork: 2 + (random() < 0.4 ? 1 : 0), len: l * shrink, radius: radius * 0.6, levels: levels - 1, spread, upward, shrink, bend, depth: depth + 1 }, out);
+  }
+}
+
+/** The boughs as bark, in the column `col`, mirrored every `every` m. */
+const boughBark = (boughs: Bough[], col: AtlasColumn, every: number, shade: THREE.ColorRepresentation = '#ffffff'): THREE.BufferGeometry[] =>
+  boughs.map((b) => trunkStem(b.a, b.b, b.r0, b.r1, col, 0, Math.min(1, b.a.distanceTo(b.b) / every), b.r0 > 0.08 ? 6 : 4, shade));
+
+/**
+ * A leaf spray's colour: the atlas's green times `leaf`, turned by a share of it that varies spray to spray, darker deeper in the crown (`inner` 0 out,
+ * 1 in). Over 1 on the outside: a spray is lit on one face only, so it is brightened to stand with the farm's oaks, whose crowns are lit all over.
+ */
+function leafShade(random: Random, leaf: Tint, inner = 0): THREE.Color {
+  const k = (1.12 + random() * 0.26) * (1 - inner * 0.25);
+  const turn = 0.65 + random() * 0.35;
+  return new THREE.Color(k * (1 + (leaf[0] - 1) * turn), k * (1 + (leaf[1] - 1) * turn), k * (1 + (leaf[2] - 1) * turn));
+}
+
+/** How far a spray is rolled about its own length from lying flat: well up from flat, so a crown seen from under it or beside it shows its leaves' faces. */
+export const SPRAY_ROLL = 1.05;
+
+/**
+ * One spray from `at`, out towards `yaw`, `lean` from upright, rolled about its length by `SPRAY_ROLL` one way or the other (by its yaw, so the same
+ * tree comes out the same): a strip lying flat on a level spray is seen from below as its dark back and from beside as a sliver, the shards that
+ * made a crown look scribbled; rolled up, each spray shows a leafy face to someone on the ground, as the pit's crossed crown cards do.
+ */
+const spray = (at: THREE.Vector3, yaw: number, lean: number, len: number, width: number, droop: number, col: AtlasColumn, shade: THREE.Color): THREE.BufferGeometry => {
+  const g = strip({ len, width, lean, droop, segs: SPRAY_SEGS, col, taper: 0.25, shade });
+  const roll = Math.sin(yaw * 7.3 + lean * 3.1) > 0 ? SPRAY_ROLL : -SPRAY_ROLL;
+  g.applyMatrix4(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(Math.sin(lean), Math.cos(lean), 0), roll));
+  g.rotateY(-yaw);
+  g.translate(at.x, at.y, at.z);
+  return g;
+};
+
+/** The way a bough points, as a yaw for `strip` and how far it leans from upright. */
+const aim = (d: THREE.Vector3): { yaw: number, lean: number } => ({ yaw: Math.atan2(d.z, d.x), lean: Math.acos(Math.max(-1, Math.min(1, d.y))) });
+
+/** A tree from its solid parts and its sprays, the sprays last, with how many triangles each is for the far version. */
+function tree(solid: THREE.BufferGeometry[], sprays: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const body = merge(solid);
+  const geo = sprays.length ? merge([body, ...sprays]) : body;
+  geo.userData.solid = body.attributes.position.count / 3;
+  geo.userData.spray = SPRAY_SEGS * 2;
+  return geo;
+}
+
+/** Points along a bough, `share` of the way from its start. */
+const along = (b: Bough, share: number): THREE.Vector3 => b.a.clone().lerp(b.b, share);
+
+/**
+ * An ash of the wood (#848), about `height` m: a straight pale trunk clear for a third of it, flared at the foot, four limbs curving up into a tall
+ * open crown, its compound leaves in airy sprays at the ends of the twigs so the sky shows through, and bunches of keys. `leaf` tints the leaves.
+ */
+export function ashModel(random: Random, { height = 15, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
+  const k = height / 15;
+  const lean = new THREE.Vector3((random() - 0.5) * 0.3, 0, (random() - 0.5) * 0.3);
+  const bole = [0, 0.33, 0.66, 1].map((t) => new THREE.Vector3(lean.x * t * t * 2, -0.25 + t * height * 0.4, lean.z * t * t * 2));
+  const top = bole[bole.length - 1];
+  const solid = stemRun(withFoot(bole, 1.1), 0.34 * k, 0.24 * k, 'ashBark', { flare: 1.45 });
+  const boughs: Bough[] = [];
+  branchOut(random, top, UP, { fork: 4, len: height * 0.3, radius: 0.2 * k, levels: 2, spread: 0.8, upward: 0.28, shrink: 0.72 }, boughs);
+  solid.push(...boughBark(boughs, 'ashBark', 2.2));
+  const sprays: THREE.BufferGeometry[] = [];
+  const reach = height * 0.35;
+  for (const b of boughs) {
+    const out = b.b.clone().sub(b.a).normalize();
+    const inner = 1 - Math.min(1, Math.hypot(b.b.x, b.b.z) / reach);
+    const tip = b.tip === true;
+    const n = tip ? 6 : b.depth >= 2 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const at = tip ? b.b : along(b, 0.4 + random() * 0.6);
+      const { yaw } = aim(out);
+      sprays.push(spray(at, yaw + (random() - 0.5) * 2.6, 0.5 + random() * 1.2, 1.7 * k, 0.85 * k, 0.35, 'ash', leafShade(random, leaf, inner)));
+    }
+    if (tip && random() < 0.3) { // a bunch of keys hanging from the twig's end
+      for (let j = 0; j < 3; j++) solid.push(coloured(strip({ x: b.b.x, y: b.b.y, z: b.b.z, yaw: random() * TAU, len: 0.28, width: 0.07, lean: Math.PI - 0.3, droop: 0.1, segs: 1, col: 'white', taper: 0.4 }), '#a79a62'));
+    }
+  }
+  return tree(solid, sprays);
+}
+
+/**
+ * A beech of the wood (#848), about `height` m: a stout smooth grey trunk, limbs spreading wide from low down, and a dense crown of flat layered
+ * sprays of dark glossy leaves that leaves little light under it. `leaf` tints the leaves (copper in autumn).
+ */
+export function beechModel(random: Random, { height = 18, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
+  const k = height / 18;
+  const bole = [0, 0.5, 1].map((t) => new THREE.Vector3((random() - 0.5) * 0.15 * t, -0.25 + t * height * 0.3, (random() - 0.5) * 0.15 * t));
+  const leader = [bole[2], new THREE.Vector3(0.2, height * 0.5, -0.1), new THREE.Vector3(0.1, height * 0.68, 0.15)];
+  const solid = [
+    ...stemRun(withFoot(bole, 1.3), 0.52 * k, 0.42 * k, 'beechBark', { sides: 9, flare: 1.5 }),
+    ...stemRun(leader, 0.4 * k, 0.16 * k, 'beechBark', { sides: 8 }),
+  ];
+  const boughs: Bough[] = [];
+  branchOut(random, bole[2], UP, { fork: 4, len: height * 0.26, radius: 0.28 * k, levels: 2, spread: 1.0, upward: 0.08, shrink: 0.7, bend: 0.3 }, boughs);
+  branchOut(random, leader[1], UP, { fork: 3, len: height * 0.22, radius: 0.17 * k, levels: 1, spread: 0.8, upward: 0.2, shrink: 0.75 }, boughs);
+  solid.push(...boughBark(boughs, 'beechBark', 2.4));
+  const sprays: THREE.BufferGeometry[] = [];
+  const reach = height * 0.42;
+  for (const b of boughs) {
+    if (b.depth < 1) continue;
+    const out = b.b.clone().sub(b.a).normalize();
+    const inner = 1 - Math.min(1, Math.hypot(b.b.x, b.b.z) / reach);
+    const n = b.tip === true ? 6 : b.depth >= 2 ? 4 : 2;
+    for (let i = 0; i < n; i++) {
+      const at = b.tip === true && i < 3 ? b.b : along(b, 0.3 + random() * 0.7);
+      const { yaw } = aim(out);
+      // Beech holds its leaves in fans near level, layer over layer, each drooping at its end: a flat one seen edge on was a blade.
+      sprays.push(spray(at, yaw + (random() - 0.5) * 2.2, 1.15 + random() * 0.45, 2.3 * k, 1.3 * k, 0.35, 'beech', leafShade(random, leaf, inner)));
+    }
+  }
+  return tree(solid, sprays);
+}
+
+/**
+ * The wood's silver birch (#848), about `height` m: a slender white trunk to the top, black at its foot and marked black up it, a light crown of thin
+ * branches rising then arching, and twigs hanging from them with their small leaves, so it is thin and lets the light through.
+ */
+function matureBirch(random: Random, height: number, leaf: Tint): THREE.BufferGeometry {
+  const k = height / 12;
+  const sway = random() * TAU;
+  const trunk = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => new THREE.Vector3(Math.cos(sway) * 0.35 * t * t + 0.04 * Math.sin(t * 9), -0.2 + t * height, Math.sin(sway) * 0.35 * t * t));
+  const solid = stemRun(trunk, 0.17 * k, 0.025, 'silverBark', { whole: true, sides: 7 });
+  const sprays: THREE.BufferGeometry[] = [];
+  const boughs: Bough[] = [];
+  for (let i = 0; i < 11; i++) {
+    const t = 0.32 + (i / 11) * 0.62;
+    const seg = Math.min(trunk.length - 2, Math.floor(t * (trunk.length - 1)));
+    const from = trunk[seg].clone().lerp(trunk[seg + 1], t * (trunk.length - 1) - seg);
+    const d = kick(UP, 0.7 + random() * 0.3, i * 2.4 + random() * 0.6);
+    branchOut(random, from, d, { fork: 1, len: height * 0.2 * (1.25 - t), radius: 0.035 * k, levels: 1, spread: 0.35, upward: -0.25, shrink: 0.7, bend: 0.4 }, boughs);
+  }
+  solid.push(...boughs.map((b) => trunkStem(b.a, b.b, b.r0, b.r1, 'silverBark', 0.55, 0.9, 4)));
+  for (const b of boughs) {
+    for (let i = 0; i < 4; i++) { // twigs hanging off it, the leaves along them
+      const at = along(b, 0.2 + random() * 0.8);
+      sprays.push(spray(at, random() * TAU, Math.PI - 0.25 - random() * 0.5, 1.4 * k, 0.7 * k, 0.05, 'birchSpray', leafShade(random, leaf, 0)));
+    }
+  }
+  for (let i = 0; i < 6; i++) sprays.push(spray(trunk[5], random() * TAU, 0.5 + random() * 1.2, 1.2 * k, 0.6 * k, 0.4, 'birchSpray', leafShade(random, leaf, 0))); // the leader's tip
+  // Twigs hanging all up the leader above the last bough, so the stem ends in leaves rather than standing bare above the crown.
+  for (let i = 0; i < 8; i++) {
+    const at = trunk[4].clone().lerp(trunk[5], 0.1 + (i / 8) * 0.85);
+    sprays.push(spray(at, random() * TAU, Math.PI - 0.6 - random() * 0.7, 1.1 * k, 0.55 * k, 0.1, 'birchSpray', leafShade(random, leaf, 0)));
+  }
+  return tree(solid, sprays);
+}
+
+/**
+ * A hazel of the wood (#848), about `height` m: a coppice stool with six to nine smooth brown stems leaning out from it, side shoots up them, sprays
+ * of broad round toothed leaves, and catkins hanging in twos and threes. `leaf` tints the leaves (butter yellow in autumn).
+ */
+export function hazelModel(random: Random, { height = 4.5, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
+  const bark = '#a88a74'; // the grey column browned, as hazel's shiny bark is
+  // The stool: a low knuckled mound of old wood the stems rise out of, closed at the top. An upright ring of the same width read as a pot.
+  const solid = [
+    ...stemRun([new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0.02, 0.16, 0)], 0.48, 0.14, 'beechBark', { sides: 9, shade: '#8a7462' }),
+    coloured(new THREE.CircleGeometry(0.14, 9).rotateX(-Math.PI / 2).translate(0.02, 0.16, 0).toNonIndexed(), '#5e4c3e'),
+  ];
+  const sprays: THREE.BufferGeometry[] = [];
+  const stems = 6 + Math.floor(random() * 4);
+  for (let s = 0; s < stems; s++) {
+    const a = (s / stems) * TAU + random() * 0.6;
+    const lean = 0.12 + random() * 0.35;
+    const len = height * (0.75 + random() * 0.3);
+    const r = 0.03 + random() * 0.028;
+    const base = new THREE.Vector3(Math.cos(a) * 0.2, 0.1, Math.sin(a) * 0.2);
+    const pts = [0, 0.35, 0.7, 1].map((t) => base.clone().add(new THREE.Vector3(Math.cos(a) * Math.sin(lean) * len * t * (1 + t * 0.4), Math.cos(lean) * len * t, Math.sin(a) * Math.sin(lean) * len * t * (1 + t * 0.4))));
+    solid.push(...stemRun(pts, r, r * 0.35, 'beechBark', { every: 6, sides: 5, shade: bark }));
+    const top = pts[3];
+    const boughs: Bough[] = [];
+    branchOut(random, pts[1].clone().lerp(pts[2], 0.5), new THREE.Vector3(Math.cos(a), 0.9, Math.sin(a)).normalize(), { fork: 2, len: len * 0.3, radius: r * 0.5, levels: 0, spread: 0.7, upward: 0.2, shrink: 0.7 }, boughs);
+    solid.push(...boughBark(boughs, 'beechBark', 6, bark));
+    const shoots = [{ a: pts[1], b: pts[2] }, { a: pts[2], b: top }, ...boughs];
+    for (const sh of shoots) {
+      for (let i = 0; i < 3; i++) {
+        const at = sh.a.clone().lerp(sh.b, 0.25 + random() * 0.75);
+        sprays.push(spray(at, a + (random() - 0.5) * 3, 0.9 + random() * 0.7, 1.0, 0.5, 0.3, 'hazel', leafShade(random, leaf, 0.2)));
+      }
+    }
+    for (let c = 0; c < 2 + Math.floor(random() * 3); c++) { // catkins, in twos and threes off a shoot
+      const at = top.clone().lerp(pts[2], random() * 0.6);
+      for (let j = 0; j < 2; j++) solid.push(coloured(strip({ x: at.x, y: at.y, z: at.z, yaw: random() * TAU, len: 0.07, width: 0.016, lean: Math.PI - 0.15 - random() * 0.3, droop: 0, segs: 1, col: 'white', taper: 0.2 }), '#b9b46a'));
+    }
+  }
+  return tree(solid, sprays);
+}
+
+/**
+ * A holly of the wood (#848), about `height` m: a smooth grey stem with short branches all the way up, shorter towards the top, and a dense dark cone
+ * of glossy spined leaves with red berries. Evergreen: `leaf` is there for a tint, and autumn hands it none.
+ */
+export function hollyModel(random: Random, { height = 5, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
+  const stem = [0, 0.5, 1].map((t) => new THREE.Vector3(0.05 * Math.sin(t * 5), -0.15 + t * height * 0.95, 0.04 * Math.cos(t * 4)));
+  const grey = '#c9cdc2';
+  const solid = stemRun(stem, 0.12 * (height / 5), 0.03, 'beechBark', { sides: 6, shade: grey });
+  const sprays: THREE.BufferGeometry[] = [];
+  const boughs: Bough[] = [];
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const t = 0.14 + (i / n) * 0.8;
+    const from = stem[t < 0.5 ? 0 : 1].clone().lerp(stem[t < 0.5 ? 1 : 2], t < 0.5 ? t * 2 : t * 2 - 1);
+    const d = kick(UP, 1.05 + random() * 0.3, i * 2.4 + random() * 0.5);
+    branchOut(random, from, d, { fork: 1, len: height * 0.3 * (1.05 - t), radius: 0.03, levels: 0, spread: 0.3, upward: 0.1, shrink: 0.7 }, boughs);
+  }
+  solid.push(...boughBark(boughs, 'beechBark', 6, grey));
+  for (const b of boughs) {
+    const out = b.b.clone().sub(b.a).normalize();
+    for (let i = 0; i < 6; i++) {
+      // Thickest towards the bough's end and one spray on its tip, so the leaves hide the bare rod rather than hang off it.
+      const at = i === 0 ? b.b : along(b, 0.3 + Math.sqrt(random()) * 0.7);
+      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 2.4, 0.6 + random() * 1.0, 0.9, 0.5, 0.1, 'holly', leafShade(random, leaf, 0.15)));
+    }
+  }
+  for (let i = 0; i < 8; i++) sprays.push(spray(stem[2], random() * TAU, 0.2 + random() * 0.8, 0.8, 0.4, 0.15, 'holly', leafShade(random, leaf, 0)));
+  return tree(solid, sprays);
+}
+
+/**
+ * The wood's snag (#848): an oak dead on its feet, about `height` m, its bark mostly gone to bleached grey wood, the top snapped off in splinters,
+ * a few broken limbs and one bare fork left, bracket fungus on its lower trunk, and a woodpecker's round hole that goes into it, facing +x (turn it to face
+ * the way you'll see it from). No leaves.
+ */
+export function snagModel(random: Random, { height = 8 }: { height?: number } = {}): THREE.BufferGeometry {
+  const k = height / 8;
+  const R = 0.4 * k;
+  const trunk = [0, 0.33, 0.66, 1].map((t) => new THREE.Vector3(0.12 * t * t, -0.2 + t * height, -0.06 * t));
+  const radiusAt = (y: number): number => R * (1 - 0.35 * Math.min(1, y / height));
+  const solid = [
+    ...stemRun(withFoot(trunk, 1), R, R * 0.64, 'deadBark', { sides: 9, flare: 1.45 }),
+  ];
+  const top = trunk[3];
+  // The snapped top: a stump of torn wood closing the trunk and splinters standing up round its rim.
+  solid.push(trunkStem(top, top.clone().add(new THREE.Vector3(0.05, 0.3, 0)), R * 0.64, R * 0.2, 'deadBark', 0.2, 0.5, 9));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + random() * 0.5;
+    const r = R * 0.55;
+    const foot = top.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+    solid.push(trunkStem(foot, foot.clone().add(new THREE.Vector3(Math.cos(a) * 0.08, 0.3 + random() * 0.7, Math.sin(a) * 0.08)), 0.07 * k, 0.008, 'deadBark', 0.3, 0.7, 4));
+  }
+  // Roots into the ground round its foot.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + random() * 0.6;
+    const out = (0.9 + random() * 0.5) * k;
+    solid.push(trunkStem(new THREE.Vector3(Math.cos(a) * R * 0.7, 0.3, Math.sin(a) * R * 0.7), new THREE.Vector3(Math.cos(a) * out, -0.2, Math.sin(a) * out), R * 0.45, R * 0.12, 'deadBark', 0, 0.4, 5));
+  }
+  // Broken limbs up it, snapped short, and one bare fork high up.
+  const boughs: Bough[] = [];
+  for (let i = 0; i < 5; i++) {
+    const y = height * (0.3 + i * 0.13);
+    const a = 0.6 + i * 2.3 + random() * 0.5; // never on the hole's side, +x
+    const d = kick(UP, 0.9 + random() * 0.4, a);
+    const from = new THREE.Vector3(Math.cos(a) * radiusAt(y) * 0.5, y, Math.sin(a) * radiusAt(y) * 0.5);
+    const r = 0.1 * k * (1 - i * 0.1);
+    boughs.push({ a: from, b: from.clone().addScaledVector(d, (0.4 + random() * 0.7) * k), r0: r, r1: r * 0.75, depth: 1 });
+  }
+  const forkAt = new THREE.Vector3(-0.1, height * 0.74, 0.05);
+  branchOut(random, forkAt, new THREE.Vector3(-0.7, 0.7, 0.2).normalize(), { fork: 1, len: 2.2 * k, radius: 0.13 * k, levels: 1, spread: 0.5, upward: 0.2, shrink: 0.6 }, boughs);
+  solid.push(...boughBark(boughs, 'deadBark', 1.8));
+  // The woodpecker's hole: round, about 5 cm across, the pale chiselled rim round it and dark going into the wood.
+  // The trunk's nine faces: the one nearest +x is the flat between its corners at 80 and 120 degrees (three's cylinder starts its corners at +z), so the
+  // hole sits on that flat's middle, facing out of it, 3 mm proud, its rim set into it.
+  const hy = height * 0.48;
+  const ht = (hy + 0.2) / height;
+  const turn = (100 * Math.PI) / 180;
+  const n = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn));
+  const at = new THREE.Vector3(0.12 * ht * ht, hy, -0.06 * ht).addScaledVector(n, radiusAt(hy) * Math.cos(Math.PI / 9));
+  const facing = (g: THREE.BufferGeometry, out: number): THREE.BufferGeometry => g.scale(1, 1.15, 1).rotateY(turn - Math.PI / 2).translate(at.x + n.x * out, at.y, at.z + n.z * out);
+  solid.push(coloured(facing(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 12, 1, false).rotateZ(Math.PI / 2), 0.003 - 0.06), '#0b0907'));
+  solid.push(coloured(facing(new THREE.TorusGeometry(0.036, 0.01, 5, 14).rotateY(Math.PI / 2), 0.002), '#9a8768')); // chiselled wood, weathered: a bright rim read as a bolt hole
+  // Bracket fungus: shelves low on the trunk, brown and banded on top, cream beneath, set into the wood.
+  for (let i = 0; i < 3; i++) {
+    const y = height * (0.12 + i * 0.07) + random() * 0.1;
+    const a = Math.PI * 0.38 + i * 0.4; // round from the side the hole faces, so a shelf shows in profile from the track
+    const w = (0.2 + random() * 0.08) * k;
+    const r = radiusAt(y);
+    const at = new THREE.Vector3(Math.cos(a) * (r - 0.03), y, Math.sin(a) * (r - 0.03));
+    const shelf = (thick: number, lift: number, hex: string): THREE.BufferGeometry =>
+      coloured(new THREE.CylinderGeometry(w, w * 0.9, thick, 10, 1, false, 0, Math.PI).scale(1, 1, 0.75).rotateY(-a).translate(at.x, at.y + lift, at.z), hex);
+    solid.push(shelf(0.035, 0.02, '#7a5a38'), shelf(0.02, -0.005, '#e3d6b4'));
+  }
+  return tree(solid, []);
+}
+
+/** Triangles a far tree's stems and solid parts are simplified to at most. */
+export const FAR_STEM_TRIANGLES = 90;
+/** One leaf spray in this many is kept in a far tree, each grown by `FAR_SPRAY_GROW` about its middle, so the crown keeps its mass. */
+export const FAR_SPRAY_KEEP = 4;
+export const FAR_SPRAY_GROW = 1.95;
+
+/** Triangles `from` to `to` of a non-indexed geometry, as a geometry of their own. */
+function slice(geo: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  for (const n of Object.keys(geo.attributes)) {
+    const a = geo.getAttribute(n);
+    g.setAttribute(n, new THREE.BufferAttribute(a.array.slice(from * 3 * a.itemSize, to * 3 * a.itemSize), a.itemSize));
+  }
+  return g;
+}
+
+/**
+ * The far version of one of the wood's trees (#848): its stems and solid parts simplified by clustering (treeFar.ts `simplifyGeometry`, as the far
+ * oak's trunk is), and one leaf spray in four grown about its middle to keep the crown's mass, in the same material, so a far tile is one draw.
+ * The sprays kept are taken evenly from top to bottom of the crown, so the far tree keeps its height and its spread whatever order they were made in.
+ */
+export function farTreeModel(
+  geo: THREE.BufferGeometry, { keep = FAR_SPRAY_KEEP, grow = FAR_SPRAY_GROW, stems = true }: { keep?: number, grow?: number, stems?: boolean } = {},
+): THREE.BufferGeometry {
+  const solid: unknown = geo.userData.solid;
+  const sprayTris: unknown = geo.userData.spray;
+  if (typeof solid !== 'number' || typeof sprayTris !== 'number') throw new TypeError('not one of the wood\'s trees'); // reading its parts threw
+  const all = geo.attributes.position.count / 3;
+  const parts = stems ? [simplifyGeometry(slice(geo, 0, solid), FAR_STEM_TRIANGLES).toNonIndexed()] : [];
+  const p = new THREE.Vector3();
+  const sprays: Array<{ one: THREE.BufferGeometry, centre: THREE.Vector3 }> = [];
+  for (let s = solid; s + sprayTris <= all; s += sprayTris) {
+    const one = slice(geo, s, s + sprayTris);
+    const pos = one.attributes.position;
+    const centre = new THREE.Vector3();
+    for (let v = 0; v < pos.count; v++) centre.add(p.fromBufferAttribute(pos, v));
+    sprays.push({ one, centre: centre.divideScalar(pos.count) });
+  }
+  // Highest first, then out from the middle at each height, so taking every `keep`th keeps the top, the edges and the skirt.
+  sprays.sort((a, b) => b.centre.y - a.centre.y || Math.hypot(b.centre.x, b.centre.z) - Math.hypot(a.centre.x, a.centre.z));
+  for (let i = 0; i < sprays.length; i += keep) {
+    const { one, centre } = sprays[i];
+    const pos = one.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      p.fromBufferAttribute(pos, v).sub(centre).multiplyScalar(grow).add(centre);
+      pos.setXYZ(v, p.x, p.y, p.z);
+    }
+    parts.push(one);
+  }
+  const far = merge(parts);
+  far.userData.solid = stems ? parts[0].attributes.position.count / 3 : 0;
+  return far;
+}
+
+/** A shrub's far version keeps one spray in this many, grown by `FAR_SHRUB_GROW`, and no stems: seen past 60 m under the canopy it is a dark mass. */
+export const FAR_SHRUB_KEEP = 8;
+export const FAR_SHRUB_GROW = 2.6;
+
+/**
+ * The far version of one of the wood's shrubs, the hazel and the holly (#848): only a few of its sprays, grown to keep its mass, and none of its stems,
+ * so the understorey seen from across the farm costs a quarter of what the trees' far versions do.
+ */
+export function farShrubModel(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  return farTreeModel(geo, { keep: FAR_SHRUB_KEEP, grow: FAR_SHRUB_GROW, stems: false });
+}
+
 /** The plants' material, for a sample of a plant geometry. */
 const plantSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, plantMaterial());
 
@@ -575,9 +1298,11 @@ export const KIT: Kit = {
   about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
   helpers: {
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
+    farTreeModel: 'makes the far version of one of the wood\'s trees from its geometry; each tree names it as its far version',
+    farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
   },
   pieces: [
-    { name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves', takes: 'nothing', sample: () => texturePanel(plantAtlas(), 1.5, 1.5) },
+    { name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves, and the wood\'s barks and leaves (#848)', takes: 'nothing', sample: () => texturePanel(plantAtlas(), 1.5, 1.5) },
     { name: 'plantMaterial', about: 'The plants\' material: the atlas cut out, both faces, tinted by vertex colour', takes: 'nothing', sample: () => materialBall(plantMaterial()) },
     {
       name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade }',
@@ -600,7 +1325,16 @@ export const KIT: Kit = {
     { name: 'rockMaterial', about: 'The rocks\' material: a stone texture under each rock\'s own tint', takes: 'random, kind', sample: () => materialBall(rockMaterial(sampleRandom())) },
     { name: 'chippingGeometry', about: 'A chip of stone or gravel a metre across, scaled down by its instance', takes: 'nothing', sample: () => sampleMesh(chippingGeometry().translate(0, 1, 0)) },
     { name: 'stoneModel', about: 'A loose stone or cobble, flattened', takes: 'nothing', sample: () => plantSample(stoneModel().translate(0, 0.55, 0)) },
-    { name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin', takes: 'random, { height, branches, facing }', sample: () => plantSample(birchModel(sampleRandom(), { height: 2 })) },
+    {
+      name: 'birchModel', about: 'A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version)',
+      takes: 'random, { height, branches, facing, mature, leaf }', kinds: ['young', 'grown'], far: 'farTreeModel',
+      sample: (kind) => plantSample(kind === 'grown' ? birchModel(sampleRandom(), { height: 12, mature: true }) : birchModel(sampleRandom(), { height: 2 })),
+    },
+    { name: 'ashModel', about: 'An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(ashModel(sampleRandom())) },
+    { name: 'beechModel', about: 'A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(beechModel(sampleRandom())) },
+    { name: 'hazelModel', about: 'A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hazelModel(sampleRandom())) },
+    { name: 'hollyModel', about: 'A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hollyModel(sampleRandom())) },
+    { name: 'snagModel', about: 'A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x', takes: 'random, { height }', far: 'farTreeModel', sample: () => plantSample(snagModel(sampleRandom())) },
     { name: 'rootTangleModel', about: 'Roots hanging from a cut bank\'s edge, x along the edge and +z down the face', takes: 'random, { roots, length, steps }', sample: () => plantSample(rootTangleModel(sampleRandom())) },
   ],
 };
