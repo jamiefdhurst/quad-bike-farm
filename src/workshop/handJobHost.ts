@@ -174,6 +174,7 @@ export class HandJobHost {
   declare partAt: THREE.Vector3;
   declare ray: THREE.Raycaster;
   declare lookIn: number;
+  declare cutFor: { node: THREE.Object3D, model: THREE.Object3D, step: unknown, own: Set<THREE.Object3D>, meshes: THREE.Mesh[] } | null;
   declare angle: number;
   declare pulse: number;
   declare turnIn: number;
@@ -230,6 +231,7 @@ export class HandJobHost {
     this.partAt = new THREE.Vector3();
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
+    this.cutFor = null; // the step's part and the vehicle's drawn meshes, gathered once for the step rather than every look (seeThrough)
     this.angle = 0;
     this.pulse = 0;
     this.turnIn = 0;
@@ -331,6 +333,7 @@ export class HandJobHost {
     if (this.unit?.quad.model) fittingSnowBlade(this.unit.quad.model, null); // a blade half on or half off is as it was (#1469)
     this.unglow();
     this.unfade();
+    this.cutFor = null; // nothing of this vehicle's kept for the next job
     this.sync();
     this.bench.clearPart();
     for (const p of Object.values(this.proxies)) p.removeFromParent();
@@ -978,7 +981,7 @@ export class HandJobHost {
     // under its tank or a car's battery behind the air cleaner is as hidden from where you stand.
     const g = this.hand?.guide();
     const key = g?.part ?? null;
-    const node = (key ? this.nodes[key] : null) ?? this.nodes?.plug;
+    const node = key ? this.nodes[key] : null; // a step whose part isn't on the model yet cuts nothing away
     const cam = this.game.camera;
     const part = key ? this.handNow.parts[key] : null;
     if (!node || !cam || !this.unit || part?.fixture || part?.whole) return this.unfade(); // nothing to cut away at the washer, or round a tarp
@@ -992,12 +995,9 @@ export class HandJobHost {
       this.ray.set(eye, at.clone().sub(eye).normalize());
       this.ray.far = far + 0.06;
       this.ray.camera = cam;
-      const own = new Set<THREE.Object3D>();
-      node.traverse((o) => own.add(o)); // (the plug in its seat is under it)
-      const meshes: THREE.Mesh[] = [];
-      const drawn = (m: THREE.Mesh): boolean => (Array.isArray(m.material) ? m.material : [m.material]).some(drawsSomething);
-      // (A sprite is no mesh.) The part's own meshes even drawn over the bodywork, to find its face by.
-      this.unit.quad.model.traverse((o) => o instanceof THREE.Mesh && o.visible && (own.has(o) || !this.xrayed.has(o)) && drawn(o) && meshes.push(o));
+      const { own, meshes: all } = this.cutMeshes(node, this.unit.quad.model);
+      // The part's own meshes even drawn over the bodywork, to find its face by; shown ones only, as a step shows and hides covers.
+      const meshes = all.filter((m) => m.visible && (own.has(m) || !this.xrayed.has(m)));
       const found = this.ray.intersectObjects(meshes, false);
       // Up to the part's own face (#1878: a seat's edge 1 cm in front of a bike's plug cap stayed solid); a marker in a head, short of the
       // head, which must stay solid.
@@ -1019,6 +1019,23 @@ export class HandJobHost {
       copy.opacity = 0.18;
       copy.depthWrite = false;
     }
+  }
+
+  /**
+   * What the see-through looks among for part `node` on `model`: the part's own objects (the plug in its seat is under it) and every mesh of
+   * the vehicle with a material that draws something (a sprite is no mesh, a headlamp's beam draws nothing), gathered when the step's part
+   * changes rather than on every look (#1878: a car's whole model walked ten times a second took a millisecond).
+   */
+  cutMeshes(node: THREE.Object3D, model: THREE.Object3D): { own: Set<THREE.Object3D>, meshes: THREE.Mesh[] } {
+    const step = this.hand?.step ?? null; // a step can fit something (a pod, the blade), so each step gathers afresh
+    if (this.cutFor?.node === node && this.cutFor.model === model && this.cutFor.step === step) return this.cutFor;
+    const own = new Set<THREE.Object3D>();
+    node.traverse((o) => own.add(o));
+    const meshes: THREE.Mesh[] = [];
+    const drawn = (m: THREE.Mesh): boolean => (Array.isArray(m.material) ? m.material : [m.material]).some(drawsSomething);
+    model.traverse((o) => o instanceof THREE.Mesh && drawn(o) && meshes.push(o));
+    this.cutFor = { node, model, step, own, meshes };
+    return this.cutFor;
   }
 
   unfade(): void {
