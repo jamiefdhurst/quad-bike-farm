@@ -56,7 +56,9 @@ export function swayMaterials(root: THREE.Object3D, kind: keyof typeof swayMetre
 #endif`,
           );
       };
-      m.customProgramCacheKey = () => `sway${kind}/${height}`;
+      // A material with a program of its own already (the landmark leaves', #955) keeps it apart from the plain ones that sway.
+      const own = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey.bind(m) : null;
+      m.customProgramCacheKey = () => `${own ? `${own()}|` : ''}sway${kind}/${height}`;
       m.needsUpdate = true;
     }
   });

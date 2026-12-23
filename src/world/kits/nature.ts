@@ -7,6 +7,8 @@
 // colour of its own maps to, so its vertex colour shows. One material for the lot (`plantMaterial`), lit like the world. The Old Pit's relics (#1003)
 // added a young birch (`birchModel`), with a bark column and a spray of birch leaves in the atlas, and use the reeds, rushes, sedge and tussocks too.
 // The rocks come in four shapes (`STONE_SHAPES`, #899) with soil at the foot and moss on the north side in their material.
+// The field landmarks' crowns (#955) are leaf sprays from the atlas's oak, ash, alder and willow columns (`leafCrown`, `leafCurtain`), each kind of
+// tree's leaves in a material of its own (`treeLeafMaterial`) so autumn tints them as it tints the farm's oaks.
 
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -478,23 +480,24 @@ function drawLandmarkLeaves(
   };
   inColumn('oak', () => {
     const mid = vw / 2;
-    twig([[mid, h], [mid + 4 * s, h * 0.55], [mid - 2 * s, 8 * s]], 2.6, '#4e3f30');
+    twig([[mid, h], [mid + 4 * s, h * 0.55], [mid - 2 * s, h * 0.2]], 2.6, '#4e3f30');
+    // Every leaf kept off the column's edges, so none is cut straight where the column ends and the spray's outline is all leaf.
     const rosette = (x: number, y: number, dir: number, n: number): void => {
       for (let j = 0; j < n; j++) {
         const a = dir + ((j / (n - 1)) - 0.5) * 2.6 + (rnd() - 0.5) * 0.3;
-        const under = rnd() < 0.2;
-        oakLeaf(x, y, (24 + rnd() * 9) * s, (9 + rnd() * 2.5) * s, a, under ? tone(138, 152, 112, 0.2) : tone(52, 84, 34, 0.4));
+        const under = rnd() < 0.1; // a few turned to show their undersides, only a little paler: more, or paler, and the crown is speckled white
+        oakLeaf(x, y, (25 + rnd() * 8) * s, (10 + rnd() * 3) * s, a, under ? tone(80, 100, 58, 0.2) : tone(52, 84, 34, 0.4));
       }
     };
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const side = i % 2 ? 1 : -1;
-      const y0 = h * (0.9 - (i / 6) * 0.72);
-      const end: [number, number] = [mid + side * vw * (0.26 + rnd() * 0.1), y0 - h * (0.06 + rnd() * 0.04)];
+      const y0 = h * (0.88 - (i / 8) * 0.6);
+      const end: [number, number] = [mid + side * vw * (0.12 + rnd() * 0.06), y0 - h * (0.04 + rnd() * 0.03)];
       twig([[mid, y0], end], 1.6, '#57463a');
-      rosette(end[0], end[1], side * 0.9, 6);
-      oakLeaf(mid + side * vw * 0.1, y0 - 4 * s, 22 * s, 8 * s, side * 1.3, tone(52, 84, 34, 0.4)); // one along the shoot
+      rosette(end[0], end[1], side * 0.9, 7);
+      rosette((mid + end[0]) / 2, (y0 + end[1]) / 2 + 3 * s, side * 1.6, 3); // and a few along the shoot
     }
-    rosette(mid - 2 * s, 12 * s, 0, 7); // and the shoot's own tip
+    rosette(mid - 2 * s, h * 0.2, 0, 8); // and the shoot's own tip
   });
   // Alder: round blunt leaves, broadest above the middle, the tip never pointed but cut in with a notch, the edge finely toothed, a dark
   // shining green; alternate on the shoots, and the woody cones in threes and fours hanging on short stalks among them.
@@ -527,16 +530,16 @@ function drawLandmarkLeaves(
     for (let i = 0; i < 7; i++) {
       const side = i % 2 ? 1 : -1;
       const y0 = h * (0.93 - (i / 7) * 0.8);
-      const reach = vw * (0.28 + rnd() * 0.12) * (1 - (i / 7) * 0.3);
+      const reach = vw * (0.15 + rnd() * 0.08) * (1 - (i / 7) * 0.3); // short, so no leaf reaches the column's edge and is cut straight there
       const end: [number, number] = [mid + side * reach, y0 - h * 0.07];
       twig([[mid, y0], end], 1.4, '#4a3b2e');
       for (let j = 0; j < 3; j++) {
         const t = (j + 0.6) / 3;
         const lr = j % 2 ? 1 : -1;
-        alderLeaf(mid + side * reach * t, y0 - h * 0.07 * t, (26 + rnd() * 6) * s, (13 + rnd() * 2) * s, side * 0.7 + lr * (0.5 + rnd() * 0.3), rnd() < 0.12 ? tone(92, 112, 70, 0.2) : tone(40, 66, 30, 0.35));
+        alderLeaf(mid + side * reach * t, y0 - h * 0.07 * t, (26 + rnd() * 6) * s, (13 + rnd() * 2) * s, side * 0.7 + lr * (0.5 + rnd() * 0.3), rnd() < 0.12 ? tone(92, 112, 70, 0.2) : tone(50, 80, 36, 0.35));
       }
     }
-    alderLeaf(mid + 2 * s, 34 * s, 28 * s, 14 * s, (rnd() - 0.5) * 0.4, tone(40, 66, 30, 0.35));
+    alderLeaf(mid + 2 * s, 34 * s, 28 * s, 14 * s, (rnd() - 0.5) * 0.4, tone(50, 80, 36, 0.35));
     for (let c = 0; c < 3; c++) { // the cones: a stalk off the twig with three or four on it, dark brown with their scales showing
       const x = mid + (c - 1) * vw * 0.22;
       const y = h * (0.3 + c * 0.2);
@@ -556,19 +559,20 @@ function drawLandmarkLeaves(
   inColumn('willow', () => {
     const whips: Array<Array<[number, number]>> = [];
     const mid = vw / 2;
-    whips.push([[mid, h], [mid + 3 * s, h * 0.6], [mid - 2 * s, h * 0.25], [mid + 1 * s, 4 * s]]);
-    for (const side of [-1, 1]) whips.push([[mid, h * 0.78], [mid + side * vw * 0.22, h * 0.45], [mid + side * vw * 0.3, 10 * s]]);
+    // The whips and their leaves end short of the column's edges and its tip, so a strand's outline is leaves, never a straight cut.
+    whips.push([[mid, h], [mid + 3 * s, h * 0.6], [mid - 2 * s, h * 0.3], [mid + 1 * s, h * 0.16]]);
+    for (const side of [-1, 1]) whips.push([[mid, h * 0.8], [mid + side * vw * 0.12, h * 0.5], [mid + side * vw * 0.16, h * 0.2]]);
     for (const w of whips) twig(w, 1.3, '#6a5a3c');
     for (const w of whips) {
       for (let k = 0; k + 1 < w.length; k++) {
         const [ax = NaN, ay = NaN] = w[k] ?? [];
         const [bx = NaN, by = NaN] = w[k + 1] ?? [];
-        const steps = Math.ceil((ay - by) / (8 * s));
+        const steps = Math.ceil((ay - by) / (10 * s));
         for (let i = 0; i < steps; i++) {
           const t = (i + rnd() * 0.5) / steps;
           const side = i % 2 ? 1 : -1;
           const silver = rnd() < 0.33;
-          leafAt(ax + (bx - ax) * t, ay + (by - ay) * t, (34 + rnd() * 10) * s, 4.4 * s, Math.atan2(bx - ax, ay - by) + side * (0.3 + rnd() * 0.25),
+          leafAt(ax + (bx - ax) * t, ay + (by - ay) * t, (28 + rnd() * 9) * s, 4 * s, Math.atan2(bx - ax, ay - by) + side * (0.3 + rnd() * 0.25),
             silver ? tone(178, 188, 168, 0.15) : tone(126, 158, 84, 0.3), silver ? 'rgba(235,240,230,0.5)' : 'rgba(200,220,160,0.45)', 1);
         }
       }
@@ -1488,9 +1492,9 @@ export const LEAF_KINDS: readonly LeafKind[] = ['oak', 'ash', 'alder', 'willow']
  * towards level (0 not at all, 1 flat: an oak holds its shoots out level), and how much darker a spray in the middle of the crown is than one outside.
  */
 export const LEAF_SPRAYS: Record<LeafKind, { col: AtlasColumn, len: number, segs: number, bend: number, tip: number, level: number, dark: number }> = {
-  oak: { col: 'oak', len: 2.1, segs: 1, bend: 0, tip: 0.5, level: 0.5, dark: 0.5 },
+  oak: { col: 'oak', len: 2.5, segs: 1, bend: 0, tip: 0.5, level: 0.5, dark: 0.5 },
   ash: { col: 'ash', len: 1.7, segs: 2, bend: 0.25, tip: 0.7, level: 0.2, dark: 0.3 },
-  alder: { col: 'alder', len: 1.3, segs: 1, bend: 0, tip: 0.5, level: 0.3, dark: 0.5 },
+  alder: { col: 'alder', len: 1.3, segs: 1, bend: 0, tip: 0.5, level: 0.3, dark: 0.35 },
   willow: { col: 'willow', len: 1.4, segs: 2, bend: 0.45, tip: 0.6, level: 0, dark: 0.35 },
 };
 
@@ -1504,6 +1508,12 @@ export function treeLeafMaterial(kind: LeafKind): THREE.MeshLambertMaterial {
   if (made) return made;
   const m = plantMaterial();
   m.name = `${kind}Leaves`;
+  // Lit by the crown's normal from whichever side a spray is seen: both faces drawn, a spray seen from behind would otherwise be lit as facing into
+  // the crown, and the sprays on top of a crown, seen from the ground, came out black. One program for all four kinds.
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+  };
+  m.customProgramCacheKey = (): string => 'crownLeaves';
   leafMaterials.set(kind, m);
   return m;
 }
@@ -1602,13 +1612,18 @@ export function leafCrown(
     let pick = random() * total;
     const clump = clumps.find((c) => (pick -= c.r * c.r) <= 0) ?? clumps[clumps.length - 1] ?? clumps[0];
     if (!clump) break;
-    const p = inBall(random).multiply(new THREE.Vector3(clump.r, clump.r * flat, clump.r)).add(clump.at);
+    const toward = inBall(random);
+    toward.setLength(0.4 + 0.6 * toward.length()); // most of a clump's sprays out towards its surface, where they are seen, a few further in
+    const p = toward.multiply(new THREE.Vector3(clump.r, clump.r * flat, clump.r)).add(clump.at);
     const e = p.clone().sub(mid).divide(R); // where it is in the crown, the outside at 1
     const outward = e.clone().divide(R);
     if (outward.lengthSq() < 1e-6) outward.copy(UP);
     outward.normalize();
     const light = outward.clone().addScaledVector(UP, 0.25).normalize();
-    const facing = outward.clone().addScaledVector(inBall(random), 0.9).normalize();
+    // Turned towards facing out of the crown, but less up than out: a spray on top facing the sky is a streak from the ground, where it is seen from.
+    const facing = outward.clone().addScaledVector(inBall(random), 0.6);
+    facing.y *= 0.6;
+    facing.normalize();
     const lie = across(facing, random());
     const tip = (random() * 2 - 1) * spec.tip;
     const along = lie.multiplyScalar(Math.cos(tip)).addScaledVector(facing, Math.sin(tip));
@@ -1627,7 +1642,7 @@ export function leafCrown(
 /**
  * A curtain of hanging leafy strands (#955), the willow's: `strands` cards of `kind` hanging from points on `rim` (each with the way out of the crown
  * there, level), `drop` [shortest, longest] m long and `width` wide, bowing out a little as they fall and turned a little off facing out, so the
- * curtain is ragged rather than a skirt. Lit as facing out and a little up, lighter at the tips. Draws 5 from `random` a strand.
+ * curtain is ragged rather than a skirt, each its own width give or take a third. Lit as facing out and a little up. Draws 6 from `random` a strand.
  */
 export function leafCurtain(
   random: Random, kind: LeafKind, rim: Array<{ at: THREE.Vector3, out: THREE.Vector3 }>,
@@ -1644,7 +1659,7 @@ export function leafCurtain(
     const side = new THREE.Vector3().crossVectors(UP, level).applyAxisAngle(UP, twist).normalize();
     const along = new THREE.Vector3(0, -1, 0).addScaledVector(level, 0.22 + random() * 0.18).normalize();
     const light = level.clone().addScaledVector(UP, 0.2).normalize();
-    addCard(out, from.at, along, side, len, width, 3, -0.06, spec.col, sprayShade(random, leaf, 0.95 + random() * 0.2), light);
+    addCard(out, from.at, along, side, len, width * (0.65 + random() * 0.6), 3, -0.06, spec.col, sprayShade(random, leaf, 0.95 + random() * 0.2), light);
   }
   return cardGeometry(out);
 }
@@ -1717,6 +1732,19 @@ export function farShrubModel(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 
 /** The plants' material, for a sample of a plant geometry. */
 const plantSample = (geo: THREE.BufferGeometry): THREE.Mesh => sampleMesh(geo, plantMaterial());
+const isLeafKind = (k: unknown): k is LeafKind => LEAF_KINDS.some((l) => l === k);
+/** A sample crown of `kind`'s sprays: two clumps of leaves 4 m across, the willow's with its curtain hanging from them. */
+function crownSample(kind: LeafKind): THREE.Mesh {
+  const random = sampleRandom();
+  const clumps = [{ at: new THREE.Vector3(-0.8, 4, 0), r: 1.6 }, { at: new THREE.Vector3(0.9, 4.4, 0.3), r: 1.4 }];
+  const crown = leafCrown(random, kind, clumps, { cards: 160 });
+  if (kind !== 'willow') return sampleMesh(crown, treeLeafMaterial(kind));
+  const rim = Array.from({ length: 16 }, (_, i) => {
+    const out = new THREE.Vector3(Math.cos((i / 16) * Math.PI * 2), 0, Math.sin((i / 16) * Math.PI * 2));
+    return { at: out.clone().multiplyScalar(1.8).setY(3.8), out };
+  });
+  return sampleMesh(mergeGeometries([crown, leafCurtain(random, kind, rim, { strands: 40, drop: [2, 3.4], width: 0.5 })]), treeLeafMaterial(kind));
+}
 
 /** What the nature kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
@@ -1730,7 +1758,19 @@ export const KIT: Kit = {
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
   },
   pieces: [
-    { name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves, and the wood\'s barks and leaves (#848)', takes: 'nothing', sample: () => texturePanel(plantAtlas(), 1.5, 1.5) },
+    {
+      name: 'plantAtlas', about: 'The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves, the wood\'s barks and leaves (#848), and the landmark oaks\', alders\' and willows\' leaves (#955)',
+      takes: 'nothing', sample: () => texturePanel(plantAtlas(), 3, 0.75),
+    },
+    {
+      name: 'treeLeafMaterial', about: 'One kind of tree\'s leaves: the plants\' material on its own so the season tints it, lit by the crown\'s shape from both faces', takes: 'kind',
+      kinds: LEAF_KINDS, sample: (kind = 'oak') => materialBall(treeLeafMaterial(isLeafKind(kind) ? kind : 'oak')),
+    },
+    {
+      name: 'leafCrown', about: 'A tree\'s crown of leaf sprays filling clumps round its boughs\' ends, lit as the crown\'s outside, darker within, with no solid mass in it', takes: 'random, kind, clumps, { cards, size, flat, leaf }',
+      kinds: LEAF_KINDS, sample: (kind = 'oak') => crownSample(isLeafKind(kind) ? kind : 'oak'),
+    },
+    { name: 'leafCurtain', about: 'Leafy strands hanging from a crown\'s rim, the willow\'s curtain', takes: 'random, kind, rim, { strands, drop, width, leaf }', sample: () => crownSample('willow') },
     { name: 'plantMaterial', about: 'The plants\' material: the atlas cut out, both faces, tinted by vertex colour', takes: 'nothing', sample: () => materialBall(plantMaterial()) },
     {
       name: 'strip', about: 'One textured strip of a plant, bowing over, from its foot at the origin', takes: '{ x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade }',

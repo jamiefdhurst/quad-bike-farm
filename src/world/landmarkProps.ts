@@ -401,12 +401,12 @@ function placed(group: THREE.Object3D, body: THREE.Object3D, c: Pick<LandmarkCon
 // ---- Oaks ----
 
 /** How many leaf sprays an oak's crown has (#955), each two triangles: a dense dome inside the 6,000 triangles a tree may cost with its boughs. */
-const OAK_CARDS = 1650;
+const OAK_CARDS = 1900;
 /** And the ash's (its sprays bend, four triangles each, and its crown is open), an alder's and a willow's head and curtain. */
-const ASH_CARDS = 520;
+const ASH_CARDS = 680;
 const ALDER_CARDS = 420;
 const WILLOW_CARDS = 340;
-const WILLOW_STRANDS = 90;
+const WILLOW_STRANDS = 160;
 
 /**
  * A field oak at (x, z) `s` times a big oak's size (a bole 1.1 m across, a domed crown about 20 m across and 12 m high at 1): a short bole forking into five
@@ -461,7 +461,7 @@ function fieldOak(
   // The leaves (#955): sprays of lobed oak leaves crowded round the ends of the boughs, where the clumps of icospheres were, from the leaves' own stream.
   keepDraws(random, FOLIAGE_DRAWS * centres.length);
   const clumps = centres.map((at) => ({ at, r: 2.1 * s * (0.8 + leaves() * 0.4) }));
-  bark.add(mesh(leafCrown(leaves, 'oak', clumps, { cards: OAK_CARDS, size: s, flat: 0.55 }), treeLeafMaterial('oak'), 'oakLeaves'));
+  bark.add(mesh(leafCrown(leaves, 'oak', clumps, { cards: OAK_CARDS, size: s, flat: 0.5 }), treeLeafMaterial('oak'), 'oakLeaves'));
   swayMaterials(bark, 'tree', SWAY_HEIGHT);
   detail.add(mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy'));
   if (hollow) {
@@ -881,7 +881,7 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     });
     const crown = mergeGeometries([
       leafCrown(leaves, 'willow', clumps, { cards: WILLOW_CARDS, flat: 0.6 }),
-      leafCurtain(leaves, 'willow', rim, { strands: WILLOW_STRANDS, drop: [2.6, 4.6], width: 0.5 }),
+      leafCurtain(leaves, 'willow', rim, { strands: WILLOW_STRANDS, drop: [3, 5.2], width: 0.5 }),
     ]);
     local.add(mesh(crown, treeLeafMaterial('willow'), 'willowCrown'));
     swayMaterials(local, 'tree', SWAY_HEIGHT);

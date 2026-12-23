@@ -30,4 +30,13 @@ describe('leaning in the wind', () => {
     const { vertexShader } = compiled(m);
     expect(vertexShader.match(/uniform vec2 uWindDir;/g)).toHaveLength(1);
   });
+
+  it('keeps a material with a program of its own apart from the plain ones that sway, and the plain ones as they were', () => {
+    const own = new THREE.MeshLambertMaterial();
+    own.customProgramCacheKey = () => 'crownLeaves';
+    const plain = new THREE.MeshLambertMaterial();
+    swayMaterials(new THREE.Mesh(new THREE.BufferGeometry(), [own, plain]), 'tree', 8);
+    expect(own.customProgramCacheKey()).toBe('crownLeaves|swaytree/8');
+    expect(plain.customProgramCacheKey()).toBe('swaytree/8');
+  });
 });
