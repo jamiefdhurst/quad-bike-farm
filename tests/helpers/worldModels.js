@@ -524,6 +524,8 @@ export function pieceCost(group) {
     o.children.forEach(walk);
   };
   walk(group);
+  // A field landmark is its group and a body beside it in the scene (its trunk and crown, landmarkProps.ts), which is drawn too (#955).
+  if (group.userData?.body?.isObject3D) walk(group.userData.body);
   c.materials = seen.size;
   c.triangles = Math.round(c.triangles);
   return c;
