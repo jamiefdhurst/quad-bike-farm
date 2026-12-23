@@ -2401,4 +2401,20 @@ describe('the jobs that can be done with the engine running (#2122)', () => {
     bench.update(1 / 60);
     expect(bench.close).toHaveBeenCalled();
   });
+
+  it('the console and the Girls tab start a marked job on a running vehicle, and refuse the rest as the toolbox and the bench do', async () => {
+    const t = await yard();
+    const { unit } = t;
+    const host = t.game.bench.hand;
+    start(t.e);
+    expect(host.debugYard(null, 'plug')).toBe('no vehicle switched off with a spark plug to change');
+    expect(host.active).toBe(false);
+    t.game.bench.unitAtBench = () => unit;
+    expect(host.debugStart('plug')).toBe(`switch the ${unit.label} off first`);
+    expect(host.active).toBe(false);
+    expect(host.debugYard(null, 'idleDown')).toMatch(/^started /);
+    expect(host.hand.job.kind).toBe('idleDown');
+    frame(t, 1 / 60);
+    expect(host.active).toBe(true);
+  });
 });
