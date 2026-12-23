@@ -39,6 +39,7 @@ import { laneTreeSpots, laneTreeThings, backLaneThings, busStopThing, laneCottag
 import { moorThings, type MoorSpots } from './moorPlaces.ts';
 import { villageThings } from './villagePlaces.ts';
 import { woodThings, type LeanTo } from './woodPlaces.ts';
+import { pitRelicThings } from './pitPlaces.ts';
 import { hillThings, type HillPlacesLayout } from './hillPlaces.ts';
 import { climbGates, climbMarker, MARKER_REACH, type ClimbCourse } from './climbCourse.ts';
 
@@ -516,6 +517,10 @@ export function farmPlacements(
     // ash and oak standards are solid and whose hawthorns are not.
     const P = quarryPlants(pitQuarry);
     const reach: Record<string, number> = { hawthorn: 1.5, gorse: 0.75, bramble: 0.7, birch: 0.4 };
+    // What buildSite stands (pitPlaces.ts, #1229): the fence round the lip, the container, the plant and its cabin, the excavator, the drums and tyres
+    // by the pond and the dead trees, dealt from the pit's stream with what its materials draw skipped; and round them what has grown (pitGrowth.ts,
+    // pitScrub.ts), none of it solid.
+    for (const k of pitRelicThings(pitQuarry, placementContext(layout, { fields, roads }).heights, fields.polygons?.pit ? 'pit' : null)) add(fromKit(k));
     // Named for the Old Pit, so they are told apart from #1003's growth on its floor.
     for (const [x, z, s, kind] of P.bushes) add(disc('plant', `a ${kind} in the Old Pit's field`, x, z, reach[String(kind)] * s, false, owner)); // (a missing kind reads as no reach, NaN, as it did)
     for (const [x, z, s] of P.trees) add(disc('tree', "an oak in the Old Pit's field", x, z, 0.32 * s, true, owner));
@@ -546,12 +551,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     'buildNeighbourLand', 'buildARoadProps', 'buildLaneFittings', 'buildVillage', 'buildFarmBridge', 'buildTrees', 'buildDistantTrees', 'buildHill', 'buildWoods', 'buildQuarry',
     'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
   ],
-  partly: {
-    buildHill: 'the hut\'s steps, the climb\'s flags, the flask rock and the posts of Brook Meadow\'s gateway from Hay Meadow',
-    buildWoods: 'the trail\'s signs and the woodpile\'s scenery',
-    buildQuarry: 'the screening plant, the digger and the heaps\' drums and tyres; and, with the relics they stand by (#1003), the weeds through the digger\'s tracks and the drums, the cabin\'s chair and table, and the container\'s hardstanding and birch; and (#1004) the scrub thick round the container, the dead trees and the pallet',
-    buildFieldLandmarks: 'the gateposts\' and roller\'s own boxes (their places are listed)',
-  },
+  partly: {}, // the pit's, the hill's, the wood's and the landmarks' fittings were the last (#1229)
   flat: {
     buildCattleGrid: 'bars in the road, driven over',
     buildReflectorPosts: 'posts on the drive\'s verge with no collider',

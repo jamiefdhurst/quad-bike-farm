@@ -8,11 +8,10 @@ import { seeded } from './propStreams.ts';
 import type { Random } from '../core/saveData.ts';
 import type { Parts } from './parts.ts';
 
-/** A place `scatterClear` dealt: where, its radius and which of the count it is. */
-export interface ClearSpot { x: number; z: number; r: number; i: number }
+import { DRUM, TYRE, scatterClear, type ClearSpot } from './pitPlaces.ts';
 
-export const DRUM = { radius: 0.295, height: 0.88 };
-export const TYRE = { radius: 0.312, width: 0.2 };
+// Their sizes and the pile's deal are pure, so the placement list reads them (pitPlaces.ts, #1229).
+export { DRUM, TYRE, scatterClear, type ClearSpot };
 
 /**
  * A 205 litre steel drum, centred on its middle with its axis up: a rolled chime at each end, two rolling hoops round the body, a lip round the top
@@ -53,33 +52,6 @@ export function tyreGeometry(segments = 18): THREE.LatheGeometry {
   const n = loop.length;
   for (let i = 0; i <= segments; i++) for (let j = 0; j < n; j++) uv.setY(i * n + j, 1 - loop[j][2]); // the canvas is drawn top down
   return geo;
-}
-
-/**
- * Deals `count` places from `pick()` (each `{ x, z }`), each with the radius `radius(i)`, keeping those `ok(x, z)` allows and not within `gap` of
- * another (the ones already in `existing` included). Gives up on a place after `tries` goes, so it may return fewer.
- */
-export function scatterClear(
-  count: number,
-  { pick, radius, ok = () => true, existing = [], gap = 0.1, tries = 24 }: {
-    pick: (i: number) => { x: number, z: number }, radius: (i: number) => number, ok?: (x: number, z: number) => boolean,
-    existing?: ReadonlyArray<{ x: number, z: number, r: number }>, gap?: number, tries?: number,
-  },
-): ClearSpot[] {
-  const placed: Array<{ x: number, z: number, r: number }> = [...existing];
-  const fresh: ClearSpot[] = [];
-  for (let i = 0; i < count; i++) {
-    const r = radius(i);
-    for (let t = 0; t < tries; t++) {
-      const p = pick(i);
-      if (!ok(p.x, p.z) || placed.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + r + gap)) continue;
-      const spot = { x: p.x, z: p.z, r, i };
-      placed.push(spot);
-      fresh.push(spot);
-      break;
-    }
-  }
-  return fresh;
 }
 
 /** The drums' paints, as they were: blue, green, red, brown and grey. */

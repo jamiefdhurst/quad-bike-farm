@@ -15,8 +15,8 @@ import { buildFieldLandmarks } from '../../src/world/landmarkProps.ts';
 // keeping every collider they make, a fixed box or one made in the physics world: for the tests that hold them still (pitHillWoodStill.test.js) and
 // hold the placement list to them (pitHillWoodListed.test.js). The document must be stubbed with a fake canvas first (`vi.stubGlobal('document', ...)`).
 
-const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
-const fields = createFields(LAYOUT);
+export const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+export const fields = createFields(LAYOUT);
 const roads = roadNetwork(LAYOUT);
 export const BUILDERS = { buildQuarry, buildHill, buildWoods, buildFieldLandmarks };
 

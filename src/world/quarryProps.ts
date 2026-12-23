@@ -40,8 +40,10 @@ import { buildExcavator, excavatorMaterials } from './excavatorModel.ts';
 import { buildContainer, containerMaterials } from './containerModel.ts';
 import { buildCabin, cabinMaterials } from './siteCabinModel.ts';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.ts';
-import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.ts';
-import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, addPallet, DRUM, TYRE, type ClearSpot } from './quarryDebris.ts';
+import { plantPoint, inPlantsWay } from './plantSite.ts';
+import { buildSign, debrisMaterials, drumGeometry, tyreGeometry, addPallet, DRUM, TYRE } from './quarryDebris.ts';
+import { pitSiteDeal, FENCE_SPAN_HALF, type PitSiteDeal } from './pitPlaces.ts';
+import { needs } from '../core/needs.ts';
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
@@ -262,15 +264,6 @@ function settle(group: THREE.Object3D, at: XZ, turn: number, ax: number, az: num
   return group.position.y;
 }
 
-/** The pit's own deal of a random stream: a spot on the floor or the rim, found by trying. */
-function findSpot<P>(tries: number, ok: (p: P) => boolean, pick: () => P): P | null {
-  for (let i = 0; i < tries; i++) {
-    const p = pick();
-    if (ok(p)) return p;
-  }
-  return null;
-}
-
 /**
  * The field's scrub (#1004): hawthorn, gorse, bramble and birch where `quarryPlants` dealt them, thick along the lip, from the pit's own plant kit
  * (`pitKit`), none of it solid (you push through scrub, as the old bushes let you); and a few oaks standing in the rough, which are. Their turns and
@@ -397,40 +390,46 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
   const relics: PitRelics = { container: null, plant: null, excavator: null, drums: [], pallet: null, deadTrees: [] };
   const things = new THREE.Group();
   const lit = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 });
-  // Two rusts drawn for nothing now (the fence is the kit's), their draws still taken so everything dealt after stands where it did.
-  rustTexture(random);
-  rustTexture(random, '#5b3a2a');
   const dark = lit({ color: 0x252422, roughness: 0.9 });
   const groundY = (x: number, z: number): number => heights.heightAt(x, z);
-  const floorAt = (a: number, back: number): XZ => quarry.frameAt(a, quarry.floorEdge(a) - back);
+  // Where everything stands is dealt in pitPlaces.ts, which the placement list deals too (#1229); each piece's materials are made where the deal
+  // stops for them, as they draw from the same stream.
+  const made: Partial<{
+    wood: THREE.MeshStandardMaterial, fence: ReturnType<typeof wireFenceMaterials>, container: ReturnType<typeof buildContainer>, plant: ReturnType<typeof plantMaterials>,
+    cabin: ReturnType<typeof cabinMaterials>, excavator: ReturnType<typeof excavatorMaterials>, debris: ReturnType<typeof debrisMaterials>,
+  }> = {};
+  const deal = pitSiteDeal(quarry, groundY, random, {
+    site: () => {
+      made.wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 });
+      // Two rusts drawn for nothing now (the fence is the kit's), their draws still taken so everything dealt after stands where it did.
+      rustTexture(random);
+      rustTexture(random, '#5b3a2a');
+      made.fence = wireFenceMaterials(random);
+    },
+    container: () => (made.container = buildContainer(containerMaterials(random, wear), random)).nearSide,
+    plant: () => void (made.plant = plantMaterials(random, wear)),
+    cabin: () => void (made.cabin = cabinMaterials(random, wear)),
+    excavator: () => void (made.excavator = excavatorMaterials(random, wear)),
+    debris: () => void (made.debris = debrisMaterials(random, wear)),
+  });
+  const wood = needs(made.wood, 'the pit\'s timber');
 
-  buildFence(things, quarry, { mats: wireFenceMaterials(random), groundY, random, fixedBox, wood });
+  buildFence(things, quarry, deal, { mats: needs(made.fence, 'the pit fence\'s wire'), groundY, fixedBox, wood });
 
   // The steel container: the site's store, in the field a little off the gate, on sleepers, one door leaf ajar and the other padlocked.
-  const way = quarry.way;
-  const [wx = NaN, wz = NaN] = way.inward;
-  const offGate = (along: number, inward: number): XZ => ({ x: way.x - wz * -along + wx * inward, z: way.z + wx * -along + wz * inward }); // `along` m to the gate's left, `inward` m into the field
-  const hut = findSpot(400, (p) => quarry.plantOk(p.x, p.z, 8) && Math.hypot(p.x - way.x, p.z - way.z) > 14, () => offGate(10 + random() * 24, 12 + random() * 14)) ?? offGate(18, 18);
-  const hutYaw = (random() - 0.5) * 0.7;
   {
-    const { group, boxes, nearSide } = buildContainer(containerMaterials(random, wear), random);
-    const y0 = settle(group, hut, hutYaw, 3, 1.2, groundY);
+    const { at, turn, side } = deal.container;
+    const { group, boxes } = needs(made.container, 'the pit\'s container');
+    const y0 = settle(group, at, turn, 3, 1.2, groundY);
     things.add(group);
-    placeBoxes(fixedBox, hut, y0, hutYaw, boxes);
-    relics.container = { at: hut, turn: hutYaw, side: nearSide };
+    placeBoxes(fixedBox, at, y0, turn, boxes);
+    relics.container = { at, turn, side };
   }
 
-  // Whether (x, z) is flat floor off the water and clear of the roads, for the things that stand by the plant.
-  const onFloor = (x: number, z: number): boolean => {
-    const p = quarry.polar(x, z);
-    return p.s < quarry.floorEdge(p.a) - 1.5 && quarry.waterAt(x, z) === 0 && quarry.roadNear(x, z).d > quarry.roadHalf + 3 && quarry.heapRise(x, z) < 0.05;
-  };
-
   // The screening plant on its pad, where the pit was dealt it, its conveyor ending over the heap it was dealt with.
-  const plant = plantSite(quarry, groundY);
+  const plant = deal.plant;
   if (plant) {
-    const materials = plantMaterials(random, wear);
+    const materials = needs(made.plant, 'the pit plant\'s materials');
     relics.plant = { site: plant, hardcore: materials.hardcore };
     const { group, boxes } = buildScreeningPlant(materials, {
       headX: plant.headX,
@@ -447,60 +446,37 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
     placeBoxes(fixedBox, plant, plant.padTop, plant.turn, boxes);
     // The site cabin on the pad's other side from the generator and the excavator, by the conveyor, its door and steps facing out; or, failing
     // that, behind the hopper facing the pad.
-    const cabinSide = plant.dig ? -plant.dig.side : 1;
-    const spots = [{ at: plantPoint(plant, 4.2, cabinSide * 2.6), turn: cabinSide > 0 ? plant.turn : plant.turn + Math.PI }];
-    spots.push({ at: plantPoint(plant, PLANT.padX0 - 2.8, 0), turn: plant.turn + Math.PI / 2 });
-    for (const { at, turn } of spots) {
-      if (![[0, 0], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]].every(([ox, oz]) => onFloor(at.x + ox, at.z + oz))) continue;
-      const { group: cabin, boxes: cabinBoxes } = buildCabin(cabinMaterials(random, wear));
+    if (deal.cabin) {
+      const { at, turn } = deal.cabin;
+      const { group: cabin, boxes: cabinBoxes } = buildCabin(needs(made.cabin, 'the pit cabin\'s materials'));
       const y0 = settle(cabin, at, turn, 1.6, 1.0, groundY);
       things.add(cabin);
       placeBoxes(fixedBox, at, y0, turn, cabinBoxes);
-      break;
     }
   }
 
   // The excavator: beside the plant's hopper with its bucket by the rim, if the plant has room for it, and if not on the floor where the first road
   // comes down (on its side away from the climb wall's foot), nose to the wall.
   {
-    const road = quarry.pit.road;
-    const endA = road.from + road.dir * road.sweep;
-    const fallback = findSpot(300, (p) => !quarry.pit.heaps.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 4) && quarry.waterAt(p.x, p.z) === 0 && quarry.roadNear(p.x, p.z).d > 7, () => floorAt(endA - road.dir * (0.3 + random() * 0.4), 10 + random() * 6)) ?? floorAt(endA - road.dir * 0.5, 12);
-    const dig = plant?.dig ?? fallback;
-    const turn = plant?.dig ? plant.dig.turn : Math.atan2(quarry.pit.x - dig.x, quarry.pit.z - dig.z) + Math.PI + (random() - 0.5) * 0.6 - Math.PI / 2; // else it looks out at the wall it has been digging
-    const { group, boxes } = buildExcavator(excavatorMaterials(random, wear));
-    const y0 = settle(group, dig, turn, 1.9, 1.3, groundY) - 0.03;
+    const { at, turn } = deal.excavator;
+    const { group, boxes } = buildExcavator(needs(made.excavator, 'the excavator\'s materials'));
+    const y0 = settle(group, at, turn, 1.9, 1.3, groundY) - 0.03;
     group.position.y = y0;
     things.add(group);
-    placeBoxes(fixedBox, dig, y0, turn, boxes);
-    relics.excavator = { at: { x: dig.x, z: dig.z }, turn };
+    placeBoxes(fixedBox, at, y0, turn, boxes);
+    relics.excavator = { at, turn };
   }
 
   // Drums and tyres dumped by the pond with a pallet, none overlapping, and a drum and a tyre that have rolled off down the slope.
   {
-    const pond = quarry.pond;
-    const rim = (r: number): XZ => ({ x: pond.x + Math.cos(r) * pond.rx * 1.25, z: pond.z + Math.sin(r) * pond.rz * 1.25 });
-    const dirToCentre = Math.atan2(quarry.pit.z - pond.z, quarry.pit.x - pond.x);
-    const dry = (x: number, z: number): boolean => quarry.waterAt(x, z) === 0 && quarry.inPit(x, z) && !inPlantsWay(quarry.pit, x, z, 0.5);
-    const centre = findSpot(60, (p) => dry(p.x, p.z), () => rim(dirToCentre + (random() - 0.5) * 1.4));
-    if (centre) {
-      const around = (near: number, far: number) => (): XZ => {
-        const a = random() * TAU;
-        const d = near + random() * (far - near);
-        return { x: centre.x + Math.cos(a) * d, z: centre.z + Math.sin(a) * d };
-      };
-      const placed: ClearSpot[] = [];
-      const deal = (count: number, radius: number, near: number, far: number): ClearSpot[] => {
-        const got = scatterClear(count, { pick: around(near, far), radius: () => radius, ok: dry, existing: placed });
-        placed.push(...got);
-        return got;
-      };
-      const mat = debrisMaterials(random, wear);
+    const pile = deal.debris;
+    if (pile) {
+      const mat = needs(made.debris, 'the pit\'s drums and tyres');
       const drums = mat.drums.map((): THREE.Matrix4[] => []);
       const tyres: THREE.Matrix4[] = [];
       const at = (x: number, y: number, z: number, rx: number, ry: number, rz: number): THREE.Matrix4 => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1));
       const group = new THREE.Group();
-      for (const pal of deal(1, 0.75, 1.5, 3)) {
+      for (const pal of pile.pallets) {
         // The pallet (#1004): its deck boards across its bearers and resting on them, as one is built; which board is split, gone or sprung from
         // a stream of its own, so the pit's draws are as they were.
         const g = new Parts();
@@ -508,38 +484,38 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
         const m = g.build();
         m.name = 'pallet';
         m.position.set(pal.x, groundY(pal.x, pal.z) - 0.01, pal.z);
-        m.rotation.y = random() * TAU;
+        m.rotation.y = pal.yaw;
         group.add(m);
         relics.pallet = { x: pal.x, z: pal.z, r: 0.75 };
       }
-      for (const st of deal(1, 0.4, 1, 3)) {
+      for (const st of pile.stacks) {
         const y = groundY(st.x, st.z);
-        const n = 3 + Math.floor(random() * 2);
-        for (let i = 0; i < n; i++) tyres.push(at(st.x + (random() - 0.5) * 0.05, y + TYRE.width / 2 + i * TYRE.width, st.z + (random() - 0.5) * 0.05, 0, random() * TAU, 0));
+        const n = st.n;
+        st.tyres.forEach((t, i) => tyres.push(at(st.x + t.jx, y + TYRE.width / 2 + i * TYRE.width, st.z + t.jz, 0, t.yaw, 0)));
         fixedBox(st.x, y + (n * TYRE.width) / 2, st.z, 0.33, (n * TYRE.width) / 2, 0.33);
       }
-      for (const d of deal(5, DRUM.radius + 0.04, 0.8, 4)) {
+      for (const d of pile.drums) {
         const y = groundY(d.x, d.z);
-        drums[d.i % drums.length]?.push(at(d.x, y + DRUM.height / 2, d.z, 0, random() * TAU, 0));
+        drums[d.i % drums.length]?.push(at(d.x, y + DRUM.height / 2, d.z, 0, d.yaw, 0));
         fixedBox(d.x, y + DRUM.height / 2, d.z, 0.28, DRUM.height / 2, 0.28);
         relics.drums.push({ x: d.x, z: d.z, r: DRUM.radius });
       }
-      for (const d of deal(2, 0.5, 1.5, 4.5)) {
+      for (const d of pile.sideDrums) {
         const y = groundY(d.x, d.z);
-        const yaw = random() * TAU;
+        const yaw = d.yaw;
         drums[(d.i + 2) % drums.length]?.push(at(d.x, y + DRUM.radius, d.z, 0, yaw, Math.PI / 2));
         fixedBox(d.x, y + DRUM.radius, d.z, DRUM.height / 2, DRUM.radius, DRUM.radius, yaw);
         relics.drums.push({ x: d.x, z: d.z, r: 0.45 }); // on its side: the weeds stand clear of its length
       }
-      for (const t of deal(3, TYRE.radius + 0.04, 1, 4)) tyres.push(at(t.x, groundY(t.x, t.z) + TYRE.width / 2, t.z, (random() - 0.5) * 0.08, random() * TAU, 0));
+      for (const t of pile.tyres) tyres.push(at(t.x, groundY(t.x, t.z) + TYRE.width / 2, t.z, t.tilt, t.yaw, 0));
       // Rolled off: a drum on its side and a tyre on its edge, well clear of the rest.
-      for (const d of deal(1, 0.5, 6, 9)) {
-        const yaw = random() * TAU;
+      for (const d of pile.rolledDrums) {
+        const yaw = d.yaw;
         drums[3]?.push(at(d.x, groundY(d.x, d.z) + DRUM.radius, d.z, 0, yaw, Math.PI / 2));
         fixedBox(d.x, groundY(d.x, d.z) + DRUM.radius, d.z, DRUM.height / 2, DRUM.radius, DRUM.radius, yaw);
       }
-      for (const t of deal(1, TYRE.radius + 0.04, 5, 8)) {
-        const yaw = random() * TAU;
+      for (const t of pile.rolledTyres) {
+        const yaw = t.yaw;
         tyres.push(at(t.x, groundY(t.x, t.z) + TYRE.radius - 0.01, t.z, Math.PI / 2, yaw, 0));
         fixedBox(t.x, groundY(t.x, t.z) + TYRE.radius, t.z, TYRE.radius, TYRE.radius, TYRE.width / 2, yaw + Math.PI / 2);
       }
@@ -560,18 +536,12 @@ function buildSite(c: BuildContext, quarry: Quarry, site: THREE.Group): PitRelic
   {
     const shape = streamFor('pitDeadTrees');
     const bark = new THREE.MeshStandardMaterial({ map: barkTexture(shape, 'elm'), color: 0xcfc8bc, roughness: 1 });
-    const spots: XZ[] = [];
-    for (let tries = 0; spots.length < 3 && tries < 200; tries++) {
-      const a = random() * TAU;
-      const p = quarry.frameAt(a, quarry.rimAt(a) + 4 + random() * 8);
-      if (quarry.plantOk(p.x, p.z, 3) && !spots.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 14)) spots.push(p);
-    }
+    const spots = deal.deadTrees;
     const trees = new Parts();
     for (const p of spots) {
-      const lean = (random() - 0.5) * 0.35;
-      const h = 4 + random() * 2.5;
+      const { lean, h } = p;
       const y = groundY(p.x, p.z);
-      trees.add(bark, deadTreeGeometry(shape, { height: h, radius: 0.24, lean }), p.x, y - 0.05, p.z, 0, random() * TAU, 0);
+      trees.add(bark, deadTreeGeometry(shape, { height: h, radius: 0.24, lean }), p.x, y - 0.05, p.z, 0, p.yaw, 0);
       fixedBox(p.x, y + 1.5, p.z, 0.25, 1.5, 0.25);
       relics.deadTrees.push({ x: p.x, z: p.z });
     }
@@ -811,56 +781,43 @@ function buildPitTreeLine(c: BuildContext, quarry: Quarry, kit: PitKit): ReturnT
  * where the road comes in and the climb goes over the lip, as the fence is.
  */
 function buildFence(
-  site: THREE.Group, quarry: Quarry,
-  { mats, wood, groundY, random, fixedBox }: { mats: ReturnType<typeof wireFenceMaterials>, wood: THREE.Material, groundY: GroundY, random: () => number, fixedBox: FixedBox },
+  site: THREE.Group, quarry: Quarry, deal: PitSiteDeal,
+  { mats, wood, groundY, fixedBox }: { mats: ReturnType<typeof wireFenceMaterials>, wood: THREE.Material, groundY: GroundY, fixedBox: FixedBox },
 ): void {
   const parts = new Parts();
-  const posts: Array<XZ & { a: number, gone: boolean, lean: number, lean2: number, h: number }> = [];
-  const N = 64;
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * TAU + (random() - 0.5) * 0.04;
-    const p = quarry.frameAt(a, quarry.rimAt(a) + 2.4);
-    if (quarry.fenceOpen(a, p.x, p.z)) continue; // open where the road comes in and where the climb goes over the lip
-    posts.push({ ...p, a, gone: random() < 0.16, lean: (random() - 0.5) * 0.45, lean2: (random() - 0.5) * 0.3, h: 1.15 + random() * 0.3 });
-  }
-  for (const po of posts) {
+  for (const po of deal.posts) { // open where the road comes in and where the climb goes over the lip (pitPlaces.ts)
     if (po.gone) continue;
     addPost(parts, mats, po.x, groundY(po.x, po.z), po.z, { height: po.h, lean: po.lean, lean2: po.lean2, yaw: po.a });
   }
-  for (let i = 0; i < posts.length; i++) {
-    const a = posts[i];
-    const b = posts[(i + 1) % posts.length];
-    if (!a || !b) continue; // never: both are in the list
-    if (a.gone || b.gone) continue;
+  for (const { a, b, slack, sags } of deal.spans) { // each between two posts still standing, no more than 9 m apart
     const d = Math.hypot(b.x - a.x, b.z - a.z);
-    if (d > 9) continue;
     const ya = groundY(a.x, a.z);
     const yb = groundY(b.x, b.z);
-    addSpan(parts, mats, [a.x, ya, a.z], [b.x, yb, b.z], random, random() < 0.12 ? 0.4 : 0);
-    fixedBox((a.x + b.x) / 2, (ya + yb) / 2 + 0.45, (a.z + b.z) / 2, d / 2, 0.45, 0.07, Math.atan2(-(b.z - a.z), b.x - a.x));
+    let k = 0;
+    addSpan(parts, mats, [a.x, ya, a.z], [b.x, yb, b.z], () => sags[k++] ?? NaN, slack); // each strand's sag as it was dealt
+    fixedBox((a.x + b.x) / 2, (ya + yb) / 2 + 0.45, (a.z + b.z) / 2, d / 2, 0.45, FENCE_SPAN_HALF, Math.atan2(-(b.z - a.z), b.x - a.x));
   }
   const fence = parts.build({ castShadow: false });
   fence.name = 'quarryFence';
   site.add(fence);
 
   // The signs: where the road comes in and over the pond, each on a post of its own, leaning a little. The third, a private sign in American wording on the
-  // far side, went with the lane entrance's signs (#1002); its two draws are still taken, so everything dealt after it in the pit stands where it did.
+  // far side, went with the lane entrance's signs (#1002); its two draws are still taken (pitPlaces.ts), so everything dealt after it in the pit stands where it did.
   const road = quarry.pit.road;
   const weathering = streamFor('quarrySigns'); // the signs' own, so the pit's stream deals what it did
   const signs = [
     { a: road.from + road.dir * 0.35, back: 3.4, tex: signTexture(weathering, 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']) },
     { a: Math.atan2(quarry.pond.z - quarry.pit.z, quarry.pond.x - quarry.pit.x) - quarry.pit.yaw, back: 3.4, tex: signTexture(weathering, 'DANGER', ['DEEP WATER', 'NO SWIMMING']) },
   ];
-  for (const sg of signs) {
+  signs.forEach((sg, i) => {
     const p = quarry.frameAt(sg.a, quarry.rimAt(sg.a) + sg.back);
     const y = groundY(p.x, p.z);
     const g = buildSign(sg.tex, wood);
     g.position.set(p.x, y - 0.1, p.z);
-    g.rotation.set(0, Math.atan2(quarry.pit.x - p.x, quarry.pit.z - p.z) + Math.PI + (random() - 0.5) * 0.4, (random() - 0.5) * 0.12); // facing out from the pit
+    const { turn = NaN, tilt = NaN } = deal.signs[i] ?? {};
+    g.rotation.set(0, Math.atan2(quarry.pit.x - p.x, quarry.pit.z - p.z) + Math.PI + (turn - 0.5) * 0.4, (tilt - 0.5) * 0.12); // facing out from the pit
     site.add(g);
-  }
-  random();
-  random();
+  });
 }
 
 /**
