@@ -217,15 +217,18 @@ export class Bench {
     });
   }
 
-  /** What the bench opens on: the first candidate that is switched off, so a vehicle left running in a bay never keeps you from a find standing there. */
+  /**
+   * What the bench opens on: the first candidate that isn't being cranked, so one being started in a bay never keeps you from a find standing
+   * there. One left running is opened on, as its four adjustments can be made so (#2122), and the last row reaches the next.
+   */
   unitAtBench(): BenchUnit | null {
     const all = this.candidates();
-    return all.find((u) => !u.engine.isRunning && u.engine.state !== 'cranking') ?? all[0] ?? null;
+    return all.find((u) => u.engine.state !== 'cranking') ?? all[0] ?? null;
   }
 
-  /** The one the "work on the other" row switches to: the next of the candidates after this one that is switched off, or null when there is no other. */
+  /** The one the "work on the other" row switches to: the next of the candidates after this one that isn't being cranked, or null when there is no other. */
   otherUnit(unit: BenchUnit | null = this.unit): BenchUnit | null {
-    const all = this.candidates().filter((u) => u === unit || (!u.engine.isRunning && u.engine.state !== 'cranking'));
+    const all = this.candidates().filter((u) => u === unit || u.engine.state !== 'cranking');
     return all.some((u) => u !== unit) ? all[((unit ? all.indexOf(unit) : -1) + 1) % all.length] : null;
   }
 
@@ -415,7 +418,7 @@ export class Bench {
     if (this.hand?.active) return { text: `Finish the ${this.hand.handNow.job.def.name.toLowerCase().replace(/^change the /, '')} by hand first` };
     if (!this.toolboxHere()) return { text: "The toolbox isn't on the bench" };
     const unit = this.unitAtBench();
-    if (!unit) return { text: 'Park a vehicle in a painted bay and switch it off to work on it here' };
+    if (!unit) return { text: 'Park a vehicle in a painted bay to work on it here' }; // running or not (#2122)
     if (unit.engine.state === 'cranking') return { text: `Switch the ${unit.label} off first` };
     return `Work on the ${unit.label} at the bench`; // running too (#2122): its rows without the mark are greyed (turning)
   }
