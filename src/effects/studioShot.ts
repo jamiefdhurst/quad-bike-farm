@@ -71,18 +71,6 @@ export function addStudio(scene: THREE.Object3D, box: THREE.Box3, floorY = 0): v
   scene.add(fill);
 }
 
-/** Frees a stage's geometry, materials and textures once it has been shot. Only for a stage that shares none of them with the world. */
-export function disposeStage(scene: THREE.Object3D): void {
-  scene.traverse((o) => {
-    if ('geometry' in o && o.geometry instanceof THREE.BufferGeometry) o.geometry.dispose();
-    for (const m of ['material' in o ? o.material : undefined].flat()) {
-      if (!(m instanceof THREE.Material)) continue;
-      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
-      m.dispose();
-    }
-  });
-}
-
 /** What a studio shoots: a scene and the camera to shoot it with. */
 interface Stage { scene: THREE.Object3D; camera: THREE.Camera }
 

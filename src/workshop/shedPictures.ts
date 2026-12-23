@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildCompressor, buildWasher, buildPit } from './shedModels.ts';
-import { fitCamera, addStudio, disposeStage, Studio } from '../effects/studioShot.ts';
+import { fitCamera, addStudio, Studio } from '../effects/studioShot.ts';
 
 /** A shed piece's model, as the picture shoots it. */
 type PictureModel = { group: THREE.Object3D };
@@ -68,12 +68,10 @@ export function pictureStage(id: string, aspect: number = PICTURE_SIZE.w / PICTU
 export function makePictures<C = HTMLCanvasElement>(ids: readonly string[], render?: (id: string) => C): Record<string, C | ReturnType<Studio['shoot']>> {
   for (const id of ids) if (!PICTURE_MODELS[id]) pictureModel(id); // fail before anything is drawn
   const studio = new Studio(PICTURE_SIZE);
-  const shoot = render ?? ((id: string) => {
-    const stage = pictureStage(id);
-    const out = studio.shoot(stage);
-    disposeStage(stage.scene); // the shed's models are built for the picture alone, so nothing in the world shares them
-    return out;
-  });
+  // Nothing of the stage is disposed of: the pieces take their materials from the kits (#738), shared with the barn's own, and disposing one
+  // would make the game draw it afresh in play (a shadow's cut-out material built again in the frame). The studio's renderer is freed below,
+  // and with it everything it drew, as the vehicles' pictures are.
+  const shoot = render ?? ((id: string) => studio.shoot(pictureStage(id)));
   const pictures: Record<string, C | ReturnType<Studio['shoot']>> = {};
   try {
     for (const id of ids) pictures[id] = shoot(id);
