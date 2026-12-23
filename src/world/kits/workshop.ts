@@ -550,12 +550,15 @@ export const COURSE_SHEET = {
 
 /**
  * A course's signs in one sheet (#831), so the plates, the board and the flags are one material: across the top a rules board of painted wood in
- * `board`, `lines` lettered on it by hand in the barn's hand font in `ink` (the first bigger, as its heading) with mud splashed along its foot;
+ * `board`, `lines` lettered on it by hand in the barn's hand font in `ink` (the first bigger, as its heading) with mud splashed along its foot
+ * and a dark ring and rust weep at each of its `fixings` (across and down the board, 0 to 1, where its screws go);
  * under it six plates in `colour`, each with a white rim and its number big in near-black, scuffed and dirtier towards its foot; and a flag in
  * `colour` with two white stripes and its hems. `COURSE_SHEET` says where each lies.
  */
-export function courseSignsMaterial(colour: string, board: string, ink: string, lines: readonly string[]): THREE.MeshStandardMaterial {
-  const key = `course signs ${colour} ${board} ${ink} ${lines.join('|')}`;
+export function courseSignsMaterial(
+  colour: string, board: string, ink: string, lines: readonly string[], fixings: readonly (readonly [number, number])[] = [],
+): THREE.MeshStandardMaterial {
+  const key = `course signs ${colour} ${board} ${ink} ${lines.join('|')} ${fixings.join(' ')}`;
   return onTexture(key, () => drawn(key, SHEET.w, (ctx, cw, ch, random) => {
     ctx.fillStyle = '#5a5a52';
     ctx.fillRect(0, 0, cw, ch);
@@ -581,6 +584,20 @@ export function courseSignsMaterial(colour: string, board: string, ink: string, 
       ctx.restore();
     });
     for (let i = 0; i < 60; i++) blob(ctx, random() * cw, SHEET.board - random() * random() * SHEET.board * 0.25, 1 + random() * 3, random, 'rgba(70,58,40,0.25)');
+    // Where it is screwed to its stakes: the paint gone dark round each head and a rust weep run down from it, so the fixings show.
+    for (const [u, v] of fixings) {
+      const x = u * cw;
+      const y = v * SHEET.board;
+      const weep = ctx.createLinearGradient(0, y, 0, y + 40);
+      weep.addColorStop(0, 'rgba(110,62,30,0.55)');
+      weep.addColorStop(1, 'rgba(110,62,30,0)');
+      ctx.fillStyle = weep;
+      ctx.fillRect(x - 3, y, 6, 40);
+      ctx.fillStyle = 'rgba(60,44,30,0.7)';
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
     // The plates.
     for (let n = 1; n <= SHEET.plates; n++) {

@@ -273,9 +273,9 @@ export const GIRLS = {
     {
       q: 'What do the cone colours mean?',
       a: `Green cones with START painted on them mark where a run begins, and blue cones with FINISH painted on them mark where it ends. Plain orange cones are just cones, like the gates in Amy's
-          course, which has its own green START and blue FINISH cones at either end. The lap race's line by the yard is both, so it is green. Press <kbd>M</kbd> and every start is a green square with an S and every finish a blue one with an F, so you can find them across the farm.
+          course, which has its own green START and blue FINISH cones at either end. The lap race's line by the yard is both, so it is green. Press <kbd>M</kbd> and every start of a race or a climb is a green square with an S and every finish a blue one with an F, so you can find them across the farm; Amy's course in the middle of Home Ground isn't on the map.
           Riding up to the start of a climb, the prompt tells you to press <kbd>Enter</kbd> to time it.`,
-      tip: 'Green START cones begin a run, blue FINISH cones end it, plain orange ones are only cones. M marks them all.',
+      tip: 'Green START cones begin a run, blue FINISH cones end it, plain orange ones are only cones. M marks the races\' and climbs\'.',
     },
     {
       q: 'Why does one of the cones lean, and another look faded?',

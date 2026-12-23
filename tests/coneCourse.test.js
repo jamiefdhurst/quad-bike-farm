@@ -346,6 +346,16 @@ describe('the course marked out (#831)', () => {
     spots.forEach((s, i) => { if (s.gate >= 1 && s.gate <= real.length - 2) expect(body(i).material).toBe(bright); });
   });
 
+  it('while you wait, the poles stand in the START pair you ride out through, not in #738\'s faded cone', () => {
+    const view = build();
+    view.markGates({ next: 0, done: [] });
+    const held = view.group.getObjectsByProperty('name', 'slalomPole').filter((p) => p.visible).map((p) => view.cones.indexOf(p.parent));
+    expect(held).toHaveLength(2);
+    expect(held).not.toContain(2); // the faded one
+    const s = real[0];
+    for (const i of held) expect((spots[i].x - s.x) * s.tx + (spots[i].z - s.z) * s.tz, `cone ${i}`).toBeGreaterThan(0); // the far pair
+  });
+
   it('no two faces fight on the plates, the board or a pole in its cone', () => {
     const view = build();
     view.markGates({ next: 3, done: [1, 2] }); // the poles shown, in their cones

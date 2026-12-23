@@ -12,7 +12,7 @@ export const WORLD_SCENES: Scene[] = [
   { id: 'kitDetailOutside', label: "Put you by the cone course at midday to judge the cones' detail (#738), the second leaning and the third faded (tp me to woodpile for the log yard's stack, tp me to hollowrun for Hollow Run's logs, tp me -216 74 for the brushwood by the south hedge; scene kitDetail for the barn's)", lines: ['weather.kind fair', 'weather.time 12', 'tp me -218 -14'] },
   {
     id: 'coneCourse',
-    label: 'Put you ten metres back from the cone course\'s green START cones at midday, facing down it, with your run asked for (#831): the board on your left, the slalom poles in the START cones, the plates 1 to 6 by each gate\'s left cone and the blue FINISH cones at the far end. Get on a quad and ride it; farm.coneRun.clock and farm.coneRun.order follow the run',
+    label: 'Put you ten metres back from the cone course\'s green START cones at midday, facing down it, with your run asked for (#831): the board on your left, the slalom poles in the far pair of START cones, the plates 1 to 6 outside each gate\'s outer cone and the blue FINISH cones at the far end. Get on a quad and ride it; farm.coneRun.clock and farm.coneRun.order follow the run',
     lines: ['weather.kind fair', 'weather.time 12', 'tp me to cones', 'face me 180', 'farm.coneRun.ask true'],
   },
   { id: 'snow', label: 'Set up snow falling at midday, in the yard', lines: ['weather snow', 'weather.time 12', 'tp me to yard'] },
