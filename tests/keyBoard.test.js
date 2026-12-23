@@ -210,6 +210,29 @@ describe('the key board in the game (#210)', () => {
     expect(u.quad.keyCheck()).toBe(true);
   });
 
+  it('puts the spare back in a vehicle that ran on it, once the toolbox stands open by it in the yard', () => {
+    const { g, board } = standIn();
+    const u = g.units[0];
+    board.params.grassChance = 0;
+    board.keys.keys.farm300.at = 'jess'; // the key gone: you take the spare
+    board.useHook('farm300');
+    expect(board.keys.spares.farm300).toBe('you');
+    u.quad.keyCheck();
+    expect(board.keys.spares.farm300).toBe('in');
+    const b = board.model.position;
+    u.quad.rider = g.player;
+    u.quad.position.set(b.x + 12, 0, b.z + 12);
+    board.update(0.5);
+    u.quad.rider = null;
+    board.update(0.5);
+    expect(board.keys.spares.farm300, 'hung back as you got off').toBe('board');
+    g.toolBoard = { standingOpen: true };
+    g.workshop = { putBy: u };
+    board.update(0.5);
+    expect(board.keys.spares.farm300).toBe('in');
+    expect(board.keys.keys.farm300.at).toBe('jess');
+  });
+
   it('hangs the key back when you get off by the board with no work on, even with the toolbox open by another vehicle', () => {
     const { g, board } = standIn();
     const [farm300, bruin] = g.units;

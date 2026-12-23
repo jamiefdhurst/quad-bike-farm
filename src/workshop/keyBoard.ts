@@ -86,7 +86,7 @@ export class KeyBoard {
   declare lyingShape: [THREE.BoxGeometry, THREE.MeshBasicMaterial];
   declare seen: Record<string, string | undefined>;
   declare off: Record<string, boolean | undefined>;
-  declare hungOff: Record<string, boolean | undefined>;
+  declare hungOff: Record<string, 'key' | 'spare' | undefined>;
   declare look: number;
   declare picked: number;
   declare running: boolean;
@@ -121,7 +121,7 @@ export class KeyBoard {
     this.lyingShape = [new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshBasicMaterial({ visible: false })]; // every lying key's proxy (#1806)
     this.seen = {}; // vehicle id -> who was on it when last looked, kept while it is left running
     this.off = {}; // vehicle id -> true once whoever was on it has got off (so Jess's pocket is rolled once a getting off)
-    this.hungOff = {}; // vehicle id -> true while its key is on the board only because it was left by it switched off (#1861), not by hand
+    this.hungOff = {}; // vehicle id -> 'key' or 'spare' while that is on the board only because it was left by it switched off (#1861), not by hand
     this.look = 0;
     this.picked = 0;
     this.build();
@@ -242,15 +242,19 @@ export class KeyBoard {
         const nearBoard = Math.hypot(p.x - board.x, p.z - board.z) < this.params.hangRange && !this.inBenchBay(p);
         const e = this.keys.left(u.id, was, { nearBoard, cover: this.game.grassCoverAt(p.x, p.z), x: p.x, z: p.z });
         if (e) changed = true;
-        if (e?.type === 'hung' && e.which === 'key') this.hungOff[u.id] = true;
+        if (e?.type === 'hung') this.hungOff[u.id] = e.which;
       } // left running, the key stays in it until it is switched off
-      // Work started on it (a job by hand, or the toolbox stood open by it) after its key went back on the board as you got off: you had
-      // not really hung it up yet, so it is back in, where it was when you parked it to work on (#1861).
-      if (this.hungOff[u.id] && !who && this.workedOn(u)) {
+      // Work started on it (a job by hand, or the toolbox stood open by it) after its key (or the spare it ran on) went back on the board as
+      // you got off: you had not really hung it up yet, so it is back in, where it was when you parked it to work on (#1861).
+      const hung = this.hungOff[u.id];
+      if (hung && !who && this.workedOn(u)) {
         delete this.hungOff[u.id];
         const k = this.keys.keys[u.id];
-        if (k?.at === 'board') {
+        if (hung === 'key' && k?.at === 'board') {
           k.at = 'in';
+          changed = true;
+        } else if (hung === 'spare' && this.keys.spares[u.id] === 'board') {
+          this.keys.spares[u.id] = 'in';
           changed = true;
         }
       }
