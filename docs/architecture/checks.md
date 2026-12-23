@@ -67,6 +67,7 @@ The to-do list is the GitHub issues, and these tools run it:
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
 - `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
 - `tools/reviewPack.mjs`, `tools/recheckRate.mjs` and `tools/issueCount.mjs`: a review's reading, the rechecks' rate, and what is left in each milestone.
+- `tools/stepCount.mjs`: where a session's steps went, its tool calls counted from its transcript by kind, with the time after each and the context at its peak.
 
 `.claude/commands/todo.md` is how they fit together for one issue.
 

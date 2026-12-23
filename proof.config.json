@@ -10,6 +10,7 @@
     { "starts": "npm run lint", "alone": true },
     { "starts": "npm run typecheck", "alone": true },
     { "starts": "node tools/issueLint.mjs --all", "alone": true, "prints": "^0 of \\d+ issues have a problem", "minutes": 10 },
+    { "starts": "node tools/stepCount.mjs", "prints": "steps over \\d+ min, context peak" },
     { "starts": "tools/consolePath.sh", "prints": "^ok ", "fails": "^(NO|skip) " }
   ],
   "elsewhere": [
