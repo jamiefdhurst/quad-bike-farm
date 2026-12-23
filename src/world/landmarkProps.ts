@@ -1,5 +1,5 @@
 // The field landmarks (#815): one thing in each field that is its own and can be seen from its gate. Eight are built here from `layout.fieldLandmarks`
-// (layout.js): the lone oak, the old gateposts, the dead elm, Far Field's pond and willows, the cast-iron roller, the lone ash, the alders along the
+// (layout.js): the lone oak, the old gateposts, the dead elm, Far Field's pond and its alders, the cast-iron roller, the lone ash, the alders along the
 // brook and the big oaks. The line, the barn, the hut and rock and the pillar only have their place there (fieldLandmarks.js `BUILT_KINDS`).
 //
 // The kit at the top (`limb`, `grow`, `foliage`, `ivy`, `sticks`, `groundDisc`) is for any tree or worn patch the next items build: #683's veteran oak, #682's oak on the
@@ -14,7 +14,9 @@ import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { willowGeometry } from './riverProps.ts';
+import { leafCrown, treeLeafMaterial, twigSprays, type Twig } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
+import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
@@ -66,15 +68,33 @@ const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {
 const texturesOf = (c: LandmarkContext): LandmarkTextures => (c.landmarkTextures ??= landmarkTextures(c.random));
 const leafMaterial = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
 
+/**
+ * Draws `n` from `random` and throws them away (#955). The crowns were clumps of icospheres dealt from the props' stream; their leaves are dealt
+ * from streams of their own now, and these are the draws the clumps took, so every builder after a landmark deals what it always did.
+ */
+function keepDraws(random: () => number, n: number): void {
+  for (let i = 0; i < n; i++) random();
+}
+/** What `foliage` drew for each clump of a crown: its size, its turn, its colour and its shade. */
+const FOLIAGE_DRAWS = 4;
+/** What the riverside willow's crown drew (riverProps.ts `willowGeometry` without its trunk): five for each of its 64 curtains. */
+const WILLOW_CROWN_DRAWS = 64 * 5;
+/** How far up a landmark tree leans in the wind as the farm's oaks do (windSway.ts): its bark and its leaves together, so a spray stays on its twig. */
+const SWAY_HEIGHT = 8;
+
 // ---- The kit ----
 
-/** A tapering limb from `a` (radius r0) to `b` (radius r1) with its texture laid in metres along it and round it: a tile is a metre of bark. */
-export function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, radial = 7): THREE.BufferGeometry {
+/**
+ * A tapering limb from `a` (radius r0) to `b` (radius r1) with its texture laid in metres along it and round it: a tile is a metre of bark. `open`
+ * leaves its ends off, for a piece whose foot is inside its parent and whose end is inside the next piece or comes to a point.
+ */
+export function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, radial = 7, open = false, spin = 0): THREE.BufferGeometry {
   const len = a.distanceTo(b);
-  const geo = new THREE.CylinderGeometry(r1, r0, len, radial, 1);
+  const geo = new THREE.CylinderGeometry(r1, r0, len, radial, 1, open);
   const uv = geo.getAttribute('uv');
   const round = Math.max(0.3, Math.PI * (r0 + r1));
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * round, uv.getY(i) * len);
+  if (spin) geo.rotateY(spin); // turned on its own axis, so two pieces of one bent branch never have a face in one plane where they meet
   geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()));
   const mid = a.clone().add(b).multiplyScalar(0.5);
   return geo.translate(mid.x, mid.y, mid.z);
@@ -382,18 +402,184 @@ function placed(group: THREE.Object3D, body: THREE.Object3D, c: Pick<LandmarkCon
   return { detail: standing(group, c, x, z, yaw), bark: standing(body, c, x, z, yaw) };
 }
 
-// ---- Oaks ----
+// ---- Branches that bend (#955) ----
 
-/** The leaf colours of an oak and of an ash: dark and light greens, so a crown is not one tone. */
-const OAK_LEAVES = ['#4a6b2a', '#567a30', '#3f5d26', '#617f33'];
+/** The way a heading `az` round the sky and `e` up from level points. */
+const heading = (az: number, e: number): THREE.Vector3 => new THREE.Vector3(Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e));
 
 /**
- * A field oak at (x, z) `s` times a big oak's size (a bole 1.1 m across, a domed crown about 20 m across and 12 m high at 1): a short bole forking into five
- * boughs that sweep out almost level, clumps of leaves along them, a few bare dead tips, a burr, a broken stub, ivy up one side, a worn ring of earth, and
- * a limb that came down in a gale lying under it. `hollow` cuts a hollow in the bole. The trunk is a collider the winch can hook.
+ * A branch's line: `n` steps from `from`, `len` in all, its heading turning from `e0` above level to `e1` and round from `az` by `wander` as it goes,
+ * so a limb rises off the trunk and levels or droops towards its end rather than running straight.
+ */
+function arc(from: THREE.Vector3, az: number, e0: number, e1: number, len: number, n: number, wander = 0): THREE.Vector3[] {
+  const pts = [from.clone()];
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    pts.push((pts[i] ?? from).clone().addScaledVector(heading(az + wander * t, e0 + (e1 - e0) * t), len / n));
+  }
+  return pts;
+}
+
+/** The point `f` (0..1) along a branch's line, and the way the line runs there. */
+function along(pts: THREE.Vector3[], f: number): { at: THREE.Vector3, dir: THREE.Vector3 } {
+  const k = Math.min(pts.length - 1.001, Math.max(0, f * (pts.length - 1)));
+  const i = Math.floor(k);
+  const a = pts[i] ?? new THREE.Vector3();
+  const b = pts[i + 1] ?? a;
+  return { at: a.clone().lerp(b, k - i), dir: b.clone().sub(a).normalize() };
+}
+
+/** A branch along its line as open limb pieces, tapering from `r0` at its foot to `r1` at its end. */
+function curved(pts: THREE.Vector3[], r0: number, r1: number, radial: number): THREE.BufferGeometry[] {
+  const n = pts.length - 1;
+  return pts.slice(1).map((b, i) => {
+    const a = pts[i] ?? b;
+    const ra = r0 + ((r1 - r0) * i) / n;
+    const rb = r0 + ((r1 - r0) * (i + 1)) / n;
+    // Each piece runs on into its neighbours by its radius: open pieces meeting at an angle left a sliver of sky on the outside of every bend.
+    const way = b.clone().sub(a).normalize();
+    const from = i > 0 ? a.clone().addScaledVector(way, -ra) : a;
+    const to = i < n - 1 ? b.clone().addScaledVector(way, rb) : b;
+    return limb(from, to, ra, rb, radial, true, (i % 2) * Math.PI / radial);
+  });
+}
+
+/** A branch as the oak grows it: its line, the radius at its foot, and whether it is dead (no twigs or leaves). */
+interface Branch { pts: THREE.Vector3[]; r: number; dead: boolean }
+
+/** A twig off a branch at `at`, running on `dir` mostly, out of the crown about `mid` and a little up, `len` long. */
+function twigFrom(random: () => number, at: THREE.Vector3, dir: THREE.Vector3, mid: THREE.Vector3, len: number): Twig {
+  const out = at.clone().sub(mid).setY((at.y - mid.y) * 0.3);
+  if (out.lengthSq() < 1e-6) out.copy(UP);
+  const ball = new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1);
+  const d = dir.clone().multiplyScalar(0.7).addScaledVector(out.normalize(), 0.6).addScaledVector(ball, 0.5).addScaledVector(UP, 0.15).normalize();
+  const a = at.clone().addScaledVector(d, 0.02); // off its branch a hair along its own way, so two from one point never share a face
+  return { a, b: a.clone().addScaledVector(d, len) };
+}
+
+/**
+ * An open-grown British field oak's frame (#955, the second build, from photographs: a short thick bole that divides low into a few great limbs, the
+ * lower ones sweeping out almost level and drooping at their ends, the upper ones rising, the trunk going on up into the crown and fading there,
+ * each limb forking into branches that rise and spread, and the twigs off those where the leaves crowd): the bark's pieces and the twigs. `s` is the
+ * oak's size (a crown about 20 m across and 12 m high at 1), the bole `bole` m high and `top` across at its top. `stag` kills the highest branches
+ * (a stag-headed pollard): no twigs on them, and each runs on up bare and forks, standing over the leaves. Draws from `random` only.
+ */
+function oakFrame(random: () => number, s: number, bole: number, top: number, stag: boolean): { parts: THREE.BufferGeometry[], twigs: Twig[] } {
+  const parts: THREE.BufferGeometry[] = [];
+  const lean = random() * TAU;
+  const leader = arc(new THREE.Vector3(0, bole - 0.1, 0), lean, 1.35, 1.15, 4.2 * s, 3, 0.4);
+  parts.push(...curved(leader, top * 0.8, top * 0.3, 8));
+  const limbs: Branch[] = [];
+  const n = 6 + (random() < 0.4 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const low = i < 4; // four great limbs off the top of the bole, the rest off the trunk going on up
+    const az = i * 2.4 + random() * 0.6;
+    const from = low ? new THREE.Vector3(0, bole * (0.82 + random() * 0.18), 0) : (leader[Math.min(leader.length - 2, i - 3)] ?? leader[1] ?? new THREE.Vector3()).clone();
+    const e0 = low ? 0.45 + random() * 0.25 : 0.75 + random() * 0.25;
+    const e1 = low ? -0.05 + random() * 0.2 : 0.25 + random() * 0.2;
+    const len = (low ? 7.2 + random() * 1.3 : 5.6 + random() * 1.2) * s;
+    limbs.push({ pts: arc(from, az, e0, e1, len, 4, (random() - 0.5) * 0.5), r: top * (low ? 0.5 : 0.38), dead: false });
+  }
+  const leaderTop = leader[leader.length - 1] ?? new THREE.Vector3(0, bole, 0);
+  for (let j = 0; j < 3; j++) limbs.push({ pts: arc(leaderTop, lean + j * 2.1 + random() * 0.5, 1.05, 0.6, (3.2 + random() * 0.8) * s, 2, (random() - 0.5) * 0.4), r: top * 0.2, dead: false });
+  // Branches off each limb, rising and spreading to either side, shorter further out.
+  const branches: Branch[] = [];
+  for (const l of limbs) {
+    parts.push(...curved(l.pts, l.r, 0.05 * s, l.r > top * 0.3 ? 7 : 5));
+    if (l.pts.length < 4) continue; // the leader's top branches have none
+    let side = random() < 0.5 ? 1 : -1;
+    for (const f of [0.35, 0.6, 0.85]) {
+      if (random() < 0.15) continue;
+      side = -side;
+      const { at, dir } = along(l.pts, f);
+      const az = Math.atan2(dir.z, dir.x) + side * (0.55 + random() * 0.4);
+      const e = Math.asin(Math.max(-1, Math.min(1, dir.y))) + 0.35 + random() * 0.35;
+      branches.push({ pts: arc(at, az, e, e - 0.25, (2.6 + random() * 1.4) * s * (1.1 - f * 0.4), 2, (random() - 0.5) * 0.4), r: l.r * (1 - f) * 0.55, dead: false });
+    }
+  }
+  for (const b of branches) parts.push(...curved(b.pts, Math.max(0.04 * s, b.r), 0.03 * s, 5));
+  const all = [...limbs, ...branches];
+  const ends = all.map((b) => b.pts[b.pts.length - 1] ?? new THREE.Vector3());
+  const highest = Math.max(...ends.map((e) => e.y));
+  if (stag) {
+    // The stag's head: the highest branches dead, each running on up bare a few metres and forking into two tines, like antlers over the crown.
+    all.forEach((b, i) => {
+      if ((ends[i]?.y ?? 0) < highest * 0.86) return;
+      b.dead = true;
+      const { at, dir } = along(b.pts, 1);
+      const az = Math.atan2(dir.z, dir.x);
+      const spike = arc(at, az, 1.0, 1.2, (2.0 + random() * 0.8) * s, 2, (random() - 0.5) * 0.6);
+      parts.push(...curved(spike, 0.06 * s, 0.025 * s, 5));
+      const fork = spike[1] ?? at;
+      parts.push(...curved(arc(fork, az + 1.2 + random(), 0.7, 0.9, (0.9 + random() * 0.5) * s, 1), 0.035 * s, 0.012 * s, 4));
+    });
+  }
+  // The dome the crown fills: from the lowest living branch's end to over the highest, out past the farthest.
+  const living = all.filter((b) => !b.dead);
+  const tips = living.map((b) => b.pts[b.pts.length - 1] ?? new THREE.Vector3());
+  const lowest = Math.min(...tips.map((e) => e.y));
+  const reach = Math.max(...tips.map((e) => Math.hypot(e.x, e.z)));
+  const mid = new THREE.Vector3(0, (lowest + highest) / 2, 0);
+  const radii = new THREE.Vector3(reach + 0.8 * s, (highest - lowest) / 2 + 1.2 * s, reach + 0.8 * s);
+  const deadLine = stag ? highest * 0.86 : Infinity;
+  // Shoots out to the dome's shell from the nearest wood, and twigs on their ends: so the leaves cover the dome evenly, its top and sides, rather
+  // than bunching at the limbs' ends with holes between, and every shoot is held by a branch. Under the crown is left open.
+  const wood = living.flatMap((b) => [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((f) => ({ b, f, ...along(b.pts, f) })));
+  const twigs: Twig[] = [];
+  const shoots: THREE.Vector3[] = [];
+  // Two twigs at each branch's end, the second a little back along it, so the two never start at one point face on face.
+  for (const [j, b] of living.entries()) {
+    const t = tips[j] ?? mid;
+    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, along(b.pts, 1 - 0.12 * k).at, t.clone().sub(mid).normalize(), mid, (0.9 + random() * 0.6) * s));
+    // And along the outer half of each great limb, so the crown comes down over them rather than sitting on bare spokes.
+    if (b.pts.length > 3) {
+      for (const f of [0.55, 0.8]) {
+        const { at, dir } = along(b.pts, f);
+        twigs.push(twigFrom(random, at, dir.clone().setY(-0.7).normalize(), mid, (0.9 + random() * 0.5) * s)); // hanging, under the dome's edge
+      }
+    }
+  }
+  for (let i = 0; i < OAK_SHOOTS; i++) {
+    const y = 1 - (i + 0.5) / OAK_SHOOTS * 1.6; // from the top of the sphere down to well below its middle, so the mass comes down the sides
+    const ring = Math.sqrt(Math.max(0, 1 - y * y));
+    const a = i * 2.39996 + random() * 0.3;
+    const q = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring).multiply(radii).multiplyScalar(0.8 + random() * 0.14).add(mid);
+    if (q.y > deadLine) continue;
+    const near = wood.reduce((best, w) => (w.at.distanceTo(q) < best.at.distanceTo(q) ? w : best), wood[0]);
+    if (!near) break;
+    const start = along(near.b.pts, Math.min(1, near.f - random() * 0.08)).at; // a little back along it, so shoots from one place spread
+    const way = q.clone().sub(start);
+    if (way.length() > 3.5 * s) way.setLength(3.5 * s);
+    const end = start.clone().add(way);
+    // One shoot to a place: two from one branch to near one point would lie along each other, face on face.
+    // And none running on along its own branch, inside it, face on face.
+    if (shoots.some((o) => o.distanceTo(end) < 0.8 * s) || way.clone().normalize().dot(near.dir) > 0.8) continue;
+    shoots.push(end);
+    parts.push(limb(start, end, 0.05 * s, 0.02 * s, 4, true));
+    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, start.clone().lerp(end, 1 - 0.3 * k), way.clone().normalize(), mid, (0.8 + random() * 0.6) * s));
+  }
+  for (const t of twigs) parts.push(limb(t.a, t.b, 0.03 * s, 0.008 * s, 3, true));
+  return { parts, twigs };
+}
+
+// ---- Oaks ----
+
+/** How many leaf sprays an oak's crown has (#955), each two triangles: a dense dome inside the 6,000 triangles a tree may cost with its boughs. */
+const OAK_CARDS = 1300;
+/** How many shoots reach from an oak's branches out to its crown's shell, each with two twigs on its end. */
+const OAK_SHOOTS = 64;
+/** And the ash's (its sprays bend, four triangles each, and its crown is open) and an alder's. */
+const ASH_CARDS = 680;
+const ALDER_CARDS = 420;
+
+/**
+ * A field oak at (x, z) `s` times a big oak's size (a bole 1.1 m across, a domed crown about 20 m across and 12 m high at 1): a short bole dividing
+ * into great limbs that sweep out and droop, branches and twigs off them with the leaves on the twigs (`oakFrame`, `twigSprays`), a burr, ivy up one
+ * side, a worn ring of earth, and a limb that came down in a gale lying under it. `hollow` cuts a hollow in the bole. The trunk is a collider the
+ * winch can hook. The crown and its wood come from `leaves`, the oak's own stream.
  */
 function fieldOak(
-  c: LandmarkContext, group: THREE.Group, body: THREE.Group, x: number, z: number, s: number,
+  c: LandmarkContext, group: THREE.Group, body: THREE.Group, x: number, z: number, s: number, leaves: () => number,
   { hollow = false, ivySide = 0, name = 'fieldOak', pollard = null }: {
     hollow?: boolean, ivySide?: number, name?: string, pollard?: { limbYaw: number, limbHeight: number, limbLength: number } | null,
   } = {},
@@ -406,24 +592,30 @@ function fieldOak(
   const R = 0.55 * s;
   const taper = 0.78;
   const bole = 2.8 * s;
+  // The first build's boughs (#815), drawn and thrown away but for the bole, so the bole stands as it did and everything after is dealt as before.
   const { segs, tips } = grow(random, { lengths: [bole, 4.6 * s, 4.0 * s, 3.0 * s], radius: R, taper, levels: 3, fork: 5, spread: 1.0, upward: 0.1, snap: 0.07 });
   const radiusAt = (h: number): number => R * (1 - (1 - taper) * Math.min(1, h / bole));
-  const parts = segs.map((sg) => limb(sg.a, sg.b, sg.r0, sg.r1, 8));
+  const foot = segs[0];
+  const parts = foot ? [limb(foot.a, foot.b, foot.r0, foot.r1, 8)] : [];
   parts.push(limb(new THREE.Vector3(0, -0.25, 0), new THREE.Vector3(0, 0.9 * s, 0), R * 1.45, radiusAt(0.9 * s), 10)); // the flare at the foot
-  // A burr on the bole, on the side away from the ivy, and bare dead tips with no leaves on them.
+  // A burr on the bole, on the side away from the ivy.
   const away = ivySide + Math.PI;
   const burr = new THREE.SphereGeometry(0.3 * s, 8, 6);
   burr.scale(1, 1.3, 1);
   parts.push(burr.translate(Math.cos(away + 0.9) * radiusAt(1.5 * s) * 0.95, 1.5 * s, Math.sin(away + 0.9) * radiusAt(1.5 * s) * 0.95));
-  // A stag-headed pollard has lost the top of its crown: the highest tips are long grey dead spikes standing clear of the leaves.
+  // The first build's dead tips and leaf clumps, drawn as they were and thrown away, for the same reason.
   const topY = Math.max(...tips.map((t) => t.at.y));
   const dead = tips.filter((t) => (pollard ? t.at.y > topY * 0.8 || random() < 0.1 : random() < 0.14));
-  for (const t of dead) parts.push(limb(t.at, t.at.clone().addScaledVector(t.dir, (pollard ? 2.6 : 1.6) * s), t.r, t.r * 0.3, 6));
   const live = tips.filter((t) => !dead.includes(t)).map((t) => t.at);
-  const along = segs.filter((sg) => sg.b.y > bole + 0.5 && !(pollard && sg.b.y > topY * 0.8)).map((sg) => sg.b); // no leaves on a pollard's top, so its dead tips show
-  const centres = [...live, ...along].map((p) => p.clone().add(new THREE.Vector3((random() - 0.5) * 1.2, (random() - 0.3) * 0.8, (random() - 0.5) * 1.2)));
+  const oldAlong = segs.filter((sg) => sg.b.y > bole + 0.5 && !(pollard && sg.b.y > topY * 0.8)).map((sg) => sg.b);
+  let clumps = [...live, ...oldAlong].length;
+  keepDraws(random, 3 * clumps);
+  // The crown (#955, the second build): great limbs, branches and twigs grown from the oak's own stream, the leaves on the twigs.
+  const frame = oakFrame(leaves, s, bole, R * taper, !!pollard);
+  parts.push(...frame.parts);
+  const twigs = frame.twigs;
   if (pollard) {
-    // The long low limb, level out over the water at about 3 m: it thickens into the bole, droops a little at its end and carries a few leaf clumps and a dead twig.
+    // The long low limb, level out over the water at about 3 m: it thickens into the bole, droops a little at its end and carries twigs with leaves.
     const dir = new THREE.Vector3(Math.cos(pollard.limbYaw), 0, Math.sin(pollard.limbYaw));
     const root = dir.clone().multiplyScalar(R * 0.5).setY(pollard.limbHeight);
     const mid = root.clone().addScaledVector(dir, pollard.limbLength * 0.55).setY(pollard.limbHeight + 0.35);
@@ -431,14 +623,28 @@ function fieldOak(
     const across = new THREE.Vector3(-dir.z, 0, dir.x);
     parts.push(limb(root, mid, 0.3, 0.2, 8), limb(mid, end, 0.2, 0.09, 7));
     parts.push(limb(root.clone().addScaledVector(dir, -0.1).setY(pollard.limbHeight - 0.5), root.clone().addScaledVector(dir, 1.2).setY(pollard.limbHeight + 0.1), R * 0.5, 0.26, 8)); // the collar under it
-    parts.push(limb(mid, mid.clone().addScaledVector(across, 1.6).setY(mid.y + 1.3), 0.09, 0.04, 5)); // a side twig
+    parts.push(limb(mid, mid.clone().addScaledVector(across, 1.6).setY(mid.y + 1.3), 0.09, 0.04, 5)); // a side shoot
     parts.push(limb(mid.clone().lerp(end, 0.5), mid.clone().lerp(end, 0.5).addScaledVector(across, -1.2).setY(mid.y + 0.5), 0.07, 0.03, 5));
-    for (const f of [0.35, 0.6, 0.85, 1]) centres.push(mid.clone().lerp(end, f).add(new THREE.Vector3(0, 0.5 + random() * 0.4, 0)).addScaledVector(across, (random() - 0.5) * 1.2));
+    keepDraws(random, 2 * 4);
+    clumps += 4;
+    // Twigs up off the limb's outer half, never down into the swing's way.
+    for (const f of [0.35, 0.5, 0.65, 0.8, 0.9, 1]) {
+      for (const turn of [-1, 1]) {
+        const at = mid.clone().lerp(end, f);
+        const t = twigFrom(leaves, at, dir.clone().addScaledVector(across, turn * 0.8).add(new THREE.Vector3(0, 0.7, 0)).normalize(), at.clone().addScaledVector(dir, -1), (0.9 + leaves() * 0.5) * s);
+        twigs.push(t);
+        parts.push(limb(t.a, t.b, 0.03 * s, 0.008 * s, 3, true));
+      }
+    }
     group.userData.swing = new THREE.Vector3(x, 0, z).addScaledVector(dir, pollard.limbLength * 0.8).setY(heights.heightAt(x + dir.x * pollard.limbLength * 0.8, z + dir.z * pollard.limbLength * 0.8) + pollard.limbHeight + 0.2);
   }
   bark.add(mesh(mergeGeometries(parts), std(T.bark.oak), 'oakBark'));
-  bark.add(mesh(foliage(random, centres, 2.1 * s, OAK_LEAVES, 0.7), leafMaterial(), 'oakLeaves'));
-  detail.add(mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy'));
+  keepDraws(random, FOLIAGE_DRAWS * clumps);
+  bark.add(mesh(twigSprays(leaves, 'oak', twigs, { cards: OAK_CARDS, size: s }), treeLeafMaterial('oak'), 'oakLeaves'));
+  swayMaterials(bark, 'tree', SWAY_HEIGHT);
+  const climbing = mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy');
+  swayMaterials(climbing, 'tree', SWAY_HEIGHT); // its own material, leaning as the bark it clings to leans, so the ivy never stands off the trunk in a wind
+  detail.add(climbing);
   if (hollow) {
     const cave = new THREE.SphereGeometry(0.22 * s, 10, 6);
     cave.scale(0.55, 1.5, 0.9);
@@ -465,7 +671,7 @@ export function buildLoneOak(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, { ivySide: 0.8 });
+  fieldOak(c, group, body, ox, oz, 1, streamFor('loneOakLeaves'), { ivySide: 0.8 });
   finish(group);
   finish(body);
   return group;
@@ -481,7 +687,7 @@ export function buildVeteranOak(c: LandmarkContext, spot: Pick<LandmarkSpot, 'at
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, { hollow: true, ivySide: 2.4, name: 'veteranOak' });
+  fieldOak(c, group, body, ox, oz, 1, streamFor('veteranOakLeaves'), { hollow: true, ivySide: 2.4, name: 'veteranOak' });
   finish(group);
   finish(body);
   return group;
@@ -498,7 +704,7 @@ export function buildPollardOak(c: LandmarkContext, spot: LandmarkSpot): THREE.G
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1.28, { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
+  fieldOak(c, group, body, ox, oz, 1.28, streamFor('pollardOakLeaves'), { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
   finish(group);
   finish(body);
   return group;
@@ -510,7 +716,8 @@ export function buildBigOaks(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   group.name = 'bigOaks';
   const body = new THREE.Group();
   group.userData.body = body;
-  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, [1.15, 1.0, 1.25, 1.1][i % 4] ?? NaN, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
+  const leaves = streamFor('bigOaksLeaves');
+  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, [1.15, 1.0, 1.25, 1.1][i % 4] ?? NaN, leaves, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
   finish(group);
   finish(body);
   return group;
@@ -532,12 +739,15 @@ export function buildLoneAsh(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   bark.add(mesh(bough(segs), std(texturesOf(c).bark.ash), 'ashBark'));
   // The flare where the trunk meets the ground, and the root buttresses.
   bark.add(mesh(limb(new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0, 0.8, 0), 0.52, 0.37, 8), std(texturesOf(c).bark.ash), 'ashFoot'));
-  // Leaves: airy clumps at the ends of the limbs, so the sky shows through.
+  // Leaves: airy sprays of compound leaves at the ends of the limbs, so the sky shows through, each with its bunch of keys (the atlas's ash spray, #848).
   const centres = segs.filter((sg) => sg.b.y > 5.2).map((sg) => sg.b.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, (random() - 0.2) * 0.6, (random() - 0.5) * 0.8)));
-  bark.add(mesh(foliage(random, centres, 0.95, ['#5d7f36', '#6c8a3a', '#527232', '#78953f'], 0.62), leafMaterial(), 'ashLeaves'));
-  // Keys: bunches of seeds hanging from the tips, pale green going to brown.
-  const keys = tips.map((t) => t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.5, (random() - 0.5) * 0.8)));
-  bark.add(mesh(foliage(random, keys, 0.22, ['#a49a5a', '#8f8a4c'], 1.6, 0), leafMaterial(), 'ashKeys'));
+  keepDraws(random, FOLIAGE_DRAWS * centres.length);
+  const keys = tips.map((t) => t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.5, (random() - 0.5) * 0.8))); // where the keys hung, still drawn
+  keepDraws(random, FOLIAGE_DRAWS * keys.length);
+  const leaves = streamFor('loneAshLeaves');
+  const clumps = [...centres.map((at) => ({ at, r: 1.0 + leaves() * 0.4 })), ...tips.map((t) => ({ at: t.at.clone(), r: 0.9 + leaves() * 0.3 }))];
+  bark.add(mesh(leafCrown(leaves, 'ash', clumps, { cards: ASH_CARDS, flat: 0.7 }), treeLeafMaterial('ash'), 'ashLeaves'));
+  swayMaterials(bark, 'tree', SWAY_HEIGHT);
   group.add(groundDisc(heights, detail.position, 4.2, 4.2, texturesOf(c).earth));
   detail.add(mesh(sticks(random, 10, 6, [0.3, 1.0]), std(texturesOf(c).bark.ash), 'ashTwigs'));
   trunk(c, x, y, z, 0.38, 5);
@@ -584,6 +794,32 @@ export function buildDeadElm(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
 
 // ---- Alders along the brook ----
 
+/**
+ * An alder's stems, boughs and crown into `into`: `stems` stems from its foot, grown from `random`, and a dense dark crown of round notched leaves
+ * with the cones hanging among them (the atlas's alder spray, #955) from `leaves`, where the clumps of icospheres were (their draws thrown away).
+ */
+function alderTree(into: THREE.Object3D, random: () => number, leaves: () => number, stems: number, barkMat: THREE.Material): void {
+  const segs: BoughSeg[] = [];
+  const centres: THREE.Vector3[] = [];
+  const cones: THREE.Vector3[] = [];
+  for (let k = 0; k < stems; k++) {
+    const a = (k / stems) * TAU + random();
+    const base = new THREE.Vector3(Math.cos(a) * 0.28, -0.1, Math.sin(a) * 0.28);
+    const dir = kick(UP, 0.18 + random() * 0.2, a);
+    const grown = grow(random, { base, dir, length: 2.6 + random() * 0.8, radius: 0.18, taper: 0.68, levels: 2, fork: 1, spread: 0.55, upward: 0.4, shrink: 0.75 });
+    segs.push(...grown.segs);
+    for (const t of grown.tips) {
+      centres.push(t.at.clone(), t.at.clone().addScaledVector(t.dir, -0.7));
+      if (random() < 0.7) cones.push(t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.3 - random() * 0.4, (random() - 0.5) * 0.8)));
+    }
+  }
+  into.add(mesh(bough(segs), barkMat, 'alderBark'));
+  keepDraws(random, FOLIAGE_DRAWS * (centres.length + cones.length));
+  const clumps = centres.map((at) => ({ at, r: 1.05 * (0.85 + leaves() * 0.3) }));
+  into.add(mesh(leafCrown(leaves, 'alder', clumps, { cards: ALDER_CARDS, flat: 0.85 }), treeLeafMaterial('alder'), 'alderLeaves'));
+  swayMaterials(into, 'tree', SWAY_HEIGHT);
+}
+
 /** Low Ley's alders: a line along the brook, each with two or three stems from the base, dark rounded crowns and cones, roots into the water. */
 export function buildAlders(c: LandmarkContext, spot: LandmarkSpot): THREE.Group {
   const { random, heights } = c;
@@ -593,29 +829,13 @@ export function buildAlders(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
   group.userData.body = body;
   const barkMat = std(texturesOf(c).bark.alder);
   const trees = need(spot.trees, 'trees');
+  const leaves = streamFor('brookAlderLeaves');
   trees.forEach(([x = NaN, z = NaN], i) => {
     const y = heights.heightAt(x, z);
     const turn = random() * TAU;
     const { detail, bark } = placed(group, body, c, x, z, turn);
     bark.name = i === Math.floor(trees.length / 2) ? 'brookAlder' : 'alder'; // the middle one is the spot `at` names
-    const stems = 2 + (i % 2);
-    const segs: BoughSeg[] = [];
-    const centres: THREE.Vector3[] = [];
-    const cones: THREE.Vector3[] = [];
-    for (let k = 0; k < stems; k++) {
-      const a = (k / stems) * TAU + random();
-      const base = new THREE.Vector3(Math.cos(a) * 0.28, -0.1, Math.sin(a) * 0.28);
-      const dir = kick(UP, 0.18 + random() * 0.2, a);
-      const grown = grow(random, { base, dir, length: 2.6 + random() * 0.8, radius: 0.18, taper: 0.68, levels: 2, fork: 1, spread: 0.55, upward: 0.4, shrink: 0.75 });
-      segs.push(...grown.segs);
-      for (const t of grown.tips) {
-        centres.push(t.at.clone(), t.at.clone().addScaledVector(t.dir, -0.7));
-        if (random() < 0.7) cones.push(t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.3 - random() * 0.4, (random() - 0.5) * 0.8)));
-      }
-    }
-    bark.add(mesh(bough(segs), barkMat, 'alderBark'));
-    bark.add(mesh(foliage(random, centres, 1.05, ['#3f5c2c', '#37532a', '#476533'], 0.8), leafMaterial(), 'alderLeaves'));
-    if (cones.length) bark.add(mesh(foliage(random, cones, 0.07, ['#4b3a2c', '#3c2f24'], 1.5, 0), leafMaterial(), 'alderCones'));
+    alderTree(bark, random, leaves, 2 + (i % 2), barkMat);
     // The roots reach out and down at the foot of the bank.
     const roots = [0, 1, 2].map((r) => {
       const a = i * 0.9 + r * 2.1;
@@ -748,9 +968,9 @@ export function buildRoller(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
   return group;
 }
 
-// ---- Far Field's pond and willows ----
+// ---- Far Field's pond and its alders ----
 
-/** Far Field's corner pond: brown-green water on a dish in the ground, reeds on the far bank, duckweed, a fallen limb and a stump in it, and a drinking place trodden bare, with two willows leaning over. */
+/** Far Field's corner pond: brown-green water on a dish in the ground, reeds on the far bank, duckweed, a fallen limb and a stump in it, and a drinking place trodden bare, with two alders on its bank. */
 export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Group {
   const { random, heights } = c;
   const group = new THREE.Group();
@@ -823,29 +1043,23 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const lz = cz - spotRz * 0.35;
   group.add(mesh(limb(new THREE.Vector3(lx + 2.3, level + 0.05, lz - 0.5), new THREE.Vector3(lx - 0.4, level - 0.04, lz + 0.6), 0.1, 0.06, 7), bark, 'fallenWillow'));
   group.add(mesh(limb(new THREE.Vector3(lx - 1.2, level - 0.3, lz + 1.2), new THREE.Vector3(lx - 1.2, level + 0.55, lz + 1.2), 0.17, 0.14, 8), bark, 'pondStump'));
-  // The two willows, each a leaning pollard stem with three limbs and the hanging crown of the riverside willow on top.
+  // Two alders where the willows stood (#955): three weeping willows built from photographs failed their look, and Jamie's way out was alders,
+  // which like the pond's wet edge as well. Grown from their own stream, so the pond's own draws (the old willows', thrown away) stay as they were
+  // and everything after is dealt as before; the trunk's collider is the willow's.
+  const alders = streamFor('pondAlders');
+  const alderBark = std(texturesOf(c).bark.alder);
   for (const [wx = NaN, wz = NaN] of need(spot.willows, 'willows')) {
     const y = heights.heightAt(wx, wz);
     const toward = Math.atan2(cz - wz, cx - wx);
-    const local = standing(body, c, wx, wz);
-    const { segs, tips } = grow(random, { dir: kick(UP, 0.16, toward), length: 2.4, radius: 0.4, taper: 0.72, levels: 1, fork: 3, spread: 0.55, upward: 0.2, shrink: 1.1 });
-    local.add(mesh(bough(segs, 8), bark, 'willowBark'));
-    const top = tips.reduce((m, t) => m.add(t.at), new THREE.Vector3()).multiplyScalar(1 / tips.length);
-    const crown = mesh(foliageFromWillow(random), leafMaterial(), 'willowCrown');
-    crown.scale.setScalar(1.6);
-    crown.position.set(top.x, top.y - 3.4 * 1.6 + 1.1, top.z);
-    local.add(crown);
+    grow(random, { dir: kick(UP, 0.16, toward), length: 2.4, radius: 0.4, taper: 0.72, levels: 1, fork: 3, spread: 0.55, upward: 0.2, shrink: 1.1 }); // the willow's
+    keepDraws(random, WILLOW_CROWN_DRAWS);
+    alderTree(standing(body, c, wx, wz, alders() * TAU), alders, alders, 3, alderBark);
     trunk(c, wx, y, wz, 0.4, 4);
   }
   water.userData.noShadow = true;
   finish(group);
   finish(body);
   return group;
-}
-
-/** The crown and hanging curtains of a riverside willow, without its trunk (riverProps.ts), in vertex colours. */
-function foliageFromWillow(random: () => number): THREE.BufferGeometry {
-  return willowGeometry(random, { trunk: false });
 }
 
 // ---- All of them ----

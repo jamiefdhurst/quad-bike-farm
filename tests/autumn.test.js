@@ -16,6 +16,25 @@ describe('the autumn look', () => {
   });
 });
 
+describe('the landmark trees in autumn and winter (#955, #954)', () => {
+  it('turns their leaves by the farm\'s own call, each kind its colour: the oaks and willows like the farm\'s oaks, the ash pale yellow, the alders still green', async () => {
+    const { applyAutumnTint } = await import('../src/world/autumnView.ts');
+    const { treeLeafMaterial, LEAF_KINDS } = await import('../src/world/kits/nature.ts');
+    const { WINTER_TINTS } = await import('../src/world/autumn.ts');
+    const colour = (k) => treeLeafMaterial(k).color.toArray();
+    for (const k of LEAF_KINDS) expect(colour(k), `${k} before`).toEqual([1, 1, 1]);
+    applyAutumnTint({});
+    for (const k of LEAF_KINDS) colour(k).forEach((v, i) => expect(v, k).toBeCloseTo(AUTUMN_TINTS[`${k}Leaves`][i], 5));
+    expect(AUTUMN_TINTS.oakLeaves).toEqual(AUTUMN_TINTS.treeA);
+    const [ar, ag, ab] = colour('ash');
+    expect(ar).toBeGreaterThan(ag);
+    expect(ab).toBeLessThan(ag / 2); // yellow: red and green, little blue
+    expect(colour('alder')[0]).toBeLessThan(colour('oak')[0] / 2); // the alders hardly turn
+    applyAutumnTint({}, WINTER_TINTS);
+    for (const k of LEAF_KINDS) expect(Math.max(...colour(k)), `${k} in winter`).toBeLessThan(1);
+  });
+});
+
 describe('the wood in autumn', () => {
   it('is deep in leaves inside the wood only', () => {
     expect(leafCover(woods, 0, -150)).toBe(1);
