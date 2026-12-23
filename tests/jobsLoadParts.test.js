@@ -262,7 +262,7 @@ describe('the bench and its kit (benchHost.ts)', () => {
 
 describe('the bonfire (FireHost)', () => {
   const fireGame = (companions = []) => ({
-    world: { layout: LAYOUT, heightAt: () => 0, groundHeightAt: () => 0 }, scene: new THREE.Scene(), seed: 3, interaction: interaction(),
+    world: { layout: LAYOUT, heightAt: () => 0, groundHeightAt: () => 0, terrain: { lawnPatch: {} } }, scene: new THREE.Scene(), seed: 3, interaction: interaction(),
     player: { position: at(LAYOUT.bonfire.x, LAYOUT.bonfire.z), yaw: 0, isRiding: false }, camera: {}, hud: hud(), handsFull: false, weather: { rain: 0 },
     daylight: { darkness: 0 }, companions, achievements: { note: vi.fn() }, favour: { add: vi.fn(), mood: () => 'fine' },
   });
@@ -369,7 +369,7 @@ describe('the farm jobs and the boards (jobsHost.ts)', () => {
   stubPage();
 
   const jobsGame = () => ({
-    scene: new THREE.Scene(), world: { layout: LAYOUT, heightAt: () => 0 }, seed: 1234, farmSeed: 99, farm: { day: 1, save: null }, tipTrailer: { tub: {} },
+    scene: new THREE.Scene(), world: { layout: LAYOUT, heightAt: () => 0, terrain: { lawnPatch: {} } }, seed: 1234, farmSeed: 99, farm: { day: 1, save: null }, tipTrailer: { tub: {} },
     // no baleRig or spikeParams: the tractor's tools make them inside, as in the load
     bigs: { unitOf: () => null }, logStack: null, records: {}, challenges: {},
     market: { bought: [], purse: 100, earn: vi.fn() }, marketParams: { ...DEFAULT_MARKET_PARAMS }, specsById: Object.fromEntries(QUAD_SPECS.map((s) => [s.id, s])),
