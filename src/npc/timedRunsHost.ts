@@ -6,7 +6,7 @@
 import { stream } from '../core/random.ts';
 import { LateGame, hasAll } from '../core/lateGame.ts';
 import { climbRoute, type Gate } from './hillClimb.ts';
-import { knockRoute } from './coneCourse.ts';
+import { CONE_ASK_MESSAGE, knockRoute } from './coneCourse.ts';
 import { RECORD_KINDS, formatValue } from '../world/records.ts';
 import { CHALLENGE_KINDS, DEFAULT_CHALLENGE_PARAMS, formatChallenge, judgeLineUp } from '../world/challenges.ts';
 import { PIT_ASK_MESSAGE } from '../world/pitClimb.ts';
@@ -260,7 +260,7 @@ export class TimedRunsHost {
     g.coneField.standUp();
     g.coneCourse.arm();
     g.askGirls('cones');
-    g.hud.toast('Cone course: ride through the first cones when you are ready, then weave through every gap. Each cone down costs 2 seconds', 5);
+    g.hud.toast(CONE_ASK_MESSAGE, 5);
   }
 
   /** Stands the cones up (your E at them, or Amy tidying, or a new run starting). */

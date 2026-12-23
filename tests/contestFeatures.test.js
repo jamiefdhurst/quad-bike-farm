@@ -291,10 +291,11 @@ describe('the pit climb (updatePitClimb)', () => {
 describe('the cone course (updateCones)', () => {
   function coneGame(events, hits, tidied = false) {
     const amy = girl('amy');
-    const cc = { active: false, girl: null, pick: null, runs: { you: { state: 'running' } }, abort: vi.fn(), hit: vi.fn(), update: vi.fn(() => events) };
+    const you = { state: 'running', next: 1, gates: [{}, {}, {}, {}], missed: [] };
+    const cc = { active: false, girl: null, pick: null, runs: { you }, abort: vi.fn(), hit: vi.fn(), update: vi.fn(() => events) };
     const coneField = { cones: [{ fall: 1, dx: 0, dz: 0 }], hit: vi.fn(() => hits), update: () => tidied, tidySoon: vi.fn() };
     const values = {
-      companions: [amy], coneCourse: cc, coneField, coneView: { cones: ['cone'] }, coneKnocking: false, coneGates: [{ x: 0, z: 0 }, { x: 10, z: 0 }],
+      companions: [amy], coneCourse: cc, coneField, coneView: { cones: ['cone'], markGates: vi.fn() }, coneKnocking: false, coneGates: [{ x: 0, z: 0 }, { x: 10, z: 0 }],
       girlUnits: [], player: { position: at(0) }, hud: hud(), later: laterQueue(), achievements: { note: vi.fn() },
       noteRecord: vi.fn(() => ({})), noteOutcome: vi.fn(),
     };
@@ -316,6 +317,19 @@ describe('the cone course (updateCones)', () => {
     expect(toasts(values.hud)[0]).toMatch(/, a clean round$/);
     expect(values.coneField.tidySoon).toHaveBeenCalled();
     expect(said(amy)).toEqual(['coneYou']);
+  });
+  it('names a gate you skipped, once, and marks the next gate and the ones done on the cones (#831)', () => {
+    const { cc, values, game } = coneGame([{ type: 'gate', id: 'you', gatesLeft: 2 }], []);
+    const watch = conesFeature.setup(game);
+    Object.assign(cc.runs.you, { next: 3, missed: [1] });
+    conesFeature.update(watch, frame(0.1, { id: 'red', quad: quadAt(2) }));
+    expect(toasts(values.hud)).toEqual(['Gate 1 missed']);
+    expect(values.coneView.markGates).toHaveBeenLastCalledWith({ next: 3, done: [1, 2] });
+    conesFeature.update(watch, frame(0.1, { id: 'red', quad: quadAt(2) })); // the next gate, cleanly through: no miss named again
+    expect(toasts(values.hud)).toEqual(['Gate 1 missed', 'Gate']);
+    cc.runs.you.state = 'finished';
+    conesFeature.update(watch, frame(0.1, { id: 'red', quad: quadAt(2) }));
+    expect(values.coneView.markGates).toHaveBeenLastCalledWith(null);
   });
 });
 

@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
+import { buildConeCourse, courseSignSpots } from '../src/world/startLine.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { climbRoute, crossesGate } from '../src/npc/hillClimb.ts';
-import { ConeCourse, ConeField, CourseRun, coneGates, coneSpots, knockRoute, DEFAULT_CONE_PARAMS as P, CONE_PARAM_RANGES } from '../src/npc/coneCourse.ts';
+import {
+  ConeCourse, ConeField, CourseRun, coneGates, coneSpots, courseMarks, courseOrder, courseRules, describeYourRun, knockRoute, missedLine, DEFAULT_CONE_PARAMS as P, CONE_PARAM_RANGES,
+} from '../src/npc/coneCourse.ts';
 import { AMY_CONE_LINES, JESS_CONE_LINES, CONE_LINE_KEYS } from '../src/npc/coneCourseLines.ts';
 import { RECORD_KINDS } from '../src/world/records.ts';
 import { OFFER_KINDS } from '../src/npc/chooser.ts';
@@ -88,6 +93,75 @@ describe('a run with penalties', () => {
     let e = null;
     for (let i = 0; i < 80 && !e; i++) e = run.update(0.1, { x: 0, z: 1 });
     expect(e).toBe('out');
+  });
+});
+
+describe('riding it in order (#831)', () => {
+  it('a gate ridden out of order is a miss, and in order is not', () => {
+    const inOrder = new CourseRun(gates, P);
+    expect(ride(inOrder, weave).at(-1)).toBe('finish');
+    expect(inOrder.misses).toBe(0);
+    expect(inOrder.missed).toEqual([]);
+    // Through the start, then gate 2 before gate 1, back round through gate 1 and on to the finish.
+    const at = (i) => [gates[i].x, gates[i].z];
+    const outOfOrder = new CourseRun(gates, P);
+    const events = ride(outOfOrder, [[0, -3], at(0), at(2), [gates[1].x, gates[1].z - 2], at(1), at(3), at(4), at(5), [0, 25]]);
+    expect(events.at(-1)).toBe('finish');
+    expect(outOfOrder.misses).toBe(1);
+    expect(outOfOrder.missed).toEqual([1]);
+    expect(outOfOrder.result()).toBeCloseTo(outOfOrder.time + P.missPenalty);
+    expect(missedLine(outOfOrder.missed)).toBe('Gate 1 missed');
+    expect(missedLine([2, 3])).toBe('Gates 2 and 3 missed');
+  });
+
+  it('says the order and your run\'s clock for the panel and the console', () => {
+    const c = new ConeCourse(gates, { ...P }, () => 0);
+    expect(courseOrder(gates)).toBe('START, 1, 2, 3, 4, FINISH');
+    expect(describeYourRun(c.runs.you, c.youArmed)).toBe('not asked for');
+    c.arm();
+    expect(courseOrder(gates, c.runs.you)).toBe('START, 1, 2, 3, 4, FINISH; next: START');
+    expect(describeYourRun(c.runs.you, c.youArmed)).toBe('asked for: the clock runs when you ride through the START cones');
+    const run = c.runs.you;
+    run.begin();
+    run.time = 12.34;
+    run.hit();
+    expect(courseOrder(gates, run)).toBe('START, 1, 2, 3, 4, FINISH; next: 1');
+    expect(describeYourRun(run, true)).toBe('running: 12.3 s, 1 cone down, 0 gates missed, 14.3 s with them');
+  });
+
+  it('the run you ask for starts at the start cones, counts a knocked cone and ends at the finish', () => {
+    const c = new ConeCourse(gates, { ...P }, () => 0);
+    const events = [];
+    let last = [0, -6];
+    const rideTo = ([x, z]) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x - last[0], z - last[1]) / 0.5));
+      for (let i = 1; i <= n; i++) {
+        const p = { x: last[0] + ((x - last[0]) * i) / n, z: last[1] + ((z - last[1]) * i) / n, riding: true, running: true };
+        events.push(...c.update(0.1, { at: { you: p } }));
+      }
+      last = [x, z];
+    };
+    rideTo([0, -3]);
+    expect(c.runs.you).toBeUndefined(); // riding about without asking times nothing
+    expect(courseMarks(c.runs.you)).toBeNull();
+    c.arm();
+    expect(courseMarks(c.runs.you)).toEqual({ next: 0, done: [] }); // the start cones are marked before the clock runs
+    rideTo([0, -0.5]);
+    expect(c.runs.you.state).toBe('waiting');
+    expect(events).toEqual([]);
+    rideTo([0, 0.5]);
+    expect(events.map((e) => e.type)).toEqual(['start']);
+    expect(courseMarks(c.runs.you)).toEqual({ next: 1, done: [] });
+    // Square through each gate, the way it faces: from a metre short of it to a metre past.
+    const through = (g) => [[g.x - g.tx, g.z - g.tz], [g.x + g.tx, g.z + g.tz]].forEach(rideTo);
+    through(gates[1]);
+    c.hit('you');
+    expect(courseMarks(c.runs.you)).toEqual({ next: 2, done: [1] });
+    gates.slice(2).forEach(through);
+    const finish = events.at(-1);
+    expect(finish).toMatchObject({ type: 'finish', id: 'you', cones: 1, misses: 0 });
+    expect(finish.time).toBeCloseTo(c.runs.you.time + P.conePenalty);
+    expect(courseMarks(c.runs.you)).toBeNull();
   });
 });
 
@@ -207,6 +281,76 @@ describe('the real course', () => {
       expect(along < -8 || along > s.length + s.runOff + 4 || Math.abs(across) > s.width / 2 + 8).toBe(true);
       expect(Math.hypot(g.x - LAYOUT.jumpRamp.x, g.z - LAYOUT.jumpRamp.z)).toBeGreaterThan(25);
     }
+  });
+});
+
+describe('the course marked out (#831)', () => {
+  const real = coneGates(LAYOUT.coneCourse);
+  const spots = coneSpots(real);
+  const build = () => buildConeCourse(new THREE.Group(), () => 0, spots, { gates: real, rules: courseRules(real, P) });
+
+  it('green START cones at the start and blue FINISH cones at the finish, orange between, the words turned to the rider', () => {
+    const view = build();
+    const kinds = view.cones.map((p) => p.children[0].userData.kind);
+    expect(kinds.filter((k) => k === 'start')).toHaveLength(4);
+    expect(kinds.filter((k) => k === 'finish')).toHaveLength(4);
+    expect(kinds.filter((k) => k === 'orange')).toHaveLength(2 * (real.length - 2));
+    spots.forEach((s, i) => expect(kinds[i], `cone ${i}`).toBe(s.gate === 0 ? 'start' : s.gate === real.length - 1 ? 'finish' : 'orange'));
+    const s = real[0];
+    expect(view.cones[0].children[0].rotation.y).toBeCloseTo(Math.atan2(s.tx, s.tz) + Math.PI / 2);
+  });
+
+  it('a numbered plate by each slalom gate\'s outer cone, facing you and clear of the line you ride, and the board before the start on your left', () => {
+    const { plates, board } = courseSignSpots(real);
+    expect(plates.map((p) => p.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    const line = (p, a, b) => { // how far p is from the straight between gate middles a and b
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / len ** 2));
+      return Math.hypot(p.x - a.x - t * (b.x - a.x), p.z - a.z - t * (b.z - a.z));
+    };
+    const across = (p) => Math.abs(p.x - LAYOUT.coneCourse.x); // the course runs along z
+    for (const p of plates) {
+      const g = real[p.n];
+      const out = (p.x - g.x) * g.tz + (p.z - g.z) * -g.tx; // across the gate, + to the rider's left
+      expect(Math.abs(out), `plate ${p.n}`).toBeGreaterThan(g.half + 0.5); // outside its cone
+      expect(Math.abs(out), `plate ${p.n}`).toBeLessThan(g.half + 1.5);
+      expect(across(p), `plate ${p.n} on the outside of the weave`).toBeGreaterThan(across(g));
+      expect(Math.sin(p.yaw)).toBeCloseTo(-g.tx); // its face back down the way you come
+      expect(Math.cos(p.yaw)).toBeCloseTo(-g.tz);
+      for (const c of spots) expect(Math.hypot(c.x - p.x, c.z - p.z), `plate ${p.n} by a cone`).toBeGreaterThan(0.4);
+      for (let i = 0; i + 1 < real.length; i++) expect(line(p, real[i], real[i + 1]), `plate ${p.n} by the line from gate ${i}`).toBeGreaterThan(1.5);
+    }
+    const s = real[0];
+    const along = (board.x - s.x) * s.tx + (board.z - s.z) * s.tz;
+    expect(along).toBeLessThan(-3); // before the start
+    expect((board.x - s.x) * s.tz + (board.z - s.z) * -s.tx).toBeGreaterThan(3); // on your left
+    for (const pt of climbRoute(real, P, 5).slice(0, 3)) expect(Math.hypot(pt.x - board.x, pt.z - board.z), 'clear of where the girls wait').toBeGreaterThan(3);
+    expect(courseRules(real, P)).toEqual(['Amy\'s course', 'START, gates 1 to 6 in order, FINISH', 'Cone down 2 s, gate missed 5 s']);
+  });
+
+  it('puts the slalom poles in the next gate\'s cones, turns the gates done pale, and takes it all back when the run ends', () => {
+    const view = build();
+    const body = (i) => view.cones[i].children[0].children[0];
+    const poles = () => view.group.getObjectsByProperty('name', 'slalomPole');
+    const bright = body(spots.findIndex((s) => s.gate === 1)).material;
+    expect(poles().every((p) => !p.visible)).toBe(true);
+    view.markGates({ next: 3, done: [1, 2] });
+    const shown = poles().filter((p) => p.visible);
+    expect(shown).toHaveLength(2);
+    expect(shown.map((p) => spots[view.cones.indexOf(p.parent)].gate)).toEqual([3, 3]);
+    spots.forEach((s, i) => {
+      if (s.gate >= 1 && s.gate <= real.length - 2) expect(body(i).material === bright, `cone ${i} of gate ${s.gate}`).toBe(s.gate > 2);
+    });
+    view.markGates(null);
+    expect(poles().every((p) => !p.visible)).toBe(true);
+    spots.forEach((s, i) => { if (s.gate >= 1 && s.gate <= real.length - 2) expect(body(i).material).toBe(bright); });
+  });
+
+  it('no two faces fight on the plates, the board or a pole in its cone', () => {
+    const view = build();
+    view.markGates({ next: 3, done: [1, 2] }); // the poles shown, in their cones
+    const fights = coplanarOverlaps(view.group, { gap: 0.001, minArea: 2e-5, textured: true }).map((f) => `${f.a} / ${f.b} at ${f.at.map((v) => v.toFixed(3))}`);
+    expect(fights).toEqual([]);
   });
 });
 
