@@ -71,6 +71,7 @@ interface WorkshopFaults {
 /** A vehicle, as the toolbox tinkers with it and runs its jobs: a job by hand's, the power's (its battery out and in), and the rest the quick jobs read. */
 export type WorkshopUnit = HandUnit & PowerUnit & {
   spec: { roughnessRange?: number[], idleRange?: readonly number[] }; // its idle range is the tickover's tolerance (specSheet.ts, #2123)
+  engineOrigin?: { from: unknown } | null; // a swapped engine's own vehicle, whose tickover it keeps (vehicle/engineSwap.ts)
   leftovers?: TuneEntry | null;
   idleRpm?: number; // set by a tune (a unit has one from when it is made)
   smoke: { params: { warmDensity: number } };
@@ -145,6 +146,7 @@ export interface WorkshopGame {
   player: { position: THREE.Vector3, yaw: number };
   stickyStarter: { tap(unit: WorkshopUnit): boolean };
   riddenUnit: WorkshopUnit | null;
+  units?: readonly WorkshopUnit[]; // to find a swapped engine's own vehicle
 }
 
 /** A row of the toolbox's settings (#1616), as its part says it. */
@@ -155,8 +157,8 @@ interface TuneRow {
   value(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
   stock(st: TuneSettings, stock: TuneStock): string;
   effect(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
-  /** How it stands against the manual's specifications (specSheet.ts, #2123): "in tolerance", or how far out. */
-  againstSpec?(s: TuneSettings, unit: WorkshopUnit): string;
+  /** How it stands against the manual's specifications (specSheet.ts, #2123), for the engine's own model's spec: "in tolerance", or how far out. */
+  againstSpec?(s: TuneSettings, spec: { idleRange?: readonly number[] }): string;
 }
 
 /** A pod being fitted or taken off the quick way. */
@@ -212,7 +214,7 @@ export const ROWS: TuneRow[] = [
     value: (s) => rpm(s.idle),
     stock: (st) => rpm(st.idle),
     effect: () => 'warm idle',
-    againstSpec: (s, unit) => againstBand(s.idle, tickoverBand(unit.spec), 'rpm'),
+    againstSpec: (s, spec) => againstBand(s.idle, tickoverBand(spec), 'rpm'),
   },
   {
     key: 'mixture',
@@ -861,8 +863,7 @@ export class Workshop {
       const row = needs(ROWS.find((r) => r.key === job.row), `the ${job.row} row`);
       const { settings, stock } = this.entryFor(unit);
       const st = stockSettings(stock, this.params);
-      const spec = row.againstSpec ? `, ${row.againstSpec(settings, unit)}` : '';
-      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}${spec}`;
+      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}${this.specSaid(row, settings, unit)}`;
     }
     if (job.id === 'service' || job.id === 'plugChange' || job.id === 'strip') {
       if (e.seized) return 'seized solid: it needs its top end rebuilt at the bench';
@@ -1090,8 +1091,18 @@ export class Workshop {
     }
     const row = ROWS.find((r) => r.key === key);
     const q = this.entryFor(unit);
-    const spec = row?.againstSpec ? `, ${row.againstSpec(q.settings, unit)}` : ''; // against the manual's specifications (#2123)
-    return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}${spec}` : '';
+    return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}${this.specSaid(row, q.settings, unit)}` : '';
+  }
+
+  /**
+   * How row `row` stands against the manual's specifications (#2123), after a comma, or '' for a row with none. A swapped engine keeps its
+   * own tickover (vehicle/engineSwap.ts), so it is read against its own vehicle's page; one whose vehicle isn't here says nothing.
+   */
+  specSaid(row: TuneRow, s: TuneSettings, unit: WorkshopUnit): string {
+    if (!row.againstSpec) return '';
+    const from = unit.engineOrigin?.from;
+    const spec = !from || from === unit.id ? unit.spec : this.game.units?.find((u) => u.id === from)?.spec;
+    return spec ? `, ${row.againstSpec(s, spec)}` : '';
   }
 
   /** Each tyre's pressure as its valve and the gauge say it, a punctured one's leak taken off, so the two never disagree

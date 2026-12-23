@@ -207,6 +207,30 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(ws.tuneReading(unit, 'idle')).toBe('Idle screw: 950 rpm, 100 rpm low'); // the guide's line under the crosshair says the same
   });
 
+  it('offers no mixture screw on an injected engine, as its specifications page has none (#2123)', () => {
+    const ursa = yard('ursa');
+    const farm = yard();
+    for (const dir of ['up', 'down']) {
+      expect(ursa.ws.yardShown(ursa.unit, YARD_JOB_BY_ID[`row:mixture:${dir}`]), dir).toBe(false);
+      expect(farm.ws.yardShown(farm.unit, YARD_JOB_BY_ID[`row:mixture:${dir}`]), dir).toBe(true);
+    }
+    expect(ursa.ws.yardShown(ursa.unit, YARD_JOB_BY_ID['row:idle:up'])).toBe(true);
+  });
+
+  it("reads a swapped engine's tickover against its own vehicle's page, and says nothing when that vehicle isn't here (#2123)", () => {
+    const { game, unit, ws } = yard();
+    const rb300 = models.find((m) => m.id === 'rb300');
+    expect(rb300.spec.idleRange).toEqual([800, 900]);
+    ws.entryFor(unit).settings.idle = 850; // the RB300's engine keeps its own tickover in the Farm 300 (vehicle/engineSwap.ts)
+    unit.engineOrigin = { from: 'rb300', label: 'RB300' };
+    game.units.push({ id: 'rb300', spec: rb300.spec });
+    expect(ws.tuneReading(unit, 'idle')).toBe('Idle screw: 850 rpm, in tolerance');
+    game.units.pop();
+    expect(ws.tuneReading(unit, 'idle')).toBe('Idle screw: 850 rpm');
+    unit.engineOrigin = null; // its own engine again: the Farm 300's page
+    expect(ws.tuneReading(unit, 'idle')).toBe('Idle screw: 850 rpm, 200 rpm low');
+  });
+
   it('offers nothing with the box shut, in your hands, or away from the vehicle, or with it moving', () => {
     const { game, pick, unit } = yard();
     game.toolBoard.standingOpen = false;

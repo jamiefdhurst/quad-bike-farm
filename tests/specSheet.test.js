@@ -73,7 +73,7 @@ describe('the specifications page against the game', () => {
     expect(pressureSaid(4, DEFAULT_TUNE_PARAMS)).toBe('4.0 psi, in tolerance');
   });
 
-  it('follows the toolbox: a stock pressure or a click raised in the Tune tab moves the tyres row with it', () => {
+  it("reads the tyres row from the toolbox's tunables it is handed: a stock pressure and a click of the setting", () => {
     const farm300 = QUAD_SPECS.find((s) => s.id === 'farm300');
     const tyres = specRows(farm300, { springs: true }, { stockPsi: 5, psiStep: 1 }).find((r) => r.key === 'tyres');
     expect(tyres).toMatchObject({ factory: '5 psi (0.34 bar)', tolerance: '4 to 6 psi', band: [4, 6] });

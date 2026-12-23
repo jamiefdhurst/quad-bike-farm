@@ -143,6 +143,15 @@ describe('the specifications page', () => {
     expect(keys('farm300')).not.toContain('jet');
   });
 
+  it('has no mixture screw on an injected engine, which the toolbox offers none on either', () => {
+    for (const id of ['ursa', 'griffin']) {
+      expect(SPECS.find((s) => s.id === id).engine.injected, id).toBe(true);
+      expect(keys(id), id).not.toContain('mixture');
+      expect(keys(id), id).toContain('idle');
+    }
+    expect(keys('bruin')).toContain('mixture'); // a carb
+  });
+
   it('prints no figure the game has none for: no plug gap and no valve clearances, on any vehicle', () => {
     for (const c of chapters) expect(c.pages[0].specs.map((r) => r.what).join(' '), c.id).not.toMatch(/plug gap|clearance/i);
   });
