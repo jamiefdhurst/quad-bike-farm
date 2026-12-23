@@ -8,6 +8,8 @@ import { DEFAULT_FUEL_PARAMS, FuelSystem } from '../src/vehicle/fuelSystem.ts';
 import { DEFAULT_TUNE_PARAMS, stockSettings } from '../src/vehicle/tuneUp.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
 import { applyIdle, applyTopRpm, pickIdle } from '../src/vehicle/quadVariation.ts';
+import { FOR_SALE } from '../src/farm/classifieds.ts';
+import { dealt } from './helpers/newAndUsed.js';
 
 // The specifications page (#2123): its figures are read from what the game runs on, so a vehicle as it is built at its stock settings
 // reads in tolerance on every row its page has, at either end of what it can be dealt.
@@ -60,6 +62,21 @@ describe('the specifications page against the game', () => {
       const e = { ...DEFAULT_ENGINE_PARAMS, ...spec.engine };
       const keys = c.pages[0].specs.map((r) => r.key);
       for (const k of ['mixture', 'jet', 'limiter', 'revs']) expect(keys.includes(k), `${c.id} ${k}`).toBe(settingOn(k, e));
+    }
+  });
+
+  it('reads in tolerance on every row for a brand-new one, its smooth running eased and nothing it is set to moved (#2124)', () => {
+    const sold = chapters.filter((c) => FOR_SALE[c.id] && !FOR_SALE[c.id].vintage); // the vintage one is never sold new
+    expect(sold.length).toBe(Object.values(FOR_SALE).filter((s) => !s.vintage).length);
+    for (const c of sold) {
+      for (const seed of [1, 2]) {
+        const { unit } = dealt(c.id, { brandNew: true, seed });
+        const engine = unit.engine.params;
+        const v = { engine, vehicle: unit.quad.params, fuel: unit.quad.fuel, tyres: unit.quad.tyres, settings: stockSettings({ engine }) };
+        for (const row of c.pages[0].specs) {
+          for (const value of [READ[row.key](v)].flat()) expect(againstBand(value, row.band, row.unit), `new ${c.id} ${row.key} at ${value}`).toBe('in tolerance');
+        }
+      }
     }
   });
 

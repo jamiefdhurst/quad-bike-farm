@@ -59,6 +59,7 @@ import { polygonBounds } from '../world/polygons.ts';
 import { suitColour } from '../npc/overalls.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.ts';
+import { isBrandNew } from '../vehicle/pristine.ts';
 import { pickupPlace } from '../vehicle/transporterModel.ts';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from '../visitors/moverRig.ts';
@@ -749,6 +750,29 @@ export function hotdash(g: SceneGame, say: Say): string[] {
   if (u.engine.params.waterCooled) u.engine.coolantC = u.engine.params.hotFromC + 8;
   else u.engine.metalC = u.engine.params.pinkFromC + 25;
   return [`you are on the ${u.label}, hot and on reserve: look at the dash for the thermometer flashing and the fuel pump lit; let it idle and the thermometer goes out as it cools`];
+}
+
+/**
+ * A brand-new RB300 ticking over warm beside a used one, and you in front of them (#2124): the farm's own (or one put on as an ordinary ad
+ * deals it) and one put on brand new, each only if the farm has none yet, so running it again adds nothing. A seeded game keeps no spawn.
+ */
+export function brandNewBeside(g: SceneGame, say: Say): string[] {
+  const free = (u: SceneUnit): boolean => u.model === 'rb300' && !u.engineOut && !u.delivering && !u.quad.rider && !u.quad.driver;
+  const find = (fresh: boolean): SceneUnit | undefined => g.units.find((u) => free(u) && isBrandNew(u) === fresh);
+  if (!find(true)) say('spawn rb300 new');
+  if (!find(false)) say('spawn rb300');
+  const fresh = find(true);
+  const used = find(false);
+  if (!fresh || !used) return ['no RB300 could be put on this farm (a seeded game keeps nothing put on it): load your own farm and run the scene again'];
+  say('tp me to yard');
+  const y = { x: g.player.position.x, z: g.player.position.z };
+  say(`tp ${used.id} ${y.x - 1.6} ${y.z} 0`);
+  say(`tp ${fresh.id} ${y.x + 1.6} ${y.z} 0`);
+  g.player.moveTo({ x: y.x, y: g.world.heightAt(y.x, y.z + 6) + 0.5, z: y.z + 6 }); // six metres in front of their noses, facing them
+  g.player.yaw = 0;
+  say(`start ${used.id}`);
+  say(`start ${fresh.id}`);
+  return [`the ${used.label} (${used.id}) on your left is used and the brand-new one (${fresh.id}) on your right: both warm at tickover, so listen to the beat and watch the shake`];
 }
 
 /** You beside this farm's bodged quad (#165, vehicle/bodges.ts), or the Bruin given the bodges on a farm without one, with its key off. */
@@ -1662,4 +1686,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };
+export const SETUPS = { yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, brandNewBeside, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };

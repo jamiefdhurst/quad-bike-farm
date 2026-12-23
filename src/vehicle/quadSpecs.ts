@@ -21,6 +21,8 @@
 //   topRpmRange: [min, max] full-throttle rpm (maxRpm; the redline keeps its gap below it). The toolbox's rev limiter moves it from there.
 //   fuelRange: [min, max] litres in the tank at the start. Below the reserve
 //     (reserveLitres) it'll only run on RESERVE.
+//   looseShake: the part of wheelShake that is the model's own looseness (old and worn, not how it is built), which a brand-new one has only
+//     a fraction of (vehicle/pristine.ts, #2124). Only on a model that is sold new.
 
 import { sayName, fullName } from './names.ts';
 import { HORNET_WHEELS } from './hornetBody.ts';
@@ -706,6 +708,7 @@ export const EXTRA_SPECS = [
     tinkers: false, // nobody leaves a throttle stop out on this
     solo: true, // no room for anyone on the back
     wheelShake: 0.9, // old and loose, so its wheels shake a bit more than the quads'
+    looseShake: 0.3, // how much of that is looseness over the quads' 0.6, which a brand-new one has only a fraction of (vehicle/pristine.ts, #2124)
     // A lumpy two-stroke idle, between the yellow's and the kids' quad's.
     safeIdle: 900,
     idleRange: [1300, 1800],

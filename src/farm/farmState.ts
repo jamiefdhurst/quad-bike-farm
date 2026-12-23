@@ -74,6 +74,7 @@ interface KeptQuad {
 export interface KeptUnit {
   id: string;
   model: string;
+  spec?: object | null; // whether it was bought brand new (vehicle/pristine.ts isBrandNew)
   engine: KeptEngine;
   audio: { params: object }; // a swapped engine's sound (vehicle/engineSwap.ts)
   quad: KeptQuad;
@@ -225,7 +226,11 @@ export function restoreVehicle(unit: KeptUnit, s: SavedVehicle | null | undefine
   const q = unit.quad;
   restoreSwap(unit, s.swap); // first: its numbers are the engine's now, and the rest of what is kept goes on top
   if (s.engineOut) unit.engineOut = true;
-  if (num(s.roughness)) e.params.baseRoughness = s.roughness;
+  // A brand-new one's own engine keeps the smooth running it was dealt this load (#2124): nothing but a swap ever roughens it, and a save
+  // made before it was eased holds its old figure. Any other keeps what the save says. (With a swap, restoreSwap has already put the swapped
+  // engine's figure on, the same the save holds, so leaving swaps out only says so.)
+  const asNew = !!prop(unit.spec, 'brandNew') && !s.swap?.params;
+  if (num(s.roughness)) e.params.baseRoughness = asNew ? Math.min(e.params.baseRoughness, s.roughness) : s.roughness;
   if (num(s.hours)) q.usage.hours = s.hours;
   if (num(s.odo)) q.usage.odoMiles = s.odo;
   restoreBonnet(q.bonnet, s.bonnet); // an older save has none: it stays shut

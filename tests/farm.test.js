@@ -189,6 +189,25 @@ describe('a vehicle from one day to the next', () => {
     expect(captureVehicle(unit()).bonnet).toBeNull(); // a quad has none
   });
 
+  it('keeps a brand-new one as smooth as it is dealt each load, even from a save made before it was (#2124); a used one keeps its own', () => {
+    const fresh = () => unit({ strokes: 4, baseRoughness: 0.165 }, { id: 'rb300', brandNew: true }); // as vehicle/pristine.ts deals it
+    const kept = fresh();
+    const data = JSON.parse(JSON.stringify(captureVehicle(kept)));
+    const again = fresh();
+    restoreVehicle(again, data);
+    expect(again.engine.params.baseRoughness).toBe(0.165);
+    const old = fresh();
+    restoreVehicle(old, { ...data, roughness: 0.61 }); // saved when a brand-new one was dealt a used one's roughness
+    expect(old.engine.params.baseRoughness).toBe(0.165);
+    const used = unit({ strokes: 4, baseRoughness: 0.58 }, { id: 'rb300' });
+    restoreVehicle(used, { ...data, roughness: 0.55 }); // serviced since: the save's figure stands
+    expect(used.engine.params.baseRoughness).toBe(0.55);
+    const swapped = Object.assign(fresh(), { audio: { params: {} } });
+    swapped.quad.params = { clutchEngageRpm: 2200, clutchFullRpm: 3200, couplingRpm: 2600 };
+    restoreVehicle(swapped, { ...data, roughness: 0.61, swap: { from: 'rusty', label: 'x', params: { ...swapped.engine.params, baseRoughness: 0.61 }, audio: {} } });
+    expect(swapped.engine.params.baseRoughness).toBe(0.61); // another engine in it is that engine, as rough as it is
+  });
+
   it('keeps a quad\'s seat left off, and an older save leaves it on (#922)', () => {
     const a = unit();
     a.quad.liftSeat = new Seat();

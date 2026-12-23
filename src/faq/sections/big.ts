@@ -120,9 +120,17 @@ export const BIG = {
       q: 'Do brand-new vehicles ever come up in the small ads?',
       a: `Now and then, about one ad in twenty-five. A brand-new one says so on its card ("Brand new, delivery hours only", or "unregistered" for a road vehicle) and costs
           well over the going rate, nearly twice what a tidy second-hand one costs, with no haggling. It arrives spotless: no wear, no faults, no quirks, matching new tyres
-          at the right pressure, and nobody has been at its settings. From then on it wears like any other, so how long it stays that way is up to you. The old bike is never
-          sold new.`,
+          at the right pressure, and nobody has been at its settings, and it runs sweetly. From then on it wears like any other, so how long it stays that way is up to you.
+          The old bike is never sold new.`,
       tip: 'A brand-new vehicle turns up in the small ads now and then, at a price.',
+    },
+    {
+      q: 'Why does a brand-new one tick over so much smoother than ours?',
+      a: `Because nothing in it is worn yet. A brand-new one keeps its model's beat, so a new RB300 still thumps slowly at tickover, but it loses the lumpiness and most
+          of the shake a used one of its kind has, cold as well as warm: it still wants its choke on a cold morning, it just doesn't stumble about once it has it. An old
+          three-wheeler's loose, rattly wheels lose most of their rattle on a new one too. It roughens as it wears, like any other, from that smoother start, and a service never makes a
+          used one as sweet as new.`,
+      tip: 'A brand-new vehicle runs sweetly: its beat without the lumps, until it wears.',
     },
     {
       q: 'What is a project in the small ads?',
