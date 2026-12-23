@@ -6,7 +6,10 @@ import { BenchJob, DEFAULT_BENCH_PARAMS } from '../../src/workshop/benchJobs.ts'
 import { ToolKit } from '../../src/items/toolKit.ts';
 import { Interaction } from '../../src/interaction/interaction.ts';
 import { JOB_SPECS, jobSpec, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS } from '../../src/workshop/handJob.ts';
-import { lookAt, middleOf, offReport, placesToStand } from '../../src/workshop/partReach.ts';
+import { floorUnder, lookAt, middleOf, offReport, placesToStand } from '../../src/workshop/partReach.ts';
+import { SHED_JOBS } from '../../src/workshop/shedJobs.ts';
+import { PIT_DEPTH } from '../../src/workshop/pitShape.ts';
+import { barnRaw } from '../../src/world/barnPlan.ts';
 import { settledWheels } from '../../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.ts';
 import { poseBonnet } from '../../src/vehicle/engineBay.ts';
@@ -24,6 +27,7 @@ import { DEFAULT_FUEL_PARAMS } from '../../src/vehicle/fuelSystem.ts';
 import { TyreSet } from '../../src/vehicle/tyres.ts';
 import { faultKindsFor } from '../../src/vehicle/faults.ts';
 import { ALL_SPECS, buildAllModels, fakeCanvas } from './vehicleModels.js';
+import { IN_THE_AIR, inTheAir } from './partsInTheAir.js';
 
 // Whether every part a vehicle's jobs by hand are on can be found and pointed at (#1878): the vehicle's real model at the bench in a
 // stand-in game whose Interaction is the game's own, every job it has gone through a step at a time, and at each step its part measured
@@ -35,6 +39,8 @@ import { ALL_SPECS, buildAllModels, fakeCanvas } from './vehicleModels.js';
 const YOU = { interactRange: 3.2, eyeHeight: 1.62 };
 /** How near the part a drawn mesh met on the look's line is still the part, or what it sits on (a marker on a carb's face). */
 const ON_IT = 0.06;
+/** The inspection pit's opening, as the barn's plan has it (its width across, halfZ). */
+const PIT = barnRaw().shed.value.pit;
 
 /**
  * Vehicles `ids` built (tests/helpers/vehicleModels.js buildAllModels), with the barn finds' tarps to put on them: the old bike's, and the
@@ -59,6 +65,7 @@ export async function vehiclesFor(ids) {
 export function standIn(built) {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   const { id, model, layout, spec } = built;
+  model.scale.setScalar(spec?.scale ?? 1); // drawn at its size in the game (quad.ts buildQuadLook): the Asp is a small quad's model
   for (const p of settledWheels(layout, { ...DEFAULT_VEHICLE_PARAMS, ...spec?.vehicle }, spec?.scale ?? 1)) model.getObjectByName(p.name)?.position.set(p.x, p.y, p.z);
   poseBonnet(model, 1);
   // The kit the game puts on a vehicle that can have it (quad.ts buildQuadLook), for the jobs that fit it or take it off.
@@ -171,9 +178,71 @@ export function startJob(s, kind, wheel = null) {
   return true;
 }
 
-/** The radius of the unseen ball each part's target is (handJobHost.ts proxyShape). */
+/** The radius of the unseen ball each part's target is (handJobHost.ts proxyShape), in the world: a vehicle drawn smaller has smaller balls. */
 export function ballRadius(s) {
-  return s.host.proxyShape.parameters.radius;
+  return s.host.proxyShape.parameters.radius * s.model.getWorldScale(new THREE.Vector3()).x;
+}
+
+/**
+ * How far `at` is from the nearest surface drawn under `roots` (the vehicle, and the scene a wheel off lies in), leaving out the meshes in
+ * `skip` (the targets), up to `cap` metres, or 0 inside one of the part's `own` meshes that shuts it in: a target further than its own
+ * radius from anything drawn is a ball in the air beside its part, not on it (#1878).
+ */
+export function offDrawn(roots, at, skip, own = new Set(), cap = 0.2) {
+  let best = cap;
+  const box = new THREE.Box3();
+  const tri = new THREE.Triangle();
+  const near = new THREE.Vector3();
+  const walk = (o) => {
+    if (!o.visible || skip.has(o) || best === 0) return;
+    if (isDrawn(o) && o.geometry?.attributes.position) {
+      const g = o.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+      if (own.has(o) && box.containsPoint(at) && inside(o, at)) best = 0; // in its own solid part (a seat, a battery): on it
+      else if (box.distanceToPoint(at) < best) {
+        const pos = g.attributes.position;
+        const index = g.index;
+        const count = index ? index.count : pos.count;
+        const corner = (i, v) => v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(o.matrixWorld);
+        for (let i = 0; i + 2 < count; i += 3) {
+          corner(i, tri.a);
+          corner(i + 1, tri.b);
+          corner(i + 2, tri.c);
+          best = Math.min(best, tri.closestPointToPoint(at, near).distanceTo(at));
+        }
+      }
+    }
+    for (const c of o.children) walk(c);
+  };
+  for (const root of roots) walk(root);
+  return best;
+}
+
+/** What `node` and everything under it is: a part's own meshes. */
+function ownOf(node) {
+  const own = new Set();
+  node?.traverse((o) => own.add(o));
+  return own;
+}
+
+/** Whether `at` is shut in by mesh `m`: a look from it every way along the axes meets it (its faces counted from either side). */
+const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((a) => new THREE.Vector3(...a));
+function inside(m, at) {
+  const mats = Array.isArray(m.material) ? m.material : [m.material];
+  const sides = mats.map((mat) => mat.side);
+  for (const mat of mats) mat.side = THREE.DoubleSide;
+  const ray = new THREE.Raycaster(at, AXES[0], 0, 5);
+  let shut = true;
+  for (const a of AXES) {
+    ray.set(at, a);
+    if (!ray.intersectObject(m, false).length) {
+      shut = false;
+      break;
+    }
+  }
+  mats.forEach((mat, i) => (mat.side = sides[i]));
+  return shut;
 }
 
 /** The middle of part `key`'s target in world space, or null when it has none on the model. */
@@ -191,8 +260,8 @@ function named(o) {
 /**
  * What you'd see in the way of the step's part `key` from `eye`, looking at `at`, once the game has drawn the job as it does with you stood
  * there (HandJobHost.glow and seeThrough), so what it draws over the bodywork and what it cuts away are not in the way: the vehicle's drawn
- * meshes the look meets before the part's own. Only for a part drawn as its own node: one that is a spot (a marker, a screw on a carb)
- * has nothing of its own to be seen, and the look's choosing (measureStep's reach) is all there is to it.
+ * meshes the look meets before the part's own, or, for a spot that draws nothing of its own (a marker, a screw on a carb), before a few
+ * centimetres short of it. Not for a whole part (a tarp), which is its own shape.
  */
 function inTheWay(s, key, eye, at, drawn) {
   const { host, model, game } = s;
@@ -223,6 +292,25 @@ function inTheWay(s, key, eye, at, drawn) {
   host.unfade();
   host.unglow();
   return [...new Set(before.map(named))];
+}
+
+/**
+ * Where you stand down in the inspection pit (workshop/pitShape.ts) with `model` over it, as the pit's own jobs are done (shedJobs.ts
+ * `piece: 'pit'`): along the vehicle's middle, within the pit's width less your own, eye at the pit's floor plus your eye height, within
+ * `reach` of `at`, nearest first.
+ */
+function pitPlaces(model, at, reach) {
+  const floor = floorUnder(model) - PIT_DEPTH;
+  const across = PIT.halfZ - 0.3; // your half width (the capsule) in from its sides
+  const out = [];
+  for (let z = -2.5; z <= 2.5; z += 0.1) {
+    for (const x of [-across, 0, across]) {
+      const feet = model.localToWorld(new THREE.Vector3(x, 0, z)).setY(floor);
+      const eye = feet.clone().setY(floor + YOU.eyeHeight);
+      if (eye.distanceTo(at) <= reach) out.push({ feet, eye, pit: true });
+    }
+  }
+  return out.sort((p, q) => p.eye.distanceTo(at) - q.eye.distanceTo(at));
 }
 
 /**
@@ -258,10 +346,15 @@ function measureStep(s, key, stepId) {
   const part = set.parts.find((p) => p.key === key);
   const at = middleOf(part, set.parts);
   const world = { ...host.reachWorld(model), range: YOU.interactRange, eyeHeight: YOU.eyeHeight };
-  const places = placesToStand(at, model, { reach: item.range?.() ?? world.range, eyeHeight: world.eyeHeight });
+  const reach = item.range?.() ?? world.range;
+  const places = placesToStand(at, model, { reach, eyeHeight: world.eyeHeight });
+  if (SHED_JOBS[hand.job.kind]?.piece === 'pit') places.push(...pitPlaces(model, at, reach));
   if (!places.length) line.landsOn = 'nothing: nowhere to stand within reach';
+  // A target is on what it is for, or by it: no further from anything drawn than its own radius (a whole part is its own shape; a part
+  // off the vehicle is pointed at where it goes, and a wheel off lies on the floor in the scene).
+  if (!hand.parts[key]?.whole && !host.off[key] && !hand.act?.back) line.off = offDrawn([model, s.game.scene], ballAt(s, key), new Set(Object.values(host.proxies)), ownOf(host.nodes[key]));
   // The first place whose look gives the part with nothing in the way of seeing it; else the first whose look gives it, and what is in its way.
-  const drawn = !part.spot && !hand.parts[key]?.whole;
+  const drawn = !hand.parts[key]?.whole;
   for (const [i, place] of places.entries()) {
     const got = lookAt(place.eye, at, world);
     if (got === item) {
@@ -320,7 +413,7 @@ function overlapsOf(s) {
 export function measureJob(s, label) {
   const { host, model } = s;
   const hand = host.hand;
-  const out = { label, parts: [], overlaps: overlapsOf(s) };
+  const out = { label, parts: [], overlaps: overlapsOf(s), radius: ballRadius(s) };
   for (let n = 0; hand.step && n < 80; n++) {
     const step = hand.step;
     const act = hand.act;
@@ -412,6 +505,8 @@ export function measureYard(s, label) {
     const item = s.items.find((it) => it.target === pick.proxies[i]);
     const part = set.parts[i];
     const line = { key: g.part, name: g.name, onModel: !!g.node, reached: false, landsOn: null, blocked: [] };
+    const skip = new Set([...pick.proxies, ...Object.values(host.proxies)]);
+    if (!part?.whole) line.off = offDrawn([model], pick.proxies[i].getWorldPosition(new THREE.Vector3()), skip, ownOf(g.node));
     const at = middleOf(part, set.parts);
     const places = placesToStand(at, model, { reach: item.range?.() ?? world.range, eyeHeight: world.eyeHeight });
     if (!places.length) line.landsOn = 'nothing: nowhere to stand within reach';
@@ -428,7 +523,7 @@ export function measureYard(s, label) {
     parts.push(line);
   }
   const overlaps = [];
-  const r = pick.proxyGeometry.parameters.radius;
+  const r = pick.proxyGeometry.parameters.radius * model.getWorldScale(new THREE.Vector3()).x;
   const at = pick.proxies.map((p) => p.getWorldPosition(new THREE.Vector3()));
   for (let i = 0; i < at.length; i++) {
     for (let j = i + 1; j < at.length; j++) {
@@ -436,12 +531,13 @@ export function measureYard(s, label) {
       if (d < r) overlaps.push({ a: pick.groups[i].part, b: pick.groups[j].part, d });
     }
   }
-  return { label, parts, overlaps };
+  return { label, parts, overlaps, radius: r };
 }
 
 /**
  * The failures in `results`, one line each, the same part on the same job once: a part not reached dead on, bodywork in the way of the look
- * at it, a part a step is on that isn't on the model, or two parts' balls overlapping by more than half.
+ * at it, a part a step is on that isn't on the model, two parts' balls overlapping by more than half, or a target further from anything
+ * drawn than it is wide that isn't on the list of those that were (partsInTheAir.js).
  */
 export function failures(results) {
   const out = new Set();
@@ -456,10 +552,18 @@ export function failures(results) {
       if (!p.onModel) out.add(`${r.label}: the ${p.name} (${p.key}) is not on the model`);
       else if (!p.reached) out.add(`${r.label}: the ${p.name} (${p.key}): a look lands on ${p.landsOn}`);
       if (p.blocked.length) out.add(`${r.label}: the ${p.name} (${p.key}): in the way, ${p.blocked.join(', ')}`);
+      if (p.off > r.radius && !inTheAir(r.label.split(' ')[0], p.key)) out.add(`${r.label}: the ${p.name} (${p.key}): its target is ${(p.off * 100).toFixed(1)} cm from anything drawn`);
     }
     for (const o of r.overlaps) out.add(`${r.label}: the ${o.a} and the ${o.b} overlap, ${(o.d * 100).toFixed(1)} cm apart`);
   }
   return [...out];
+}
+
+/** The parts of vehicle `id` on the list of those in the air (partsInTheAir.js) whose target in `results` is now on what it is for, or not measured. */
+export function backOnTheirParts(id, results) {
+  const off = new Set();
+  for (const r of results) for (const p of r.parts ?? []) if (p.off > r.radius) off.add(p.key);
+  return Object.entries(IN_THE_AIR).filter(([key, ids]) => ids.includes(id) && !off.has(key)).map(([key]) => `${id}: the ${key} is on its part now, so comes off the list`);
 }
 
 /** The quads, the rusty one with them (tests/handJobReachQuads.test.js); every other vehicle is in tests/handJobReachOthers.test.js. */
@@ -476,10 +580,13 @@ export function reachOthers() {
  */
 export function reachSuite(family, ids) {
   describe(`every part a job is on can be found and pointed at, on ${family} (#1878)`, () => {
-    it('at the bench, every job: each step\'s part on the model, a look dead on at it from somewhere you can stand within reach gives it with nothing in the way, and no two of the job\'s parts\' targets more than half inside each other', async () => {
+    const seen = new Map(); // each vehicle's measures, at the bench and in the yard, for the last test
+
+    it('at the bench, every job: each step\'s part on the model, a look dead on at it from somewhere you can stand within reach gives it with nothing in the way, its target on or by what it is for, and no two of the job\'s parts\' targets more than half inside each other', async () => {
       const built = await vehiclesFor(ids);
       for (const b of built) {
         const results = measureVehicle(b);
+        seen.set(b.id, results);
         expect(results.length, `${b.id}'s jobs`).toBe(jobsOn(b.id, b.layout).length);
         expect(results.flatMap((r) => r.parts ?? []).length, `${b.id}'s parts`).toBeGreaterThan(results.length);
         expect(failures(results), b.id).toEqual([]);
@@ -491,10 +598,19 @@ export function reachSuite(family, ids) {
       for (const b of built) {
         const s = yardStandIn(b);
         const result = measureYard(s, `${b.id} in the yard`);
+        seen.set(b.id, [...(seen.get(b.id) ?? []), result]);
         expect(result.parts.length, `${b.id}'s parts in the yard`).toBeGreaterThan(10);
         const set = s.host.targetSet();
         const off = offReport(set.parts, s.host.reachWorld(set.model), 3).filter((l) => l.misses['the vehicle']).map((l) => `${b.id}: a look 3 degrees off the ${l.name} lands on the vehicle`);
         expect([...failures([result]), ...off], b.id).toEqual([]);
+      }
+    });
+
+    it('the list of targets in the air (partsInTheAir.js) only shrinks: each part on it is still off what it is for, at the bench or in the yard', async () => {
+      const built = await vehiclesFor(ids);
+      for (const b of built) {
+        const results = seen.get(b.id)?.some((r) => r.label.endsWith('in the yard')) ? seen.get(b.id) : [...measureVehicle(b), measureYard(yardStandIn(b), `${b.id} in the yard`)];
+        expect(backOnTheirParts(b.id, results), b.id).toEqual([]);
       }
     });
   });
