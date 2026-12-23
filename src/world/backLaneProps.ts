@@ -126,13 +126,15 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     fixedBox(fp.x, heights.heightAt(fp.x, fp.z) + 1, fp.z, LANE_POSTS.fingerpost, 1.1, LANE_POSTS.fingerpost);
   }
   // The stile, shut to anything on wheels by one box, its steps inside it: across the hedge's whole gap where hedge runs up to it, else its own posts and
-  // rail (#1017, laneHedges.js `laneStile`). On foot it is shut too, until stiles are climbed (#709).
+  // rail (#1017, laneHedges.js `laneStile`). On foot it is shut too, until stiles are climbed (#709). Where the footpath leaves on the common there is
+  // none (#1241), but its timber's numbers are still drawn and thrown away, so the ford and the trees after it are dealt as they were
+  // (`BACK_LANE_DRAWS_BEFORE_TREES` in lanePlaces.ts counts them).
   const stile = laneStile(road, (x, z) => heights.heightAt(x, z));
   if (stile) {
     place(kit.buildStile(random), stile.s, stile.side, hedgeOffset(road, stile.s, stile.side), stile.yaw);
     const b = stile.box;
     fixedBox(b.x, b.y, b.z, b.hx, b.hy, b.hz, b.turn);
-  }
+  } else if (road.footpath) kit.stileDraws(random);
 }
 
 function pointAtTangent(road: Road, s: number): { tx: number, tz: number } {

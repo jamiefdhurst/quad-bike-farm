@@ -7,25 +7,29 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
-import { laneGaps, laneGates, laneHedgeRuns, laneStile, sidePoint, hedgeOffset, STILE_HALF, STILE_OWN_HALF, STILE_SOLID_TOP } from '../src/world/laneHedges.ts';
+import { laneGaps, laneGates, laneHedgeRuns, laneStile, moorStretch, sidePoint, hedgeOffset, MOOR_SIDE, STILE_HALF, STILE_SOLID_TOP } from '../src/world/laneHedges.ts';
+import { laneFingerpost, LANE_POSTS } from '../src/world/lanePlaces.ts';
 import { layLaneHedge } from '../src/world/hedgeLay.ts';
 import { CHASSIS_COLLIDER } from '../src/vehicle/quadPhysics.ts';
 import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.ts';
 
-// Back Lane's stile in a real Rapier world, with the ground held level at it as hutEntry.test.js holds it at the hut, and a vehicle's bodywork box driven
-// off the tarmac at it with a character controller (#1017): a stile is for walkers, so nothing on wheels gets over it or through its gap. On today's farm
-// the stile stands on the Moor's open side (#713), with no hedge beside it, so the lane's own builder is built and the stile alone is shut, no wall
-// beyond its posts; the same stile in a hedge (the road with no common) shuts the hedge's whole gap, laid with the hedge's own colliders.
+// Back Lane's footpath and its stile in a real Rapier world, with the ground held level at the crossing as hutEntry.test.js holds it at the hut, and a
+// vehicle's bodywork box driven off the tarmac there with a character controller. The footpath leaves the lane on the Moor's open side (#713), where
+// there is no hedge for a stile to cross, so none stands there (#1241): the lane's own builder is built and a quad rides straight out onto the common,
+// past the fingerpost by the tarmac. Where a footpath leaves through a hedge (the road with no common) the stile shuts the hedge's whole gap to anything
+// on wheels (#1017), laid with the hedge's own colliders: a stile is for walkers.
 const road = roadNetwork(LAYOUT).road('backLane');
-const stile = laneGaps(road).find((g) => g.kind === 'stile');
-const gate = laneGates(road)[0];
 const hedgedRoad = { ...road, moor: undefined }; // no common, so the hedge runs right up to the stile both sides
+const stile = laneGaps(hedgedRoad).find((g) => g.kind === 'stile'); // where the footpath crosses the lane's edge, the same place on both roads
+const gate = laneGates(road)[0];
 const SPEED = 4; // m/s, a quad nosing into a gateway
 const real = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
 const at = sidePoint(road, stile.s, stile.side, hedgeOffset(road, stile.s, stile.side));
 const ground = real.heightAt(at.x, at.z);
 let world;
 let hedged;
+let lane; // what the lane's builder returned: its furniture's groups
+const laneBoxes = []; // every fixed box it made: [x, y, z, hx, hy, hz, turn]
 
 const boxAt = (w, k) =>
   w.createCollider(RAPIER.ColliderDesc.cuboid(k.hx, k.hy, k.hz).setTranslation(k.x, k.y, k.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k.turn ?? 0)));
@@ -43,8 +47,11 @@ async function build() {
   world = levelWorld();
   const heights = Object.create(real);
   heights.heightAt = () => ground;
-  const fixedBox = (x, y, z, hx, hy, hz, turn = 0) => boxAt(world, { x, y, z, hx, hy, hz, turn });
-  buildBackLaneProps({ ...headlessContext(), layout: LAYOUT, heights, fixedBox, physics: world, RAPIER });
+  const fixedBox = (x, y, z, hx, hy, hz, turn = 0) => {
+    laneBoxes.push([x, y, z, hx, hy, hz, turn]);
+    return boxAt(world, { x, y, z, hx, hy, hz, turn });
+  };
+  lane = buildBackLaneProps({ ...headlessContext(), layout: LAYOUT, heights, fixedBox, physics: world, RAPIER });
   vi.unstubAllGlobals();
   // The stile in a hedge: the hedge's colliders 20 m either side of it, as layLaneHedge lays them, and the stile's box.
   hedged = levelWorld();
@@ -92,10 +99,32 @@ const MOTO = { ...MOTO_LAYOUT.chassis, clear: 0.15 }; // the mini moto's, the na
 
 beforeAll(build);
 
-describe("Back Lane's stile, where it stands on the Moor's open side", () => {
-  it('has no hedge beside it, so its box is its own posts and rail', () => {
-    expect(laneStile(road).hedged).toBe(false);
-    expect(laneStile(road).box.hx).toBe(STILE_OWN_HALF);
+describe("Back Lane's footpath, where it leaves the lane on the Moor's open side (#1241)", () => {
+  it('leaves the lane between the cattle grids, on the side open to the common, where no hedge runs', () => {
+    const moor = moorStretch(road);
+    expect(stile.side).toBe(MOOR_SIDE);
+    expect(stile.s).toBeGreaterThan(moor.from);
+    expect(stile.s).toBeLessThan(moor.to);
+    expect(laneHedgeRuns(road, laneGaps(road)).some((r) => r.side === stile.side && r.from < stile.s && r.to > stile.s)).toBe(false);
+  });
+
+  it('has no stile there, and no gap kept for one', () => {
+    expect(laneStile(road)).toBe(null);
+    expect(laneGaps(road).filter((g) => g.kind === 'stile')).toEqual([]);
+  });
+
+  it('builds no stile: nothing of the lane stands within 1.5 m of the crossing, and no collider is there', () => {
+    const near = [];
+    for (const g of lane.groups) {
+      g.updateMatrixWorld(true);
+      g.traverse((o) => {
+        if (!o.isMesh) return;
+        const p = o.getWorldPosition(new THREE.Vector3());
+        if (Math.hypot(p.x - at.x, p.z - at.z) < 1.5) near.push(o.name || o.parent?.name || 'a mesh');
+      });
+    }
+    expect(near).toEqual([]);
+    expect(laneBoxes.filter(([x, , z]) => Math.hypot(x - at.x, z - at.z) < 1.5)).toEqual([]);
   });
 
   it("lets a quad through one of the lane's field gates (the drive below gets through where nothing stands)", () => {
@@ -103,25 +132,28 @@ describe("Back Lane's stile, where it stands on the Moor's open side", () => {
     expect(reached).toBeGreaterThan(line + 3);
   });
 
-  it('stops a quad driven at it, at its middle and to either side (#1017)', () => {
-    for (const along of [-0.5, 0, 0.5]) {
-      const { reached, line } = driveOut(world, road, stile.s + along, stile.side, QUAD);
-      expect(reached, `${along} m along`).toBeLessThan(line);
+  it('lets a quad and the mini moto ride straight off the lane onto the common at the crossing and to either side of it', () => {
+    for (const along of [-1.5, -0.5, 0, 0.5, 1.5]) { // not 3 m back, where the fingerpost stands by the tarmac
+      for (const [what, chassis] of [['quad', QUAD], ['mini moto', MOTO]]) {
+        const { reached, line } = driveOut(world, road, stile.s + along, stile.side, chassis);
+        expect(reached, `the ${what}, ${along} m along`).toBeGreaterThan(line + 3);
+      }
     }
   });
 
-  it('stops the mini moto, narrower than anything else on wheels, anywhere across it (#1017)', () => {
-    for (let along = -0.75; along <= 0.75 + 1e-9; along += 0.15) {
-      const { reached, line } = driveOut(world, road, stile.s + along, stile.side, MOTO);
-      expect(reached, `${along.toFixed(2)} m along`).toBeLessThan(line);
-    }
-  });
-
-  it('is no wall beyond its posts: a quad goes by 1.5 m to either side, onto the common', () => {
-    for (const along of [-1.5, 1.5]) { // a box the gap's width would stop it; not 3 m back, where the fingerpost stands by the tarmac
-      const { reached, line } = driveOut(world, road, stile.s + along, stile.side, QUAD);
-      expect(reached, `${along} m along`).toBeGreaterThan(line + 3);
-    }
+  it('still has its fingerpost by the lane, 3 m before the crossing, built, solid and on the list of placed things', async () => {
+    const fp = laneFingerpost(road);
+    const p = sidePoint(road, stile.s - 3, stile.side, road.halfWidth + 0.8);
+    expect(fp.x).toBeCloseTo(p.x, 6);
+    expect(fp.z).toBeCloseTo(p.z, 6);
+    expect(laneBoxes.filter(([x, , z, hx]) => Math.hypot(x - fp.x, z - fp.z) < 1e-6 && hx === LANE_POSTS.fingerpost).length).toBe(1);
+    let built = 0;
+    for (const g of lane.groups) for (const o of g.children) if (Math.hypot(o.position.x - fp.x, o.position.z - fp.z) < 1e-6) built++;
+    expect(built).toBe(1);
+    const { farmPlacements } = await import('../src/world/farmPlacement.ts');
+    const listed = farmPlacements(LAYOUT);
+    expect(listed.filter((t) => t.name === "Back Lane's fingerpost").length).toBe(1);
+    expect(listed.filter((t) => t.name === "Back Lane's stile")).toEqual([]);
   });
 });
 
@@ -147,9 +179,9 @@ describe("Back Lane's stile in a hedge", () => {
   });
 });
 
-describe("Back Lane's stile on the farm's own ground", () => {
+describe("A stile in a hedge on the farm's own ground", () => {
   it('is solid from under the ground to over its posts, wherever the ground falls under it', () => {
-    const st = laneStile(road, (x, z) => real.heightAt(x, z));
+    const st = laneStile(hedgedRoad, (x, z) => real.heightAt(x, z)); // at the footpath's crossing, with the hedge run up to it
     expect(st.s).toBeCloseTo(stile.s, 6);
     for (const a of [-st.box.hx, 0, st.box.hx]) {
       const p = sidePoint(road, st.s + a, st.side, hedgeOffset(road, st.s, st.side));
@@ -157,13 +189,5 @@ describe("Back Lane's stile on the farm's own ground", () => {
       expect(st.box.y - st.box.hy).toBeLessThan(h);
       expect(st.box.y + st.box.hy).toBeGreaterThanOrEqual(h + STILE_SOLID_TOP - 0.05);
     }
-  });
-
-  it("is on the farm's list of placed things, solid and its gap's own, breaking no rule", async () => {
-    const { farmPlacements, placementBreaks } = await import('../src/world/farmPlacement.ts');
-    const listed = farmPlacements(LAYOUT).filter((t) => t.name === "Back Lane's stile");
-    expect(listed.length).toBe(1);
-    expect(listed[0].solid).toBe(true);
-    expect(placementBreaks(listed[0], LAYOUT)).toEqual([]);
   });
 });
