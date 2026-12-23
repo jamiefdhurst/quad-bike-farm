@@ -5,8 +5,9 @@
 
 import * as THREE from 'three';
 import { roadNetwork, type Road } from './roads.ts';
-import { laneHedgeRuns, laneTrees, sidePoint, hedgeOffset } from './laneHedges.ts';
-import { layHedges } from './backLaneProps.ts';
+import { laneHedgeRuns } from './laneHedges.ts';
+import { layHedges, laneTreesAt } from './backLaneProps.ts';
+import { laneTreeSpots, FLAG_POST } from './lanePlaces.ts';
 import { buildVerge } from './laneVerge.ts';
 import { HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
@@ -23,7 +24,7 @@ export { aRoadGaps } from './aRoadFittings.ts'; // where its hedge breaks: pure,
 
 /** Builds the A-road's hedges, trees and verge, and its junctions' and bus bay's furniture. `c` is the props context (props.ts). Null on a farm without an A-road. */
 export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwap: HedgeSwap, road: Road } | null {
-  const { scene, layout, heights, fixedBox, models, random, physics, RAPIER, anchors } = c;
+  const { scene, layout, heights, fixedBox, random } = c;
   const net = roadNetwork(layout);
   const a = net.road('aRoad');
   if (!a) return null;
@@ -32,16 +33,8 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
   const gaps = aRoadGaps(net, a, layout);
   const { near, far } = layHedges(c, a, laneHedgeRuns(a, gaps), 'aRoadHedgesFar', A_ROAD_HEDGE_HEIGHT);
 
-  // Hedgerow trees, oaks and ash alternately, in the hedge line with a trunk collider each (the winch can hook them).
-  const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
-  for (const t of laneTrees(a, random, gaps)) {
-    const p = sidePoint(a, t.s, t.side, hedgeOffset(a, t.s, t.side));
-    const y = heights.heightAt(p.x, p.z);
-    mats[random() < 0.5 ? 0 : 1].push(matrixAt(p.x, y - 0.15, p.z, random() * Math.PI * 2, t.scale));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * t.scale, 0.32 * t.scale).setTranslation(p.x, y + 2.5 * t.scale, p.z));
-    anchors?.push({ x: p.x, y, z: p.z, r: 0.32 * t.scale });
-  }
-  c.scatter.oaks(models, mats);
+  // Hedgerow trees, oaks and ash alternately, in the hedge line with a trunk collider each: where they stand is lanePlaces.ts, which the farm's list reads (#1228).
+  laneTreesAt(c, laneTreeSpots(a, random, gaps));
   buildVerge(c, a, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)));
 
   // Cat's eyes: a twin-lens stud in the middle of the road every `eyes` m, flush with the tarmac, in tiles so the far ones are culled.
@@ -76,7 +69,7 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
     flag.position.set(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) - SIGN_FOOT, by.flag.z);
     flag.rotation.y = by.flag.yaw;
     group.add(flag);
-    fixedBox(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) + 1.5, by.flag.z, 0.1, 1.5, 0.1);
+    fixedBox(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) + 1.5, by.flag.z, FLAG_POST, 1.5, FLAG_POST); // listed as lanePlaces.ts `busStopThing` (#1228)
   }
   scene.add(group);
   return { group, hedgeSwap: new HedgeSwap(near, far), road: a };

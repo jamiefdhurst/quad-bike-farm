@@ -12,37 +12,13 @@ import { timberTexture } from './kits/timber.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import * as furniture from './roadFurniture.ts';
+import { cottagePlans, cottageBoxes, frontWallRuns, FRONT_WALL } from './lanePlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 
-/** A cottage's plan, as the village's cottage record: where, its size, its walls, its door's colour and any paint. */
-export interface CottagePlan {
-  id: string; x: number; z: number; yaw: number; halfX: number; halfZ: number; wallHeight: number; ridge: number; wall: string; door: string; paint?: string;
-}
+// Where the cottages, their garden hedges and their front wall stand: pure, so the farm's list of placed things reads the same (#1228).
+export { cottagePlans, cottageBoxes, COTTAGE_FRONT, type CottagePlan, type CottageBox } from './lanePlaces.ts';
 
-/** A collider of a cottage or its garden's hedges: its middle, half sizes and height. */
-export interface CottageBox { x: number; z: number; hx: number; hz: number; h: number }
-
-export const COTTAGE_FRONT = -Math.PI / 2; // yaw: the village's buildings face +z, so this one looks west, to the lane
 const SINK = 0.04; // m a post stands into the ground
-
-/** The two cottages' plans in game metres: each as the village's cottage record, 10 m apart along the lane (a gap between them for a side path), their garden behind. */
-export function cottagePlans(F: { minX: number, minZ: number, maxZ: number }): CottagePlan[] {
-  const cx = F.minX + 10.2; // the house's middle, so its front wall is 6.8 m from the plot's front
-  const mid = (F.minZ + F.maxZ) / 2;
-  const base = { yaw: COTTAGE_FRONT, halfX: 3.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, x: cx };
-  return [
-    { ...base, id: 'lane1', z: mid - 5.2, wall: 'stone', door: '#2d4a3a' },
-    { ...base, id: 'lane2', z: mid + 5.2, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
-  ];
-}
-
-/** The colliders of a cottage turned to face west and its garden's hedges: [{ x, z, hx, hz, h }] (the village's own `solid` is only for a yaw of 0 or a half turn). */
-export function cottageBoxes(b: Pick<CottagePlan, 'x' | 'z' | 'halfX' | 'halfZ' | 'wallHeight'>, depth: number): CottageBox[] {
-  const out: CottageBox[] = [{ x: b.x, z: b.z, hx: b.halfZ, hz: b.halfX, h: b.wallHeight + 0.6 }];
-  for (const sz of [-1, 1]) out.push({ x: b.x + b.halfZ + (depth - 1) / 2, z: b.z + sz * (b.halfX + 0.9), hx: (depth + 1) / 2, hz: 0.4, h: 1.5 });
-  out.push({ x: b.x + b.halfZ + depth, z: b.z, hx: 0.4, hz: b.halfX + 1.4, h: 1.5 });
-  return out;
-}
 
 /** Builds the lane's fittings. `c` is the props context (props.ts). Null on a farm without them. */
 export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | null {
@@ -69,16 +45,8 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
     for (const q of cottageBoxes(b, depth)) fixedBox(q.x, y + q.h / 2, q.z, q.hx, q.h / 2 + 0.3, q.hz);
   });
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
-  const frontX = F.cottages.minX + 2.2;
-  const paths = plans.map((b) => b.z);
-  let z = F.cottages.minZ + 0.5;
-  const wallRuns: Array<[number, number]> = [];
-  for (const p of [...paths, F.cottages.maxZ - 0.5]) {
-    const end = p === F.cottages.maxZ - 0.5 ? p : p - 0.7;
-    if (end - z > 0.5) wallRuns.push([z, end]);
-    z = p + 0.7;
-  }
-  for (const [z0, z1] of wallRuns) {
+  const frontX = F.cottages.minX + FRONT_WALL.in;
+  for (const [z0, z1] of frontWallRuns(F.cottages, plans)) {
     const len = z1 - z0;
     const y = heights.heightAt(frontX, (z0 + z1) / 2);
     const wall = new THREE.Mesh(worldBox(0.45, 0.95, len, 1), stone);
@@ -87,7 +55,7 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
     const coping = new THREE.Mesh(worldBox(0.55, 0.1, len + 0.06, 1), stone);
     coping.position.set(frontX, y + 0.93, (z0 + z1) / 2);
     group.add(coping);
-    fixedBox(frontX, y + 0.5, (z0 + z1) / 2, 0.25, 0.55, len / 2);
+    fixedBox(frontX, y + 0.5, (z0 + z1) / 2, FRONT_WALL.half, 0.55, len / 2);
   }
 
   // One more field gateway in her hedge (none at the small farm's track, which is open, #1082): a timber post each side and a shut five-bar leaf between, the leaf hung from the south post.

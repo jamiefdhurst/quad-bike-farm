@@ -5,8 +5,9 @@
 
 import * as THREE from 'three';
 import { roadNetwork, type Road, type RoadSample } from './roads.ts';
-import { laneHedgeRuns, laneTrees, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.ts';
-import { laneSigns, laneGrates, sAlong, footpathSide } from './laneSigns.ts';
+import { laneHedgeRuns, hedgeOffset, sidePoint, laneGates, laneGaps, laneStile, GATE_HALF } from './laneHedges.ts';
+import { sAlong } from './laneSigns.ts';
+import { laneTreeSpots, laneGatePosts, laneSignSpots, laneFingerpost, laneDrains, LANE_POSTS, LANE_TRUNK, type LaneTreeSpot } from './lanePlaces.ts';
 import * as kit from './roadSigns.ts';
 import { leafReach } from './hedgeSolid.ts';
 import { layLaneHedge } from './hedgeLay.ts';
@@ -38,14 +39,13 @@ function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, 
   const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const along = (d: number) => ({ x: mid.x + mid.tx * d, z: mid.z + mid.tz * d });
-  for (const d of [-GATE_HALF + 0.1, GATE_HALF - 0.1]) {
-    const q = along(d);
+  for (const q of laneGatePosts(road, g).posts) { // lanePlaces.ts, which the farm's list of placed things reads (#1228)
     const py = heights.heightAt(q.x, q.z);
     const p = gatePost('capped', { post, cap: iron });
     p.position.set(q.x, py, q.z);
     p.rotation.y = yaw;
     group.add(p);
-    fixedBox(q.x, py + 0.7, q.z, 0.12, 0.95, 0.12, yaw);
+    fixedBox(q.x, py + 0.7, q.z, LANE_POSTS.gate, 0.95, LANE_POSTS.gate, yaw);
   }
   // Mud and gravel washed out across the gateway onto the road, from the tarmac to a metre past the gate.
   const wash = washTexture({ seed: 21 + Math.round(g.s) });
@@ -96,32 +96,34 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     groupAt(s).add(obj);
     return p;
   };
-  for (const sg of laneSigns(road)) {
-    if (sg.kind === 'fingerpost') continue; // placed with the stile below
-    const off = hedgeOffset(road, sg.s, sg.side) - 1.3;
+  // Where each sign, the drains and the fingerpost stand is lanePlaces.ts, which the farm's list of placed things reads (#1228).
+  const stand = (obj: THREE.Object3D, p: { x: number, z: number }, s: number, yaw: number) => {
+    obj.position.set(p.x, heights.heightAt(p.x, p.z), p.z);
+    obj.rotation.y = yaw;
+    groupAt(s).add(obj);
+  };
+  for (const sg of laneSignSpots(road)) { // the fingerpost is placed with the stile below
     const t = pointAtTangent(road, sg.s);
     // A sign faces the traffic that reads it: back along the way they come, or across the road for a chevron or the gauge.
     const toward = sg.facing === 0 ? { x: -t.tz * sg.side, z: t.tx * sg.side } : { x: -t.tx * sg.facing, z: -t.tz * sg.facing };
     const yaw = Math.atan2(toward.x, toward.z);
     const make = sg.kind === 'gauge' ? () => kit.buildDepthGauge(random) : SIGN_MAKERS[sg.kind];
     const obj = (proto[sg.kind] ??= made(make, sg.kind)).clone();
-    const p = place(obj, sg.s, sg.side, sg.kind === 'gauge' ? road.halfWidth + 0.9 : off, yaw);
-    fixedBox(p.x, heights.heightAt(p.x, p.z) + 1, p.z, 0.07, 1.1, 0.07);
+    stand(obj, sg, sg.s, yaw);
+    fixedBox(sg.x, heights.heightAt(sg.x, sg.z) + 1, sg.z, LANE_POSTS.sign, 1.1, LANE_POSTS.sign);
   }
   const grate = buildDrainGrate();
-  for (const g of laneGrates(road)) {
-    const p = sidePoint(road, g.s, g.side, road.halfWidth - 0.3);
+  for (const d of laneDrains(road)) {
     const m = grate.clone();
-    m.position.set(p.x, heights.heightAt(p.x, p.z) + 0.062, p.z);
-    m.rotation.y = Math.atan2(-p.tz, p.tx);
-    groupAt(g.s).add(m);
+    m.position.set(d.x, heights.heightAt(d.x, d.z) + 0.062, d.z);
+    m.rotation.y = d.yaw;
+    groupAt(d.s).add(m);
   }
-  if (road.footpath) {
-    const s = sAlong(road, road.footpath.at[0], road.footpath.at[1]);
-    const side = footpathSide(road);
+  const fp = laneFingerpost(road);
+  if (fp && road.footpath) {
     const dir = { x: road.footpath.to[0] - road.footpath.at[0], z: road.footpath.to[1] - road.footpath.at[1] };
-    const post = place(kit.buildFingerpost(random), s - 3, side, road.halfWidth + 0.8, Math.atan2(-dir.z, dir.x));
-    fixedBox(post.x, heights.heightAt(post.x, post.z) + 1, post.z, 0.1, 1.1, 0.1);
+    stand(kit.buildFingerpost(random), fp, fp.s - 3, Math.atan2(-dir.z, dir.x));
+    fixedBox(fp.x, heights.heightAt(fp.x, fp.z) + 1, fp.z, LANE_POSTS.fingerpost, 1.1, LANE_POSTS.fingerpost);
   }
   // The stile, shut to anything on wheels by one box, its steps inside it: across the hedge's whole gap where hedge runs up to it, else its own posts and
   // rail (#1017, laneHedges.js `laneStile`). On foot it is shut too, until stiles are climbed (#709).
@@ -208,6 +210,22 @@ export function layHedges(c: BuildContext, road: Road, runs: HedgeRun[], name: s
   return { near, far };
 }
 
+/**
+ * Stands a lane's hedgerow trees, oaks and ash alternately, in the hedge line with a trunk collider each (the winch can hook them), at `spots`
+ * (lanePlaces.ts `laneTreeSpots`): each tree's model and turn are drawn from the builder's stream after its places, as they always were. Back Lane's and the A-road's.
+ */
+export function laneTreesAt(c: BuildContext, spots: LaneTreeSpot[]): void {
+  const { heights, random, physics, RAPIER, anchors, models } = c;
+  const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
+  for (const t of spots) {
+    const y = heights.heightAt(t.x, t.z);
+    mats[random() < 0.5 ? 0 : 1].push(matrixAt(t.x, y - 0.15, t.z, random() * Math.PI * 2, t.scale));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(LANE_TRUNK.hh * t.scale, LANE_TRUNK.r * t.scale).setTranslation(t.x, y + LANE_TRUNK.hh * t.scale, t.z));
+    anchors?.push({ x: t.x, y, z: t.z, r: LANE_TRUNK.r * t.scale });
+  }
+  c.scatter.oaks(models, mats);
+}
+
 export const FURNITURE_STRETCH = 250; // m of road, about, to each group of the lane's furniture: each is left out by distance on its own (#1018)
 
 /**
@@ -233,7 +251,7 @@ export function furnitureGroups(road: Pick<Road, 'length'>): { at: GroupAt, used
 
 /** Builds the lane's hedges, their colliders and its gates. `c` is the props context (props.ts). Null on a farm with no Back Lane. */
 export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], hedgeSwap: HedgeSwap, road: Road } | null {
-  const { scene, layout, heights, models, random } = c;
+  const { scene, layout, random } = c;
   const net = roadNetwork(layout);
   const road = net.road('backLane');
   if (!road) return null;
@@ -243,17 +261,7 @@ export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], he
   for (const g of laneGates(road)) buildGate(road, g, c, stretches.at(g.s), points);
   buildFurniture(road, c, stretches.at);
   buildFord(road, c, stretches.at, points);
-  // Hedgerow trees, oaks and ash alternately, in the hedge line with a trunk collider each (the winch can hook them).
-  const { physics, RAPIER, anchors } = c;
-  const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
-  for (const t of laneTrees(road, random, laneGaps(road))) {
-    const p = sidePoint(road, t.s, t.side, hedgeOffset(road, t.s, t.side));
-    const y = heights.heightAt(p.x, p.z);
-    mats[random() < 0.5 ? 0 : 1].push(matrixAt(p.x, y - 0.15, p.z, random() * Math.PI * 2, t.scale));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * t.scale, 0.32 * t.scale).setTranslation(p.x, y + 2.5 * t.scale, p.z));
-    anchors?.push({ x: p.x, y, z: p.z, r: 0.32 * t.scale });
-  }
-  c.scatter.oaks(models, mats);
+  laneTreesAt(c, laneTreeSpots(road, random, laneGaps(road))); // where they stand: lanePlaces.ts, which the farm's list of placed things reads (#1228)
   // The verge: bare at the gates, the stile and the ford, where it is trampled or washed.
   const gaps = laneGaps(road);
   buildVerge(c, road, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)));

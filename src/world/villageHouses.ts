@@ -7,12 +7,13 @@ import { frameFor, sideFrame, mixed, type VillageContext, type BuildingOf } from
 import { gardenHedges, frontDoorX, FRONT_GARDEN, type GardenHedge } from './village.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerBox, type Frame, type KitMaterials } from './villageKit.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
+import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A house: a cottage of the street or the lane, or the small farm's farmhouse. */
 type House = BuildingOf<'cottage' | 'farmhouse'>;
 
-/** The designs `buildHouse` makes. */
-export const HOUSE_DESIGNS = ['thatched', 'gabled', 'bungalow', 'terrace', 'farmhouse'];
+/** The designs `buildHouse` makes (villagePlaces.ts, which the placement list reads too). */
+export { HOUSE_DESIGNS } from './villagePlaces.ts';
 
 /** The height of a point of the house's local (x, z) over its floor, from the ground there: where a path or a hedge stands on a sloping garden. */
 function groundAt(ctx: Pick<VillageContext, 'heights'>, f: Frame, lx: number, lz: number): number {
@@ -40,12 +41,13 @@ function frontGarden(ctx: VillageContext, f: Frame, b: House, hedges: GardenHedg
   const { depth, gap } = FRONT_GARDEN;
   const doorX = frontDoorX(b);
   const z = b.halfZ + depth;
+  const posts = frontGardenPosts(b); // where the placement list has them (villagePlaces.ts, #1228)
   for (const p of hedges) if (p.part === 'front') standing(ctx, f, p.w, p.h, p.d, M.hedge, p.x, p.z, { solid: true });
-  for (const sign of [-1, 1]) {
+  for (const p of posts.gate) {
     // A gatepost each side of the gap, with a stone cap.
-    standing(ctx, f, 0.2, 1.25, 0.2, M.timber, doorX + sign * gap, z, { sink: 0.5, solid: true, tile: 0.6 });
-    const cap = groundAt(ctx, f, doorX + sign * gap, z) + 1.27;
-    f.box(0.28, 0.07, 0.28, M.stone, doorX + sign * gap, cap, z, 1);
+    standing(ctx, f, VILLAGE_SOLID.gatepost, 1.25, VILLAGE_SOLID.gatepost, M.timber, p.x, p.z, { sink: 0.5, solid: true, tile: 0.6 });
+    const cap = groundAt(ctx, f, p.x, p.z) + 1.27;
+    f.box(0.28, 0.07, 0.28, M.stone, p.x, cap, p.z, 1);
   }
   // The gate: a top rail, a bottom rail and a diagonal brace between the posts, its slats upright, hung on the left post.
   const gy = groundAt(ctx, f, doorX, z);
@@ -62,10 +64,10 @@ function frontGarden(ctx: VillageContext, f: Frame, b: House, hedges: GardenHedg
     o.rotation.y = ((k * 37) % 7 - 3) * 0.005;
   }
   // A letter box on a post by the gate, the way a house on a road has one, and a pair of bins at the side.
-  const bx = doorX + gap + 0.9;
-  standing(ctx, f, 0.1, 1.1, 0.1, M.timber, bx, z - 0.5, { sink: 0.4, solid: true, tile: 0.6 });
-  const by = groundAt(ctx, f, bx, z - 0.5);
-  f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, z - 0.5, 0.6);
+  const bx = posts.letterbox.x;
+  standing(ctx, f, VILLAGE_SOLID.letterbox, 1.1, VILLAGE_SOLID.letterbox, M.timber, bx, posts.letterbox.z, { sink: 0.4, solid: true, tile: 0.6 });
+  const by = groundAt(ctx, f, bx, posts.letterbox.z);
+  f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, posts.letterbox.z, 0.6);
   // The bins by the front corner, clear of any porch (they stood through the gabled house's, found testing #1204).
   for (const dx of [0, 0.62]) {
     const bz = b.halfZ + 1.4;
@@ -140,9 +142,9 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
     plainSides(f, m, b, { lintel, floors: [1.4, 3.1] });
   } else if (b.design === 'gabled') {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
-    const gx = -b.halfX * 0.38;
+    const { x: gx, w: gw, projection } = gableOf(b); // where the placement list has it (villagePlaces.ts, #1228)
     doorX = frontDoorX(b); // where village.ts puts the front garden's gate
-    crossGable(f, m, { x: gx, w: 3.8, projection: 1.1, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof, mainRidge: b.ridge, roofInfo: info });
+    crossGable(f, m, { x: gx, w: gw, projection, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof, mainRidge: b.ridge, roofInfo: info });
     bayWindow(f, m, { x: gx, w: 2.6, depth: 0.55, h: 1.5, base: 0.7, wallZ: front + 1.1 });
     // The upstairs windows stand clear of the porch's roof, which came over the one above the door (found testing #1204).
     windowAt(f, m, { x: gx, y: 3.75, w: 1.0, h: 1.2, face: 1, wallZ: front + 1.1, lintel, flowers: false });

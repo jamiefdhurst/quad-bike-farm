@@ -63,7 +63,8 @@ export interface CottagePlan extends GardenHouse {
 export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, keyof B> & B {
   return { ...a, ...b };
 }
-import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, carParkBays, noticeTexture, bladeSignTexture } from './villageTextures.ts';
+import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
+import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'heights' | 'root' | 'groups' | 'fixedBox'>, b: { id: string, x: number, z: number, yaw: number }): Frame {
@@ -172,15 +173,16 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
     f.solid(p.x, 0.75, p.z, p.w / 2, 0.75, p.d / 2);
   }
   // A shed and a washing line out the back, where the garden is deep enough.
-  if (depth >= 4) {
-    const shedZ = back - depth * 0.6;
+  const shed = cottageShed(b, depth); // where the placement list has it (villagePlaces.ts, #1228)
+  if (shed) {
+    const shedZ = shed.z;
     // The shed as boards round a hollow: two long sides, two ends and a floor (never a solid block, #819).
     for (const sz of [-1, 1]) f.box(2.2, 2.0, 0.06, M.weathered, b.halfX - 1.4, 1.0, shedZ + sz * 0.82, 1);
     for (const sx of [-1, 1]) f.box(0.06, 2.0, 1.7, M.weathered, b.halfX - 1.4 + sx * 1.07, 1.0, shedZ, 1);
     f.box(2.1, 0.06, 1.6, M.weathered, b.halfX - 1.4, 0.03, shedZ, 1);
     const roofShed = f.box(2.5, 0.07, 2.0, M.lead, b.halfX - 1.4, 2.05, shedZ, 1);
     roofShed.rotation.x = 0.07;
-    if (!hollow) f.solid(b.halfX - 1.4, 1, shedZ, 1.1, 1, 0.85);
+    if (!hollow) f.solid(shed.x, 1, shedZ, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]);
   }
   return f;
 }
@@ -231,7 +233,7 @@ export function picnicTable(ctx: Pick<VillageContext, 'M' | 'heights' | 'root' |
   }
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 0.45, z, 1.0, 0.45, 0.8);
+  ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.picnic[0], 0.45, VILLAGE_SOLID.picnic[1]);
   return g;
 }
 
@@ -309,7 +311,8 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   f.box(7.4, 0.2, 3.4, M.lead, 0, 3.25, back - 1.5, 1);
   f.add(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 10), M.lead, 1.8, 4.1, back - 1.5);
   f.add(new THREE.CylinderGeometry(0.21, 0.16, 0.12, 10), M.lead, 1.8, 5.0, back - 1.5);
-  f.solid(0, 1.5, back - 1.5, 3.5, 1.6, 1.5);
+  const parts = pubParts(b); // where the placement list has them (villagePlaces.ts, #1228)
+  f.solid(parts.kitchen.x, 1.5, parts.kitchen.z, VILLAGE_SOLID.kitchen[0], 1.6, VILLAGE_SOLID.kitchen[1]);
   // The west end (the car park side): a side door under a light and windows; the east end: windows and a climbing rose on a trellis.
   const west = sideFrame(f, b, -1);
   doorAt(west, m, { x: 0.6, w: 1.0, h: 2.1, wallZ: 0, face: 1, colour: '#7a1f2b', lamp: true });
@@ -331,10 +334,10 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   for (let k = 0; k < 14; k++) east.add(new THREE.IcosahedronGeometry(0.1, 0), k % 4 === 0 ? M.blooms[0] : M.leaf, ((k * 37) % 11) / 10 - 0.55, 0.4 + ((k * 53) % 17) / 8, 0.12);
   // Barrels and an A-board at the door.
   const barrel = new THREE.MeshStandardMaterial({ map: barrelTexture(), roughness: 0.8 });
-  for (const sx of [-1, 1]) {
-    f.add(new THREE.CylinderGeometry(0.34, 0.3, 0.8, 14), barrel, sx * 2.3, 0.4, front + 0.85);
-    f.add(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 14), M.weathered, sx * 2.3, 0.82, front + 0.85);
-    f.solid(sx * 2.3, 0.4, front + 0.85, 0.34, 0.42, 0.34);
+  for (const p of parts.barrels) {
+    f.add(new THREE.CylinderGeometry(0.34, 0.3, 0.8, 14), barrel, p.x, 0.4, p.z);
+    f.add(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 14), M.weathered, p.x, 0.82, p.z);
+    f.solid(p.x, 0.4, p.z, VILLAGE_SOLID.pubBarrel, 0.42, VILLAGE_SOLID.pubBarrel);
   }
   const aBoard = new THREE.MeshStandardMaterial({ map: chalkBoardTexture(random, ['TODAY', 'Sunday Roast', 'Real Ales', 'Quiz Thurs']), roughness: 0.7 });
   for (const s of [-1, 1]) {
@@ -342,7 +345,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
     leg.rotation.x = s * -0.22;
     if (s > 0) f.add(new THREE.PlaneGeometry(0.48, 0.72), aBoard, 3.2, 0.5, front + 1.0 + 0.2 + 0.03).rotation.x = -0.22;
   }
-  f.solid(3.2, 0.5, front + 1.1, 0.3, 0.5, 0.3);
+  f.solid(parts.aBoard.x, 0.5, parts.aBoard.z, VILLAGE_SOLID.aBoard, 0.5, VILLAGE_SOLID.aBoard);
   // The beer garden's picnic tables and the car park.
   const parasol = new THREE.MeshStandardMaterial({ color: 0xb02a2a, roughness: 0.8, side: THREE.DoubleSide });
   ctx.S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, i > 0 ? parasol : null)); // the second table has the parasol
@@ -374,10 +377,11 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   };
   kerb(cx, c.minZ - 0.1, w + 0.4, 0.2);
   kerb(c.minX - 0.1, cz, 0.2, d);
-  const hedge = new THREE.Mesh(worldBox(w + 1, 1.4, 0.8, 1), M.hedge);
-  hedge.position.set(cx, y + 0.7, c.minZ - 0.9);
+  const H = VILLAGE_SOLID.carParkHedge; // as the placement list has it (villagePlaces.ts, #1228)
+  const hedge = new THREE.Mesh(worldBox(w + H.over * 2, 1.4, H.half * 2, 1), M.hedge);
+  hedge.position.set(cx, y + 0.7, c.minZ - H.out);
   ctx.root.add(hedge);
-  ctx.fixedBox(cx, y + 0.7, c.minZ - 0.9, w / 2 + 0.5, 0.7, 0.4);
+  ctx.fixedBox(cx, y + 0.7, c.minZ - H.out, w / 2 + H.over, 0.7, H.half);
   // The way in from the road: tarmac from the car park's south edge across the dropped kerb (the pavement stops for `entry`) and under the road's
   // edge, which is drawn over it, so the two meet flush with no ground between.
   const apronMat = new THREE.MeshStandardMaterial({ map: ctx.tarmac, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -416,20 +420,18 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   ctx.root.add(apron);
   // Cars in some of the bays: a different few every time, of the farm's two kinds in different colours and plates, nose to the hedge in the north row and to the road in
   // the south. The disabled bay is left for a blue badge.
-  const bays = carParkBays(w, d, entryLocal).filter((bay) => !bay.disabled);
-  const kinds = ['tor', 'utv', 'tor'] as const;
+  const bays = carParkSpots(c); // the bays a car may take, as the placement list has them (villagePlaces.ts, #1228)
+  const kinds = CAR_PARK_KINDS;
   const colours = [0x3d5a80, 0x8a3b2e, 0xc9c3b0, 0x2f4a3a, 0x6a6e72, 0x9a7b2e, 0x7a2a22, 0x20262c];
   const letters = 'ABCDEFGHJKLMNPRSTUVWXY';
   const pick = <T>(list: ArrayLike<T>): T => list[Math.floor(random() * list.length)];
   const reg = () => `${pick(letters)}${Math.floor(random() * 90) + 10}${pick(letters)} ${pick(letters)}${pick(letters)}${pick(letters)}`;
   const taken = bays.map((bay) => ({ bay, r: random() })).sort((p, q) => p.r - q.r).slice(0, 3); // three, as before: each car is a good many draw calls
   const cars: { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] = [];
-  for (const { bay } of taken) {
+  for (const { bay: { bay, x: px, z: pz } } of taken) {
     const kind = pick(kinds);
     const colour = pick(colours);
     const body = buildVehicleBody(kind, colour, kind === 'tor' ? reg() : null);
-    const px = c.minX + bay.x + bay.w / 2;
-    const pz = c.minZ + bay.z + bay.d / 2;
     const gy = y + CAR_PARK_LIFT; // on the car park's sheet
     body.object.position.set(px, gy - body.spec.offset - (body.spec.layout.spawnSag ?? 0), pz);
     body.object.rotation.y = bay.row === 'north' ? Math.PI : 0;
@@ -460,8 +462,9 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   // Back and side walls whole; the front in pieces round the bay window and the door.
   wallBox(halfX * 2, wH + 0.4, t, 0, (wH - 0.4) / 2, -halfZ + t / 2);
   for (const sx of [-1, 1]) wallBox(t, wH + 0.4, halfZ * 2, sx * (halfX - t / 2), (wH - 0.4) / 2, 0);
-  const bayX = -2.4;
-  const bayHalf = 2.1;
+  const parts = shopParts(b); // where the placement list has them (villagePlaces.ts, #1228)
+  const bayX = parts.bay.x;
+  const bayHalf = VILLAGE_SOLID.bay.half;
   const door = b.door;
   if (typeof door !== 'object') throw new TypeError('the shop has no door to place'); // the layout gives it a point; without one, reading it threw
   const doorX = (door.x - b.x) * (Math.cos(b.yaw) > 0 ? 1 : -1); // the door's place along the front, in the frame (turned about on a south-side shop)
@@ -481,7 +484,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.box(halfX * 2 - t * 2, 0.1, halfZ * 2 - t * 2, M.paving, 0, 0.0, 0, 1.2);
   f.box(halfX * 2 - t * 2, 0.12, halfZ * 2 - t * 2, M.timber, 0, 2.95, 0, 0.8);
   // The window is glass you cannot walk through, and the bow sticks out in front of it.
-  f.solid(bayX, 1.6, halfZ - t / 2 + 0.25, bayHalf + 0.1, 1.0, 0.3);
+  f.solid(bayX, 1.6, parts.bay.z, bayHalf + 0.1, 1.0, 0.3);
   // The shopfront: a bow window on the front wall with its glass open to the shop, the fascia over it, the door standing open.
   bayWindow(f, mixed(M, { glow: M.clear, glass: M.clear }), { x: bayX, w: 4.4, depth: 0.5, h: 1.8, base: 0.65, wallZ: halfZ, roofMat: M.lead, lit: false });
   signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: b.sub, bg: '#2a4a36', fg: '#f0e6b8', font: 'bold 84px Georgia, serif', width: 1536, height: 192 }), 10.4, 0.8, 0, 3.4, halfZ, 1, 0.4);
@@ -565,16 +568,15 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.solid(-halfX + t + 1.0, 0.45, 1.8, 0.7, 0.45, 0.35);
   for (const x of [-3, 0, 3]) f.box(1.2, 0.05, 0.3, M.signGlow, x, 2.85, 0, 0.6);
   // Outside: a pillar box on the pavement, crates of vegetables, a newspaper stand, a bench, the blade sign and an ice cream board.
-  const post = pillarBox(ctx, f, halfX + 1.2, halfZ + 1.4);
+  const post = pillarBox(ctx, f, parts.pillarBox.x, parts.pillarBox.z);
   void post;
   const crate = (px: number, pz: number, colour: number): void => {
     f.box(0.7, 0.28, 0.5, M.weathered, px, 0.14, pz, 0.6);
     f.box(0.62, 0.12, 0.44, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9 }), px, 0.33, pz, 0.6);
-    f.solid(px, 0.2, pz, 0.35, 0.2, 0.25);
+    f.solid(px, 0.2, pz, VILLAGE_SOLID.crate[0], 0.2, VILLAGE_SOLID.crate[1]);
   };
-  crate(-4.6, halfZ + 0.9, 0xb02a2a);
-  crate(-3.8, halfZ + 0.9, 0x6aa04a);
-  crate(-3.0, halfZ + 1.0, 0xd89a2a);
+  const crateColours = [0xb02a2a, 0x6aa04a, 0xd89a2a];
+  parts.crates.forEach((p, i) => crate(p.x, p.z, crateColours[i] ?? 0xb02a2a));
   f.box(0.8, 0.9, 0.35, M.weathered, 0.4, 0.45, halfZ + 0.35, 0.6);
   // The "Post Office" blade sign: an iron bracket out of the front wall near the corner, on a plate screwed to the wall, and the double-sided board hung from it on two hangers.
   {
@@ -621,7 +623,7 @@ export function pillarBox(ctx: Pick<VillageContext, 'M' | 'random'>, f: Frame, x
   f.add(new THREE.BoxGeometry(0.36, 0.1, 0.05), M.paintDark, x, 0.92, z + 0.255); // the letter aperture, dark
   f.add(new THREE.BoxGeometry(0.42, 0.035, 0.1), M.red, x, 0.99, z + 0.27); // and its hood
   f.add(new THREE.PlaneGeometry(0.2, 0.14), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'LAST COLLECTION', 3), roughness: 0.6 }), x, 0.6, z + 0.262); // the collection plate
-  f.solid(x, 0.75, z, 0.3, 0.75, 0.3);
+  f.solid(x, 0.75, z, VILLAGE_SOLID.pillarBox, 0.75, VILLAGE_SOLID.pillarBox);
 }
 
 // The garage ----------------------------------------------------------------------------------------------------------------------------
@@ -661,17 +663,18 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   f.add(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), M.lead, -b.halfX + 1.2, b.ridge + 0.4, 0);
   // A stack of tyres (tori), oil drums and a rack by the workshop door, an air line on a post.
   const tyreMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.95 });
+  const parts = garageParts(b); // where the placement list has them (villagePlaces.ts, #1228)
   for (let i = 0; i < 6; i++) {
-    const t = f.add(new THREE.TorusGeometry(0.28, 0.12, 8, 16), tyreMat, -7.9 + (i % 2 ? 0.03 : 0), 0.14 + Math.floor(i / 1) * 0.0, front + 0.45);
+    const t = f.add(new THREE.TorusGeometry(0.28, 0.12, 8, 16), tyreMat, parts.tyres.x + (i % 2 ? 0.03 : 0), 0.14 + Math.floor(i / 1) * 0.0, parts.tyres.z);
     t.position.y = 0.15 + i * 0.24;
     t.rotation.x = Math.PI / 2;
   }
-  f.solid(-7.9, 0.9, front + 0.45, 0.4, 0.9, 0.4);
+  f.solid(parts.tyres.x, 0.9, parts.tyres.z, VILLAGE_SOLID.tyres, 0.9, VILLAGE_SOLID.tyres);
   const lid = new THREE.MeshStandardMaterial({ color: 0x25282b, roughness: 0.5, metalness: 0.5 });
   const drums = [0x2f5f9a, 0x2f5f9a, 0x8a2a22].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.35 }));
   for (let i = 0; i < 3; i++) {
-    const dxp = 0.5 + i * 0.62 + (i === 2 ? 0.1 : 0);
-    const dzp = front + 0.55;
+    const dxp = parts.drums[i]?.x ?? NaN;
+    const dzp = parts.drums[i]?.z ?? NaN;
     // Body with its top and bottom as plain steel, three raised rolling hoops, and a bung and a cap in the lid.
     f.add(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 20, 1, true), drums[i], dxp, 0.43, dzp);
     f.add(new THREE.CircleGeometry(0.28, 20), lid, dxp, 0.85, dzp).rotation.x = -Math.PI / 2;
@@ -679,7 +682,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
     f.add(new THREE.TorusGeometry(0.27, 0.012, 6, 20), lid, dxp, 0.855, dzp).rotation.x = Math.PI / 2;
     f.add(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 10), M.iron, dxp + 0.1, 0.862, dzp + 0.08);
     f.add(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 8), M.brass, dxp - 0.12, 0.86, dzp - 0.06);
-    f.solid(dxp, 0.43, dzp, 0.29, 0.43, 0.29);
+    f.solid(dxp, 0.43, dzp, VILLAGE_SOLID.drum, 0.43, VILLAGE_SOLID.drum);
   }
   // The parts rack between the roller door and the office: a weathered board with three shelves of packets (plugs, tubes, belts) you buy from,
   // and the stack of tyres by the door is the tyre you buy.
@@ -738,6 +741,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
 /** The forecourt in world terms (a frame at the world origin, y0 the island's ground): concrete, the island, canopy, pumps and the price board. */
 function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf<'garage'>, random: Random): void {
   const { M } = ctx;
+  const parts = forecourtParts(b, S); // where the placement list has them (villagePlaces.ts, #1228)
   const pz = b.pumps.z;
   const xs = b.pumps.xs;
   const x0 = xs[0] - 1.6;
@@ -832,7 +836,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
       ]);
       w.add(new THREE.TubeGeometry(curve, 20, 0.026, 8), rubber, 0, 0, 0);
     }
-    w.solid(px, 0.95, pz, 0.38, 0.95, 0.28);
+    w.solid(px, 0.95, pz, VILLAGE_SOLID.pump[0], 0.95, VILLAGE_SOLID.pump[1]);
     for (const s of [-1, 1]) bollard(w, bollardMat, px + s * 0.55, pz, 0.7, 0.06); // a guard each side of the pump
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
     proxy.position.set(px, y + 0.9, pz);
@@ -856,13 +860,13 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // The columns stand on a concrete plinth and are clad: a navy band at the height of a hand on the rail, a collar under the roof and a yellow and black
   // strip on the plinth, so they read as a built thing and not a pole (#386).
   const yellow = new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: 0.5 });
-  for (const px of [x0 + 0.9, x1 - 0.9]) {
+  for (const { x: px } of parts.posts) {
     w.box(0.34, cy + 1, 0.34, M.paint, px, (cy - 1) / 2, pz, 0.6); // sunk a metre, so it never floats where the land falls away
     w.box(0.56, 0.5, 0.56, M.concrete, px, 0.25, pz, 1); // the plinth
     w.box(0.58, 0.08, 0.58, yellow, px, 0.54, pz, 0.6); // its yellow cap
     w.box(0.4, 1.1, 0.4, band, px, 1.35, pz, 0.6); // the navy cladding
     w.box(0.44, 0.1, 0.44, M.iron, px, cy - 0.4, pz, 0.6); // the collar under the roof
-    w.solid(px, cy / 2, pz, 0.17, cy / 2, 0.17);
+    w.solid(px, cy / 2, pz, VILLAGE_SOLID.canopyPost, cy / 2, VILLAGE_SOLID.canopyPost);
   }
   // Lit panels hung under the band's bottom face (a closed box, so lights inside it are never seen), glowing after dark, so it is not black below: one
   // over each pump and a long strip along the roof each side of them.
@@ -878,8 +882,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // The price board on its post at the east end of the frontage, by the lane the traffic comes in on, turned (both faces) to look back along the
   // road at whoever is coming, not straight at the pavement.
   const own = S.v.garage.board; // the new farm's stands by the lane's mouth, face-on to the traffic along the lane
-  const bx = own ? own.x : S.forecourt.maxX + 1.4;
-  const bz = own ? own.z : S.forecourt.minZ + 1.0;
+  const { x: bx, z: bz } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;
   const turn = own ? 0 : (3 * Math.PI) / 4;
   w.box(0.12, 2.0, 0.12, M.iron, bx, by + 1.0, bz, 0.6); // the post stops at the board's foot, so it never shows through the text
@@ -897,5 +900,5 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
     const face = w.add(new THREE.PlaneGeometry(1.0, 2.0), priceMat, bx + Math.sin(turn) * s * 0.065, by + 3.0, bz + Math.cos(turn) * s * 0.065);
     face.rotation.y = s > 0 ? turn : turn + Math.PI;
   }
-  w.solid(bx, by + 1.6, bz, 0.1, 1.6, 0.1);
+  w.solid(bx, by + 1.6, bz, VILLAGE_SOLID.board, 1.6, VILLAGE_SOLID.board);
 }

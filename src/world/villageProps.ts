@@ -9,7 +9,8 @@ import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, ST
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
-import { buildHouse, HOUSE_DESIGNS } from './villageHouses.ts';
+import { buildHouse } from './villageHouses.ts';
+import { lampSpots, villageSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm } from './villageFarm.ts';
 import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
 import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
@@ -145,8 +146,8 @@ function busShelter(ctx: VillageContext): void {
     g.add(o);
     return o;
   };
-  const W = 3.2;
-  const D = 1.3;
+  const W = VILLAGE_SOLID.shelter.w; // as the placement list has it (villagePlaces.ts, #1228)
+  const D = VILLAGE_SOLID.shelter.d;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.12, 2.5, 0.12), M.timber, sx * W / 2, 1.25, sz * D / 2);
   add(worldBox(W + 0.4, 0.1, D + 0.4, 0.6), M.timber, 0, 2.55, 0);
   const roof = add(new THREE.BoxGeometry(W + 0.5, 0.06, D + 0.5), M.lead, 0, 2.66, 0);
@@ -162,7 +163,7 @@ function busShelter(ctx: VillageContext): void {
   add(new THREE.BoxGeometry(0.7, 0.12, 0.05), M.signGlow, 0, 2.45, -D / 2 + 0.05);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.2, z, W / 2 + 0.1, 1.25, D / 2 + 0.1);
+  ctx.fixedBox(x, y + 1.2, z, W / 2 + VILLAGE_SOLID.shelter.over, 1.25, D / 2 + VILLAGE_SOLID.shelter.over);
 }
 
 /** An oak: a tapering trunk, three boughs and a crown of leafy blobs. Solid at the trunk. */
@@ -192,16 +193,16 @@ function oak(ctx: VillageContext, x: number, z: number, scale = 1): void {
   }
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 2, z, 0.5 * scale, 2, 0.5 * scale);
+  ctx.fixedBox(x, y + 2, z, VILLAGE_SOLID.oak * scale, 2, VILLAGE_SOLID.oak * scale);
 }
 
 /** The green: an oak, a bench to look at it from, the war memorial's cross, a flower tub, and a cast-iron litter bin. */
 function green(ctx: VillageContext): void {
   const { M, S, heights } = ctx;
-  const gr = S.v.green;
+  const spots = greenSpots(S); // where the placement list has them (villagePlaces.ts, #1228)
   // The bench.
-  const bx = gr.x + 0.4;
-  const bz = gr.z + 2.4;
+  const bx = spots.bench.x;
+  const bz = spots.bench.z;
   const y = heights.heightAt(bx, bz);
   const g = new THREE.Group();
   g.position.set(bx, y, bz);
@@ -221,10 +222,10 @@ function green(ctx: VillageContext): void {
   add(new THREE.BoxGeometry(0.3, 0.16, 0.04), M.brass, 0, 0.9, -0.24); // the memorial plaque on the back
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(bx, y + 0.45, bz, 0.85, 0.45, 0.3);
+  ctx.fixedBox(bx, y + 0.45, bz, VILLAGE_SOLID.greenBench[0], 0.45, VILLAGE_SOLID.greenBench[1]);
   // The memorial cross on three steps.
-  const mx = gr.x + 3.2;
-  const mz = gr.z - 0.2;
+  const mx = spots.memorial.x;
+  const mz = spots.memorial.z;
   const my = heights.heightAt(mx, mz);
   const mem = new THREE.Group();
   mem.position.set(mx, my, mz);
@@ -241,7 +242,7 @@ function green(ctx: VillageContext): void {
   padd(1.0, 0.3, 0.3, 0, 2.55, 0);
   ctx.root.add(mem);
   ctx.groups.push(mem);
-  ctx.fixedBox(mx, my + 1.3, mz, 0.8, 1.3, 0.8);
+  ctx.fixedBox(mx, my + 1.3, mz, VILLAGE_SOLID.memorial, 1.3, VILLAGE_SOLID.memorial);
 }
 
 /**
@@ -543,26 +544,15 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildGarage(ctx, S.garage);
 
   // Street furniture.
-  const lamps = S.closed ? 6 : Math.floor((S.road.length - 40) / 15);
-  for (let k = 0; k < lamps; k++) {
-    const i = 24 + k * 15;
-    const p = S.road[Math.min(S.road.length - 2, i)];
-    const side = k % 2 ? -1 : 1;
-    const off = side * (curb - 0.35);
-    const x = p.x + -p.tz * off;
-    const z = p.z + p.tx * off;
-    if (skipFor(side)(p) || S.builtAt(x, z, 0.3)) continue;
-    lampPost(ctx, x, z, { x: p.x, z: p.z });
-  }
+  // Each stands where the placement list has it (villagePlaces.ts, #1228).
+  for (const p of lampSpots(S)) lampPost(ctx, p.x, p.z, p.towards);
   phoneBox(ctx, S.v.phone);
   busShelter(ctx);
   green(ctx);
   // The village sign at the junction, facing the traffic coming in from the lane, and one on the other side of the street too (#537).
   const signYaw = S.eastward ? -Math.PI / 2 : Math.PI / 2;
-  villageSignAt(ctx, S.v.sign.x, S.v.sign.z, signYaw);
+  for (const p of villageSignSpots(S)) villageSignAt(ctx, p.x, p.z, signYaw);
   if (!S.closed) {
-    const at = S.roadAt(S.v.sign.x, S.v.sign.z).at;
-    villageSignAt(ctx, S.v.sign.x, 2 * at.z - S.v.sign.z, signYaw);
     streetBench(ctx, S.v.farBench, 0);
     const near = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
     approachSigns(ctx, (s) => !near(s));

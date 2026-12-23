@@ -14,7 +14,7 @@ import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
 import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
-import { aRoadGaps, junctionSites, junctionFittings, bendBins } from './aRoadFittings.ts';
+import { aRoadGaps, junctionSites, junctionFittings, bendBins, layByOf } from './aRoadFittings.ts';
 import { neighbourLandShape, type NeighbourLand } from './neighbourLand.ts';
 import { neighbourFarmShape } from './neighbourFarm.ts';
 import { yardFootprints } from './neighbourYard.ts';
@@ -34,7 +34,10 @@ import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from '.
 import { pitGrowth } from './pitGrowth.ts';
 import { quarryPlants } from './quarry.ts';
 import { pitCover, pitLip, pitTreeLine } from './pitScrub.ts';
-import { farmsteadKitThings, type gardenSides, type YardSpots } from './yardPlaces.ts';
+import { farmsteadKitThings, type gardenSides, type YardSpots, type KitThing } from './yardPlaces.ts';
+import { laneTreeSpots, laneTreeThings, backLaneThings, busStopThing, laneCottageThings, skipDraws, BACK_LANE_DRAWS_BEFORE_TREES } from './lanePlaces.ts';
+import { moorThings, type MoorSpots } from './moorPlaces.ts';
+import { villageThings } from './villagePlaces.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -93,6 +96,11 @@ const disc = (kind: string, name: string, x: number, z: number, r: number, solid
   thing(kind, name, x, z, circleCorners(x, z, r), solid, extra);
 const rect = (kind: string, name: string, r: PlaceRect, solid: boolean, extra?: PlacedExtra): Placed =>
   thing(kind, name, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, rectCorners(r), solid, extra);
+/** A thing from a builder's place function (yardPlaces.ts, lanePlaces.ts, moorPlaces.ts, villagePlaces.ts) as the list takes it: a disc, or a turned box. */
+function fromKit(k: KitThing): Placed {
+  const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}) };
+  return k.round ? disc(k.kind, k.name, k.x, k.z, k.hx, k.solid, extra) : box(k.kind, k.name, k.x, k.z, k.hx, k.hz, k.turn, k.solid, extra);
+}
 
 /** The farm's layout (layout.js `LAYOUT`) as the placements read it. */
 /** The layout's reserved spots as the list reads them (`RESERVED_PLAN`). */
@@ -108,7 +116,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   ground: { minX: number, maxX: number, minZ: number, maxZ: number },
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
-  moor: { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
+  moor: MoorSpots & { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
   hill?: { paddocks?: { east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null } | null } | null,
     hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
@@ -118,7 +126,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   road?: { bypass?: (Spot & { width: number }) | null } | null,
   laneFittings?: {
     gateways: Array<Spot & { width: number }>, gritBins: Spot[], postbox: Spot, binStand: Spot, southFingerpost?: Spot | null,
-    cottages: { minX: number, maxX: number, minZ: number, maxZ: number },
+    cottages: { minX: number, maxX: number, minZ: number, maxZ: number, gardenDepth: number },
   } | null,
   junctions: Parameters<typeof junctionSites>[1],
   village?: VillageData | null,
@@ -210,6 +218,8 @@ export function buildingThings(layout: PlacementLayout): Placed[] {
     }
     if (nf.slurry) out.push(disc('building', "the neighbour's slurry store", nf.slurry.x, nf.slurry.z, nf.slurry.r, true, { owner: nf.yard }));
   }
+  // The lane's two cottages (lanePlaces.ts, #1228), each by its collider.
+  if (layout.laneFittings) for (const k of laneCottageThings(layout.laneFittings.cottages).filter((t) => t.kind === 'building')) out.push(fromKit(k));
   const village = villageShape(layout);
   if (village) {
     village.footprints.forEach((f: PlaceRect, i: number) => out.push(rect('building', `a village building at plan ${toPlan((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2)}`, f, true, { index: i })));
@@ -258,7 +268,21 @@ export function farmPlacements(
       for (const b of lay.blocks) add(disc('hedgeLeaves', name, b.x, b.z, blockReach * b.width, false));
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }
+    // Its hedgerow trees (lanePlaces.ts `laneTreeSpots`, #1228), dealt from the same stream after the hedges: on Back Lane, after the numbers its gates',
+    // signs' and ford's textures take as well.
+    if (id === 'backLane') skipDraws(random, BACK_LANE_DRAWS_BEFORE_TREES);
+    add(...laneTreeThings(laneTreeSpots(road, random, gapsOf(road)), id === 'backLane' ? "Back Lane's hedgerow tree" : "the A-road's hedgerow tree").map(fromKit));
   }
+  // Back Lane's gateposts, signs, fingerpost and drains, and the A-road's bus stop flag (lanePlaces.ts, #1228).
+  const backLaneRoad = roads.road('backLane');
+  if (backLaneRoad) add(...backLaneThings(backLaneRoad).map(fromKit));
+  const aRoad = roads.road('aRoad');
+  const layBy = aRoad && layout.aRoadFittings ? layByOf(aRoad, layout.aRoadFittings.layBy) : null;
+  if (layBy) add(fromKit(busStopThing(layBy.flag)));
+  // The Moor's stile, trig pillar, cairn, grids with their wings, bridle gates and signs, and its rocks (moorPlaces.ts, #1228).
+  add(...moorThings(layout.moor, backLaneRoad, placementContext(layout, { fields, roads }).heights.moor).map(fromKit));
+  // The lane's cottages' garden hedges and front wall (lanePlaces.ts, #1228); the cottages themselves are `buildingThings`.
+  if (layout.laneFittings) add(...laneCottageThings(layout.laneFittings.cottages).filter((t) => t.kind !== 'building').map(fromKit));
   // Her hedges across the lane (neighbourLand.js `hedgeStretches`, which neighbourLandProps.ts makes solid) and her north field gate.
   const land = neighbourLandShape(layout);
   if (land) {
@@ -317,7 +341,10 @@ export function farmPlacements(
     add(disc('prop', 'the postbox', F.postbox.x, F.postbox.z, 0.15, true), box('prop', 'the bin stand', F.binStand.x, F.binStand.z, 0.4, 0.9, 0, true));
     if (F.southFingerpost) add(disc('prop', 'the south fingerpost', F.southFingerpost.x, F.southFingerpost.z, 0.12, true));
   }
-  for (const f of junctionFittings(junctionSites(roads, layout.junctions))) add(disc('prop', `the ${f.site} junction's ${f.kind}`, f.x, f.z, f.kind.startsWith('grit') ? 0.55 : 0.1, f.kind !== 'gritHeap'));
+  for (const f of junctionFittings(junctionSites(roads, layout.junctions))) {
+    const name = `the ${f.site} junction's ${f.kind}`;
+    add(f.kind === 'gritBin' ? box('prop', name, f.x, f.z, 0.5, 0.32, f.yaw, true) : disc('prop', name, f.x, f.z, f.kind === 'gritHeap' ? 0.55 : 0.1, f.kind !== 'gritHeap')); // a bin by its turned collider (#1228)
+  }
 
   // Buildings (`buildingThings`: the barn's walls, the Dutch barn, the field shed, the shepherd's hut, the neighbour's and the village's), then the muck
   // heap, the neighbour's yard walls and furniture, and the village's walls and garden hedges.
@@ -340,6 +367,8 @@ export function farmPlacements(
         add(thing('hedge', `${b.id}'s garden hedge`, c.x, c.z, hedgeCorners(b, p), true, { house: b.id, part: p.part }));
       }
     }
+    // Its street furniture, its buildings' things outside their walls, the car park's hedge and bays, and the small farm (villagePlaces.ts, #1228).
+    add(...villageThings(v).map(fromKit));
   }
   if (layout.farmBridge) {
     const b = layout.farmBridge;
@@ -370,12 +399,7 @@ export function farmPlacements(
   if (layout.silage) add(disc('prop', 'the silage stack', at(layout.silage).x + 2, at(layout.silage).z + 2, 2.5, true, { owner: 'ley' }));
   // The farmstead's kit (yardPlaces.ts, #1227): the garden's wall, the yard's gates, the barn wall's gear, the heaps and the weeds, the stackyard and the
   // floodlight pole, from the same places its five builders stand them on.
-  for (const list of Object.values(farmsteadKitThings(layout))) {
-    for (const k of list) {
-      const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}) };
-      add(k.round ? disc(k.kind, k.name, k.x, k.z, k.hx, k.solid, extra) : box(k.kind, k.name, k.x, k.z, k.hx, k.hz, k.turn, k.solid, extra));
-    }
-  }
+  for (const list of Object.values(farmsteadKitThings(layout))) add(...list.map(fromKit));
   // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.ts `buildLogs` makes solid).
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
@@ -492,11 +516,6 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
   ],
   partly: {
-    buildBackLaneProps: 'its hedgerow trees, signs, drains and the gates\' posts',
-    buildARoadProps: 'its hedgerow trees and the bus stop flag',
-    buildMoorProps: 'the stile, the trig pillar, the cairn, the grids\' wings and the bridle gates',
-    buildLaneFittings: 'the cottages and their front walls',
-    buildVillage: 'its furniture, and the small farm\'s walls and buildings',
     buildHill: 'the hut\'s steps, the climb\'s flags, the flask rock and the posts of Brook Meadow\'s gateway from Hay Meadow',
     buildWoods: 'the trail\'s signs and the woodpile\'s scenery',
     buildQuarry: 'the screening plant, the digger and the heaps\' drums and tyres; and, with the relics they stand by (#1003), the weeds through the digger\'s tracks and the drums, the cabin\'s chair and table, and the container\'s hardstanding and birch; and (#1004) the scrub thick round the container, the dead trees and the pallet',

@@ -8,6 +8,7 @@ import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } fr
 import { nationalLimitTexture } from './roadSigns.ts';
 import { signMaterial, type VillageContext } from './villageBuildings.ts';
 import { approachSignSpecs } from './village.ts';
+import { VILLAGE_SOLID } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
 
 /** A mesh at (px, py, pz) in group `g`. */
 const put = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
@@ -50,7 +51,7 @@ export function lampPost(ctx: Pick<VillageContext, 'M' | 'heights' | 'furniture'
   put(g, new THREE.CylinderGeometry(0.14, 0.09, 0.3, 6), M.lampGlow, 0, armY - 0.44, reach); // the lantern, its top under the cap's rim
   put(g, new THREE.CylinderGeometry(0.1, 0.1, 0.03, 6), M.iron, 0, armY - 0.6, reach); // its foot
   ctx.furniture.add(g);
-  ctx.fixedBox(x, y + 1.6, z, 0.14, 1.6, 0.14);
+  ctx.fixedBox(x, y + 1.6, z, VILLAGE_SOLID.lamp, 1.6, VILLAGE_SOLID.lamp);
 }
 
 /**
@@ -76,7 +77,7 @@ export function signPost(
   put(g, round ? new THREE.CylinderGeometry(w / 2 + 0.012, w / 2 + 0.012, 0.09, 28) : new THREE.BoxGeometry(w + 0.024, h + 0.024, 0.09), M.lead, 0, cy, 0).rotation.x = round ? Math.PI / 2 : 0; // the plate's body
   for (const dy of [-h * 0.25, h * 0.25]) put(g, new THREE.BoxGeometry(0.1, 0.035, 0.12), M.lead, 0, cy + dy, 0); // the straps clamping it to the post
   ctx.furniture.add(g);
-  ctx.fixedBox(x, y + 1, z, 0.08, 1.1, 0.08);
+  ctx.fixedBox(x, y + 1, z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
 }
 
 /**
@@ -123,7 +124,7 @@ export function villageSignAt(ctx: VillageContext, x: number, z: number, yaw: nu
   for (let k = 0; k < 14; k++) put(g, new THREE.IcosahedronGeometry(0.08, 0), M.blooms[k % 4], -1 + (k * 2) / 13, 0.58 + (k % 3) * 0.04, 0.95 + ((k % 2) - 0.5) * 0.2);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 0.8, z, 1.3, 0.8, 0.9);
+  ctx.fixedBox(x, y + 0.8, z, VILLAGE_SOLID.villageSign[0], 0.8, VILLAGE_SOLID.villageSign[1]);
 }
 
 /**
@@ -174,7 +175,7 @@ export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, face
   put(g, new THREE.PlaneGeometry(0.25, 0.3), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'EMERGENCY', 4), roughness: 0.6 }), 0.28, 1.5, -half + 0.025);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.25, z, 0.5, 1.25, 0.5);
+  ctx.fixedBox(x, y + 1.25, z, VILLAGE_SOLID.phone, 1.25, VILLAGE_SOLID.phone);
 }
 
 /** A street bench at (x, z) facing along `yaw` (0 south): two cast ends running from the ground up to the backrest, a slatted seat and back bolted through them. */
@@ -198,7 +199,7 @@ export function streetBench(ctx: VillageContext, at: { x: number, z: number }, y
   }
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 0.45, z, 0.9, 0.45, 0.3);
+  ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1]);
 }
 
 /** A limit disc on a post: `front` and `back` are mph, or 'national' for the national speed limit disc. */

@@ -333,6 +333,41 @@
       "file": "src/world/laneSigns.ts",
       "name": "laneGrates",
       "why": "where Back Lane's drains go, as numbers; builds nothing (backLaneProps lays the ground kit's road grate there)"
+    },
+    {
+      "file": "src/world/lanePlaces.ts",
+      "name": "laneGatePosts",
+      "why": "where Back Lane's gates' posts stand, as numbers; builds nothing (backLaneProps stands the gates kit's posts there)"
+    },
+    {
+      "file": "src/world/lanePlaces.ts",
+      "name": "laneFingerpost",
+      "why": "where Back Lane's fingerpost stands, as numbers; builds nothing"
+    },
+    {
+      "file": "src/world/lanePlaces.ts",
+      "name": "frontWallRuns",
+      "why": "where the lane cottages' front wall runs, as numbers; builds nothing (laneFittingsProps lays it)"
+    },
+    {
+      "file": "src/world/moorPlaces.ts",
+      "name": "bridleGateAt",
+      "why": "where a bridle gate stands by a Moor grid, as numbers; builds nothing (moorProps hangs it)"
+    },
+    {
+      "file": "src/world/villagePlaces.ts",
+      "name": "frontGardenPosts",
+      "why": "where a lane house's gateposts and letter box post stand, as numbers; builds nothing (villageHouses stands them)"
+    },
+    {
+      "file": "src/world/villagePlaces.ts",
+      "name": "smallFarmWallRuns",
+      "why": "where the small farm's yard wall runs, as numbers; builds nothing (villageFarm lays the walls kit's drystoneWall along them)"
+    },
+    {
+      "file": "src/world/villagePlaces.ts",
+      "name": "barnLeanToPosts",
+      "why": "where the small farm's barn's lean-to posts stand, as numbers; builds nothing (villageFarm stands them)"
     }
   ],
   "toGo": []

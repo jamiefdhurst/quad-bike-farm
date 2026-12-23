@@ -19,7 +19,7 @@ type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
  * `kind`, `name` and whether it is solid; `gate` for a gate's own post or leaf, `owner` for the field it belongs in, `round` for a disc of radius `hx`.
  */
 export interface KitThing {
-  kind: string; name: string; x: number; z: number; hx: number; hz: number; turn: number; solid: boolean; gate?: boolean; owner?: string; round?: boolean;
+  kind: string; name: string; x: number; z: number; hx: number; hz: number; turn: number; solid: boolean; gate?: boolean; owner?: string | Rect; round?: boolean;
 }
 
 /** What of `layout.farmstead.yard` (layout.js `yardKitLayout`) the yard's places read. */

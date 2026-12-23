@@ -10,9 +10,12 @@ import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
 import { roadNetwork } from './roads.ts';
-import { sidePoint, hedgeOffset } from './laneHedges.ts';
-import { moorStretch, MOOR_SIDE, BRIDLE_GATE_OFFSET } from './backLaneProps.ts';
-import { gridPlace, wallPieces } from './moor.ts';
+import { wallPieces } from './moor.ts';
+import {
+  moorGrids, stileAlong, bridleGateAt, gridSigns, TRIG_HALF, CAIRN_SOLID, GRID_SILL, GRID_KERB, BRIDLE_SOLID, GRID_SIGN, ROCK_SOLID, MOOR_GRID_LENGTH, MOOR_GRID_PITCH,
+  type MoorGridPlace,
+} from './moorPlaces.ts';
+export { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH, type MoorGridPlace } from './moorPlaces.ts'; // where the grids are: pure, so the farm's list reads them (#1228)
 import { moorColours } from './moorCover.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
@@ -30,9 +33,6 @@ import type { Road, RoadNetwork } from './roads.ts';
 /** The Moor's layout, as the farm's has it. */
 type MoorPlan = FarmLayout['moor'];
 
-/** A cattle grid on the lane and its bridle gate: where along it, where in the world, the lane's way there, and the gate's place. */
-export interface MoorGridPlace { id: string; s: number; x: number; z: number; tx: number; tz: number; gate: { s: number, side: number } }
-
 /** The plants' materials by kind. */
 interface PlantMaterials { heather: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial }
 
@@ -48,21 +48,6 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.92, metalness: 0, ...extra });
 /** A weathered grey-brown for a lit-white stone: its lightness between `l0` and `l1` (the hill's wall is 0.2 to 0.34). */
 const grey = (random: () => number, l0 = 0.2, l1 = 0.36): THREE.Color => new THREE.Color().setHSL(0.09 + random() * 0.04, 0.05 + random() * 0.08, l0 + random() * (l1 - l0));
-
-/**
- * Where each cattle grid and its bridle gate are, on the lane (`road`): [{ id, s, x, z, tx, tz, gate: { s, side } }]. A grid lies across the lane where the common's
- * unhedged stretch starts (the first) and ends (the second), the nearest the lane has to the plan's place for it; the bridle gate is in the hedge on the common's side
- * a few metres outside the stretch, so a walker or a horse has its own way through.
- */
-export function moorGrids(road: Pick<Road, 'moor' | 'samples' | 'length'>, layout: { moor: Pick<MoorPlan, 'grids'> }): MoorGridPlace[] {
-  const stretch = moorStretch(road);
-  if (!stretch) return [];
-  return layout.moor.grids.map((g) => {
-    const place = gridPlace(road, g.near);
-    const p = sidePoint(road, place.s, 1, 0);
-    return { id: g.id, s: place.s, x: place.x, z: place.z, tx: p.tx, tz: p.tz, gate: { s: place.s + (place.s <= stretch.from + 1e-6 ? -BRIDLE_GATE_OFFSET : BRIDLE_GATE_OFFSET), side: MOOR_SIDE } };
-  });
-}
 
 /** A flat-sided stone: a dodecahedron, its faces a little uneven. One geometry for every outcrop lump, boulder and wall stone. */
 function stoneGeometry(random: () => number, detail = 0): THREE.BufferGeometry {
@@ -194,8 +179,6 @@ export function buildCairn(random: () => number, radius = 1.5, height = 1.6): TH
  * A cattle grid across the lane, its deck along the road: steel bars over a pit between concrete sills, kerbs painted white on top (the bridle gate and the signs are placed
  * round it in `buildMoorProps`). Local +x is the way along the road and the grid's middle is the origin.
  */
-export const MOOR_GRID_LENGTH = 3.6; // m of bars along the lane
-export const MOOR_GRID_PITCH = 0.16; // m from one bar to the next
 export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number): THREE.Group {
   const { random } = c;
   const group = new THREE.Group();
@@ -220,9 +203,10 @@ export function buildMoorGrid(c: Pick<BuildContext, 'random'>, halfRoad: number)
   const m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) bars.setMatrixAt(i, m.makeTranslation(-length / 2 + (i + 0.5) * pitch, 0.14, 0));
   group.add(bars);
-  for (const sx of [-1, 1]) add(worldBox(0.4, 0.11, width + 0.1, 1), concrete, sx * (length / 2 + 0.2), 0.11, 0); // the sills
+  for (const sx of [-1, 1]) add(worldBox(GRID_SILL, 0.11, width + 0.1, 1), concrete, sx * (length / 2 + GRID_SILL / 2), 0.11, 0); // the sills
   const kerb = [paint, paint, paint, concrete, concrete, concrete];
-  for (const sz of [-1, 1]) add(worldBox(length + 0.76, 0.21, 0.28, 1), kerb, 0, 0.15, sz * (width / 2 + 0.14));
+  // The kerbs, the grid's wings: their sizes are moorPlaces.ts's, which the farm's list of placed things reads (#1228).
+  for (const sz of [-1, 1]) add(worldBox(length + 2 * GRID_KERB.past, 0.21, GRID_KERB.width, 1), kerb, 0, 0.15, sz * (width / 2 + GRID_KERB.width / 2));
   return group;
 }
 
@@ -396,15 +380,9 @@ export function buildMoorProps(c: BuildContext): {
   scene.add(near, far);
 
   // The ladder stile over it, turned to the wall's line there.
+  // Where the stile, the pillar, the cairn, the grids' bridle gates and signs and the rocks' colliders stand is moorPlaces.ts, which the farm's list reads (#1228).
   const [stx = NaN, stz = NaN] = M.stile.at;
-  const stileTangent = (() => {
-    const pts = M.wall.points;
-    const k = pts.findIndex((p) => Math.hypot((p[0] ?? NaN) - stx, (p[1] ?? NaN) - stz) < 0.01);
-    const [ax = NaN, az = NaN] = pts[Math.max(0, k - 1)] ?? [];
-    const [bx = NaN, bz = NaN] = pts[Math.min(pts.length - 1, k + 1)] ?? [];
-    const len = Math.hypot(bx - ax, bz - az);
-    return { x: (bx - ax) / len, z: (bz - az) / len };
-  })();
+  const stileTangent = stileAlong(M);
   const stile = kit.buildLadderStile(random, wallH, M.wall.thickness);
   stile.position.set(stx, heights.heightAt(stx, stz), stz);
   stile.rotation.y = Math.atan2(stileTangent.x, stileTangent.z); // local z along the wall
@@ -416,12 +394,12 @@ export function buildMoorProps(c: BuildContext): {
   trig.position.set(tx, heights.heightAt(tx, tz) - 0.02, tz);
   trig.rotation.y = 0.35;
   group.add(trig);
-  fixedBox(tx, heights.heightAt(tx, tz) + 0.62, tz, 0.32, 0.62, 0.32);
+  fixedBox(tx, heights.heightAt(tx, tz) + 0.62, tz, TRIG_HALF, 0.62, TRIG_HALF);
   const cairn = buildCairn(random, M.cairn.radius, M.cairn.height);
   const [cx = NaN, cz = NaN] = M.cairn.at;
   cairn.position.set(cx, heights.heightAt(cx, cz) - 0.05, cz);
   group.add(cairn);
-  physics.createCollider(RAPIER.ColliderDesc.cylinder(M.cairn.height * 0.45, M.cairn.radius * 0.7).setTranslation(cx, heights.heightAt(cx, cz) + M.cairn.height * 0.45, cz));
+  physics.createCollider(RAPIER.ColliderDesc.cylinder(M.cairn.height * CAIRN_SOLID.hh, M.cairn.radius * CAIRN_SOLID.r).setTranslation(cx, heights.heightAt(cx, cz) + M.cairn.height * CAIRN_SOLID.hh, cz));
 
   // The cattle grids, each with its bridle gate in the hedge, a warning sign each way and a sheep sign.
   const grids = lane ? moorGrids(lane, layout) : [];
@@ -438,22 +416,19 @@ export function buildMoorProps(c: BuildContext): {
     group.add(deck);
     // The bridle gate, in the hedge on the common's side, shut.
     const gate = buildBridleGate(random);
-    const gp = sidePoint(lane, gr.gate.s, gr.gate.side, hedgeOffset(lane, gr.gate.s, gr.gate.side));
+    const gp = bridleGateAt(lane, gr);
     const gy = heights.heightAt(gp.x, gp.z);
     gate.position.set(gp.x, gy, gp.z);
     gate.rotation.y = Math.atan2(gp.tx, gp.tz); // its length along the lane
     group.add(gate);
-    fixedBox(gp.x, gy + 0.6, gp.z, 0.75, 0.6, 0.08, Math.atan2(-gp.tz, gp.tx));
+    fixedBox(gp.x, gy + 0.6, gp.z, BRIDLE_SOLID.half, 0.6, BRIDLE_SOLID.thick, gp.turn);
     // The signs: the grid warning 24 m out each way and the sheep sign 40 m out, on the verge, each facing the traffic that comes to it.
-    for (const dir of [-1, 1]) {
-      for (const [kind, away] of [['grid', 24], ['sheep', 40]] as const) {
-        const at = sidePoint(lane, gr.s + dir * away, -MOOR_SIDE, lane.halfWidth + 1.3);
-        const sg = signs[kind].clone();
-        sg.position.set(at.x, heights.heightAt(at.x, at.z), at.z);
-        sg.rotation.y = Math.atan2(dir * at.tx, dir * at.tz);
-        group.add(sg);
-        fixedBox(at.x, heights.heightAt(at.x, at.z) + 1, at.z, 0.07, 1.1, 0.07);
-      }
+    for (const at of gridSigns(lane, gr)) {
+      const sg = signs[at.kind].clone();
+      sg.position.set(at.x, heights.heightAt(at.x, at.z), at.z);
+      sg.rotation.y = Math.atan2(at.dir * at.tx, at.dir * at.tz);
+      group.add(sg);
+      fixedBox(at.x, heights.heightAt(at.x, at.z) + 1, at.z, GRID_SIGN.post, 1.1, GRID_SIGN.post);
     }
   }
 
@@ -475,11 +450,11 @@ export function buildMoorProps(c: BuildContext): {
       const w = o.r * (0.28 + 0.2 * random()) * (0.6 + 0.6 * big);
       lump(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, w, o.h * (0.5 + 0.7 * big) * (0.7 + random() * 0.5), w * (0.8 + random() * 0.4), random() * Math.PI, o.h * 0.25 * big);
     }
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(o.h * 0.5, o.r * 0.5).setTranslation(o.x, heights.heightAt(o.x, o.z) + o.h * 0.4, o.z));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(o.h * 0.5, o.r * ROCK_SOLID.outcrop).setTranslation(o.x, heights.heightAt(o.x, o.z) + o.h * 0.4, o.z));
   }
   for (const b of moor.boulders) {
     lump(b.x, b.z, b.size * 0.8, b.size * 0.6, b.size * 0.7, b.yaw);
-    if (b.size > 0.6) physics.createCollider(RAPIER.ColliderDesc.cylinder(b.size * 0.25, b.size * 0.45).setTranslation(b.x, heights.heightAt(b.x, b.z) + b.size * 0.25, b.z));
+    if (b.size > ROCK_SOLID.over) physics.createCollider(RAPIER.ColliderDesc.cylinder(b.size * 0.25, b.size * ROCK_SOLID.boulder).setTranslation(b.x, heights.heightAt(b.x, b.z) + b.size * 0.25, b.z));
   }
   const rockMat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), color: 0xffffff, roughness: 0.96, flatShading: true });
   scene.add(c.drawDistance.add(tiledInstances(lumpGeo, rockMat, lumps, { colors: lumpColors, tileSize: MODEL_TILE, castShadow: true, name: 'moor rocks' }), 'roughDistance')); // cut off with the plants (#821)

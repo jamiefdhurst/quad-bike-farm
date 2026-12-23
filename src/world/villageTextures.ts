@@ -10,8 +10,8 @@ import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 type Texture = CanvasTexture<HTMLCanvasElement>;
 type Ctx = CanvasRenderingContext2D;
 
-/** A bay of a car park: see `carParkBays`. */
-export interface Bay { x: number; z: number; w: number; d: number; row: 'north' | 'south'; disabled: boolean }
+import { carParkBays, type Bay } from './villagePlaces.ts';
+export type { Bay };
 
 const grain = (ctx: Ctx, w: number, h: number, random: () => number, n: number, alpha = 0.08): void => {
   for (let i = 0; i < n; i++) {
@@ -123,29 +123,8 @@ export function pavingTexture(random: () => number): Texture {
   });
 }
 
-/** The width and depth of a standard bay and of a disabled bay's width, in metres (#542): 2.4 by 4.8, the disabled bay 3.6 wide with its own safety zone. */
-export const BAY = { w: 2.4, d: 4.8, disabledW: 3.6, margin: 1 };
-
-/**
- * The bays of a car park `wm` by `hm` metres, each { x, z, w, d, row, disabled } with its north-west corner at (x, z) from the car park's own: a row along the north edge
- * (the disabled bay first, nearest the pub's door) and a row along the south edge either side of the way in, `entry` = [x0, x1] metres from the west edge.
- */
-export function carParkBays(wm: number, hm: number, entry: readonly number[] = [wm / 2 - 4.5, wm / 2 + 4.5]): Bay[] {
-  const bays: Bay[] = [];
-  let x = BAY.margin;
-  bays.push({ x, z: 0.2, w: BAY.disabledW, d: BAY.d, row: 'north', disabled: true });
-  x += BAY.disabledW;
-  while (x + BAY.w <= wm - BAY.margin) {
-    bays.push({ x, z: 0.2, w: BAY.w, d: BAY.d, row: 'north', disabled: false });
-    x += BAY.w;
-  }
-  const south = (from: number, to: number): void => {
-    for (let sx = from; sx + BAY.w <= to; sx += BAY.w) bays.push({ x: sx, z: hm - 0.2 - BAY.d, w: BAY.w, d: BAY.d, row: 'south', disabled: false });
-  };
-  south(BAY.margin, entry[0] - 0.5);
-  south(entry[1] + 0.5, wm - BAY.margin);
-  return bays;
-}
+// The car park's bays are numbers the placement list reads too, so they live in villagePlaces.ts (#1228).
+export { BAY, carParkBays } from './villagePlaces.ts';
 
 /** The international wheelchair symbol in white, facing right, about `s` tall at (cx, cy): head, leaning body with an arm, seat and lower leg, and the wheel's open arc. */
 function wheelchairSymbol(ctx: Ctx, cx: number, cy: number, s: number): void {
