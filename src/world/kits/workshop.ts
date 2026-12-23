@@ -508,6 +508,126 @@ export function sleeveMaterial(word: string | null = null): THREE.MeshStandardMa
   return onTexture(`sleeve ${word ?? ''}`, () => sleeveTexture(word), '#f2f2ee', 0.45);
 }
 
+/** The Timber kit's painted wood in `colour` turned on its side, so its brush marks run along a board, and the paint worn back to the grain along its edges. */
+function paintedWood(ctx: CanvasRenderingContext2D, cw: number, ch: number, random: () => number, colour: string): void {
+  const wood = timberTexture(random, 'painted', colour).image;
+  for (let x = 0; x < cw; x += ch * 3) {
+    ctx.save();
+    ctx.translate(x, ch);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(wood, 0, 0, ch, ch * 3);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  for (let i = 0; i < 40; i++) { // long brush strokes along the board
+    const y = random() * ch;
+    ctx.lineWidth = 1 + random() * 2;
+    ctx.beginPath();
+    ctx.moveTo(random() * cw * 0.3, y);
+    ctx.lineTo(cw * (0.6 + random() * 0.4), y + (random() - 0.5) * 2);
+    ctx.stroke();
+  }
+  for (const edge of [0, ch]) {
+    for (let i = 0; i < 40; i++) blob(ctx, random() * cw, edge + (edge ? -1 : 1) * random() * 4, 1 + random() * 3, random, `rgba(${120 + random() * 30},${92 + random() * 20},60,0.7)`);
+  }
+}
+
+/** A part of a sheet texture as [u0, v0, u1, v1], v running up as three's UVs do. */
+export type SheetCell = readonly [number, number, number, number];
+
+/** How the course's signs sheet is laid out, in its canvas's pixels: the board across the top, then a row of plates, then the flag. */
+const SHEET = { w: 1024, h: 768, board: 512, plate: 160, plateGap: 8, plateY: 520, flag: [120, 80] as const, flagY: 688, plates: 6 };
+
+/** A rectangle of the sheet, from its pixels (y down) to a cell (v up). */
+const sheetCell = (x: number, y: number, w: number, h: number): SheetCell => [x / SHEET.w, 1 - (y + h) / SHEET.h, (x + w) / SHEET.w, 1 - y / SHEET.h];
+
+/** Where each sign lies on `courseSignsMaterial`'s sheet: the board, plate `n` (1 to 6) and the flag. */
+export const COURSE_SHEET = {
+  board: sheetCell(0, 0, SHEET.w, SHEET.board),
+  plate: (n: number): SheetCell => sheetCell(SHEET.plateGap + (n - 1) * (SHEET.plate + SHEET.plateGap), SHEET.plateY, SHEET.plate, SHEET.plate),
+  flag: sheetCell(SHEET.plateGap, SHEET.flagY, SHEET.flag[0], SHEET.flag[1]),
+};
+
+/**
+ * A course's signs in one sheet (#831), so the plates, the board and the flags are one material: across the top a rules board of painted wood in
+ * `board`, `lines` lettered on it by hand in the barn's hand font in `ink` (the first bigger, as its heading) with mud splashed along its foot;
+ * under it six plates in `colour`, each with a white rim and its number big in near-black, scuffed and dirtier towards its foot; and a flag in
+ * `colour` with two white stripes and its hems. `COURSE_SHEET` says where each lies.
+ */
+export function courseSignsMaterial(colour: string, board: string, ink: string, lines: readonly string[]): THREE.MeshStandardMaterial {
+  const key = `course signs ${colour} ${board} ${ink} ${lines.join('|')}`;
+  return onTexture(key, () => drawn(key, SHEET.w, (ctx, cw, ch, random) => {
+    ctx.fillStyle = '#5a5a52';
+    ctx.fillRect(0, 0, cw, ch);
+    // The board: the painted board's wood, the lines painted by hand, each a little off level.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, cw, SHEET.board);
+    ctx.clip();
+    paintedWood(ctx, cw, SHEET.board, random, board);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, i) => {
+      const style = 'bold'; // painted with a broad brush, to read from the saddle
+      let px = Math.round(SHEET.board * (i === 0 ? 0.28 : 0.17));
+      ctx.font = boardFont('board', px, style);
+      while (px > 10 && ctx.measureText(line).width > cw * 0.92) ctx.font = boardFont('board', --px, style);
+      const y = SHEET.board * (i === 0 ? 0.24 : 0.56 + (0.26 * (i - 1)) / Math.max(1, lines.length - 2));
+      ctx.save();
+      ctx.translate(cw / 2, y);
+      ctx.rotate((random() - 0.5) * 0.025);
+      ctx.fillStyle = ink;
+      ctx.fillText(line, 0, 0);
+      ctx.restore();
+    });
+    for (let i = 0; i < 60; i++) blob(ctx, random() * cw, SHEET.board - random() * random() * SHEET.board * 0.25, 1 + random() * 3, random, 'rgba(70,58,40,0.25)');
+    ctx.restore();
+    // The plates.
+    for (let n = 1; n <= SHEET.plates; n++) {
+      const x0 = SHEET.plateGap + (n - 1) * (SHEET.plate + SHEET.plateGap);
+      const y0 = SHEET.plateY;
+      const s = SHEET.plate;
+      ctx.save();
+      ctx.translate(x0, y0);
+      ctx.beginPath();
+      ctx.rect(0, 0, s, s);
+      ctx.clip();
+      ctx.fillStyle = colour;
+      ctx.fillRect(0, 0, s, s);
+      mottle(ctx, s, s, random, 6, 0.06);
+      ctx.strokeStyle = '#f2f1ea';
+      ctx.lineWidth = 11;
+      ctx.strokeRect(15, 15, s - 30, s - 30);
+      ctx.fillStyle = '#1b1a18';
+      ctx.font = 'bold 100px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(n), s / 2, s / 2 + 5);
+      scratches(ctx, s, s, random, 6, 'rgba(230,226,214,A)');
+      const dirt = ctx.createLinearGradient(0, s * 0.55, 0, s); // splashed up from the grass
+      dirt.addColorStop(0, 'rgba(70,56,36,0)');
+      dirt.addColorStop(1, 'rgba(70,56,36,0.35)');
+      ctx.fillStyle = dirt;
+      ctx.fillRect(0, s * 0.55, s, s * 0.45);
+      ctx.restore();
+    }
+    // The flag, as the pit's gate flags are: its colour, two white stripes, a pale hem at the top and a darker one at the foot.
+    const [fw, fh] = SHEET.flag;
+    ctx.save();
+    ctx.translate(SHEET.plateGap, SHEET.flagY);
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, fw, fh);
+    ctx.fillStyle = '#f2f2ee';
+    ctx.fillRect(0, fh * 0.29, fw, fh * 0.09);
+    ctx.fillRect(0, fh * 0.62, fw, fh * 0.09);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(0, 0, fw, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, fh - 4, fw, 4);
+    ctx.restore();
+  }, SHEET.h), colour, 0.7);
+}
+
 /**
  * A painted board's material, for a box whose front face takes the whole texture (UVs 0..1 across it): the Timber kit's painted wood in
  * `colour`, its brush marks along the board, the paint worn back to the grain along its edges, and a darker rubbed patch under each of `rubs`
@@ -518,27 +638,7 @@ export function paintedBoardMaterial(colour: string, rubs: readonly number[], le
     const w = 512;
     const h = Math.max(32, Math.round((w * height) / length));
     return drawn(`board ${colour} ${rubs.join(',')} ${length.toFixed(2)}`, w, (ctx, cw, ch, random) => {
-      // The Timber kit's painted wood turned on its side, so its brush marks run along the board.
-      const wood = timberTexture(random, 'painted', colour).image;
-      for (let x = 0; x < cw; x += ch * 3) {
-        ctx.save();
-        ctx.translate(x, ch);
-        ctx.rotate(-Math.PI / 2);
-        ctx.drawImage(wood, 0, 0, ch, ch * 3);
-        ctx.restore();
-      }
-      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-      for (let i = 0; i < 40; i++) { // long brush strokes along the board
-        const y = random() * ch;
-        ctx.lineWidth = 1 + random() * 2;
-        ctx.beginPath();
-        ctx.moveTo(random() * cw * 0.3, y);
-        ctx.lineTo(cw * (0.6 + random() * 0.4), y + (random() - 0.5) * 2);
-        ctx.stroke();
-      }
-      for (const edge of [0, ch]) { // the paint worn back to the grain along its edges
-        for (let i = 0; i < 40; i++) blob(ctx, random() * cw, edge + (edge ? -1 : 1) * random() * 4, 1 + random() * 3, random, `rgba(${120 + random() * 30},${92 + random() * 20},60,0.7)`);
-      }
+      paintedWood(ctx, cw, ch, random, colour);
       for (const at of rubs) { // where a helmet rests: greyed and darkened, the paint polished thin
         const x = at * cw;
         const g = ctx.createRadialGradient(x, ch * 0.75, 0, x, ch * 0.75, ch * 0.8);
@@ -762,7 +862,7 @@ export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: n
 /** What the workshop kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Workshop',
-  about: 'The barn\'s machines\' and racks\' worn paint, bare and heated steel, rubber, plastic, a cone\'s orange, mesh, hand-written labels and tyre walls',
+  about: 'The barn\'s machines\' and racks\' worn paint, bare and heated steel, rubber, plastic, a cone\'s orange, mesh, hand-written labels, a course\'s signs and tyre walls',
   pieces: [
     {
       name: 'workshopMaterial', about: 'One workshop stuff\'s shared material, worn by its settings, its texture a quarter of a metre a tile',
@@ -788,6 +888,11 @@ export const KIT: Kit = {
     {
       name: 'paintedBoardMaterial', about: 'A painted board worn at its edges, with a darker rubbed patch where each thing hangs', takes: 'colour, rubs, length, height',
       sample: () => sampleMesh(new THREE.BoxGeometry(0.8, 0.16, 0.03).translate(0, 0.3, 0), paintedBoardMaterial('#5d7458', [0.25, 0.75], 0.8, 0.16)),
+    },
+    {
+      name: 'courseSignsMaterial', about: 'A course\'s signs in one sheet: a rules board lettered by hand, six numbered plates and a striped flag',
+      takes: 'colour, board, ink, lines',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(1, 0.75).translate(0, 0.5, 0), courseSignsMaterial('#e8541a', '#e6e1d2', '#20301f', ['Amy\'s course', 'Weave through in order', 'Mind the cones'])),
     },
     {
       name: 'slottedAngleMaterial', about: 'A leg of slotted steel angle in chipped paint, punched along with slots and round holes', takes: 'colour',

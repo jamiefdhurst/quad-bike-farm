@@ -12,7 +12,7 @@ import { Convoy, CONVOY_PARAM_RANGES } from './convoy.ts';
 import { Race, RACE_PARAM_RANGES } from './race.ts';
 import { Drag, DRAG_PARAM_RANGES } from './drag.ts';
 import { HillClimb, climbGates, CLIMB_PARAM_RANGES, DEFAULT_CLIMB_PARAMS, type ClimbCourse } from './hillClimb.ts';
-import { ConeCourse, ConeField, coneGates, coneSpots, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, type ConeLayout } from './coneCourse.ts';
+import { ConeCourse, ConeField, coneGates, coneSpots, courseRules, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, type ConeLayout } from './coneCourse.ts';
 import { RacesHost, type RaceGirl } from './racesHost.ts';
 import { TimedRunsHost } from './timedRunsHost.ts';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES } from '../world/records.ts';
@@ -121,7 +121,7 @@ export function setUpContests(game: object): void {
   game.coneCourse = coneCourse;
   const coneField = new ConeField(coneSpots(gates), coneParams);
   game.coneField = coneField;
-  game.coneView = buildConeCourse(scene, heightAt, coneField.cones);
+  game.coneView = buildConeCourse(scene, heightAt, coneField.cones, { gates, rules: courseRules(gates, coneParams) }); // the numbers, the board and the poles (#831)
   game.coneKnocking = false; // the girl running it means to knock the cones (Jess, now and then)
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 3), new THREE.MeshBasicMaterial({ visible: false })); // look at it and press E to stand them up
   proxy.position.set(gates[0].x, world.heightAt(gates[0].x, gates[0].z) + 0.7, gates[0].z);

@@ -330,6 +330,7 @@ import type { DEFAULT_SNOW_COAT_PARAMS } from './world/snowCoat.ts';
 import type { WorldSnow } from './world/snowCoatView.ts';
 import type { SprayView } from './world/sprayView.ts';
 import type { Spraying } from './world/spraying.ts';
+import type { ConeCourseView } from './world/startLine.ts';
 import type { DEFAULT_THUNDER_PARAMS, Thunderstorm } from './world/thunder.ts';
 import type { TrafficHost } from './visitors/trafficHost.ts';
 import type { TrophyShelf } from './world/trophyShelf.ts';
@@ -456,7 +457,7 @@ export interface GameFields {
   coneGates: Gate[];
   coneKnocking: boolean;
   coneProxy: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial, THREE.Object3DEventMap>;
-  coneView: { group: THREE.Group; cones: THREE.Group[]; };
+  coneView: ConeCourseView;
   conkerAudio: ConkerAudio;
   conkerMesh: THREE.Mesh | null;
   conkers: Conkers;

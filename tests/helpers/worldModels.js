@@ -146,7 +146,10 @@ export async function buildWorldModels() {
   const gates = [0, 1, 2].map((i) => ({ x: i * 6, z: 0, tx: 1, tz: 0, half: 2 }));
   add('setPiece', 'climbCones', buildClimbCones, (b) => b(c.scene, heightAt, gates));
   add('setPiece', 'pitFlags', buildClimbFlags, (b) => b(c.scene, heightAt, gates));
-  add('setPiece', 'coneCourse', buildConeCourse, (b) => b(c.scene, heightAt, [0, 1, 2, 3].map((i) => ({ x: i * 4, z: 0 }))).group);
+  // The real course's shape: its start, six gates and finish, with their numbers, the board and the slalom poles (#831).
+  const { coneGates, coneSpots, courseRules, DEFAULT_CONE_PARAMS } = await import('../../src/npc/coneCourse.ts');
+  const course = coneGates({ ...LAYOUT.coneCourse, x: 0, z: 0 });
+  add('setPiece', 'coneCourse', buildConeCourse, (b) => b(c.scene, heightAt, coneSpots(course), { gates: course, rules: courseRules(course, DEFAULT_CONE_PARAMS) }).group);
   const { buildHenHouse, buildPigArk } = await import('../../src/world/orchardKit.ts');
   add('world', 'henHouse', buildHenHouse, (b) => b(seeded(61)));
   add('world', 'pigArk', buildPigArk, (b) => b(seeded(127)));
