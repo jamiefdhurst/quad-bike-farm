@@ -294,7 +294,7 @@ export const FIXING = {
     },
     {
       q: 'My two-stroke has nipped up. How do I strip it down?',
-      a: `Put the toolbox down by it and look at the head nuts for "Strip it down", done by hand on the engine: the socket set held on the head nuts takes the head off, <kbd>E</kbd> on the barrel eases it up
+      a: `Put the toolbox down by it and look at the plug cap: "Strip it down" is on its wheel with the service and the plug change, done by hand on the engine: the socket set held on the head nuts takes the head off, <kbd>E</kbd> on the barrel eases it up
           off the piston, <kbd>E</kbd> held on the piston rubs the scuffing off with emery, <kbd>E</kbd> eases the barrel back down and the socket set does the head nuts up evenly (let go at
           the click, or a stud strips). Top the oil up before it goes again. One seized solid is refused: it wants a new piston and rings at the bench ("Rebuild the top end").`,
     },

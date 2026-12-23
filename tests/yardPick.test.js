@@ -319,6 +319,33 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
     expect(YARD_JOBS.map((j) => j.id).filter((id) => !seen.has(id) && id !== 'reset' && id !== 'podOff')).toEqual([]);
   });
 
+  it('puts a part\'s jobs on the part whose target its own would lie inside, so a look can have each: the strip down on the plug cap (#2125)', () => {
+    // The head nuts' target (and the quick strip's on a four-stroke's head) sat 1 to 6 cm from the plug cap's, and a look at it went
+    // through the plug cap's ball first, which took it: "Strip it down" could never be started on ten vehicles.
+    for (const id of ['farm300', 'hornet', 'bruin']) {
+      const { pick } = ready(id);
+      pick.update(1);
+      const cap = pick.groups.find((g) => g.part === 'plugCap');
+      expect(cap.jobs.map((j) => j.id), id).toEqual(['service', 'plugChange', 'strip']);
+      const spots = pick.proxies.slice(0, pick.groups.length).map((p) => p.getWorldPosition(new THREE.Vector3()));
+      const inside = pick.groups.flatMap((g, i) => pick.groups.slice(0, i).filter((o, j) => !g.wheel && !o.wheel && spots[i].distanceTo(spots[j]) < 0.06).map((o) => `${id}: the ${g.name} inside the ${o.name}`));
+      expect(inside).toEqual([]);
+    }
+  });
+
+  it('offers the silencer back on at its place once it is off, on the bikes and the cars too, which have no seat to put it by (#2125)', async () => {
+    const { showSilencer } = await import('../src/workshop/kitYardSteps.ts');
+    for (const id of ['t185', 'shepherd', 'tor']) {
+      const t = ready(id);
+      t.unit.engine.silencerOff = true;
+      showSilencer(t.unit.quad.model, false);
+      if (t.unit.quad.bonnet) t.unit.quad.bonnet.set(true);
+      t.pick.update(1);
+      const group = t.pick.groups.find((g) => g.jobs.some((j) => j.id === 'silencer'));
+      expect(group?.part, id).toBe('silencer');
+    }
+  });
+
   it('puts it back to stock by hand once something is off stock, and takes a pod off by hand once one is on', () => {
     const t = ready('farm300');
     t.ws.quads.get(t.unit) ?? t.ws.entryFor(t.unit);

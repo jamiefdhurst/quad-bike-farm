@@ -69,6 +69,7 @@ export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAM
 };
 
 const PART_REACH = 2.2; // m from the part: you have to be stood at it
+const PROXY_RADIUS = 0.06; // m: every part's target is a ball this big
 const PROXY_AT = new THREE.Vector3(); // where a target is and how big, for the mesh a part with none of its own glows by (partMeshes)
 const PROXY_SCALE = new THREE.Vector3();
 
@@ -105,7 +106,7 @@ export class YardPick {
     this.proxies = []; // one per group, in the same order
     // Every target is the same invisible ball, so they share one geometry and material, made here before play: a vehicle with many parts
     // in sight then adds only meshes, never a geometry or material mid-play (#1787's check found 21 of each made in three frames).
-    this.proxyGeometry = new THREE.SphereGeometry(0.06, 8, 6);
+    this.proxyGeometry = new THREE.SphereGeometry(PROXY_RADIUS, 8, 6);
     this.proxyMaterial = new THREE.MeshBasicMaterial({ visible: false });
     this.sig = '';
     this.look = 0;
@@ -189,9 +190,13 @@ export class YardPick {
     return [{ part: `quick:${name}`, name: QUICK_NAMES[name] ?? name, node: needs(model.getObjectByName(name), `the ${name}`), at: null, quick: !byHand }];
   }
 
-  /** Whether `node` is shown on the model, as a part under a seat that is on isn't. */
+  /**
+   * Whether `node` is shown on the model, as a part under a seat that is on isn't. A part taken off (the silencer, kitYardSteps.ts
+   * showSilencer) still has its place, where its job puts it back: on a bike or a car, with no seat to put the job by meanwhile, "Put the
+   * silencer back on" had nowhere to start (#2125).
+   */
   inSight(unit: YardUnit, node: THREE.Object3D): boolean {
-    for (let o: THREE.Object3D | null = node; o && o !== unit.quad.model; o = o.parent) if (!o.visible) return false;
+    for (let o: THREE.Object3D | null = node; o && o !== unit.quad.model; o = o.parent) if (!o.visible && !o.userData.takenOff) return false;
     return true;
   }
 
@@ -215,6 +220,25 @@ export class YardPick {
     return groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
   }
 
+  /**
+   * `groups` with any whose target would lie inside an earlier one's (a quad's head nuts by its plug cap) folded into it, one target with a
+   * wheel of both, as above: a look at the second always went through the first's ball, which took it (#2125). Not a tyre's valves, each
+   * with its gauge. Only when what is offered changes (update), as it reads where each target goes.
+   */
+  shareTargets(groups: PartGroup[], model: THREE.Object3D): PartGroup[] {
+    const spots = groups.map((group) => group.node.localToWorld(this.spotOf(group, model)));
+    return groups.filter((group, i) => {
+      const k = group.wheel ? -1 : groups.findIndex((other, j) => j < i && !other.wheel && spots[j].distanceTo(spots[i]) < PROXY_RADIUS);
+      if (k >= 0) groups[k].jobs.push(...group.jobs);
+      return k < 0;
+    });
+  }
+
+  /** Where `place`'s target goes on its node, in the node's own frame, on `model`. */
+  spotOf(place: PartPlace, model: THREE.Object3D): THREE.Vector3 {
+    return place.at ? needs(this.host, 'the job by hand').proxySpot(place.node, place.at, model) : this.quickSpot(place.node);
+  }
+
   update(dt: number): void {
     this.look -= dt;
     if (this.look > 0) return;
@@ -225,7 +249,7 @@ export class YardPick {
     this.unit = unit;
     if (sig === this.sig) return;
     this.sig = sig;
-    this.place(groups);
+    this.place(unit ? this.shareTargets(groups, unit.quad.model) : groups);
   }
 
   /** Puts something to look at on each group's part, carried on its node so it goes where the vehicle goes. */
@@ -234,7 +258,7 @@ export class YardPick {
     groups.forEach((g, i) => {
       const proxy = this.proxies[i] ?? this.makeProxy(i);
       g.node.add(proxy);
-      proxy.position.copy(g.at ? needs(this.host, 'the job by hand').proxySpot(g.node, g.at, needs(this.unit, 'the vehicle by the box').quad.model) : this.quickSpot(g.node));
+      proxy.position.copy(this.spotOf(g, needs(this.unit, 'the vehicle by the box').quad.model));
     });
     for (const p of this.proxies.slice(groups.length)) p.removeFromParent();
   }

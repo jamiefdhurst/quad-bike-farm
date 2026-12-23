@@ -13,6 +13,8 @@ import { ManualBook, chapter, factsOf } from '../src/workshop/manual.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { stream } from '../src/core/random.ts';
+import { vehiclesFor } from './helpers/partReach.js';
+import { playStandIn, playAtBench, playInYard, putAway, takeTool } from './helpers/playByHand.js';
 
 // A job done by hand, begun from the bench menu (#220), with a stand-in game (game.ts is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.
@@ -2416,5 +2418,41 @@ describe('the jobs that can be done with the engine running (#2122)', () => {
     expect(host.hand.job.kind).toBe('idleDown');
     frame(t, 1 / 60);
     expect(host.active).toBe(true);
+  });
+});
+
+describe('the Farm 300\'s plug change played by a player\'s stand-in from the tool board and the toolbox to done (#2125)', () => {
+  // The stand-in (tests/helpers/playByHand.js) goes only by the guide's words and the prompts, through the game's own Interaction; every
+  // other job on every vehicle is played the same way in tests/benchHandPlayQuads.test.js and tests/benchHandPlayOthers.test.js.
+  vi.stubGlobal('speechSynthesis', { speak: vi.fn(), cancel: vi.fn() });
+
+  it('at the bench, starting with the socket set in your hands: hung back on the board, the plug spanner out of the toolbox, a new plug in', async () => {
+    const [built] = await vehiclesFor(['farm300']);
+    const s = playStandIn(built);
+    expect(takeTool(s, 'socket set')).toBe(null);
+    expect(s.board.kit.held()).toBe('socketSet');
+    expect(playAtBench(s, 'plug')).toEqual({ done: true });
+    expect(s.log).toContain('hung the socket set on the tool board');
+    expect(s.log).toContain('took the plug spanner out of the toolbox');
+    expect(s.toasts).toContain('New plug in, and it fires first time');
+  });
+
+  it('from the toolbox stood open by it in the yard: the plug spanner out of its tray, a new plug in', async () => {
+    const [built] = await vehiclesFor(['farm300']);
+    const s = playStandIn(built, { yard: true });
+    expect(playInYard(s, YARD_JOB_BY_ID.plugChange)).toEqual({ done: true });
+    expect(s.log).toContain('took the plug spanner out of the toolbox');
+    expect(s.toasts).toContain('New plug in, and it fires first time');
+  });
+
+  it('from the toolbox with the socket set put in it for another job: the plug spanner still comes out of the well beside it', async () => {
+    const [built] = await vehiclesFor(['farm300']);
+    const s = playStandIn(built, { yard: true });
+    expect(takeTool(s, 'socket set')).toBe(null);
+    expect(putAway(s)).toBe(true); // in the box, as the toolbox says to for a puncture
+    expect(s.log).toEqual(['took the socket set off the tool board', 'put the socket set in the toolbox']);
+    expect(playInYard(s, YARD_JOB_BY_ID.plugChange)).toEqual({ done: true });
+    expect(s.log).toContain('took the plug spanner out of the toolbox');
+    expect(s.toasts).toContain('New plug in, and it fires first time');
   });
 });
