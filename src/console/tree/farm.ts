@@ -10,6 +10,8 @@ import { num, ro, flag, text, choice } from './values.ts';
 import type { TreeContext } from './context.ts';
 import { needs } from '../../core/needs.ts';
 import { stream } from '../../core/random.ts';
+import { courseOrder, describeYourRun } from '../../npc/coneCourse.ts';
+import type { ClimbRun, Gate } from '../../npc/hillClimb.ts';
 
 type Describes = { describe(): unknown };
 /** A field job that may not be on this farm: its line for the console, and whether it is done. */
@@ -82,9 +84,10 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   describeGoingHome(): unknown;
   askNow(kind: string): string[];
   lastAsk: unknown;
-  coneCourse: Race;
+  coneCourse: Race & { runs: Record<string, ClimbRun | undefined>, gates: Gate[] };
   coneField: { downCount: number, cones: unknown[] };
   hillClimb: Race;
+  askForCones(): unknown;
 }
 
 export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { farm: GroupNode } {
@@ -168,6 +171,11 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
       last: text(() => g.lastAsk ?? 'none', 'why the last ask came to nothing'),
     }), 'asking the girls for a race, a drag run or the climb'),
     cones: text(() => `${g.coneCourse.active ? `${g.coneCourse.girl} (${g.coneCourse.phase})` : g.coneCourse.youArmed ? 'you are asked for' : 'idle'}; ${g.coneField.downCount} of ${g.coneField.cones.length} cones down`, 'the cone course'),
+    coneRun: group(() => ({
+      ask: flag(() => g.coneCourse.youArmed, (v) => v && g.askForCones(), 'set to true: ask to be timed round the cone course now, as your wheel at its start does (the clock runs when you ride through the START cones)'),
+      clock: text(() => describeYourRun(g.coneCourse.runs.you, g.coneCourse.youArmed), 'your run round the cone course: its clock, the cones down and the gates missed, and the time with them'),
+      order: text(() => courseOrder(g.coneCourse.gates, g.coneCourse.runs.you), 'the order the cone course is ridden in, and the next gate of your run'),
+    }), 'your timed run round the cone course (#831)'),
     climb: text(() => (g.hillClimb.active ? `${g.hillClimb.girl} (${g.hillClimb.phase})` : g.hillClimb.youArmed ? 'you are asked for' : 'idle'), 'the hill climb'),
   }), 'farm jobs');
 

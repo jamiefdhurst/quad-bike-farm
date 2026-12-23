@@ -3,7 +3,7 @@ import { boardFont } from '../world/boardFont.ts';
 import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.ts';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
-import { WORKSHOP_TILE, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, cutOutShadows, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
@@ -163,6 +163,7 @@ export function buildCompressor(): ShedPieceModel {
   fixed.name = 'compressorBody';
   g.add(fixed);
   for (const m of g.children) m.castShadow = m !== seep && m !== data; // a stain or a plate on a face throws no shadow of its own
+  cutOutShadows(g); // the grille's
   return { group: g, size: { x: 0.95, y: 0.95, z: 0.5 } };
 }
 
@@ -320,6 +321,7 @@ export function buildWasher(): ShedPieceModel {
   fixed.name = 'washerBody';
   g.add(fixed);
   for (const m of g.children) m.castShadow = m.name !== 'washerDrips' && m !== hazard;
+  cutOutShadows(g); // the tray's
   return { group: g, size: { x: W + 0.06, y: 1.2, z: D + 0.1 } };
 }
 

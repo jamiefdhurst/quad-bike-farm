@@ -5,6 +5,7 @@ import { setUpCarsDay, CarsHost, CAB_KINDS } from '../src/npc/carsHost.ts';
 import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from '../src/npc/contestsHost.ts';
 import { RacesHost } from '../src/npc/racesHost.ts';
 import { TimedRunsHost } from '../src/npc/timedRunsHost.ts';
+import { CONE_ASK_MESSAGE } from '../src/npc/coneCourse.ts';
 import { PadHost } from '../src/input/padHost.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { CAR_KINDS } from '../src/npc/carGo.ts';
@@ -389,6 +390,16 @@ describe('the timed runs and the board (npc/timedRunsHost.ts)', () => {
     expect(g.jobBoardView.refresh).toHaveBeenCalledOnce();
     expect(g.achievements.note).toHaveBeenCalledWith('records');
     expect(g.hud.toast).toHaveBeenCalledWith(`New record on the board: Lap of the track, ${formatValue('lap', 61.2)}`, 4);
+  });
+
+  it('asks for your run round the cones: stands them up, arms the course, asks the girls and says what to ride (#831)', () => {
+    const { g, host } = standIn();
+    host.askForCones();
+    expect(g.coneField.standUp).toHaveBeenCalledOnce();
+    expect(g.coneCourse.arm).toHaveBeenCalledOnce();
+    expect(g.askGirls).toHaveBeenCalledWith('cones');
+    expect(g.hud.toast).toHaveBeenCalledWith(CONE_ASK_MESSAGE, 5);
+    expect(CONE_ASK_MESSAGE).toMatch(/green START.*numbered gates in order.*blue FINISH/);
   });
 
   it('has the girl remember how it went for her', () => {

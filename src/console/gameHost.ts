@@ -89,6 +89,7 @@ export interface PlacesLayout {
   fields: { name: string, points: XZ[] }[];
   fieldLandmarks: { kind: string, at?: XZ }[]; // a built one has its spot
   yard: Maybe, bonfire: Maybe, bell: Maybe, jumpRamp: Maybe, dragStrip: Maybe, fieldShed: Maybe, muckHeap: Maybe, harrows: Maybe;
+  coneCourse?: (Point & { yaw: number }) | null;
   generator?: { stand: Maybe } | null;
   farmAnimals?: { pen: Rect, sty: Rect } | null;
   road?: { pad?: Point | null, fromX: number, toX: number, z: number, grid?: { x: number } | null } | null;
@@ -411,6 +412,8 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       generator: layout.generator?.stand, // the barn generator's cord end, where a girl stands to pull it
       bell: layout.bell,
       ramp: layout.jumpRamp,
+      // Ten metres back from the cone course's START cones, where you ride up to it, with its board ahead on your left (#831).
+      cones: layout.coneCourse && { x: layout.coneCourse.x - Math.sin(layout.coneCourse.yaw) * 10, z: layout.coneCourse.z - Math.cos(layout.coneCourse.yaw) * 10 },
       dragstrip: layout.dragStrip,
       dutchbarn: layout.dutchBarn,
       fieldshed: layout.fieldShed,

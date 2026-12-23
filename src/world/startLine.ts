@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { Parts } from './parts.ts';
+import { Parts, placement } from './parts.ts';
 import { context2d } from '../core/pageElement.ts';
-import { sleeveMaterial, tiledUVs, workshopMaterial } from './kits/workshop.ts';
+import { COURSE_SHEET, courseSignsMaterial, sleeveMaterial, tiledUVs, workshopMaterial, type SheetCell } from './kits/workshop.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { worldBox } from './outbuildingProps.ts';
+import { addBolts } from './entranceKit.ts';
 
 // The start and finish line the girls race from: a few traffic cones either side of the track, near the yard. Just
 // something to look at (no collider), so a quad can drive straight through one.
@@ -249,32 +252,225 @@ export function buildClimbFlags(scene: THREE.Object3D, heightAt: (x: number, z: 
 /** How far the cone course's crooked cone leans, in radians. */
 const CROOKED = 0.13;
 
+/** The cone course's orange, the cones' own, which the gates' plates are painted to match (#831). */
+const COURSE_ORANGE = `#${CONE_KINDS.orange.colour.toString(16).padStart(6, '0')}`;
+
+/** How much a gate's cones are bleached once you have ridden past it (#831): the faded cone's own, so it is the same shared material. */
+const DONE_FADE = 0.7;
+
 /**
- * The cone course's cones (npc/coneCourse.ts coneSpots), one group each so a knocked one can be tipped over. Returns { group, cones }, the
- * cones in the order of `spots`. `lay` tips cone i by `fall` (0 up, 1 flat) away along (dx, dz).
+ * What the cone course shows beside its cones (#831): a numbered plate on a stake outside each slalom gate's outer cone, `plate` metres square with
+ * its top `plateTop` up, the stake `stakeOut` metres outside the cone; the rules board `board` (width, height, bottom) `boardBack` metres
+ * before the start and `boardOut` out to the left; and the slalom pole in the next gate's cones, `pole` from its foot in the cone's top up.
+ */
+export const COURSE_SIGNS = {
+  plate: 0.36, plateTop: 1.1, stakeOut: 0.55, stake: 0.05, sink: 0.3,
+  board: [1.3, 0.62, 0.55] as const, boardBack: 6, boardOut: 3.7, boardStakes: 0.5,
+  pole: [0.62, 1.75] as const, flag: [0.36, 0.24] as const,
+};
+
+/** A cone's place in the course as the view reads it (npc/coneCourse.ts ConeSpot): which gate it marks (0 the start) and which side (-1 left). */
+interface CourseSpot { x: number, z: number, gate?: number, side?: number }
+
+/** What the game does to the course's look: tips its cones (`cones`) and marks your run on them (`markGates`). */
+export interface ConeCourseView {
+  group: THREE.Group;
+  /** each cone's pivot, at its foot, in the order of the spots */
+  cones: THREE.Group[];
+  /** the slalom poles on gate `next`'s cones and the gates in `done` gone pale; null takes the poles away and brightens every gate */
+  markGates(marks: { next: number, done: readonly number[] } | null): void;
+}
+
+/** A rider's left of a gate, as a unit vector across it: the side its plate and the board stand on. */
+const leftOf = (g: ClimbGate): [number, number] => [g.tz, -g.tx];
+
+/** Its yaw so that a thing's local +z (its face) looks back at the rider coming through `g`. */
+const facingRider = (g: ClimbGate): number => Math.atan2(-g.tx, -g.tz);
+
+/**
+ * Where the course's signs stand (#831), worked out from its gates alone: each slalom gate's plate (`n` from 1) outside its outer cone, the one
+ * away from the course's middle line (a slalom gate stands square to the weave, not the course, so its inner cone is beside the line you ride
+ * from the gate before, and a stake there would be in it), and the rules board before the start on the rider's left, each turned (`yaw`) to
+ * face the rider coming in.
+ */
+export function courseSignSpots(gates: readonly ClimbGate[]): { plates: { n: number, x: number, z: number, yaw: number }[], board: { x: number, z: number, yaw: number } } {
+  const S = COURSE_SIGNS;
+  const first = gates[0];
+  const last = gates[gates.length - 1];
+  const len = Math.hypot(last.x - first.x, last.z - first.z) || 1;
+  const across = (x: number, z: number): number => ((x - first.x) * (last.z - first.z) - (z - first.z) * (last.x - first.x)) / len; // from the middle line
+  const plates = gates.slice(1, -1).map((g, i) => {
+    const [lx, lz] = leftOf(g);
+    const out = g.half + 0.5;
+    const side = Math.abs(across(g.x + lx * out, g.z + lz * out)) >= Math.abs(across(g.x - lx * out, g.z - lz * out)) ? 1 : -1; // 1: its left cone is the outer
+    const d = (out + S.stakeOut) * side;
+    return { n: i + 1, x: g.x + lx * d, z: g.z + lz * d, yaw: facingRider(g) };
+  });
+  // The board by the course's own line from start to finish, not the start gate's, which is turned towards the first slalom gate.
+  const line: ClimbGate = { x: first.x, z: first.z, tx: (last.x - first.x) / len, tz: (last.z - first.z) / len, half: first.half };
+  const [lx, lz] = leftOf(line);
+  return { plates, board: { x: line.x - line.tx * S.boardBack + lx * S.boardOut, z: line.z - line.tz * S.boardBack + lz * S.boardOut, yaw: facingRider(line) } };
+}
+
+/** A geometry whose texture coordinates, all of them, are squeezed into one cell of a sheet. */
+function onCell<G extends THREE.BufferGeometry>(geo: G, [u0, v0, u1, v1]: SheetCell): G {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+  return geo;
+}
+
+/** Screws' round heads at `points`, facing +z, in the slalom pole's pale steel (zinc-plated, as screws for outdoor timber are). */
+const screwHeads = (parts: Parts, points: [number, number, number][]): void => addBolts(parts, poleMaterial, points, [0, 0, 1], 0.012, { washer: false, kind: 'dome' });
+
+/** A gate's plate screwed to its stake, in its own frame (x across, z towards the rider, y up from the ground), number `n` on its face. */
+function gatePlate(n: number, sheet: THREE.Material): Parts {
+  const S = COURSE_SIGNS;
+  const parts = new Parts();
+  parts.add(paletteMaterial('timber'), worldBox(S.stake, S.plateTop + 0.06 + S.sink, S.stake, STAKE_GRAIN[0], STAKE_GRAIN[1]), 0, (S.plateTop + 0.06 - S.sink) / 2, 0); // its top cut square over the plate
+  const z = S.stake / 2 + 0.006 + 0.001; // the plate's back on the stake's face
+  const y = S.plateTop - S.plate / 2;
+  parts.add(sheet, onCell(new THREE.BoxGeometry(S.plate, S.plate, 0.012), COURSE_SHEET.plate(n)), 0, y, z);
+  const c = S.plate / 2 - 0.035;
+  const front = z + 0.006 - 0.001;
+  screwHeads(parts, [[-c, y - c, front], [c, y - c, front], [-c, y + c, front], [c, y + c, front]]);
+  return parts;
+}
+
+/** The timber's tile across and up a stake: narrow across, so a 5 cm face shows a few lines of grain rather than one stretched into ribs. */
+const STAKE_GRAIN = [0.12, 0.8] as const;
+
+/** The rules board screwed to its two stakes, in its own frame as a plate's. */
+function rulesBoard(sheet: THREE.Material): Parts {
+  const S = COURSE_SIGNS;
+  const [w, h, bottom] = S.board;
+  const parts = new Parts();
+  const top = bottom + h + 0.04;
+  for (const x of [-S.boardStakes, S.boardStakes]) parts.add(paletteMaterial('timber'), worldBox(0.06, top + S.sink, 0.06, STAKE_GRAIN[0], STAKE_GRAIN[1]), x, (top - S.sink) / 2, 0);
+  const z = 0.03 + 0.0125 + 0.001; // the board's back on the stakes' faces
+  parts.add(sheet, onCell(new THREE.BoxGeometry(w, h, 0.025), COURSE_SHEET.board), 0, bottom + h / 2, z);
+  screwHeads(parts, BOARD_SCREWS.map(([x, dy]) => [x, bottom + h / 2 + dy, z + 0.0125 - 0.001]));
+  return parts;
+}
+
+/** The board's four screws, across and up from its middle in metres: one high and one low on each stake. */
+const BOARD_SCREWS = [-1, 1].flatMap((s) => [-0.17, 0.17].map((dy): [number, number] => [s * COURSE_SIGNS.boardStakes, dy]));
+
+/** The same screws on the board's face, across and down it from 0 to 1, for the sheet to darken the paint round them. */
+const boardFixings = (): [number, number][] => BOARD_SCREWS.map(([x, dy]) => [0.5 + x / COURSE_SIGNS.board[0], 0.5 - dy / COURSE_SIGNS.board[1]]);
+
+/** A slalom pole for a cone's open top with a small flag at its head, the flag reaching across to `inward` (+1 local +x, -1 local -x). */
+function slalomPole(inward: number, scale: number, sheet: THREE.Material): THREE.Group {
+  const S = COURSE_SIGNS;
+  const [y0, y1] = S.pole;
+  const [cw, ch] = S.flag;
+  const parts = new Parts();
+  parts.rod(poleMaterial, [0, y0 * (scale / 1.4), 0], [0, y1, 0], 0.011, 0.009, 6);
+  const plane = onCell(new THREE.PlaneGeometry(cw, ch, 8, 3), COURSE_SHEET.flag);
+  const pos = plane.getAttribute('position');
+  for (let v = 0; v < pos.count; v++) { // cloth: a wave that grows away from the pole, as the pit's flags have, and a droop at the free end
+    const away = Math.abs(pos.getX(v) + (inward * cw) / 2) / cw;
+    pos.setZ(v, Math.sin(away * 7 + pos.getY(v) * 4) * 0.055 * away);
+    pos.setY(v, pos.getY(v) - away * away * 0.05);
+  }
+  plane.computeVertexNormals();
+  const at: [number, number, number] = [(inward * cw) / 2, y1 - ch / 2 - 0.03, 0];
+  parts.add(sheet, plane, ...at);
+  // Its back: the same cloth turned inside out (each triangle wound the other way and its normals reversed), as the sheet draws its front only.
+  const back = plane.clone();
+  const index = back.getIndex();
+  if (index) for (let i = 0; i < index.count; i += 3) {
+    const b = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, b);
+  }
+  const normal = back.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, -normal.getX(i), -normal.getY(i), -normal.getZ(i));
+  parts.add(sheet, back, ...at);
+  const g = parts.build({ castShadow: false });
+  g.name = 'slalomPole';
+  g.visible = false;
+  return g;
+}
+
+/**
+ * The cone course (npc/coneCourse.ts coneSpots), each cone in a group of its own so a knocked one can be tipped over: green START cones at the
+ * first gate and blue FINISH cones at the last, their words turned to the rider, orange between. Given its `gates`, it also stands a numbered
+ * plate outside each slalom gate's outer cone and the rules board (`rules`, a heading and its lines) at the start, and makes the two slalom poles
+ * `markGates` puts in the next gate's cones (#831). `lay` tips cone i by `fall` (0 up, 1 flat) away along (dx, dz).
  */
 export function buildConeCourse(
-  scene: THREE.Object3D, heightAt: (x: number, z: number) => number, spots: readonly { x: number, z: number }[], { scale = 1.4 }: { scale?: number } = {},
-): { group: THREE.Group, cones: THREE.Group[] } {
+  scene: THREE.Object3D, heightAt: (x: number, z: number) => number, spots: readonly CourseSpot[],
+  { scale = 1.4, gates = null, rules = [] }: { scale?: number, gates?: readonly ClimbGate[] | null, rules?: readonly string[] } = {},
+): ConeCourseView {
   const group = new THREE.Group();
   group.name = 'coneCourse';
+  const last = gates ? gates.length - 1 : -1;
+  const kindAt = (gate: number | undefined): ConeKind => (gate === 0 && gates ? 'start' : gate === last ? 'finish' : 'orange');
+  const bodies: { gate: number, body: THREE.Mesh, bright: THREE.Material }[] = [];
+  const dull = workshopMaterial('cone', { colour: COURSE_ORANGE, fade: DONE_FADE });
+  const sheet = courseSignsMaterial(COURSE_ORANGE, '#e6e1d2', '#22301f', rules, boardFixings()); // the plates, the board and the flags in one material
   const cones = spots.map((s, i) => {
     const pivot = new THREE.Group(); // at the cone's foot, so it tips about its base
     // Borrowed road cones are never a matched set (#738): the third has stood out in the sun for years, and the second sits crooked, up on
     // one edge of its base where something is under it. By place in the course, so no stream's draws move.
-    const c = cone('orange', { fade: i === 2 ? 0.7 : 0 });
+    const kind = kindAt(s.gate);
+    const c = cone(kind, { fade: i === 2 ? 0.7 : 0 });
     c.scale.setScalar(scale);
+    const g = gates && s.gate !== undefined ? gates[s.gate] : undefined;
+    if (g && kind !== 'orange') c.rotation.y = Math.atan2(g.tx, g.tz) + Math.PI / 2; // the words are at local +-x, so turn them to face along the course
     if (i === 1) {
       c.rotation.z = CROOKED;
       c.position.y = 0.17 * scale * Math.sin(CROOKED); // its low edge still on the ground
     }
+    const body = c.children[0];
+    if (kind === 'orange' && s.gate !== undefined && body instanceof THREE.Mesh && body.material instanceof THREE.Material) bodies.push({ gate: s.gate, body, bright: body.material });
     pivot.add(c);
     pivot.position.set(s.x, heightAt(s.x, s.z), s.z);
     group.add(pivot);
     return pivot;
   });
+  // The cones the poles go in for each gate: its pair; at the finish the pair you reach first (the first of each side in the spots), and at the
+  // start the pair you ride out through (the last), as the near pair has #738's faded cone and a pale cone means a gate done.
+  const poled: Record<number, Partial<Record<number, number>>> = {};
+  spots.forEach((s, i) => {
+    if (s.gate === undefined || s.side === undefined) return;
+    const at = (poled[s.gate] ??= {});
+    if (s.gate === 0) at[s.side] = i;
+    else at[s.side] ??= i;
+  });
+  // The left cone's flag reaches right, into the gap, and the right cone's left.
+  const poles = [{ side: -1, pole: slalomPole(1, scale, sheet) }, { side: 1, pole: slalomPole(-1, scale, sheet) }];
+  for (const { pole } of poles) group.add(pole); // hidden in the course until a run puts them in a gate's cones
+  if (gates) {
+    const parts = new Parts();
+    const spots = courseSignSpots(gates);
+    for (const p of spots.plates) parts.merge(gatePlate(p.n, sheet), placement(p.x, heightAt(p.x, p.z), p.z, p.yaw));
+    const b = spots.board;
+    if (rules.length) parts.merge(rulesBoard(sheet), placement(b.x, heightAt(b.x, b.z), b.z, b.yaw));
+    const signs = parts.build();
+    signs.name = 'coneCourseSigns';
+    group.add(signs);
+  }
+  let shown = '';
+  const markGates = (marks: { next: number, done: readonly number[] } | null): void => {
+    const key = marks ? `${marks.next} ${marks.done.join(',')}` : '';
+    if (key === shown) return; // only when it changes: a gate passed, the run asked for or ended
+    shown = key;
+    for (const b of bodies) b.body.material = marks?.done.includes(b.gate) ? dull : b.bright;
+    for (const { side, pole } of poles) {
+      const i = marks ? poled[marks.next]?.[side] : undefined;
+      const g = marks && gates ? gates[marks.next] : undefined;
+      if (i === undefined || !g) {
+        pole.visible = false;
+        continue;
+      }
+      cones[i].add(pole);
+      pole.rotation.y = facingRider(g);
+      pole.visible = true;
+    }
+  };
   scene.add(group);
-  return { group, cones };
+  return { group, cones, markGates };
 }
 
 /** Tips a cone's pivot over by `fall` (0 standing, 1 on its side) in the direction (dx, dz), settling a little off the ground. */

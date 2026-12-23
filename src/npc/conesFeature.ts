@@ -6,7 +6,8 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { formatValue } from '../world/records.ts';
-import { layCone } from '../world/startLine.ts';
+import { layCone, type ConeCourseView } from '../world/startLine.ts';
+import { courseMarks, missedLine, type CourseRun } from './coneCourse.ts';
 import { aboutIt, byIdOf, nearestRemarking, youAt, type ContestGirl, type ContestQuad, type ContestUnit, type Hud, type Later, type Point } from './contestGame.ts';
 
 interface ConeEvent { type: string; id: string; time?: number; gatesLeft?: number; cones?: number; misses?: number }
@@ -18,7 +19,7 @@ interface ConeGame {
     active: boolean;
     girl?: string | null;
     pick?: string | null;
-    runs: Record<string, { state?: string } | undefined>;
+    runs: Record<string, CourseRun | undefined>;
     abort(id: string | null | undefined): void;
     hit(id: string): void;
     update(dt: number, ctx: object): ConeEvent[];
@@ -29,7 +30,7 @@ interface ConeGame {
     update(dt: number): boolean;
     tidySoon(): void;
   };
-  coneView: { cones: Parameters<typeof layCone>[0][] };
+  coneView: { cones: Parameters<typeof layCone>[0][], markGates: ConeCourseView['markGates'] };
   /** the girl running it means to knock the cones (set by startConeCourse) */
   coneKnocking: boolean;
   coneGates: { x: number, z: number }[];
@@ -51,6 +52,10 @@ export class ConeWatch {
   game: ConeGame;
   /** seconds the girl on the course has been doing nothing about it */
   idle = 0;
+  /** how many of your run's missed gates a toast has named */
+  toldMissed = 0;
+  /** the gate the cones were last marked for: -1 none, 0 the start while you wait, else the next gate of your run */
+  shown = -1;
 
   constructor(game: ConeGame) {
     this.game = game;
@@ -100,14 +105,34 @@ export class ConeWatch {
     const knocking = g.coneKnocking;
     for (const e of cc.update(dt, { at })) {
       const quadId = e.id === 'you' ? ridden?.id : pick;
-      if (e.type === 'start' && e.id === 'you') g.hud.toast('Go!', 1.2);
-      else if (e.type === 'gate' && e.id === 'you') g.hud.toast((e.gatesLeft ?? 0) > 1 ? 'Gate' : 'Gate. The finish cones are next', 1);
+      if (e.type === 'start' && e.id === 'you') {
+        this.toldMissed = 0;
+        g.hud.toast('Go!', 1.2);
+      } else if (e.type === 'gate' && e.id === 'you') this.gate(e.gatesLeft ?? 0);
       else if (e.type === 'out') {
         if (e.id === 'you') g.hud.toast('Cone course: you are out', 2.5);
         else byId[e.id]?.voice.say('coneOut', { force: true });
         field.tidySoon();
       } else if (e.type === 'finish') this.finish(e, quadId, knocking);
     }
+    // Your run on the cones (#831): the slalom poles in the next gate's cones, from when you ask, and the gates behind you gone pale. Only
+    // when it changes, so a frame with nothing new makes nothing.
+    const run = cc.runs.you;
+    const shown = !run ? -1 : run.state === 'waiting' ? 0 : run.state === 'running' ? run.next : -1;
+    if (shown !== this.shown) {
+      this.shown = shown;
+      g.coneView.markGates(courseMarks(run));
+    }
+  }
+
+  /** Through a gate on your run: a toast, which names any gate it skipped (each one costs seconds), and the finish when it is next. */
+  gate(gatesLeft: number): void {
+    const missed = this.game.coneCourse.runs.you?.missed ?? [];
+    const skipped = missed.slice(this.toldMissed);
+    this.toldMissed = missed.length;
+    const next = gatesLeft > 1 ? '' : '. The finish cones are next';
+    if (skipped.length) this.game.hud.toast(`${missedLine(skipped)}${next}`, 2);
+    else this.game.hud.toast(`Gate${next}`, 1);
   }
 
   /** Someone has been through the finish cones: the score to the board, and what is said. */

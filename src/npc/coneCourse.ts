@@ -105,11 +105,14 @@ export class CourseRun extends ClimbRun {
   declare p: ConeParams;
   declare cones: number;
   declare misses: number;
+  /** the numbers of the gates missed, in the order they were skipped (#831: the toast names them) */
+  declare missed: number[];
 
   constructor(gates: Gate[], p: ConeParams = DEFAULT_CONE_PARAMS) {
     super(gates, p);
     this.cones = 0;
     this.misses = 0;
+    this.missed = [];
   }
 
   override update(dt: number, at: { x: number, z: number }, status?: RunStatus): string | null {
@@ -117,6 +120,7 @@ export class CourseRun extends ClimbRun {
       for (let j = this.next + 1; j < this.gates.length; j++) {
         if (crossesGate(this.gates[j], this.prev, at)) {
           this.misses += j - this.next;
+          for (let k = this.next; k < j; k++) this.missed.push(k);
           this.next = j;
           break;
         }
@@ -153,6 +157,52 @@ export class ConeCourse extends HillClimb<ConeParams> {
   knocksOnPurpose(id: string): boolean {
     return id === 'jess' && this.random() < this.p.jessKnockChance;
   }
+}
+
+/**
+ * What the cones show of your run (#831): `next`, the gate whose cones carry the flags (0, the start, from when you ask until the clock runs),
+ * and `done`, the slalom gates behind you, gone pale (skipped ones too, as there is no going back for them). Null with no run on.
+ */
+export function courseMarks(run: ClimbRun | undefined): { next: number, done: number[] } | null {
+  if (!run || (run.state !== 'waiting' && run.state !== 'running')) return null;
+  if (run.state === 'waiting') return { next: 0, done: [] };
+  const done: number[] = [];
+  for (let i = 1; i < Math.min(run.next, run.gates.length - 1); i++) done.push(i);
+  return { next: run.next, done };
+}
+
+/** What the toast says when you ask to be timed round it (Enter by the start cones). */
+export const CONE_ASK_MESSAGE = 'Cone course: ride through the green START cones when you are ready, then the numbered gates in order, following the flag, to the blue FINISH cones';
+
+/** The board at the start (#831): its heading and the rules in two lines, with the gates' count and what each mistake costs from the params. */
+export function courseRules(gates: readonly Gate[], p: Pick<ConeParams, 'conePenalty' | 'missPenalty'>): string[] {
+  return [
+    'Amy\'s course',
+    `START, gates 1 to ${gates.length - 2} in order, FINISH`,
+    `Cone down ${p.conePenalty} s, gate missed ${p.missPenalty} s`,
+  ];
+}
+
+/** The toast for gates skipped: "Gate 3 missed", "Gates 2 and 3 missed". */
+export function missedLine(gates: readonly number[]): string {
+  if (gates.length === 1) return `Gate ${gates[0]} missed`;
+  return `Gates ${gates.slice(0, -1).join(', ')} and ${gates[gates.length - 1]} missed`;
+}
+
+/** The order of the course for the panel and the console, with the next gate of your run if one is on: "START, 1, 2, ..., FINISH; next: 3". */
+export function courseOrder(gates: readonly Gate[], run?: ClimbRun): string {
+  const name = (i: number): string => (i === 0 ? 'START' : i === gates.length - 1 ? 'FINISH' : String(i));
+  const marks = courseMarks(run);
+  return `${gates.map((_, i) => name(i)).join(', ')}${marks ? `; next: ${name(marks.next)}` : ''}`;
+}
+
+/** Your run's clock for the panel and the console: waiting at the start, running with what it has cost so far, or how it ended. */
+export function describeYourRun(run: ClimbRun | undefined, armed: boolean): string {
+  if (!(run instanceof CourseRun)) return 'not asked for'; // every run on the cones is one (ConeCourse's Run)
+  const costs = `${run.cones} cone${run.cones === 1 ? '' : 's'} down, ${run.misses} gate${run.misses === 1 ? '' : 's'} missed`;
+  if (run.state === 'waiting') return armed ? 'asked for: the clock runs when you ride through the START cones' : 'not asked for';
+  if (run.state === 'running') return `running: ${run.time.toFixed(1)} s, ${costs}, ${run.result().toFixed(1)} s with them`;
+  return `${run.state === 'finished' ? 'finished' : 'out'}: ${run.time.toFixed(1)} s, ${costs}, ${run.result().toFixed(1)} s with them`;
 }
 
 /** The cones as things that fall over and are stood up again. */

@@ -272,10 +272,10 @@ export const GIRLS = {
     },
     {
       q: 'What do the cone colours mean?',
-      a: `Green cones with START painted on them mark where a run begins, and blue cones with FINISH painted on them mark where it ends. Plain orange cones are just cones, like the ones in Amy's
-          course. The lap race's line by the yard is both, so it is green. Press <kbd>M</kbd> and every start is a green square with an S and every finish a blue one with an F, so you can find them across the farm.
+      a: `Green cones with START painted on them mark where a run begins, and blue cones with FINISH painted on them mark where it ends. Plain orange cones are just cones, like the gates in Amy's
+          course, which has its own green START and blue FINISH cones at either end. The lap race's line by the yard is both, so it is green. Press <kbd>M</kbd> and every start of a race or a climb is a green square with an S and every finish a blue one with an F, so you can find them across the farm; Amy's course in the middle of Home Ground isn't on the map.
           Riding up to the start of a climb, the prompt tells you to press <kbd>Enter</kbd> to time it.`,
-      tip: 'Green START cones begin a run, blue FINISH cones end it, plain orange ones are only cones. M marks them all.',
+      tip: 'Green START cones begin a run, blue FINISH cones end it, plain orange ones are only cones. M marks the races\' and climbs\'.',
     },
     {
       q: 'Why does one of the cones lean, and another look faded?',
@@ -283,11 +283,13 @@ export const GIRLS = {
           They count the same as the rest, and a knocked one stands back up the way it was.`,
     },
     {
-      q: 'How do I time a run round the cone course?',
-      a: `Amy's cone course is a slalom of orange cones across the grass, west of the middle of the field, inside the track. Ride up to the first pair of cones on any vehicle and
-          press <kbd>Enter</kbd> and pick “The cone course”, then ride through them when you're ready. The clock runs from there. Weave through each pair of cones in order, left then right, and on through
-          the finish pair. Every cone you knock down adds two seconds and every gap you miss adds five. Your score goes up as a toast, and the best ones go on the board in the barn.`,
-      tip: 'Press Enter by the first orange cones in the field, west of the middle, then weave through them to be timed.',
+      q: 'How do I ride the cone course, and in what order?',
+      a: `Amy's cone course is a slalom across the grass, west of the middle of the field, inside the track, with a board at the start saying “Amy's course” and the rules. Ride up to the
+          four green START cones on any vehicle, press <kbd>Enter</kbd> and pick “The cone course”, then ride through them when you're ready. The clock runs from there. Each gate after that is a pair
+          of orange cones with a numbered plate on a stake beside it, 1 to 6: ride between each pair in that order, weaving left then right, and on through the four blue FINISH cones. While you
+          run, an orange-and-white flag stands in the next gate's cones, and the ones you have done go pale. Every cone you knock down adds two seconds and every gate you miss adds five, and a toast
+          says so each time (“Cone down”, “Gate 3 missed”). Your score goes up as a toast at the finish, and the best ones go on the board in the barn.`,
+      tip: 'Press Enter by the green START cones in the field, west of the middle, then ride the numbered gates in order with the flag showing the next.',
     },
     {
       q: 'How do I stand the cones back up?',

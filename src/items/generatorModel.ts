@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
-import { WORKSHOP_TILE, stainMaterial, tiledUVs, tubeUVs, ventedGuardMaterial, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, cutOutShadows, stainMaterial, tiledUVs, tubeUVs, ventedGuardMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { buildToggle } from '../vehicle/detail/switchgear.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 
@@ -179,5 +179,6 @@ export function buildGeneratorModel(): GeneratorModel {
     g.rotation.x = running ? Math.sin(time * 41 + 1) * 0.0025 : 0;
   };
   set({});
+  cutOutShadows(g); // the vented guard's
   return { group: g, set };
 }

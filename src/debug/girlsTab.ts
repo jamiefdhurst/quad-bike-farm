@@ -31,7 +31,7 @@ import type { NumbGirl } from '../npc/companionNumb.ts';
 import type { HerDrive } from '../npc/herDriving.ts';
 import type { Thunderstorm } from '../world/thunder.ts';
 import type { TrafficHost } from '../visitors/trafficHost.ts';
-import type { ConeField } from '../npc/coneCourse.ts';
+import { courseOrder, describeYourRun, type ConeField } from '../npc/coneCourse.ts';
 import type { FarmKeeper } from '../farm/farmKeeper.ts';
 import type { SceneGame } from './sceneSetups.ts';
 import type { CompleteStyle } from '../npc/outfits.ts';
@@ -406,6 +406,9 @@ export function buildGirlsTab(d: GirlsPanel): void {
   show(games, 'hill climb', () => (g.hillClimb.active ? `${g.hillClimb.girl} (${g.hillClimb.phase})` : g.hillClimb.youArmed ? 'you are asked for' : 'idle'));
   show(games, 'cone course', () => (g.coneCourse.active ? `${g.coneCourse.girl} (${g.coneCourse.phase})` : g.coneCourse.youArmed ? 'you are asked for' : 'idle'));
   show(games, 'cones down', () => `${g.coneField.downCount} of ${g.coneField.cones.length}`);
+  show(games, 'your cone course run', () => describeYourRun(g.coneCourse.runs.you, g.coneCourse.youArmed));
+  show(games, 'cone course order', () => courseOrder(g.coneCourse.gates, g.coneCourse.runs.you));
+  button(games, 'Ask to be timed round the cone course', () => g.askForCones());
   show(games, 'jump now', () => {
     const c = g.companions.find((o) => o.fsm.is('driving') && o.drive?.jump);
     const run = c?.drive?.jump?.run; // the one found has both
