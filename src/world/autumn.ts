@@ -37,10 +37,9 @@ export const AUTUMN_TINTS = {
   treeB: [2.5, 1.55, 0.35], // the other oak: gold
   bush: [2.4, 0.75, 0.3], // hazel and holly turning russet
   hedge: [2.2, 1.35, 0.4], // the hedgerows: yellow-brown
-  // The landmark trees' leaves (#955, #954), by the kind of leaf (kits/nature.ts `treeLeafMaterial`): the oaks and the willows the farm's oaks'
-  // orange and gold, the ash a pale yellow (it turns late and briefly), the alders holding a dull dark green, as alders drop theirs still green.
+  // The landmark trees' leaves (#955, #954), by the kind of leaf (kits/nature.ts `treeLeafMaterial`): the oaks the farm's oaks' burnt
+  // orange, the ash a pale yellow (it turns late and briefly), the alders holding a dull dark green, as alders drop theirs still green.
   oakLeaves: [2.9, 1.15, 0.3],
-  willowLeaves: [2.5, 1.55, 0.35],
   ashLeaves: [1.9, 1.45, 0.55],
   alderLeaves: [1.2, 1.05, 0.35],
 };
@@ -52,7 +51,6 @@ export const WINTER_TINTS = {
   bush: [0.7, 0.62, 0.45],
   hedge: [0.62, 0.6, 0.42],
   oakLeaves: [0.78, 0.62, 0.42],
-  willowLeaves: [0.74, 0.62, 0.45],
   ashLeaves: [0.72, 0.62, 0.44],
   alderLeaves: [0.7, 0.66, 0.5],
 };
