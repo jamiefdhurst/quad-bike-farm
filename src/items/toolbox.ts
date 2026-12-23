@@ -135,8 +135,13 @@ function buildModel(): ToolboxModel {
     pivot.rotation.z = Math.PI / 2;
     pivot.position.set(x * 0.17, BODY_H - 0.03, DEPTH / 2 + 0.005);
     g.add(pivot);
-    const bail = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0013, 4, 10, Math.PI).scale(1, 2.6, 1), steel); // the wire loop up over the rolled rim
-    bail.position.set(x * 0.17, BODY_H - 0.03, DEPTH / 2 + 0.008);
+    // The wire bail: up from the pivot either side of the lever, over the rolled lip and down onto its back, holding the trays shut.
+    const lipZ = DEPTH / 2 - WALL / 2;
+    const up = (s: number): THREE.Vector3[] => [[0.14, 0.118], [0.165, 0.118], [BODY_H + 0.011, lipZ + 0.004], [BODY_H + 0.012, lipZ - 0.004]]
+      .map(([y, z]) => new THREE.Vector3(s * 0.008, y, z));
+    const wire = new THREE.CatmullRomCurve3([...up(-1), ...up(1).reverse()]);
+    const bail = new THREE.Mesh(new THREE.TubeGeometry(wire, 28, 0.0013, 4, false), steel);
+    bail.position.set(x * 0.17, 0, 0);
     g.add(bail);
   }
   const hasp = box(0.026, 0.03, 0.0045, steel, 0, BODY_H - 0.04, DEPTH / 2 + 0.00145, 'toolbox-hasp'); // its faces kept 3 mm off the wall's

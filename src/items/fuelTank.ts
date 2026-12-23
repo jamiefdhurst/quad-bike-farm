@@ -360,6 +360,9 @@ interface TankOptions {
   scale?: number;
 }
 
+/** The skids' rusting galvanised steel, drawn once for the fuel tank and the bowser both. */
+let sharedSkidSteel: THREE.Material | null = null;
+
 /**
  * The bund's welds and its rust (#1358): a bead up each corner where the angle meets the skin and along the foot where the skin meets the base, in
  * the paint over them, and the metal kit's rust laid a couple of millimetres off the front, back and west end, blooming along the seam under the
@@ -445,7 +448,7 @@ export class FuelTank {
     const midX = (BUND.x0 + BUND.x1) / 2;
     const lenX = BUND.x1 - BUND.x0;
     const height = BUND.y1 - BUND.y0;
-    const skidSteel = rustedGalvanised(0.7, 11); // the skids sit in the wet on the slab, so they rust first (#1358)
+    const skidSteel = (sharedSkidSteel ??= rustedGalvanised(0.7, 11)); // the skids sit in the wet on the slab, so they rust first (#1358)
     for (const z of [-0.36, 0.36]) p.box(skidSteel, CAB.x1 - BUND.x0, 0.1, 0.08, (BUND.x0 + CAB.x1) / 2, 0.05, z, 0, 1);
     p.add(paint, worldBox(lenX, height, BUND.z * 2, 1.2, height), midX, BUND.y0 + height / 2, 0);
     p.add(dark, worldBox(lenX, 0.008, BUND.z * 2 + 0.02, 1), midX - 0.01, BUND.y1 - 0.002, 0); // from 1 cm proud of the west end to 1 cm short of the cabinet

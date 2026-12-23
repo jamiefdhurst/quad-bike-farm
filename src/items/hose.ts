@@ -82,12 +82,12 @@ function buildReel(): THREE.Group {
     const rim = new THREE.Mesh(tiledUVs(new THREE.CylinderGeometry(0.24, 0.24, 0.015, 24), 6, 0.1), flange);
     rim.position.y = side * 0.16;
     drum.add(rim);
-    for (let k = 0; k < 6; k++) { // the flange's moulded spokes
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.012, 0.022), flange);
-      spoke.rotation.y = (k / 6) * Math.PI;
-      spoke.position.y = side * 0.172;
-      drum.add(spoke);
-    }
+    // The flange's moulded spokes, each from the hub's boss out so no two cross and share a face, and the boss standing proud of them: one mesh.
+    const spokes = Array.from({ length: 12 }, (_, k) => new THREE.BoxGeometry(0.175, 0.012, 0.022).translate(0.1325, 0, 0).rotateY((k / 12) * Math.PI * 2));
+    const hub = mergeGeometries([...spokes, new THREE.CylinderGeometry(0.052, 0.052, 0.026, 16)], false);
+    const spokeMesh = new THREE.Mesh(hub, flange);
+    spokeMesh.position.y = side * 0.172;
+    drum.add(spokeMesh);
   }
   // The crank on the right-hand flange: an arm and a handle to turn it by.
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.17), flange);

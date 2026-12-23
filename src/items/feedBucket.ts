@@ -214,7 +214,23 @@ function feedBinModel(): THREE.Group {
   // The body: a rounded foot, two bands moulded round it standing 12 mm proud, and the lip at the top the lid's skirt closes over.
   const band = (y0: number, y1: number): [number, number][] => [[y0, 0], [y0 + 0.006, 0.012], [y1 - 0.006, 0.012], [y1, 0]];
   const sideRows: [number, number][] = [[0, -0.012], [0.012, 0], ...band(0.2, 0.25), ...band(0.47, 0.52), [0.735, 0], [0.742, 0.014], [0.765, 0.014], [0.77, 0]];
-  const body = new THREE.Mesh(roundedLoft(sideRows, halfX, halfZ, R, 0.79), shell);
+  // Its sides ribbed: upright ribs moulded down the front, the back and the ends between the bands, standing 7 mm proud and leaning with the
+  // taper, clear of the label's patch on the front.
+  const ribs: THREE.BufferGeometry[] = [];
+  const rib = (y0: number, y1: number, at: (y: number) => THREE.Vector3): void => {
+    const a = at(y0);
+    const b = at(y1);
+    const len = a.distanceTo(b);
+    const geo = tubeUVs(new THREE.CapsuleGeometry(0.009, len - 0.018, 3, 8), 0.009, len).scale(1, 1, 0.8);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+    ribs.push(geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2).toNonIndexed());
+  };
+  const spans: [number, number][] = [[0.03, 0.2], [0.25, 0.47], [0.52, 0.735]];
+  for (const [y0, y1] of spans) {
+    for (const sz of [-1, 1]) for (const x of [-0.2, 0.2, ...(sz < 0 || y1 < 0.5 ? [-0.06, 0.06] : [])]) rib(y0, y1, (y) => new THREE.Vector3(x, y, sz * (halfZ(y) - 0.002)));
+    for (const sx of [-1, 1]) for (const z of [-0.08, 0.08]) rib(y0, y1, (y) => new THREE.Vector3(sx * (halfX(y) - 0.002), y, z));
+  }
+  const body = new THREE.Mesh(mergeGeometries([roundedLoft(sideRows, halfX, halfZ, R, 0.79).toNonIndexed(), ...ribs]), shell);
   body.name = 'feedBinBody';
   g.add(body);
   // The lid: its skirt down over the lip, the top stepped up to a raised panel. Its top's uvs laid flat from above, so the dust on it doesn't
@@ -236,7 +252,9 @@ function feedBinModel(): THREE.Group {
     // The strap bent over the lid's edge: its top leaf from the edge onto the margin, its down leaf up to meet it, so they close into an L.
     steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.004, 0.034), 0.14, 0.14).translate(hx, 0.7995, back + 0.013).toNonIndexed());
     steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.056, 0.004), 0.14, 0.22).translate(hx, 0.7695, back - 0.002).toNonIndexed());
-    steelParts.push(tubeUVs(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 10), 0.006, 0.04).rotateZ(Math.PI / 2).translate(hx, 0.733, back + 0.007).toNonIndexed());
+    // The knuckle just under the skirt, against the down leaf's foot, and a web from it back to the body's leaf, so the two read as one hinge.
+    steelParts.push(tubeUVs(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 10), 0.008, 0.04).rotateZ(Math.PI / 2).translate(hx, 0.738, back + 0.009).toNonIndexed());
+    steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.006, 0.006), 0.14, 0.03).translate(hx, 0.735, -(halfZ(0.735) + 0.0055)).toNonIndexed());
     steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.07, 0.004), 0.14, 0.28).translate(hx, 0.7, -(halfZ(0.7) + 0.002)).toNonIndexed());
   }
   const front = halfZ(0.77) + 0.024;
@@ -247,8 +265,8 @@ function feedBinModel(): THREE.Group {
   const fittings = new THREE.Mesh(mergeGeometries(steelParts, false), steel);
   fittings.name = 'feedBinFittings';
   g.add(fittings);
-  // A strip of tape on the front between the upper band and the lip, written on in marker.
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.07), labelMaterial('NUTS', { ground: 'tape', aspect: 1.45 }));
+  // A strip of tape on the front between the upper band and the lip, written on in marker gone pale in the sun.
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.07), labelMaterial('NUTS', { ground: 'tape', ink: '#7c7f8e', aspect: 1.45 }));
   label.position.set(-0.08, 0.63, halfZ(0.63) + 0.0035);
   label.rotation.x = -Math.atan(0.015 / 0.76);
   label.name = 'feedBinLabel';
