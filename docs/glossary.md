@@ -53,6 +53,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | farm gate | The gate in the gravel pit's west fence on the new farm, from the stone track: tied open, the way in, where the girls wait just inside | pit gate, quarry gate, back gate |
 | haul road | One of the two wide gravel roads that fork at the gravel pit's lip and wind down its wall, each way round, to the floor | access road, ramp road |
 | pit climb | The timed run up the gravel pit's steep wall, from the cones on the floor to the cones over the lip | gravel climb, wall climb |
+| cone course | Amy's timed slalom in the field west of the middle: four green START cones, six gates of orange cones numbered 1 to 6 on plates and ridden in order, four blue FINISH cones, and her board by the start | slalom course, cones course |
+| slalom pole | The pole with an orange-and-white flag that stands in the next gate's cones while you run the cone course | marker pole, gate marker |
 | mower | The Ridgeback Clipper 12, the little ride-on with the cutting deck and the grass box; its job is mowing the lawns | lawnmower, lawn mower, lawn tractor, grass cutter |
 | blade lever | The red-knobbed lever on the left of the mower's seat that engages the blade (T), with the amber BLADE lamp on the dash | PTO lever, cutter lever, deck lever |
 | snow chains | The ladder-pattern steel chains for the Tor's and Crag's wheels, one for each wheel, carried in a canvas bag in the back and fitted or taken off at a wheel by holding E: grip in snow, a clank and wear on the road | tyre chains, wheel chains |

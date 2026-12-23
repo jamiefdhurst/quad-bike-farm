@@ -344,7 +344,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   const ramp = r ? boxCorners(r.x + Math.sin(r.yaw) * r.length / 2, r.z + Math.cos(r.yaw) * r.length / 2, r.yaw, r.length, r.width) : null;
 
   // Every start (green) and finish (blue), so they can be found from across the farm: the lap's line by the yard (both in one, so a start), the
-  // drag strip, the hill climb and the pit climb. Amy's cone course is plain orange cones and isn't marked.
+  // drag strip, the hill climb and the pit climb. Amy's cone course has START and FINISH cones of its own since #831 but isn't marked yet.
   const marks: MapFeatures['marks'] = [];
   const lap = layout.yard ? track.sample(nearestTrackFraction(track, layout.yard.x, layout.yard.z)) : null;
   if (lap) marks.push({ kind: 'start', x: lap.x, z: lap.z });
