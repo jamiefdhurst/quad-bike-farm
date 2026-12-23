@@ -213,10 +213,16 @@ export class YardPick {
     const byNode = new Map<THREE.Object3D, string>();
     for (const p of Object.values(where)) if (p && !p.part.startsWith('quick:') && !byNode.has(p.node)) byNode.set(p.node, p.part);
     const onPart = (part: string): string => (part.startsWith('quick:') ? byNode.get(needs(where[part], `the ${part}`).node) ?? part : part);
-    const groups: PartGroup[] = groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
-    // Two parts whose targets would lie one inside the other (a quad's head nuts by its plug cap) are one target with a wheel of both, as
-    // above: a look at the second always went through the first's ball, which took it (#2125). Not a tyre's valves, each with its gauge.
-    const spots = groups.map((group) => group.node.localToWorld(this.spotOf(group, unit.quad.model)));
+    return groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
+  }
+
+  /**
+   * `groups` with any whose target would lie inside an earlier one's (a quad's head nuts by its plug cap) folded into it, one target with a
+   * wheel of both, as above: a look at the second always went through the first's ball, which took it (#2125). Not a tyre's valves, each
+   * with its gauge. Only when what is offered changes (update), as it reads where each target goes.
+   */
+  shareTargets(groups: PartGroup[], model: THREE.Object3D): PartGroup[] {
+    const spots = groups.map((group) => group.node.localToWorld(this.spotOf(group, model)));
     return groups.filter((group, i) => {
       const k = group.wheel ? -1 : groups.findIndex((other, j) => j < i && !other.wheel && spots[j].distanceTo(spots[i]) < PROXY_RADIUS);
       if (k >= 0) groups[k].jobs.push(...group.jobs);
@@ -239,7 +245,7 @@ export class YardPick {
     this.unit = unit;
     if (sig === this.sig) return;
     this.sig = sig;
-    this.place(groups);
+    this.place(unit ? this.shareTargets(groups, unit.quad.model) : groups);
   }
 
   /** Puts something to look at on each group's part, carried on its node so it goes where the vehicle goes. */
