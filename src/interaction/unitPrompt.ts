@@ -211,6 +211,7 @@ function freeToBoard(game: UnitPromptGame, unit: PromptUnit): boolean {
   if (rope.state === 'carried' || (rope.state === 'hooked' && rope.target === quad)) return false;
   const tools = game.tools;
   if (tools.seatPrompt(unit) || tools.bonnetPrompt(unit) || tools.bedPrompt(unit)) return false;
+  if (quad.crank && quad.atCrank) return false; // its prompt there is the crank's, with no Space on it
   if (game.can.held || game.hose.held || game.coolantBottle.held || game.antiGelBottle.held || game.power.heldBattery() || game.toolbox.held) return false;
   return !workedOn(game, unit);
 }

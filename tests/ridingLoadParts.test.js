@@ -568,6 +568,12 @@ describe('E on a vehicle (unitPrompt)', () => {
     const leads = game({ leads: { held: true, ends: [] } });
     unitGetOn(leads, u);
     expect(leads.player.mount).not.toHaveBeenCalled();
+    // At a crank-start's crank the prompt is the crank's, with no Space on it, so Space doesn't get you on there either.
+    const cranked = unit({}, quad({ crank: {}, atCrank: true }));
+    const c = game({ crankPrompt: () => 'Pull the crank' });
+    expect(unitPrompt(c, cranked)).toEqual({ text: 'Pull the crank' });
+    unitGetOn(c, cranked);
+    expect(c.player.mount).not.toHaveBeenCalled();
     // But asking her to pull up comes before what you hold, in the prompt and so in Space: the key it names does what it says.
     const asking = game({ herDriving: () => her, leads: { held: true, ends: [] } });
     her.requestMount.mockClear();
