@@ -28,6 +28,10 @@ export interface TinMarket { purse: number; today: { earned?: number, spent?: nu
 
 const SHELF = { long: 0.5, deep: 0.25, thick: 0.03 }; // metres
 const SPEED = 3.2; // lid openness per second
+const STAND_OFF = 0.55; // metres in front of the tin that you stand to look down into it
+
+/** Where you stand to look into the tin: the world's x and z, and the heading (degrees, as `tp` takes it) that faces it. */
+export interface TinStand { x: number, z: number, heading: number }
 
 /**
  * The money tin on its shelf in the barn's north-west corner, on the north wall (`layout.moneyTin`), out of the way of the bench: a tin with the farm's money in it
@@ -40,6 +44,7 @@ export class MoneyTinView {
   declare tin: MoneyTin;
   declare proxy: THREE.Mesh;
   declare position: THREE.Vector3;
+  declare standAt: TinStand;
   declare target: number;
   declare el: HTMLDivElement;
   declare balanceEl: HTMLElement;
@@ -82,6 +87,8 @@ export class MoneyTinView {
     set.add(this.proxy);
     const tinAt = barnFrame(layout).toWorld(spot.x, wallZ + off);
     this.position = new THREE.Vector3(tinAt.x, top, tinAt.z); // the tin in the world: the coins' sound and how far you are from it
+    const stand = barnFrame(layout).toWorld(spot.x, wallZ + off + STAND_OFF);
+    this.standAt = { x: stand.x, z: stand.z, heading: (Math.atan2(tinAt.x - stand.x, tinAt.z - stand.z) * 180) / Math.PI };
     this.target = 0;
     this.buildCard();
     this.refresh();
@@ -122,6 +129,12 @@ export class MoneyTinView {
     this.game.player.moveEnabled = false;
     input.takeWheelSteps();
     if (input.wasPressed('KeyB') || input.wasPressed('Escape')) this.close();
+  }
+
+  /** Lifts the lid with no card over it, for a look at what is in it (`scene moneytin`, #1390); it eases shut again when the card next closes. */
+  lidUp(): TinStand {
+    this.target = 1;
+    return this.standAt;
   }
 
   /** The lid eases open and shut. */

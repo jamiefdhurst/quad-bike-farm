@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { boardFont } from './boardFont.ts';
 import { context2d } from '../core/pageElement.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { COINS, NOTE, bundleGeometry, coinGeometry, coinSheet, noteGeometry, noteSheet, stackGeometry } from './moneyTinPrint.ts';
+import type { CoinKind, NoteKind, NoteLie } from './moneyTinPrint.ts';
 
 /** The tin as `buildTin` makes it: its group, its lid, the layers of what is in it, and how to fill it and lift its lid. */
 export interface MoneyTin {
@@ -27,20 +30,31 @@ export const TIN = {
   open: 1.65, // radians the lid turns about its hinge when it is open (a little past upright, so it leans back)
 };
 
-const mat = (color: THREE.ColorRepresentation, roughness = 0.5, metalness = 0.6): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const mat = (color: THREE.ColorRepresentation, roughness = 0.5, metalness = 0.6, map: THREE.Texture | null = null): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, map });
 
 const MATS: Record<string, THREE.MeshStandardMaterial> = {
   tin: mat(0x6a1713, 0.45, 0.55), // dark red enamel, the body
   rim: mat(0xb9b2a4, 0.35, 0.85), // bare rolled steel at the edges
-  liner: new THREE.MeshStandardMaterial({ color: 0xd8cfa8, roughness: 0.95, metalness: 0 }), // the paper in the bottom
-  gold: mat(0xc8a43a, 0.3, 0.85),
-  silver: mat(0xb8bcc2, 0.3, 0.85),
-  copper: mat(0x9a5a34, 0.4, 0.75),
-  band: new THREE.MeshStandardMaterial({ color: 0xb02a2a, roughness: 0.6, metalness: 0 }), // a rubber band round a bundle
-  noteGreen: new THREE.MeshStandardMaterial({ color: 0x7ea36f, roughness: 0.9, metalness: 0 }),
-  notePurple: new THREE.MeshStandardMaterial({ color: 0x8b6fb0, roughness: 0.9, metalness: 0 }),
-  noteOrange: new THREE.MeshStandardMaterial({ color: 0xd08a4e, roughness: 0.9, metalness: 0 }),
+  liner: mat(0xd8cfa8, 0.95, 0), // the paper in the bottom
 };
+
+/** The money's materials and the lid's print: one of each, made with the first tin and shared by every tin after (#1390). */
+interface Printed { coin: THREE.MeshStandardMaterial, note: THREE.MeshStandardMaterial, band: THREE.MeshStandardMaterial, label: THREE.MeshStandardMaterial }
+let printed: Printed | null = null;
+
+function printedMaterials(): Printed {
+  if (printed) return printed;
+  const note = mat(0xffffff, 0.85, 0, noteSheet());
+  note.side = THREE.DoubleSide; // a curled note shows its back
+  printed = {
+    coin: mat(0xffffff, 0.38, 0.45, coinSheet()), // the metal is in the picture; a little metalness for the shine
+    note,
+    band: paletteMaterial('rubber', { colour: 0x8a3524 }), // the red-brown rubber bands the post comes in
+    label: new THREE.MeshStandardMaterial({ map: lidTexture(), roughness: 0.5, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  };
+  return printed;
+}
 
 /** The lid's printed top: tartan stripes, a gold border, and a made-up biscuit maker's name. Drawn once on a canvas. */
 export function lidTexture(): THREE.CanvasTexture {
@@ -105,65 +119,125 @@ function box(w: number, h: number, d: number, material: THREE.Material, x: numbe
   return m;
 }
 
-/** A stack of `n` coins standing on the floor of the tin at (x, z). */
-function coinStack(n: number, r: number, material: THREE.Material, x: number, z: number): THREE.Mesh {
-  const h = 0.002;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * n, 18), material);
-  m.position.set(x, TIN.wall + (h * n) / 2, z);
+/** The top of the paper liner, which everything in the tin lies on. */
+const BEAD = 0.005; // the bead round the tin's foot, a block that fills it
+const LINER = 0.0012;
+const FLOOR = BEAD + 0.0001 + LINER;
+const TOP_STEP = 4;
+/** How far open (0..1) the lid is before the top step shows: by then it has risen clear of the notes stood up over the rim. */
+export const TOP_CLEAR = 0.45;
+
+/** How a loose coin lies: `on` what it rests on (metres over the paper), `tilt` (radians, its +x side up), `yaw` turning its face, `crest` up rather than the head. */
+interface CoinLie { on?: number, tilt?: number, yaw?: number, crest?: boolean }
+
+/** A loose coin of a kind at (x, z), its low edge on the paper or on what it rests on. */
+function coin(kind: CoinKind, x: number, z: number, { on = 0, tilt = 0, yaw = 0, crest = false }: CoinLie = {}): THREE.Mesh {
+  const { r, t } = COINS[kind];
+  const m = new THREE.Mesh(coinGeometry(kind), printedMaterials().coin);
+  m.name = `coin ${kind}`;
+  m.position.set(x, FLOOR + on + (t / 2) * Math.cos(tilt) + r * Math.sin(Math.abs(tilt)), z);
+  m.rotation.set(crest ? Math.PI : 0, yaw, tilt, 'YXZ');
   return m;
 }
 
-/** A coin lying flat, turned a little. */
-function coinFlat(r: number, material: THREE.Material, x: number, y: number, z: number, tilt = 0): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.002, 18), material);
-  m.position.set(x, y, z);
-  m.rotation.set(tilt, 0, tilt * 0.5);
+/** A short, uneven stack of `n` coins of a kind standing at (x, z), `on` over the paper where it stands on the edge of a note. */
+function coinStack(kind: CoinKind, n: number, x: number, z: number, on = 0): THREE.Mesh {
+  const m = new THREE.Mesh(stackGeometry(kind, n), printedMaterials().coin);
+  m.name = `stack ${kind}`;
+  m.position.set(x, FLOOR + on, z);
   return m;
 }
 
-/** A bundle of notes: a stack of `count` flat sheets with a rubber band round the middle. */
-function noteBundle(count: number, material: THREE.Material, x: number, y: number, z: number, yaw = 0): THREE.Group {
+/** A bundle of `count` notes on what it rests on at (x, z): the sheets as a block, a red rubber band round the middle and the top note a little askew. */
+function noteBundle(kind: NoteKind, count: number, x: number, on: number, z: number, yaw = 0, roll = 0, pitch = 0): THREE.Group {
+  const mats = printedMaterials();
   const g = new THREE.Group();
-  const h = 0.0012 * count;
-  g.add(box(0.108, h, 0.058, material, 0, h / 2, 0));
-  g.add(box(0.012, h + 0.0008, 0.0605, MATS.band, 0, h / 2, 0));
-  g.position.set(x, y, z);
-  g.rotation.y = yaw;
+  g.name = `bundle ${kind}`;
+  const h = NOTE.sheet * count;
+  g.add(new THREE.Mesh(bundleGeometry(kind, count - 1), mats.note));
+  const top = new THREE.Mesh(noteGeometry(kind, { curl: 0.0015 }), mats.note); // the last note on, not squared up with the rest
+  top.position.set(0.002, h - NOTE.sheet + 0.0002, -0.0015);
+  top.rotation.y = 0.05;
+  g.add(top);
+  g.add(box(0.005, h + 0.0009, NOTE.wide + 0.0009, mats.band, 0, (h + 0.0009) / 2 - 0.0002, 0)); // a thin band over the askew top note and round the sides
+  g.position.set(x, FLOOR + on, z);
+  // Tipped as it came to rest on what is under it: `roll` about its length (its +z side down), `pitch` along it (its +x end up).
+  g.rotation.set(roll, yaw, pitch, 'YXZ');
   return g;
 }
 
-/** A single note, curled up a little at the ends, lying at an angle. */
-function note(material: THREE.Material, x: number, y: number, z: number, yaw: number, tiltX = 0, tiltZ = 0): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.108, 0.0008, 0.058), material);
-  m.position.set(x, y, z);
-  m.rotation.set(tiltX, yaw, tiltZ);
+/** A loose note lying on what it rests on at (x, z), curled as `lie` says. */
+function looseNote(kind: NoteKind, x: number, on: number, z: number, yaw: number, lie: NoteLie): THREE.Mesh {
+  const m = new THREE.Mesh(noteGeometry(kind, lie), printedMaterials().note);
+  m.name = `note ${kind}`;
+  m.position.set(x, FLOOR + on, z);
+  m.rotation.y = yaw;
   return m;
 }
 
-/** The layers of what is in the tin, from a coin or two (0) to notes over the rim (4); each one is added to the ones before it. */
+/** A note stood up on its long edge at (x, z), its foot `on` over the paper, its face to the front (+x) and leaning back `lean` radians. */
+function standingNote(kind: NoteKind, x: number, on: number, z: number, yaw: number, lean: number): THREE.Mesh {
+  const g = noteGeometry(kind, { curl: 0.005 }); // bowed along its length, as a note stood on its edge sags
+  // Lying, its face is up (+y), its length along x and the picture's top towards -z: stood up, the face looks to +x, the top is up and it reads left to right from the front.
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
+  g.translate(0, NOTE.wide / 2, 0);
+  g.rotateZ(lean);
+  const m = new THREE.Mesh(g, printedMaterials().note);
+  m.name = `note ${kind} standing`;
+  m.position.set(x, FLOOR + on, z);
+  m.rotation.y = yaw;
+  return m;
+}
+
+/**
+ * The layers of what is in the tin, from a coin or two (0) to notes over the rim (4); each one is added to the ones before it. Every piece lies
+ * where it always has (tests/moneyTin.test.js holds each step's pieces and places); only how each is drawn changed with #1390.
+ */
 function buildLayers(): THREE.Group[] {
-  const f = TIN.wall; // the floor
   const mid = TIN.deep / 2;
   const layers: THREE.Group[] = [];
-  const l0 = new THREE.Group(); // a coin or two on the paper
-  l0.add(coinFlat(0.012, MATS.copper, mid - 0.03, f + 0.001, -0.05), coinFlat(0.011, MATS.silver, mid + 0.02, f + 0.001, -0.06), coinFlat(0.012, MATS.copper, mid, f + 0.003, -0.055, 0.1));
+  // Each piece lies on what is under it (a fifth of a millimetre clear of anything but the paper), a tipped coin with its low edge on the
+  // paper and turned to lean on what it is half over, and a bundle tipped as it would settle; each was found by dropping the pieces in turn
+  // onto those under them, and tests/moneyTin.test.js holds every two that overlap one wholly over the other and each resting on something.
+  const l0 = new THREE.Group(); // a coin or two on the paper, the last half over the silver
+  l0.add(coin('copper', mid - 0.03, -0.05, { yaw: 0.4 }), coin('silver', mid + 0.02, -0.06, { yaw: 1.2, crest: true }), coin('copper', mid, -0.055, { tilt: 0.155, yaw: 0.8 }));
   layers.push(l0);
-  const l1 = new THREE.Group(); // change scattered over the floor
-  ([[-0.03, 0.04, 0.012, 'silver'], [0.02, 0.06, 0.011, 'gold'], [0.04, -0.02, 0.012, 'copper'], [-0.04, -0.01, 0.0115, 'silver'], [0.0, 0.0, 0.012, 'gold'], [0.05, 0.03, 0.011, 'copper']] as const).forEach(([dx, dz, r, m], i) =>
-    l1.add(coinFlat(r, MATS[m], mid + dx, f + 0.001 + (i % 2) * 0.002, dz, (i % 3) * 0.06)),
+  const l1 = new THREE.Group(); // change scattered over the floor, two coins on the note
+  l1.add(
+    coin('silver', mid - 0.03, 0.04, { on: 0.00035, tilt: -0.04, yaw: 0.9 }),
+    coin('pound', mid + 0.02, 0.06, { on: 0.0012, yaw: 4.1, crest: true }),
+    coin('copper', mid + 0.04, -0.02, { yaw: 2.2, crest: true }),
+    coin('silver', mid - 0.04, -0.01, { tilt: 0.06, yaw: 5.3 }),
+    coin('pound', mid, 0.0, { yaw: 0.3 }),
+    coin('copper', mid + 0.05, 0.03, { tilt: 0.15, yaw: 3.1 }), // its low edge on the paper, leaning on the note's end
   );
-  l1.add(note(MATS.noteGreen, mid - 0.005, f + 0.0015, 0.06, 0.25, 0.03, 0));
+  // Clear of the paper it lies on, so the two never fight, and nearly flat, as the stacks stood on its end since would press it.
+  l1.add(looseNote('brown', mid - 0.005, 0.0002, 0.06, 0.25, { curl: 0.0008, corner: 0.009 }));
   layers.push(l1);
-  const l2 = new THREE.Group(); // stacks of coins and a note or two
-  l2.add(coinStack(9, 0.0125, MATS.gold, mid - 0.04, 0.085), coinStack(6, 0.0115, MATS.silver, mid - 0.015, 0.1), coinStack(11, 0.012, MATS.copper, mid + 0.02, 0.09), coinStack(5, 0.0125, MATS.silver, mid + 0.05, 0.1));
-  l2.add(note(MATS.notePurple, mid + 0.005, f + 0.003, -0.06, -0.2, 0, 0.04), note(MATS.noteOrange, mid - 0.015, f + 0.005, -0.055, 0.3, 0.02, 0));
+  const l2 = new THREE.Group(); // stacks of coins, the first three on the end of the brown note, and two notes over the first few coins
+  l2.add(coinStack('pound', 9, mid - 0.04, 0.085, 0.0014), coinStack('silver', 6, mid - 0.015, 0.1, 0.00085), coinStack('copper', 11, mid + 0.02, 0.09, 0.00095), coinStack('silver', 5, mid + 0.05, 0.1, 0.0003));
+  // The brown ten was folded in half once and still has the crease; it lies over the blue five.
+  l2.add(looseNote('blue', mid + 0.005, 0.00485, -0.06, -0.2, { curl: 0.0015, corner: 0.007 }), looseNote('brown', mid - 0.015, 0.0061, -0.055, 0.3, { curl: 0.002, fold: 0.06 }));
   layers.push(l2);
-  const l3 = new THREE.Group(); // bundles of notes
-  l3.add(noteBundle(8, MATS.noteGreen, mid - 0.01, f, -0.045, 0.1), noteBundle(6, MATS.notePurple, mid + 0.005, f + 0.0096 + 0.001, -0.048, -0.15), noteBundle(10, MATS.noteOrange, mid + 0.01, f, 0.03, 0.2));
+  const l3 = new THREE.Group(); // bundles of notes, on the change and the loose notes, the blue one on the first brown one
+  l3.add(
+    noteBundle('brown', 8, mid - 0.01, 0.0109, -0.045, 0.1, 0, 0.05),
+    noteBundle('blue', 6, mid + 0.005, 0.0178, -0.048, -0.15, 0, 0.05),
+    noteBundle('brown', 10, mid + 0.01, 0.0047, 0.03, 0.2, -0.05),
+  );
   layers.push(l3);
-  const l4 = new THREE.Group(); // piled over the rim
-  l4.add(noteBundle(14, MATS.noteGreen, mid - 0.005, f + 0.02, 0.0, -0.1), noteBundle(12, MATS.notePurple, mid + 0.008, f + 0.034, -0.03, 0.2), noteBundle(12, MATS.noteOrange, mid, f + 0.048, 0.04, -0.15));
-  l4.add(note(MATS.noteGreen, mid - 0.02, f + 0.066, 0.02, 0.3, 0.2, 0.1), note(MATS.notePurple, mid + 0.025, f + 0.07, -0.02, -0.3, -0.15, 0.15), note(MATS.noteOrange, mid, f + 0.074, 0.05, 0.1, 0.1, -0.2));
+  const l4 = new THREE.Group(); // piled over the rim, and three notes stood up among the bundles
+  // The first lies across the blue bundle and the last brown one, tipped between them; the other two each lie half on it and slump off its
+  // edge.
+  l4.add(
+    noteBundle('brown', 14, mid - 0.005, 0.0187, 0.0, -0.1, 0.2, 0.05),
+    noteBundle('blue', 12, mid + 0.008, 0.0347, -0.03, 0.2, -0.15),
+    noteBundle('brown', 12, mid, 0.0272, 0.04, -0.15, 0.3, -0.1),
+  );
+  // Each stood note pushed down into the pile, its foot under the top of what is under it along all its length but the last's end, which
+  // sticks out past the pile's edge; the tin with its lid on stays under 10 cm (the first test in tests/moneyTin.test.js), so they stand no
+  // higher.
+  l4.add(standingNote('brown', mid - 0.02, 0.026, 0.02, 0.12, 0.28), standingNote('blue', mid + 0.025, 0.029, -0.02, -0.1, 0.35), standingNote('brown', mid, 0.025, 0.05, 0.41, 0.32));
   layers.push(l4);
   return layers;
 }
@@ -183,12 +257,13 @@ export function buildTin(): MoneyTin {
   body.add(box(deep, high, wall, MATS.tin, deep / 2, high / 2, -long / 2 + wall / 2), box(deep, high, wall, MATS.tin, deep / 2, high / 2, long / 2 - wall / 2));
   body.add(box(wall, high, long, MATS.tin, wall / 2, high / 2, 0), box(wall, high, long, MATS.tin, deep - wall / 2, high / 2, 0));
   body.add(box(deep, wall, long, MATS.tin, deep / 2, wall / 2, 0));
-  body.add(box(deep - 2 * wall - 0.004, 0.0012, long - 2 * wall - 0.004, MATS.liner, deep / 2, wall + 0.0006, 0));
+  // The liner lies on the base bead's top, which fills the tin's foot: under it, the paper and anything on it were hidden (#1390).
+  body.add(box(deep - 2 * wall - 0.004, LINER, long - 2 * wall - 0.004, MATS.liner, deep / 2, FLOOR - LINER / 2, 0));
   // A rolled rim round the top and a bead round the base: bare steel, proud of the wall.
   const rim = 0.006;
   body.add(box(deep + 0.002, rim, rim, MATS.rim, deep / 2, high - rim / 2, -long / 2 + 0.0005), box(deep + 0.002, rim, rim, MATS.rim, deep / 2, high - rim / 2, long / 2 - 0.0005));
   body.add(box(rim, rim, long + 0.002, MATS.rim, 0.0005, high - rim / 2, 0), box(rim, rim, long + 0.002, MATS.rim, deep - 0.0005, high - rim / 2, 0));
-  body.add(box(deep + 0.004, 0.005, long + 0.004, MATS.rim, deep / 2, 0.0025, 0));
+  body.add(box(deep + 0.004, BEAD, long + 0.004, MATS.rim, deep / 2, BEAD / 2, 0));
   // The contents.
   const layers = buildLayers();
   for (const l of layers) body.add(l);
@@ -205,7 +280,7 @@ export function buildTin(): MoneyTin {
   lidBody.add(box(deep + 0.008, lip, skirt, MATS.tin, 0, topY - lip / 2, -(long + 0.008) / 2 + skirt / 2), box(deep + 0.008, lip, skirt, MATS.tin, 0, topY - lip / 2, (long + 0.008) / 2 - skirt / 2));
   lidBody.add(box(skirt, lip, long + 0.008, MATS.tin, -(deep + 0.008) / 2 + skirt / 2, topY - lip / 2, 0), box(skirt, lip, long + 0.008, MATS.tin, (deep + 0.008) / 2 - skirt / 2, topY - lip / 2, 0));
   // The picture reads along the tin's long side, its top towards the back: the plane's x runs along -z (to your right as you face the wall), its y towards -x.
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(long - 0.01, deep - 0.01), new THREE.MeshStandardMaterial({ map: lidTexture(), roughness: 0.5, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(long - 0.01, deep - 0.01), printedMaterials().label);
   label.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
   label.position.set(0, topY + 0.0022, 0); // 0.7 mm clear of the plate's top face (at +0.0015), and drawn over it, so the two never flicker as the lid turns
   lidBody.add(label);
@@ -219,8 +294,9 @@ export function buildTin(): MoneyTin {
 
   let openness = 0;
   let level = 0;
-  // The contents only show once the lid has lifted (the top step is piled higher than the shut lid).
-  const show = (): void => layers.forEach((l, i) => (l.visible = openness > 0.02 && i <= level));
+  // The contents only show once the lid has lifted (the top step is piled higher than the shut lid), and the top step's notes, stood up over the
+  // rim, only once it has risen clear of them, so they never show through it as it comes up.
+  const show = (): void => layers.forEach((l, i) => (l.visible = openness > (i === TOP_STEP ? TOP_CLEAR : 0.02) && i <= level));
   const api: MoneyTin = {
     group,
     lid,
