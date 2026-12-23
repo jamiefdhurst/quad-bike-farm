@@ -172,6 +172,23 @@ describe('the inspection pit (#738)', () => {
   });
 });
 
+describe('the cut-out stuffs\' shadows (#831)', () => {
+  it('give every mesh cut out over a map one shared shadow material, made before play, and leave the rest to three.js', async () => {
+    const { cutOutShadows } = await import('../src/world/kits/workshop.ts');
+    const g = new THREE.Group();
+    const cut = () => new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture(), alphaTest: 0.5 }));
+    const tray = cut();
+    const grille = cut();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
+    g.add(tray, grille, body);
+    cutOutShadows(g);
+    expect(tray.customDepthMaterial).toBeInstanceOf(THREE.MeshDepthMaterial);
+    expect(grille.customDepthMaterial).toBe(tray.customDepthMaterial);
+    expect(tray.customDepthMaterial.depthPacking).toBe(THREE.RGBADepthPacking);
+    expect(body.customDepthMaterial).toBeUndefined();
+  });
+});
+
 describe('no two faces fight on the models brought to detail (#738)', () => {
   // Labels, plates and badges sit a millimetre off their faces on purpose, drawn over with a polygon offset: left out, as the helper says.
   const decal = (o) => /Plate|Badge|Hazard|plate|decal/.test(o.name);

@@ -741,6 +741,23 @@ function sharedOn(key: string, make: () => THREE.CanvasTexture, plain: string, s
   return m;
 }
 
+let cutOutDepth: THREE.MeshDepthMaterial | null = null;
+
+/**
+ * Gives every mesh under `root` drawn with a cut-out kit stuff (the mesh, the vented guard: alpha-tested over a map) the one
+ * shadow material they share, made once here. Without it three.js makes each such material a shadow material of its own the first frame it
+ * casts, and again in a frame after anything frees the stuff: the smoke's play part caught the parts washer's tray doing so in the barn
+ * (#831). Three.js copies the map, the cut-out and the side over at each draw, so one serves them all, as a girl's cut-out garments' do.
+ */
+export function cutOutShadows(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.customDepthMaterial) return;
+    const m: unknown = o.material;
+    if (!(m instanceof THREE.MeshStandardMaterial) || !(m.alphaTest > 0) || !(m.map || m.alphaMap)) return;
+    o.customDepthMaterial = cutOutDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  });
+}
+
 /**
  * A perforated guard's steel, gone straw, brown and blue with heat and sooted (the heat texture), punched through with staggered round
  * holes you see the hot part through: alpha-tested and drawn on both sides, for an open shell round a silencer. A quarter of a metre a tile.
@@ -935,5 +952,6 @@ export const KIT: Kit = {
   helpers: {
     tiledUVs: 'only stretches a geometry\'s texture coordinates to metres, as worldBox does a box\'s: nothing of its own to show',
     tubeUVs: 'only lays a cylinder\'s texture coordinates along it in metres: nothing of its own to show',
+    cutOutShadows: 'only gives a model\'s cut-out meshes the shadow material they share, so none is made in play: nothing of its own to show',
   },
 };
