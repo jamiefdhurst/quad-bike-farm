@@ -1,7 +1,9 @@
 // The pieces the look bench builds alone (bench.html, src/debug/bench.ts, #2155), and that tests/helpers/worldModels.js builds for the bare-block
-// test: one list, so a piece is named the same on both and a builder added for one is on the other. Every piece here is built from nothing of the
-// farm (a random stream, a colour, a kind). The set pieces that stand on the farm's layout and ground (the village, the yards, the riverside) need
-// the farm's plan and a stand-in physics world, so they stay in the helper alone and are shot in place with tools/shot.mjs.
+// test: one list, so a piece is named the same on both and a builder added for one is on the other. Every piece here is built from a random stream, a
+// colour, a kind, the farm's plan or the ground's height. What stays in the helper alone is shot in place with tools/shot.mjs: the set pieces the
+// world's builders make with their whole context (a physics world and the draw distance, which can't be stood in for here without type
+// assertions), the pieces placed on the neighbour's yard or the farm's courses, and the battery, chain, hose, mug, winch and fuel tank, which the helper
+// builds with stand-ins (a vehicle, a physics world) or with arguments their types refuse.
 //
 // A module whose piece can be posed (a hen walking or pecking, a lid open) exports `BENCH_POSES`, and its entry here names them as `poses`, so the
 // bench takes `?pose=<name>` (tests/lookBench.test.js fails a module that exports them with no entry taking them).
@@ -48,6 +50,27 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
+import type { LAYOUT } from '../world/layout.ts';
+import { buildFarmhouse } from '../world/neighbourFarmProps.ts';
+import { neighbourFarmShape } from '../world/neighbourFarm.ts';
+import { JumperRail } from '../world/jumperRail.ts';
+import { HelmetHooks } from '../world/helmetHooks.ts';
+import { WallClock } from '../world/weatherStation.ts';
+import { BiscuitTinView } from '../world/biscuitTinView.ts';
+import { AntiGelBottle } from '../items/antiGelBottle.ts';
+import { BoosterPack } from '../items/boosterPack.ts';
+import { BrushwoodHeap } from '../items/brushwood.ts';
+import { CoolantBottle } from '../items/coolantBottle.ts';
+import { FeedBucket, FeedBin } from '../items/feedBucket.ts';
+import { JerryCan } from '../items/jerryCan.ts';
+import { JumpLeads } from '../items/jumpLeads.ts';
+import { OilBottle } from '../items/oilBottle.ts';
+import { PlugAdditive } from '../items/plugAdditive.ts';
+import { CarriedBottle } from '../items/bottle.ts';
+import { buildBottleModel } from '../items/bottleModels.ts';
+import { Toolbox } from '../items/toolbox.ts';
+import { TowRope } from '../items/towRope.ts';
+import { WoodPiece, StackView } from '../items/woodPieces.ts';
 
 /** What a piece is built with: the helper hands its own streams and a tracer, the bench its own streams and the builder as it is. */
 export interface BenchKit {
@@ -59,6 +82,10 @@ export interface BenchKit {
   wear: () => number;
   /** A stream of a piece's own, by number, for a piece the helper has always built from its own seed. */
   seeded: (seed: number) => () => number;
+  /** The farm's plan, for a piece that reads its own spot or shape from it (the barn's rail and hooks, her farmhouse). */
+  layout: typeof LAYOUT;
+  /** The ground's height: the farm's in the helper, flat on the bench. */
+  heightAt: (x: number, z: number) => number;
 }
 
 /** One way to pose a built piece, from its module's `BENCH_POSES`: a hen pecking, a lid open. */
@@ -71,6 +98,34 @@ export type PieceKind = 'world' | 'setPiece' | 'barnProp' | 'item';
 export interface BenchPiece { kind: PieceKind; name: string; build(k: BenchKit): THREE.Object3D; poses?: readonly BenchPose[] }
 
 const piece = (kind: PieceKind, name: string, build: (k: BenchKit) => THREE.Object3D, poses?: readonly BenchPose[]): BenchPiece => ({ kind, name, build, poses });
+
+/** What a class leaves to look at: itself if it is a model, else its group, mesh, model or root, else what it put in its scene (as the helper takes it). */
+function modelOf(made: unknown, scene: THREE.Object3D): THREE.Object3D {
+  if (made instanceof THREE.Object3D) return made;
+  if (typeof made === 'object' && made !== null) {
+    for (const key of ['group', 'mesh', 'model', 'root']) {
+      const part: unknown = Reflect.get(made, key);
+      if (part instanceof THREE.Object3D) return part;
+    }
+  }
+  if (scene.children.length) return scene;
+  throw new Error('nothing was built');
+}
+
+/** A piece a class builds into a scene of its own, as the game places it. */
+const inScene = (kind: PieceKind, name: string, make: (k: BenchKit, scene: THREE.Scene) => unknown): BenchPiece =>
+  piece(kind, name, (k) => {
+    const scene = new THREE.Scene();
+    return modelOf(make(k, scene), scene);
+  });
+
+/** The ground a carried item stands on, and where. */
+const ground = (k: BenchKit): { layout: typeof LAYOUT, heightAt: (x: number, z: number) => number, groundHeightAt: (x: number, z: number) => number } => (
+  { layout: k.layout, heightAt: k.heightAt, groundHeightAt: k.heightAt }
+);
+const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: ReturnType<typeof ground>, position: THREE.Vector3, yaw: number } => (
+  { scene, world: ground(k), position: new THREE.Vector3(0, 0, 0), yaw: 0 }
+);
 
 /** The barn's key board as the game hangs it, with every key the farm can have. */
 const KEY_NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'];
@@ -168,4 +223,36 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('item', 'heldRag', (k) => k.trace(dips.buildDipRag)()),
   piece('item', 'tankNeck', (k) => k.trace(dips.buildTankNeck)({ diesel: true })),
   piece('item', 'heldTankStick', (k) => k.trace(dips.buildTankStick)()),
+  // Her farmhouse (#910), on its own shape from the farm's plan.
+  piece('world', 'farmhouse', (k) => {
+    const shape = neighbourFarmShape(k.layout);
+    if (!shape) throw new TypeError('the farm\'s plan has no neighbour\'s yard'); // building her house threw
+    return k.trace(buildFarmhouse)(shape, 0, { fixedBox: () => {}, random: k.random }).group;
+  }),
+  // The barn's props a class puts in the scene.
+  inScene('barnProp', 'jumperRack', (k, scene) => new (k.trace(JumperRail))(scene, k.layout, k.heightAt)),
+  inScene('barnProp', 'helmetHooks', (k, scene) => new (k.trace(HelmetHooks))(scene, k.layout, k.heightAt)),
+  inScene('barnProp', 'wallClock', (k, scene) => (new (k.trace(WallClock))(scene), scene)),
+  inScene('barnProp', 'snackTin', (k, scene) => (new (k.trace(BiscuitTinView))({ scene, world: ground(k) }), scene)),
+  // The carried items' classes, each standing where the game would put it (world/props.ts, game.ts); the fuel tank needs a physics world and isn't here.
+  inScene('item', 'antiGelBottle', (k, scene) => new (k.trace(AntiGelBottle))(placed(k, scene))),
+  inScene('item', 'boosterPackItem', (k, scene) => new (k.trace(BoosterPack))({ scene, world: ground(k) })),
+  inScene('item', 'brushwoodHeap', (k, scene) => new (k.trace(BrushwoodHeap))({ scene, world: ground(k), x: 0, z: 0, random: k.random })),
+  inScene('item', 'coolantBottle', (k, scene) => new (k.trace(CoolantBottle))(placed(k, scene))),
+  inScene('item', 'feedBucket', (k, scene) => new (k.trace(FeedBucket))(placed(k, scene))),
+  inScene('item', 'feedBin', (k, scene) => new (k.trace(FeedBin))(placed(k, scene))),
+  inScene('item', 'jerryCan', (k, scene) => new (k.trace(JerryCan))(placed(k, scene))),
+  inScene('item', 'jumpLeads', (k, scene) => new (k.trace(JumpLeads))(placed(k, scene))),
+  inScene('item', 'oilBottle', (k, scene) => new (k.trace(OilBottle))(placed(k, scene))),
+  inScene('item', 'plugAdditive', (k, scene) => new (k.trace(PlugAdditive))(placed(k, scene))),
+  inScene('item', 'carriedBottle', (k, scene) => new (k.trace(CarriedBottle))({ ...placed(k, scene), name: 'coolantBottle', params: {} })),
+  piece('item', 'bottleModel', (k) => k.trace(buildBottleModel)('antiGelBottle')),
+  inScene('item', 'toolbox', (k, scene) => new (k.trace(Toolbox))(placed(k, scene))),
+  inScene('item', 'towRope', (k, scene) => (scene.add(new (k.trace(TowRope))({ scene }).handHook), scene)),
+  inScene('item', 'woodPiece', (k, scene) => new (k.trace(WoodPiece))({ scene, world: ground(k), kind: 'round', random: k.random })),
+  inScene('item', 'woodStack', (k, scene) => {
+    const stack = new (k.trace(StackView))({ scene, heightAt: k.heightAt, site: { x: 0, z: 0, yaw: 0 }, capacity: 24 });
+    stack.set(24); // a full stack: it is built empty and the logs arrive as you split them
+    return stack.group;
+  }),
 ];

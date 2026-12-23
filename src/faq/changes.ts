@@ -6,6 +6,7 @@
 const HOUSEKEEPING = [
   /\bTODO\b/, /\bDECISIONS(\.md)?\b/, /\bREADME\b/, /\bCLAUDE\.md\b/, /\bFAQ\b/, /^Merge\b/, /^Revert\b/, /^(chore|build|ci)(\(|:)/i, /^Bump \S+ from \S+ to /,
   /^(Describe|Note|Mark|Trim|Correct|Reword|Write down|Record the girls)\b/, /\bdebug panel\b/i, /\btuning panel\b/i, /\bheadless\b/i,
+  /\blook bench\b/i, /\bround of a look\b/i, // the look bench and its rounds (#2155), a tool for checking models, not the barn's workbench
 ];
 
 /** Whether a commit subject says nothing to a player (the start screen's "New since last time" uses the same rule). */

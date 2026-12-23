@@ -16,6 +16,7 @@ import { farFog } from '../world/farLand.ts';
 import { grassMaterial } from '../world/kits/ground.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { stream } from '../core/random.ts';
+import { LAYOUT } from '../world/layout.ts';
 import type { BenchKit } from './benchPieces.ts';
 import { findPiece, posePiece, benchNames } from './benchLookup.ts';
 import { benchViews, type BenchView, type MeshBox } from './benchViews.ts';
@@ -95,18 +96,29 @@ function meshBoxes(root: THREE.Object3D): MeshBox[] {
 }
 
 let model: THREE.Object3D | null = null;
+/** What went wrong with the last build, shown over the page. */
+const note = document.createElement('pre');
+note.style.cssText = 'position:fixed;top:8px;left:8px;margin:0;padding:8px;background:#000c;color:#fff;font:14px monospace;white-space:pre-wrap';
 
 /** Builds the piece afresh with the lookup it is given (a new one after an edit), poses it and lights it; the camera stays where it is. */
 function build(find: typeof findPiece, pose: typeof posePiece): void {
   try {
     const found = find(pieceName);
     if (!found) throw new Error(`no piece "${pieceName}". The bench takes ${benchNames().length} names: the shared list's (debug/benchPieces.ts), a kit piece's or a vehicle's id`);
-    const kit: BenchKit = { trace: (b) => b, random: stream(SEED, 'benchPiece'), wear: stream(SEED, 'benchWear'), seeded: (n) => stream(n, 'benchSeeded') };
+    if (!Number.isFinite(hour)) throw new Error(`?time= is an hour, such as 13 or 19.5, not "${query.get('time')}"`);
+    const kit: BenchKit = {
+      trace: (b) => b, random: stream(SEED, 'benchPiece'), wear: stream(SEED, 'benchWear'), seeded: (n) => stream(n, 'benchSeeded'), layout: LAYOUT, heightAt: () => 0,
+    };
     const made = found.build(kit);
     if (poseName) pose(made, found, poseName);
     if (model) scene.remove(model);
     model = made;
     scene.add(made);
+    // A piece that stands at its spot on the farm (the barn's rail, her farmhouse) is brought to the middle of the grass.
+    made.updateMatrixWorld(true);
+    const at = new THREE.Box3().setFromObject(made).getCenter(new THREE.Vector3());
+    made.position.x -= at.x;
+    made.position.z -= at.z;
     made.updateMatrixWorld(true);
     page.views = benchViews(meshBoxes(made), FOV, innerWidth / innerHeight);
     const box = new THREE.Box3().setFromObject(made);
@@ -116,11 +128,10 @@ function build(find: typeof findPiece, pose: typeof posePiece): void {
     page.builds += 1;
     page.error = null;
     page.ready = true;
+    note.remove(); // an edit that mended a failed build clears its message
   } catch (e) {
     page.error = e instanceof Error ? e.message : String(e);
-    const note = document.createElement('pre');
     note.textContent = page.error;
-    note.style.cssText = 'position:fixed;top:8px;left:8px;margin:0;padding:8px;background:#000c;color:#fff;font:14px monospace;white-space:pre-wrap';
     document.body.append(note);
   }
 }

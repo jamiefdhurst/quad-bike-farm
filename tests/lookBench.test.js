@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
+import { readFileSync } from 'node:fs';
+import { LAYOUT } from '../src/world/layout.ts';
 
 // The look bench (#2155): the shared list of pieces (src/debug/benchPieces.ts) builds the hen house, the pig ark and a kit piece by name,
 // headless, and the lookup the bench page builds from (src/debug/benchLookup.ts) takes the same names.
@@ -10,7 +12,7 @@ const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
-const kit = () => ({ trace: (b) => b, random: seeded(1), wear: seeded(2), seeded });
+const kit = () => ({ trace: (b) => b, random: seeded(1), wear: seeded(2), seeded, layout: LAYOUT, heightAt: () => 0 });
 const meshCount = (o) => {
   let n = 0;
   o.traverse((x) => (n += x.isMesh ? 1 : 0));
@@ -99,6 +101,20 @@ describe('the look bench (#2155)', () => {
     const posing = sourceFiles('src').filter((f) => /export const BENCH_POSES\b/.test(readSource(f)));
     expect(posing).toContain('src/world/biscuitTin.ts');
     for (const f of posing) expect(table, `${f} exports BENCH_POSES that no entry takes`).toContain(`'../${f.slice('src/'.length)}'`);
+  });
+
+  it('is served by the dev server only: the build\'s input leaves bench.html out', () => {
+    const config = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
+    const input = /^\s*input:.*$/m.exec(config)?.[0];
+    expect(input).toContain('index.html');
+    expect(input).not.toContain('bench');
+  });
+
+  it('builds the carried items, the barn\'s class-built props and her farmhouse by name, flat on the bench\'s ground', () => {
+    for (const name of ['jerryCan', 'toolbox', 'woodStack', 'snackTin', 'wallClock', 'jumperRack', 'farmhouse']) {
+      const model = lookup.findPiece(name).build(kit());
+      expect(meshCount(model), name).toBeGreaterThan(0);
+    }
   });
 
   it('frames four sides and a close-up square on to the largest side, as tools/shot.mjs does', () => {

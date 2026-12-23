@@ -78,7 +78,7 @@ export async function buildWorldModels() {
   // The models built from nothing of the farm are on the look bench's list (src/debug/benchPieces.ts, #2155), one list for both. Each is built
   // here by name where it always was, from the same streams, so it draws just what it did; a piece on the list this never builds fails.
   const { BENCH_PIECES } = await import('../../src/debug/benchPieces.ts');
-  const kit = { trace, random: c.random, wear: seeded(1003), seeded }; // `wear` weathers the pit's relics (#1003)
+  const kit = { trace, random: c.random, wear: seeded(1003), seeded, layout: LAYOUT, heightAt: c.heights.heightAt }; // `wear` weathers the pit's relics (#1003)
   const sharedNames = new Set();
   const shared = (...names) => {
     for (const name of names) {
@@ -118,9 +118,7 @@ export async function buildWorldModels() {
   const { buildNeighbourFarm } = await import('../../src/world/neighbourFarmProps.ts');
   add('setPiece', 'neighbourFarm', buildNeighbourFarm, (b) => (b(c), found('neighbourFarm')));
   // Her farmhouse (#910), built on its own as well as inside the yard's group.
-  const { buildFarmhouse } = await import('../../src/world/neighbourFarmProps.ts');
-  const { neighbourFarmShape: houseShape } = await import('../../src/world/neighbourFarm.ts');
-  add('world', 'farmhouse', buildFarmhouse, (b) => b(houseShape(c.layout), 0, { fixedBox: c.fixedBox, random: c.random }).group);
+  shared('farmhouse');
   const { buildRiverside } = await import('../../src/world/riverProps.ts');
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
@@ -260,15 +258,7 @@ export async function buildWorldModels() {
 
   // The barn's props and what hangs or lies on them.
   shared('tyreRack', 'sparesRack', 'bottleShelf', 'lyingKey', 'toolBoard', 'toolHammer', 'toolKit', 'keyBoard', 'batteryCharger', 'trolley-jack', 'axle-stand');
-  const { JumperRail } = await import('../../src/world/jumperRail.ts');
-  add('barnProp', 'jumperRack', JumperRail, (Rail, scene) => new Rail(scene, LAYOUT, heightAt));
-  const { HelmetHooks } = await import('../../src/world/helmetHooks.ts');
-  add('barnProp', 'helmetHooks', HelmetHooks, (Hooks, scene) => new Hooks(scene, LAYOUT, heightAt));
-  shared('barn-desk');
-  const { WallClock } = await import('../../src/world/weatherStation.ts');
-  add('barnProp', 'wallClock', WallClock, (Clock, scene) => (new Clock(scene), scene));
-  const { BiscuitTinView } = await import('../../src/world/biscuitTinView.ts');
-  add('barnProp', 'snackTin', BiscuitTinView, (View, scene) => (new View({ scene, world: { layout: LAYOUT, heightAt } }), scene));
+  shared('jumperRack', 'helmetHooks', 'barn-desk', 'wallClock', 'snackTin');
 
   // The rest of what the world's builders make, each into a scene of its own so the model is what it put there.
   const into = (b, scene, more = {}) => (b({ ...c, scene, ...more }), scene);
@@ -300,78 +290,50 @@ export async function buildWorldModels() {
   shared('boosterPack', 'battery small', 'battery big', 'lunchBag', 'generator', 'slungCoat gate', 'slungCoat rack', 'rackStrap', 'woodRound', 'woodLog');
   shared('notebook', 'workshop manual', 'compressor', 'washer', 'pit', 'pitCover', 'catalogue', 'heldPlug', 'heldFilter', 'heldPiston', 'heldChain');
   shared('heldDipstick', 'heldRag', 'tankNeck', 'heldTankStick');
-  await addItemClasses(add, c, heightAt);
+  await addItemClasses(add, shared, c, heightAt);
 
   const unbuiltPieces = BENCH_PIECES.filter((p) => !sharedNames.has(p.name)).map((p) => p.name);
   if (unbuiltPieces.length) throw new Error(`on the bench's list but never built here: ${unbuiltPieces.join(', ')}`);
   return { models: out, ran };
 }
 
-/** The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts, game.ts). */
-async function addItemClasses(add, c, heightAt) {
+/**
+ * The classes of src/items that put a model of their own in the scene they are given, each built the way the game builds it (world/props.ts,
+ * game.ts): those on the bench's list by name (`shared`), and here the ones built with stand-ins the list can't type (a vehicle, a physics world).
+ */
+async function addItemClasses(add, shared, c, heightAt) {
   const world = { layout: LAYOUT, heights: c.heights, heightAt, groundHeightAt: heightAt };
   const stub = c.physics;
   const here = { position: new THREE.Vector3(0, 0, 0), yaw: 0 };
   const placed = (scene, more = {}) => ({ scene, world, ...here, ...more });
   const from = (file) => import(`../../src/items/${file}.ts`);
 
-  const { AntiGelBottle } = await from('antiGelBottle');
-  add('item', 'antiGelBottle', AntiGelBottle, (C, scene) => new C(placed(scene)));
+  shared('antiGelBottle');
   const { BatteryItem } = await from('battery');
   add('item', 'batteryItem', BatteryItem, (C, scene) => new C({ scene, world, unit: { id: 'test', name: 'Test', quad: { model: new THREE.Group() } } }));
-  const { BoosterPack } = await from('boosterPack');
-  add('item', 'boosterPackItem', BoosterPack, (C, scene) => new C({ scene, world }));
-  const { BrushwoodHeap } = await from('brushwood');
-  add('item', 'brushwoodHeap', BrushwoodHeap, (C, scene) => new C({ scene, world, x: 0, z: 0, random: c.random }));
+  shared('boosterPackItem', 'brushwoodHeap');
   const { Chain } = await from('chain');
   add('item', 'chain', Chain, (C, scene) => {
     const chain = new C({ scene, tractor: { position: new THREE.Vector3(), model: new THREE.Group() }, anchor: () => new THREE.Vector3() });
     scene.add(chain.handHook); // the hook in your hand: the chain itself is a line
     return scene;
   });
-  const { CoolantBottle } = await from('coolantBottle');
-  add('item', 'coolantBottle', CoolantBottle, (C, scene) => new C(placed(scene)));
-  const { FeedBucket, FeedBin } = await from('feedBucket');
-  add('item', 'feedBucket', FeedBucket, (C, scene) => new C(placed(scene)));
-  add('item', 'feedBin', FeedBin, (C, scene) => new C(placed(scene)));
+  shared('coolantBottle', 'feedBucket', 'feedBin');
   const { FuelTank } = await from('fuelTank');
   add('item', 'fuelTank', FuelTank, (C, scene) => new C(placed(scene, { physics: stub, RAPIER: stub })));
   const { Hose } = await from('hose');
   add('item', 'hose', Hose, (C, scene) => new C(placed(scene)));
-  const { JerryCan } = await from('jerryCan');
-  add('item', 'jerryCan', JerryCan, (C, scene) => new C(placed(scene)));
-  const { JumpLeads } = await from('jumpLeads');
-  add('item', 'jumpLeads', JumpLeads, (C, scene) => new C(placed(scene)));
+  shared('jerryCan', 'jumpLeads');
   const { Mugs } = await from('mug');
   add('item', 'mug', Mugs, (C, scene) => new C(scene, heightAt).make(0xaa3333));
   add('item', 'flaskCup', Mugs, (C, scene) => new C(scene, heightAt).makeFlaskCup());
-  const { OilBottle } = await from('oilBottle');
-  add('item', 'oilBottle', OilBottle, (C, scene) => new C(placed(scene)));
-  const { PlugAdditive } = await from('plugAdditive');
-  add('item', 'plugAdditive', PlugAdditive, (C, scene) => new C(placed(scene)));
-  const { CarriedBottle } = await from('bottle');
-  add('item', 'carriedBottle', CarriedBottle, (C, scene) => new C(placed(scene, { name: 'coolantBottle', params: {} })));
-  const { buildBottleModel } = await from('bottleModels');
-  add('item', 'bottleModel', buildBottleModel, (b) => b('antiGelBottle'));
-  const { Toolbox } = await from('toolbox');
-  add('item', 'toolbox', Toolbox, (C, scene) => new C(placed(scene)));
-  const { TowRope } = await from('towRope');
-  add('item', 'towRope', TowRope, (C, scene) => {
-    scene.add(new C({ scene }).handHook);
-    return scene;
-  });
+  shared('oilBottle', 'plugAdditive', 'carriedBottle', 'bottleModel', 'toolbox', 'towRope');
   const { Winch } = await from('winch');
   add('item', 'winch', Winch, (C, scene) => {
     scene.add(new C({ scene, unit: { quad: { model: new THREE.Group() } } }).handHook);
     return scene;
   });
-  const { WoodPiece, StackView } = await from('woodPieces');
-  add('item', 'woodPiece', WoodPiece, (C, scene) => new C({ scene, world, kind: 'round', random: c.random }));
-  add('item', 'woodStack', StackView, (C, scene) => {
-    const stack = new C({ scene, heightAt, site: { x: 0, z: 0, yaw: 0 }, capacity: 24 });
-    stack.set(24); // a full stack: it is built empty and the logs arrive as you split them
-    return stack.group;
-  });
+  shared('woodPiece', 'woodStack');
 }
 
 /** A mesh nobody sees: every material invisible (the boxes the player looks at to use something). It is not part of the model. */
