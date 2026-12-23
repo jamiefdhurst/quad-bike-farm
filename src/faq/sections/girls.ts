@@ -119,10 +119,10 @@ export const GIRLS = {
     },
     {
       q: 'How do I get a girl to drive me about?',
-      a: `Ask her from the wheel ("Take me for a ride"), or just sit on the back of a parked quad (<kbd>E</kbd> at its back seat) and wait: after a while a free girl
-          comes over and drives you about in big loops. On the back, <kbd>E</kbd> opens a wheel to ask her to stop, slow down, speed up, let you off,
-          let you drive, or coach her.`,
-      tip: 'Sit on the back of a parked quad with E and wait: one of the girls will come and drive you.',
+      a: `Ask her from the wheel ("Take me for a ride"), or just sit on the back of a parked quad (<kbd>Space</kbd> at its back seat) and wait: after a while a free girl
+          comes over and drives you about in big loops. On the back, <kbd>Enter</kbd> opens a wheel to ask her to stop, slow down, speed up, let you off,
+          let you drive, or coach her, and <kbd>E</kbd> gets you off once she has stopped.`,
+      tip: 'Sit on the back of a parked quad with Space and wait: one of the girls will come and drive you.',
     },
     {
       q: 'Why is she standing up on the quad?',

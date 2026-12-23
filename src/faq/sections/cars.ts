@@ -54,7 +54,7 @@ export const CARS = {
     },
     {
       q: 'Can I drive their cars?',
-      a: `Yes: look at one and press <kbd>E</kbd> to get in the driver's seat. They drive like the Moorlands: <kbd>K</kbd> for the key, hold <kbd>R</kbd> to start,
+      a: `Yes: look at one and press <kbd>Space</kbd> to get in the driver's seat. They drive like the Moorlands: <kbd>K</kbd> for the key, hold <kbd>R</kbd> to start,
           <kbd>Shift</kbd> for the clutch and the number keys for the gears (four in the Finch, five in the Griffin). The Finch has a choke (<kbd>Q</kbd> and <kbd>Z</kbd>) for a cold start;
           the Griffin is fuel injected, so it has none and sorts out a cold start itself. But they are their cars: see below.`,
     },
@@ -126,7 +126,7 @@ export const CARS = {
     },
     {
       q: 'Can I ride in their cars?',
-      a: `Yes. While one of them is driving, look at the car and press <kbd>E</kbd> to get in beside her, or look at its back half and press <kbd>E</kbd> to get in the back. There are
+      a: `Yes. While one of them is driving, look at the car and press <kbd>Space</kbd> to get in beside her, or look at its back half and press <kbd>Space</kbd> to get in the back. There are
           four seats, two in front and two behind, all with belts (<kbd>;</kbd>). The front seat tips forward to let people into the back, as they are both three-doors.`,
     },
   ],

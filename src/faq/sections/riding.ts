@@ -296,7 +296,7 @@ export const RIDING = {
     },
     {
       q: 'Can a girl ride on the back of the farm bike?',
-      a: `Yes, the Shepherd is the one bike with room for two. Look at the back of its long seat and press <kbd>E</kbd> to sit behind a girl, or let her sit
+      a: `Yes, the Shepherd is the one bike with room for two. Look at the back of its long seat and press <kbd>Space</kbd> to sit behind a girl, or let her sit
           behind you: she holds your waist when you are in front and the strap across the seat when nobody is. It rides like the mini moto, bars asking
           for a lean, but with her on the back it is slower to get over, holds its lean a little firmer and goes down a little sooner if you push it.`,
       tip: 'The Shepherd (the farm bike) has room for a girl on the back. Ease into the corners.',

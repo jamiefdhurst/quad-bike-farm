@@ -156,7 +156,7 @@ export const FIXING = {
     },
     {
       q: 'How do I get a girl to show me something?',
-      a: `Sit on the back of a parked quad (look at its back seat and press <kbd>E</kbd>) and let one of them come and drive you. Most of her drives with you aboard go to see something when there
+      a: `Sit on the back of a parked quad (look at its back seat and press <kbd>Space</kbd>) and let one of them come and drive you. Most of her drives with you aboard go to see something when there
           is something to see. Leave a quad running with nobody on it for a minute or two, and that is what she is likelier to take you to.`,
     },
     {

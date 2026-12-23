@@ -15,9 +15,19 @@ export const BASICS = {
       q: 'How do I start playing?',
       a: `Click the start screen to lock the mouse, and you're sat in your own car, just pulled up in the yard beside the garden wall with the engine
           still running. Press <kbd>E</kbd> to get out (or drive it somewhere first). Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>,
-          look with the mouse, and press <kbd>E</kbd> at whatever you're looking at: a quad to get on, an item to pick up. A girl you talk to with <kbd>Enter</kbd>.
+          look with the mouse, and press <kbd>E</kbd> at whatever you're looking at: an item to pick up, a gate to open. A quad you get on with <kbd>Space</kbd>,
+          and a girl you talk to with <kbd>Enter</kbd>.
           <kbd>H</kbd> shows the controls at any time. Every engine starts stone cold, so read "Starting an engine" below before your first go.`,
       tip: 'Press H at any time for the controls.',
+    },
+    {
+      q: 'How do I get on a quad, and why doesn\'t E do it?',
+      a: `Look at it and press <kbd>Space</kbd>: that rides it, sits you on its back seat if that is what you are looking at, gets you on the back or in
+          beside a girl who is driving it, or, if she is going too fast, asks her to pull up and let you on. <kbd>E</kbd> gets you off again. Getting on
+          has its own key so that <kbd>E</kbd>, which works a vehicle's parts, its seat, its bonnet and whatever is in your hands, can never put you
+          on it by a near miss and stop the job you were doing. In the seat <kbd>Space</kbd> is the parking brake, and the press that got you on
+          leaves it as it was. On a pad it is <kbd>Y</kbd>.`,
+      tip: 'Space gets you on or in a vehicle, and E gets you off again.',
     },
     {
       q: 'Why does the game take a few seconds to load?',
