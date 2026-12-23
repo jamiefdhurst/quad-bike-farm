@@ -5,8 +5,7 @@
 import * as THREE from 'three';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 import { canvasTexture } from './outbuildingProps.ts';
-import { tiledInstances } from './tiledInstances.ts';
-import { matrixAt } from './hillProps.ts';
+import { tiledInstances, matrixAt } from './tiledInstances.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Road } from './roads.ts';
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { frostReeds } from './waterIceView.ts';
 import { modelBounds, modelScene } from './assets.ts';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
+import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.ts';
 import { buildElectricFence } from './electricFenceBuild.ts';
 import { buildRiverside } from './riverProps.ts';
@@ -26,13 +26,9 @@ export interface StreamView {
 /** A cross-section of a strip of water: its middle, half its width (or each side's), the water's level and how dark it is. */
 interface Section { x: number; z: number; y: number; half?: number; hn?: number; hs?: number; shade?: number }
 
-const UP = new THREE.Vector3(0, 1, 0);
 const WALL_WIDTH = 0.55; // m across the drystone wall's stones, for its far strip
 
-export function matrixAt(x: number, y: number, z: number, yaw: number, sx: number, sy = sx, sz = sx): THREE.Matrix4 {
-  const q = new THREE.Quaternion().setFromAxisAngle(UP, yaw);
-  return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz));
-}
+export { matrixAt }; // its home is tiledInstances.ts now; the props that took it from here still can
 
 /** Builds the hill's props and their colliders. `c` is the props context (props.ts). */
 export function buildHill(c: BuildContext): { stream: StreamView, hut: BuiltHut | null, wallSwap: HedgeSwap | null } {

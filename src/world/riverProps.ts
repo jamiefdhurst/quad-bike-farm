@@ -5,9 +5,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
+import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
-import { matrixAt } from './hillProps.ts';
 import { createRiver } from './river.ts';
 import { addPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';

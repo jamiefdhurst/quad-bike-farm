@@ -1286,7 +1286,7 @@
   },
   "src/world/riverProps.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 6
     }
   },
   "src/world/roadFurniture.ts": {
