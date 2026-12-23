@@ -46,13 +46,13 @@ interface ValveGame {
   units?: HandUnit[];
   interaction: ItemInteraction;
   handsFull: boolean;
-  spares: JobShelf | null;
+  spares?: JobShelf | null;
   yardPick: { unit: unknown, proxyGeometry: THREE.BufferGeometry, proxyMaterial: THREE.Material };
 }
 
 const NEEDS = ['bench', 'handsFull', 'interaction', 'player', 'spares', 'toolBoard', 'units', 'yardPick'];
-/** What is on the game when the features are set up: the bench is built after them (game.ts), so it is read as it may be missing. */
-const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
+/** What is on the game when the features are set up: the bench and its spares shelf are built after them (game.ts, benchHost.ts), so are read as they may be missing. */
+const AT_SETUP = NEEDS.filter((n) => n !== 'bench' && n !== 'spares');
 const isValveGame = (g: object): g is ValveGame => AT_SETUP.every((n) => n in g);
 
 /** The four a vehicle can have, front left first. */
@@ -226,7 +226,7 @@ export class TyreValves {
     const kind = hands === 'pump' ? 'tyresUp' : 'tyresDown';
     const spec = host.tuneSpec(unit, kind, { wheel: v.wheel, byHand: true });
     if (!spec) return false;
-    host.start(unit, new BenchJob(kind, g.bench.params, g.spares), spec, { yard: true });
+    host.start(unit, new BenchJob(kind, g.bench.params, g.spares ?? null), spec, { yard: true });
     host.use(`valve_${v.wheel}`); // E on the valve: the turn step's hold begins
     this.on = -1;
     this.look = 0; // look again at once when the job is done
