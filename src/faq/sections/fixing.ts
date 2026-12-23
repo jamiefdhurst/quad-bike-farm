@@ -292,7 +292,7 @@ export const FIXING = {
     {
       q: 'Where are the tools, and why won\'t a job start?',
       a: `Every job needs its tools to hand. The toolbox holds the plug spanner, the 10 mm and 13 mm spanners, the feeler gauge, the pliers, the tyre gauge, the flat screwdriver and the wire brush,
-          loose in its trays: they show when it stands open. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
+          loose in its trays: they show when it stands open, by a vehicle or on the workbench while you use the bench or do a job you began there by hand. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
           cross-head screwdriver, the hammer and the points file. At the bench, what is in the box, on the board or in your hands is to hand; out in the field, only what is in the box you carried.
           So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the socket set and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
           A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. With the toolbox standing open, <kbd>E</kbd> on a tool in its trays

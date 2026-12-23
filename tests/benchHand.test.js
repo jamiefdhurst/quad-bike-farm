@@ -387,6 +387,59 @@ describe("taking hold of a barn find's tarp (#2120)", () => {
   });
 });
 
+describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
+  it('stands open from the job starting, a tool comes out of its trays, and it shuts once the job is over and the menu closed, or picked up', async () => {
+    const { LAYOUT } = await import('../src/world/layout.ts');
+    const { Toolbox } = await import('../src/items/toolbox.ts');
+    const { ToolBoard } = await import('../src/workshop/toolBoard.ts');
+    const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.ts');
+    const t = setup();
+    const g = t.game;
+    g.world = { layout: LAYOUT, heightAt: () => 0 };
+    Object.assign(g.player, { position: new THREE.Vector3(LAYOUT.bench.x, 0, LAYOUT.bench.z + 1), yaw: 0 });
+    Object.assign(g, { grassCoverAt: () => 0, lost: { p: { ...DEFAULT_LOST_PARAMS } }, bench: t.bench });
+    g.toolbox = new Toolbox({ scene: g.scene, world: g.world, position: new THREE.Vector3(LAYOUT.toolbox.x, 0.92, LAYOUT.toolbox.z) });
+    Object.defineProperty(g, 'handsFull', { get: () => !!g.toolBoard?.held || g.toolbox.held });
+    g.toolBoard = new ToolBoard(g);
+    const tb = g.toolBoard;
+    const settle = () => {
+      for (let i = 0; i < 60; i++) tb.update(1 / 30);
+    };
+    const take = () => t.items.find((i) => i.isAvailable?.() && i.prompt() === 'Take the flat screwdriver out of the toolbox');
+    expect(t.bench.toolboxHere()).toBe(true);
+    t.bench.unit = t.unit; // the menu open on the Farm 300: the box stands open beside it, as before
+    settle();
+    expect(g.toolbox.open).toBe(1);
+    t.bench.begin('plug');
+    expect(t.bench.isOpen, 'the menu closed').toBe(false);
+    expect(t.bench.hand.active).toBe(true);
+    settle();
+    expect(g.toolbox.open, 'open through the job by hand').toBe(1);
+    expect(take(), 'a tool in its trays to take').toBeTruthy();
+    take().interact();
+    expect(tb.kit.held()).toBe('flatScrewdriver');
+    tb.putInBox();
+    t.bench.hand.stop(); // left
+    settle();
+    expect(g.toolbox.open, 'the job left and the menu closed: shut').toBe(0);
+    expect(take()).toBeUndefined();
+    t.bench.unit = t.unit;
+    t.bench.begin('plug');
+    settle();
+    expect(g.toolbox.open).toBe(1);
+    g.toolbox.pickUp(g.camera); // picked up mid-job
+    settle();
+    expect(g.toolbox.open, 'picked up: shut').toBe(0);
+    g.toolbox.putDown(new THREE.Vector3(LAYOUT.toolbox.x, 0.92, LAYOUT.toolbox.z), 0);
+    settle();
+    expect(g.toolbox.open, 'back on the bench with the job still on').toBe(1);
+    for (let i = 0; i < 20 && t.bench.hand.active; i++) t.bench.hand.debugStep(); // through to a clean plug, as byhand next does
+    expect(t.bench.hand.active, 'the job finished').toBe(false);
+    settle();
+    expect(g.toolbox.open, 'the job finished and the menu closed: shut').toBe(0);
+  });
+});
+
 describe('the console and the panel', () => {
   it('byhand next does each step right, through to a clean plug, and show puts the spanner on the plug', () => {
     const t = setup();
