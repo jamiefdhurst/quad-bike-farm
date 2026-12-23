@@ -307,15 +307,15 @@ export const FARM = {
     {
       q: 'How do I feed the hens and the pig?',
       a: `On some days "Feed the hens and the pig" is on the chalkboard, on top of the day's others. Pick up the feed bucket by the bin against the barn's north wall (look at it and press <kbd>E</kbd>), then
-          hold <kbd>E</kbd> at the bin to fill it. Carry it round to the hens' run and the pig's sty west of the barn, stand right up to the fence and hold <kbd>E</kbd> on each: a few seconds
+          hold <kbd>E</kbd> at the bin to fill it. Carry it round to the hens' run and the pig's sty behind the barn, stand right up to the fence and hold <kbd>E</kbd> on each: a few seconds
           feeds them. One full bucket does both. <kbd>G</kbd> puts the bucket down. When both have been fed the job is ticked off and pays like any other. You can feed them on a day it is not on the board, and they are
           hungry again as the day goes on, but nothing happens to them if you never do.`,
       tip: 'Fill the feed bucket at the bin by the barn, then hold E at the hens\' run and the pig\'s sty.',
     },
     {
       q: 'Where do the hens and the pig live?',
-      a: `In the orchard west of the barn. The hens have a wired run with a boarded house on short legs: a felt roof, a pop-hole with its slide and a ramp up
-          to it, a nest box on the end with a lid you'd lift for the eggs, and a feeder standing in the run. The ground is scratched bare, with droppings,
+      a: `In the orchard behind the barn, to the north of it. The hens have a wired run with a boarded house on short legs: a felt roof, a pop-hole with its slide and a ramp up
+          to it, a nest box on the end with a lid you'd lift for the eggs, and a feeder and a drinker standing in the run. The ground is scratched bare, with droppings,
           feathers and a dust bath in a corner. The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough.`,
     },
     {
