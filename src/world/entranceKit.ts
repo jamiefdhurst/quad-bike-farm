@@ -93,12 +93,14 @@ export function rustyPaintTexture(random: () => number, base: string): THREE.Can
   });
 }
 
-/** Bolt heads (the detail kit's) at `points` ([x, y, z] in the parts' frame), each facing along `normal`. */
-export function addBolts(parts: Parts, material: THREE.Material, points: Vec3[], normal: Vec3, size = 0.016, { washer = true }: { washer?: boolean } = {}): void {
+/** Bolt heads (the detail kit's) at `points` ([x, y, z] in the parts' frame), each facing along `normal`; `kind` 'dome' for a screw's round head. */
+export function addBolts(
+  parts: Parts, material: THREE.Material, points: Vec3[], normal: Vec3, size = 0.016, { washer = true, kind = 'hex' }: { washer?: boolean, kind?: string } = {},
+): void {
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().fromArray(normal).normalize());
   const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
   for (const [x, y, z] of points) {
-    const geo = boltGeometry({ size, kind: 'hex', washer });
+    const geo = boltGeometry({ size, kind, washer });
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.getAttribute('position').count * 2), 2)); // so it merges with the textured parts it holds on
     parts.add(material, geo, x, y, z, e.x, e.y, e.z);
   }

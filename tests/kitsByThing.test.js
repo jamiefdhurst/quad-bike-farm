@@ -129,7 +129,7 @@ describe('the kits by thing (#1414)', () => {
       globalThis.document = was;
     }
     expect(STONE_KINDS).toEqual(['rubble', 'dressed', 'old', 'new', 'slate', 'gritstone', 'pit']);
-    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding']);
+    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding', 'shuttered']);
     expect(GALVANISED_KINDS).toEqual(['spangle', 'plain', 'bright', 'dull']);
   });
 });
@@ -144,7 +144,7 @@ describe('the timber, walls and ground kits (#1416)', () => {
       }
       expect(() => make(createRandom(1), 'mahogany')).toThrow(/mahogany/);
     }
-    expect(TIMBER_KINDS).toEqual(['bare', 'painted', 'boards']);
+    expect(TIMBER_KINDS).toEqual(['bare', 'painted', 'boards', 'bark']); // bark for a cut log, #738
     expect(STAIN_KINDS).toEqual(['pool', 'blot']);
     const boards = counting(() => timberTexture(createRandom(1), 'boards', '#7d2a22', { repeat: [2, 3] }), []);
     expect(boards.repeat.toArray()).toEqual([2, 3]);

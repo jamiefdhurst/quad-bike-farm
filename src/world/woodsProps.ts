@@ -252,14 +252,20 @@ function buildLogs({ scene, heights, fixedBox, random }: Pick<BuildContext, 'sce
     const log = new THREE.Group();
     log.position.set(l.x, y + l.r * 0.85, l.z);
     log.rotation.y = l.yaw;
-    const trunkGeometry = new THREE.CylinderGeometry(l.r, l.r * 1.12, l.len, 8);
+    const trunkGeometry = new THREE.CylinderGeometry(l.r, l.r * 1.12, l.len, 14, 6);
     const uv = trunkGeometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * Math.max(1, l.len / 1.1)); // the bark's grain runs along the log, repeated over its length
+    // No log grows straight (#738): each bows sideways along its length, its own way from where it lies, so no stream's draws move.
+    const bow = l.len * 0.035 * Math.sin(l.x * 12.9898 + l.z * 78.233);
+    const sideways = (y: number): number => bow * Math.sin(Math.PI * (y / l.len + 0.5));
+    const pos = trunkGeometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) + sideways(pos.getY(i)));
+    trunkGeometry.computeVertexNormals();
     const trunk = new THREE.Mesh(trunkGeometry, bark);
     trunk.rotation.z = Math.PI / 2;
     log.add(trunk);
     for (const end of [-1, 1]) {
-      const face = new THREE.Mesh(new THREE.CircleGeometry(l.r * (end < 0 ? 1.12 : 1) * 0.96, 8), cut);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(l.r * (end < 0 ? 1.12 : 1) * 0.96, 14), cut);
       face.position.x = (end * l.len) / 2 + end * 0.002;
       face.rotation.y = end * (Math.PI / 2);
       log.add(face);
@@ -267,7 +273,7 @@ function buildLogs({ scene, heights, fixedBox, random }: Pick<BuildContext, 'sce
     // A couple of snapped-off stubs where the branches were.
     for (const [at, ang] of [[-0.25, 0.9], [0.2, -1.1]]) {
       const stub = new THREE.Mesh(new THREE.CylinderGeometry(l.r * 0.22, l.r * 0.3, l.r * 1.6, 5), bark);
-      stub.position.set(at * l.len, l.r * 0.55, 0);
+      stub.position.set(at * l.len, l.r * 0.55, sideways(-at * l.len)); // on the bowed trunk, where it bends to
       stub.rotation.x = ang;
       log.add(stub);
     }

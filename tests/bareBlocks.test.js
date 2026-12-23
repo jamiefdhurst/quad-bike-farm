@@ -24,18 +24,8 @@ const KNOWN_THIN = {
 
 /** Existing models that are plain colour all over, with why; each is for a detail item to fix and then remove. Never add a new thing here. */
 const KNOWN_PLAIN = {
-  coneCourse: 'moulded orange rubber cones, no texture',
-  tyreRack: 'black tyres and a plain steel frame',
-  helmetHooks: 'a painted board and plain hooks',
-  sparesRack: 'a steel shelf and bins in flat colour',
-  generator: 'a red painted housing in flat colour',
-  compressor: 'a red painted tank in flat colour',
-  washer: 'a white painted body in flat colour',
-  brushwood: 'sticks in flat brown, no bark texture',
-  'trolley-jack': 'painted steel in flat colour',
   electricFence: 'plain posts, tape and a battery box in flat colour',
   jumpRamp: 'an earth ramp in flat colour',
-  brushwoodHeap: 'sticks in flat brown, no bark texture (as brushwood)',
   feedBin: 'a plain plastic bin and lid in flat colour',
 };
 

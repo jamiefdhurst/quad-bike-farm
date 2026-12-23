@@ -1,12 +1,10 @@
 import * as THREE from 'three';
 import { Parts } from './parts.ts';
 import { context2d } from '../core/pageElement.ts';
+import { sleeveMaterial, tiledUVs, workshopMaterial } from './kits/workshop.ts';
 
 // The start and finish line the girls race from: a few traffic cones either side of the track, near the yard. Just
 // something to look at (no collider), so a quad can drive straight through one.
-
-const WHITE = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.5 });
-const BLACK = new THREE.MeshStandardMaterial({ color: 0x1d1d1d, roughness: 0.8 });
 
 // What a cone says: orange is any plain cone (Amy's course), green says START and blue says FINISH, so a start or a finish can be found across the
 // farm. The word is painted on the band as well as the colour, for anyone who can't tell green from orange.
@@ -28,49 +26,56 @@ export const CONE_KINDS: Record<ConeKind, { colour: number, word: string | null 
   finish: { colour: 0x1f6dcc, word: 'FINISH' },
 };
 
-const bodyMaterials: Partial<Record<ConeKind, THREE.MeshStandardMaterial>> = {};
-const bandMaterials: Record<string, THREE.MeshStandardMaterial | undefined> = {};
+// The cone's moulding (#738): a body a little flared at its foot, rising to an open top with a rolled lip, on a square base with its corners cut
+// and a raised collar round the foot of the body. The body's radius at a height, for the sleeve to sit on.
+const FOOT = { y: 0.03, r: 0.152 };
+const TOP = { y: 0.52, r: 0.034 };
+const radiusAt = (y: number): number => FOOT.r + ((TOP.r - FOOT.r) * (y - FOOT.y)) / (TOP.y - FOOT.y);
 
-/** The band's lettering: the word twice, on opposite faces, so it reads from the way you ride in and as you ride out. Null with no canvas (tests). */
-function bandMaterial(word: string | null): THREE.MeshStandardMaterial {
-  if (!word) return WHITE;
-  const made = bandMaterials[word];
-  if (made) return made;
-  if (typeof document === 'undefined') return WHITE;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 96;
-  const ctx = context2d(canvas, 'A cone\'s band');
-  ctx.fillStyle = '#f2f2ee';
-  ctx.fillRect(0, 0, 512, 96);
-  ctx.fillStyle = '#1d1d1d';
-  ctx.font = '700 70px Arial Narrow, Arial, Helvetica, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const x of [128, 384]) ctx.fillText(word, x, 51, word.length > 5 ? 168 : 140); // squeezed to under half way round, so a face reads from the side
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return (bandMaterials[word] = new THREE.MeshStandardMaterial({ map, roughness: 0.5 }));
+let shapes: { body: THREE.LatheGeometry, base: THREE.BufferGeometry, collar: THREE.BufferGeometry } | null = null;
+/** The cone's shapes, made once and shared by every cone. */
+function coneShapes(): NonNullable<typeof shapes> {
+  if (shapes) return shapes;
+  const outline: [number, number][] = [
+    [0.166, 0.028], [0.157, 0.04], [radiusAt(0.06), 0.06], [radiusAt(0.2), 0.2], [radiusAt(0.36), 0.36], [TOP.r, TOP.y], // up the outside
+    [0.043, 0.523], [0.045, 0.534], [0.031, 0.539], // over the rolled lip
+    [0.026, 0.5], [0.021, 0.43], // and down into the hollow
+  ];
+  const body = new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 24);
+  const square = new THREE.Shape();
+  const s = 0.17;
+  const cut = 0.045;
+  square.moveTo(-s + cut, -s);
+  for (const [x, y] of [[s - cut, -s], [s, -s + cut], [s, s - cut], [s - cut, s], [-s + cut, s], [-s, s - cut], [-s, -s + cut]] as const) square.lineTo(x, y);
+  square.closePath();
+  const base = tiledUVs(new THREE.ExtrudeGeometry(square, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 }), 4, 4)
+    .rotateX(-Math.PI / 2).translate(0, 0.004, 0); // lying flat, its underside on the ground and its top at 2.8 cm
+  // The texture runs from the foot to the top by height, not by the outline's points, so the mud's band is level and lies where the foot is.
+  const pos = body.getAttribute('position');
+  const uv = body.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / 0.54);
+  const collar = tiledUVs(new THREE.CylinderGeometry(0.163, 0.172, 0.014, 24), 4, 1).translate(0, 0.031, 0);
+  return (shapes = { body, base, collar });
 }
 
-/** A traffic cone of `kind` ('orange', 'start' or 'finish'). A lettered one has a wider band, lower down where the cone is wider, to fit the word. */
-export function cone(kind: ConeKind = 'orange'): THREE.Group {
+/**
+ * A traffic cone of `kind` ('orange', 'start' or 'finish'). A lettered one has a wider sleeve, lower down where the cone is wider, to fit the word.
+ * `fade` bleaches its colour (a cone left out in the sun for years).
+ */
+export function cone(kind: ConeKind = 'orange', { fade = 0 }: { fade?: number } = {}): THREE.Group {
   const k = CONE_KINDS[kind];
   const g = new THREE.Group();
-  const h = 0.5;
-  const body = new THREE.Mesh(new THREE.ConeGeometry(0.15, h, 14), (bodyMaterials[kind] ??= new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.55 })));
-  body.position.y = h / 2 + 0.03;
-  // A white band round the middle: a short cone section, sized to sit on the body's surface.
-  const bandY = k.word ? 0.2 : 0.3;
+  const { body: bodyShape, base: baseShape, collar: collarShape } = coneShapes();
+  const rubber = workshopMaterial('rubber', { dust: 0.6 });
+  const body = new THREE.Mesh(bodyShape, workshopMaterial('cone', { colour: `#${k.colour.toString(16).padStart(6, '0')}`, fade }));
+  // The reflective sleeve round the middle: a short cone section, sized to sit on the body's surface.
+  const bandY = (k.word ? 0.2 : 0.3) + 0.03;
   const bandH = k.word ? 0.16 : 0.1;
-  const r = 0.15 * (1 - (bandY - 0.03) / h) + 0.004;
-  const slope = 0.15 / h; // how much the cone narrows per metre up
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(r - slope * bandH / 2 - 0.002, r + slope * bandH / 2 + 0.004, bandH, 14, 1, true), bandMaterial(k.word));
-  band.position.y = bandY + 0.03;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.34), BLACK);
-  base.position.y = 0.015;
-  for (const m of [body, band, base]) {
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(radiusAt(bandY + bandH / 2) + 0.003, radiusAt(bandY - bandH / 2) + 0.003, bandH, 24, 1, true), sleeveMaterial(k.word));
+  band.position.y = bandY;
+  const base = new THREE.Mesh(baseShape, rubber);
+  const collar = new THREE.Mesh(collarShape, rubber);
+  for (const m of [body, band, base, collar]) {
     m.castShadow = true;
     g.add(m);
   }
@@ -241,6 +246,9 @@ export function buildClimbFlags(scene: THREE.Object3D, heightAt: (x: number, z: 
   return group;
 }
 
+/** How far the cone course's crooked cone leans, in radians. */
+const CROOKED = 0.13;
+
 /**
  * The cone course's cones (npc/coneCourse.ts coneSpots), one group each so a knocked one can be tipped over. Returns { group, cones }, the
  * cones in the order of `spots`. `lay` tips cone i by `fall` (0 up, 1 flat) away along (dx, dz).
@@ -250,10 +258,16 @@ export function buildConeCourse(
 ): { group: THREE.Group, cones: THREE.Group[] } {
   const group = new THREE.Group();
   group.name = 'coneCourse';
-  const cones = spots.map((s) => {
+  const cones = spots.map((s, i) => {
     const pivot = new THREE.Group(); // at the cone's foot, so it tips about its base
-    const c = cone();
+    // Borrowed road cones are never a matched set (#738): the third has stood out in the sun for years, and the second sits crooked, up on
+    // one edge of its base where something is under it. By place in the course, so no stream's draws move.
+    const c = cone('orange', { fade: i === 2 ? 0.7 : 0 });
     c.scale.setScalar(scale);
+    if (i === 1) {
+      c.rotation.z = CROOKED;
+      c.position.y = 0.17 * scale * Math.sin(CROOKED); // its low edge still on the ground
+    }
     pivot.add(c);
     pivot.position.set(s.x, heightAt(s.x, s.z), s.z);
     group.add(pivot);

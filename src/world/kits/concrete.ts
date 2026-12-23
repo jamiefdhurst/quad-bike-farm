@@ -8,6 +8,7 @@
 //   scraped   scraped and hosed every day, the blade's ridges and long damp streaks (the dairy)
 //   panel     a slurry store's precast panels with joints, bolts, a stain from the top and green at the foot (the dairy)
 //   hardstanding  an old slab gone grey-green, cracked and mossed, a broken corner (`wear` its weathering stream; the Old Pit's container)
+//   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
 
 import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
@@ -16,7 +17,7 @@ import { crackAndMoss } from '../quarryTextures.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
-/** What a kind takes: floor's `repeat`, slab's `metres`, hardstanding's `wear`. */
+/** What a kind takes: floor's `repeat`, slab's and shuttered's `metres`, hardstanding's `wear`. */
 export interface ConcreteOptions { repeat?: [number, number]; metres?: number; wear?: () => number }
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${r},${g},${b})`;
@@ -229,7 +230,98 @@ function hardstanding(random: () => number, { wear }: ConcreteOptions = {}): Tex
   });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: ConcreteOptions) => Texture) | undefined> = { floor, slab, poured, precast, scraped, panel, hardstanding };
+/**
+ * A wall poured against timber shuttering (#738): the boards' marks in horizontal bands about 15 cm deep, each a shade of its own with the grain
+ * printed along it, a fin where two boards met and their butt joints staggered; the shutter ties' plugged holes in rows; damp climbing from the
+ * foot with a tide line at its top. One tile is 2 m wide and `metres` tall (the wall's height, so the damp is only ever at its foot).
+ */
+function shuttered(random: () => number, { metres = 1.2 }: ConcreteOptions = {}): Texture {
+  const px = 256; // pixels a metre
+  return canvasTexture(512, Math.round(px * metres), (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(158, 155, 146);
+    ctx.fillRect(0, 0, w, h);
+    const boards = Math.max(1, Math.round(metres / 0.15));
+    const bh = h / boards;
+    for (let b = 0; b < boards; b++) {
+      const y = b * bh;
+      const tone = (random() - 0.5) * 18;
+      ctx.fillStyle = `rgba(${tone > 0 ? '200,196,186' : '70,68,62'},${Math.abs(tone) / 60})`; // each board took the water its own way
+      ctx.fillRect(0, y, w, bh);
+      for (let i = 0; i < 26; i++) { // its grain, printed into the face
+        const gy = y + random() * bh;
+        ctx.strokeStyle = `rgba(${random() < 0.5 ? '96,92,84' : '196,192,182'},${0.12 + random() * 0.14})`;
+        ctx.lineWidth = 0.6 + random();
+        ctx.beginPath();
+        const x0 = random() * w;
+        ctx.moveTo(x0, gy);
+        ctx.bezierCurveTo(x0 + 40, gy + (random() - 0.5) * 3, x0 + 90, gy + (random() - 0.5) * 3, x0 + 60 + random() * 120, gy + (random() - 0.5) * 2);
+        ctx.stroke();
+      }
+      if (random() < 0.5) { // a knot in the board
+        const kx = random() * w;
+        const ky = y + bh * (0.3 + random() * 0.4);
+        ctx.strokeStyle = 'rgba(92,88,80,0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, 5 + random() * 4, 2 + random() * 2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(206,202,192,0.55)'; // the fin where two boards met, and the shadow under it
+      ctx.fillRect(0, y, w, 1);
+      ctx.fillStyle = 'rgba(60,58,52,0.4)';
+      ctx.fillRect(0, y + 1, w, 1);
+      const butt = ((b * 0.37) % 1) * w; // the boards' ends, staggered
+      ctx.fillStyle = 'rgba(70,68,62,0.45)';
+      ctx.fillRect(butt, y, 1.5, bh);
+    }
+    for (const ty of [0.3, 0.75]) { // the ties' holes, plugged with mortar
+      for (let tx = 0; tx < 4; tx++) {
+        const x = (tx + 0.5) * (w / 4);
+        const y = h * ty;
+        ctx.fillStyle = 'rgba(120,116,106,0.9)';
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(60,58,52,0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    grain(ctx, w, h, random, 2400, 0.1);
+    for (let i = 0; i < 14; i++) { // blowholes
+      ctx.fillStyle = 'rgba(52,50,46,0.5)';
+      ctx.beginPath();
+      ctx.arc(random() * w, random() * h, 0.6 + random() * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const top = h * (0.55 + random() * 0.08); // the damp, up from the foot, a tide line at its top
+    const damp = ctx.createLinearGradient(0, top, 0, h);
+    damp.addColorStop(0, 'rgba(62,60,50,0.12)');
+    damp.addColorStop(0.5, 'rgba(58,58,46,0.3)');
+    damp.addColorStop(1, 'rgba(46,50,38,0.55)');
+    ctx.fillStyle = damp;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 16) ctx.lineTo(x, top + Math.sin(x * 0.03) * 6 + (random() - 0.5) * 8);
+    ctx.lineTo(w, h);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(214,210,196,0.35)'; // salts left at the tide line
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 16) ctx.lineTo(x, top - 2 + Math.sin(x * 0.03) * 6);
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) { // runs of damp down from the top, where water has come over
+      const x = random() * w;
+      const g = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      g.addColorStop(0, 'rgba(60,60,52,0.3)');
+      g.addColorStop(1, 'rgba(60,60,52,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 3 + random() * 6, h * (0.25 + random() * 0.35));
+    }
+  });
+}
+
+const KINDS: Record<string, ((random: () => number, options?: ConcreteOptions) => Texture) | undefined> = { floor, slab, poured, precast, scraped, panel, hardstanding, shuttered };
 export const CONCRETE_KINDS = Object.keys(KINDS);
 
 /** A concrete texture of `kind` (one of `CONCRETE_KINDS`), drawn from `random`; `options` go to the kind (floor's `repeat`, slab's `metres`, hardstanding's `wear`). */

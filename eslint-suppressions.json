@@ -224,7 +224,7 @@
   },
   "src/items/brushwood.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 1
     }
   },
   "src/items/chain.ts": {
@@ -254,7 +254,7 @@
   },
   "src/items/generatorModel.ts": {
     "farm/material-from-kit": {
-      "count": 11
+      "count": 3
     }
   },
   "src/items/hose.ts": {
@@ -866,7 +866,7 @@
   },
   "src/workshop/jackModel.ts": {
     "farm/material-from-kit": {
-      "count": 5
+      "count": 4
     }
   },
   "src/workshop/keyBoard.ts": {
@@ -911,7 +911,7 @@
   },
   "src/workshop/shedModels.ts": {
     "farm/material-from-kit": {
-      "count": 20
+      "count": 18
     }
   },
   "src/workshop/shedPictures.ts": {
@@ -926,7 +926,7 @@
   },
   "src/workshop/sparesModel.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 3
     }
   },
   "src/workshop/sparesShelf.ts": {
@@ -946,7 +946,7 @@
   },
   "src/workshop/tyreRackModel.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/workshop/yardPick.ts": {
@@ -1127,7 +1127,7 @@
   },
   "src/world/helmetHooks.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 1
     },
     "import-x/no-restricted-paths": {
       "count": 1
@@ -1347,7 +1347,7 @@
   },
   "src/world/startLine.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 4
     }
   },
   "src/world/staticMerge.ts": {
