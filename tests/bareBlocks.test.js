@@ -79,6 +79,7 @@ const NOT_MODELS = {
   'workshop/benchJobs.ts: BenchJob': 'logic only: the steps of a job',
   'workshop/handJob.ts: HandJob': 'logic only: a bench job done by hand, step by step on the vehicle (#220)',
   'workshop/handJobHost.ts: HandJobHost': 'a job by hand in the running game: proxies on the vehicle and the plug model from partModels.ts (buildPlugPart, built here already); no model of its own (#220)',
+  'workshop/partFlash.ts: PartFlash': 'a debug marker: the ball HandJobHost makes at load drawn over each part\'s unseen target in turn by `byhand flash`; no model of its own (#2117)',
   'workshop/charger.ts: Charger': 'logic only; its model is buildChargerModel ("batteryCharger")',
   'workshop/logbook.ts: Logbook': 'logic only: what Amy has written down',
   'workshop/notebook.ts: Notebook': 'wires Amy\'s notebook into game.ts; its model is buildNotebookModel ("notebook")',

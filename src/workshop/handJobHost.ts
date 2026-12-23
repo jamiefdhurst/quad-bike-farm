@@ -16,6 +16,9 @@ import { MaterialPool } from '../core/materialPool.ts';
 import { isRecord } from '../core/saveData.ts';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot, type PodRackLike } from './kitYardSteps.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
+import type { Interactable } from '../interaction/interaction.ts';
+import { partReport, reportText, middleOf, lookFrom, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
+import { PartFlash } from './partFlash.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import type { QuadPod } from '../vehicle/quad.ts';
@@ -41,10 +44,13 @@ export interface HandBench {
 export interface HandJobGame {
   scene: THREE.Object3D;
   camera: THREE.Camera;
-  interaction: ItemInteraction;
+  interaction: ItemInteraction & { items?: Interactable[] }; // everything you can look at, for the report's looks (#2117)
   hud: { toast(text: string, seconds?: number): void };
   audioHub?: { useCue?: (name: string) => void } | null;
-  player: { isRiding: boolean, position: THREE.Vector3 };
+  // Which way you look and how far you reach, for `byhand aim` and the report (#2117): a stand-in may have neither.
+  player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number } };
+  // The open toolbox's parts on the vehicle by it, for the report and the flash with no job on (yardPick.ts, #2117).
+  yardPick?: { unit: { label: string, quad: { model: THREE.Object3D } } | null, groups: { part: string, name: string, node: THREE.Object3D, at: HandPart | null }[], proxies: THREE.Mesh[] } | null;
   input?: { wasPressed?: (code: string) => boolean, isDown?: (code: string) => boolean } | null;
   units: HandUnit[];
   spares: JobShelf | null;
@@ -107,6 +113,18 @@ export function slipText(tool: string, part: string): string {
   if (isSpanner(tool)) return `The ${TOOL_BY_ID[tool].name} is the wrong size for the ${part}`;
   return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
 }
+/** Whether part `p`'s target is a spot on or by its node (a valve on its wheel, a marker, a carb screw nudged apart) rather than the node's own middle (proxySpot). */
+function isSpot(p: HandPart): boolean {
+  return !p.whole && !!(p.inboard || p.crack || p.near || p.spot || p.at || p.nudge || p.offset);
+}
+
+/** The parts the report and the flash are on (#2117): a job by hand's, or the open toolbox's, with the vehicle they are on. */
+interface TargetSet {
+  title: string;
+  model: THREE.Object3D;
+  parts: PartAim[];
+}
+
 const REACH = 1.6; // m from the part: you have to be stood at it
 const WHOLE_REACH = 3.2; // m to a whole part (a tarp, #2120): as far as you reach anything (player/playerParams.ts), so the far end of the cloth is on it, not on the vehicle under it
 
@@ -168,6 +186,7 @@ export class HandJobHost {
   declare capWas: THREE.Object3D | null | undefined;
   declare coversWere: THREE.Object3D[] | undefined;
   declare onPart: string | null | undefined;
+  declare flash: PartFlash;
 
   constructor(game: HandJobGame, bench: HandBench) {
     this.game = game;
@@ -187,10 +206,21 @@ export class HandJobHost {
     this.xrayed = new Map(); // mesh -> its own material, for what the job works with while it draws over the bodywork (glow)
     this.faded = new Map(); // mesh -> its own material, while it is see-through between you and the part
     // The copies the glow and the see-through bodywork draw with, made at load, and what every part's proxy is: none is made in a job (#1806).
-    this.materials = new MaterialPool([[THREE.MeshStandardMaterial, 48], [THREE.MeshBasicMaterial, 8]]);
+    // (two more of the plain kind than the glow wants, for the flash's two looks below)
+    this.materials = new MaterialPool([[THREE.MeshStandardMaterial, 48], [THREE.MeshBasicMaterial, 10]]);
     this.materials.top();
     this.proxyShape = new THREE.SphereGeometry(0.045, 8, 6);
     this.proxyLook = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }); // two-sided for a whole part's own shape, met from either side (#2120)
+    // The flash's ball and its two looks (#2117), made here beside the unseen ones so a flash builds nothing in play (#1806): copies of the
+    // unseen look from the pool, shown, unlit and drawn over everything, as a debug marker is, so a target buried in the bodywork shows.
+    const flashLook = (colour: number): THREE.MeshBasicMaterial => {
+      const m = this.materials.take(this.proxyLook);
+      Object.assign(m, { visible: true, depthTest: false, depthWrite: false, transparent: true, opacity: 0.85, toneMapped: false });
+      m.color.setHex(colour);
+      return m;
+    };
+    const bright = flashLook(0xffe14d);
+    this.flash = new PartFlash(new THREE.Mesh(this.proxyShape, bright), bright, flashLook(0xff2a1a));
     this.wholeBounds = new THREE.Box3(); // and where it is, to tell whether you are stood at it (near)
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
@@ -948,6 +978,7 @@ export class HandJobHost {
 
   /** Each frame (from the bench's update): letting go of E, the tool turning, the glow, and the job stopping if the vehicle goes. */
   update(dt: number): void {
+    this.flash.tick(dt, this.params.flashSeconds); // `byhand flash` (#2117), with a job on or the toolbox's parts in the yard
     if (!this.hand) return;
     const unit = this.unitNow;
     if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
@@ -1008,8 +1039,15 @@ export class HandJobHost {
     return Math.max(engine.heat ?? 0, engine.soak ?? 0) > safe;
   }
 
-  /** The line under the crosshair while a job by hand is on: the step, where its part is, and what it wants. */
+  /** The line under the crosshair: the flash's part while `byhand flash` is on (#2117), then the job's guide (jobStatus). */
   status(): string | null {
+    const flash = this.flash.line();
+    const job = this.jobStatus();
+    return flash && job ? `${flash}\n${job}` : flash ?? job;
+  }
+
+  /** The line under the crosshair while a job by hand is on: the step, where its part is, and what it wants. */
+  jobStatus(): string | null {
     const g = this.hand?.guide();
     if (!g) return null;
     const job = this.handNow.job;
@@ -1113,5 +1151,93 @@ export class HandJobHost {
     if (!spec) return `the ${kind} job on the ${unit.label} is done in the menu: there is no job by hand for it`;
     this.bench.startByHand(unit, kind, spec);
     return `started the ${kind} job by hand on the ${unit.label}`;
+  }
+
+  // Whether a look reaches each part (#2117) ------------------------------------------------------------------------
+
+  /** The interactable whose target is `target`, as the game's Interaction has it, or null. */
+  itemOf(target: THREE.Object3D | undefined): Interactable | null {
+    return (target && this.game.interaction.items?.find((i) => i.target === target)) || null;
+  }
+
+  /**
+   * The parts the report, the flash and `byhand aim` are on: the job by hand's, every part its spec names (#222), or with none on, the parts
+   * the toolbox standing open by a vehicle offers (yardPick.ts). Null with neither.
+   */
+  targetSet(): TargetSet | null {
+    const hand = this.hand;
+    if (hand && this.unit) {
+      const parts = Object.entries(hand.parts).map(([key, p]): PartAim => ({
+        key, name: p.name, node: this.nodes[key] ?? null, item: this.nodes[key] ? this.itemOf(this.proxies[key]) : null, spot: isSpot(p), uses: hand.uses(key),
+      }));
+      return { title: `${hand.job.def.name} on the ${this.unit.label}`, model: this.unit.quad.model, parts };
+    }
+    const yard = this.game.yardPick;
+    if (!yard?.unit) return null;
+    const parts = yard.groups.map((g, i): PartAim => ({ key: g.part, name: g.name, node: g.node, item: this.itemOf(yard.proxies[i]), spot: !!g.at && isSpot(g.at) }));
+    return { title: `The open toolbox's parts on the ${yard.unit.label}`, model: yard.unit.quad.model, parts };
+  }
+
+  /** Where the report's looks are cast from: the vehicle `model`, everything you can look at, your reach and your eye's height. */
+  reachWorld(model: THREE.Object3D): ReachWorld {
+    const p = this.game.player.params;
+    return { model, items: this.game.interaction.items ?? [], range: p?.interactRange ?? 3.2, eyeHeight: p?.eyeHeight ?? 1.62 };
+  }
+
+  /** The report on the parts now (partReach.ts): empty with no job on and no toolbox open by a vehicle. */
+  targets(set: TargetSet | null = this.targetSet()): PartReach[] {
+    return set ? partReport(set.parts, this.reachWorld(set.model)) : [];
+  }
+
+  /**
+   * `byhand targets [<job>]`: the report on the job on, or on job `kindWord` started on the vehicle at the bench as `byhand <job>` starts it,
+   * or on the open toolbox's parts. `short` (the panel's toast) leaves out the lines of the parts the job names but doesn't work on.
+   */
+  debugTargets(kindWord: string | null = null, { short = false }: { short?: boolean } = {}): string {
+    if (kindWord && (!this.hand || this.hand.kind !== kindOf(kindWord))) {
+      const said = this.debugStart(kindWord);
+      if (!this.hand) return said;
+    }
+    const set = this.targetSet();
+    if (!set) return 'no job by hand under way, and no vehicle by the open toolbox';
+    return reportText(set.title, this.targets(set), { short });
+  }
+
+  /**
+   * `byhand flash`: the target of each part the job works on (or the open toolbox offers) drawn in turn, a `flashSeconds` each, red where
+   * the report says a look can't reach it; `off` stops it.
+   */
+  debugFlash(off = false): string {
+    if (off) {
+      this.flash.stop();
+      return 'the flash is off';
+    }
+    const set = this.targetSet();
+    if (!set) return 'no job by hand under way, and no vehicle by the open toolbox';
+    const report = this.targets(set);
+    const parts = set.parts.flatMap((p, i) => (p.item && report[i].onModel && report[i].uses ? [{ name: p.name, target: p.item.target, reached: report[i].focused, landsOn: report[i].landsOn }] : []));
+    if (!this.flash.start(parts, this.game.scene, this.params.flashSeconds)) return `nothing to flash (${set.title}): none of its parts is on the model`;
+    const red = parts.filter((p) => !p.reached).length;
+    return `flashing ${parts.length} parts in turn (${set.title}), ${red} of them red where a look can't reach them: byhand flash off stops it`;
+  }
+
+  /** `byhand aim <part>`: the view turned from where you stand to the part (by its key or its name), and what that look focuses. */
+  debugAim(name: string | null | undefined): string {
+    const set = this.targetSet();
+    if (!set) return 'no job by hand under way, and no vehicle by the open toolbox';
+    const squash = (s: string): string => s.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, ''); // plugCap, "plug cap" or "the plug cap"
+    const part = name ? set.parts.find((p) => squash(p.key) === squash(name) || squash(p.name) === squash(name)) : null;
+    if (!part) return `aim at which part? ${set.parts.map((p) => p.key).join(', ')}`;
+    const to = part.node ? middleOf(part, set.parts) : null;
+    if (!to) return `the ${part.name} isn't on the model`;
+    const eye = this.game.camera.getWorldPosition(new THREE.Vector3());
+    const d = to.clone().sub(eye);
+    const player = this.game.player;
+    player.yaw = Math.atan2(-d.x, -d.z); // the camera looks down -z at yaw 0 (player/player.ts)
+    player.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    const { item, says } = lookFrom(eye, to, set.parts, this.reachWorld(set.model));
+    const reach = part.item?.range?.() ?? this.reachWorld(set.model).range;
+    const far = `${d.length().toFixed(2)} m off, its reach ${reach.toFixed(1)} m`;
+    return `looking at the ${part.name}, ${far}: ${item && item === part.item ? 'the look focuses it' : `the look lands on ${says}`}`;
   }
 }

@@ -377,12 +377,207 @@ describe("taking hold of a barn find's tarp (#2120)", () => {
     }
   });
 
+  it('the report (#2117) looks across the whole tarp, its own shape, and every look reaches it; the flash draws the tarp\'s own shape', () => {
+    for (const id of ['plover', 'rusty']) {
+      const u = underTarp(id);
+      const host = u.t.bench.hand;
+      const [tarp] = host.targets().filter((r) => r.uses);
+      expect(tarp, id).toMatchObject({ key: 'tarp', onModel: true, inSight: true, drawn: true, focused: true });
+      expect(tarp.looks, id).toBeGreaterThan(4);
+      expect(tarp.hits, id).toBe(tarp.looks);
+      expect(tarp.stand.eye.distanceTo(tarp.stand.feet), id).toBeCloseTo(1.62, 5); // a stand-in player has no params: the game's eye height
+      host.debugFlash();
+      expect(host.flash.ball.geometry, id).toBe(u.tarp.geometry);
+      expect(host.flash.ball.material, id).toBe(host.flash.bright);
+      host.debugFlash(true);
+    }
+  });
+
   it("the vehicle's own line under the tarp says to look at the tarp while the job is on, and the workbench only before", () => {
     const u = underTarp('plover');
     expect(JSON.stringify(u.vehicle.prompt())).not.toMatch(/workbench/);
     expect(u.vehicle.prompt()).toEqual({ text: 'The old bike: under its tarp   ·   look at the tarp to take it off' });
     u.t.bench.hand.stop();
     expect(u.vehicle.prompt()).toEqual({ text: 'The old bike: an old shape under a tarp   ·   take it off at the workbench' });
+  });
+});
+
+describe('whether a look reaches each part a job is on (#2117)', () => {
+  let Interaction;
+  beforeAll(async () => {
+    ({ Interaction } = await import('../src/interaction/interaction.ts'));
+  });
+
+  /**
+   * The Farm 300 at the bench in a stand-in game with the real Interaction choosing what you look at, as the tarp's tests have it: the job's
+   * parts, and the vehicle's own target, a box round it as quad.ts makes it.
+   */
+  function atBench() {
+    const t = setup();
+    const interaction = new Interaction();
+    const add = interaction.add.bind(interaction);
+    interaction.add = (item) => (t.items.push(item), add(item));
+    t.game.interaction = interaction;
+    const model = t.unit.quad.model;
+    const foot = new THREE.Box3().setFromObject(model).min.y;
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
+    proxy.position.y = foot + 1.45 / 2;
+    model.add(proxy);
+    model.updateMatrixWorld(true);
+    t.unit.quad.proxy = proxy;
+    const vehicle = interaction.add({ unit: t.unit, target: proxy, prompt: () => 'Ride the Farm 300', feedback: 'own', interact: () => {} });
+    Object.assign(t.game.player, { position: new THREE.Vector3(0, foot, 2), yaw: 0, pitch: 0, params: { interactRange: 3.2, eyeHeight: 1.62 } });
+    t.game.camera.position.set(0, foot + 1.62, 2);
+    t.game.camera.updateMatrixWorld(true);
+    return { t, interaction, vehicle };
+  }
+
+  it("the Farm 300's plug change: each of its parts named with whether a look focuses it, and the vehicle where a look misses its ball", () => {
+    const { t } = atBench();
+    t.bench.begin('plug');
+    t.bench.update(0.1);
+    const host = t.bench.hand;
+    const report = host.targets();
+    expect(report.map((r) => r.name)).toEqual(Object.values(host.hand.parts).map((p) => p.name)); // every part the job names, in order
+    expect(report.filter((r) => r.uses).map((r) => r.key)).toEqual(['plugCap', 'plug']); // the two it works on
+    for (const r of report.filter((x) => x.onModel)) {
+      expect(typeof r.focused, r.name).toBe('boolean');
+      expect(r.stand, `${r.name}: somewhere to stand within reach`).not.toBeNull();
+      expect(r.looks, r.name).toBeGreaterThan(0);
+      if (!r.focused) expect(r.landsOn, r.name).toBeTruthy();
+    }
+    expect(report.find((r) => r.key === 'plugCap')).toMatchObject({ uses: true, onModel: true, inSight: true, drawn: true });
+    expect(report.find((r) => r.key === 'plug')).toMatchObject({ uses: true, onModel: true });
+    expect(report.find((r) => r.key === 'drainPlug')).toMatchObject({ uses: false, onModel: true });
+    expect(report.find((r) => r.key === 'batteryTerminals'), 'under the seat, made the first time it comes off').toMatchObject({ onModel: false, landsOn: 'nothing' });
+    // Moved off its drawn cap, the cap's ball is missed by a look at the cap: the vehicle's own target is what the look lands on. (The
+    // plug's, in its seat under the cap, goes too: a look at the cap that misses the cap's ball is on the plug's, as the report finds.)
+    host.proxies.plugCap.position.add(new THREE.Vector3(0, 0.3, 0));
+    host.proxies.plug.position.add(new THREE.Vector3(0, 0.3, 0));
+    t.unit.quad.model.updateMatrixWorld(true);
+    const cap = host.targets().find((r) => r.key === 'plugCap');
+    expect(cap).toMatchObject({ focused: false, landsOn: 'the vehicle', hits: 0 });
+    expect(cap.misses['the vehicle']).toBe(cap.looks);
+    const text = host.debugTargets();
+    expect(text).toMatch(/^Change the spark plug on the farm300: 2 parts it works on, a look reaches [01]; \d+ more parts it names, \d+ of them not on the model, a look reaches \d+\n/);
+    expect(text.split('\n')[1]).toMatch(/^the plug cap: a look lands on the vehicle, 0 of \d+ looks across it \(missed: the vehicle \d+\)$/);
+    for (const r of report) expect(text).toContain(`the ${r.name}`);
+    const short = host.debugTargets(null, { short: true }).split('\n');
+    expect(short).toHaveLength(3); // the head, and the two parts it works on
+    expect(short[2]).toMatch(/^the spark plug: /);
+  });
+
+  it('a part where another part\'s ball is in the way names that part, and a part not on the model says so', () => {
+    const { t } = atBench();
+    t.bench.begin('plug');
+    t.bench.update(0.1);
+    const host = t.bench.hand;
+    const cap = t.unit.quad.model.getObjectByName('plugCap');
+    // The drain plug's ball moved onto the cap: a look at the cap is on the drain plug, whose ball is as near and as high in priority.
+    const at = cap.localToWorld(new THREE.Vector3().copy(host.proxies.plugCap.position));
+    host.proxies.drainPlug.parent.worldToLocal(at);
+    host.proxies.drainPlug.position.copy(at);
+    host.proxies.plugCap.position.add(new THREE.Vector3(0, 0.3, 0));
+    t.unit.quad.model.updateMatrixWorld(true);
+    expect(Object.keys(host.targets().find((r) => r.key === 'plugCap').misses)).toContain('the drain plug');
+    delete host.nodes.tappetCovers;
+    expect(host.targets().find((r) => r.key === 'tappetCovers')).toMatchObject({ onModel: false, landsOn: 'nothing' });
+  });
+
+  it('a place to stand is clear of the vehicle, on its floor, with the eye at eye height and within reach of the part', async () => {
+    const { placesToStand, floorUnder } = await import('../src/workshop/partReach.ts');
+    const { t } = atBench();
+    const model = t.unit.quad.model;
+    const cap = model.getObjectByName('plugCap').getWorldPosition(new THREE.Vector3());
+    const places = placesToStand(cap, model, { reach: 2.2, eyeHeight: 1.62 });
+    expect(places.length).toBeGreaterThan(0);
+    const box = new THREE.Box3().setFromObject(model);
+    const floor = floorUnder(model);
+    for (const p of places) {
+      expect(p.feet.y).toBeCloseTo(floor, 5);
+      expect(p.eye.y - p.feet.y).toBeCloseTo(1.62, 5);
+      expect(p.eye.distanceTo(cap)).toBeLessThanOrEqual(2.2);
+      const clear = p.feet.x <= box.min.x - 0.29 || p.feet.x >= box.max.x + 0.29 || p.feet.z <= box.min.z - 0.29 || p.feet.z >= box.max.z + 0.29;
+      expect(clear, `${p.feet.toArray()} off the quad`).toBe(true);
+    }
+    const near = places.map((p) => p.eye.distanceTo(cap));
+    expect(near).toEqual([...near].sort((a, b) => a - b)); // nearest first
+    expect(placesToStand(cap, model, { reach: 0.5, eyeHeight: 1.62 })).toEqual([]); // nowhere you can stand is that near
+  });
+
+  it('byhand targets, flash and aim each say what they did; the flash walks the parts a second each, red where a look misses, and stops', () => {
+    const { t } = atBench();
+    const host = t.bench.hand;
+    expect(host.debugTargets()).toBe('no job by hand under way, and no vehicle by the open toolbox');
+    expect(host.debugFlash()).toBe('no job by hand under way, and no vehicle by the open toolbox');
+    expect(host.debugAim('plugCap')).toBe('no job by hand under way, and no vehicle by the open toolbox');
+    t.bench.unitAtBench = () => t.unit;
+    expect(host.debugTargets('plug')).toMatch(/^Change the spark plug on the farm300: /); // started as byhand plug does, then the report
+    expect(host.active).toBe(true);
+    t.bench.update(0.1);
+    host.proxies.plugCap.position.add(new THREE.Vector3(0, 0.3, 0)); // the cap's ball off its cap (and the plug's from under it): red
+    host.proxies.plug.position.add(new THREE.Vector3(0, 0.3, 0));
+    t.unit.quad.model.updateMatrixWorld(true);
+    const { ball, bright, red } = host.flash;
+    expect(host.debugFlash()).toMatch(/^flashing 2 parts in turn \(Change the spark plug on the farm300\), [12] of them red where a look can't reach them: byhand flash off stops it$/);
+    expect(host.flash.ball.parent).toBe(t.game.scene);
+    const names = [];
+    for (let i = 0; i < host.flash.parts.length; i++) {
+      names.push(host.flash.now.name);
+      const target = host.proxies[Object.keys(host.hand.parts).find((k) => host.hand.parts[k].name === host.flash.now.name)];
+      expect(host.flash.ball.position.distanceTo(target.getWorldPosition(new THREE.Vector3())), host.flash.now.name).toBeLessThan(1e-6);
+      // The ball and looks made at load (#1806): the target's own shape, and one of the two looks, never anything new.
+      expect(host.flash.ball, 'the same ball').toBe(ball);
+      expect(host.flash.ball.geometry, host.flash.now.name).toBe(target.geometry);
+      expect(host.flash.ball.material, host.flash.now.name).toBe(host.flash.now.reached ? bright : red);
+      expect(host.status()).toMatch(new RegExp(`^Flash ${i + 1} of ${host.flash.parts.length}: the ${host.flash.now.name}, `));
+      expect(host.status()).toMatch(/\nChange the spark plug\n/); // the job's guide under it
+      for (let s = 0; s < host.params.flashSeconds - 1e-9; s += 0.25) t.bench.update(0.25); // a second each
+    }
+    expect(names).toEqual(['plug cap', 'spark plug']); // the parts the job works on, in its order
+    expect(host.flash.now.name, 'round again').toBe(names[0]);
+    expect(host.flash.parts.find((p) => p.name === 'plug cap')).toMatchObject({ reached: false, landsOn: 'the vehicle' });
+    expect(host.materials.missed, 'no look made in play: the pool had its spares').toBe(0);
+    expect(host.debugFlash(true)).toBe('the flash is off');
+    expect(host.flash.ball.parent).toBeNull();
+    expect(host.status()).toMatch(/^Change the spark plug\n/);
+    // From in front of the quad, with the cap's ball moved off it: the look lands on something else (the valve adjusters' ball, on the way).
+    expect(host.debugAim('the plug cap')).toMatch(/^looking at the plug cap, \d+\.\d\d m off, its reach 2\.2 m: the look lands on the (vehicle|valve adjusters)$/);
+    const toward = t.game.camera.position.clone().sub(middleOfCap(t)).normalize().negate();
+    expect(t.game.player.yaw).toBeCloseTo(Math.atan2(-toward.x, -toward.z), 6);
+    expect(t.game.player.pitch).toBeCloseTo(Math.asin(toward.y), 6);
+    expect(host.debugAim('crankshaft')).toMatch(/^aim at which part\? plugCap, plug, /);
+  });
+
+  /** The plug cap's drawn middle, where `byhand aim` looks: its meshes you see, not the unseen ball on it. */
+  function middleOfCap(t) {
+    const box = new THREE.Box3();
+    t.unit.quad.model.updateMatrixWorld(true);
+    t.unit.quad.model.getObjectByName('plugCap').traverse((o) => {
+      if (!o.isMesh || !o.material.visible) return;
+      o.geometry.computeBoundingBox();
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); // each mesh alone: expandByObject would take in the ball under it
+    });
+    return box.getCenter(new THREE.Vector3());
+  }
+
+  it('with no job on, the three are on the parts the open toolbox offers', () => {
+    const { t, interaction } = atBench();
+    const host = t.bench.hand;
+    const model = t.unit.quad.model;
+    const cap = model.getObjectByName('plugCap');
+    // A stand-in for the box's parts by the vehicle (yardPick.ts): one group on the cap with its ball, as YardPick.place puts it.
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    ball.position.copy(cap.worldToLocal(new THREE.Box3().setFromObject(cap).getCenter(new THREE.Vector3())));
+    cap.add(ball);
+    model.updateMatrixWorld(true);
+    interaction.add({ target: ball, priority: 2, range: () => 2.2, prompt: () => 'Change the spark plug', feedback: 'own', interact: () => {} });
+    t.game.yardPick = { unit: { label: 'Farm 300', quad: { model } }, groups: [{ part: 'plugCap', name: 'plug cap', node: cap, at: null }], proxies: [ball] };
+    expect(host.debugTargets()).toMatch(/^The open toolbox's parts on the Farm 300: 1 parts it works on, a look reaches 1\nthe plug cap: a look reaches it/);
+    expect(host.debugFlash()).toMatch(/^flashing 1 parts in turn \(The open toolbox's parts on the Farm 300\), 0 of them red/);
+    expect(host.status()).toBe('Flash 1 of 1: the plug cap, a look reaches it');
+    host.debugFlash(true);
+    expect(host.debugAim('plug cap')).toMatch(/: the look focuses it$/);
   });
 });
 
