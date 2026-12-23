@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 219 pieces.
+50 kit modules, 232 pieces.
 
 ## Kits by thing
 
@@ -41,6 +41,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
+| `treadInPostGeometry` | An electric fence's tread-in plastic post: a ribbed stem, the tread and a clip at each tape height | height, clip heights |  |  | 1 | 116 | 1 | 1 |
+| `polytapeTexture` | White electric fence tape, woven, its conductors as dark flecks | nothing |  |  | 1 | 2 | 1 | 0 |
+| `electricFenceMaterials` | An electric fence's materials: faded plastic posts, the tape, black insulators, stout timber posts and steel | nothing |  |  | 5 | 1,440 | 5 | 1 |
 | `wireFenceMaterials` | The wire fence's materials: weathered line posts, the strainers and the wire | random |  |  | 3 | 864 | 3 | 2 |
 
 ### Gates
@@ -66,6 +69,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `gratePieces` | A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x | kind | road, gully |  | 11 | 132 | 1 | 1 |
 | `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 1 |
+| `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, or the tracks alone | kind | ramp, bank, ruts |  | 1 | 2 | 1 | 0 |
+| `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
 
 ### Metal
 
@@ -73,10 +78,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 10 |
+| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 11 |
-| `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 1 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 13 |
+| `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
+| `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
 
 ### Nature
 
@@ -88,20 +94,20 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 2 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
-| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 4 |
+| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 5 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 4 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 2 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
-| `tussockModel` | A low tussock of grass | random, { height, blades } |  |  | 1 | 192 | 1 | 2 |
+| `tussockModel` | A low tussock of grass | random, { height, blades } |  |  | 1 | 192 | 1 | 3 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim | random |  |  | 1 | 72 | 1 | 1 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 3 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
-| `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 2 |
+| `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 3 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 1 |
-| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 1 |
+| `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 2 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
 | `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 3,242 | 1 | 1 |
@@ -116,7 +122,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 5 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 6 |
 
 ### Stone
 
@@ -134,9 +140,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 32 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 9 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 10 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
+| `cladMaterial` | A shed's overlap boards, weathered grey, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
+| `feltMaterial` | A shed's mineral roofing felt in lapped, nailed strips, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
 
 ### Walls
@@ -148,6 +156,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `drystoneWall` | A run of drystone wall with its coping and a collider a piece, along the sides given, laid as the garden's or by its look | { sides, heights, fixedBox, random, look?, stone?, cap?, collider? } |  |  | 2 | 216 | 2 | 3 |
 | `blockTexture` | Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m | random |  |  | 1 | 2 | 1 | 3 |
 | `blockWallGeometry` | A run of block wall centred on its origin, the blocks to scale | len, h, thick |  |  | 1 | 12 | 1 | 1 |
+| `renderWeatherMaterial` | Grime streaked down a rendered wall from under its roof and green at its foot, see-through, for a plane off the wall | nothing |  |  | 1 | 2 | 1 | 1 |
 
 ### Workshop
 
@@ -155,17 +164,20 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 8 |
+| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 15 |
 | `handLabelTexture` | A label written by hand on card, tape or a tag, a little crooked and smudged | text, { ground, ink, aspect } | card, tape, tag |  | 1 | 2 | 1 | 0 |
 | `tyreWallTexture` | A tyre's sidewall square on, its size moulded round it, for a ring | text, { inner, dust } |  |  | 1 | 2 | 1 | 1 |
-| `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 2 |
+| `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 3 |
 | `tyreWallMaterial` | A tyre's sidewall material, for a ring laid on the tyre's face | text, { inner, dust } |  |  | 1 | 64 | 1 | 1 |
 | `paintedBoardMaterial` | A painted board worn at its edges, with a darker rubbed patch where each thing hangs | colour, rubs, length, height |  |  | 1 | 12 | 1 | 1 |
 | `courseSignsMaterial` | A course's signs in one sheet: a rules board lettered by hand, six numbered plates and a striped flag | colour, board, ink, lines |  |  | 1 | 2 | 1 | 1 |
 | `slottedAngleMaterial` | A leg of slotted steel angle in chipped paint, punched along with slots and round holes | colour |  |  | 1 | 12 | 1 | 1 |
 | `ventedGuardMaterial` | A perforated guard's heat-darkened steel, see-through at its staggered holes | nothing |  |  | 1 | 48 | 1 | 1 |
-| `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, see-through round it | kind |  |  | 1 | 2 | 1 | 3 |
+| `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 4 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
+| `gardenHoseMaterial` | A green garden hose, ribbed, with a yellow maker's stripe along it, for a tube whose u runs along it | nothing |  |  | 1 | 640 | 1 | 2 |
+| `brassMaterial` | Brass fittings, tarnished and worn bright where they are handled | nothing |  |  | 1 | 288 | 1 | 3 |
+| `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 1 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings
@@ -177,7 +189,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `shellAndRoof` | The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes | frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters } |  |  | 25 | 508 | 6 | 3 |
-| `gableGeometry` | A gable end: a triangle standing on y = 0 facing along x, its uvs tiled | width, rise, depth, tile, vOffset |  |  | 1 | 8 | 1 | 0 |
+| `gableGeometry` | A gable end: a triangle standing on y = 0 facing along x, its uvs tiled | width, rise, depth, tile, vOffset |  |  | 1 | 8 | 1 | 1 |
 | `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 33 | 716 | 8 | 2 |
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 26 | 424 | 10 | 3 |
 | `flowerBox` | A window box of flowers: a trough with a row of bright blooms and trailing green | frame, materials, x, y, z, w, face |  |  | 17 | 332 | 6 | 1 |
@@ -195,7 +207,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 33 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 45 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 
 ### Village textures
 
@@ -439,6 +451,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `linkChainGeometry` | The links along a polyline as one geometry, each turned a quarter from the one before | points, { link, wire, normal } |  |  | 1 | 552 | 1 | 1 |
+| `forgedHook` | A forged eye hook with a sprung safety latch, its finish worn to steel at the saddle and tip, the eye at its origin | { paint, steel }, { size } |  |  | 5 | 988 | 1 | 2 |
 
 ### Mirrors
 

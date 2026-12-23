@@ -17,17 +17,10 @@ import { SET_PIECE_NAMES, BARN_PROP_NAMES } from '../src/world/farDetail.ts';
 const KNOWN_BLOCKS = {};
 
 /** Existing models with too few parts or triangles for their size, with why; each is for a detail item to fix and then remove. Never add a new thing here. */
-const KNOWN_THIN = {
-  chain: 'the hook in your hand is a single torus, and the chain itself is a line',
-  towRope: 'the hook in your hand is a single torus, and the rope itself is a line',
-};
+const KNOWN_THIN = {};
 
 /** Existing models that are plain colour all over, with why; each is for a detail item to fix and then remove. Never add a new thing here. */
-const KNOWN_PLAIN = {
-  electricFence: 'plain posts, tape and a battery box in flat colour',
-  jumpRamp: 'an earth ramp in flat colour',
-  feedBin: 'a plain plastic bin and lid in flat colour',
-};
+const KNOWN_PLAIN = {};
 
 /**
  * Exported builders and classes that are not a model of their own, with why, as `dir/file.js: Name`. A model is built in buildWorldModels
