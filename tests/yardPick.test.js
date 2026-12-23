@@ -184,11 +184,27 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(idle.jobs.map((j) => j.id)).toEqual(['row:idle:up', 'row:idle:down']);
     expect(pick.prompt(idle)).toEqual({ action: 'Work on the idle screw', keys: [] });
     pick.use(idle);
-    expect(wheels[0].title).toMatch(/^The idle screw: [\d,]+ rpm, stock [\d,]+ rpm: warm idle$/);
+    expect(wheels[0].title).toMatch(/^The idle screw: [\d,]+ rpm, stock [\d,]+ rpm: warm idle, (in tolerance|[\d,]+ rpm (high|low))$/); // (#2123)
     expect(wheels[0].options.map((o) => o.label)).toEqual(['Wind the idle up', 'Wind the idle down']);
     expect(wheels[0].options[0].hint).toMatch(/tickover/);
     wheels[0].options[0].run();
     expect(game.bench.hand.hand.job.kind).toBe('idleUp');
+  });
+
+  it("reads the idle screw against the specifications page's tickover (#2123): in tolerance as dealt, and by how many rpm out", () => {
+    const { unit, ws } = yard();
+    const job = YARD_JOB_BY_ID['row:idle:up'];
+    expect(unit.spec.idleRange).toEqual([1050, 1150]); // the Farm 300's page: 1,050 to 1,150 rpm
+    const s = ws.entryFor(unit).settings;
+    expect(s.idle).toBe(1050); // dealt at the bottom of its range
+    expect(ws.yardReading(unit, job)).toBe('1,050 rpm, stock 1,050 rpm: warm idle, in tolerance');
+    s.idle = 1150;
+    expect(ws.yardReading(unit, job)).toMatch(/^1,150 rpm, stock 1,050 rpm: .*, in tolerance$/);
+    s.idle = 1200;
+    expect(ws.yardReading(unit, job)).toMatch(/^1,200 rpm, stock 1,050 rpm: .*, 50 rpm high$/);
+    s.idle = 950;
+    expect(ws.yardReading(unit, job)).toMatch(/^950 rpm, stock 1,050 rpm: .*, 100 rpm low$/);
+    expect(ws.tuneReading(unit, 'idle')).toBe('Idle screw: 950 rpm, 100 rpm low'); // the guide's line under the crosshair says the same
   });
 
   it('offers nothing with the box shut, in your hands, or away from the vehicle, or with it moving', () => {
@@ -261,7 +277,7 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     game.bench.hand.tuneSpec = () => null; // as a car's clutch, with no springs to get at
     ws.yardRun(unit, YARD_JOB_BY_ID['row:idle:up']);
     expect(game.bench.hand.active).toBe(false);
-    expect(game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(/^Idle screw: [\d,]+ rpm$/));
+    expect(game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(/^Idle screw: [\d,]+ rpm, (in tolerance|[\d,]+ rpm (high|low))$/)); // against the specifications (#2123)
   });
 });
 
@@ -442,8 +458,10 @@ describe('a slow puncture, from the foot pump on the tool board to the job (#186
     const t = punctured('box');
     const rl = (t.unit.quad.tyres.psi[2] * (1 - t.unit.quad.tyres.P.flatDrop * 0.5)).toFixed(1);
     const work = '{"action":"Work on the tyre valve","keys":[]}';
-    const pumpUp = (w, words, psi = '4.0', then = '') => `valve ${w}: {"action":"Pump the ${words} tyre up (${psi} psi)${then}","hold":true,"keys":[["G","Put the foot pump down"]]}`;
-    const letDown = (w, words, psi = '4.0') => `valve ${w}: {"action":"Let the ${words} tyre down (${psi} psi)","hold":true,"keys":[]}`;
+    // Each valve's pressure and how it stands against the specifications' 3.5 to 4.5 psi (#2123): the sound ones at 4.0, the punctured one under.
+    const against = (psi) => (psi === '4.0' ? 'in tolerance' : `${(3.5 - Number(psi)).toFixed(1)} psi low`);
+    const pumpUp = (w, words, psi = '4.0', then = '') => `valve ${w}: {"action":"Pump the ${words} tyre up (${psi} psi, ${against(psi)})${then}","hold":true,"keys":[["G","Put the foot pump down"]]}`;
+    const letDown = (w, words, psi = '4.0') => `valve ${w}: {"action":"Let the ${words} tyre down (${psi} psi, ${against(psi)})","hold":true,"keys":[]}`;
     const mended = ": it won't hold until the puncture is mended. ";
     expect(say).toEqual({
       'box': [`tyre valve fl: ${work}`, `tyre valve fr: ${work}`, `tyre valve rl: ${work}`, `tyre valve rr: ${work}`, 'tyre rl: {"action":"Pump and patch the tyres","keys":[]}'],

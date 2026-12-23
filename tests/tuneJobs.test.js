@@ -309,7 +309,7 @@ describe("the toolbox's turner (#1470)", () => {
     const idle = unit.engine.params.idleRpmWarm;
     expect(clickOn(ws, unit, 'idleUp', 2)).toEqual(['moved', 'moved']);
     expect(ws.quads.get(unit).settings.idle).toBe(idle + 2 * DEFAULT_TUNE_PARAMS.idleStep);
-    expect(ws.turnerFor(unit, 'idleUp').reading('turn')).toMatch(/^Idle screw: [\d,]+ rpm$/);
+    expect(ws.turnerFor(unit, 'idleUp').reading('turn')).toMatch(/^Idle screw: [\d,]+ rpm, (in tolerance|[\d,]+ rpm (high|low))$/); // against the specifications (#2123)
     expect(clickOn(ws, unit, 'stopOut', DEFAULT_TUNE_PARAMS.limiterTurns + 1).at(-1)).toBe('stop');
     expect(ws.quads.get(unit).settings.limiter).toBe(DEFAULT_TUNE_PARAMS.limiterTurns);
     expect(clickOn(ws, unit, 'leaner', 9).at(-1)).toBe('stop');
@@ -330,7 +330,7 @@ describe("the toolbox's turner (#1470)", () => {
     clickOn(ws, unit, 'tyresUp', 2, 'fl');
     expect(tyres.psi[0]).toBeCloseTo(fl + 2 * tyres.P.pumpStep);
     expect(tyres.psi[3]).toBe(rr);
-    expect(ws.turnerFor(unit, 'tyresUp').reading('fl')).toBe(`The gauge: ${tyres.psi[0].toFixed(1)} psi`);
+    expect(ws.turnerFor(unit, 'tyresUp').reading('fl')).toBe(`The gauge: ${tyres.psi[0].toFixed(1)} psi, 0.5 psi high`); // 5.0 against 3.5 to 4.5 (#2123)
     expect(clickOn(ws, unit, 'tyresUp', 99, 'fl').at(-1)).toBe('stop');
     expect(clickOn(ws, unit, 'tyresDown', 99, 'rr').at(-1)).toBe('end'); // let right down: no harm in going on
   });
@@ -447,7 +447,7 @@ describe('started from the toolbox panel and run by the hand job host (#1470)', 
     expect(item.prompt()).toMatchObject({ hold: true }); // the turn step is a hold
     item.interact();
     for (let t = 0; t < 0.8; t += 1 / 60) item.hold(1 / 60);
-    expect(host.status()).toMatch(/\nIdle screw: [\d,]+ rpm$/);
+    expect(host.status()).toMatch(/\nIdle screw: [\d,]+ rpm, (in tolerance|[\d,]+ rpm (high|low))$/); // against the specifications (#2123)
     expect(game.audioHub.useCue).toHaveBeenCalledWith('tap');
     host.use('idleScrew'); // (the release comes through the bench's update in the game)
     host.handle(host.hand.release());
@@ -579,12 +579,12 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     expect(t.valves.unit).toBe(t.unit);
     const fl = valveAt(t, 'fl');
     expect(fl.isAvailable()).toBe(true);
-    expect(fl.prompt()).toEqual({ action: 'Pump the front left tyre up (2.5 psi)', hold: true, keys: [['G', 'Put the foot pump down']] });
+    expect(fl.prompt()).toEqual({ action: 'Pump the front left tyre up (2.5 psi, 1.0 psi low)', hold: true, keys: [['G', 'Put the foot pump down']] }); // against 3.5 to 4.5 (#2123)
     expect(fl.feedback).toBe('hold');
     const said = holdValve(t, 'fl', t.valves.params.windUp + 2 * stroke + 0.1);
     expect(t.unit.quad.tyres.psi[0]).toBeCloseTo(3.5);
     expect(said).toContain("Pump the front left tyre up with the foot pump: let go at the pressure you want: the tyre valve, on the front left wheel's rim, with the foot pump");
-    expect(said).toMatch(/\nThe gauge: 3\.\d psi$/);
+    expect(said).toMatch(/\nThe gauge: 3\.\d psi, (in tolerance|0\.\d psi low)$/); // against the specifications (#2123)
     expect(t.game.audioHub.useCue).toHaveBeenCalledWith('pump');
     expect(t.game.bench.hand.active).toBe(false); // let go, the job is done
     expect(t.ws.offStock(t.unit)).toContain('tyres'); // counted as aired by hand, as the compressor's are
@@ -619,7 +619,7 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     const t = yard({ pump: 'board' });
     t.unit.quad.tyres.psi[1] = 4;
     const fr = valveAt(t, 'fr');
-    expect(fr.prompt()).toEqual({ action: 'Let the front right tyre down (4.0 psi)', hold: true, keys: [] });
+    expect(fr.prompt()).toEqual({ action: 'Let the front right tyre down (4.0 psi, in tolerance)', hold: true, keys: [] }); // (#2123)
     holdValve(t, 'fr', t.valves.params.windUp + 2 * 0.3 * P.holdScale + 0.05);
     expect(t.unit.quad.tyres.psi[1]).toBeCloseTo(3);
     expect(t.game.audioHub.useCue).toHaveBeenCalledWith('hiss');
@@ -681,8 +681,9 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     t.valves.update(1);
     const rl = valveAt(t, 'rl');
     const flat = 2 * (1 - t.unit.quad.tyres.P.flatDrop * 0.5);
-    expect(rl.prompt()).toEqual({ action: `Pump the rear left tyre up (${flat.toFixed(1)} psi): it won't hold until the puncture is mended. Put the toolbox down by it first`, hold: true, keys: [['G', 'Put the foot pump down']] });
-    expect(valveAt(t, 'fl').prompt().action).toBe('Pump the front left tyre up (4.0 psi)');
+    const low = (3.5 - Number(flat.toFixed(1))).toFixed(1); // under the specifications' 3.5 to 4.5 (#2123)
+    expect(rl.prompt()).toEqual({ action: `Pump the rear left tyre up (${flat.toFixed(1)} psi, ${low} psi low): it won't hold until the puncture is mended. Put the toolbox down by it first`, hold: true, keys: [['G', 'Put the foot pump down']] });
+    expect(valveAt(t, 'fl').prompt().action).toBe('Pump the front left tyre up (4.0 psi, in tolerance)');
     holdValve(t, 'rl', t.valves.params.windUp + stroke + 0.05);
     expect(t.unit.quad.tyres.psi[2]).toBeCloseTo(2.5);
     t.game.toolBoard.standingOpen = true; // the box down open by it
@@ -701,7 +702,7 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
       Object.assign(t.unit.quad.faults, { started: { puncture: true }, levels: { puncture: 0.5 }, caps: { puncture: 1 }, tyre: 2 });
       t.unit.quad.tyres.psi[2] = 3;
       t.valves.update(1);
-      return figure(valveAt(t, 'rl').prompt().action, /\(([\d.]+) psi\)/);
+      return figure(valveAt(t, 'rl').prompt().action, /\(([\d.]+) psi, [^)]*\)/); // and how it stands against the specifications (#2123)
     };
     const gauge = /The gauge: ([\d.]+) psi/;
     for (const pump of ['held', 'board']) { // the foot pump, then a thumb
@@ -721,7 +722,7 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     for (let s = 0; s < 0.3 * P.holdScale + 0.05; s += 1 / 60) host.holdOn(1 / 60);
     expect(c.unit.quad.tyres.psi[2]).toBeCloseTo(3.5); // the line moves the raw pressure half a psi, as before
     host.handle(host.hand.release());
-    expect(c.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`The tyres: 4\\.0, 4\\.0, ${figure(valveAt(c, 'rl').prompt().action, /\(([\d.]+) psi\)/).toFixed(1)}, 4\\.0 psi`)));
+    expect(c.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`The tyres: 4\\.0, 4\\.0, ${figure(valveAt(c, 'rl').prompt().action, /\(([\d.]+) psi, [^)]*\)/).toFixed(1)}, 4\\.0 psi`)));
   });
 
   it("the toolbox's \"Pump the tyres up\" says the pump is on the tool board, and starts on the foot pump in the box or your hands", () => {

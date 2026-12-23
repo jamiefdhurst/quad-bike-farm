@@ -25,7 +25,7 @@ const AXLES: Axle[] = ['front', 'rear'];
 export interface TyreSetData { psi: number[]; brand: Record<Axle, string>; tread: Record<Axle, number> }
 
 /** The toolbox's tyre tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab. */
-export interface TyreTune { stockPsi: number; psiGrip: number; psiMudGrip: number; psiRolling: number; psiStiffness: number }
+export interface TyreTune { stockPsi: number; psiStep: number; psiGrip: number; psiMudGrip: number; psiRolling: number; psiStiffness: number }
 
 /** A real wheel: its physics index, its gauge name and whether it is at the front. */
 export interface TyreWheel { i: number; name: string; front: boolean }
@@ -163,7 +163,7 @@ export class TyreSet {
   /** `tune` is the toolbox's tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab. */
   constructor(
     set: TyreSetData = newTyres(), P: TyreParams = DEFAULT_TYRE_PARAMS,
-    tune: TyreTune = { stockPsi: 4, psiGrip: 0.06, psiMudGrip: 0.1, psiRolling: 0.12, psiStiffness: 0.07 },
+    tune: TyreTune = { stockPsi: 4, psiStep: 0.5, psiGrip: 0.06, psiMudGrip: 0.1, psiRolling: 0.12, psiStiffness: 0.07 },
   ) {
     this.psi = [...set.psi];
     this.brand = { ...set.brand };

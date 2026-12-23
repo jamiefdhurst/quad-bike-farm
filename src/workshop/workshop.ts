@@ -19,6 +19,7 @@ import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, type TuneWay } from './tuneSteps.ts
 import { YARD_REPAIR_JOBS } from './engineYardSteps.ts';
 import { POD_NAMES, isKitYardKind, kitWhyNot, showSilencer, type PodRackLike } from './kitYardSteps.ts';
 import type { YardJob } from './yardJobs.ts';
+import { againstBand, pressureSaid, settingOn, tickoverBand } from './specSheet.ts';
 import type { HandJobHost, HandUnit } from './handJobHost.ts';
 import type { QuadPod } from '../vehicle/quad.ts';
 import {
@@ -69,7 +70,7 @@ interface WorkshopFaults {
 
 /** A vehicle, as the toolbox tinkers with it and runs its jobs: a job by hand's, the power's (its battery out and in), and the rest the quick jobs read. */
 export type WorkshopUnit = HandUnit & PowerUnit & {
-  spec: { roughnessRange?: number[] };
+  spec: { roughnessRange?: number[], idleRange?: readonly number[] }; // its idle range is the tickover's tolerance (specSheet.ts, #2123)
   leftovers?: TuneEntry | null;
   idleRpm?: number; // set by a tune (a unit has one from when it is made)
   smoke: { params: { warmDensity: number } };
@@ -151,12 +152,11 @@ interface TuneRow {
   key: string;
   name: string;
   explain: string;
-  petrolOnly?: boolean;
-  carbOnly?: boolean;
-  twoStrokeOnly?: boolean;
   value(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
   stock(st: TuneSettings, stock: TuneStock): string;
   effect(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
+  /** How it stands against the manual's specifications (specSheet.ts, #2123): "in tolerance", or how far out. */
+  againstSpec?(s: TuneSettings, unit: WorkshopUnit): string;
 }
 
 /** A pod being fitted or taken off the quick way. */
@@ -212,11 +212,10 @@ export const ROWS: TuneRow[] = [
     value: (s) => rpm(s.idle),
     stock: (st) => rpm(st.idle),
     effect: () => 'warm idle',
+    againstSpec: (s, unit) => againstBand(s.idle, tickoverBand(unit.spec), 'rpm'),
   },
   {
     key: 'mixture',
-    petrolOnly: true,
-    carbOnly: true,
     name: 'Carb mixture',
     explain:
       'Leaner gives a touch more go and uses less petrol, but it runs hotter, wants more choke from cold and can stumble and miss. Richer is happier from cold, but smokier and thirstier, and right at the end it slowly fouls its plug.',
@@ -237,7 +236,6 @@ export const ROWS: TuneRow[] = [
   {
     key: 'jet',
     name: 'Main jet (jet kit)',
-    twoStrokeOnly: true,
     explain:
       "A two-stroke breathes thick cold air and thin hot, muggy air, so it wants a bigger jet on a cold day and a smaller one on a hot or damp day. Jetted right for the day it is the cleanest power it makes. Too small on a cold day and it runs hot, scuffs and seizes, the way straight petrol does. Too big and it is sluggish, smoky and fouls its plug. The jet that came with it is right at 12 °C.",
     value: (s) => jetText(s.jet),
@@ -253,7 +251,6 @@ export const ROWS: TuneRow[] = [
   },
   {
     key: 'limiter',
-    petrolOnly: true,
     name: 'Throttle stop (speed limiter)',
     explain:
       'Farm quads leave the factory with a stop screw so the throttle never opens all the way. Wind it out and it goes faster and revs a bit higher, but it drinks more and everything comes at you quicker over the bumps.',
@@ -263,7 +260,6 @@ export const ROWS: TuneRow[] = [
   },
   {
     key: 'revs',
-    petrolOnly: true,
     name: 'Rev limiter',
     explain:
       'The ignition cuts out at a set number of revs. Raise it and the engine revs harder (and louder) flat out, but anything over the revs it was built for wears it out faster. Lower it and it is calmer and kinder to itself. The redline on the dash moves with it. It leaves the top speed alone: that is the throttle stop.',
@@ -794,12 +790,7 @@ export class Workshop {
     this.unit = unit;
     try {
       const e = unit.engine;
-      if (job.row) {
-        const row = needs(ROWS.find((r) => r.key === job.row), `the ${job.row} row`);
-        if (row.petrolOnly && this.isDiesel) return false;
-        if (row.carbOnly && e.params.injected) return false; // an injected engine has no needle or jet to set
-        return !row.twoStrokeOnly || e.params.strokes === 2;
-      }
+      if (job.row) return settingOn(job.row, e.params); // what the manual's specifications list for it (#2123)
       if (job.run === 'repair') return this.repairShown(String(job.kind));
       if (job.id === 'plugChange') return !!this.plugSpec(unit);
       if (job.id === 'bleed') return !!unit.quad.canAirLock;
@@ -864,13 +855,14 @@ export class Workshop {
       const t = q.tyres;
       const i = this.wheelIndex(unit, wheel ?? 'fl');
       if (i < 0) return '';
-      return `${this.psiSaid(unit)[i].toFixed(1)} psi; tread ${t.treadText()}`;
+      return `${pressureSaid(this.psiSaid(unit)[i], t.tune)}; tread ${t.treadText()}`;
     }
     if (job.row) {
       const row = needs(ROWS.find((r) => r.key === job.row), `the ${job.row} row`);
       const { settings, stock } = this.entryFor(unit);
       const st = stockSettings(stock, this.params);
-      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}`;
+      const spec = row.againstSpec ? `, ${row.againstSpec(settings, unit)}` : '';
+      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}${spec}`;
     }
     if (job.id === 'service' || job.id === 'plugChange' || job.id === 'strip') {
       if (e.seized) return 'seized solid: it needs its top end rebuilt at the bench';
@@ -1094,11 +1086,12 @@ export class Workshop {
   tuneReading(unit: WorkshopUnit, key: string | undefined, step?: string): string {
     if (key === 'tyres') {
       const i = this.wheelIndex(unit, String(step));
-      return i < 0 ? '' : `The gauge: ${this.psiSaid(unit)[i].toFixed(1)} psi`;
+      return i < 0 ? '' : `The gauge: ${pressureSaid(this.psiSaid(unit)[i], unit.quad.tyres.tune)}`;
     }
     const row = ROWS.find((r) => r.key === key);
     const q = this.entryFor(unit);
-    return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : '';
+    const spec = row?.againstSpec ? `, ${row.againstSpec(q.settings, unit)}` : ''; // against the manual's specifications (#2123)
+    return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}${spec}` : '';
   }
 
   /** Each tyre's pressure as its valve and the gauge say it, a punctured one's leak taken off, so the two never disagree
