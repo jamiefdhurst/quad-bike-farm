@@ -76,7 +76,7 @@ const correctness = {
 
 export default [
   // tests/fixtures holds files made to fail tests/undefinedNames.test.js, and the engine review's prototype is a copy kept as it was.
-  { ignores: ['dist/**', 'node_modules/**', '.scratch/**', 'public/**', 'source/**', 'coverage/**', 'tests/fixtures/**', 'tools/engine-review/prototype/**'] },
+  { ignores: ['dist/**', 'node_modules/**', '.vite/**', '.scratch/**','public/**', 'source/**', 'coverage/**', 'tests/fixtures/**', 'tools/engine-review/prototype/**'] },
   {
     files: ['**/*.js', '**/*.mjs', '**/*.ts'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
