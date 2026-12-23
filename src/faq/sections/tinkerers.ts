@@ -149,6 +149,14 @@ export const TINKERERS = {
           and pressing it again goes through the choices. <kbd>Shift</kbd>+<kbd>Tab</kbd> goes back.`,
     },
     {
+      q: 'On a job by hand, how do I find out why I can\'t aim at a part?',
+      a: `Each part has an unseen target on it, and what you look at is chosen from those. In the console, <code>byhand targets</code> says for each part of the job on
+          whether a look from a place you could stand reaches it, and where not, what the look lands on instead: the vehicle, another part by name, or nothing.
+          <code>byhand flash</code> draws each of the job's targets in turn for a second, red where a look can't reach it, its name under the crosshair, and
+          <code>byhand flash off</code> stops it. <code>byhand aim plugCap</code> turns you to a part and says what that look picks. With the toolbox standing open by a
+          vehicle and no job on, the three work on the parts the box offers.`,
+    },
+    {
       q: 'How do I see what is slowing the game down?',
       a: `Open the tuning panel (the backtick key), go to the Tune tab and open "Frame time" at the top: it shows frames a second, the game's own time on each frame and how much of
           that goes on ten stages, from physics and the vehicles to the girls, the audio, the weather and effects, and finally drawing, with the biggest one named. <code>perf</code> in the

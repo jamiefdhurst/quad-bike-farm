@@ -63,7 +63,7 @@ function makeWorld() {
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     toolsNow: () => `pliers: ${state.toolAt ?? 'in the toolbox'}`,
     manual: (id, kind, read) => `manual ${id} ${kind}${read ? ' read' : ''}`,
-    byHand: (kind, id) => (kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : kind === 'yard' ? `started the plug change by hand on the ${id ?? 'Farm 300'}, as the toolbox does in the yard` : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
+    byHand: (kind, id) => (kind === 'targets' ? `the report on ${id ?? 'the job on'}` : kind === 'flash' ? (id === 'off' ? 'the flash is off' : 'flashing') : kind === 'aim' ? `looking at the ${id}` : kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : kind === 'yard' ? `started the plug change by hand on the ${id ?? 'Farm 300'}, as the toolbox does in the yard` : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
     toolPut: (id, where) => ((state.toolAt = where), id === 'all' ? 'every tool back where it lives' : `${id}: ${where}`),
     toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
@@ -657,6 +657,17 @@ describe('a job by hand (#220)', () => {
     expect(text(shell.run('byhand next'))).toBe('done: Pull the plug cap off');
     expect(text(shell.run('byhand yard'))).toBe('started the plug change by hand on the Farm 300, as the toolbox does in the yard'); // #1458
     expect(text(shell.run('byhand yard finch'))).toBe('started the plug change by hand on the finch, as the toolbox does in the yard');
+  });
+
+  it('says whether a look reaches each part, flashes them and aims at one (#2117): the three words in its usage, each with its text', () => {
+    const { shell } = makeWorld();
+    const byhand = shell.commands.find((c) => c.name === 'byhand');
+    for (const word of ['targets [<job>]', 'flash [off]', 'aim <part>']) expect(byhand.usage).toContain(word);
+    expect(text(shell.run('byhand targets'))).toBe('the report on the job on');
+    expect(text(shell.run('byhand targets plug'))).toBe('the report on plug');
+    expect(text(shell.run('byhand flash'))).toBe('flashing');
+    expect(text(shell.run('byhand flash off'))).toBe('the flash is off');
+    expect(text(shell.run('byhand aim plugCap'))).toBe('looking at the plugCap');
   });
 });
 
