@@ -7,7 +7,7 @@
 
 import { BenchJob, JOBS } from './benchJobs.ts';
 import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.ts';
-import { TUNE_KINDS, VALVE_WHEELS } from './tuneSteps.ts';
+import { STOCK_KIND, TUNE_KINDS, TUNE_WAYS, VALVE_WHEELS, WHEEL_SAID } from './tuneSteps.ts';
 import { type JobEvent, type JobFaults, type JobTyres, type StepDef } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
 
@@ -62,6 +62,8 @@ export interface HandStep {
   opens?: boolean;
   fits?: boolean;
   last?: boolean;
+  pumped?: boolean; // worked with the foot pump in place of the compressor's line (#2121): slower by `pumpSlow`, a pump's stroke each click
+  vented?: boolean; // air let out with a thumb on the valve (#2121): a hiss each click
 }
 
 /** A job's steps by hand, by the BenchJob step's id: null for one the vehicle hasn't got. */
@@ -118,6 +120,7 @@ export const DEFAULT_HAND_JOB_PARAMS = {
   flashSeconds: 1, // seconds `byhand flash` draws each part's target for before the next (#2117)
   coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
   glowFrom: 8, // m from the step's part it glows from, so it shows across the bay; what draws through the bodywork waits until you're at it (#2118)
+  pumpSlow: 4, // how many times as long a tyre takes to pump up with the foot pump as on the compressor's line, its forcing too (#2121)
 };
 
 export type HandJobParams = typeof DEFAULT_HAND_JOB_PARAMS;
@@ -130,6 +133,7 @@ export const HAND_JOB_PARAM_RANGES = {
   flashSeconds: [0.2, 5, 0.1],
   coneDegrees: [0, 20, 0.5],
   glowFrom: [2, 20, 0.5],
+  pumpSlow: [1, 10, 0.5],
 };
 
 /** `with` a step can name besides a tool's id: your bare hands (a cap, a new part screwed in by hand, an old part to look at). */
@@ -2009,13 +2013,36 @@ function withTuning(spec: VehicleJobSpec, id: string): VehicleJobSpec {
     jobs[down] = steps;
     stock[step] = { with: bolts.tool, on: springs };
   }
-  for (const w of VALVE_WHEELS) parts[`valve_${w}`] = { ...PARTS[`valve_${w}`] };
+  // Where each valve is, for the line under the crosshair (it read "undefined" until the foot pump made it the way to a tyre, #2121).
+  for (const w of VALVE_WHEELS) parts[`valve_${w}`] = { ...PARTS[`valve_${w}`], where: `on the ${WHEEL_SAID[w]} wheel's rim` };
   const valves = Object.fromEntries(VALVE_WHEELS.map((w) => [w, { with: HAND, on: `valve_${w}`, kit: 'compressor', over: FORCED.valve, early: 'Do the tyres in turn, front left first' }]));
   jobs.tyresUp = valves;
   jobs.tyresDown = valves;
   stock.tyres = { with: HAND, on: 'valve_fl', kit: 'compressor' };
   jobs.stock = Object.fromEntries(JOBS.stock.steps.map(({ id }) => [id, stock[id] ?? null]));
   return { ...spec, parts, jobs };
+}
+
+/**
+ * A tyre job's spec with no compressor's line to work it (#2121): pumped up on the foot pump, a valve at a time and slower (`pumped`), the
+ * tyre forced as the compressor's air forces it; let down with a thumb on the valve; back to stock's tyres brought back on the foot pump.
+ * Any other job's spec is as it was.
+ */
+export function airByHand(spec: HandJobSpec, kind: string): HandJobSpec {
+  const said = (on: string): string => WHEEL_SAID[on.replace(/^valve_/, '')] ?? 'front left';
+  const swap = (a: HandStep | null): HandStep | null => {
+    if (!a || a.kit !== 'compressor') return a;
+    const rest: HandStep = { ...a };
+    delete rest.kit;
+    if (kind === 'tyresDown') {
+      delete rest.over; // let right down is the end of it, no harm done
+      return { ...rest, vented: true, text: `Let air out of the ${said(a.on)} tyre with your thumb on the valve: let go at the pressure you want` };
+    }
+    if (kind === STOCK_KIND) return { ...rest, with: 'footPump', pumped: true, text: 'Bring every tyre to the pressure it came with, on the foot pump' };
+    return { ...rest, with: 'footPump', pumped: true, text: `Pump the ${said(a.on)} tyre up with the foot pump: let go at the pressure you want` };
+  };
+  if (TUNE_WAYS[kind]?.key !== 'tyres' && kind !== STOCK_KIND) return spec;
+  return { ...spec, steps: Object.fromEntries(Object.entries(spec.steps).map(([id, a]) => [id, kind !== STOCK_KIND || id === 'tyres' ? swap(a) : a])) };
 }
 
 /** The tuning jobs that are done in the open, drawing nothing through the bodywork (#1470). */
@@ -2313,7 +2340,9 @@ export class HandJob {
       if (this.job.limitSeconds) this.job.flaws.push({ step: this.job.stepNow.id, how: 'rounded' });
       return [{ type: 'rounded', part }];
     }
-    const events = this.job.update(dt).map((e) => (e.type === 'flaw' && e.how === 'over' ? this.over(e) : e));
+    // A tyre on the foot pump goes up `pumpSlow` times slower than on the compressor's line, and takes as much longer to force (#2121).
+    const slow = this.act?.pumped ? this.p.pumpSlow : 1;
+    const events = this.job.update(dt / slow).map((e) => (e.type === 'flaw' && e.how === 'over' ? this.over(e) : e));
     if (!this.job.holding) this.turning = null;
     if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
     return this.skip(events);

@@ -98,6 +98,7 @@ import { lostThingsFeature } from './items/lostThingsFeature.ts';
 import { keyBoardFeature } from './workshop/keyBoard.ts';
 import { toolBoardFeature } from './workshop/toolBoard.ts';
 import { yardPickFeature } from './workshop/yardPick.ts';
+import { tyreValvesFeature } from './workshop/tyreValves.ts';
 import { bodyWearFeature } from './vehicle/bodyWearFeature.ts';
 import { practisingFeature } from './npc/practisingFeature.ts';
 import { dontFixFeature } from './npc/dontFixFeature.ts';
@@ -360,6 +361,7 @@ export const FEATURES = [
   keyBoardFeature,
   toolBoardFeature,
   yardPickFeature,
+  tyreValvesFeature,
   daylightFeature,
   weatherFeature,
   bodyWearFeature,

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.ts';
-import type { HandJobParams, HandJobSpec, HandPart } from './handJob.ts';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.ts';
+import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
 import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
@@ -64,6 +64,7 @@ export interface HandJobGame {
     offStock(unit: HandUnit | null): string[];
     turnerFor(unit: HandUnit, kind: string): Turner | null;
     resetOne(unit: HandUnit | null, key: string): void;
+    pressureWhyNot?(unit: HandUnit): string | null; // why the compressor's line doesn't reach it: then the tyres are aired by hand (#2121)
   } | null;
   pods?: Record<string, QuadPod> | null;
   podRack?: PodRackLike | null;
@@ -150,6 +151,11 @@ function headPlug(): THREE.Group {
   for (const c of plug.children) c.visible = c === plug.userData.spin;
   for (const c of plug.userData.spin.children) if (c.position.y > 0.057) c.visible = false;
   return plug;
+}
+
+/** The sound of a turn step's click (useAudio.ts): a foot pump's stroke, air let out by a thumb on the valve (#2121), or a tool's tap. */
+export function clickCue(act: HandStep | null | undefined): string {
+  return act?.pumped ? 'pump' : act?.vented ? 'hiss' : 'tap';
 }
 
 export class HandJobHost {
@@ -270,18 +276,24 @@ export class HandJobHost {
    * A tuning job's spec on `unit` (#1470): a tyre job goes round the valves of the wheels it really has (a bike's two), and back to stock
    * has a step only for each setting that is off stock (workshop.js offStock). Null when there is nothing for it to do.
    */
-  tuneSpec(unit: HandUnit | null, kind: string): HandJobSpec | null {
+  tuneSpec(unit: HandUnit | null, kind: string, { wheel = null, byHand = null }: { wheel?: string | null, byHand?: boolean | null } = {}): HandJobSpec | null {
     const wheels = new Set((unit?.quad?.tyres?.realWheels ?? []).map((w) => unit?.quad.layout?.wheels?.[w.i]?.name?.replace(/^wheel_/, '')).filter(Boolean));
+    // The tyres with no compressor's line in reach (#2121), or at a tyre valve with no job on (`byHand`): the foot pump, or a thumb.
+    const air = (spec: HandJobSpec | null): HandJobSpec | null => {
+      const hand = byHand ?? (!!unit && !!this.game.workshop?.pressureWhyNot?.(unit));
+      return spec && hand ? airByHand(spec, kind) : spec;
+    };
     if (kind === STOCK_KIND) {
       // Only the settings off stock that this vehicle has a part for (a CVT's springs are its pulley step); a car's or the tractor's
       // clutch row has none, and is put back as the job starts (start). Nothing with a part to do: no job, the panel puts it back at once.
       const all = jobSpec(unit?.model, kind);
       const only = (this.game.workshop?.offStock(unit) ?? []).flatMap((k) => (k === 'clutch' ? ['clutch', 'pulley'] : [k])).filter((id) => all?.steps[id]);
-      return only.length ? jobSpec(unit?.model, kind, { only }) : null; // (none without a vehicle: offStock has nothing for it)
+      return only.length ? air(jobSpec(unit?.model, kind, { only })) : null; // (none without a vehicle: offStock has nothing for it)
     }
-    const only = TUNE_WAYS[kind]?.key === 'tyres' ? VALVE_WHEELS.filter((w) => !wheels.size || wheels.has(w)) : null;
+    // A tyre job goes round the valves of the wheels the vehicle has, or just the one at a valve with no job on (tyreValves.ts).
+    const only = TUNE_WAYS[kind]?.key === 'tyres' ? VALVE_WHEELS.filter((w) => (!wheels.size || wheels.has(w)) && (!wheel || w === wheel)) : null;
     if (only && !only.length) return null;
-    return jobSpec(unit?.model, kind, { only });
+    return air(jobSpec(unit?.model, kind, { only }));
   }
 
   get kit(): ToolKit | null {
@@ -693,7 +705,7 @@ export class HandJobHost {
         this.lookedAt = e.part; // what is held up, to name it at the parts washer (#1462)
       }
       else if (e.type === 'stripped') this.game.audioHub?.useCue?.('slip');
-      else if (e.type === 'click') this.game.audioHub?.useCue?.('tap'); // a setting a click on (#1470): the guide reads it out
+      else if (e.type === 'click') this.game.audioHub?.useCue?.(clickCue(this.hand?.act)); // a setting a click on (#1470): the guide reads it out
       else if (e.type === 'against') this.game.audioHub?.useCue?.('slip'); // at the end of its travel: held on, it is forced
       else if (e.type === 'forced') {
         hud.toast(String(e.text), 3);

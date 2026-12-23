@@ -90,6 +90,7 @@ const NOT_MODELS = {
   'workshop/keyBoard.ts: KeyBoard': 'places the key board in the barn and the keys left in the grass; the board is built ("keyBoard") and so is a lying key ("lyingKey")',
   'workshop/sparesShelf.ts: SparesShelf': 'places the spares rack and the tyre rack in the barn; both are built ("sparesRack", "tyreRack") and the rest is invisible boxes',
   'workshop/workshop.ts: Workshop': 'a host that wires the bench, the shelf and the notebook into game.ts; no model',
+  'workshop/tyreValves.ts: TyreValves': 'puts invisible targets on a vehicle\'s tyre valves for the foot pump and a thumb (#2121); no model',
   'workshop/yardPick.ts: YardPick': 'puts invisible targets on a vehicle\'s own parts for the toolbox\'s jobs (#1616); no model',
 };
 

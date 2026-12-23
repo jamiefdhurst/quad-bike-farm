@@ -943,12 +943,31 @@ export class Workshop {
 
   // The adjustments by hand (#1470) ----------------------------------------------------------------------------------
 
-  /** Why tuning job `kind` can't be done on `unit` here, or null: the tyres want the compressor's line to reach. */
-  tuneWhyNot(unit: WorkshopUnit, kind: string): string | null {
+  /**
+   * Why tuning job `kind` can't be done on `unit` here, or null. The tyres are aired on the compressor's line where it reaches, and
+   * otherwise on the foot pump, which has to be to hand (#2121): in the box or your hands, or on its outline at the bench (`atBench`).
+   * Letting one down wants only a thumb on the valve.
+   */
+  tuneWhyNot(unit: WorkshopUnit, kind: string, atBench = false): string | null {
     const off = this.offStock(unit);
     if (kind === STOCK_KIND && !off.length) return 'It is as it came already';
-    const air = TUNE_WAYS[kind]?.key === 'tyres' || (kind === STOCK_KIND && off.includes('tyres'));
-    return air ? this.pressureWhyNot(unit) : null;
+    const air = (TUNE_WAYS[kind]?.key === 'tyres' && kind !== 'tyresDown') || (kind === STOCK_KIND && off.includes('tyres'));
+    return air && this.pressureWhyNot(unit) ? this.footPumpWhere(atBench) : null;
+  }
+
+  /** Where the foot pump is when it isn't to hand (in the box or your hands, or on the board at the bench), in words; null when it is. */
+  footPumpWhere(atBench = false): string | null {
+    const kit = this.game.toolBoard?.kit;
+    if (!kit || kit.toHand(atBench).has('footPump')) return null;
+    const at = kit.place('footPump');
+    return at === 'jess' ? 'Jess has the foot pump' : at === 'ground' ? 'The foot pump was left lying somewhere' : 'The foot pump is on the tool board';
+  }
+
+  /** Why yard job `job` won't start on `unit` from its part, for the prompt or its slice of the wheel (#2121): the foot pump not to hand. */
+  yardWhyNot(unit: WorkshopUnit, job: YardJob): string | null {
+    const kind = job.row === 'tyres' ? job.kinds[0] : null;
+    const why = kind ? this.tuneWhyNot(unit, kind) : null;
+    return why && `${why}: fetch it to ${job.label[0].toLowerCase()}${job.label.slice(1)}`;
   }
 
   /** The settings `unit` has off stock, in the order back to stock puts them back: what its job's steps are. */
@@ -973,7 +992,7 @@ export class Workshop {
     const why = this.tuneWhyNot(unit, kind) ?? this.boxWhyNot(spec);
     if (why) {
       this.game.hud.toast(why, 3);
-      return true;
+      return false; // nothing moved, so the setting's reading isn't toasted over why (#2121)
     }
     this.tookTool = true; // the box stays open on the ground for its tools
     this.close();

@@ -274,6 +274,7 @@ import type { ShedView } from './workshop/shedView.ts';
 import type { Spares } from './workshop/spares.ts';
 import type { SparesShelf } from './workshop/sparesShelf.ts';
 import type { ToolBoard } from './workshop/toolBoard.ts';
+import type { TyreValves } from './workshop/tyreValves.ts';
 import type { Workshop } from './workshop/workshop.ts';
 import type { YardPick } from './workshop/yardPick.ts';
 import type { DEFAULT_AUTUMN_PARAMS } from './world/autumn.ts';
@@ -834,6 +835,7 @@ export interface GameFields {
   trophyShelf: TrophyShelf;
   tryst: { scene: Tryst, girl: Companion } | null;
   tyreParams: typeof DEFAULT_TYRE_PARAMS;
+  tyreValves: TyreValves;
   units: QuadUnit[];
   utvBedParams: Rides['utvBedParams'];
   utvDrive: typeof DEFAULT_UTV_GO_DRIVE;

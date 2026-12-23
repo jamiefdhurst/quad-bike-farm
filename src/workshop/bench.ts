@@ -379,10 +379,11 @@ export class Bench {
   /** Whether job `kind` can start on `unit` now (canBegin, once it has both). */
   canBeginOn(kind: string, unit: BenchUnit): boolean {
     if (isTuneKind(kind)) {
-      // The toolbox's adjustments by hand (#1470): where the vehicle has the part, the jet only on a two-stroke, the tyres with the compressor.
+      // The toolbox's adjustments by hand (#1470): where the vehicle has the part, the jet only on a two-stroke, the tyres on the compressor's
+      // line or, without one, the foot pump (#2121).
       if (TUNE_WAYS[kind]?.key === 'jet' && unit.engine.params.strokes !== 2) return false;
       if (this.fromPit && !this.toolboxHere()) return false;
-      return !!this.hand?.tuneSpec(unit, kind) && !this.game.workshop?.tuneWhyNot(unit, kind);
+      return !!this.hand?.tuneSpec(unit, kind) && !this.game.workshop?.tuneWhyNot(unit, kind, true); // at the bench the board's foot pump is to hand
     }
     if (silencerOffWhy(kind, unit.engine)) return false; // nothing to repack, patch or seal while the silencer is off the vehicle (#1615)
     if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)

@@ -35,7 +35,7 @@ interface YardGame {
   toolbox?: { held: boolean, carried?: boolean, model: THREE.Object3D } | null;
   toolBoard?: { standingOpen?: boolean } | null;
   player: { isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
-  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun'>;
+  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun' | 'yardWhyNot'>;
   units?: YardUnit[];
   interaction: ItemInteraction;
   handsFull: boolean;
@@ -244,6 +244,8 @@ export class YardPick {
     if (g.jobs.length > 1) return { action: `Work on the ${g.name}`, keys: [] };
     const job = g.jobs[0];
     const unit = needs(this.unit, 'the vehicle by the box');
+    const why = ws.yardWhyNot(unit, job); // the tool it wants and where it is, rather than a job that won't start (#2121, #1862)
+    if (why) return { info: why, keys: [] };
     const reading = ws.yardReading(unit, job, g.wheel);
     return { action: `${ws.yardLabel(unit, job)}${reading ? ` (${reading})` : ''}`, keys: [] };
   }
@@ -256,7 +258,8 @@ export class YardPick {
     if (group.jobs.length === 1) return this.start(unit, group.jobs[0]);
     const reading = [...new Set(group.jobs.map((j) => ws.yardReading(unit, j, group.wheel)).filter(Boolean))].join('; ');
     const title = `The ${group.name}${reading ? `: ${reading}` : ''}`;
-    this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardHint(job), run: () => this.start(unit, job) })));
+    // A slice whose job won't start says why as its hint: the foot pump on the tool board (#2121).
+    this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardWhyNot(unit, job) ?? ws.yardHint(job), run: () => this.start(unit, job) })));
     this.game.player.lookEnabled = false;
     this.game.player.moveEnabled = false;
   }
