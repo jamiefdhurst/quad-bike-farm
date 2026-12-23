@@ -497,6 +497,9 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(manual().debugOpen('plover', 'points', { read: true })));
   button(shop, 'Turn the steps on the bench card off, or on again', () => (manual().setGuide(!manual().guide), toast(`Steps on the card ${manual().guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
+  // Whether a look reaches each part (#2117): the job's own parts in the toast, every part it names with byhand targets in the console.
+  button(shop, "Say whether a look reaches each part of the job by hand (or the open toolbox's)", () => toast(g.bench.hand.debugTargets(null, { short: true })));
+  button(shop, "Flash each part of the job by hand (or the open toolbox's) in turn, or stop it", () => toast(g.bench.hand.debugFlash(g.bench.hand.flash.on)));
   button(shop, 'Start the plug job by hand on the vehicle at the bench (any with a spark plug)', () => toast(g.bench.hand.debugStart('plug')));
   button(shop, "Start the points job by hand on the old bike at the bench (while it is a barn find)", () => toast(g.bench.hand.debugStart('points')));
   button(shop, 'Change the spark plug by hand on the nearest vehicle, as the toolbox does in the yard', () => toast(g.bench.hand.debugYard()));

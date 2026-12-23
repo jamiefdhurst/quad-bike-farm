@@ -679,7 +679,17 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     toolPut: (id, where) => g.toolBoard.debugPut(id, where),
     toolboxOpen: (open) => g.toolBoard.debugOpen(open),
     manual: (id, kind, read) => needs(g.bench.manual, 'the workshop manual').debugOpen(id, kind, { read }),
-    byHand: (what, tool, job) => (what === 'next' ? g.bench.hand.debugStep() : what === 'show' ? g.bench.hand.debugShow(tool) : what === 'yard' ? g.bench.hand.debugYard(tool ?? null, job ?? 'plug') : g.bench.hand.debugStart(what)),
+    byHand: (what, tool, job) => {
+      const hand = g.bench.hand;
+      if (what === 'next') return hand.debugStep();
+      if (what === 'show') return hand.debugShow(tool);
+      if (what === 'yard') return hand.debugYard(tool ?? null, job ?? 'plug');
+      // Whether a look reaches each part (#2117): the report, the flash and a look turned to one part.
+      if (what === 'targets') return hand.debugTargets(tool ?? null);
+      if (what === 'flash') return hand.debugFlash(tool?.toLowerCase() === 'off');
+      if (what === 'aim') return hand.debugAim(tool);
+      return hand.debugStart(what);
+    },
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
     dip: (id, what) => g.tools.debugDip(id ? unitOf(id) : null, what),
     spawnModels: () => ({ models: Object.keys(FOR_SALE), conditions: [...SPAWN_CONDITIONS] }),
