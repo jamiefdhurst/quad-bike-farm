@@ -266,8 +266,8 @@ export const FIXING = {
     },
     {
       q: 'How do I find the parts the toolbox has a job on?',
-      a: `Put the toolbox down open by the vehicle: every part it has a job on glows softly, pulsing in the same orange as a job's own part, right where it is. A part
-          with nothing of its own to show (the starter motor, the engine mounts) lights up what it sits on, the crankcase or the dash. The glow is never seen through the bodywork,
+      a: `Put the toolbox down open by the vehicle: every part it has a job on glows softly, pulsing in the same orange as a job's own part, right where it is. A small part
+          on a bigger one lights up what it sits on: a tyre valve its tyre, the starter motor and the engine mounts the crankcase, the pod clamp the dash. The glow is never seen through the bodywork,
           so a part under the tank or the bonnet shows only from where you can see it: walk round, take the seat off or lift the bonnet. Holding something, only what you can
           still use glows (with the foot pump in your hands, the punctured tyre). The glow goes as soon as you pick the box up or shut it, get on, open the bench or start a job,
           when the job's own part glows instead.`,
