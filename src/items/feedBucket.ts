@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { labelMaterial, mouldedPlasticMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { galvanised } from '../world/kits/metal.ts';
+import { feedMaterial } from '../world/orchardKit.ts';
 import { holdInView } from './heldView.ts';
 import type { ItemWorld, GroundSpot } from './itemShapes.ts';
 
@@ -22,17 +24,53 @@ export const FEED_BUCKET_PARAM_RANGES: Record<keyof FeedBucketParams, [number, n
 const BUCKET_H = 0.26;
 const GRAIN_TOP = 0.2; // how high the feed lies in a full bucket
 
+const BASE = 0.01; // the bottom's thickness: the floor inside is its top
+const WALL = 0.004; // the wall's thickness
+/** The wall's inside radius at height `y` (the bucket widens from 0.12 at its foot to 0.15 at its lip). */
+export const innerRadius = (y: number): number => 0.12 - WALL + (0.03 * y) / BUCKET_H;
+
+/** An open cylinder from `y0` to `y1` at the bucket's inside radius, turned inside out so its faces look in: the wall you see into a bucket. */
+function insideWall(y0: number, y1: number): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(innerRadius(y1), innerRadius(y0), y1 - y0, 18, 1, true).translate(0, (y0 + y1) / 2, 0);
+  const index = geo.getIndex();
+  if (index) for (let i = 0; i < index.count; i += 3) { // each triangle wound the other way, so it faces in
+    const b = index.getX(i + 1);
+    index.setX(i + 1, index.getX(i + 2));
+    index.setX(i + 2, b);
+  }
+  const normal = geo.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, -normal.getX(i), -normal.getY(i), -normal.getZ(i));
+  return geo;
+}
+
+/** The galvanised texture to scale on the bucket: its uvs, 0 to 1 over `round` by `up` metres, as tiles of 15 cm, so the spangle is a centimetre or two. */
+function toScale(geo: THREE.BufferGeometry, round: number, up: number): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * round) / 0.15, (uv.getY(i) * up) / 0.15);
+  return geo;
+}
+
+/** The feed in the bucket: a shallow mound a metre across, scaled to the wall's inside where it lies (`setFeed`), its uvs in tiles of the feed's texture. */
+function feedMound(): THREE.BufferGeometry {
+  const geo = new THREE.CircleGeometry(1, 18, 0, Math.PI * 2).rotateX(-Math.PI / 2);
+  geo.getAttribute('position').setY(0, 0.012); // heaped a little in the middle
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 0.3) / 0.1, (uv.getY(i) * 0.3) / 0.1);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function buildBucket(): { group: THREE.Group, level: THREE.Mesh } {
   const g = new THREE.Group();
   g.name = 'feedBucket';
-  const tin = new THREE.MeshStandardMaterial({ color: 0x8c9096, roughness: 0.45, metalness: 0.5 });
+  const tin = galvanised(); // the metal kit's galvanised steel, its spangle inside and out
   const rim = new THREE.MeshStandardMaterial({ color: 0x6f7378, roughness: 0.5, metalness: 0.5 });
-  const grain = new THREE.MeshStandardMaterial({ color: 0xc9a553, roughness: 0.95 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, BUCKET_H, 18, 1, true), tin);
+  const body = new THREE.Mesh(toScale(new THREE.CylinderGeometry(0.15, 0.12, BUCKET_H, 18, 1, true), 0.85, BUCKET_H), tin);
   body.position.y = BUCKET_H / 2;
   g.add(body);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.01, 18), tin);
-  base.position.y = 0.005;
+  g.add(new THREE.Mesh(toScale(insideWall(BASE, BUCKET_H), 0.75, BUCKET_H - BASE), tin)); // the wall from inside, down to the floor
+  const base = new THREE.Mesh(toScale(new THREE.CylinderGeometry(0.12, 0.12, BASE, 18), 0.24, 0.24), tin); // to scale on its top, the floor
+  base.position.y = BASE / 2;
   g.add(base);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.008, 6, 20), rim);
   lip.rotation.x = Math.PI / 2;
@@ -42,8 +80,9 @@ function buildBucket(): { group: THREE.Group, level: THREE.Mesh } {
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.007, 6, 16, Math.PI), rim);
   handle.position.y = BUCKET_H;
   g.add(handle);
-  // The feed: a disc whose height follows how much there is (body is open-topped, so it shows from above).
-  const level = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.01, 18), grain);
+  // The feed: a mound whose height follows how much there is, out to the wall where it lies (the bucket is open-topped, so it shows from above).
+  const level = new THREE.Mesh(feedMound(), feedMaterial());
+  level.name = 'feed';
   g.add(level);
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
@@ -97,6 +136,8 @@ export class FeedBucket {
     this.feed = Math.max(0, Math.min(1, v));
     this.level.visible = this.feed > 0.001;
     this.level.position.y = 0.02 + (GRAIN_TOP - 0.02) * this.feed;
+    const r = innerRadius(this.level.position.y);
+    this.level.scale.set(r, 1, r);
   }
 
   /** Holding E at the bin: fills it. Returns whether any went in. */
