@@ -27,8 +27,9 @@ export const CONTEXTS = {
     title: 'On foot',
     keys: [
       ['KeyW', 'press', 'Walk forwards'], ['KeyS', 'press', 'Walk back'], ['KeyA', 'press', 'Walk left'], ['KeyD', 'press', 'Walk right'],
-      ['KeyE', 'press', 'Use what you are looking at: pick up, open, read, switch, hook on or off, ring, sit'],
+      ['KeyE', 'press', 'Use what you are looking at: pick up, open, read, switch, hook on or off, ring, right a tipped vehicle, join a girl by the fire, in the hut or for tea'],
       ['KeyE', 'hold', 'Anything that takes time: pour, fill, wash, fork, strap, top up'],
+      ['Space', 'press', 'Get on or in the vehicle you are looking at: ride it, the back, a seat beside her, or ask her to pull up for you'],
       ['KeyG', 'press', 'Put down what you hold'],
       ['KeyB', 'press', 'Back out of a job by hand: looking at the vehicle, it stops the job'],
       ['Enter', 'press', 'Talk to the girl you are looking at, or open your own wheel (a race and the rest)'],

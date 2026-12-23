@@ -1,6 +1,6 @@
-// Getting on and off (#1890, from game.ts): onto the seat (E), onto the back behind a girl driving, onto a bench beside her or into the
-// 200TDi's back, off again where there is room to stand, jumping clear at speed, and thrown off a bike that goes down. Tested on stand-in
-// games in tests/ridingLoadParts.test.js.
+// Getting on and off (#1890, from game.ts): onto the seat (Space, #2119), onto the back behind a girl driving, onto a bench beside her or
+// into the 200TDi's back, off again (E) where there is room to stand, jumping clear at speed, and thrown off a bike that goes down. Tested on
+// stand-in games in tests/ridingLoadParts.test.js and tests/getOnWithSpace.test.js.
 
 import * as THREE from 'three';
 import type * as R from '@dimforge/rapier3d';
@@ -23,6 +23,7 @@ export interface RideUnit { quad: RideQuad; label?: string }
 /** You, as getting on and off moves you. */
 interface You extends QuadRider {
   isRiding: boolean;
+  flying?: boolean; // free-fly from the console, where Space is up
   position: THREE.Vector3;
   benchSeat?: string | null;
   params: { mountSpeed: number, dismountSpeed: number };
@@ -71,7 +72,21 @@ export function toggleParkBrake(game: GetOnOffGame, quad: RideQuad): void {
   if (quad.parkBrake) game.achievements.note('parkBrake');
 }
 
-/** E on a vehicle: onto its seat and at its controls. */
+/** What Space acts on, on foot: a vehicle's interactable, whose `board` gets you on or in it (interaction/unitPrompt.ts unitBoard). */
+export interface Boardable { board?: () => void }
+
+/**
+ * Space (#2119): from the seat (`riding`, the vehicle at your controls) the parking brake on or off; on foot, getting on or in the vehicle
+ * you are looking at (`looked`), or nothing while you fly. A press is only the frame its key or the pad's button went down (core/input.ts),
+ * and the frame you get on is an on-foot frame, so the press that got you on is never seen from the seat as well.
+ */
+export function pressSpace(game: GetOnOffGame, riding: RideQuad | null, looked: Boardable | null | undefined): void {
+  if (!game.input.wasPressed('Space')) return;
+  if (riding) toggleParkBrake(game, riding);
+  else if (!game.player.flying) looked?.board?.();
+}
+
+/** Space on a vehicle: onto its seat and at its controls. */
 export function mount(game: GetOnOffGame, unit: RideUnit): void {
   if (game.player.isRiding || game.tooFastToMount(unit.quad) || unit.quad.liftSeat?.seated === false) return; // (its seat off, #922)
   const atWheel = game.bigs.cabs().find((l) => l.unit === unit)?.mount?.slots.driver?.girl; // a girl sat in her parked car of a morning
