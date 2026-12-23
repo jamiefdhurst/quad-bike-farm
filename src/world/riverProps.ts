@@ -12,6 +12,7 @@ import { createRiver } from './river.ts';
 import { addPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
+import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
@@ -265,11 +266,18 @@ function riverGateway(
     addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz); // 40 cm of it in the ground
     fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
   }
-  const hx = cx + tx * (half - 0.14);
-  const hz = cz + tz * (half - 0.14);
-  const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.02;
-  // The pins the leaf's hinges hang on, standing in the hanging post's face, and the keeper its latch drops into on the shutting post's.
-  for (const y of [0.3, 1.0]) posts.add(iron, new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), hx, hy + y, hz);
+  // The hinge line 6 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
+  const off = 0.06;
+  const hx = cx + tx * (half - 0.14 - off);
+  const hz = cz + tz * (half - 0.14 - off);
+  const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.07; // its latch end, downhill, still clear of the grass
+  // The hooks the leaf's straps hang on: an arm out of the hanging post's face and a pin up from its end, and the keeper its latch drops into on the
+  // shutting post's face.
+  for (const y of [0.3, 1.0]) {
+    posts.add(iron, new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), hx, hy + y, hz);
+    posts.add(iron, new THREE.CylinderGeometry(0.02, 0.02, off + 0.04, 6), cx + tx * (half - 0.14 - off / 2), hy + y - 0.05, cz + tz * (half - 0.14 - off / 2),
+      Math.PI / 2, Math.atan2(tx, tz));
+  }
   const sy = heights.heightAt(cx - tx * half, cz - tz * half) + 0.02;
   posts.add(iron, worldBox(0.08, 0.12, 0.05, 0.4), cx - tx * (half - 0.16), sy + 0.95, cz - tz * (half - 0.16), 0, Math.atan2(tx, tz));
   const postGroup = posts.build();
@@ -340,7 +348,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
       // The strap over the pole's end on the post's inner face, 5 mm into the post, bolted through above and below the pole, the heads proud of it.
       const face = z - sgn * 0.13;
       parts.add(iron, worldBox(0.2, 0.26, 0.04, 0.4), h.x, top, face - sgn * 0.015);
-      for (const dy of [-0.1, 0.1]) parts.add(iron, new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6), h.x, top + dy, face - sgn * 0.045, Math.PI / 2);
+      addBolts(parts, iron, [[h.x, top - 0.1, face - sgn * 0.035], [h.x, top + 0.1, face - sgn * 0.035]], [0, 0, -sgn], 0.02, { washer: false });
     }
     // The pole: 14 cm across, its grain along it, its ends in the posts.
     const rise = (ends[1] ?? NaN) - (ends[0] ?? NaN);
@@ -354,19 +362,21 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
       const z = h.z - h.half + 0.4 + (i * (span - 0.8)) / (n - 1); // the end ones a hand's breadth clear of the posts
       // Three draws a dropper, in the order the plain boards drew them, so nothing after them on the riverside's stream moves.
       const cut = random();
-      const swing = 0.1 + random() * 0.15; // swung out downstream, east
+      const swing = 0.1 + random() * 0.15; // swung out downstream, its foot to the east (+x), where the river runs
       const grain = Math.floor(random() * 3);
       const top = topAt(z);
       const hang = top - 0.17; // its top, under the pole, where the wire goes through it
-      const under = heights.heightAt(h.x, z);
+      // The ground under the pole and under where the swung foot ends up, whichever is higher, so a foot swung over a rising bank still clears it.
+      const below = heights.heightAt(h.x, z);
+      const under = Math.max(below, heights.heightAt(h.x + Math.max(0, hang - below) * Math.sin(swing), z));
       const foot = under < base - 0.02 ? base - 0.04 - cut * 0.06 : under + 0.05 + cut * 0.1; // into the water a little, or clear of the bank
       const len = hang - foot;
+      if (len < 0.2) continue; // the bank comes up too near the pole here: no room for one, nor its wire
       parts.add(iron, new THREE.TorusGeometry(0.08, 0.005, 3, 6).scale(1, 1.72, 1), h.x, top - 0.0625, z); // the wire, round the pole and through the dropper: 36 triangles, as 88 of them are most of the gates' price
-      if (len < 0.2) continue; // the bank comes up too near the pole here: no room for one
       const dropper = plank(0.05, len, 0.12, 1).translate(0, -len / 2, 0);
       const uv = dropper.getAttribute('uv');
       for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) + grain * 0.31 + i * 0.07, uv.getY(k) + grain * 0.4); // each cut from another part of the plank
-      parts.add(timber, dropper, h.x, hang, z, 0, 0, -swing);
+      parts.add(timber, dropper, h.x, hang, z, 0, 0, swing);
     }
     const gate = parts.build();
     gate.name = 'riverGate';

@@ -69,6 +69,34 @@ describe('the water gates where the river crosses a boundary', () => {
       expect(solidBoxes(gate).filter((b) => b.sides.every((s) => s >= 1.5))).toEqual([]);
     }
   });
+
+  it('swings its droppers out downstream, east where the river runs, each foot clear of the bank where it ends up', () => {
+    // Each gate's own collider (0.2 by 1.8 by its half) says where its pole is: x along the river, z across it.
+    const gates = boxes.filter((b) => b.hx === 0.2 && b.hy === 1.8);
+    expect(gates).toHaveLength(3);
+    const p = new THREE.Vector3();
+    for (const g of gates) {
+      const gate = named('riverGate').find((o) => {
+        const box = new THREE.Box3().setFromObject(o);
+        return Math.abs((box.min.z + box.max.z) / 2 - g.z) < 1;
+      });
+      const wood = meshesOf(gate).find((m) => m.material.userData.palette === 'timber');
+      const pos = wood.geometry.getAttribute('position');
+      // The droppers' lower halves: well under the pole (never lower than 1.25 m over the water) and away from the posts.
+      const low = [];
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(wood.matrixWorld);
+        if (Math.abs(p.z - g.z) < g.hz - 0.3 && p.y < g.y - 0.3 + 0.55) low.push(p.clone());
+      }
+      expect(low.length, 'some dropper hangs under the pole').toBeGreaterThan(20);
+      const mean = low.reduce((s, v) => s + v.x, 0) / low.length;
+      expect(mean - g.x, 'the droppers\' feet are east of the pole, downstream').toBeGreaterThan(0.05);
+      for (const v of low) expect(v.x, 'no foot swung upstream of the pole').toBeGreaterThan(g.x - 0.01);
+      for (const v of low.filter((w) => c.heights.brook.waterAt(w.x, w.z) === 0)) {
+        expect(v.y, `a foot over the dry bank at ${v.x.toFixed(2)}, ${v.z.toFixed(2)} clears it`).toBeGreaterThan(c.heights.heightAt(v.x, v.z));
+      }
+    }
+  });
 });
 
 describe('the gateway from Hay Meadow', () => {
@@ -135,6 +163,32 @@ describe('the gateway from Hay Meadow', () => {
       const lz = z + Math.cos(yaw) * d;
       for (const h of [0.4, 0.9]) expect(boxes.some((b) => inside(b, lx, y + h, lz)), `${d.toFixed(2)} m along at ${h} m`).toBe(true);
     }
+  });
+
+  it('hangs the leaf off the post\'s face, its stile and straps clear of the post, on iron hooks that reach out to them', () => {
+    const l = leaf();
+    l.updateMatrixWorld(true);
+    const posts = boxes.filter((b) => b.hx === 0.14 && b.hy === 1.05);
+    expect(posts).toHaveLength(2);
+    const p = new THREE.Vector3();
+    for (const m of meshesOf(l)) {
+      const pos = m.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        expect(posts.some((b) => inside(b, p.x, p.y, p.z, -0.002)), `leaf at ${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)} inside a post`).toBe(false);
+      }
+    }
+    // Iron at the hinge's height that touches the hanging post's face: the hooks' arms.
+    const { x, y, z } = l.userData.hinge;
+    const hanging = posts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b));
+    const iron = meshesOf(named('riverGatewayPosts')[0]).find((m) => m.material.userData.palette === 'castIron');
+    const ipos = iron.geometry.getAttribute('position');
+    let touching = 0;
+    for (let i = 0; i < ipos.count; i++) {
+      p.fromBufferAttribute(ipos, i);
+      if (Math.abs(p.y - (y + 0.25)) < 0.05 && inside(hanging, p.x, p.y, p.z, 0.005)) touching++;
+    }
+    expect(touching, 'the lower hook\'s arm meets the post').toBeGreaterThan(0);
   });
 
   it('leaves the way through open: nothing solid across the gap\'s middle for 4 m either side of the line', () => {

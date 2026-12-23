@@ -125,7 +125,7 @@ export const GATEWAYS_PLAN: GatewayPlan[] = [
   { a: 'brook', b: 'hill', at: [420, 640], why: 'Hill Pasture from the stone track, past the river' },
   { a: 'brook', b: 'ley', at: [640, 580], why: 'Low Ley from Brook Meadow, north of the river' },
   { a: 'brook', b: 'south', at: [640, 720], why: 'South Field from the end of the stone track' },
-  // Where the river crosses a boundary: a gap wide enough for the water and its banks, shut with a river gate (hung boards, #565). No way through for you or the girls.
+  // Where the river crosses a boundary: a gap wide enough for the water and its banks, shut with a water gate (droppers hung on wire from a pole between two posts, #565, #998). No way through for you or the girls.
   { a: 'hill', b: 'brook', at: [420, 572], half: 7, shut: true, river: true, why: 'the river leaves Hill Pasture under its wall (the stream\'s end, the farm bridge\'s place)' },
   { a: 'brook', b: 'ley', at: [640, 606], half: 8, shut: true, river: true, why: 'the river leaves Brook Meadow for Low Ley' },
   { a: 'ley', b: 'out', at: [885, 644], half: 3.5, shut: true, river: true, why: 'the brook leaves the farm for the lane\'s verge' },
