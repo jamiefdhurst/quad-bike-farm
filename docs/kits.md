@@ -42,7 +42,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `pigModel` | A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a long snout with a wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig | nothing |  |  | 9 | 9,664 | 1 | 2 |
+| `pigModel` | A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a long snout with a wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig | nothing |  |  | 9 | 9,552 | 1 | 2 |
 | `pigTexture` | The pig's painted atlas: pinkish white skin, white bristles, black spots, mud, pink ears, the snout's disc and nostrils, horn trotters, the tail's tassel | nothing |  |  | 1 | 2 | 1 | 0 |
 
 ### Animal parts

@@ -101,7 +101,7 @@ export function lathe(rings: readonly Ring[], sides: number): THREE.BufferGeomet
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
       const b = a + sides + 1;
-      index.push(a, a + 1, b, a + 1, b + 1, b);
+      index.push(a, b, a + 1, a + 1, b, b + 1); // wound so its faces look out (wound the other way, the near side was culled and the far side's inside drawn)
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -150,7 +150,7 @@ export function limb(path: ReadonlyArray<readonly [number, number, number, numbe
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
       const c = a + sides + 1;
-      index.push(a, c, a + 1, a + 1, c, c + 1);
+      index.push(a, a + 1, c, a + 1, c + 1, c); // wound so its faces look out
     }
   }
   const geo = new THREE.BufferGeometry();

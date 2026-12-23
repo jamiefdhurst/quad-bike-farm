@@ -133,3 +133,27 @@ describe('the pig (#1398)', () => {
     expect(Math.min(...wags)).toBeLessThan(-0.2);
   });
 });
+
+describe('the pig\'s skin faces out (#1398)', () => {
+  // Her body, head and legs are turned (lathe, limb) rather than made by three.js: wound the wrong way, each part's near side was culled and
+  // the inside of its far side drawn, so her legs' tops showed through her flank for five rounds on the bench.
+  const outward = (mesh, middle) => {
+    const pos = mesh.geometry.getAttribute('position');
+    const normal = mesh.geometry.getAttribute('normal');
+    const p = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    let out = 0;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i);
+      n.fromBufferAttribute(normal, i);
+      if (n.dot(p.sub(middle(p.clone()))) > 0) out++;
+    }
+    return out / pos.count;
+  };
+  it('faces every turned part outward', () => {
+    const pig = posed({});
+    expect(outward(meshes(pig, 'pig body')[0], (p) => new THREE.Vector3(0, 0.55, p.z))).toBeGreaterThan(0.95);
+    expect(outward(meshes(pig, 'pig head')[0], (p) => new THREE.Vector3(0, 0, p.z))).toBeGreaterThan(0.9);
+    expect(outward(meshes(pig, 'pig leg')[0], (p) => new THREE.Vector3(0, p.y, 0.01))).toBeGreaterThan(0.75); // its toes, ahead of the leg, count against it
+  });
+});

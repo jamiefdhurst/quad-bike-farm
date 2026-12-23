@@ -342,7 +342,7 @@ export const PIG = {
   eye: [0.1, 0.045, 0.12],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.15, yaw: 0, roll: 0.15, length: 0.22, width: 0.08 };
+const EAR = { pitch: 0.3, yaw: 0.2, roll: 0.15, length: 0.22, width: 0.08 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
@@ -378,7 +378,7 @@ function bodyGeometry(): THREE.BufferGeometry {
 
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
 const HEAD = {
-  front: 0.38, length: 0.52,
+  front: 0.38, length: 0.49,
   w: [[0, 0.048], [0.12, 0.052], [0.24, 0.065], [0.4, 0.125], [0.55, 0.158], [0.75, 0.168], [1, 0.16]],
   up: [[0, 0.041], [0.15, 0.044], [0.27, 0.05], [0.42, 0.088], [0.55, 0.125], [0.7, 0.135], [1, 0.13]], // a brow rising off the snout
   down: [[0, 0.041], [0.14, 0.046], [0.27, 0.065], [0.45, 0.13], [0.62, 0.185], [0.85, 0.19], [1, 0.18]],
@@ -408,8 +408,8 @@ function headGeometry(): THREE.BufferGeometry {
   for (let j = 0; j < sides; j++) {
     const a = at(j);
     const b = at(j + 1);
-    disc.push(...mid, ...b, ...a);
-    duv.push(...flat(mid), ...flat(b), ...flat(a));
+    disc.push(...mid, ...a, ...b); // facing forward
+    duv.push(...flat(mid), ...flat(a), ...flat(b));
   }
   const fan = new THREE.BufferGeometry();
   fan.setAttribute('position', new THREE.Float32BufferAttribute(disc, 3));
@@ -474,11 +474,11 @@ function trotter(ground: number): THREE.BufferGeometry[] {
  */
 function legGeometry(hind: boolean): THREE.BufferGeometry {
   const path: ReadonlyArray<readonly [number, number, number, number]> = hind
-    ? [[0, 0.13, 0.01, 0.08], [0, 0.04, 0, 0.072], [0, 0, 0, 0.062], [0, -0.06, -0.025, 0.056], [0, -0.14, -0.05, 0.047], [0, -0.19, -0.04, 0.044], [0, -0.26, -0.01, 0.04], [0, -0.32, 0.012, 0.038]]
-    : [[0, 0.13, 0, 0.075], [0, 0.04, 0, 0.066], [0, 0, 0, 0.057], [0, -0.07, 0.003, 0.054], [0, -0.14, 0.008, 0.049], [0, -0.18, 0.008, 0.051], [0, -0.22, 0.006, 0.044], [0, -0.28, 0.012, 0.04], [0, -0.3, 0.02, 0.038]];
+    ? [[0, 0.1, 0.01, 0.05], [0, 0.03, 0, 0.06], [0, -0.06, -0.025, 0.056], [0, -0.14, -0.05, 0.047], [0, -0.19, -0.04, 0.044], [0, -0.26, -0.01, 0.04], [0, -0.32, 0.012, 0.038]]
+    : [[0, 0.1, 0, 0.045], [0, 0.03, 0, 0.055], [0, -0.07, 0.003, 0.054], [0, -0.14, 0.008, 0.049], [0, -0.18, 0.008, 0.051], [0, -0.22, 0.006, 0.044], [0, -0.28, 0.012, 0.04], [0, -0.3, 0.02, 0.038]];
   const ground = -(hind ? PIG.hindLeg[1] : PIG.frontLeg[1]);
   const belly = 0.02; // in the shade of her belly at the top, as her belly is, lit lower down
-  const leg = shaded(onto(limb(path, 14), 'leg'), (_x, y) => (y > belly - 0.1 ? 0.62 + 0.3 * Math.min(1, (belly - y) / 0.1) : 0.92));
+  const leg = shaded(onto(limb(path, 14), 'leg'), (_x, y) => (y > belly - 0.1 ? 0.7 + 0.22 * Math.min(1, (belly - y) / 0.1) : 0.92));
   return bake([leg, ...trotter(ground)]);
 }
 
