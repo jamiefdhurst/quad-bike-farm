@@ -612,7 +612,7 @@ export async function runEveryScene({ wait, only = null }) {
   }
   g.console.host.runScene('end', g.console.shell);
   if (refused.length) problems.push(`scenes refused twice, 20 s of game time apart, for a girl not on foot: ${refused.join(', ')}`);
-  return { ran, listed: scenes.length, problems, said };
+  return { ran, listed: scenes.length, problems, ...(only ? { said } : {}) };
 }
 
 /**
