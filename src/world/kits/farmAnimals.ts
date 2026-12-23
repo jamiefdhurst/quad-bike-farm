@@ -642,9 +642,10 @@ function wingGeometry(side: number): THREE.BufferGeometry {
       const vn = j / NV;
       const y = low + (high - low) * (0.4 + (vn - 0.4) * k);
       const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
-      // proud at its lower back edge, and sunk steeply at its top and front so it goes into her cleanly (a shallow crossing tore its front edge)
-      const g = (1 - vn ** 6) * (1 - un ** 3);
-      const lift = (0.1 * (0.7 + 0.3 * k)) * g - 0.07 * (1 - g); // a lobe past her outline from behind, as a hen's (flatter, none showed)
+      // a closed lobe: proudest in its middle and sunk into her all round its edge, so no daylight shows under it from behind (lifted at its
+      // lower and back edges, it stood off her as a sheet), its edge rising steeply so the plate shows its thickness
+      const g = Math.sqrt(Math.sin(Math.PI * vn) * Math.sin(Math.PI * un));
+      const lift = 0.1 * (0.7 + 0.3 * k) * g - 0.05 * (1 - g);
       const p = trunkPoint(d.x, d.y, d.z, lift).sub(pivot);
       pos.push(p.x, p.y, p.z);
       uv.push(un, vn);
