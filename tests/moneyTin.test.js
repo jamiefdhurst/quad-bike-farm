@@ -93,6 +93,35 @@ describe('the money tin model', () => {
   });
 });
 
+// Pinned before the coins and notes were drawn again (#1390): the five steps, how many pieces each step adds and where each lies, so a new
+// look can't move a coin or drop a note. Each piece is a child of its layer, at its place on the tin's floor (x from the back, z along the wall).
+const PIECES = [
+  [[0.055, -0.05], [0.105, -0.06], [0.085, -0.055]], // a coin or two
+  [[0.055, 0.04], [0.105, 0.06], [0.125, -0.02], [0.045, -0.01], [0.085, 0], [0.135, 0.03], [0.08, 0.06]], // six coins and a note
+  [[0.045, 0.085], [0.07, 0.1], [0.105, 0.09], [0.135, 0.1], [0.09, -0.06], [0.07, -0.055]], // four stacks and two notes
+  [[0.075, -0.045], [0.09, -0.048], [0.095, 0.03]], // three bundles
+  [[0.08, 0], [0.093, -0.03], [0.085, 0.04], [0.065, 0.02], [0.11, -0.02], [0.085, 0.05]], // three bundles and three notes over the rim
+];
+
+describe('the tin\'s five steps, held as they were', () => {
+  it('fills at the same balances', () => {
+    expect(TIN_STEPS).toEqual([100, 400, 1000, 2500]);
+    expect([0, 99, 100, 399, 400, 999, 1000, 2499, 2500].map((p) => tinLevel(p))).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4]);
+  });
+
+  it('has the same pieces in each step, each where it lay', () => {
+    const tin = buildTin();
+    expect(tin.layers).toHaveLength(5);
+    tin.layers.forEach((layer, i) => {
+      expect(layer.children.length, `step ${i}`).toBe(PIECES[i].length);
+      layer.children.forEach((p, j) => {
+        expect(p.position.x, `step ${i} piece ${j} x`).toBeCloseTo(PIECES[i][j][0], 4);
+        expect(p.position.z, `step ${i} piece ${j} z`).toBeCloseTo(PIECES[i][j][1], 4);
+      });
+    });
+  });
+});
+
 describe('what the tin shows', () => {
   it('fills in steps with the balance', () => {
     expect(tinLevel(0)).toBe(0);
