@@ -639,6 +639,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(out, 'Fill the feed bucket', () => debugAnimals(g, 'bucket'));
   button(out, 'Scatter the hens', () => debugAnimals(g, 'scatter'));
   button(out, 'Make the pig squeal', () => debugAnimals(g, 'squeal'));
+  button(out, 'Wake the pig', () => debugAnimals(g, 'wake'));
   button(out, 'Put the feeding job on the board', () => debugAnimals(g, 'job'));
   button(out, 'Feed them both now', () => debugAnimals(g, 'fed'));
   button(out, 'A fresh day for the animals', () => debugAnimals(g, 'day'));

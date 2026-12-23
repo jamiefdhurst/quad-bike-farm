@@ -28,7 +28,10 @@ export const DEFAULT_ANIMAL_PARAMS = {
   crowdReach: 12, // m: how close you are for the hens to crowd you and the pig to squeal for you
   pigWalk: 0.7, // m/s
   squealEvery: 9, // s between a hungry pig's squeals (it varies by half)
-  gruntEvery: 22, // s between a content pig's grunts
+  gruntEvery: 6, // s between a content pig's grunts (it varies by half), so one is heard within a few seconds of her fence (#1398)
+  snortEvery: 2.5, // s between her snorts and snuffles while she roots or walks (it varies by half)
+  pigGreetReach: 3, // m: you this close to the sty's fence have come to it: she grunts once and looks up at you
+  pigLookSeconds: 6, // s she stands and looks at you when you come to her fence
   cluckEvery: 7, // s between a hen's clucks (it varies by half)
 };
 
@@ -53,6 +56,9 @@ export const ANIMAL_PARAM_RANGES = {
   pigWalk: [0.1, 2, 0.05],
   squealEvery: [2, 40, 1],
   gruntEvery: [5, 90, 1],
+  snortEvery: [0.5, 20, 0.5],
+  pigGreetReach: [0.5, 12, 0.5],
+  pigLookSeconds: [0, 30, 1],
   cluckEvery: [2, 40, 1],
 };
 
@@ -136,11 +142,17 @@ export type Lot = 'hens' | 'pig';
 /** A hen: where, which way, what she is doing and where to, how frightened, and when she next clucks. */
 export interface Hen { x: number; z: number; heading: number; mode: string; timer: number; tx: number; tz: number; panic: number; speed: number; cluck: number; flee?: number }
 
-/** The pig: where, which way, what she is doing and where to, and when she next makes a sound. */
-export interface Pig { x: number; z: number; heading: number; mode: string; timer: number; tx: number; tz: number; speed: number; sound: number }
+/**
+ * The pig: where, which way, what she is doing and where to, when she next grunts (`sound`) and snorts (`snort`), how long she has yet to look
+ * at you (`look`, s) and her head's turn toward you (`lookYaw`, radians from her heading), and whether you were at her fence (`atFence`).
+ */
+export interface Pig {
+  x: number; z: number; heading: number; mode: string; timer: number; tx: number; tz: number; speed: number; sound: number;
+  snort: number; look: number; lookYaw: number; atFence: boolean;
+}
 
 /** Something the animals did: a cluck, a scatter, a squeal or a grunt at (x, z), or a feed done (`which`) or the bucket empty. */
-export type AnimalEvent = { type: 'cluck' | 'scatter' | 'squeal' | 'grunt', x: number, z: number } | { type: 'fed', which: Lot } | { type: 'empty' };
+export type AnimalEvent = { type: 'cluck' | 'scatter' | 'squeal' | 'grunt' | 'snort' | 'snuffle', x: number, z: number } | { type: 'fed', which: Lot } | { type: 'empty' };
 
 /** What is about this step: the vehicles that might frighten them, where you are, and whether you are near enough to hear a squeal. */
 export interface AnimalContext { threats?: Array<XZ & { running?: unknown, speed?: number | null }> | null; you?: XZ | null; near?: boolean | null }
@@ -150,6 +162,7 @@ export class FarmAnimals {
   declare pen: Rect;
   declare sty: Rect;
   declare random: () => number;
+  declare pigRandom: () => number;
   declare henKeepOut: readonly Rect[];
   declare henClock: number;
   declare hens: Hen[];
@@ -162,20 +175,22 @@ export class FarmAnimals {
   declare touched: Record<Lot, boolean>;
 
   /**
-   * `pen` and `sty` are rectangles { minX, maxX, minZ, maxZ }; `random` returns 0..1. `henKeepOut`: rectangles in the run the hens keep out of
+   * `pen` and `sty` are rectangles { minX, maxX, minZ, maxZ }; `random` returns 0..1, and `pigRandom` too for the pig's snorts (#1398), so
+   * they move nothing else's draws. `henKeepOut`: rectangles in the run the hens keep out of
    * (their house, its ramp, the feeder and the drinker: runGround.ts `henKeepOut`), each already wide enough for half a hen (#1397).
    */
-  constructor({ pen, sty, random, henKeepOut = [], params = { ...DEFAULT_ANIMAL_PARAMS } }: {
-    pen: Rect, sty: Rect, random: () => number, henKeepOut?: readonly Rect[], params?: AnimalParams,
+  constructor({ pen, sty, random, pigRandom, henKeepOut = [], params = { ...DEFAULT_ANIMAL_PARAMS } }: {
+    pen: Rect, sty: Rect, random: () => number, pigRandom: () => number, henKeepOut?: readonly Rect[], params?: AnimalParams,
   }) {
     this.p = params;
     this.pen = pen;
     this.sty = sty;
     this.random = random;
+    this.pigRandom = pigRandom;
     this.henKeepOut = henKeepOut;
     this.henClock = 0;
     this.hens = Array.from({ length: HEN_COUNT }, () => ({ x: 0, z: 0, heading: 0, mode: 'peck', timer: 0, tx: 0, tz: 0, panic: 0, speed: 0, cluck: 0 }));
-    this.pig = { x: 0, z: 0, heading: 0, mode: 'rest', timer: 0, tx: 0, tz: 0, speed: 0, sound: 0 };
+    this.pig = { x: 0, z: 0, heading: 0, mode: 'rest', timer: 0, tx: 0, tz: 0, speed: 0, sound: 0, snort: 0, look: 0, lookYaw: 0, atFence: false };
     this.hunger = { hens: params.startHunger, pig: params.startHunger };
     this.progress = { hens: 0, pig: 0 }; // 0..1 of a feed in hand
     this.fed = { hens: false, pig: false }; // fed since the day began (what the job counts)
@@ -211,11 +226,21 @@ export class FarmAnimals {
     this.pig.timer = 3 + r() * 6;
     this.pig.speed = 0;
     this.pig.sound = 4 + r() * this.p.gruntEvery;
+    this.pig.snort = 1 + this.pigRandom() * this.p.snortEvery;
+    this.pig.look = 0;
+    this.pig.lookYaw = 0;
+    this.pig.atFence = false;
     this.hunger = { hens: this.p.startHunger, pig: this.p.startHunger };
     this.progress = { hens: 0, pig: 0 };
     this.fed = { hens: false, pig: false };
     this.scatterCool = 0;
     this.emptyWarned = false;
+  }
+
+  /** Wakes the pig and sets her rooting about for a while (the debug panel's and console's, for the pig's scene). */
+  wakePig(): void {
+    this.pig.mode = 'root';
+    this.pig.timer = 12;
   }
 
   hungry(which: Lot): boolean {
@@ -465,8 +490,20 @@ export class FarmAnimals {
         pig.timer = 4 + r() * 8;
       }
     }
+    // You come to her fence: she grunts at you, once, if she isn't hungry (a hungry one squeals), and stands and looks up at you a while.
+    const atFence = !!you && distanceToRect(sty, you.x, you.z) <= p.pigGreetReach;
+    if (atFence && !pig.atFence) {
+      pig.look = p.pigLookSeconds;
+      if (!this.hungry('pig')) {
+        events.push({ type: 'grunt', x: pig.x, z: pig.z });
+        pig.sound = Math.max(pig.sound, p.gruntEvery * 0.5);
+      }
+    }
+    pig.atFence = atFence;
+    pig.look = Math.max(0, pig.look - dt);
+    pig.lookYaw = pig.look > 0 && you ? clamp(wrap(Math.atan2(you.x - pig.x, you.z - pig.z) - pig.heading), -0.8, 0.8) : 0;
     pig.speed = 0;
-    if (pig.mode === 'walk') {
+    if (pig.mode === 'walk' && !(pig.look > 0 && !calling)) {
       const dx = pig.tx - pig.x;
       const dz = pig.tz - pig.z;
       const d = Math.hypot(dx, dz);
@@ -488,6 +525,16 @@ export class FarmAnimals {
       // She grunts at an engine too, but only squeals for food.
       if (hungry && near) events.push({ type: 'squeal', x: pig.x, z: pig.z });
       else if (!hungry) events.push({ type: 'grunt', x: pig.x, z: pig.z });
+    }
+    // Snorts and snuffles as she roots and walks about, from her own stream: snuffling mostly with her nose in the ground.
+    if (pig.mode === 'root' || pig.mode === 'walk') {
+      pig.snort -= dt;
+      if (pig.snort <= 0) {
+        const pr = this.pigRandom;
+        pig.snort = p.snortEvery * (0.5 + pr());
+        const snuffle = pr() < (pig.mode === 'root' ? 0.65 : 0.35);
+        events.push({ type: snuffle ? 'snuffle' : 'snort', x: pig.x, z: pig.z });
+      }
     }
   }
 }

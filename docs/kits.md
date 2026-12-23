@@ -609,7 +609,7 @@ Heard, not seen: not stood in the line-up or priced.
 | --- | --- | ---: |
 | `PlaceBed` | A place's bed: looped layers of filtered noise (or a source of their own), each from a panner or all round, and one-off calls on their own clocks, played from what its heard function says | 3 |
 | `WorldCaller` | The way out for a call from a point in the world: heard within so far, through a panner there, duller the further off (the sheep's, the wildlife's) | 2 |
-| `noiseBuffer` | Seconds of white noise, looped by a bed and cut from for knocks and washes | 2 |
+| `noiseBuffer` | Seconds of white noise, looped by a bed and cut from for knocks and washes | 3 |
 | `owlKewick` | The female tawny owl's sharp "ke-wick" | 2 |
 | `owlHoot` | The male tawny owl's hoot, the long "hoo", a pause, and the wavering "hoo-oo-oo-oo" | 2 |
 | `pondDrip` | A drop into a pond, a quick falling plink | 2 |
