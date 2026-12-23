@@ -9,22 +9,21 @@ import { createRandom } from '../core/random.ts';
 import { timberTexture } from './kits/timber.ts';
 import { fencePostPieces, fenceRailGeometry, hexNettingMaterial, HEX_NETTING } from './kits/fencing.ts';
 import { orchardSpots } from './runGround.ts';
+import { henModel, henPose, poseHen, type HenBreedName, type HenModel } from './kits/farmAnimals.ts';
 import type { FarmAnimals } from './farmAnimals.ts';
 import type * as R from '@dimforge/rapier3d';
 
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 type GroundAt = (x: number, z: number) => number;
-/** A hen as drawn: her group, her neck to nod, her wings to flap, and her own phase so they don't all peck together. */
-interface HenBody { group: THREE.Group; neck: THREE.Group; wings: Array<{ pivot: THREE.Group, side: number }>; phase: number }
+/** A hen as drawn (the farm animals kit's `henModel`), her own phase so they don't all peck together, and the way she faced last frame (to step as she turns). */
+interface HenBody { model: HenModel; phase: number; heading: number }
 /** The pig as drawn. */
 interface PigBody { group: THREE.Group; body: THREE.Object3D; head: THREE.Object3D; legs: THREE.Group[] }
 
-const HEN_COLOURS = [
-  { body: 0x9a5a2c, wing: 0x7e4520 }, // brown
-  { body: 0xe9e4d6, wing: 0xd3ccb8 }, // white
-  { body: 0x7a3a22, wing: 0x5f2c19 }, // red
-  { body: 0x2b2b2e, wing: 0x1c1c1f }, // black
-];
+/** Each hen's size beside the kit's (#1397): a flock's hens differ by a few per cent, the Sussex the biggest, as a heavier breed. */
+const HEN_SIZE = [1, 1.05, 0.95, 0.98];
+/** The four hens' breeds (#1397): two rust-red hybrids, a Light Sussex and a speckled one, all hens. */
+const HEN_FLOCK: readonly HenBreedName[] = ['hybrid', 'sussex', 'hybrid', 'speckled'];
 const PIG_PINK = 0xe8a8a0;
 const FENCE_H = 1.05;
 
@@ -35,61 +34,6 @@ const shadowed = <T extends THREE.Object3D>(o: T): T => {
   });
   return o;
 };
-
-function buildHen(look: { body: number, wing: number }, phase: number): HenBody {
-  const g = new THREE.Group();
-  const feather = mat(look.body);
-  const wingMat = mat(look.wing);
-  const red = mat(0xc22a22);
-  const yellow = mat(0xd9a830);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), feather);
-  body.scale.set(0.115, 0.13, 0.19);
-  body.position.set(0, 0.22, 0);
-  g.add(body);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 6), wingMat);
-  tail.rotation.x = -2.1;
-  tail.position.set(0, 0.3, -0.2);
-  g.add(tail);
-  const wings = [];
-  for (const side of [-1, 1]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 0.1, 0.27, 0.0);
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.1, 0.2), wingMat);
-    w.position.set(side * 0.01, -0.04, -0.02);
-    pivot.add(w);
-    g.add(pivot);
-    wings.push({ pivot, side });
-  }
-  const neck = new THREE.Group(); // pivots at the shoulder so a peck tips it forward
-  neck.position.set(0, 0.28, 0.13);
-  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.14, 8), feather);
-  stalk.position.y = 0.07;
-  neck.add(stalk);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), feather);
-  head.position.set(0, 0.16, 0.015);
-  neck.add(head);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.045, 6), yellow);
-  beak.rotation.x = Math.PI / 2;
-  beak.position.set(0, 0.155, 0.065);
-  neck.add(beak);
-  const comb = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.05), red);
-  comb.position.set(0, 0.205, 0.012);
-  neck.add(comb);
-  const wattle = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 5), red);
-  wattle.position.set(0, 0.125, 0.05);
-  neck.add(wattle);
-  g.add(neck);
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.12, 5), yellow);
-    leg.position.set(side * 0.04, 0.06, 0.0);
-    g.add(leg);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.06), yellow);
-    foot.position.set(side * 0.04, 0.004, 0.015);
-    g.add(foot);
-  }
-  shadowed(g);
-  return { group: g, neck, wings, phase };
-}
 
 function buildPig(): PigBody {
   const g = new THREE.Group();
@@ -318,10 +262,12 @@ export class FarmAnimalsView {
     this.root.add(placed(buildHenHouse(random), spots.henHouse.x, spots.henHouse.z, groundAt));
     this.root.add(placed(buildPigArk(random), spots.ark.x, spots.ark.z, groundAt));
     this.root.add(buildTrough(spots.trough.x, spots.trough.z, 0, groundAt));
-    this.hens = animals.hens.map((_h, i) => {
-      const built = buildHen(HEN_COLOURS[i % HEN_COLOURS.length], i * 1.7);
-      this.root.add(built.group);
-      return built;
+    this.hens = animals.hens.map((h, i) => {
+      const model = henModel(HEN_FLOCK[i % HEN_FLOCK.length] ?? 'hybrid');
+      // each her own size, as hens of one flock are not (the critic saw four of one bird), and casting and taking shadows as main's hens did
+      model.group.scale.setScalar(HEN_SIZE[i % HEN_SIZE.length] ?? 1);
+      this.root.add(shadowed(model.group));
+      return { model, phase: i * 1.7, heading: h.heading };
     });
     this.pig = buildPig();
     this.root.add(this.pig.group);
@@ -334,15 +280,14 @@ export class FarmAnimalsView {
     const t = this.time;
     this.animals.hens.forEach((h, i) => {
       const v = this.hens[i];
-      v.group.position.set(h.x, this.groundAt(h.x, h.z), h.z);
-      v.group.rotation.y = h.heading;
-      const running = h.mode === 'run';
-      const walking = h.mode === 'walk';
-      // A peck is a quick nod forward from the shoulder, then up to look; a runner holds her head up, out in front.
-      const peck = h.mode === 'peck' ? Math.max(0, Math.sin(t * 6 + v.phase)) ** 2 : 0;
-      v.neck.rotation.x = running ? -0.2 : walking ? Math.sin(t * 5 + v.phase) * 0.12 : 0.15 + peck * 1.1;
-      v.group.position.y += running ? Math.abs(Math.sin(t * 16 + v.phase)) * 0.06 : walking ? Math.abs(Math.sin(t * 5 + v.phase)) * 0.012 : 0;
-      for (const w of v.wings) w.pivot.rotation.z = w.side * (running ? 0.5 + Math.sin(t * 28 + v.phase) * 0.6 : 0.05);
+      if (!v) return;
+      const g = v.model.group;
+      g.position.set(h.x, this.groundAt(h.x, h.z), h.z);
+      g.rotation.y = h.heading;
+      // She steps as she turns on the spot as well as when she walks (#1397).
+      const turning = dt > 0 ? Math.abs(Math.atan2(Math.sin(h.heading - v.heading), Math.cos(h.heading - v.heading))) / dt : 0;
+      v.heading = h.heading;
+      poseHen(v.model, henPose({ mode: h.mode, t, phase: v.phase, pace: Math.max(h.speed, turning * 0.05) }));
     });
     const pg = this.animals.pig;
     const v = this.pig;
