@@ -170,16 +170,12 @@ function buildBarn(c: BuildContext): ReturnType<typeof buildBarnShed> {
   return buildBarnShed({ ...c, layout });
 }
 
-function buildHedges({ scene, models, layout, heights, fields, fixedBox, random, scatter }: BuildContext): HedgeSwap {
+function buildHedges({ scene, models, layout, heights, fields, fixedBox, random }: BuildContext): HedgeSwap {
   const { hedgeThickness: T } = layout;
   const hedgeModel = model(models, 'hedge').scene;
-  const bushModel = model(models, 'bush').scene;
   const hedgeSize = modelBounds(hedgeModel).getSize(new THREE.Vector3());
-  const bushSize = modelBounds(bushModel).getSize(new THREE.Vector3());
   const blockReach = leafReach(hedgeModel, hedgeSize); // how far its leaves reach, so none hangs past the solid part (hedgeSolid.js, #829)
-  const bushReach = leafReach(bushModel, { x: bushSize.y, z: bushSize.y });
   const hedgeMatrices: THREE.Matrix4[] = [];
-  const bushMatrices: THREE.Matrix4[] = [];
   const farPieces: FarPiece[] = []; // the far version's strips (hedgeFar.ts), one for each block, from the same numbers
   const waterAt = farmWaterAt(layout, heights); // a hedge stops on the bank where its line runs into a stream or a pond (#1216)
 
@@ -188,7 +184,7 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random,
   for (const h of fields.hedges) {
     const own = h.height; // a hedge's own height, where it is taller than the rest
     const H = own === null || own === undefined ? layout.hedgeHeight : Number(own);
-    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, bushReach, waterAt });
+    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, waterAt }); // no bushes in them (#1124)
     const blocks: Array<{ s: number, x: number, z: number, top: number, width: number, gap: boolean }> = []; // { s, x, z, top, width, gap } for the far version: gap where a stretch starts (a gateway before it)
     let prevS: number | null = null;
     for (const b of lay.blocks) {
@@ -199,7 +195,6 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random,
       blocks.push({ s: b.s, x: b.x, z: b.z, top: b.y + H * b.tall * FAR_HEDGE_TOP, width: b.width * FAR_HEDGE_WIDTH, gap });
       prevS = b.s;
     }
-    for (const b of lay.bushes) bushMatrices.push(matrixAt(b.x, b.y, b.z, b.yaw, b.height / bushSize.y));
     const pointAt = lay.pointAt;
 
     // The far version: a strip for each block, from the middle between it and the last to the middle between it and the next, so a stretch of
@@ -225,7 +220,6 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random,
   const near = instanceModel(hedgeModel, hedgeMatrices, { castShadow: false });
   const far = buildFarHedges(farPieces, { tint: leafTint(hedgeModel) });
   scene.add(near, far);
-  scatter.bushes(models, bushMatrices);
   return new HedgeSwap(near, far);
 }
 

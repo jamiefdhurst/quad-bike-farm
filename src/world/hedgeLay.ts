@@ -1,6 +1,6 @@
-// One hedge line laid out as numbers (#829): its leafy blocks, the bushes in it and the boxes that are solid, so a test can check the boxes cover
-// the leaves. props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
-import { HEDGE_SOLID_HALF, HEDGE_WOBBLE, blockWidth, bushHeight } from './hedgeSolid.ts';
+// One hedge line laid out as numbers (#829): its leafy blocks and the boxes that are solid, so a test can check the boxes cover the leaves.
+// props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
+import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth } from './hedgeSolid.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
@@ -25,25 +25,21 @@ export interface HedgeLine {
 /** A leafy block of a hedge: how far along and across its line, where, how wide, its spin and how tall. */
 export interface HedgeBlock { s: number; across: number; x: number; z: number; y: number; width: number; spin: number; tall: number }
 
-/** A bush in a hedge. */
-export interface HedgeBush { x: number; z: number; y: number; height: number; yaw: number; s: number; across: number }
-
 /** A solid box of a hedge, from `s0` to `s1` along it, `turn` its yaw and its middle x, y, z. */
 export interface HedgeCollider { s0: number; s1: number; across?: number; x: number; z: number; y: number; hx: number; hy: number; hz: number; turn: number }
 
 /**
- * `o` is { T, H, heightAt, random, blockReach (leafReach of the hedge model), bushReach (leaf radius per metre of bush height), bushes: whether bushes grow here,
- *   waterAt(x, z): the water's depth there (waterAt.ts), so the hedge stops on the bank where its line runs into a stream or a pond (#1216) }.
- * Returns its blocks, bushes and solid boxes, and the point `across` m off its line `s` m along it.
+ * `o` is { T, H, heightAt, random, blockReach (leafReach of the hedge model), bushDraws: whether to take the draws the bushes it no longer has took
+ *   (below), waterAt(x, z): the water's depth there (waterAt.ts), so the hedge stops on the bank where its line runs into a stream or a pond (#1216) }.
+ * Returns its blocks and solid boxes, and the point `across` m off its line `s` m along it.
  */
-export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushReach, bushes: withBushes = true, waterAt = null }: {
-  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushReach: number, bushes?: boolean, waterAt?: At | null,
-}): { blocks: HedgeBlock[], bushes: HedgeBush[], colliders: HedgeCollider[], pointAt(s: number, across?: number): { x: number, z: number } } {
+export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushDraws = true, waterAt = null }: {
+  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushDraws?: boolean, waterAt?: At | null,
+}): { blocks: HedgeBlock[], colliders: HedgeCollider[], pointAt(s: number, across?: number): { x: number, z: number } } {
   const flip = h.dx - h.dz < 0 ? -1 : 1;
   const side = { x: -h.dz * flip, z: h.dx * flip };
   const pointAt = (s: number, across = 0): { x: number, z: number } => ({ x: h.x1 + h.dx * s + side.x * across, z: h.z1 + h.dz * s + side.z * across });
   const blocks: HedgeBlock[] = [];
-  const bushes: HedgeBush[] = [];
   // A disc of leaves in the water, tried at its middle and eight points round its edge. One in it is left out, its draws taken all the same, so
   // no other hedge's blocks move (#1216).
   // Asked only near a half-metre try of the line's solid width that is wet: leaves stay inside that width, and water is never narrower than a metre.
@@ -83,16 +79,16 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
     const { x, z } = pointAt(s, across);
     const block = { s, across, x, z, y: heightAt(x, z) - 0.2, width, spin: random() * Math.PI * 2, tall: 0.8 + random() * 0.45 };
     if (!wetDisc(x, z, blockReach * width, s)) blocks.push(block);
-    if (withBushes && !h.coarse && random() < 0.3) {
+    // The hedges had a bush in about a third of their blocks until #1124 dropped them: capped to stay inside the solid part (#829), every one was
+    // hidden in the blocks. Its draws are still taken and thrown away, as the builder's stream runs on through every hedge and a draw dropped here
+    // would move every block after it. A bush took its chance, where it stood across and along, and its height; then its turn, but only where
+    // it stood clear of a gateway by its reach and 0.3 m. Every bush was cut to the height that brought its reach to the solid part and a hand
+    // (the bush model's reach, 0.95 m a metre of height, was over that at its least height of 2.3 m), so the reach is that, less how far across.
+    if (bushDraws && !h.coarse && random() < 0.3) {
       const off = (random() - 0.5) * T * 0.8;
       const bs = s + (random() - 0.5);
-      const height = bushHeight(random(), bushReach, off);
-      // Not within its own reach of a gateway either.
-      if (h.gaps.some((g) => Math.abs(bs - g.at) < g.half + bushReach * height + 0.3)) continue;
-      const b = pointAt(bs, off);
-      const yaw = random() * Math.PI * 2; // drawn before the water is asked, so a bush left out takes its draws too
-      if (wetDisc(b.x, b.z, bushReach * height, bs)) continue;
-      bushes.push({ x: b.x, z: b.z, y: heightAt(b.x, b.z) - 0.3, height, yaw, s: bs, across: off });
+      random(); // its height
+      if (!h.gaps.some((g) => Math.abs(bs - g.at) < g.half + (HEDGE_SOLID_HALF + HEDGE_LEAF_SLACK - Math.abs(off)) + 0.3)) random(); // its turn
     }
   }
 
@@ -162,7 +158,7 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
       });
     }
   }
-  return { blocks, bushes, colliders, pointAt };
+  return { blocks, colliders, pointAt };
 }
 
 const LANE_CHUNK = 6; // m a lane hedge's collider is at longest

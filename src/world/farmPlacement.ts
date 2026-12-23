@@ -215,31 +215,29 @@ export function buildingThings(layout: PlacementLayout): Placed[] {
 /**
  * Everything the farm places, from `layout` (the new farm's, `LAYOUT`): [{ kind, name, x, z, corners, solid, owner?, water?, gate?, reserved? }], game metres.
  * `owner` is the field (a key of `fields.polygons`) or the rectangle it belongs inside; `water` true for what stands in water on purpose (a bridge,
- * a pond); `gate` for a gate, which fills its gateway; `reserved` for the thing a reserved spot is kept for. `reach` is the hedge and bush models'
- * leaf reach (hedgeSolid.js `leafReach`: `{ block, bush }`), which only the game's models know; without it a block's leaves are taken to reach its
+ * a pond); `gate` for a gate, which fills its gateway; `reserved` for the thing a reserved spot is kept for. `reach` is the hedge model's
+ * leaf reach (hedgeSolid.js `leafReach`: `{ block }`), which only the game's models know; without it a block's leaves are taken to reach its
  * solid half-thickness. `fields` and `roads` may be passed in when the caller has them.
  */
 export function farmPlacements(
   layout: PlacementLayout,
-  { fields = createFields(layout), roads = roadNetwork(layout), reach = null }: { fields?: Fields, roads?: Roads, reach?: { block?: number, bush?: number } | null } = {},
+  { fields = createFields(layout), roads = roadNetwork(layout), reach = null }: { fields?: Fields, roads?: Roads, reach?: { block?: number } | null } = {},
 ): Placed[] {
   const out: Placed[] = [];
   const add = (...things: Placed[]): number => out.push(...things);
   const T = layout.hedgeThickness;
   const flat = () => 0; // the rules are on the plan: no height is asked of what is laid
   const blockReach = reach?.block ?? HEDGE_SOLID_HALF / 1.5;
-  const bushReach = reach?.bush ?? 0.5;
 
-  // The farm's hedges (props.ts `buildHedges`): every block's leaves, every bush and every solid box, from the builder's own stream.
+  // The farm's hedges (props.ts `buildHedges`): every block's leaves and every solid box, from the builder's own stream (no bushes, #1124).
   {
     const random = streamFor('buildHedges');
     const { waterAt } = placementContext(layout, { fields, roads }); // the hedges stop at the water's edge (#1216)
     for (const h of fields.hedges) {
       const between = h.between; // (a list of the two fields' names, or not there)
       const name = `hedge ${Array.isArray(between) ? between.join('|') : ''}`.trim();
-      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, bushReach, waterAt });
+      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, waterAt });
       for (const b of lay.blocks) add(disc('hedgeLeaves', name, b.x, b.z, blockReach * b.width, false));
-      for (const b of lay.bushes) add(disc('hedgeLeaves', `${name} bush`, b.x, b.z, bushReach * b.height, false));
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }
   }

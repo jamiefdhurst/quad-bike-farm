@@ -38,9 +38,8 @@ export function outline(verts) {
   return [...half(pts), ...half([...pts].reverse())];
 }
 
-/** How far the hedge block's and the bush's leaves reach (hedgeSolid.js `leafReach`), as props.js works them out from the models: `{ block, bush }`. */
+/** How far the hedge block's leaves reach (hedgeSolid.js `leafReach`), as props.js works it out from the model: `{ block }`. The hedges have no bushes (#1124). */
 export function hedgeReach() {
   const hedge = glbModel('hedge');
-  const bush = glbModel('bush');
-  return { block: leafReach(hedge.root, hedge.size), bush: leafReach(bush.root, { x: bush.size.y, z: bush.size.y }) };
+  return { block: leafReach(hedge.root, hedge.size) };
 }
