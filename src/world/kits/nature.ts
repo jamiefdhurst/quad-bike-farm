@@ -486,7 +486,7 @@ function drawLandmarkLeaves(
       for (let j = 0; j < n; j++) {
         const a = dir + ((j / (n - 1)) - 0.5) * 2.6 + (rnd() - 0.5) * 0.3;
         const under = rnd() < 0.1; // a few turned to show their undersides, only a little paler: more, or paler, and the crown is speckled white
-        oakLeaf(x, y, (25 + rnd() * 8) * s, (10 + rnd() * 3) * s, a, under ? tone(70, 90, 52, 0.2) : tone(42, 70, 28, 0.4));
+        oakLeaf(x, y, (25 + rnd() * 8) * s, (10 + rnd() * 3) * s, a, under ? tone(76, 98, 56, 0.2) : tone(48, 80, 31, 0.4));
       }
     };
     // A clump, not a frond: short shoots crowded up the top two thirds, each ending in a full rosette, so the card reads as a rounded mass of
@@ -1687,7 +1687,7 @@ export function twigSprays(
     const side = new THREE.Vector3().crossVectors(facing, along).normalize();
     const len = spec.len * size * (0.7 + random() * 0.5) * (1 - 0.3 * rim);
     const low = Math.min(1, Math.max(0, (e.y + 1) / 2));
-    const k = Math.max(0.62, 1 - spec.dark * (1 - depth)) * (0.84 + 0.16 * low) * (0.9 + random() * 0.2);
+    const k = Math.max(0.72, 1 - spec.dark * (1 - depth)) * (0.84 + 0.16 * low) * (0.9 + random() * 0.2);
     const wide = len / (spec.shape ?? SPRAY_SHAPE);
     addCard(out, foot.addScaledVector(along, -len * 0.08), along, side, len, wide, spec.segs, spec.bend, spec.col, sprayShade(random, leaf, k), light);
   }

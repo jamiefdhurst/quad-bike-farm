@@ -177,7 +177,7 @@ describe('the nine landmarks', () => {
 });
 
 describe('the crowns: leaves, not blobs (#955)', () => {
-  const CROWNS = { loneOak: 'oakLeaves', bigOaks: 'oakLeaves', pollardOak: 'oakLeaves', loneAsh: 'ashLeaves', brookAlders: 'alderLeaves', farPond: 'willowCrown' };
+  const CROWNS = { loneOak: 'oakLeaves', bigOaks: 'oakLeaves', pollardOak: 'oakLeaves', loneAsh: 'ashLeaves', brookAlders: 'alderLeaves', farPond: 'alderLeaves' };
   const crowns = (kind) => {
     const found = [];
     built[kind].group.userData.body.traverse((o) => o.isMesh && o.name === CROWNS[kind] && found.push(o));

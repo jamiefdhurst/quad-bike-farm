@@ -88,7 +88,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder, willow |  | 1 | 288 | 1 | 2 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
-| `weepingWhips` | A weeping willow's whips: each leaves its branch, bows over and falls nearly to the ground, its leaves along it, coming to a point | random, kind, starts, bottom, { width, leaf } |  |  | 1 | 300 | 1 | 1 |
+| `weepingWhips` | A weeping willow's whips: each leaves its branch, bows over and falls nearly to the ground, its leaves along it, coming to a point | random, kind, starts, bottom, { width, leaf } |  |  | 1 | 300 | 1 | 0 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 4 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 4 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
