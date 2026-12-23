@@ -7,7 +7,7 @@ import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 export const SHED_PIECES = {
   compressor: {
     name: 'Compressor',
-    blurb: 'Sets the tyre pressures (the toolbox pump is gone), and seals a leaking bead, a dud valve core and uneven or cold-shrunk tyres.',
+    blurb: 'Sets the tyre pressures about four times quicker than the foot pump, and seals a leaking bead, a dud valve core and uneven or cold-shrunk tyres.',
   },
   washer: {
     name: 'Parts washer',
@@ -129,8 +129,8 @@ export class Shed {
 }
 
 /**
- * Why a vehicle's tyre pressures can't be changed from the toolbox, or null if they can: the pump is gone, they are set at the barn's compressor, so it has to
- * be bought and delivered, and the vehicle within the hose's reach.
+ * Why a vehicle's tyres can't have the compressor's air, or null if they can: it has to be bought and delivered, and the vehicle within the hose's
+ * reach. Without it the foot pump does the job, slower (workshop.ts tuneWhyNot, #2121).
  */
 export function pressureWhyNot(
   shed: Pick<Shed, 'has' | 'onTheWay'>, day: number, compressor: Spot, x: number, z: number, reach: number = DEFAULT_SHED_PARAMS.hoseReach,
@@ -138,7 +138,7 @@ export function pressureWhyNot(
   if (!shed.has('compressor', day)) {
     return shed.onTheWay('compressor', day)
       ? 'The compressor turns up tomorrow morning'
-      : 'The toolbox pump is gone: tyre pressures are set at a compressor. There is one in the catalogue on the workbench';
+      : 'There is no compressor: the foot pump from the tool board does it, slower. There is one in the catalogue on the workbench';
   }
   return inHoseReach(compressor, x, z, reach) ? null : "The compressor's hose does not reach this far: bring it into the barn";
 }

@@ -598,7 +598,7 @@ export class Workshop {
     if (kind === 'puncture' && !noAir) this.levelTyres(unit); // pumping up is pumping up, whether or not there was a puncture
     const done = unit.quad.faults.fix(kind, { rough: true });
     if (done && part) this.game.spares.take(part);
-    this.game.hud.toast(done ? (noAir ? `${REPAIR_DONE[kind]}. It needs air from the compressor, though` : REPAIR_DONE[kind]) : REPAIR_NOTHING[kind]);
+    this.game.hud.toast(done ? (noAir ? `${REPAIR_DONE[kind]}. It needs pumping up, though: the foot pump is on the tool board` : REPAIR_DONE[kind]) : REPAIR_NOTHING[kind]);
     if (done) for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
 
