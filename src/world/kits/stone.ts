@@ -8,6 +8,7 @@
 //   slate      stone slates for a roof, courses shrinking to the ridge (the neighbour's farmhouse)
 //   gritstone  a weathered gritstone block or boulder with lichen and moss (the field landmarks, the Moor)
 //   pit        flint and gravel in a sandy matrix for the Old Pit's stones and boulders
+//   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
 
 import { canvasTexture } from '../outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
@@ -307,7 +308,113 @@ function pit(random: () => number): Texture {
   });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit };
+/**
+ * A weathered field stone (#899), one tile about a metre across, for the hill's stones (the flask rock, its cairn, the hut's drawbar stone): grey
+ * sandstone in beds a few centimetres thick, each its own shade with a fine dark line where it parts from the next and a fine grain along it,
+ * pitting, and lichen in pale grey-white crusts with a dark rim, yellow-green rosettes and the odd small orange one. Drawn to tile both ways; the
+ * moss on its north side is the rocks' material's (`rockMaterial` in kits/nature.ts), as it is the way the stone faces. Not the `gritstone` kind,
+ * which is a coarse block with no beds and its own moss painted on, where these take their moss from the way they face.
+ */
+function field(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(134, 130, 120);
+    ctx.fillRect(0, 0, w, h);
+    // Anything near an edge is drawn again across it, so the tile meets itself.
+    const wrapped = (x: number, y: number, r: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) if (x + dx > -r && x + dx < w + r && y + dy > -r && y + dy < h + r) draw(x + dx, y + dy);
+    };
+    // The beds: bands across the tile, wavy (a whole number of waves across, so they meet at its edges), each a shade of its own.
+    let y = 0;
+    const lines: Array<{ y: number, amp: number, waves: number, phase: number }> = [];
+    while (y < h - 10) {
+      const thick = 14 + random() * 34;
+      const l = 118 + random() * 22;
+      const warm = random() * 10;
+      const amp = 1 + random() * 3;
+      const waves = 1 + Math.floor(random() * 3);
+      const phase = random() * Math.PI * 2;
+      const edge = (x: number, at: number): number => at + Math.sin((x / w) * Math.PI * 2 * waves + phase) * amp;
+      // Faint: a stone's beds show only close to, so a rounded stone doesn't read as a map's contours (the critic, #899).
+      ctx.fillStyle = rgba(l + warm, l + warm * 0.5, l - 8, 0.35);
+      ctx.beginPath();
+      ctx.moveTo(0, edge(0, y));
+      for (let x = 0; x <= w; x += 8) ctx.lineTo(x, edge(x, y));
+      for (let x = w; x >= 0; x -= 8) ctx.lineTo(x, edge(x, Math.min(h, y + thick)));
+      ctx.closePath();
+      ctx.fill();
+      lines.push({ y, amp, waves, phase });
+      y += thick;
+    }
+    // The grain: fine flecks drawn out along the beds.
+    for (let i = 0; i < 1500; i++) {
+      const l = 80 + random() * 110;
+      ctx.fillStyle = rgba(l + 6, l, l - 10, 0.14 + random() * 0.2);
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 5, 1);
+    }
+    // The bedding lines, where one bed parts from the next: fine, dark, broken in places.
+    for (const b of lines) {
+      if (b.y === 0) continue;
+      ctx.strokeStyle = rgba(58, 54, 46, 0.16 + random() * 0.14);
+      ctx.lineWidth = 0.8 + random() * 1.1;
+      ctx.beginPath();
+      let down = true;
+      for (let x = 0; x <= w; x += 4) {
+        const yy = b.y + Math.sin((x / w) * Math.PI * 2 * b.waves + b.phase) * b.amp;
+        if (down) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+        down = random() < 0.25; // broken often, so it is a parting here and there and not a drawn line
+      }
+      ctx.stroke();
+    }
+    // Speckle: the grit the stone is made of, light and dark grains all over.
+    for (let i = 0; i < 1400; i++) {
+      const l = random() < 0.5 ? 70 + random() * 30 : 170 + random() * 40;
+      ctx.fillStyle = rgba(l, l - 2, l - 8, 0.2 + random() * 0.25);
+      ctx.fillRect(random() * w, random() * h, 1 + random(), 1 + random());
+    }
+    for (let i = 0; i < 140; i++) {
+      ctx.fillStyle = rgba(46, 42, 36, 0.12 + random() * 0.2);
+      const x = random() * w;
+      const yy = random() * h;
+      const r = 0.5 + random() * 1.1;
+      wrapped(x, yy, r, (px, py) => { ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); });
+    }
+    // Lichen: crusts of small overlapping dots, ragged at the edge and see-through to the stone, pale grey-white (some with a darker edge where
+    // the crust meets the next), yellow-green, and the odd small orange.
+    for (let i = 0; i < 34; i++) {
+      const x = random() * w;
+      const yy = random() * h;
+      const pick = random();
+      const r = pick < 0.9 ? 4 + random() * 9 : 2 + random() * 3;
+      const col: [number, number, number] = pick < 0.55 ? [184, 186, 172] : pick < 0.9 ? [160, 164, 96] : [192, 128, 60];
+      const rim = random() < 0.6;
+      const dots = Array.from({ length: 16 }, () => {
+        const a = random() * Math.PI * 2;
+        const d = Math.sqrt(random()) * r;
+        return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: 0.7 + random() * 1.6, alpha: 0.25 + random() * 0.3 };
+      });
+      wrapped(x, yy, r + 4, (px, py) => {
+        if (rim) {
+          // A darker edge: the same dots again, darker and a little out from the crust, so it is ragged rather than a drawn ring.
+          ctx.fillStyle = rgba(70, 66, 54, 0.18);
+          for (const d of dots) {
+            ctx.beginPath();
+            ctx.arc(px + d.dx * 1.15, py + d.dy * 1.15, d.s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        for (const d of dots) {
+          ctx.fillStyle = rgba(col[0], col[1], col[2], d.alpha);
+          ctx.beginPath();
+          ctx.arc(px + d.dx, py + d.dy, d.s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+  });
+}
+
+const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */
