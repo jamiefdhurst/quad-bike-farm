@@ -7,7 +7,7 @@
 //   pigTexture()           her painted atlas: pinkish white skin under white bristles, black spots, mud up her legs and along her belly,
 //                          the pinker ears, the wet disc of her snout with its nostrils, pale horn trotters, the tassel of her tail
 //   pigPose(state)         where her parts go for what she is doing: a short-stepped walk in diagonal pairs, her snout down rooting in
-//                          nudges, her head up and round to look at you, lying on her belly, the ears flopping with it, the tail swishing
+//                          nudges, her head up and round to look at you, lying flat on her side, the ears flopping with it, the tail swishing
 //   posePig(model, pose)   puts a pose on a model
 
 import * as THREE from 'three';
@@ -57,17 +57,26 @@ function inPatch(g: Ctx, patch: Patch, draw: (x: number, y: number, w: number, h
   g.restore();
 }
 
-/** An irregular blotch round (cx, cy), `rx` by `ry` px: a few overlapping ellipses, as an Old Spot's spots are blotches, not circles. */
+/**
+ * An irregular blotch round (cx, cy), `rx` by `ry` px: a closed outline whose radius wanders with three slow waves, as an Old Spot's spots are
+ * rounded blotches with soft lobed edges. A burst of small ellipses (rounds 1 to 6) read as a starburst close to.
+ */
 function blotch(g: Ctx, r: Random, cx: number, cy: number, rx: number, ry: number, colour: string): void {
+  const waves = [2, 3, 5].map((k) => ({ k, a: (0.16 / k) * (0.6 + r() * 0.8), p: r() * Math.PI * 2 }));
+  const turn = r() * Math.PI;
   g.fillStyle = colour;
-  for (let i = 0; i < 16; i++) {
-    const a = r() * Math.PI * 2;
-    const d = i < 2 ? r() * 0.2 : 0.25 + r() * 0.5;
-    const k = i < 2 ? 0.6 : 0.18 + r() * 0.3;
-    g.beginPath();
-    g.ellipse(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, rx * k * (0.7 + r() * 0.6), ry * k * (0.7 + r() * 0.6), r() * Math.PI, 0, Math.PI * 2);
-    g.fill();
+  g.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const k = 1 + waves.reduce((n, w) => n + w.a * Math.sin(w.k * a + w.p), 0);
+    const x = Math.cos(a) * k;
+    const y = Math.sin(a) * k;
+    const px = cx + (x * Math.cos(turn) - y * Math.sin(turn) * 0.6) * rx;
+    const py = cy + (x * Math.sin(turn) * 0.6 + y * Math.cos(turn)) * ry;
+    if (i) g.lineTo(px, py);
+    else g.moveTo(px, py);
   }
+  g.fill();
 }
 
 /** Short strokes along the patch's length: her bristles, pale on her skin (a haze from a few metres). */
@@ -100,8 +109,8 @@ function mud(g: Ctx, r: Random, cx: number, cy: number, sx: number, sy: number, 
 
 /** Her spots, as (round from under her belly, along her from the neck, size in metres): fewer and bigger on her rump and flanks. */
 const SPOTS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.3, 0.76, 0.16], [0.21, 0.55, 0.08], [0.37, 0.3, 0.11], [0.17, 0.84, 0.09],
-  [0.71, 0.8, 0.14], [0.78, 0.6, 0.1], [0.66, 0.2, 0.07], [0.53, 0.84, 0.11], [0.47, 0.47, 0.05],
+  [0.3, 0.76, 0.12], [0.21, 0.55, 0.07], [0.37, 0.3, 0.09], [0.17, 0.84, 0.07],
+  [0.71, 0.8, 0.11], [0.78, 0.6, 0.08], [0.66, 0.2, 0.06], [0.53, 0.84, 0.09], [0.47, 0.47, 0.045],
 ];
 
 /** Paints her whole atlas. Draws from its own stream, so she is the same every time and moves nothing else. */
@@ -335,14 +344,14 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.48],
   headTilt: 0.45,
-  ear: [0.07, 0.125, 0.12],
+  ear: [0.085, 0.125, 0.12],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
-  eye: [0.1, 0.045, 0.12],
+  eye: [0.136, 0.05, 0.12],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.3, yaw: 0.2, roll: 0.15, length: 0.22, width: 0.08 };
+const EAR = { pitch: 0.3, yaw: 0.2, roll: 0.15, length: 0.22, width: 0.09 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
@@ -356,7 +365,7 @@ const BODY = {
 function bodyRing(s: number): Ring {
   const top = curve(BODY.top, s);
   const bottom = curve(BODY.bottom, s);
-  const front = s < 0.1 ? Math.sqrt(Math.max(0, 1 - ((0.1 - s) / 0.1) ** 2)) : 1; // closed inside her head's jowl
+  const front = s < 0.16 ? Math.max(0, 1 - ((0.16 - s) / 0.16) ** 2) ** 0.35 : 1; // closed inside her head's jowl, full right up to it so no rim shows where they meet
   const back = s > 0.86 ? Math.max(0, 1 - ((s - 0.86) / 0.14) ** 2) ** 0.5 : 1; // a round rump over her hams
   const c = front * back;
   const mid = bottom + (top - bottom) * 0.52;
@@ -373,7 +382,15 @@ const TAIL_ROOT = (() => {
 function bodyGeometry(): THREE.BufferGeometry {
   const rings = Array.from({ length: 46 }, (_, i) => bodyRing(i / 45));
   const geo = onto(lathe(rings, 40), 'body');
-  return bake([shaded(geo, (_x, y) => 0.6 + 0.4 * Math.min(1, Math.max(0, (y - 0.28) / 0.45)) ** 0.7)]);
+  // A cleft down her back end between the hams, from under her tail to her udder, so from behind she is two rounds and not one egg (round 6).
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const behind = Math.max(0, (BODY.back + 0.2 - pos.getZ(i)) / 0.2);
+    const below = Math.min(1, Math.max(0, (TAIL_ROOT[1] - 0.04 - pos.getY(i)) / 0.12)) * Math.min(1, Math.max(0, (pos.getY(i) - 0.36) / 0.08));
+    pos.setZ(i, pos.getZ(i) + 0.07 * behind * below * Math.exp(-((pos.getX(i) / 0.05) ** 2)));
+  }
+  geo.computeVertexNormals();
+  return bake([shaded(geo, (x, y, z) => (0.6 + 0.4 * Math.min(1, Math.max(0, (y - 0.28) / 0.45)) ** 0.7) * (z < BODY.back + 0.08 ? 0.82 + 0.18 * Math.min(1, Math.abs(x) / 0.06) : 1))]);
 }
 
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
@@ -416,7 +433,7 @@ function headGeometry(): THREE.BufferGeometry {
   fan.setAttribute('uv', new THREE.Float32BufferAttribute(duv, 2));
   fan.computeVertexNormals();
   const eyes = [-1, 1].map((side) => {
-    const eye = new THREE.SphereGeometry(0.012, 10, 8);
+    const eye = new THREE.SphereGeometry(0.016, 10, 8);
     eye.translate(side * PIG.eye[0], PIG.eye[1], PIG.eye[2]);
     return shaded(onto(eye, 'eye'));
   });
@@ -432,8 +449,8 @@ function earGeometry(): THREE.BufferGeometry {
     const t = (z + 1) / 2;
     const X = x * EAR.width * (0.6 + 0.6 * t);
     const edge = (X / EAR.width) ** 2;
-    const root = Math.max(0, 0.15 - t) * 0.15; // its root sunk into her head
-    return [X, y * 0.008 - 0.025 * edge - 0.04 * t * t - root, t * EAR.length]; // cupped across, falling away toward its tip
+    const root = Math.max(0, 0.3 - t) * 0.2; // its root sunk well into her poll, so no sky shows under it
+    return [X, y * (0.006 + 0.02 * (1 - t) ** 2) - 0.025 * edge - 0.04 * t * t - root, t * EAR.length]; // thick at its root, thin toward its tip, cupped across and falling away
   });
   const pos = geo.getAttribute('position');
   const normal = geo.getAttribute('normal');
@@ -455,8 +472,8 @@ function trotter(ground: number): THREE.BufferGeometry[] {
   for (const side of [-1, 1]) {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
-      const lean = y > 0 ? 0.6 * front : 0; // the top slopes down to the toe's point
-      return [side * (0.0128 + 0.008 * front) + x * 0.0116 * (1 - 0.5 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.025 + z * 0.04]; // wedges no wider than her leg, a V cleft between
+      const lean = y > 0 ? 0.35 * front : 0; // the top slopes a little to a blunt toe, not a point (a claw lying down, round 6)
+      return [side * (0.0128 + 0.005 * front) + x * 0.0116 * (1 - 0.2 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.022 + z * 0.032]; // wedges no wider than her leg, a V cleft between
     });
     parts.push(shaded(onto(toe, 'hoof'), () => 0.9));
     const dew = new THREE.SphereGeometry(0.011, 6, 5);
