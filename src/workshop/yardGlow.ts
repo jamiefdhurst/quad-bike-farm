@@ -56,37 +56,59 @@ function standsIn(m: THREE.Object3D, root: THREE.Object3D): boolean {
   return !BODY.has(named);
 }
 
-const box = new THREE.Box3();
 const size = new THREE.Vector3();
 const scale = new THREE.Vector3();
+const local = new THREE.Vector3();
+const inverse = new THREE.Matrix4();
+
+/** Mesh `m`'s own box, worked out once for its geometry; null for one with nothing in it. */
+function ownBox(m: THREE.Mesh): THREE.Box3 | null {
+  if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+  return m.geometry.boundingBox;
+}
 
 /** How long mesh `m` is at its longest, in metres, whichever way the vehicle faces: its own box, at its scale in the world. */
 export function longestOf(m: THREE.Mesh): number {
-  const geometry = m.geometry;
-  if (!geometry.boundingBox) geometry.computeBoundingBox();
-  if (!geometry.boundingBox) return Infinity;
-  geometry.boundingBox.getSize(size).multiply(m.getWorldScale(scale));
+  const own = ownBox(m);
+  if (!own) return Infinity;
+  own.getSize(size).multiply(m.getWorldScale(scale));
   return Math.max(Math.abs(size.x), Math.abs(size.y), Math.abs(size.z));
 }
 
 /**
+ * How far `at`, in the world, is from mesh `m`'s own box, in metres: measured in the mesh's own frame, so it is the same however far its
+ * wheel has rolled or whichever way the vehicle faces (a box squared to the world's axes grows and shrinks with both).
+ */
+export function distanceTo(m: THREE.Mesh, at: THREE.Vector3): number {
+  const own = ownBox(m);
+  if (!own) return Infinity;
+  local.copy(at).applyMatrix4(inverse.copy(m.matrixWorld).invert());
+  m.getWorldScale(scale);
+  return own.distanceToPoint(local) * Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+}
+
+/** Whether mesh `m` is a tyre (detail/tread.ts marks its geometry), which a valve on its wheel lights whichever way the wheel has rolled. */
+const isTyre = (m: THREE.Mesh): boolean => !!m.geometry.userData['tyre'];
+
+/**
  * The one mesh a part glows by when it draws nothing of its own, or is a spot on a bigger node (the starter motor's mark on the crankcase,
  * a tyre's valve on its wheel): the drawn one under `root` that its target, at `at` in the world, sits on, within `radius` of it, that
- * glowMeshes would light: the nearest, and of those it is inside the smallest. `own`: `root` is the part's own node (a valve's wheel), so
- * any of its meshes is the part (a valve lights its tyre, which it is inside, on every wheel alike); otherwise `root` is the whole vehicle,
- * and the mesh must be no longer than STAND_IN_LONGEST, not a panel of the body and not on a wheel. Null where there is none, as on a part
- * marked on the bodywork.
+ * glowMeshes would light: the nearest (distanceTo), and of those it is inside the smallest. `own`: `root` is the part's own node (a valve's
+ * wheel), so any of its meshes is the part, however far off, and its tyre, if it has one, outright (a valve lights its tyre on every wheel,
+ * however far each has rolled); otherwise `root` is the whole vehicle, and the mesh must be within `radius`, no longer than
+ * STAND_IN_LONGEST, not a panel of the body and not on a wheel. Null where there is none, as on a part marked on the bodywork.
  */
 export function meshUnder(root: THREE.Object3D, at: THREE.Vector3, radius: number, pool: MaterialPool, own = false): THREE.Mesh | null {
+  const meshes = glowMeshes(root, pool, new Set());
+  if (own) for (const m of meshes) if (isTyre(m)) return m;
   let best: THREE.Mesh | null = null;
   let bestD = Infinity;
   let bestLong = Infinity;
-  for (const m of glowMeshes(root, pool, new Set())) {
+  for (const m of meshes) {
     if (!own && !standsIn(m, root)) continue;
     const long = longestOf(m);
-    box.setFromObject(m);
-    const d = box.distanceToPoint(at);
-    if (d > radius || (!own && long > STAND_IN_LONGEST)) continue;
+    const d = distanceTo(m, at);
+    if (!own && (d > radius || long > STAND_IN_LONGEST)) continue;
     if (d > bestD || (d === bestD && long >= bestLong)) continue;
     best = m;
     bestD = d;

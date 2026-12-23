@@ -400,13 +400,13 @@ describe('a slow puncture, from the foot pump on the tool board to the job (#186
 describe('the parts the open toolbox has a job on glow (#1870)', () => {
   // A quad, a side-by-side, the tractor and a bike: their parts and how they are drawn differ.
   const VEHICLES = ['farm300', 'yak', 'hartley', 'shepherd'];
-  // The offered parts that glow nothing: each draws nothing of its own and sits on nothing small enough to stand in for it, or (the
-  // Shepherd's front valve) on a wheel that draws nothing it would light. docs/decisions/items.md, "#1870", has the count on every vehicle.
+  // The offered parts that glow nothing: each draws nothing of its own and sits on nothing small enough to stand in for it, or on a body
+  // panel. docs/decisions/items.md, "#1870", has the count on every vehicle.
   const GLOW_NOTHING = {
     farm300: [],
     yak: ['battery', 'blackTerminal', 'tankFiller'],
     hartley: ['engineMounts', 'drainPlug', 'battery', 'blackTerminal', 'podClamp'],
-    shepherd: ['valve_fl'],
+    shepherd: ['chainGuard'],
   };
 
   /** The vehicle by the open box, its offers found and a frame of the glow run `t` seconds into its pulse; each mesh's own material kept to compare. */
@@ -504,6 +504,28 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
       }
     }
     y.pick.unglow();
+  });
+
+  it('lights the same meshes however far the wheels have rolled and whichever way the vehicle faces', () => {
+    for (const id of VEHICLES) {
+      const y = glowing(id);
+      const model = y.unit.quad.model;
+      const lit = (pose) => y.offered.map(({ g }, i) => `${pose} ${g.part}: ${[...y.pick.partMeshes(i, y.pool)].map((m) => m.id).join(',')}`);
+      const atRest = lit('').map((s) => s.trim());
+      const spins = [];
+      model.traverse((o) => o.name === 'spin' && spins.push(o));
+      expect(spins.length, id).toBeGreaterThan(1);
+      for (const turn of [0.4, 1.1, 2]) {
+        for (const s of spins) s.rotation.x += turn;
+        model.rotation.y += turn * 0.7;
+        model.updateMatrixWorld(true);
+        expect(lit('').map((s) => s.trim()), `${id} turned ${turn}`).toEqual(atRest);
+      }
+      for (const s of spins) s.rotation.x -= 3.5; // back as it was, for the tests after
+      model.rotation.y -= 3.5 * 0.7;
+      model.updateMatrixWorld(true);
+      y.pick.unglow();
+    }
   });
 
   it('goes when the box is picked up or shut, you get on, the bench opens or a job starts, and comes back when it can', () => {
