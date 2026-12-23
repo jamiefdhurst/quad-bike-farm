@@ -16,7 +16,7 @@ import { FUEL_AIR_KINDS, isFuelAirKind } from './fuelAirSteps.ts';
 import { isKitYardKind, kitWhyNot, silencerOffWhy } from './kitYardSteps.ts';
 import { jobSpec, type HandJobSpec } from './handJob.ts';
 import { WorkshopManual, type ManualGame } from './manualHost.ts';
-import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.ts';
+import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, offFirst, withEngineRunning, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.ts';
 import type { Bay, BenchParams } from './benchJobs.ts';
 import { type JobEngine, type JobEvent, type JobFaults, type JobFuel, type JobMotWear, type JobTyres, type FitKit, type PodHands, type TyreJob } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
@@ -217,15 +217,18 @@ export class Bench {
     });
   }
 
-  /** What the bench opens on: the first candidate that is switched off, so a vehicle left running in a bay never keeps you from a find standing there. */
+  /**
+   * What the bench opens on: the first candidate that isn't being cranked, so one being started in a bay never keeps you from a find standing
+   * there. One left running is opened on, as its four adjustments can be made so (#2122), and the last row reaches the next.
+   */
   unitAtBench(): BenchUnit | null {
     const all = this.candidates();
-    return all.find((u) => !u.engine.isRunning && u.engine.state !== 'cranking') ?? all[0] ?? null;
+    return all.find((u) => u.engine.state !== 'cranking') ?? all[0] ?? null;
   }
 
-  /** The one the "work on the other" row switches to: the next of the candidates after this one that is switched off, or null when there is no other. */
+  /** The one the "work on the other" row switches to: the next of the candidates after this one that isn't being cranked, or null when there is no other. */
   otherUnit(unit: BenchUnit | null = this.unit): BenchUnit | null {
-    const all = this.candidates().filter((u) => u === unit || (!u.engine.isRunning && u.engine.state !== 'cranking'));
+    const all = this.candidates().filter((u) => u === unit || u.engine.state !== 'cranking');
     return all.some((u) => u !== unit) ? all[((unit ? all.indexOf(unit) : -1) + 1) % all.length] : null;
   }
 
@@ -376,8 +379,14 @@ export class Bench {
     throw new TypeError('No vehicle at the bench to begin a job on');
   }
 
+  /** Whether `unit`'s engine is turning over or running, when only a job with the mark can be done on it (#2122, withEngineRunning). */
+  turning(unit: BenchUnit): boolean {
+    return unit.engine.isRunning || unit.engine.state === 'cranking';
+  }
+
   /** Whether job `kind` can start on `unit` now (canBegin, once it has both). */
   canBeginOn(kind: string, unit: BenchUnit): boolean {
+    if (this.turning(unit) && !withEngineRunning(kind)) return false;
     if (isTuneKind(kind)) {
       // The toolbox's adjustments by hand (#1470): where the vehicle has the part, the jet only on a two-stroke, the tyres on the compressor's
       // line or, without one, the foot pump (#2121).
@@ -409,15 +418,15 @@ export class Bench {
     if (this.hand?.active) return { text: `Finish the ${this.hand.handNow.job.def.name.toLowerCase().replace(/^change the /, '')} by hand first` };
     if (!this.toolboxHere()) return { text: "The toolbox isn't on the bench" };
     const unit = this.unitAtBench();
-    if (!unit) return { text: 'Park a vehicle in a painted bay and switch it off to work on it here' };
-    if (unit.engine.isRunning || unit.engine.state === 'cranking') return { text: `Switch the ${unit.label} off first` };
-    return `Work on the ${unit.label} at the bench`;
+    if (!unit) return { text: 'Park a vehicle in a painted bay to work on it here' }; // running or not (#2122)
+    if (unit.engine.state === 'cranking') return { text: `Switch the ${unit.label} off first` };
+    return `Work on the ${unit.label} at the bench`; // running too (#2122): its rows without the mark are greyed (turning)
   }
 
   open(): void {
     if (this.held || this.hand?.active) return; // the menu waits while a job by hand is on (handJobHost.js)
     const unit = this.unitAtBench();
-    if (!unit || !this.toolboxHere() || unit.engine.isRunning || unit.engine.state === 'cranking') return;
+    if (!unit || !this.toolboxHere() || unit.engine.state === 'cranking') return;
     const left = this.show(unit);
     this.reveal();
     if (!left) this.say(unit.engine.params.boreKit && !unit.engine.bore ? 'catalogue' : !this.stillFound(unit) && dueBook(stateOf(unit), this.serviceParams) ? 'serviceDue' : 'start');
@@ -546,6 +555,10 @@ export class Bench {
     const plan = this.servicePlanFor(needs(unit, 'the vehicle at the bench'));
     if (!unit || !plan.length) return;
     if (this.fromPit && !this.toolboxHere()) return; // a service wants the toolbox, even from down in the pit (#329)
+    if (this.turning(unit)) {
+      const why = offFirst(unit.label); // no job of a service has the mark (#2122)
+      return this.game.hud.toast(`${why[0].toUpperCase()}${why.slice(1)}`);
+    }
     if (!this.services.has(unit.id)) this.services.set(unit.id, new ServiceRun(unit.id, plan));
     this.beginNextService();
   }
@@ -875,7 +888,9 @@ export class Bench {
     }
     const unit = this.unit;
     if (!unit) return;
-    if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
+    // The menu stays open on a running engine, its rows without the mark greyed; a job on the card without it stops, as before (#2122).
+    const runningStops = unit.engine.isRunning && !!this.job && !withEngineRunning(this.job.kind);
+    if (runningStops || unit.quad.speed > 1 || this.game.player.isRiding) {
       this.close();
       this.game.hud.toast('Bench work stopped');
     }
@@ -906,11 +921,13 @@ export class Bench {
     const plan = this.servicePlanFor(unit);
     const run = this.services.get(unit.id);
     const list = plan.map((k, n) => (run && n < run.results.length ? `✓ ${JOBS[k].name}` : JOBS[k].name)).join(', ');
-    return `<div class="bn-row bn-service${this.row === i ? ' picked' : ''}" data-row="${i}">${run ? 'Carry on with the full service' : 'Full service'}<div class="bn-sub">${list}</div></div>`;
+    const off = this.turning(unit) ? ` (${offFirst(unit.label)})` : ''; // greyed with the engine running, as its jobs are (#2122)
+    return `<div class="bn-row bn-service${off ? ' off' : ''}${this.row === i ? ' picked' : ''}" data-row="${i}">${run ? 'Carry on with the full service' : 'Full service'}${off}<div class="bn-sub">${list}</div></div>`;
   }
 
   /** What a job's row says after its name: why it can't be done now, what it is short of, or that it is done. */
   noteFor(k: string, unit: BenchUnit, ok: boolean): string {
+    if (this.turning(unit) && !withEngineRunning(k)) return ` (${offFirst(unit.label)})`; // running, only the jobs with the mark (#2122)
     const off = silencerOffWhy(k, unit.engine);
     if (off) return ` (${off[0].toLowerCase()}${off.slice(1)})`;
     if (isKitYardKind(k)) {
@@ -918,7 +935,7 @@ export class Bench {
       return why ? ` (${why[0].toLowerCase()}${why.slice(1)})` : '';
     }
     if (ENGINE_JOB_KINDS.includes(k)) {
-      const why = this.engineWhyNot(k, unit) ?? (unit.engine.isRunning ? 'switch it off' : null);
+      const why = this.engineWhyNot(k, unit); // (running, it said so above)
       return why ? ` (${why})` : '';
     }
     if (k in SHED_JOBS) {

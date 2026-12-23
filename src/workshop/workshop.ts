@@ -12,7 +12,7 @@ import { seatAccess, bedAccess } from '../vehicle/bonnet.ts';
 import { pressureWhyNot, type Shed } from '../farm/shed.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { jobSpec, yardFilter, HAND, type HandJobSpec } from './handJob.ts';
-import { BenchJob, type BenchParams } from './benchJobs.ts';
+import { BenchJob, offFirst, withEngineRunning, type BenchParams } from './benchJobs.ts';
 import { type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, type TuneWay } from './tuneSteps.ts';
@@ -296,7 +296,8 @@ export const ROWS: TuneRow[] = [
 ];
 
 /**
- * The toolbox: tinkering with a vehicle that's switched off. Since #1616 there is no panel: the box goes down open by the vehicle, and each
+ * The toolbox: tinkering with a vehicle, switched off for any job but the idle, the mixture, the throttle stop and the tyres, which are set
+ * with it running (#2122, `runningWhyNot`). Since #1616 there is no panel: the box goes down open by the vehicle, and each
  * job it has is started on the vehicle's own part (yardPick.js), done by hand where the vehicle has a job by hand for it and the old quick
  * way where it has none. This keeps each vehicle's settings and stock (the adjustments) and runs the jobs. Every change goes straight into
  * that vehicle's params, so you can hear and feel it, and stays.
@@ -329,8 +330,9 @@ export class Workshop {
 
   /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   prompt(unit: WorkshopUnit): { text: string } | { action: string, keys: [string, string][] } {
-    const e = unit.engine;
-    if (e.isRunning || e.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` };
+    // Running is no bar (#2122): the jobs with the mark are offered on its parts, the rest say to switch it off first. Running with
+    // someone on it, as before: its parts offer nothing with anyone on it (yardPick.ts vehicleByBox).
+    if (this.ridden(unit)) return { text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` };
     if (unit.quad.speed > 0.5) return { text: `Wait for the ${unit.label} to stop` };
     const petrol = unit.engine.params.runsOnDiesel && this.game.utvTainted(unit) ? ": there's petrol in it" : '';
     return { action: `Open the toolbox by the ${unit.label}${petrol}`, keys: [['G', 'Put it down shut']] };
@@ -341,14 +343,19 @@ export class Workshop {
    * vehicle's parts (yardPick.js). There is no panel: the box is picked up again with E, as anywhere.
    */
   putDownBy(unit: WorkshopUnit): void {
-    const e = unit.engine;
-    if (e.isRunning || e.state === 'cranking') return void this.game.hud.toast('Switch it off first');
+    if (this.ridden(unit)) return void this.game.hud.toast('Switch it off first');
     if (unit.quad.speed > 0.5) return;
     this.entryFor(unit);
     this.putBy = unit; // its parts offer the jobs while the box stands open by it (yardPick.js)
     if (this.game.toolbox.held) this.game.tools.putToolboxDown();
     this.game.toolBoard.standingOpen = true;
     for (const c of this.game.companions) c.voice.onTinker?.('open');
+  }
+
+  /** Whether `unit` is running with someone on it (a girl at the bars, or on the back): the box isn't put down by it (#2122). */
+  ridden(unit: WorkshopUnit): boolean {
+    const e = unit.engine;
+    return (e.isRunning || e.state === 'cranking') && !!(unit.quad.driver || unit.quad.rider);
   }
 
   /** This vehicle's stock and settings, snapshotted the first time anything is tuned on it (a job on its part, #1470, #1616). */
@@ -811,6 +818,8 @@ export class Workshop {
    * job for it, the panel's quick way where it has none. A quick turn of a row says where the setting is now, as the row showed it.
    */
   yardRun(unit: WorkshopUnit, job: YardJob): void {
+    const off = this.runningWhyNot(unit, job);
+    if (off) return void this.game.hud.toast(off);
     if (job.row || job.id === 'reset') this.entryFor(unit); // its settings as found, snapshotted before anything moves
     this.unit = unit;
     this.tookTool = false;
@@ -966,9 +975,22 @@ export class Workshop {
    * tyres without the compressor (#2121) or a puncture's plug or tube, which both end on it (#1862), said before E rather than after.
    */
   yardWhyNot(unit: WorkshopUnit, job: YardJob): string | null {
+    const off = this.runningWhyNot(unit, job);
+    if (off) return off;
     const kind = job.row === 'tyres' ? job.kinds[0] : null;
     const why = kind ? this.tuneWhyNot(unit, kind) : job.kind === 'puncture' && unit.quad.faults.started.puncture ? this.footPumpWhere() : null;
     return why && `${why}: fetch it to ${job.label[0].toLowerCase()}${job.label.slice(1)}`;
+  }
+
+  /**
+   * Why yard job `job` won't start on `unit` while its engine turns (#2122), or null: one whose every job by hand has the mark (the idle,
+   * the mixture, the throttle stop and the tyres) goes on with it running; any other wants it switched off first.
+   */
+  runningWhyNot(unit: WorkshopUnit, job: YardJob): string | null {
+    const e = unit.engine;
+    if ((!e.isRunning && e.state !== 'cranking') || job.kinds.every((k) => withEngineRunning(k))) return null;
+    const why = offFirst(unit.label);
+    return `${why[0].toUpperCase()}${why.slice(1)}`;
   }
 
   /** The settings `unit` has off stock, in the order back to stock puts them back: what its job's steps are. */

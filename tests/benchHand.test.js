@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { Bench } from '../src/workshop/bench.ts';
 import { HandJobHost } from '../src/workshop/handJobHost.ts';
-import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, withEngineRunning } from '../src/workshop/benchJobs.ts';
+import { TUNE_JOBS } from '../src/workshop/tuneSteps.ts';
+import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { WorkshopManual } from '../src/workshop/manualHost.ts';
@@ -2202,5 +2205,216 @@ describe('the body and kit by hand at the bench (#1469)', () => {
     step(t, 'clutchCover', 'spanner10', 0.7);
     step(t, 'kickStart');
     expect(t.bench.hand.active).toBe(false);
+  });
+});
+
+describe('the jobs that can be done with the engine running (#2122)', () => {
+  let farm300;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    [farm300] = await buildAllModels(['farm300']);
+    // buildAllModels stubs a document with no body: the bench's close wants one
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  });
+
+  /** The Farm 300 with its real params and a real engine, switched off, by the open toolbox in a stand-in game round the real bench and toolbox. */
+  const yard = async (options = {}) => {
+    const { yardGame } = await import('./helpers/yardGame.js');
+    const t = yardGame(farm300, options);
+    const e = new EngineModel(t.unit.engine.params, { random: stream(7, 'test') });
+    Object.assign(e, { dayTemp: 12, dayDamp: 0.5, bore: 0 });
+    t.unit.engine = e;
+    t.e = e;
+    return t;
+  };
+  /** Starts it as the starter catching would leave it: warm, the key on, running at its tickover. */
+  const start = (e) => {
+    e.setIgnition(true);
+    e.setTemperature(1);
+    e.state = 'running';
+    e.rpm = e.params.idleRpmWarm;
+  };
+  /** A frame of `dt`: the engine runs, and E is held on the job's part when `holding`, as the game hands it on. */
+  const frame = (t, dt, holding = false) => {
+    const host = t.game.bench.hand;
+    if (holding && host.hand?.holding) host.holdOn(dt);
+    t.game.input.isDown = () => holding;
+    t.game.bench.update(dt);
+    if (t.e.isRunning) t.e.update(dt, {});
+  };
+  const run = (t, seconds, holding = false) => {
+    for (let s = 0; s < seconds; s += 1 / 60) frame(t, 1 / 60, holding);
+  };
+  const startJob = (t, id) => t.ws.yardRun(t.unit, YARD_JOB_BY_ID[id]);
+  /** The step's tool taken out of the box, and E pressed with it on the job's own part: the turn step's hold begins. */
+  const press = (t) => {
+    const act = t.game.bench.hand.hand.act;
+    if (act.with !== 'hand' && t.kit.held() !== act.with) t.kit.takeOut(act.with);
+    t.game.bench.hand.use(act.on);
+  };
+
+  it('marks exactly the idle, the mixture, the throttle stop and the tyres, each way, in the jobs\' own tables', () => {
+    expect(Object.keys(JOBS).filter(withEngineRunning).sort()).toEqual(['idleDown', 'idleUp', 'leaner', 'richer', 'stopIn', 'stopOut', 'tyresDown', 'tyresUp']);
+    expect(Object.keys(TUNE_JOBS).filter((k) => TUNE_JOBS[k].running).sort()).toEqual(['idleDown', 'idleUp', 'leaner', 'richer', 'stopIn', 'stopOut', 'tyresDown', 'tyresUp']);
+    for (const kind of Object.keys(JOBS)) expect(JOBS[kind].running === true || JOBS[kind].running === undefined, kind).toBe(true);
+  });
+
+  it('an idle job carries on through the engine being started, and the tickover follows the screw a click at a time', async () => {
+    const t = await yard();
+    startJob(t, 'row:idle:down');
+    const host = t.game.bench.hand;
+    expect(host.active).toBe(true);
+    expect(host.hand.job.kind).toBe('idleDown');
+    start(t.e);
+    run(t, 3);
+    expect(t.e.isRunning).toBe(true);
+    expect(host.active).toBe(true);
+    expect(t.game.hud.toast).not.toHaveBeenCalledWith('Bench work stopped');
+    // Held on the screw, each click backs it out: the engine's own warm idle, its tickover target and its revs (what the dash's
+    // tacho reads, quad.ts) come down with it, a click at a time, while the job goes on.
+    press(t);
+    const idles = [t.e.params.idleRpmWarm];
+    const revs = [];
+    let sum = 0;
+    let n = 0;
+    for (let s = 0; s < 2.2; s += 1 / 60) {
+      frame(t, 1 / 60, true);
+      sum += t.e.rpm;
+      n++;
+      if (t.e.params.idleRpmWarm !== idles[idles.length - 1]) {
+        idles.push(t.e.params.idleRpmWarm);
+        revs.push(sum / n);
+        sum = 0;
+        n = 0;
+      }
+    }
+    expect(idles.length).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < idles.length; i++) expect(idles[i]).toBeLessThan(idles[i - 1]);
+    for (let i = 2; i < revs.length; i++) expect(revs[i], `click ${i}`).toBeLessThan(revs[i - 1]);
+    expect(t.e.idleTarget).toBeLessThan(idles[0] - 100);
+    expect(host.active).toBe(true);
+    // Let go: the job is done where it got to, and it ticks over there.
+    run(t, 0.1);
+    expect(host.active).toBe(false);
+    run(t, 3);
+    expect(Math.abs(t.e.rpm - t.e.params.idleRpmWarm)).toBeLessThan(150);
+  });
+
+  it('the mixture\'s click reaches the running engine at once', async () => {
+    const t = await yard();
+    start(t.e);
+    run(t, 2);
+    startJob(t, 'row:mixture:down');
+    expect(t.game.bench.hand.hand.job.kind).toBe('leaner');
+    press(t);
+    const trim = t.e.params.mixtureTrim;
+    let mixture = t.e.mixture;
+    for (let s = 0; s < 0.6 && t.e.params.mixtureTrim === trim; s += 1 / 60) {
+      mixture = t.e.mixture;
+      frame(t, 1 / 60, true);
+    }
+    expect(t.e.params.mixtureTrim).toBeLessThan(trim); // the click, on the engine's own params
+    expect(t.e.mixture).toBeLessThan(mixture - 0.01); // and leaner the step it was made
+    expect(t.game.bench.hand.active).toBe(true);
+  });
+
+  it('a plug change stops when the engine starts, as every job without the mark does', async () => {
+    const t = await yard();
+    startJob(t, 'plugChange');
+    expect(t.game.bench.hand.hand.job.kind).toBe('plug');
+    start(t.e);
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(false);
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('Bench work stopped');
+  });
+
+  it('a marked job on a running engine still stops when it moves off or you get on', async () => {
+    const t = await yard();
+    start(t.e);
+    startJob(t, 'row:idle:up');
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(true);
+    t.unit.quad.speed = 2;
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(false);
+    t.unit.quad.speed = 0;
+    startJob(t, 'row:limiter:up');
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(true);
+    t.game.player.isRiding = true;
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(false);
+  });
+
+  it('a marked job carries on if the engine stalls under it', async () => {
+    const t = await yard();
+    start(t.e);
+    startJob(t, 'row:idle:up');
+    t.e.state = 'stalled';
+    frame(t, 1 / 60);
+    expect(t.game.bench.hand.active).toBe(true);
+  });
+
+  it('the bench\'s menu opens on a running vehicle, the four jobs\' rows live and the rest greyed, saying to switch it off first', async () => {
+    const t = await yard({ compressor: true });
+    const { unit } = t;
+    const bench = t.game.bench;
+    start(t.e);
+    bench.toolboxHere = () => true;
+    bench.unitAtBench = () => unit;
+    expect(bench.prompt()).toBe(`Work on the ${unit.label} at the bench`);
+    bench.show = vi.fn();
+    bench.reveal = vi.fn();
+    bench.open();
+    expect(bench.show).toHaveBeenCalledWith(unit);
+    bench.unit = unit;
+    for (const kind of ['idleUp', 'idleDown', 'leaner', 'richer', 'stopOut', 'stopIn', 'tyresUp', 'tyresDown']) {
+      expect(bench.canBegin(kind, unit), kind).toBe(true);
+      expect(bench.noteFor(kind, unit, true), kind).toBe('');
+    }
+    const off = ` (switch the ${unit.label} off first)`;
+    for (const kind of ['plug', 'revsUp', 'clutchStiffer', 'stock', 'carb', 'filter', 'swap']) {
+      expect(bench.canBegin(kind, unit), kind).toBe(false);
+      expect(bench.noteFor(kind, unit, false), kind).toBe(off);
+    }
+    // The full service greys too, and won't start.
+    bench.servicePlanFor = () => ['plug'];
+    expect(bench.serviceRow(unit, 1)).toMatch(new RegExp(`^<div class="bn-row bn-service off".*Full service \\(switch the ${unit.label} off first\\)`));
+    bench.startService();
+    expect(bench.services.size).toBe(0);
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith(`Switch the ${unit.label} off first`);
+    // Switched off, everything is as it was.
+    t.e.state = 'off';
+    expect(bench.canBegin('plug', unit)).toBe(true);
+    expect(bench.noteFor('plug', unit, true)).toBe('');
+  });
+
+  it('the menu stays open as the engine starts under it, and a job on the card without the mark stops', async () => {
+    const t = await yard();
+    const { unit } = t;
+    const bench = t.game.bench;
+    bench.unit = unit;
+    start(t.e);
+    bench.update(1 / 60);
+    expect(bench.close).not.toHaveBeenCalled();
+    bench.job = new BenchJob('plug', bench.params, t.game.spares);
+    bench.update(1 / 60);
+    expect(bench.close).toHaveBeenCalled();
+  });
+
+  it('the console and the Girls tab start a marked job on a running vehicle, and refuse the rest as the toolbox and the bench do', async () => {
+    const t = await yard();
+    const { unit } = t;
+    const host = t.game.bench.hand;
+    start(t.e);
+    expect(host.debugYard(null, 'plug')).toBe('no vehicle switched off with a spark plug to change');
+    expect(host.active).toBe(false);
+    t.game.bench.unitAtBench = () => unit;
+    expect(host.debugStart('plug')).toBe(`switch the ${unit.label} off first`);
+    expect(host.active).toBe(false);
+    expect(host.debugYard(null, 'idleDown')).toMatch(/^started /);
+    expect(host.hand.job.kind).toBe('idleDown');
+    frame(t, 1 / 60);
+    expect(host.active).toBe(true);
   });
 });

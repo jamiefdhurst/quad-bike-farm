@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, isSpot, yardFilter } from './handJob.ts';
 import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
-import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
+import { BenchJob, JOBS, offFirst, withEngineRunning, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
@@ -1059,7 +1059,9 @@ export class HandJobHost {
     this.flash.tick(dt, this.params.flashSeconds); // `byhand flash` (#2117), with a job on or the toolbox's parts in the yard
     if (!this.hand) return;
     const unit = this.unitNow;
-    if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
+    // The engine running stops only a job without the mark (#2122): the idle, the mixture, the stop and the tyres are set with it running.
+    const runningStops = unit.engine.isRunning && !withEngineRunning(this.hand.job.kind);
+    if (runningStops || unit.quad.speed > 1 || this.game.player.isRiding) {
       this.stop();
       this.game.hud.toast('Bench work stopped');
       return;
@@ -1214,10 +1216,12 @@ export class HandJobHost {
       const filter = jobSpec(u.model, 'filter');
       return filter ? yardFilter(filter) : null;
     };
-    const units = this.game.units.filter((u) => !u.engine.isRunning && yardSpec(u) && (!id || u.id === id || u.model === id));
+    const running = withEngineRunning(kind); // the idle, the mixture, the throttle stop and the tyres go on running ones too (#2122)
+    const units = this.game.units.filter((u) => (running || !u.engine.isRunning) && yardSpec(u) && (!id || u.id === id || u.model === id));
     const unit = units.sort((a, b) => a.quad.position.distanceTo(me) - b.quad.position.distanceTo(me))[0];
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
-    if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
+    const off = running ? '' : ' switched off';
+    if (!unit) return id ? `no ${id}${off} with ${what}` : `no vehicle${off} with ${what}`;
     const kit = isKitYardKind(kind) && kitWhyNot(kind, unit, this.game.podRack); // the silencer already off, the pod on another vehicle (#1615)
     if (kit) return `${kit} (the ${unit.label})`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
@@ -1232,6 +1236,7 @@ export class HandJobHost {
     const kind = kindOf(kindWord);
     const unit = this.bench.unitAtBench();
     if (!unit) return 'no vehicle at the bench';
+    if (unit.engine.isRunning && !withEngineRunning(kind)) return offFirst(unit.label); // the bench opens on a running one (#2122)
     const spec = this.specFor(unit, kind);
     if (!spec) return `the ${kind} job on the ${unit.label} is done in the menu: there is no job by hand for it`;
     this.bench.startByHand(unit, kind, spec);

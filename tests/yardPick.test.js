@@ -191,7 +191,7 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(game.bench.hand.hand.job.kind).toBe('idleUp');
   });
 
-  it('offers nothing with the box shut, in your hands, or away from the vehicle, or with it running', () => {
+  it('offers nothing with the box shut, in your hands, or away from the vehicle, or with it moving', () => {
     const { game, pick, unit } = yard();
     game.toolBoard.standingOpen = false;
     pick.update(1);
@@ -201,12 +201,59 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     pick.update(1);
     expect(pick.unit).toBeNull();
     game.toolbox.model.position.set(1.2, 0, 0);
-    unit.engine.isRunning = true;
+    unit.quad.speed = 1; // since #2122 a running engine is no bar (the next test): a vehicle on the move is
     pick.update(1);
     expect(pick.unit).toBeNull();
-    unit.engine.isRunning = false;
+    unit.quad.speed = 0;
     pick.update(1);
     expect(pick.unit).toBe(unit);
+  });
+
+  it('with the engine running the idle screw offers its job and the plug cap says to switch it off first (#2122)', () => {
+    const { game, pick, unit, ws, wheels } = yard();
+    unit.engine.isRunning = true;
+    unit.engine.state = 'running';
+    game.toolbox.held = true;
+    game.toolBoard.standingOpen = false;
+    expect(ws.prompt(unit)).toEqual({ action: `Open the toolbox by the ${unit.label}`, keys: [['G', 'Put it down shut']] });
+    ws.putDownBy(unit);
+    expect(game.toolBoard.standingOpen).toBe(true);
+    pick.update(1);
+    expect(pick.unit).toBe(unit);
+    const idle = groupWith(pick, 'row:idle:up');
+    expect(pick.prompt(idle)).toEqual({ action: 'Work on the idle screw', keys: [] });
+    pick.use(idle);
+    expect(wheels[0].options.map((o) => o.hint)).not.toContainEqual(expect.stringMatching(/off first/));
+    const plug = groupWith(pick, 'plugChange');
+    const off = `switch the ${unit.label} off first`;
+    expect(pick.prompt(plug)).toEqual({ info: `The ${plug.name}: ${off}`, keys: [] });
+    expect(pick.offered(pick.groups.indexOf(plug))).toBe(true); // it still glows (#1870): its prompt says what to do
+    pick.use(plug);
+    expect(game.bench.hand.active).toBe(false);
+    expect(game.hud.toast).toHaveBeenLastCalledWith(`Switch the ${unit.label} off first`);
+    // The mixture, the throttle stop and the tyres offer theirs; the rest say to switch it off, on a part or a wheel's slice.
+    for (const id of ['row:mixture:up', 'row:mixture:down', 'row:limiter:up', 'row:limiter:down', 'row:tyres:down']) expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID[id]), id).toBeNull();
+    expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID['row:tyres:up'])).toMatch(/^The foot pump is on the tool board/); // no compressor: the pump, not the engine
+    for (const id of ['row:revs:up', 'row:clutch:up', 'service', 'mounts', 'terminals', 'silencer']) expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID[id]), id).toBe(`Switch the ${unit.label} off first`);
+    wheels[0].options[1].run();
+    expect(game.bench.hand.hand.job.kind).toBe('idleDown');
+  });
+
+  it('the toolbox is not put down by a running vehicle with someone on it, at the bars or on the back (#2122)', () => {
+    const { game, unit, ws } = yard();
+    unit.engine.isRunning = true;
+    unit.engine.state = 'running';
+    game.toolbox.held = true;
+    game.toolBoard.standingOpen = false;
+    for (const seat of ['driver', 'rider']) {
+      unit.quad[seat] = {};
+      expect(ws.prompt(unit), seat).toEqual({ text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` });
+      ws.putDownBy(unit);
+      expect(game.toolBoard.standingOpen, seat).toBe(false);
+      expect(game.hud.toast).toHaveBeenLastCalledWith('Switch it off first');
+      unit.quad[seat] = null;
+    }
+    expect(ws.prompt(unit)).toEqual({ action: `Open the toolbox by the ${unit.label}`, keys: [['G', 'Put it down shut']] });
   });
 
   it('a quick turn where the vehicle has no job by hand says where the setting is now', () => {

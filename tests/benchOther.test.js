@@ -39,13 +39,23 @@ describe('the bench with the barn finds standing', () => {
     expect(bench.unitAtBench()).toBe(tor);
   });
 
-  it('opens on the find when the vehicle in the big bay is running, and only asks for it to be switched off when there is nothing else', () => {
+  it('opens on the find when the vehicle in the big bay is being cranked, and only asks for it to be switched off when there is nothing else', () => {
     const tor = unit('tor', at(LAYOUT.bay2));
-    tor.engine.isRunning = true;
+    tor.engine.state = 'cranking'; // was running: a running one is opened on since #2122, below
     const { bench } = setup({ big: [tor], plover: null });
     expect(bench.unitAtBench().id).toBe('rusty');
     const alone = setup({ big: [tor], rusty: null, plover: null });
     expect(alone.bench.unitAtBench()).toBe(tor); // the prompt then says to switch it off
+  });
+
+  it('opens on a vehicle left running in the big bay, its four adjustments being made so, and the last row reaches the find (#2122)', () => {
+    const tor = unit('tor', at(LAYOUT.bay2));
+    tor.engine.isRunning = true;
+    tor.engine.state = 'running';
+    const { bench } = setup({ big: [tor], plover: null });
+    expect(bench.unitAtBench()).toBe(tor);
+    expect(bench.otherUnit(tor).id).toBe('rusty');
+    expect(bench.otherUnit(bench.otherUnit(tor))).toBe(tor);
   });
 
   it('opens on the nearest find when nothing is parked', () => {
@@ -67,12 +77,21 @@ describe('the bench with the barn finds standing', () => {
     expect(bench.unit).toBe(tor);
   });
 
-  it('has no such row with only one thing to work on, or when the other is running', () => {
+  it('has no such row with only one thing to work on, or when the other is being cranked', () => {
     const tor = unit('tor', at(LAYOUT.bay2));
     const { bench } = setup({ big: [tor], rusty: null, plover: null });
     expect(bench.rowsFor(tor).some((r) => r.other)).toBe(false);
+    const cranking = setup({ big: [tor], plover: null });
+    cranking.game.rustyUnit.engine.state = 'cranking'; // was running: a running other is offered since #2122, below
+    expect(cranking.bench.rowsFor(tor).some((r) => r.other)).toBe(false);
+  });
+
+  it('offers a running other as the last row, its four adjustments being made so (#2122)', () => {
+    const tor = unit('tor', at(LAYOUT.bay2));
     const running = setup({ big: [tor], plover: null });
     running.game.rustyUnit.engine.isRunning = true;
-    expect(running.bench.rowsFor(tor).some((r) => r.other)).toBe(false);
+    running.game.rustyUnit.engine.state = 'running';
+    expect(running.bench.rowsFor(tor).some((r) => r.other)).toBe(true);
+    expect(running.bench.otherUnit(tor).id).toBe('rusty');
   });
 });

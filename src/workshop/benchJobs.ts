@@ -518,6 +518,19 @@ export const JOBS: Record<string, JobDef> = {
   },
 };
 
+/**
+ * Whether job `kind` can be done with the engine running (#2122): the `running` mark on its entry, set only on the idle, the mixture, the
+ * throttle stop and the tyres, each way (tuneSteps.ts). The bench's menu, the toolbox's parts and a job by hand's stop rule all read it.
+ */
+export function withEngineRunning(kind: string): boolean {
+  return JOBS[kind]?.running === true;
+}
+
+/** What a job without the mark says on a running vehicle, on its part and on its bench row (#2122). */
+export function offFirst(label: string): string {
+  return `switch the ${label} off first`;
+}
+
 // The last row of the list is the charger, and says either 'chargeOn' or 'chargeOff' depending on where this quad's battery is (bench.js kindsFor).
 export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed under the engine with the shed kit's jobs (benchMenu.js); the bench decides when they can be done (they need the shelf)
 

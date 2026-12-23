@@ -255,7 +255,7 @@ export const FIXING = {
     },
     {
       q: 'How do I fix things?',
-      a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>: it goes down open at your feet beside it. There is no panel: every job is on the
+      a: `Pick up the red toolbox from the workbench, take it to a switched-off quad (or a running one with nobody on it, for the idle, the mixture, the throttle stop and the tyres) and press <kbd>E</kbd>: it goes down open at your feet beside it. There is no panel: every job is on the
           quad's own parts, and while it stands open every part it has a job on glows softly, so you can see where to look. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the idle screw's in and out, the pod mount), <kbd>E</kbd> opens a
           wheel of them with what the part reads now. Then the job is done by hand there, with the tools from the box. You can plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Servicing it, nipping up the mounts, cleaning the battery terminals, tapping the starter, stripping a nipped-up
@@ -368,7 +368,7 @@ export const FIXING = {
     },
     {
       q: 'What can the workbench do?',
-      a: `Drive into the yellow bay in front of it, switch off, look at the bench and press <kbd>E</kbd>. The full service is at the top, and the jobs are in four groups, engine, wheels and brakes, electrics and body: <kbd>W</kbd> and <kbd>S</kbd> walk through them all, <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> jump a group, or point with the mouse, and <kbd>E</kbd> or a click starts one. There is a new plug,
+      a: `Drive into the yellow bay in front of it, switch off (or leave it running and get off, for the idle, the mixture, the throttle stop and the tyres), look at the bench and press <kbd>E</kbd>. The full service is at the top, and the jobs are in four groups, engine, wheels and brakes, electrics and body: <kbd>W</kbd> and <kbd>S</kbd> walk through them all, <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> jump a group, or point with the mouse, and <kbd>E</kbd> or a click starts one. There is a new plug,
           clean the carb, fix a tyre, two-stroke oil, engine oil, repack a silencer, coolant, a big-bore kit, new engine mounts, a top-end rebuild for a two-stroke that has seized, adjusting and oiling the chain on the three chain-driven quads, setting the valve clearances on a four-stroke, renewing a split intake boot on a petrol engine, fitting a new clutch plate on a manual quad, or new tyres on a worn axle (from the tyre rack). The jobs that need the shed kit from the catalogue (compressor, parts washer, pit) are in the same groups, and say what they are waiting for until you have it. Each is a short list of steps, and a step that needs a tool names it at the end of its line; on a hold step keep
           <kbd>E</kbd> down and let go inside the green band. Too soon or too long botches it and the fault comes back a little. Swapping engines is in the engine group. Amy helps; Jess heckles.`,
     },
@@ -784,6 +784,7 @@ export const FIXING = {
       q: 'What can I tune with the toolbox?',
       a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and the tyre pressures (on the compressor, or the foot pump without one), plus
           the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and its wheel says the trade-off. Each is done by hand on its part of the vehicle: see the next question.
+          The idle, the mixture, the throttle stop and the tyres can be done with the engine running; the rest want it switched off.
           Taking the silencer off makes it louder, rawer and a little stronger. "Put it back to stock" puts everything back as it came.`,
     },
     {
@@ -796,7 +797,10 @@ export const FIXING = {
           throttle, a bike's twist grip; on a petrol car or the mower, beside the cable at the throttle's end): its locknut against the housing on the 10 mm spanner, the stop screw out past it.
           The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
           CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge, or without it on the foot pump, about four times slower, and let down with your thumb.
-          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,
+          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.
+          The idle, the mixture, the throttle stop and the tyres can be set with the engine running, so you hear the tickover come up or down a click at a time and
+          see it on the rev counter where it has one: start it, get off (it keeps running), then put the toolbox down by it or open the workbench. A part whose jobs want it off says
+          so, and so does its row on the workbench, greyed; everything else wants it switched off first. Moving it or getting on stops the job, running or not.`,
       tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
     },
     {
