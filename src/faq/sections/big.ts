@@ -285,10 +285,10 @@ export const BIG = {
     },
     {
       q: 'Why are my stripes patchy?',
-      a: `Each patch of lawn takes its shade from the way you were going when you cut it: one shade going up the lawn (or along it one way), the other coming back, as a roller lays the
-          grass over. Mow in straight passes up and back, turning on the grass beyond the stripe's end, and you get clean bands. A wavering line, or a turn in the middle of the lawn, leaves
-          a mix of the two shades.`,
-      tip: 'Straight passes up and back make clean stripes; wavering mixes the two shades.',
+      a: `The lawn is laid in lanes along its length, each a little wider than the deck (1.2 m). A lane takes its shade from the way most of it was cut: paler going up the lawn, darker
+          coming back, as a roller lays the grass over. Keep each pass to its own lane and turn on the grass beyond its end, and you get clean bands even if you wander a little either
+          side. A stretch of lane stays plain until at least half of it across is cut, so a pass that drifts between two lanes leaves gaps in both.`,
+      tip: 'One pass a lane, up and back, makes clean stripes; a little wobble does not matter.',
     },
     {
       q: 'How do I light the bonfire?',
