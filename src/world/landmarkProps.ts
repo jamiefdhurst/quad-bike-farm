@@ -522,6 +522,13 @@ function oakFrame(random: () => number, s: number, bole: number, top: number, st
   for (const [j, b] of living.entries()) {
     const t = tips[j] ?? mid;
     for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, along(b.pts, 1 - 0.12 * k).at, t.clone().sub(mid).normalize(), mid, (0.9 + random() * 0.6) * s));
+    // And along the outer half of each great limb, so the crown comes down over them rather than sitting on bare spokes.
+    if (b.pts.length > 3) {
+      for (const f of [0.55, 0.8]) {
+        const { at, dir } = along(b.pts, f);
+        twigs.push(twigFrom(random, at, dir.clone().setY(-0.3).normalize(), mid, (0.9 + random() * 0.5) * s));
+      }
+    }
   }
   for (let i = 0; i < OAK_SHOOTS; i++) {
     const y = 1 - (i + 0.5) / OAK_SHOOTS * 1.6; // from the top of the sphere down to well below its middle, so the mass comes down the sides
@@ -562,12 +569,19 @@ function willowFrame(
     // From inside the trunk's top, round its edge, so the limbs grow out of it rather than all from one point on it.
     const from = foot.clone().lerp(top, 0.82 + random() * 0.18).add(new THREE.Vector3(Math.cos(az), 0, Math.sin(az)).multiplyScalar(r * 0.4));
     const pts = arc(from, az, 1.05 + random() * 0.2, -0.75 + random() * 0.2, 5.6 + random() * 1.6, 6, (random() - 0.5) * 0.4);
-    branches.push({ pts, r: r * 0.42, dead: false });
+    branches.push({ pts, r: r * 0.34, dead: false });
     for (const f of [0.4, 0.65]) {
       const { at, dir } = along(pts, f);
       const side = Math.atan2(dir.z, dir.x) + (f < 0.5 ? 1 : -1) * (0.5 + random() * 0.4);
       branches.push({ pts: arc(at, side, 0.5, -0.9, 2.0 + random() * 1.0, 3, (random() - 0.5) * 0.4), r: r * 0.18, dead: false });
     }
+  }
+  // And a few shorter ones rising almost straight from the middle before they bow over, so the top of the mound is whips too, with no notch over
+  // the trunk between the great limbs' arches.
+  for (let i = 0; i < 5; i++) {
+    const az = toward + (i / 5) * TAU + 0.5 + random() * 0.4;
+    const from = foot.clone().lerp(top, 0.95).add(new THREE.Vector3(Math.cos(az), 0, Math.sin(az)).multiplyScalar(r * 0.2));
+    branches.push({ pts: arc(from, az, 1.4, -0.5 + random() * 0.2, 3.6 + random() * 1.0, 4, (random() - 0.5) * 0.3), r: r * 0.32, dead: false });
   }
   const starts: Array<{ at: THREE.Vector3, out: THREE.Vector3 }> = [];
   for (const b of branches) {
@@ -589,7 +603,7 @@ function willowFrame(
 // ---- Oaks ----
 
 /** How many leaf sprays an oak's crown has (#955), each two triangles: a dense dome inside the 6,000 triangles a tree may cost with its boughs. */
-const OAK_CARDS = 1150;
+const OAK_CARDS = 1050;
 /** How many shoots reach from an oak's branches out to its crown's shell, each with two twigs on its end. */
 const OAK_SHOOTS = 64;
 /** And the ash's (its sprays bend, four triangles each, and its crown is open) and an alder's. */
@@ -597,7 +611,7 @@ const ASH_CARDS = 680;
 const ALDER_CARDS = 420;
 /** How wide a willow's whip is with its leaves, at the top (it comes to a point at its end), and how far apart along a branch they leave it. */
 const WHIP_WIDTH = 0.45;
-const WHIP_EVERY = 0.22;
+const WHIP_EVERY = 0.27;
 /** How many great limbs arch out of a willow's trunk. */
 const WILLOW_LIMBS = 9;
 

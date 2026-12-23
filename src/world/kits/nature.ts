@@ -466,7 +466,7 @@ function drawLandmarkLeaves(
     const n = 28;
     const half = (t: number): number => {
       const body = Math.sin(Math.PI * Math.pow(t, 0.8)) * 0.85 + (t < 0.12 ? 0.35 * Math.sin((t / 0.12) * Math.PI) : 0); // the ears at the foot
-      return wide * body * (0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 4.6)));
+      return wide * body * (0.6 + 0.4 * Math.sqrt(Math.abs(Math.sin(t * Math.PI * 4.6)))); // broad round lobes, narrow cuts between: never points
     };
     for (let i = 0; i <= n; i++) g.lineTo(half(i / n), -len * (i / n));
     for (let i = n; i >= 0; i--) g.lineTo(-half(i / n) * 0.95, -len * (i / n));
@@ -486,18 +486,19 @@ function drawLandmarkLeaves(
       for (let j = 0; j < n; j++) {
         const a = dir + ((j / (n - 1)) - 0.5) * 2.6 + (rnd() - 0.5) * 0.3;
         const under = rnd() < 0.1; // a few turned to show their undersides, only a little paler: more, or paler, and the crown is speckled white
-        oakLeaf(x, y, (25 + rnd() * 8) * s, (10 + rnd() * 3) * s, a, under ? tone(80, 100, 58, 0.2) : tone(52, 84, 34, 0.4));
+        oakLeaf(x, y, (25 + rnd() * 8) * s, (10 + rnd() * 3) * s, a, under ? tone(70, 90, 52, 0.2) : tone(42, 70, 28, 0.4));
       }
     };
-    for (let i = 0; i < 8; i++) {
-      const side = i % 2 ? 1 : -1;
-      const y0 = h * (0.88 - (i / 8) * 0.6);
-      const end: [number, number] = [mid + side * vw * (0.12 + rnd() * 0.06), y0 - h * (0.04 + rnd() * 0.03)];
-      twig([[mid, y0], end], 1.6, '#57463a');
-      rosette(end[0], end[1], side * 0.9, 7);
-      rosette((mid + end[0]) / 2, (y0 + end[1]) / 2 + 3 * s, side * 1.6, 3); // and a few along the shoot
+    // A clump, not a frond: short shoots crowded up the top two thirds, each ending in a full rosette, so the card reads as a rounded mass of
+    // leaves (a frond of shoots either side of a stem read as a fern from across the field).
+    for (let i = 0; i < 9; i++) {
+      const side = i % 3 - 1;
+      const y0 = h * (0.7 - (i / 9) * 0.45);
+      const end: [number, number] = [mid + side * vw * (0.1 + rnd() * 0.05), y0 - h * (0.03 + rnd() * 0.04)];
+      twig([[mid, y0 + h * 0.04], end], 1.6, '#57463a');
+      rosette(end[0], end[1], side * 0.8 + (rnd() - 0.5) * 0.6, 8);
     }
-    rosette(mid - 2 * s, h * 0.2, 0, 8); // and the shoot's own tip
+    rosette(mid - 2 * s, h * 0.2, 0, 9); // and the shoot's own tip
   });
   // Alder: round blunt leaves, broadest above the middle, the tip never pointed but cut in with a notch, the edge finely toothed, a dark
   // shining green; alternate on the shoots, and the woody cones in threes and fours hanging on short stalks among them.
@@ -570,7 +571,7 @@ function drawLandmarkLeaves(
       side = -side;
       const silver = rnd() < 0.33;
       leafAt(at(y), y, (42 + rnd() * 12) * s, 4.6 * s, side * (0.6 + rnd() * 0.35),
-        silver ? tone(170, 182, 160, 0.15) : tone(122, 156, 80, 0.3), silver ? 'rgba(235,240,230,0.5)' : 'rgba(200,220,160,0.45)', 1);
+        silver ? tone(180, 192, 168, 0.15) : tone(142, 176, 96, 0.3), silver ? 'rgba(235,240,230,0.5)' : 'rgba(200,220,160,0.45)', 1);
     }
   });
 }
@@ -1486,8 +1487,11 @@ export const LEAF_KINDS: readonly LeafKind[] = ['oak', 'ash', 'alder', 'willow']
  * the pieces along it and how far it bends down over them, how far its length may tip out of the crown's surface (radians), how far it is drawn
  * towards level (0 not at all, 1 flat: an oak holds its shoots out level), and how much darker a spray in the middle of the crown is than one outside.
  */
-export const LEAF_SPRAYS: Record<LeafKind, { col: AtlasColumn, len: number, segs: number, bend: number, tip: number, level: number, dark: number }> = {
-  oak: { col: 'oak', len: 2.0, segs: 1, bend: 0, tip: 0.5, level: 0.5, dark: 0.5 },
+export const LEAF_SPRAYS: Record<LeafKind, {
+  col: AtlasColumn, len: number, segs: number, bend: number, tip: number, level: number, dark: number, shape?: number,
+}> = {
+  // The oak's card nearly square (`shape`, its length over its width; SPRAY_SHAPE otherwise): a rounded clump, where a long one read as a frond.
+  oak: { col: 'oak', len: 2.3, segs: 1, bend: 0, tip: 0.5, level: 0.5, dark: 0.5, shape: 1.3 },
   ash: { col: 'ash', len: 1.7, segs: 2, bend: 0.25, tip: 0.7, level: 0.2, dark: 0.3 },
   alder: { col: 'alder', len: 1.3, segs: 1, bend: 0, tip: 0.5, level: 0.3, dark: 0.35 },
   willow: { col: 'willow', len: 1.4, segs: 2, bend: 0.45, tip: 0.6, level: 0, dark: 0.35 },
@@ -1668,12 +1672,15 @@ export function twigSprays(
     const level = e.clone().setY(0);
     if (level.lengthSq() < 1e-6) level.set(1, 0, 0);
     level.normalize();
-    const facing = level.clone().add(new THREE.Vector3(0, Math.min(0, e.y) * 0.6, 0)).addScaledVector(inBall(random), 0.45).normalize();
+    // Turned more at the rim, where facing straight out they were edge-on streaks seen along the outline.
+    const turn = 0.45 + 0.35 * Math.max(0, Math.min(1, (e.length() - 0.75) / 0.25));
+    const facing = level.clone().add(new THREE.Vector3(0, Math.min(0, e.y) * 0.6, 0)).addScaledVector(inBall(random), turn).normalize();
     // Along the twig and out level, laid in the plane the spray faces, turned a little either way: never all pointing at the sky (a starburst).
     // At the rim they droop and are shorter, so the outline rounds off rather than bristling with fronds.
     const depth = Math.min(1, e.length());
     const rim = Math.max(0, (depth - 0.75) / 0.25);
-    const reach = dir.clone().multiplyScalar(0.5).addScaledVector(level, 0.8).addScaledVector(across(facing, random()), 0.6).addScaledVector(UP, -0.6 * rim);
+    const droop = rim * Math.max(0, Math.min(1, e.y * 3)); // the upper rim only: drooping below the middle they hung as a fringe under the crown
+    const reach = dir.clone().multiplyScalar(0.5).addScaledVector(level, 0.8).addScaledVector(across(facing, random()), 0.6).addScaledVector(UP, -0.6 * droop);
     const along = reach.addScaledVector(facing, -reach.dot(facing)).normalize();
     along.y *= 1 - spec.level;
     along.normalize();
@@ -1681,7 +1688,8 @@ export function twigSprays(
     const len = spec.len * size * (0.7 + random() * 0.5) * (1 - 0.3 * rim);
     const low = Math.min(1, Math.max(0, (e.y + 1) / 2));
     const k = Math.max(0.62, 1 - spec.dark * (1 - depth)) * (0.84 + 0.16 * low) * (0.9 + random() * 0.2);
-    addCard(out, foot.addScaledVector(along, -len * 0.08), along, side, len, len / SPRAY_SHAPE, spec.segs, spec.bend, spec.col, sprayShade(random, leaf, k), light);
+    const wide = len / (spec.shape ?? SPRAY_SHAPE);
+    addCard(out, foot.addScaledVector(along, -len * 0.08), along, side, len, wide, spec.segs, spec.bend, spec.col, sprayShade(random, leaf, k), light);
   }
   return cardGeometry(out);
 }
@@ -1737,7 +1745,7 @@ export function weepingWhips(
     // The path: out and up off the branch, over, and down.
     // Off the top of its branch and arching up over it before it falls, so the leaves cover the branch rather than hang under it.
     const path = [s.at.clone().add(new THREE.Vector3(0, 0.06, 0))];
-    path.push(s.at.clone().addScaledVector(level, arc).add(new THREE.Vector3(0, arc * 0.45, 0)));
+    path.push(s.at.clone().addScaledVector(level, arc).add(new THREE.Vector3(0, 0.25 + arc * 0.8, 0)));
     const top = path[1] ?? s.at;
     const end = bottom[i] ?? top.y - 3;
     const drop = Math.max(0.5, top.y - end);

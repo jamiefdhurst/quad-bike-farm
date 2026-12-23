@@ -140,7 +140,7 @@ describe('a landmark tree\'s crown (#955)', () => {
     expect(inColumn(geo, 'willow')).toBe(1);
     const p = geo.attributes.position;
     const box = new THREE.Box3().setFromBufferAttribute(p);
-    expect(box.max.y, 'a whip rises a little off its branch before it falls').toBeLessThan(5.45);
+    expect(box.max.y, 'a whip rises up over its branch before it falls').toBeLessThan(5.8);
     expect(box.min.y).toBeGreaterThan(0.45);
     expect(box.min.y).toBeLessThan(0.6);
     // Each whip leaves its branch: some piece has an edge whose middle is within 10 cm of its start.
