@@ -54,6 +54,7 @@ export const DESCRIPTION_MAX = 140;
 /** Minutes any one step, or one timing of the frame, may take (tools/limit.mjs). The longest, the unit tests, took about 10 on a busy Mac in December 2026. */
 export const STEP_LIMIT_MIN = 30;
 const LIMIT = fileURLToPath(new URL('./limit.mjs', import.meta.url));
+const STRAYS = fileURLToPath(new URL('./strays.mjs', import.meta.url));
 const TEST_REACH = fileURLToPath(new URL('./testReach.mjs', import.meta.url));
 /** Seconds tools/testReach.mjs may take to read the imports: about 4 on a busy Mac in December 2026. */
 const REACH_LIMIT_S = 120;
@@ -867,6 +868,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     // buffer (64 KB on a Mac), which on a failing run is where the failure's own lines are. Left to end by itself, all of it arrives.
     process.exitCode = results.every((result) => result.code === 0) ? 0 : 1;
   } else {
+    // The Chrome crash reporters left on the Mac, counted and those of worktrees that have gone stopped, before each run (#2161): only its line,
+    // never a reason to fail the run.
+    if (command === 'run') {
+      const strays = spawnSync(process.execPath, [STRAYS, '--stop'], { encoding: 'utf8', timeout: 30_000 });
+      console.log(`${strays.stdout ?? ''}${strays.stderr ?? ''}`.trim() || 'strays: could not be counted');
+    }
     const commands = { run: certify, post, table, log };
     if (!commands[command]) {
       console.error('usage: node tools/certify.mjs [post | table | log | check <pr>]');

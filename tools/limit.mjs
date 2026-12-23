@@ -41,7 +41,8 @@ export function parseStarted(text) {
   return new Date(Number(m[8]), month, Number(m[2] ?? m[3]), Number(m[5]), Number(m[6]), Number(m[7])).getTime();
 }
 
-const REPORTER = /\/chrome_crashpad_handler(\s|$)/;
+/** What a crash reporter's command matches: Chrome's `chrome_crashpad_handler`, by its path, so a `grep` for it is not one. */
+export const REPORTER = /\/chrome_crashpad_handler(\s|$)/;
 
 /**
  * The pids of the crash reporters a run left (#2153), from `{ pid, ppid, started, cwd, command }` for each process: Chrome's
@@ -52,8 +53,8 @@ export function strayCrashReporters(processes, { cwd, since }) {
   return processes.filter((p) => p.ppid === 1 && REPORTER.test(p.command) && p.cwd === cwd && p.started >= from).map((p) => p.pid);
 }
 
-/** Every crash reporter running whose parent is launchd, with its start and folder, read with ps and lsof; none if either can't be read. */
-function crashReporters() {
+/** Every crash reporter running whose parent is launchd, with its start and folder, read with ps and lsof; none if either can't be read (also tools/strays.mjs, #2161). */
+export function crashReporters() {
   const read = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 10_000, env: { ...process.env, LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'ignore'] });
   try {
     const found = read('ps', ['-axo', 'pid=,ppid=,lstart=,command='])
