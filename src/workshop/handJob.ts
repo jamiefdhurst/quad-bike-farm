@@ -44,6 +44,11 @@ export interface HandPart {
   tune?: boolean;
 }
 
+/** Whether part `p`'s target is a spot on or by its node (a valve on its wheel, a marker, a carb screw nudged apart) rather than the node's own middle (proxySpot). */
+export function isSpot(p: HandPart): boolean {
+  return !p.whole && !!(p.inboard || p.crack || p.near || p.spot || p.at || p.nudge || p.offset);
+}
+
 /** A step by hand: what it is done `with` (a tool's id or HAND) and `on` (a part), and how it goes (see ENGINE_SPECS and the jobs below). */
 export interface HandStep {
   with: string;

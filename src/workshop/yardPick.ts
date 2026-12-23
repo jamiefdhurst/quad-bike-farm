@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { JOBS } from './benchJobs.ts';
-import { jobSpec, yardFilter, type HandPart } from './handJob.ts';
+import { isSpot, jobSpec, yardFilter, type HandPart } from './handJob.ts';
 import { isTuneKind } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
 import { needs } from '../core/needs.ts';
@@ -62,7 +62,7 @@ export const DEFAULT_YARD_PICK_PARAMS = {
   byReach: 5, // m from the middle of the vehicle the box was put down by, for that one to keep its parts' jobs (a long car or the tractor)
   every: 0.3, // seconds between looks at which vehicle is by the box and what its parts offer
   coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
-  glow: 1, // how strongly each part the open box has a job on glows, as a share of a job by hand's step part's glow (#1870); 0 for none
+  glow: 0.6, // how strongly each part the open box has a job on glows, as a share of a job by hand's step part's glow (#1870); 0 for none
 };
 export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAMS, [number, number, number]> = {
   reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05], coneDegrees: [0, 20, 0.5], glow: [0, 2, 0.05],
@@ -285,11 +285,14 @@ export class YardPick {
   }
 
   /**
-   * What group `i`'s part glows with: the meshes drawn under its node, or for a part that draws nothing of its own (a spot on the crankcase,
-   * the dash) the one its target sits on, if that is no bigger than a part (yardGlow.ts meshUnder); none for a part marked on the bodywork.
+   * What group `i`'s part glows with: the meshes drawn under its node; or for a spot on a node (a tyre's valve on its wheel, the idle screw
+   * on the carb, handJob.ts isSpot) and a part that draws nothing of its own (the starter motor's mark on the crankcase), the one mesh its
+   * target sits on, if that is no bigger than a part (yardGlow.ts meshUnder), so a valve lights its rim and not the whole wheel; none for a
+   * part marked on the bodywork.
    */
   partMeshes(i: number, pool: MaterialPool): Set<THREE.Mesh> {
-    const own = glowMeshes(this.groups[i].node, pool, new Set());
+    const g = this.groups[i];
+    const own = g.at && isSpot(g.at) ? new Set<THREE.Mesh>() : glowMeshes(g.node, pool, new Set());
     const proxy = this.proxies[i];
     const model = this.unit?.quad.model;
     if (own.size || !proxy?.parent || !model) return own;

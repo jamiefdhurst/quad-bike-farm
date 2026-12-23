@@ -453,18 +453,24 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
       for (const [own] of y.pick.glow.copies) expect(own.emissive.getHex(), id).toBe(y.emissive.get(own)); // the quad's own materials untouched
       // The pulse moves the copies' glow, frame by frame.
       y.pick.glowFrame(0.3);
-      expect([...lit][0].material.emissive.r).toBeCloseTo(GLOW.r * glowPulse(0.4), 6);
+      expect([...lit][0].material.emissive.r).toBeCloseTo(GLOW.r * glowPulse(0.4) * y.pick.params.glow, 6);
       y.pick.unglow();
       allBack(y);
     }
     expect(Object.keys(counts)).toEqual(VEHICLES);
   });
 
-  it('a part that draws nothing of its own glows by what its target sits on, if no bigger than a part, and one on the bodywork glows nothing', () => {
+  it('a spot on a node, or a part that draws nothing of its own, glows by the one mesh its target sits on, if no bigger than a part', () => {
     const y = glowing('farm300');
     const starter = y.offered.find((o) => o.g.name === 'starter motor');
     expect(starter.g.node.isMesh).toBeFalsy();
     expect([...starter.meshes].map((m) => m.name)).toEqual(['crankcase']);
+    // A tyre valve lights one mesh of its wheel, not the whole wheel, which had all four wheels solid orange in the first shots.
+    const valve = y.offered.find((o) => o.g.name === 'tyre valve');
+    const wheel = new Set();
+    valve.g.node.traverseVisible((o) => o.isMesh && o.material.visible && wheel.add(o));
+    expect(valve.meshes.size).toBe(1);
+    expect(wheel.size).toBeGreaterThan(1);
     for (const { g, meshes } of y.offered) {
       for (const m of meshes) {
         const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
@@ -522,7 +528,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     y.pick.glowOn = false;
     y.pick.glowFrame(0.016);
     allBack(y);
-    expect(DEFAULT_YARD_PICK_PARAMS.glow).toBe(1);
+    expect(DEFAULT_YARD_PICK_PARAMS.glow).toBe(0.6);
     expect(YARD_PICK_PARAM_RANGES.glow).toEqual([0, 2, 0.05]);
   });
 

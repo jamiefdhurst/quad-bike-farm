@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.ts';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, isSpot, yardFilter } from './handJob.ts';
 import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
 import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
@@ -116,10 +116,6 @@ export function slipText(tool: string, part: string): string {
   if (tool === 'socketSet') return `The socket set won't get on the ${part}: it wants a spanner`;
   if (isSpanner(tool)) return `The ${TOOL_BY_ID[tool].name} is the wrong size for the ${part}`;
   return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
-}
-/** Whether part `p`'s target is a spot on or by its node (a valve on its wheel, a marker, a carb screw nudged apart) rather than the node's own middle (proxySpot). */
-function isSpot(p: HandPart): boolean {
-  return !p.whole && !!(p.inboard || p.crack || p.near || p.spot || p.at || p.nudge || p.offset);
 }
 
 /** The parts the report and the flash are on (#2117): a job by hand's, or the open toolbox's, with the vehicle they are on. */
