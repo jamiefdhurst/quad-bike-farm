@@ -185,6 +185,18 @@ describe('new since last time', () => {
   });
 });
 
+describe('the tuning answers say the engine can run (#2122)', () => {
+  const entry = (q) => FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === q);
+
+  it('says the idle, the mixture, the throttle stop and the tyres are set with it running, and the rest want it off', () => {
+    const e = entry('How do I change the idle, the mixture, the jet, the throttle stop, the rev limiter, the clutch springs or the tyre pressures?');
+    expect(e.a).toMatch(/The idle, the mixture, the throttle stop and the tyres can be set with the engine running/);
+    expect(e.a).toMatch(/hear the tickover/);
+    expect(e.a).toMatch(/everything else wants it switched off first/);
+    expect(entry('What can I tune with the toolbox?').a).toMatch(/with the engine running/);
+  });
+});
+
 describe('the answers on tyre pressures and the compressor (#2121)', () => {
   const entry = (q) => FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === q);
 

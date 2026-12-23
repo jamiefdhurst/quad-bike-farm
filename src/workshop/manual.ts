@@ -353,8 +353,9 @@ export const FIGURES: Record<string, Figures | undefined> = {
   caliper: () => [['Caliper bolts', nm(25)], ['Slider pins', 'clean, a smear of grease']],
   bearing: (f) => [['Hub nut', nm(big(f) ? 250 : 120)], ['Bearing', 'pressed in by its outer race']],
   // The toolbox's adjustments (#1470): what a click is, and the mark to come back to.
-  ...Object.fromEntries(['idleUp', 'idleDown'].map((k) => [k, (f: ManualFacts) => [['Tickover, warm', f.diesel ? '800 to 900 rpm' : f.cc > 300 ? '1,300 to 1,500 rpm' : '1,500 to 1,700 rpm'], ['A click of the screw', 'about 50 rpm']]])),
-  ...Object.fromEntries(['leaner', 'richer'].map((k) => [k, (f: ManualFacts) => [['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out from seated`], ['A click', 'an eighth of a turn']]])),
+  // The idle and the mixture are set by ear with it running (#2122).
+  ...Object.fromEntries(['idleUp', 'idleDown'].map((k) => [k, (f: ManualFacts) => [['Engine', 'warm and running'], ['Tickover, warm', f.diesel ? '800 to 900 rpm' : f.cc > 300 ? '1,300 to 1,500 rpm' : '1,500 to 1,700 rpm'], ['A click of the screw', 'about 50 rpm']]])),
+  ...Object.fromEntries(['leaner', 'richer'].map((k) => [k, (f: ManualFacts) => [['Engine', 'warm and running'], ['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out from seated`], ['A click', 'an eighth of a turn']]])),
   ...Object.fromEntries(['jetBigger', 'jetSmaller'].map((k) => [k, () => [['Main jet', 'right at 12 °C as it comes'], ['Jet', nm(1.5)], ['Bowl screws', nm(2)]]])),
   ...Object.fromEntries(['stopOut', 'stopIn'].map((k) => [k, () => [['Stop screw', 'three turns out is right off'], ['Locknut', nm(5)]]])),
   ...Object.fromEntries(['revsUp', 'revsDown'].map((k) => [k, () => [['A click of the dial', 'about 5% of the revs'], ['Six clicks up', 'more than it was built for']]])),

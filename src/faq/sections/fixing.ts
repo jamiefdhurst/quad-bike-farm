@@ -784,6 +784,7 @@ export const FIXING = {
       q: 'What can I tune with the toolbox?',
       a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and the tyre pressures (on the compressor, or the foot pump without one), plus
           the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and its wheel says the trade-off. Each is done by hand on its part of the vehicle: see the next question.
+          The idle, the mixture, the throttle stop and the tyres can be done with the engine running; the rest want it switched off.
           Taking the silencer off makes it louder, rawer and a little stronger. "Put it back to stock" puts everything back as it came.`,
     },
     {
@@ -796,7 +797,10 @@ export const FIXING = {
           throttle, a bike's twist grip; on a petrol car or the mower, beside the cable at the throttle's end): its locknut against the housing on the 10 mm spanner, the stop screw out past it.
           The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
           CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge, or without it on the foot pump, about four times slower, and let down with your thumb.
-          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,
+          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.
+          The idle, the mixture, the throttle stop and the tyres can be set with the engine running, so you hear the tickover come up or down a click at a time and
+          see it on the rev counter where it has one: start it, get off (it keeps running), then put the toolbox down by it or open the workbench. A part whose jobs want it off says
+          so, and so does its row on the workbench, greyed; everything else wants it switched off first. Moving it or getting on stops the job, running or not.`,
       tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
     },
     {

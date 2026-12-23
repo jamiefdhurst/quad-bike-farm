@@ -57,6 +57,11 @@ describe('the workshop manual', () => {
     expect(manualPage('tyresDown', factsOf(QUAD_SPECS[0])).tools).toEqual(['your thumb on the valve', 'or the compressor']);
   });
 
+  it('says on the idle and mixture pages that they are set with the engine warm and running (#2122)', () => {
+    for (const kind of ['idleUp', 'idleDown', 'leaner', 'richer']) expect(manualPage(kind, factsOf(QUAD_SPECS[0])).figures[0], kind).toEqual(['Engine', 'warm and running']);
+    expect(manualPage('plug', factsOf(QUAD_SPECS[0])).figures.some(([what]) => what === 'Engine')).toBe(false);
+  });
+
   it('says first on the puncture plug\'s page where the foot pump lives (#1862)', () => {
     expect(manualPage('plugTyre', factsOf(QUAD_SPECS[0])).tools[0]).toBe('the foot pump, from the tool board: it is not in the toolbox');
   });
