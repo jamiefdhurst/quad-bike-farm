@@ -738,7 +738,7 @@ export class Game {
   /** The UTV's tank has petrol in it, or its engine is soaked with it: worth pumping out. */
   utvTainted(unit: QuadUnit): boolean {
     const q = unit.quad;
-    return q.engine.dieselSoak > 0.02 || (q.fuel.litres > 0.05 && q.fuel.diesel < 0.98);
+    return q.engine.dieselSoak > 0.02 || q.fuel.petrolInDiesel;
   }
 
   /** Whichever jerry can, the toolbox, the jump leads or bottle you are holding, or null. */

@@ -4,6 +4,7 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { BenchJob, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { wheelWords, type HandPart } from './handJob.ts';
 import { needs } from '../core/needs.ts';
+import { pressureSaid } from './specSheet.ts';
 import type { HandJobHost, HandUnit } from './handJobHost.ts';
 import type { ToolKit } from '../items/toolKit.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
@@ -194,7 +195,7 @@ export class TyreValves {
     const unit = needs(this.unit, 'the vehicle by you');
     const valve = needs(v, 'the valve looked at'); // (only one of the valves is ever available to look at)
     const words = wheelWords(unit.quad.layout?.wheels ?? [], valve.i);
-    const psi = `${this.psi(unit, valve).toFixed(1)} psi`;
+    const psi = pressureSaid(this.psi(unit, valve), unit.quad.tyres.tune); // and how it stands against the manual's specifications (#2123)
     if (this.hands() !== 'pump') return { action: `Let the ${words} tyre down (${psi})`, hold: true, keys: [] };
     const pump = `Pump the ${words} tyre up (${psi})`;
     if (!this.punctured(unit, valve)) return { action: pump, hold: true, keys: [['G', 'Put the foot pump down']] };

@@ -584,6 +584,15 @@ export const FIXING = {
       tip: 'The workshop manual lies open on the workbench: E to read it, the arrows to turn the page.',
     },
     {
+      q: 'What should I set the idle or the tyres to?',
+      a: `What the workshop manual's specifications page says. It is the first page of every vehicle's chapter, straight after the contents: each thing you
+          can adjust as it left the factory and how far it may be off (its tolerance), only what that vehicle has. The warm tickover, the tyres and the fuel are on
+          every vehicle; the mixture screw only on a petrol carb, the main jet and the pre-mix on a two-stroke, the throttle stop and the rev limiter only on
+          petrol, and the rpm the clutch bites at only on an automatic, whose clutch bites by itself. Set a thing inside its tolerance and it is as the factory left it. Out in the yard the idle screw's reading and each tyre valve's say
+          "in tolerance", or how far out they are ("50 rpm high", "1.0 psi low"), against the same figures.`,
+      tip: 'The first page of each vehicle in the workshop manual is its specifications: what to set the idle and tyres to.',
+    },
+    {
       q: 'Can I do the bench jobs without the steps on the screen?',
       a: `Yes. The last row of the bench menu, "Steps on the card", turns them off with <kbd>E</kbd> (and on again). Off, the bench card says only which step
           you are on, a job by hand names no step and nothing glows, and the steps are only in the workshop manual, open beside the card while you work:

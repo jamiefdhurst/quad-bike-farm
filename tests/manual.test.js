@@ -3,7 +3,7 @@ import { JOBS } from '../src/workshop/benchJobs.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
-import { DRAWINGS, MANUAL_KINDS, ManualBook, VEHICLE_BOOKS, bookChapters, factsOf, hasPage, manualPage, readGuide, whoTurnsTo, writeGuide } from '../src/workshop/manual.ts';
+import { DRAWINGS, MANUAL_KINDS, ManualBook, SPECS_KIND, VEHICLE_BOOKS, bookChapters, factsOf, hasPage, manualPage, readGuide, whoTurnsTo, writeGuide } from '../src/workshop/manual.ts';
 import { stream } from '../src/core/random.ts';
 
 // The workshop manual (#221): a chapter per vehicle, a page per bench job with its tools, its steps in order and its figures.
@@ -25,7 +25,7 @@ describe('the workshop manual', () => {
 
   it('gives every page its tools, the steps in the bench\'s own order, and its figures', () => {
     for (const c of chapters) {
-      for (const p of c.pages) {
+      for (const p of c.pages.filter((q) => q.kind !== SPECS_KIND)) { // every job's page: the specifications page has no job (#2123, tested below)
         const where = `${c.id} ${p.kind}`;
         expect(p.tools.length, where).toBeGreaterThan(0);
         expect(p.steps, where).toEqual(JOBS[p.kind].steps.map((s) => s.text));
@@ -91,6 +91,82 @@ describe('the workshop manual', () => {
     expect(of('tor').older).toBe(true);
     expect(of('ursa').older).toBe(false);
     expect(of('crag').older).toBe(false);
+  });
+});
+
+// The specifications page (#2123): first in every chapter, a row for each setting the vehicle has, each figure read from its spec.
+describe('the specifications page', () => {
+  const sheet = (id) => of(id).pages[0];
+  const row = (id, key) => sheet(id).specs.find((r) => r.key === key);
+  const keys = (id) => sheet(id).specs.map((r) => r.key);
+
+  it('is the first page of the chapter for every vehicle with a book, first on its contents', () => {
+    for (const id of Object.keys(VEHICLE_BOOKS)) {
+      expect(sheet(id).kind, id).toBe(SPECS_KIND);
+      expect(sheet(id).title, id).toBe('Specifications');
+      expect(sheet(id).figures, id).toEqual(sheet(id).specs.map((r) => [r.what, r.factory, r.tolerance]));
+      expect(kinds(id).filter((k) => k === SPECS_KIND), id).toHaveLength(1);
+    }
+    const b = new ManualBook(chapters);
+    b.openAt('farm300', SPECS_KIND);
+    expect(b.isAt('farm300', SPECS_KIND)).toBe(true);
+  });
+
+  it("gives the Farm 300's tickover as its spec's range, the factory figure its middle", () => {
+    const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
+    expect(row('farm300', 'idle')).toMatchObject({ what: 'Tickover, warm', factory: '1,100 rpm', tolerance: '1,050 to 1,150 rpm', band: [...spec.idleRange], unit: 'rpm' });
+    expect(row('farm300', 'revs')).toMatchObject({ factory: '6,200 rpm', tolerance: '5,950 to 6,450 rpm', band: [...spec.topRpmRange] });
+    expect(row('farm300', 'tyres')).toMatchObject({ factory: '4 psi (0.28 bar)', tolerance: '3.5 to 4.5 psi' });
+    expect(keys('farm300')).toEqual(['idle', 'mixture', 'limiter', 'revs', 'tyres', 'fuel']);
+    expect(row('farm300', 'fuel')).toMatchObject({ factory: 'unleaded petrol', tolerance: 'no two-stroke oil' });
+  });
+
+  it("has the clutch's bite only where the clutch bites by itself: the automatics, not a gearbox's pedal", () => {
+    for (const id of ['bruin', 'adder', 'asp', 'tz65', 'ursa', 'clipper', 'yak']) expect(keys(id), id).toContain('clutch');
+    for (const id of ['farm300', 'hornet', 'rb300', 't185', 'shepherd', 'plover', 'hartley', 'tor', 'crag', 'finch', 'griffin', 'vauclair']) expect(keys(id), id).not.toContain('clutch');
+    // Above the Bruin's tickover (1,400 to 1,550) by the margin applyIdle keeps, or its own 1,900, whichever is higher.
+    expect(row('bruin', 'clutch')).toMatchObject({ what: 'Clutch bites at', factory: '1,930 rpm', tolerance: '1,900 to 1,950 rpm', band: [1900, 1950] });
+  });
+
+  it("has no plug gap or mixture row on a diesel, nor a rev limiter", () => {
+    for (const id of ['hartley', 'crag']) {
+      expect(keys(id), id).not.toContain('mixture');
+      expect(keys(id), id).not.toContain('revs');
+      expect(sheet(id).specs.some((r) => /plug/i.test(r.what)), id).toBe(false);
+      expect(row(id, 'fuel'), id).toMatchObject({ factory: 'red diesel', tolerance: 'no petrol in it' });
+    }
+  });
+
+  it("has the main jet and the pre-mix on a two-stroke, and neither on a four-stroke", () => {
+    expect(row('hornet', 'jet')).toMatchObject({ what: 'Main jet', factory: 'stock, right at 12 °C', tolerance: 'stock suits 8 to 16 °C' });
+    expect(row('hornet', 'fuel')).toMatchObject({ factory: 'petrol, pre-mix 50:1', tolerance: '50:1 to 25:1' });
+    expect(keys('farm300')).not.toContain('jet');
+  });
+
+  it('has no mixture screw on an injected engine, which the toolbox offers none on either', () => {
+    for (const id of ['ursa', 'griffin']) {
+      expect(SPECS.find((s) => s.id === id).engine.injected, id).toBe(true);
+      expect(keys(id), id).not.toContain('mixture');
+      expect(keys(id), id).toContain('idle');
+    }
+    expect(keys('bruin')).toContain('mixture'); // a carb
+  });
+
+  it('prints no figure the game has none for: no plug gap and no valve clearances, on any vehicle', () => {
+    for (const c of chapters) expect(c.pages[0].specs.map((r) => r.what).join(' '), c.id).not.toMatch(/plug gap|clearance/i);
+  });
+
+  it("gives a job page's tickover and tyre pressure as the specifications page does, for every vehicle", () => {
+    for (const c of chapters) {
+      const spec = Object.fromEntries(c.pages[0].specs.map((r) => [r.key, r]));
+      for (const p of c.pages.slice(1)) {
+        for (const [what, value] of p.figures) {
+          if (what === 'Tickover, warm') expect(value, `${c.id} ${p.kind}`).toBe(spec.idle.tolerance);
+          if (what === 'Tyre pressure') expect(value, `${c.id} ${p.kind}`).toBe(spec.tyres.factory);
+        }
+      }
+    }
+    expect(of('farm300').pages.find((p) => p.kind === 'idleUp').figures).toContainEqual(['Tickover, warm', '1,050 to 1,150 rpm']);
   });
 });
 
