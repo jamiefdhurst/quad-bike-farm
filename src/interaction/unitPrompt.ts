@@ -35,6 +35,7 @@ interface PromptGirl { name: string; requestMount(quad: unknown): void; voice: {
 export interface UnitPromptGame extends GetOnOffGame, Omit<LoadingGame, 'companions' | 'bigs' | 'winch' | 'towRope' | 'hud'> {
   units: PromptUnit[];
   bench?: { hand?: { active: boolean, unit: unknown } | null } | null; // a job by hand under way, and the vehicle it is on (#2120)
+  yardPick?: { unit: unknown } | null; // the vehicle the toolbox stands open by, its parts offering the box's jobs (#1616, #2118)
   interaction: GetOnOffGame['interaction'] & { add(thing: object): unknown };
   audioHub: { useCue(cue: string): void };
   leads: { held: boolean, ends: unknown[], unclamp(camera: THREE.Camera): void };
@@ -77,6 +78,22 @@ export function lookingAtPassengerSeat(game: GetOnOffGame, quad: PromptQuad): bo
   };
   const look = quad.model.worldToLocal(at.clone());
   return nearerPassenger({ x: look.x, z: look.z }, spot(quad.cameraAnchor), spot(quad.hasBench ? quad.benchCameras?.left : quad.pillionCameraAnchor));
+}
+
+/**
+ * Whether `unit` is being worked on (#2118): 'job' with a job by hand on it, 'toolbox' with the toolbox standing open by it, else null.
+ * Getting on or sitting on it waits until it isn't, so a look that misses a part can't put you on it and stop the job; the seat, the
+ * bonnet, the bed and what you hold still work. Getting on is the one thing it holds back, so moving getting on to its own key is one place.
+ */
+export function workedOn(game: Pick<UnitPromptGame, 'bench' | 'yardPick'>, unit: PromptUnit): 'job' | 'toolbox' | null {
+  const hand = game.bench?.hand;
+  if (hand?.active && hand.unit === unit) return 'job';
+  return game.yardPick?.unit === unit ? 'toolbox' : null;
+}
+
+/** What a vehicle being worked on says in place of riding it (workedOn): how to be done with the work first. */
+function workedOnPrompt(unit: PromptUnit, why: 'job' | 'toolbox'): { info: string, keys: string[][] } {
+  return why === 'job' ? { info: `The ${unit.label}: a job by hand is on`, keys: [['B', 'Stop the job']] } : { info: `The ${unit.label}: pick the toolbox up to ride it`, keys: [] };
 }
 
 /** The keys a vehicle's "Ride" prompt lists: its own controls, by what it is. */
@@ -156,6 +173,8 @@ export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
     if (can.litres < 0.01) return { text: 'The can is empty   ·   [G] put the can down' };
     return { text: `Hold [E] to fill the ${unit.label} (${pct}%) with ${fuelText(can.oil, can.diesel, can.water, can.additive)}   ·   [G] put the can down` };
   }
+  const worked = workedOn(game, unit);
+  if (worked) return workedOnPrompt(unit, worked); // no riding or sitting on it while it is being worked on (#2118)
   if (quad.crank && quad.atCrank && !game.player.isRiding) return { text: game.crankPrompt(quad) };
   const sulker = game.sulkerIn(quad);
   if (sulker) return { text: `${sulker.name} is sulking in the ${unit.label}   ·   [E] knock on the window` };
@@ -208,6 +227,7 @@ export function unitPress(game: UnitPromptGame, unit: PromptUnit): void {
     game.achievements.note('toolbox');
     return game.workshop.putDownBy(unit); // down open by it: the jobs are on its parts (#1616)
   }
+  if (workedOn(game, unit)) return; // E on its bodywork does nothing while it is worked on: B stops the job, or pick the toolbox up (#2118)
   const driving = game.herDriving(quad);
   if (game.tooFastToMount(quad) && driving && !quad.hasBench) {
     // She pulls up and moves onto the back for you.

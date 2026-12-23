@@ -286,6 +286,65 @@ export function partReport(parts: readonly PartAim[], world: ReachWorld): PartRe
   });
 }
 
+/**
+ * A look from `eye` that just misses `at` (#2118): `degrees` off the line to it, the `k`th of `ways` round it (0 to the right as you see it,
+ * then up), as far off as `at` is. Where it points, a point to hand to lookAt.
+ */
+export function offAim(eye: THREE.Vector3, at: THREE.Vector3, degrees: number, k: number, ways = 8): THREE.Vector3 {
+  const to = at.clone().sub(eye);
+  const far = to.length();
+  const ahead = to.normalize();
+  const right = new THREE.Vector3().crossVectors(ahead, new THREE.Vector3(0, 1, 0));
+  if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+  right.normalize();
+  const up = new THREE.Vector3().crossVectors(right, ahead).normalize();
+  const a = (k / ways) * Math.PI * 2;
+  const t = (degrees * Math.PI) / 180;
+  const way = right.multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a));
+  return eye.clone().addScaledVector(ahead.multiplyScalar(Math.cos(t)).addScaledVector(way, Math.sin(t)), far);
+}
+
+/** One part's line of the off-centre report: how many looks just off its middle were given the part, and what the rest landed on. */
+export interface OffReach {
+  key: string;
+  name: string;
+  uses: boolean;
+  stand: Stand | null; // where the looks were cast from: the nearest place to stand within reach, as the report's
+  looks: number;
+  hits: number;
+  misses: Record<string, number>; // what every look that missed landed on, counted ('the vehicle', 'the <part>', ...)
+}
+
+/**
+ * The off-centre report (#2118): for each of `parts` on the model and in sight, from the nearest place to stand within its reach (as
+ * partReport stands), `ways` looks `degrees` off the middle of what you look at on it, all round, through the game's own choosing. Kept apart
+ * from partReport's "reached", which is the look dead on: this is how forgiving a near miss is, as a player's aim is.
+ */
+export function offReport(parts: readonly PartAim[], world: ReachWorld, degrees: number, { ways = 8 }: { ways?: number } = {}): OffReach[] {
+  const chooser = new Interaction();
+  const floor = world.floor ?? floorUnder(world.model);
+  const out: OffReach[] = [];
+  for (const p of parts) {
+    const at = p.node && shown(p.node) ? middleOf(p, parts) : null;
+    if (!at) continue;
+    const reach = p.item?.range?.() ?? world.range;
+    const stand = placesToStand(at, world.model, { reach, eyeHeight: world.eyeHeight, floor })[0] ?? null;
+    const line: OffReach = { key: p.key, name: p.name, uses: p.uses ?? true, stand, looks: 0, hits: 0, misses: {} };
+    out.push(line);
+    if (!stand) continue;
+    for (let k = 0; k < ways; k++) {
+      const item = lookAt(stand.eye, offAim(stand.eye, at, degrees, k, ways), world, chooser);
+      line.looks++;
+      if (item && item === p.item) line.hits++;
+      else {
+        const says = landedOn(item, parts, world.model);
+        line.misses[says] = (line.misses[says] ?? 0) + 1;
+      }
+    }
+  }
+  return out;
+}
+
 /** One part's line: whether a look at its middle reaches it or what it lands on, how many of the looks across it do, and what the rest hit. */
 export function partLine(l: PartReach): string {
   const name = `the ${l.name}${l.uses ? '' : ' (not part of this job)'}`;

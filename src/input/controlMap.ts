@@ -30,6 +30,7 @@ export const CONTEXTS = {
       ['KeyE', 'press', 'Use what you are looking at: pick up, open, read, switch, hook on or off, ring, sit'],
       ['KeyE', 'hold', 'Anything that takes time: pour, fill, wash, fork, strap, top up'],
       ['KeyG', 'press', 'Put down what you hold'],
+      ['KeyB', 'press', 'Back out of a job by hand: looking at the vehicle, it stops the job'],
       ['Enter', 'press', 'Talk to the girl you are looking at, or open your own wheel (a race and the rest)'],
       ['KeyV', 'hold', 'Push a quad'],
       ['KeyT', 'press', 'Work a vehicle or trailer\'s kit: tip, fold, drop the tailgate, right a tipped quad'],

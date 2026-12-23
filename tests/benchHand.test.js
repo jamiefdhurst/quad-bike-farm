@@ -589,6 +589,181 @@ describe('whether a look reaches each part a job is on (#2117)', () => {
   });
 });
 
+describe('a look that just misses a part takes the part, not the vehicle (#2118)', () => {
+  let Interaction;
+  let offAim;
+  let offReport;
+  let placesToStand;
+  let middleOf;
+  let unitPrompt;
+  let unitPress;
+  beforeAll(async () => {
+    ({ Interaction } = await import('../src/interaction/interaction.ts'));
+    ({ offAim, offReport, placesToStand, middleOf } = await import('../src/workshop/partReach.ts'));
+    ({ unitPrompt, unitPress } = await import('../src/interaction/unitPrompt.ts'));
+  });
+
+  /** The Farm 300 at the bench with the plug change begun, the real Interaction choosing, and the vehicle's own target with its real prompt and E. */
+  function plugChange() {
+    const t = setup();
+    const interaction = new Interaction();
+    const add = interaction.add.bind(interaction);
+    interaction.add = (item) => (t.items.push(item), add(item));
+    t.game.interaction = interaction;
+    const model = t.unit.quad.model;
+    const foot = new THREE.Box3().setFromObject(model).min.y;
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
+    proxy.position.y = foot + 1.45 / 2;
+    model.add(proxy);
+    model.updateMatrixWorld(true);
+    t.unit.quad.proxy = proxy;
+    // E on a vehicle as unitPrompt.ts reads the game: nothing in your hands, nobody on it, the seat on.
+    const seat = { prompt: null, pressed: false };
+    const g = {
+      bench: t.bench, player: { ...t.game.player, mount: vi.fn() }, leads: { held: false, ends: [] }, winch: null, towRope: { state: 'stowed' },
+      bigs: { of: () => null, cabs: () => [], carriedChain: () => null, chainOn: () => null }, hose: { held: false }, toolbox: { held: false },
+      tools: {
+        seatPrompt: () => seat.prompt, bonnetPrompt: () => null, bedPrompt: () => null, seatOffPrompt: () => null, stickKey: () => 'Dipstick', tankKey: () => 'Tank',
+        pressAtSeat: () => (seat.prompt ? (seat.pressed = true) : false), pressAtBonnet: () => false, pressAtBed: () => false,
+      },
+      power: { heldBattery: () => null }, coolantBottle: { held: false }, antiGelBottle: { held: false }, can: { held: false }, units: [t.unit],
+      herDriving: () => null, herOnBack: () => null, herAtTheFront: () => null, sulkerIn: () => null, tooFastToMount: () => false, audioHub: { useCue: vi.fn() },
+      interaction, camera: t.game.camera, bigsOf: () => null, herOn: () => null, handsFull: false,
+    };
+    Object.assign(t.unit.quad, { engine: { params: {} }, fuel: { params: {} }, bog: { stuck: false }, isTipped: false, hasPillion: true });
+    const vehicle = interaction.add({ unit: t.unit, target: proxy, prompt: () => unitPrompt(g, t.unit), feedback: 'own', interact: () => unitPress(g, t.unit) });
+    Object.assign(t.game.player, { position: new THREE.Vector3(0, foot, 2), params: { interactRange: 3.2, eyeHeight: 1.62 } });
+    t.bench.begin('plug');
+    t.bench.update(0.1);
+    return { t, g, seat, interaction, vehicle, model };
+  }
+
+  /** Where you'd stand for part `key` (the nearest place, as #2117's report stands) and the middle of what you look at on it. */
+  function standFor(u, key) {
+    const host = u.t.bench.hand;
+    const set = host.targetSet();
+    const part = set.parts.find((p) => p.key === key);
+    const at = middleOf(part, set.parts);
+    const [stand] = placesToStand(at, u.model, { reach: part.item.range(), eyeHeight: 1.62 });
+    return { at, eye: stand.eye, item: part.item };
+  }
+
+  const look = (u, eye, to) => u.interaction.update({ getViewRay: (r) => r.set(eye, to.clone().sub(eye).normalize()) }, 3.2);
+
+  it('a look 3 degrees off the plug cap, from where you would stand, focuses the cap, each way round it', () => {
+    const u = plugChange();
+    const { at, eye, item } = standFor(u, 'plugCap');
+    for (let k = 0; k < 8; k++) expect(look(u, eye, offAim(eye, at, 3, k))?.prompt(), `way ${k}`).toEqual({ action: 'Pull the plug cap off', hold: false });
+    expect(look(u, eye, offAim(eye, at, 3, 0))).toBe(item);
+  });
+
+  it('holds at both ends of the reach, 0.6 m and 2.2 m off, and not at 10 degrees, where the vehicle is what the look is on', () => {
+    const u = plugChange();
+    const { at, eye, item } = standFor(u, 'plugCap');
+    const way = eye.clone().sub(at).normalize();
+    for (const far of [0.6, 2.2]) {
+      const from = at.clone().addScaledVector(way, far);
+      for (let k = 0; k < 8; k++) expect(look(u, from, offAim(from, at, 3, k)), `${far} m, way ${k}`).toBe(item);
+    }
+    expect(look(u, eye, offAim(eye, at, 10, 0))).toBe(u.vehicle);
+  });
+
+  it("#2117's report for the plug change, each part looked at 3 degrees off at its own step, has no part's look landing on the vehicle", () => {
+    const u = plugChange();
+    const host = u.t.bench.hand;
+    const report = () => {
+      const set = host.targetSet();
+      return offReport(set.parts.filter((p) => p.uses), host.reachWorld(set.model), 3);
+    };
+    const first = report();
+    expect(first.map((l) => l.key)).toEqual(['plugCap', 'plug']);
+    for (const l of first) expect(l.misses['the vehicle'] ?? 0, l.name).toBe(0);
+    expect(first[0]).toMatchObject({ hits: 8, looks: 8 }); // the cap, the step's part
+    expect(first[1].misses).toEqual({ 'the plug cap': 8 }); // the plug, under the cap that has to come off first
+    u.t.itemFor('plugCap').interact(); // the cap off: now the plug is the step's
+    u.t.bench.update(0.1);
+    const plug = report().find((l) => l.key === 'plug');
+    expect(plug).toMatchObject({ hits: 8, looks: 8, misses: {} });
+  });
+
+  it("of two parts whose cones take the look, the step's part wins: the cap, with the plug's ball inside it, then the plug once the cap is off", () => {
+    const u = plugChange();
+    const { at, eye } = standFor(u, 'plugCap');
+    const plugItem = u.t.itemFor('plug');
+    expect(plugItem.isAvailable()).toBe(true); // its ball is there to be looked at under the cap
+    expect(look(u, eye, at)).toBe(u.t.itemFor('plugCap'));
+    u.t.itemFor('plugCap').interact();
+    u.t.bench.update(0.1);
+    expect(look(u, eye, offAim(eye, at, 3, 2))).toBe(plugItem);
+  });
+
+  it("with a job on, the vehicle's prompt offers no ride and E on it does nothing; its seat still comes off, and B looking at it stops the job", () => {
+    const u = plugChange();
+    expect(u.vehicle.prompt()).toEqual({ info: 'The farm300: a job by hand is on', keys: [['B', 'Stop the job']] });
+    expect(JSON.stringify(u.vehicle.prompt())).not.toMatch(/Ride|Sit/);
+    u.vehicle.interact();
+    expect(u.g.player.mount).not.toHaveBeenCalled();
+    expect(u.t.bench.hand.active).toBe(true);
+    u.seat.prompt = 'Take the seat off';
+    expect(u.vehicle.prompt()).toBe('Take the seat off');
+    u.vehicle.interact();
+    expect(u.seat.pressed).toBe(true);
+    u.seat.prompt = null;
+    // B, looking at the vehicle, stops the job: then it can be ridden.
+    u.interaction.focused = u.vehicle;
+    u.t.game.input.wasPressed = (code) => code === 'KeyB';
+    u.t.bench.update(1 / 60);
+    u.t.game.input.wasPressed = () => false;
+    expect(u.t.bench.hand.active).toBe(false);
+    expect(u.t.game.hud.toast).toHaveBeenLastCalledWith('Bench work stopped');
+    expect(u.vehicle.prompt()).toMatchObject({ action: 'Ride the farm300' });
+  });
+
+  it('B looking at a part, not the vehicle, does not stop the job', () => {
+    const u = plugChange();
+    u.interaction.focused = u.t.itemFor('plugCap');
+    u.t.game.input.wasPressed = (code) => code === 'KeyB';
+    u.t.bench.update(1 / 60);
+    expect(u.t.bench.hand.active).toBe(true);
+  });
+
+  it("the step's part is glowing from 6 m, and only it, drawn over the tank but not through a wall: the head and barrel and the cutaway wait until you are stood at it", () => {
+    const u = plugChange();
+    const host = u.t.bench.hand;
+    const cap = u.model.getObjectByName('plugCap');
+    const at = cap.getWorldPosition(new THREE.Vector3());
+    u.t.game.camera.position.copy(at).add(new THREE.Vector3(0, 0.5, 6).setLength(6));
+    u.t.game.camera.updateMatrixWorld(true);
+    u.t.bench.update(0.1);
+    expect(host.stepDistance()).toBeCloseTo(6, 5);
+    expect(host.near()).toBe(false);
+    expect(host.glowing).toEqual([cap]);
+    expect([...host.xrayed.keys()]).toEqual([cap]); // nothing else drawn over the tank
+    expect(host.faded.size, 'nothing cut away').toBe(0);
+    expect(cap.material.depthTest, 'the cap drawn over the tank it sits under').toBe(false);
+    // A building round the quad with you outside it (the barn, from the yard): the cap glows where it is, not through the wall.
+    u.t.game.world.sightBuildings = [{ minX: at.x - 2, maxX: at.x + 2, minZ: at.z - 2, maxZ: at.z + 2 }];
+    u.t.bench.update(0.1);
+    expect(host.glowing).toEqual([cap]);
+    expect(cap.material.depthTest, 'not through the wall').toBe(true);
+    expect(cap.renderOrder).toBe(0);
+    u.t.game.world.sightBuildings = [];
+    u.t.bench.update(0.1);
+    expect(cap.material.depthTest, 'over the tank again once the wall is gone').toBe(false);
+    // Past `glowFrom` nothing glows; stood at it, the head and barrel draw over the tank as well.
+    u.t.game.camera.position.copy(at).add(new THREE.Vector3(0, 0.5, 6).setLength(host.params.glowFrom + 0.5));
+    u.t.game.camera.updateMatrixWorld(true);
+    u.t.bench.update(0.1);
+    expect(host.glowing).toEqual([]);
+    u.t.game.camera.position.copy(at).add(new THREE.Vector3(0, 0.5, 6).setLength(1.5));
+    u.t.game.camera.updateMatrixWorld(true);
+    u.t.bench.update(0.1);
+    expect(host.glowing).toEqual([cap]);
+    const head = u.model.getObjectByName('cylinderHead');
+    expect([...host.xrayed.keys()].some((m) => head.getObjectById(m.id)), 'the head drawn over the tank').toBe(true);
+  });
+});
+
 describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
   it('stands open from the job starting, a tool comes out of its trays, and it shuts once the job is over and the menu closed, or picked up', async () => {
     const { LAYOUT } = await import('../src/world/layout.ts');

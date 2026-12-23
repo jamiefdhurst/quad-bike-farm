@@ -19,6 +19,8 @@ import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { Interactable } from '../interaction/interaction.ts';
 import { partReport, reportText, middleOf, lookFrom, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
+import { buildingBlocks } from '../npc/sight.ts';
+import type { Building } from '../npc/detour.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import type { QuadPod } from '../vehicle/quad.ts';
@@ -44,17 +46,17 @@ export interface HandBench {
 export interface HandJobGame {
   scene: THREE.Object3D;
   camera: THREE.Camera;
-  interaction: ItemInteraction & { items?: Interactable[] }; // everything you can look at, for the report's looks (#2117)
+  interaction: ItemInteraction & { items?: Interactable[], focused?: Interactable | null }; // everything you can look at, for the report's looks (#2117), and what you look at now (#2118)
   hud: { toast(text: string, seconds?: number): void };
   audioHub?: { useCue?: (name: string) => void } | null;
   // Which way you look and how far you reach, for `byhand aim` and the report (#2117): a stand-in may have neither.
-  player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number } };
+  player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number }, lookEnabled?: boolean };
   // The open toolbox's parts on the vehicle by it, for the report and the flash with no job on (yardPick.ts, #2117).
   yardPick?: { unit: { label: string, quad: { model: THREE.Object3D } } | null, groups: { part: string, name: string, node: THREE.Object3D, at: HandPart | null }[], proxies: THREE.Mesh[] } | null;
   input?: { wasPressed?: (code: string) => boolean, isDown?: (code: string) => boolean } | null;
   units: HandUnit[];
   spares: JobShelf | null;
-  world?: { groundHeightAt?: (x: number, z: number) => number, farDetail?: { wake?(root: THREE.Object3D): void } | null } | null;
+  world?: { groundHeightAt?: (x: number, z: number) => number, farDetail?: { wake?(root: THREE.Object3D): void } | null, sightBuildings?: Building[] } | null;
   shed?: { has(id: string, day: number | undefined): boolean } | null;
   farm?: { day: number } | null;
   toolBoard?: { kit: ToolKit, models: Record<string, THREE.Object3D>, sync(): void } | null;
@@ -168,6 +170,8 @@ export class HandJobHost {
   declare proxyShape: THREE.SphereGeometry;
   declare proxyLook: THREE.MeshBasicMaterial;
   declare wholeBounds: THREE.Box3;
+  declare eyeAt: THREE.Vector3;
+  declare partAt: THREE.Vector3;
   declare ray: THREE.Raycaster;
   declare lookIn: number;
   declare angle: number;
@@ -222,6 +226,8 @@ export class HandJobHost {
     const bright = flashLook(0xffe14d);
     this.flash = new PartFlash(new THREE.Mesh(this.proxyShape, bright), bright, flashLook(0xff2a1a));
     this.wholeBounds = new THREE.Box3(); // and where it is, to tell whether you are stood at it (near)
+    this.eyeAt = new THREE.Vector3(); // your eye and the step's part, for whether a wall is between (inSight)
+    this.partAt = new THREE.Vector3();
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
     this.angle = 0;
@@ -443,6 +449,10 @@ export class HandJobHost {
         priority: 2,
         isAvailable: () => this.available(key),
         range: () => (this.hand?.parts[key]?.whole ? WHOLE_REACH : REACH + 0.6),
+        // A look near the part is enough (#2118): within its cone it beats the vehicle it is on. Only the parts the job works on reach out;
+        // a part it only names (#222) and a whole part (a tarp, its own shape) take only a look dead on, which the step's part still beats.
+        cone: () => (this.hand?.uses(key) && !this.hand.parts[key]?.whole ? this.params.coneDegrees : 0),
+        coneFirst: () => this.hand?.act?.on === key, // the step's part, over another whose cone takes the look too
         prompt: () => this.prompt(key),
         feedback: 'own', // a step's own sound (latch, the spanner turning or slipping) and the part moving
         interact: () => this.use(key),
@@ -834,7 +844,10 @@ export class HandJobHost {
   /**
    * What the job works with (the cap, the plug, the tool on it) draws over the bodywork, and the guide's part glows, gently pulsing, so
    * you can find it. The Farm 300's plug sits under its tank, where you'd reach it by feel, so without this you would never see the cap
-   * come off or the spanner on the plug; the bodywork between your eye and it goes see-through as well (seeThrough).
+   * come off or the spanner on the plug; the bodywork between your eye and it goes see-through as well (seeThrough). From further off,
+   * up to `glowFrom` (#2118), only the step's part glows, drawn over the bodywork it sits under but with nothing cut away (and never through a
+   * building's wall: from the yard it glows where it is), so you can see where to go from across the bay; what it sits on, the other parts
+   * and the cutaway wait until you are stood at it.
    */
   glow(dt: number): void {
     const hand = this.handNow;
@@ -848,26 +861,36 @@ export class HandJobHost {
     const worked = Object.entries(this.nodes ?? {}).filter(([k]) => hand.uses(k));
     const fixtures = new Set<THREE.Object3D>(); // the parts washer (#1460): it glows where it stands, wherever you are, and never draws through anything
     for (const [k, n] of worked) if (hand.parts[k]?.fixture) n?.traverse((o) => fixtures.add(o));
-    const near = this.near() ? [...worked.map(([, n]) => n), ...shown] : worked.filter(([k]) => hand.parts[k]?.fixture).map(([, n]) => n); // only the parts the job is on
-    for (const node of near) node?.traverse((o) => o instanceof THREE.Mesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
+    const node = g && !this.bench.held ? (g.part === 'plug' && this.plug?.parent ? this.plug : this.nodes[g.part]) : null; // the step's part
+    // Stood at it, every part the job is on and what they sit on; from across the bay (#2118), only the step's part, so you can find it.
+    const far = this.stepDistance();
+    const fixed = worked.filter(([k]) => hand.parts[k]?.fixture).map(([, n]) => n);
+    const atIt = far < REACH + 1;
+    const near = atIt ? [...worked.map(([, n]) => n), ...shown] : far < this.params.glowFrom ? [...fixed, node] : fixed; // only the parts the job is on
+    for (const n of near) n?.traverse((o) => o instanceof THREE.Mesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
     for (const [m, mat] of this.xrayed) {
       if (want.has(m)) continue;
       this.giveBack(m, mat);
       m.renderOrder = 0;
       this.xrayed.delete(m);
     }
+    // From afar the step's part draws over the bodywork only with no wall between you and it (the barn's, from the yard).
+    const through = this.xray && (atIt || (!!node && this.inSight(node)));
     for (const m of want) {
       const own = oneMaterial(m);
-      if (this.xrayed.has(m) || !own) continue; // (only meshes with one material are wanted)
-      this.xrayed.set(m, own);
-      const copy = this.materials.take(own); // the quad's rubber is shared with every other quad: only this one's cap is changed
-      m.material = copy;
-      if (!this.xray || fixtures.has(m)) continue; // in the open (the old bike, a car's bay, the washer): only the glow, drawn where it is
-      copy.depthTest = false;
-      copy.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
-      m.renderOrder = order.get(m) ?? 10;
+      if (!own) continue; // (only meshes with one material are wanted)
+      if (!this.xrayed.has(m)) {
+        this.xrayed.set(m, own);
+        const copy = this.materials.take(own); // the quad's rubber is shared with every other quad: only this one's cap is changed
+        if (this.xray && !fixtures.has(m)) copy.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque
+        m.material = copy;
+      }
+      // In the open (the old bike, a car's bay, the washer), or behind a wall, only the glow, drawn where it is; else over the bodywork, in order.
+      const over = through && !fixtures.has(m);
+      const copy = oneMaterial(m);
+      if (copy) copy.depthTest = !over;
+      m.renderOrder = over ? order.get(m) ?? 10 : 0;
     }
-    const node = g && !this.bench.held ? (g.part === 'plug' && this.plug?.parent ? this.plug : this.nodes[g.part]) : null;
     const lit = new Set<THREE.Object3D>();
     node?.traverse((o) => lit.add(o));
     this.pulse += dt;
@@ -893,19 +916,33 @@ export class HandJobHost {
 
   /** Whether you are stood at the part: the x-ray and the cutaway are only for while you work on it, not through the barn's walls. */
   near(): boolean {
+    return this.stepDistance() < REACH + 1;
+  }
+
+  /** Whether no building's wall stands between your eye and `node` (npc/sight.ts): the far glow is not drawn through the barn from the yard (#2118). */
+  inSight(node: THREE.Object3D): boolean {
+    const cam = this.game.camera;
+    if (!cam) return false;
+    cam.getWorldPosition(this.eyeAt);
+    node.getWorldPosition(this.partAt);
+    return !buildingBlocks(this.game.world?.sightBuildings ?? [], this.eyeAt, this.partAt);
+  }
+
+  /** How far your eye is from the part the job is at (Infinity with none): stood at it within REACH + 1, and it glows from `glowFrom` (#2118). */
+  stepDistance(): number {
     // The step's own part first (the Yak's thermostat is 2 m from its radiator cap, #1461), else the plug or the first part on the vehicle, not the washer.
     const on = this.hand?.act?.on;
     const node = (on && !this.hand?.parts[on]?.fixture ? this.nodes?.[on] : null) ?? this.nodes?.plug ?? Object.entries(this.nodes ?? {}).find(([k]) => !this.hand?.parts[k]?.fixture)?.[1];
     const cam = this.game.camera;
-    if (!node || !cam) return false;
+    if (!node || !cam) return Infinity;
     const eye = cam.getWorldPosition(new THREE.Vector3());
     // A whole part (a tarp, #2120) is as near as the nearest of it: stood at a tarp's end you are well off its middle.
     if (on && this.hand?.parts[on]?.whole && node instanceof THREE.Mesh) {
       if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
       this.wholeBounds.copy(needs(node.geometry.boundingBox, "the part's bounds")).applyMatrix4(node.matrixWorld);
-      return this.wholeBounds.distanceToPoint(eye) < REACH + 1;
+      return this.wholeBounds.distanceToPoint(eye);
     }
-    return eye.distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
+    return eye.distanceTo(node.getWorldPosition(new THREE.Vector3()));
   }
 
   /** The meshes glowing now, for the tests. */
@@ -988,6 +1025,13 @@ export class HandJobHost {
     }
     const input = this.game.input;
     if (this.bench.held && input?.wasPressed?.('KeyB')) return this.putPart('back');
+    // B looking at the vehicle stops the job (#2118): getting on it no longer does, so a look that misses a part can't.
+    if (input?.wasPressed?.('KeyB') && this.game.player.lookEnabled !== false && this.game.interaction.focused?.unit === unit) {
+      this.stop();
+      this.game.audioHub?.useCue?.('putDown');
+      this.game.hud.toast('Bench work stopped');
+      return;
+    }
     if (this.hand.holding && (!this.eHeld || !input?.isDown?.('KeyE'))) this.handle(this.hand.release());
     this.eHeld = false; // holdOn sets it again next frame while E stays down on the part
     if (!this.hand) return;

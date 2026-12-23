@@ -196,6 +196,26 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(pick.groups).toEqual([]); // a job by hand is on: the parts are its own
   });
 
+  it('a look 3 degrees off a part the box offers takes the part, not the vehicle, by the cone in "Toolbox in the yard" (#2118)', async () => {
+    const { offReport } = await import('../src/workshop/partReach.ts');
+    const { game, unit, pick } = yard();
+    pick.update(1);
+    expect(game.interaction.items.filter((i) => i.cone).map((i) => i.cone())).toEqual(pick.proxies.map(() => pick.params.coneDegrees));
+    expect(pick.params.coneDegrees).toBe(6);
+    // The vehicle's own target, a box round it as quad.ts makes it, among what you can look at.
+    const model = unit.quad.model;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
+    box.position.y = new THREE.Box3().setFromObject(model).min.y + 1.45 / 2;
+    model.add(box);
+    model.updateMatrixWorld(true);
+    game.interaction.items.push({ unit, target: box, prompt: () => 'Ride it', feedback: 'own' });
+    const set = game.bench.hand.targetSet();
+    const lines = offReport(set.parts, game.bench.hand.reachWorld(set.model), 3);
+    expect(lines.length).toBeGreaterThan(3);
+    for (const l of lines) expect(l.misses['the vehicle'] ?? 0, l.name).toBe(0);
+    box.removeFromParent();
+  });
+
   it('opens a wheel of a part\'s jobs, its reading in the title and each way\'s trade-off as its hint, and starts the one picked', () => {
     const { game, pick, wheels } = yard();
     pick.update(1);

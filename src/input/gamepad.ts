@@ -157,6 +157,7 @@ export const RADIAL_ITEMS: RadialItem[] = [
   { label: 'Wipe the lens, or the wipers', key: 'KeyX', where: 'ride' },
   { label: 'Tip / ramps', key: 'KeyT', where: 'foot' },
   { label: 'Push', key: 'KeyV', hold: 1.5, where: 'foot' },
+  { label: 'Stop the job', key: 'KeyB', where: 'foot', note: 'A job by hand, looking at the vehicle (#2118)' },
   { label: 'Talk to her', key: 'Enter', note: 'Looking at a girl; looking at nobody, ask for a race' },
   { label: 'Wave', key: 'Digit6' },
   { label: 'Bucket list', key: 'Tab' },

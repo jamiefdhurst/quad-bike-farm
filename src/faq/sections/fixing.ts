@@ -376,7 +376,7 @@ export const FIXING = {
     {
       q: 'How do I change a spark plug by hand?',
       a: `On every vehicle with a spark plug the plug job is done on the vehicle itself rather than in the bench menu: choose "Change the spark plug" and the menu goes. The line under
-          the crosshair says the step, where its part is and what it wants, and the part glows. Look at the plug cap (on the Farm 300, on the left of the cylinder head) and press
+          the crosshair says the step, where its part is and what it wants, and the part glows (a look near it is enough). Look at the plug cap (on the Farm 300, on the left of the cylinder head) and press
           <kbd>E</kbd> to pull it off. Take the plug spanner (from the toolbox, or ask a girl for it), look at the plug and hold <kbd>E</kbd> until it is out:
           it comes out in your fingers to look at, and <kbd>E</kbd> lays it on the bench (<kbd>B</kbd> puts it back in and stops the job). Put the spanner down
           (<kbd>G</kbd>), press <kbd>E</kbd> on the hole to screw a new plug in from the shelf by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
@@ -386,6 +386,19 @@ export const FIXING = {
           up to look at, and on the Griffin the black engine cover comes off while you work. Out in the yard, the toolbox's "Change the spark plug" does the same
           job with what is in the box, and the old plug goes in your pocket. Other bench jobs are still done in the menu, and are being moved over a few at a time.`,
       tip: 'Every plug is changed by hand: cap off, the plug spanner on the plug, hold E. A car has four, under the bonnet.',
+    },
+    {
+      q: 'On a job by hand, do I have to aim right at the part?',
+      a: `No: a look near the part is enough. Point roughly at it and it is the part you get, not the vehicle it is on, and when two parts are close together the one the
+          step is on wins. The step's part glows from across the bay, so you can see where to go, and once you are stood at it whatever it sits on under the bodywork
+          shows too. The same goes for the parts the toolbox offers when it stands open by a vehicle.`,
+      tip: 'On a job by hand a look near the part is enough, and the part the step is on glows from across the bay.',
+    },
+    {
+      q: "Why won't E get me on the vehicle while I'm working on it?",
+      a: `While a job by hand is on a vehicle, or the toolbox stands open by it, <kbd>E</kbd> on its bodywork does nothing, so a look that misses a part can't put you on it and
+          stop the job. Its seat, bonnet and bed still lift, and what you are holding (the jump leads, the can, the hose, a battery) still goes on it. To get on, look at it and
+          press <kbd>B</kbd> to stop the job, or pick the toolbox up.`,
     },
     {
       q: "How do I clean and gap the old bike's points?",

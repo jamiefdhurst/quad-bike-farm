@@ -15,6 +15,8 @@ export interface Interactable {
   hold?: (dt: number) => boolean;
   range?: () => number;
   priority?: number;
+  cone?: () => number; // degrees: a look this near its middle takes it over a direct hit on anything of lower priority (#2118); 0, only a direct hit
+  coneFirst?: () => boolean; // of the things whose cones take the look, one saying true wins (a job's step's part, #2118)
   unit?: QuadUnit; // the vehicle it is, for E on one (interaction/unitPrompt.ts)
   person?: Companion; // the girl it is, for her own (npc/girlsHost.ts), so the wheel can find who you're looking at
 }
@@ -38,10 +40,17 @@ export interface Viewer {
  *     range(): number,           optional, how far away it can be reached (defaults to the player's reach)
  *     priority: number,          optional, defaults to 0: a direct hit on a higher priority item wins over a nearer one (the toolbox on
  *                                the workbench, whose own box is in front of it)
+ *     cone(): number,            optional, degrees: a near-miss cone of its own, from the eye to its middle (#2118); 0 takes only a
+ *                                direct hit, but as one of the cones' (so coneFirst still wins over it)
+ *     coneFirst(): boolean,      optional: of the things whose cones take the look, one saying true wins
  *   }
  *
  * A direct ray hit wins. Failing that, anything whose bounds come within a
  * narrow cone of the view direction counts, so you don't have to aim exactly.
+ *
+ * A thing that names a cone of its own (a job's parts, #2118) wins inside it over a direct hit on anything of lower priority (the vehicle
+ * the part is on), and over the narrow cone's guess when nothing is hit. Of several whose cones take the look, one saying `coneFirst` wins,
+ * then the nearer to the look, a direct hit on one counting as dead on. A thing that names none is chosen exactly as before.
  */
 export class Interaction {
   declare items: Interactable[];
@@ -84,6 +93,12 @@ export class Interaction {
     let bestPoint: THREE.Vector3 | null = null;
     let coneBest: Interactable | null = null;
     let coneBestCos = this.coneCos;
+    // A thing with a near-miss cone of its own whose cone takes the look (#2118): the one saying coneFirst, then the nearest to the look.
+    let own: Interactable | null = null;
+    let ownCos = -Infinity;
+    let ownFirst = false;
+    let ownPriority = -Infinity;
+    let bestOwn = false; // whether the best direct hit is one of those
     for (const item of this.items) {
       if (item.isAvailable && !item.isAvailable()) continue;
       if (only && !only(item)) continue;
@@ -91,14 +106,31 @@ export class Interaction {
       this.raycaster.far = far;
       const hits = this.raycaster.intersectObject(item.target, true);
       const priority = item.priority ?? 0;
+      this.box.setFromObject(item.target);
+      let inOwn = false;
+      if (item.cone) {
+        // From the eye to its middle; a direct hit on it is dead on. A cone of 0 takes only a direct hit, but still as one of the cones'.
+        const degrees = item.cone();
+        const to = this.box.getCenter(this.centre).sub(this.ray.origin);
+        const dist = to.length();
+        const cos = hits.length ? 1 : degrees > 0 && dist > 1e-3 && dist <= far ? to.dot(this.ray.direction) / dist : -Infinity;
+        inOwn = cos >= Math.cos((degrees * Math.PI) / 180);
+        const first = inOwn && !!item.coneFirst?.();
+        if (inOwn && ((first && !ownFirst) || (first === ownFirst && cos > ownCos))) {
+          own = item;
+          ownCos = cos;
+          ownFirst = first;
+          ownPriority = priority;
+        }
+      }
       if (hits.length && (priority > bestPriority || (priority === bestPriority && hits[0].distance < bestDist))) {
         best = item;
         bestDist = hits[0].distance;
         bestPriority = priority;
         bestPoint = hits[0].point;
+        bestOwn = inOwn;
       }
       // Angle from the view ray to the nearest part of the object's bounds.
-      this.box.setFromObject(item.target);
       const along = this.box.getCenter(this.centre).sub(this.ray.origin).dot(this.ray.direction);
       if (along <= 0) continue;
       this.ray.at(along, this.centre);
@@ -111,9 +143,11 @@ export class Interaction {
         coneBestCos = cos;
       }
     }
-    this.focused = best ?? coneBest;
+    // A cone of its own takes the look from a direct hit of lower priority, or from one of the same that is itself one of the cones' (#2118).
+    const ownWins = !!own && (!best || ownPriority > bestPriority || (bestOwn && ownPriority === bestPriority));
+    this.focused = ownWins ? own : best ?? coneBest;
     // Where the view ray met it (world space), when it did rather than only coming near: which half of a car you're looking at.
-    this.focusPoint = best ? bestPoint : null;
+    this.focusPoint = best && this.focused === best ? bestPoint : null;
     return this.focused;
   }
 
