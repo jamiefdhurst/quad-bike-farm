@@ -85,7 +85,7 @@ describe('the pig (#1398)', () => {
     }
   });
 
-  it('lies down on her belly, her legs folded under her', () => {
+  it('lies down flat on her side, as a sow sleeps, her legs out', () => {
     const lying = posed({ mode: 'rest' });
     const body = box(meshes(lying, 'pig body'));
     expect(body.min.y).toBeLessThan(0.05);

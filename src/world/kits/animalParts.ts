@@ -71,8 +71,8 @@ export function tube(a: readonly number[], b: readonly number[], ra: number, rb:
   return geo;
 }
 
-/** One ring of a lathe: its middle (`y`, `z`), half its width, its height above and below the middle, how square it is (`n`, 2 round), and `slant` m of z per m up. */
-export interface Ring { z: number; y: number; w: number; up: number; down: number; n: number; slant?: number }
+/** One ring of a lathe: its middle (`y`, `z`), half its width, its height above and below the middle, how square it is (`n`, 2 round; `nd` below the middle if not the same), and `slant` m of z per m up. */
+export interface Ring { z: number; y: number; w: number; up: number; down: number; n: number; nd?: number; slant?: number }
 
 /** A signed power, for a superellipse's point: the sign of `v` kept. */
 const spow = (v: number, p: number): number => Math.sign(v) * Math.abs(v) ** p;
@@ -90,7 +90,7 @@ export function lathe(rings: readonly Ring[], sides: number): THREE.BufferGeomet
       const a = (j / sides) * Math.PI * 2;
       const sx = Math.sin(a);
       const sy = -Math.cos(a);
-      const p = 2 / r.n;
+      const p = 2 / (sy < 0 ? r.nd ?? r.n : r.n);
       const y = r.y + (sy > 0 ? r.up : r.down) * spow(sy, p);
       position.push(r.w * spow(sx, p), y, r.z + (r.slant ?? 0) * (y - r.y));
       uv.push(j / sides, i / (rings.length - 1));
