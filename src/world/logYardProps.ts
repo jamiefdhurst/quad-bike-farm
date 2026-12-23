@@ -9,6 +9,7 @@ import { enableShadows } from './assets.ts';
 import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { barkTexture, logEndTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
+import { LEAN_TO_POST, logStack, logYardBoxes } from './woodPlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 
 /** A log's geometries: its bark and its two cut ends. */
@@ -16,7 +17,7 @@ interface LogParts { side: THREE.BufferGeometry; caps: THREE.BufferGeometry }
 
 const BACK_HEIGHT = 2.55; // m: the lean-to's back plate, against the hedge
 const FRONT_HEIGHT = 2.0; // m: its front plate, on the open side
-const POST_R = 0.07;
+const POST_R = LEAN_TO_POST;
 const LOG_LENGTH = 0.33; // m, the same as the working stack's logs (items/logSplitter.ts `STACK_SHAPE`)
 
 /** The roof plane's height at `z` (the plates' line: the back plate is at -z, against the hedge) in a lean-to `depth` m deep. */
@@ -200,9 +201,7 @@ export function buildLogYardScenery(c: BuildContext): THREE.Group | null {
   shed.add(new THREE.Mesh(leanToFrame(random, L, D), dark));
   shed.add(new THREE.Mesh(roofSheets(random, L, D, Math.atan2(BACK_HEIGHT - FRONT_HEIGHT, D)), sheet));
   // Two timber bearers the stack stands on, and the dark body of it behind its faces.
-  const stackZ = -D / 2 + 0.95;
-  const stackW = L - 0.7;
-  const stackH = 1.55;
+  const { z: stackZ, w: stackW, h: stackH } = logStack(leanTo);
   shed.add(new THREE.Mesh(mergeGeometries([timber(stackW, 0.12, 0.14, 0, -0.04, stackZ - 0.45), timber(stackW, 0.12, 0.14, 0, -0.04, stackZ + 0.1)]), plain));
   shed.add(new THREE.Mesh(timber(stackW, stackH, 0.8, 0, 0.02 + stackH / 2, stackZ - 0.3, 0, 0), new THREE.MeshStandardMaterial({ map: barkTexture(random), roughness: 1, color: 0xb0a698 })));
   const faces = oldStack(random, { width: stackW, height: stackH, z: stackZ + 0.18, y0: 0 });
@@ -221,15 +220,12 @@ export function buildLogYardScenery(c: BuildContext): THREE.Group | null {
   scene.add(group);
 
   // You can't ride through the stack, the lean-to's posts or the block.
-  const cos = Math.cos(leanTo.yaw);
-  const sin = Math.sin(leanTo.yaw);
-  const at = (lx: number, lz: number): [number, number] => [leanTo.x + lx * cos + lz * sin, leanTo.z - lx * sin + lz * cos];
-  const [sx, sz] = at(0, stackZ - 0.2);
-  fixedBox(sx, y0 + stackH / 2, sz, stackW / 2, stackH / 2, 0.5, leanTo.yaw);
-  for (const [lx, lz] of [[-L / 2, -D / 2], [L / 2, -D / 2], [-L / 2, D / 2], [L / 2, D / 2]]) {
-    const [px, pz] = at(lx, lz);
-    fixedBox(px, y0 + 1, pz, POST_R, 1, POST_R, 0);
-  }
-  fixedBox(block.x, heights.heightAt(block.x, block.z) + 0.275, block.z, 0.27, 0.275, 0.27, 0);
+  // Where each stands is woodPlaces.ts `logYardBoxes`, which the placement list reads.
+  const boxes = logYardBoxes(leanTo, block);
+  const s = boxes.stack;
+  fixedBox(s.x, y0 + stackH / 2, s.z, s.hx, stackH / 2, s.hz, s.turn);
+  for (const p of boxes.posts) fixedBox(p.x, y0 + 1, p.z, p.hx, 1, p.hz, p.turn);
+  const b = boxes.block;
+  fixedBox(b.x, heights.heightAt(b.x, b.z) + 0.275, b.z, b.hx, 0.275, b.hz, b.turn);
   return group;
 }

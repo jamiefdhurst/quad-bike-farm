@@ -12,13 +12,14 @@ import { relicMaterials, addFoldingTable, addPlasticChair } from './relicKit.ts'
 import { boardedWindow, addBoards } from './kits/timber.ts';
 import { addPadlock } from './entranceKit.ts';
 import { seeded } from './propStreams.ts';
+import { CABIN, CABIN_CLUTTER } from './pitPlaces.ts';
 import type { Random } from '../core/saveData.ts';
 import type { RelicMaterials } from './relicKit.ts';
 
 /** The cabin's materials (`cabinMaterials`). */
 export type CabinMaterials = Record<'clad' | 'trim' | 'rust' | 'dark' | 'bar' | 'concrete' | 'wood' | 'plastic' | 'bucket' | 'glass' | 'sign' | 'lock', THREE.MeshStandardMaterial> & { relic: RelicMaterials };
 
-export const CABIN = { length: 3.6, width: 2.4, floor: 0.47, top: 2.65 };
+export { CABIN }; // its size, and where its clutter is left, are pure, so the placement list reads them (pitPlaces.ts, #1229)
 
 /** The cabin's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
 export function cabinMaterials(random: Random, wear: Random = random): CabinMaterials {
@@ -187,10 +188,11 @@ function buildSteps(p: Parts, m: CabinMaterials): void {
 /** What has been left outside: a bucket on its side, a plastic chair blown over and a folding table, all weathered (#1003), a few planks leaning on the end wall, and a pallet. */
 function buildClutter(p: Parts, m: CabinMaterials): void {
   const { length: L, width: W } = CABIN;
-  p.add(m.bucket, new THREE.CylinderGeometry(0.15, 0.115, 0.3, 10), 0.3, 0.14, W / 2 + 1.5, 0, 0, Math.PI / 2); // rolled on its side, its open end towards -x
-  p.add(m.dark, new THREE.TorusGeometry(0.15, 0.008, 4, 12), 0.15, 0.14, W / 2 + 1.5, 0, Math.PI / 2, 0);
-  addPlasticChair(p, m.relic.plastic, -1.35, 0, W / 2 + 0.7, 0.5, { tipped: true });
-  addFoldingTable(p, m.relic, -0.35, -0.02, W / 2 + 1.0, 0.15, 0.03);
+  const { bucket, chair, table } = CABIN_CLUTTER; // where the placement list has them
+  p.add(m.bucket, new THREE.CylinderGeometry(0.15, 0.115, 0.3, 10), bucket.x, 0.14, bucket.z, 0, 0, Math.PI / 2); // rolled on its side, its open end towards -x
+  p.add(m.dark, new THREE.TorusGeometry(0.15, 0.008, 4, 12), bucket.x - 0.15, 0.14, bucket.z, 0, Math.PI / 2, 0);
+  addPlasticChair(p, m.relic.plastic, chair.x, 0, chair.z, 0.5, { tipped: true });
+  addFoldingTable(p, m.relic, table.x, -0.02, table.z, 0.15, 0.03);
   // Planks leaning on the right end wall.
   for (let i = 0; i < 4; i++) p.add(m.wood, new THREE.BoxGeometry(0.035, 1.9, 0.14 + (i % 2) * 0.03), L / 2 + 0.135 + i * 0.012, 0.95, -0.5 + i * 0.17, 0, 0, 0.12);
   // A pallet on the ground at the back.

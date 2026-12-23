@@ -40,7 +40,7 @@
       "why": "the girls climbing a gate; builds nothing"
     },
     {
-      "file": "src/npc/hillClimb.ts",
+      "file": "src/world/climbCourse.ts",
       "name": "climbGates",
       "why": "the hill climb's timing gates, places on the course"
     },

@@ -25,11 +25,11 @@ import { cairnAt, CAIRN } from './hill.ts';
 import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
-import { BUILT_KINDS } from './fieldLandmarks.ts';
+import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
-import { riversidePlaces, fenceStretches, type RiversideLayout } from './riverPlaces.ts';
+import { riversidePlaces, fenceStretches, riverGatewayPlan, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from './pitEntrance.ts';
 import { pitGrowth } from './pitGrowth.ts';
 import { quarryPlants } from './quarry.ts';
@@ -38,6 +38,11 @@ import { farmsteadKitThings, type gardenSides, type YardSpots, type KitThing } f
 import { laneTreeSpots, laneTreeThings, backLaneThings, busStopThing, laneCottageThings, skipDraws, BACK_LANE_DRAWS_BEFORE_TREES } from './lanePlaces.ts';
 import { moorThings, type MoorSpots } from './moorPlaces.ts';
 import { villageThings } from './villagePlaces.ts';
+import { woodThings, type LeanTo } from './woodPlaces.ts';
+import { pitRelicThings } from './pitPlaces.ts';
+import { hillThings, electricLineThings, type HillPlacesLayout } from './hillPlaces.ts';
+import { createElectricFence, type FencePlan } from './electricFence.ts';
+import { climbGates, climbMarker, MARKER_REACH, type ClimbCourse } from './climbCourse.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -117,8 +122,13 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
   moor: MoorSpots & { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
-  hill?: { paddocks?: { east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null } | null } | null,
-    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null } | null,
+  hill?: {
+    paddocks?: {
+      east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null, thorns: Pt[] } | null, west?: { trees: Pt[] } | null,
+    } | null,
+    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null,
+    wood?: HillPlacesLayout['hill']['wood'] | null, climb?: ClimbCourse | null, fence?: FencePlan | null,
+  } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
   quarry?: { gates?: Array<Spot & { id: string, open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
   roads?: RoadDef[] | null,
@@ -144,6 +154,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   jumpRamp?: (Spot & { width: number, length: number, yaw: number }) | null,
   strawBaleSpots?: Pt[] | null,
   brushwood?: Pt[] | null,
+  logYard?: { scenery?: { leanTo: LeanTo, block: Spot } | null } | null,
   jerryCanSpots?: Array<Spot & { where?: string | null }> | null,
   farmAnimals?: { pen: PlaceRect, sty: PlaceRect } | null,
   farmstead?: {
@@ -151,7 +162,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
     garden?: Parameters<typeof gardenSides>[0] | null, yard?: YardSpots | null,
   } | null,
   silage?: Pt | Spot | null,
-  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null }>,
+  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null, willows?: Pt[] | null, yaw?: number, gap?: number }>,
   reserved: PlacementReserved,
   trackPoints: Pt[],
 };
@@ -415,6 +426,10 @@ export function farmPlacements(
       if (kind) add(disc('tree', `the wood's ${kind}`, x, z, TRUNK_RADIUS[kind] * 1.1, true, { owner: 'wood' }));
     });
   }
+  // The Fern Trail's roots, log, posts and marker, the woodpile's scenery and the veteran oak (woodPlaces.ts, #1229).
+  const block = layout.logYard?.scenery?.block;
+  const yardField = block ? Object.keys(fields.polygons).find((id) => id !== 'wood' && pointInPolygon(fields.polygons[id] ?? [], block.x, block.z, 0)) ?? null : null;
+  if (woods) for (const k of woodThings(woods, layout.logYard?.scenery, layout.woods?.oak, yardField)) add(fromKit(k));
 
   // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
   for (const l of layout.fieldLandmarks) {
@@ -428,6 +443,8 @@ export function farmPlacements(
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
     else add(disc('landmark', `the ${l.kind}`, place()[0], place()[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
   }
+  // What the landmarks stand (landmarkProps.ts `buildFieldLandmarks`, #1229): the old gateposts' posts, the roller and each tree's trunk.
+  for (const k of landmarkFittings(layout.fieldLandmarks)) add(fromKit(k));
   // The cairn beside the flask rock (hillProps.ts `buildViewpoint`, #899), solid.
   const viewpoint = layout.hill?.viewpoint;
   if (viewpoint) {
@@ -442,15 +459,32 @@ export function farmPlacements(
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
+  // The hill's wood and gorse, the flask rock's seat, the hut's steps, and the oaks and thorns of the meadows (hillPlaces.ts, #1229), from the hill's stream.
+  for (const k of electricLineThings(createElectricFence(layout))) add(fromKit(k)); // on the pasture (electricFenceBuild.ts), none of it solid
+  if (fields.hill && layout.hill?.wood) for (const k of hillThings({ hill: { ...layout.hill, wood: layout.hill.wood } }, fields.hill, hutShape(layout), streamFor('buildHill'))) add(fromKit(k));
+  // The climbs' markers (startLine.ts, #1229): the hill climb's cones and the pit climb's flags, which nothing rides into, so none is solid.
+  const climbs = [['cone', 'a cone of the hill climb', layout.hill?.climb], ['flag', 'a flag of the pit climb', fields.quarry?.climb]] as const;
+  for (const [kind, name, course] of climbs) {
+    for (const g of course ? climbGates(course) : []) for (const side of [-1, 1]) add(disc('prop', name, climbMarker(g, side).x, climbMarker(g, side).z, MARKER_REACH[kind], false));
+  }
   // Brook Meadow and the brook past it (hillProps.ts `buildRiverside`, #999), on the ground as the game shapes it: the crossing's posts and the river
   // gates stand in the water on purpose, and so do the reeds and rushes of the shallows and the crossing's stones; the willows, the meadow's grazing and
   // the brook's stock fence don't. The meadow's things belong to Brook Meadow.
   const brook = layout.hill?.riverside?.gates ? placementContext(layout, { fields, roads }).heights.brook : null;
   const river = brook ? createRiver(layout, brook) : null;
   if (river && brook) { // (there is a river only where there is a brook)
-    for (const p of river.posts()) add(disc('post', 'a post at the river crossing', p.x, p.z, 0.08, true, { water: true }));
+    for (const p of river.posts()) add(box('post', 'a post at the river crossing', p.x, p.z, 0.08, 0.08, 0, true, { water: true })); // its square collider (#1229)
     for (const h of river.hurdles(fields.gateways)) add(box('gate', 'a river gate', h.x, h.z, 0.2, h.half, 0, true, { water: true, gate: true }));
     for (const w of river.willows()) add(disc('tree', 'a willow by the river', w.x, w.z, 0.48, true));
+    const crack = layout.hill?.riverside?.crackWillow; // beside the farm bridge's place, bigger than the rest (#1229)
+    if (crack) add(disc('tree', 'the crack willow by the river', crack[0] ?? NaN, crack[1] ?? NaN, WILLOW_TRUNK * CRACK_WILLOW_SCALE, true));
+    // The gateway from Hay Meadow (riverProps.ts `riverGateway`, #998, #1229): its two posts and its leaf hung open, the gateway's own.
+    const way = (fields.gateways ?? []).find((w) => w.a === 'hay' && w.b === 'brook');
+    if (way) {
+      const g = riverGatewayPlan(way);
+      for (const p of g.posts) add(box('gate', "a post of Brook Meadow's gateway from Hay Meadow", p.x, p.z, 0.14, 0.14, 0, true, { gate: true }));
+      add(box('gate', "the leaf of Brook Meadow's gateway from Hay Meadow", g.leaf.x, g.leaf.z, 0.06, g.len / 2, g.yaw, true, { gate: true }));
+    }
     for (const r of river.reeds(streamFor('riverReeds'))) add(disc('plant', 'a reed by the river', r.x, r.z, 0.2, false, { water: brook.waterAt(r.x, r.z) > 0.05 }));
     const P = riversidePlaces(layout, brook, { roads });
     if (!P) throw new TypeError('Brook Meadow has no places'); // as reading the places of none always did
@@ -485,6 +519,10 @@ export function farmPlacements(
     // ash and oak standards are solid and whose hawthorns are not.
     const P = quarryPlants(pitQuarry);
     const reach: Record<string, number> = { hawthorn: 1.5, gorse: 0.75, bramble: 0.7, birch: 0.4 };
+    // What buildSite stands (pitPlaces.ts, #1229): the fence round the lip, the container, the plant and its cabin, the excavator, the drums and tyres
+    // by the pond and the dead trees, dealt from the pit's stream with what its materials draw skipped; and round them what has grown (pitGrowth.ts,
+    // pitScrub.ts), none of it solid.
+    for (const k of pitRelicThings(pitQuarry, placementContext(layout, { fields, roads }).heights, fields.polygons?.pit ? 'pit' : null)) add(fromKit(k));
     // Named for the Old Pit, so they are told apart from #1003's growth on its floor.
     for (const [x, z, s, kind] of P.bushes) add(disc('plant', `a ${kind} in the Old Pit's field`, x, z, reach[String(kind)] * s, false, owner)); // (a missing kind reads as no reach, NaN, as it did)
     for (const [x, z, s] of P.trees) add(disc('tree', "an oak in the Old Pit's field", x, z, 0.32 * s, true, owner));
@@ -515,12 +553,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     'buildNeighbourLand', 'buildARoadProps', 'buildLaneFittings', 'buildVillage', 'buildFarmBridge', 'buildTrees', 'buildDistantTrees', 'buildHill', 'buildWoods', 'buildQuarry',
     'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
   ],
-  partly: {
-    buildHill: 'the hut\'s steps, the climb\'s flags, the flask rock and the posts of Brook Meadow\'s gateway from Hay Meadow',
-    buildWoods: 'the trail\'s signs and the woodpile\'s scenery',
-    buildQuarry: 'the screening plant, the digger and the heaps\' drums and tyres; and, with the relics they stand by (#1003), the weeds through the digger\'s tracks and the drums, the cabin\'s chair and table, and the container\'s hardstanding and birch; and (#1004) the scrub thick round the container, the dead trees and the pallet',
-    buildFieldLandmarks: 'the gateposts\' and roller\'s own boxes (their places are listed)',
-  },
+  partly: {}, // the pit's, the hill's, the wood's and the landmarks' fittings were the last (#1229)
   flat: {
     buildCattleGrid: 'bars in the road, driven over',
     buildReflectorPosts: 'posts on the drive\'s verge with no collider',

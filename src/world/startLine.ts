@@ -5,6 +5,7 @@ import { COURSE_SHEET, courseSignsMaterial, sleeveMaterial, tiledUVs, workshopMa
 import { paletteMaterial } from './kits/palette.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { addBolts } from './entranceKit.ts';
+import { climbMarker } from './climbCourse.ts';
 
 // The start and finish line the girls race from: a few traffic cones either side of the track, near the yard. Just
 // something to look at (no collider), so a quad can drive straight through one.
@@ -140,8 +141,7 @@ export function buildClimbCones(
     const end = i === 0 || i === gates.length - 1;
     const kind = i === 0 ? 'start' : end ? 'finish' : 'orange';
     for (const side of [-1, 1]) {
-      const x = g.x - g.tz * (g.half + 0.5) * side;
-      const z = g.z + g.tx * (g.half + 0.5) * side;
+      const { x, z } = climbMarker(g, side); // as the placement list has it
       const c = cone(kind);
       c.scale.setScalar(end ? endScale : scale);
       c.position.set(x, heightAt(x, z), z);
@@ -221,8 +221,7 @@ export function buildClimbFlags(scene: THREE.Object3D, heightAt: (x: number, z: 
     const [cw, ch] = FLAG.cloth;
     const cloth = clothMaterial(kind);
     for (const side of [-1, 1]) {
-      const x = g.x - g.tz * (g.half + 0.5) * side;
-      const z = g.z + g.tx * (g.half + 0.5) * side;
+      const { x, z } = climbMarker(g, side); // as the placement list has it
       const y = heightAt(x, z);
       parts.rod(poleMaterial, [x, y - FLAG.sink, z], [x, y + height, z], FLAG.pole, FLAG.pole * 0.8, 6);
       parts.add(collarMaterial, new THREE.CylinderGeometry(FLAG.collar, FLAG.collar * 1.3, 0.12, 8), x, y + 0.04, z);

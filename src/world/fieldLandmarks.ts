@@ -1,6 +1,8 @@
 // The field landmarks' shapes (#815), pure: the pond's dish in Far Field and which landmarks the game builds itself. `layout.fieldLandmarks` has every
 // field's landmark (layout.js, `FIELD_LANDMARKS_PLAN`); the pieces that draw them are in landmarkProps.ts.
 
+import type { KitThing } from './yardPlaces.ts';
+
 const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -11,6 +13,58 @@ export const BUILT_KINDS = ['loneOak', 'oldGateposts', 'deadElm', 'farPond', 'ca
 
 /** The pond's ground: the dish goes `DISH` m deep at its middle and the water stands `WATER` m deep there; the dish reaches `REACH` of the pond's radii out. */
 export const POND = { depth: 0.9, water: 0.5, reach: 1.25 };
+
+/** m: a field oak's trunk at the foot for each unit of its scale (landmarkProps.ts `fieldOak`); its collider is a twentieth wider. */
+export const OAK_TRUNK_R = 0.55;
+/** Each field oak's scale (#955): the lone oak, the wood's veteran, the pollard and the four big oaks in turn. */
+export const OAK_SCALE = { loneOak: 1, veteranOak: 1, pollardOak: 1.28, bigOaks: [1.15, 1.0, 1.25, 1.1] };
+/** m: the trunk collider of each other landmark tree (landmarkProps.ts): the lone ash, the dead elm, each brook alder and each alder by the far pond. */
+export const LANDMARK_TRUNK = { loneAsh: 0.38, deadElm: 0.5, brookAlders: 0.35, farPond: 0.4 };
+/** m: half a gritstone post's side (kits/gates.ts `GRITSTONE_POST.half`), and the cast roller's collider's half sizes along and across. */
+export const GATEPOST_HALF = 0.17;
+export const ROLLER_BOX = { hx: 0.65, hz: 0.5 };
+
+/** A landmark's place as `layout.fieldLandmarks` gives it, as far as its fittings read it. */
+export interface LandmarkFittingSpot {
+  kind: string; at?: readonly number[] | null; trees?: ReadonlyArray<readonly number[]> | null; willows?: ReadonlyArray<readonly number[]> | null;
+  yaw?: number; gap?: number; field?: string;
+}
+/** A collider a landmark stands, on the ground: a box `hx` by `hz` either side of (x, z), turned `turn`, or a trunk of radius `r`. */
+export type LandmarkFitting = KitThing;
+
+/** The field oak's trunk collider's radius at scale `s`. */
+export const oakTrunk = (s: number): number => OAK_TRUNK_R * s * 1.05;
+
+/** The two posts of the old gateposts (#815): either side of its place, `gap` m apart (3 by default), across its turn. */
+export function oldGatewaySides(spot: Pick<LandmarkFittingSpot, 'at' | 'yaw' | 'gap'>): Array<{ side: number, x: number, z: number }> {
+  const [x = NaN, z = NaN] = spot.at ?? [];
+  const half = (spot.gap ?? 3) / 2;
+  const yaw = spot.yaw ?? 0;
+  return [1, -1].map((side) => ({ side, x: x - side * half * Math.cos(yaw), z: z + side * half * Math.sin(yaw) }));
+}
+
+/**
+ * Every collider the field landmarks stand (landmarkProps.ts `buildFieldLandmarks`), from their places: the old gateposts' two posts, the cast roller and
+ * each tree's trunk (the lone oak, the big oaks, the pollard, the lone ash, the dead elm, the brook alders and the far pond's alders).
+ */
+export function landmarkFittings(spots: readonly LandmarkFittingSpot[]): LandmarkFitting[] {
+  const out: LandmarkFitting[] = [];
+  for (const s of spots) {
+    const at = s.at ?? [];
+    const owner = s.field && s.field !== 'moor' ? { owner: s.field } : {};
+    const tree = (name: string, [x = NaN, z = NaN]: readonly number[], r: number): number =>
+      out.push({ kind: 'tree', name, x, z, hx: r, hz: r, turn: 0, solid: true, round: true, ...owner });
+    const turn = s.yaw ?? 0;
+    if (s.kind === 'oldGateposts') for (const p of oldGatewaySides(s)) out.push({ kind: 'post', name: 'a post of the old gateposts', x: p.x, z: p.z, hx: GATEPOST_HALF, hz: GATEPOST_HALF, turn, solid: true, ...owner });
+    else if (s.kind === 'castRoller') out.push({ kind: 'prop', name: 'the cast roller', x: at[0] ?? NaN, z: at[1] ?? NaN, ...ROLLER_BOX, turn, solid: true, ...owner });
+    else if (s.kind === 'loneOak' || s.kind === 'pollardOak') tree(`the ${s.kind}'s trunk`, at, oakTrunk(OAK_SCALE[s.kind]));
+    else if (s.kind === 'bigOaks') (s.trees ?? []).forEach((p, i) => tree("a big oak's trunk", p, oakTrunk(OAK_SCALE.bigOaks[i % 4] ?? NaN)));
+    else if (s.kind === 'loneAsh' || s.kind === 'deadElm') tree(`the ${s.kind}'s trunk`, at, LANDMARK_TRUNK[s.kind]);
+    else if (s.kind === 'brookAlders') for (const p of s.trees ?? []) tree("a brook alder's trunk", p, LANDMARK_TRUNK.brookAlders);
+    else if (s.kind === 'farPond') for (const p of s.willows ?? []) tree("an alder's trunk by the far pond", p, LANDMARK_TRUNK.farPond);
+  }
+  return out;
+}
 
 /** The landmarks of `kind` in a layout. */
 export const landmarksOf = <L extends { kind: string }>(layout: { fieldLandmarks: L[] }, kind: string): L[] => layout.fieldLandmarks.filter((l) => l.kind === kind);
