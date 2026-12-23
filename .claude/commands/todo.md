@@ -18,6 +18,16 @@ gh issue list --state open --label "🔜 next" --json number,title --jq 'sort_by
 tools/nextTodo.mjs            # the eligible issues in order, first five; `tools/nextTodo.mjs alongside` for the alongside milestones
 ```
 
+## Fewer steps
+
+Every step reads the whole conversation again, so a step late in an issue is slow: #1396 took 506 steps and #1397's hens 468 (#2162). Jamie, 23 December 2026: "470 turns for a chicken model is insane, that's far too much. Plus, you can change multiple things at once without needing to validate, to speed things up too. Bunch things together if you can, as long as you know how to fix it if it goes wrong". And: "If there is a reason why that we need to build in, let's make sure we do. I think improving the process at this point should be the priority, it's been taking far too long".
+
+- **A round at a time.** A round's changes are made together and tested once (`npx vitest related --run` over all of the files it changed), and each round is committed so it can be reverted.
+- **Several changes in one edit.** On a tracked file, several changes in one edit, or a scripted edit (`sed`, `perl`), are allowed, as `git checkout` undoes them. Untracked files are still made with the Write tool and never deleted by a script: `git clean -n`, then `git clean -f <file>`, never `rm`.
+- **Whole files, few reads.** `.scratch/issue-check-<n>.md` and `.scratch/looks-<n>.md` are written whole once a round with the Write tool, not edited line by line, and a read takes what is needed in one call (several `sed -n` ranges or `grep -n` in one Bash call).
+- **A look's rounds in a subagent.** Each round's shots and judging are done by a fresh subagent that returns only the verdicts and the crops' paths (`.claude/rules/looks.md`, "Checking the look").
+- **A budget of 150 steps.** A step is a tool call. At 150 a session stops and reports where its steps went, from `node tools/stepCount.mjs newest` (its own transcript, the one written last) or `node tools/stepCount.mjs <agent id>`, and goes on only with a plan for what is left.
+
 ## Batches
 
 **`batch`** (`/todo batch`, or `/todo batch 1122 1123 1124` for ones Jamie names) builds up to four small issues that belong together as one PR, with one run of the tests and one CI run (#1180). `node tools/nextTodo.mjs batch` prints them (with Jamie's numbers, it checks they can go together and says why not), then the PR's `labels:` line. A batch is only `🐛 bug` and `⚡ enhancement` issues of at most 12 lines of work, in milestone 1 or later and not `🚀 performance` or `🧩 cohesion` (which `/perf` and `/tidy` work alone), all in one milestone and sharing an area label, so the merge releases as the same patch bump any of them would alone. Everything below holds, with these changes:
