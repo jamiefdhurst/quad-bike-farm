@@ -67,10 +67,10 @@ describe('the pig (#1398)', () => {
     expect(root.min.y).toBeGreaterThan(-0.01);
     expect(root.min.y).toBeLessThan(0.05);
     expect(root.max.z).toBeGreaterThan(0.62); // in front of her body's front
-    const stand = box(meshes(posed({}), 'pig head'));
+    const stand = posed({});
     const look = posed({ look: 0.5, looking: true });
-    expect(box(meshes(look, 'pig head')).min.y).toBeGreaterThan(stand.min.y + 0.03);
-    const nose = new THREE.Vector3(0, 0, 0.38).applyMatrix4(look.head.matrixWorld);
+    const nose = new THREE.Vector3(0, 0, 0.38).applyMatrix4(look.head.matrixWorld); // the middle of her snout's disc
+    expect(nose.y).toBeGreaterThan(new THREE.Vector3(0, 0, 0.38).applyMatrix4(stand.head.matrixWorld).y + 0.05);
     expect(nose.x).toBeGreaterThan(0.1); // toward +x, where a look of +0.5 turns her
   });
 
@@ -80,6 +80,7 @@ describe('the pig (#1398)', () => {
         const pig = posed({ ...s, t: (s.t ?? 0) + t });
         expect(box(meshes(pig, 'pig head')).min.y, JSON.stringify(s)).toBeGreaterThan(-0.01);
         expect(box(meshes(pig, 'pig body')).min.y, JSON.stringify(s)).toBeGreaterThan(-0.01);
+        for (const leg of meshes(pig, 'pig leg')) expect(box([leg]).min.y, JSON.stringify(s)).toBeGreaterThan(-0.01);
       }
     }
   });
