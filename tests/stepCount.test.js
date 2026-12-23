@@ -23,6 +23,11 @@ describe('counting a transcript\'s steps', () => {
     expect(counted.minutes).toBe(37);
   });
 
+  it('leaves a gap of over an hour out of the minutes it ran', () => {
+    const at = (timestamp) => JSON.stringify({ type: 'user', timestamp });
+    expect(countSteps([at('2026-12-23T10:00:00Z'), at('2026-12-23T10:05:00Z'), at('2026-12-23T13:05:00Z')].join('\n')).minutes).toBe(5);
+  });
+
   it('takes the context at its peak as the input, cached and cache-written tokens together', () => {
     expect(counted.peak).toBe(45005);
   });
@@ -47,6 +52,10 @@ describe('counting a transcript\'s steps', () => {
     expect(bash('cd /w && git log --oneline')).toBe('git');
     expect(bash('perl -pi -e s/a/b/ x.md')).toBe('edits');
     expect(bash('echo hi')).toBe('other bash');
+    expect(bash('grep -rn vitest .claude')).toBe('reads');
+    expect(bash('sed -n 1,40p tools/shot.mjs')).toBe('reads');
+    expect(bash('git commit -m "Run vitest once a round"')).toBe('git');
+    expect(bash('cat > .scratch/x.md <<EOF')).toBe('edits');
     expect(kindOf({ name: 'Grep', input: {} })).toBe('reads');
     expect(kindOf({ name: 'Agent', input: {} })).toBe('agents');
     expect(kindOf({ name: 'ToolSearch', input: {} })).toBe('other');
@@ -67,8 +76,12 @@ describe('finding a transcript by its id', () => {
     expect(findTranscript('nobody', root)).toBeNull();
   });
 
-  it('finds the one written last as `newest`', () => {
-    utimesSync(join(root, 'project', 'session-1.jsonl'), new Date(2026, 0, 1), new Date(2026, 0, 1));
-    expect(findTranscript('newest', root)).toBe(join(root, 'project', 'session-1', 'subagents', 'agent-abc123.jsonl'));
+  it('finds as `newest` the transcript written last whose last call asks for it, not a parent written after it', () => {
+    const asker = join(root, 'project', 'session-1', 'subagents', 'agent-abc123.jsonl');
+    const call = (command) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+    writeFileSync(asker, call('node tools/stepCount.mjs newest') + '\n');
+    writeFileSync(join(root, 'project', 'session-1.jsonl'), call('git status') + '\n{"type":"queue-operation"}\n');
+    utimesSync(asker, new Date(2026, 0, 1), new Date(2026, 0, 1));
+    expect(findTranscript('newest', root)).toBe(asker);
   });
 });
