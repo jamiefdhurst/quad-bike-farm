@@ -561,9 +561,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const rise = D / (PIT_STEPS + 1);
   const tread = PIT_TREAD;
   const steelwork = new Parts(); // the nosings and the kerb's angle, one mesh a material
-  const nosingWorn = workshopMaterial('steel', { oil: 1, dust: 0 });
-  const nosingBright = workshopMaterial('steel', { oil: 0, dust: 0 });
-  const third = (halfZ * 2 + 0.01) / 3;
+  const nosing = workshopMaterial('steel', { oil: 0.4, dust: 0 }); // scuffed by boots, grimy in its scratches
+  const across = halfZ * 2 + 0.01;
   const nose = 0.05; // the nosing's top, back from the tread's edge
   for (let i = 0; i < PIT_STEPS; i++) {
     const top2 = -rise * (i + 1);
@@ -571,8 +570,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
     const stepBox = new THREE.Mesh(worldBox(tread, top2 + D, halfZ * 2 + 0.01), stepMat);
     stepBox.position.set(x, -D + (top2 + D) / 2, 0);
     g.add(stepBox);
-    // A steel nosing along each tread's edge, 12 mm proud and over its lip: grimy at its ends, scuffed bright down the middle where boots land.
-    for (const k of [-1, 0, 1]) steelwork.add(k ? nosingWorn : nosingBright, worldBox(nose + 0.005, 0.02, third, WORKSHOP_TILE), x - tread / 2 + nose / 2 - 0.005, top2 - 0.01 + 0.012, k * third);
+    // A steel nosing along each tread's edge, 12 mm proud and over its lip, in one length (#738's recheck: in thirds of two wears, it read as panels).
+    steelwork.add(nosing, worldBox(nose + 0.005, 0.02, across, WORKSHOP_TILE), x - tread / 2 + nose / 2 - 0.005, top2 - 0.01 + 0.012, 0);
   }
   // On the floor: a galvanised drip tray with a skin of oil under where a sump stands, a rag, a ring spanner and an old oil filter on its side.
   const galv = new THREE.MeshStandardMaterial({ map: galvTexture(), roughness: 0.45, metalness: 0.6 });

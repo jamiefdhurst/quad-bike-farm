@@ -30,6 +30,7 @@ import { streamFor } from '../propStreams.ts';
 import { boardFont } from '../boardFont.ts';
 import { reflectiveTapeTexture } from '../villageTextures.ts';
 import { timberTexture } from './timber.ts';
+import { oilStainTexture } from './ground.ts';
 import { materialBall, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
 
 export const WORKSHOP_STUFFS = ['paint', 'steel', 'heat', 'rubber', 'plastic', 'cone', 'mesh'] as const;
@@ -659,10 +660,13 @@ export function ventedGuardMaterial(): THREE.MeshStandardMaterial {
 
 /**
  * A spill's stain, for a plane laid a millimetre off a face round where it was spilt: `fuel` a brown tide-marked patch with runs out to
- * its edges, `oil` a black one. See-through where there is none.
+ * its edges, `oil` the ground kit's black blot. See-through where there is none.
  */
 export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial {
-  const [r, g, b] = kind === 'fuel' ? [52, 32, 12] : [18, 14, 10];
+  const [r, g, b] = [52, 32, 12];
+  const settings = { transparent: true, depthWrite: false, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  // Oil is the ground kit's soft blot, the farm's one oil stain, so no second one is drawn here (#738's recheck); fuel is its own, tide-marked.
+  if (kind === 'oil') return sharedOn('stain oil', () => oilStainTexture(null, 'blot'), '#120e0a', settings);
   return sharedOn(`stain ${kind}`, () => drawn(`stain ${kind}`, 128, (ctx, w, h, random) => {
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < 18; i++) { // the soaked patch, ragged, round the middle where the cap or the spout stands
@@ -699,7 +703,7 @@ export function stainMaterial(kind: 'fuel' | 'oil'): THREE.MeshStandardMaterial 
       ctx.lineTo(w / 2 + Math.cos(a) * (w * 0.2 + len), h / 2 + Math.sin(a) * (h * 0.2 + len));
       ctx.stroke();
     }
-  }), kind === 'fuel' ? '#5c3c16' : '#120e0a', { transparent: true, depthWrite: false, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  }), '#5c3c16', settings);
 }
 
 /**
