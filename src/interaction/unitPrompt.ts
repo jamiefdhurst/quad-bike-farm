@@ -216,16 +216,17 @@ function freeToBoard(game: UnitPromptGame, unit: PromptUnit): boolean {
 }
 
 /** Space on a vehicle (#2119): on or in it, as its prompt said, or asking her to pull up and let you on. Nothing where E is for something else. */
-export function unitBoard(game: UnitPromptGame, unit: PromptUnit): void {
+export function unitGetOn(game: UnitPromptGame, unit: PromptUnit): void {
   const quad = unit.quad;
-  if (!freeToBoard(game, unit)) return;
+  if (quad.loadedOn || (unit.barnFind && !unit.barnFind.tarpOff)) return;
   const driving = game.herDriving(quad);
   if (game.tooFastToMount(quad) && driving && !quad.hasBench) {
-    // She pulls up and moves onto the back for you.
+    // She pulls up and moves onto the back for you: before what you hold, as the prompt says it is, so the key it names does it.
     driving.requestMount(quad);
     driving.voice.onRequest('back');
     return;
   }
+  if (!freeToBoard(game, unit)) return;
   if (game.tooFastToMount(quad) || quad.isTipped || game.tools.seatOffPrompt(unit) || game.sulkerIn(quad)) return; // (its seat off, #922; righting and knocking are E)
   const front = game.herAtTheFront(quad);
   if (canRideBench(game, quad)) mountBench(game, unit);
@@ -236,7 +237,7 @@ export function unitBoard(game: UnitPromptGame, unit: PromptUnit): void {
   else mount(game, unit);
 }
 
-/** E on a vehicle: the first of the things you could do with it that applies, as its prompt said. Getting on is Space's (unitBoard). */
+/** E on a vehicle: the first of the things you could do with it that applies, as its prompt said. Getting on is Space's (unitGetOn). */
 export function unitPress(game: UnitPromptGame, unit: PromptUnit): void {
   const quad = unit.quad;
   const latch = () => game.audioHub.useCue('latch');
@@ -276,7 +277,7 @@ export function unitPress(game: UnitPromptGame, unit: PromptUnit): void {
   if (game.tooFastToMount(quad)) return;
   const sulker = game.sulkerIn(quad);
   if (sulker) return game.knockOnWindow(sulker);
-  if (quad.isTipped) quad.rightItself(); // anything else here is getting on, which is Space (unitBoard, #2119)
+  if (quad.isTipped) quad.rightItself(); // anything else here is getting on, which is Space (unitGetOn, #2119)
 }
 
 /** Holding E by a vehicle: coolant, anti-gel, a boost from the pack, the hose's jet or a can's pour. Whether anything went in. */
@@ -315,6 +316,6 @@ export function addUnitPrompt(game: UnitPromptGame, unit: PromptUnit): void {
     feedback: 'own',
     interact: () => unitPress(game, unit),
     hold: (dt: number) => unitHold(game, unit, dt),
-    board: () => unitBoard(game, unit),
+    board: () => unitGetOn(game, unit),
   });
 }

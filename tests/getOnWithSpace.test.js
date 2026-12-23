@@ -24,7 +24,7 @@ function setup(pad = null) {
   const input = new Input({});
   const quad = { parkBrake: true }; // left on when you got off
   const game = { input, player: { isRiding: false, flying: false }, achievements: { note: vi.fn() } };
-  const vehicle = { board: vi.fn(() => { game.player.isRiding = true; }) }; // on, as unitBoard's mount does
+  const vehicle = { board: vi.fn(() => { game.player.isRiding = true; }) }; // on, as unitGetOn's mount does
   // One frame as game.ts's has it: in the seat Space is the parking brake, on foot it is getting on what you look at.
   const frame = (ctx = null) => {
     if (ctx) input.poll(0.016, ctx);

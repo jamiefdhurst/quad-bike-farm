@@ -72,7 +72,7 @@ export function toggleParkBrake(game: GetOnOffGame, quad: RideQuad): void {
   if (quad.parkBrake) game.achievements.note('parkBrake');
 }
 
-/** What Space acts on, on foot: a vehicle's interactable, whose `board` gets you on or in it (interaction/unitPrompt.ts unitBoard). */
+/** What Space acts on, on foot: a vehicle's interactable, whose `board` gets you on or in it (interaction/unitPrompt.ts unitGetOn). */
 export interface Boardable { board?: () => void }
 
 /**
