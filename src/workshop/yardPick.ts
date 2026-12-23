@@ -7,7 +7,7 @@ import { isTuneKind } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
 import { needs } from '../core/needs.ts';
 import { nodeMiddle } from './partReach.ts';
-import { YardGlow, glowMeshes, meshUnder } from './yardGlow.ts';
+import { BODY, YardGlow, glowMeshes, meshUnder } from './yardGlow.ts';
 import type { MaterialPool } from '../core/materialPool.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
@@ -94,6 +94,8 @@ export class YardPick {
   declare glow: YardGlow;
   declare glowOn: boolean;
   declare glowKey: string;
+  declare glowSig: string;
+  declare glowHeld: string;
 
   constructor(game: YardGame) {
     this.game = game;
@@ -110,6 +112,8 @@ export class YardPick {
     this.glow = new YardGlow(); // the parts on offer glowing (#1870), with copies from the job by hand's pool made at load
     this.glowOn = true; // the debug panel's tick and the console's farm.yardGlow
     this.glowKey = ''; // what glows now: the offers, and what is in your hands; '' for nothing
+    this.glowSig = ''; // the offers and what was in your hands when it was last chosen, so nothing is built a frame it hasn't changed
+    this.glowHeld = '';
   }
 
   get host(): HandJobHost | null {
@@ -272,34 +276,40 @@ export class YardPick {
     const host = this.host;
     const on = this.glowOn && this.params.glow > 0 && !!host && !!this.unit && this.groups.length > 0 && this.boxStandsOpen();
     const held = this.game.handsFull ? (this.game.toolBoard?.kit?.held() ?? 'something') : '';
-    const key = on ? `${this.sig}|${held}` : '';
-    if (key !== this.glowKey) {
-      this.glowKey = key;
-      if (key && host) {
+    const same = on ? this.glowKey !== '' && this.sig === this.glowSig && held === this.glowHeld : this.glowKey === '';
+    if (!same) {
+      this.glowSig = this.sig;
+      this.glowHeld = held;
+      this.glowKey = on ? `${this.sig}|${held}` : '';
+      if (on && host) {
         const meshes = new Set<THREE.Mesh>();
         this.groups.forEach((_, i) => this.offered(i) && this.partMeshes(i, host.materials).forEach((m) => meshes.add(m)));
         this.glow.show(meshes, host.materials);
       } else this.glow.clear();
     }
-    if (key) this.glow.tick(dt, this.params.glow);
+    if (on) this.glow.tick(dt, this.params.glow);
   }
 
   /**
-   * What group `i`'s part glows with: the meshes drawn under its node; or for a spot on a node (a tyre's valve on its wheel, the idle screw
-   * on the carb, handJob.ts isSpot) and a part that draws nothing of its own (the starter motor's mark on the crankcase), the one mesh its
-   * target sits on, if that is no bigger than a part (yardGlow.ts meshUnder), so a valve lights its rim and not the whole wheel; none for a
-   * part marked on the bodywork.
+   * What group `i`'s part glows with: the meshes drawn under its node; for a spot on a node (a tyre's valve on its wheel, the idle screw on
+   * the carb, handJob.ts isSpot) the one mesh of that node its target sits on, so a valve lights its rim and not the whole wheel; failing
+   * that, and for a part that draws nothing of its own (the starter motor's mark on the crankcase), the one mesh of the vehicle its target
+   * sits on if no bigger than a part and not the bodywork (yardGlow.ts meshUnder), so none for a part marked on a panel.
    */
   partMeshes(i: number, pool: MaterialPool): Set<THREE.Mesh> {
     const g = this.groups[i];
-    const own = g.at && isSpot(g.at) ? new Set<THREE.Mesh>() : glowMeshes(g.node, pool, new Set());
+    const spot = !!g.at && isSpot(g.at);
+    const found = spot ? new Set<THREE.Mesh>() : glowMeshes(g.node, pool, new Set());
     const proxy = this.proxies[i];
     const model = this.unit?.quad.model;
-    if (own.size || !proxy?.parent || !model) return own;
+    if (found.size || !proxy?.parent || !model) return found;
     proxy.updateWorldMatrix(true, false);
-    const under = meshUnder(model, proxy.getWorldPosition(PROXY_AT), this.proxyGeometry.parameters.radius * proxy.getWorldScale(PROXY_SCALE).x, pool);
-    if (under) own.add(under);
-    return own;
+    const at = proxy.getWorldPosition(PROXY_AT);
+    const radius = this.proxyGeometry.parameters.radius * proxy.getWorldScale(PROXY_SCALE).x;
+    const onItsNode = spot && g.node !== model && !BODY.has(g.node.name) ? meshUnder(g.node, at, radius, pool, true) : null;
+    const under = onItsNode ?? meshUnder(model, at, radius, pool);
+    if (under) found.add(under);
+    return found;
   }
 
   /** The glow off at once, every copy back in the pool: a job by hand is starting, whose own glow takes the parts from their own materials. */

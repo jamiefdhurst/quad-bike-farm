@@ -5,7 +5,7 @@ import { yardGame } from './helpers/yardGame.js';
 import { HandJobHost } from '../src/workshop/handJobHost.ts';
 import { JOB_SPECS } from '../src/workshop/handJob.ts';
 import { YardPick, DEFAULT_YARD_PICK_PARAMS, YARD_PICK_PARAM_RANGES } from '../src/workshop/yardPick.ts';
-import { YardGlow, GLOW, glowPulse } from '../src/workshop/yardGlow.ts';
+import { YardGlow, GLOW, glowPulse, STAND_IN_LONGEST, longestOf } from '../src/workshop/yardGlow.ts';
 import { MaterialPool } from '../src/core/materialPool.ts';
 import { buildGameTree } from '../src/console/gameTree.ts';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.ts';
@@ -400,6 +400,14 @@ describe('a slow puncture, from the foot pump on the tool board to the job (#186
 describe('the parts the open toolbox has a job on glow (#1870)', () => {
   // A quad, a side-by-side, the tractor and a bike: their parts and how they are drawn differ.
   const VEHICLES = ['farm300', 'yak', 'hartley', 'shepherd'];
+  // The offered parts that glow nothing: each draws nothing of its own and sits on nothing small enough to stand in for it, or (the
+  // Shepherd's front valve) on a wheel that draws nothing it would light. docs/decisions/items.md, "#1870", has the count on every vehicle.
+  const GLOW_NOTHING = {
+    farm300: [],
+    yak: ['battery', 'blackTerminal', 'tankFiller'],
+    hartley: ['engineMounts', 'drainPlug', 'battery', 'blackTerminal', 'podClamp'],
+    shepherd: ['valve_fl'],
+  };
 
   /** The vehicle by the open box, its offers found and a frame of the glow run `t` seconds into its pulse; each mesh's own material kept to compare. */
   const glowing = (id, t = 0.1) => {
@@ -431,7 +439,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
       const withMeshes = y.offered.filter((o) => o.meshes.size);
       counts[id] = `${withMeshes.length} of ${y.offered.length}`;
       expect(y.offered.length, id).toBeGreaterThan(10);
-      expect(withMeshes.length, `${id}: parts with something to glow`).toBeGreaterThan(y.offered.length * 0.75);
+      expect(y.offered.filter((o) => !o.meshes.size).map((o) => o.g.part), `${id}: the parts that glow nothing`).toEqual(GLOW_NOTHING[id]);
       const want = GLOW.clone().multiplyScalar(glowPulse(0.1) * y.pick.params.glow);
       for (const { g, meshes } of withMeshes) {
         for (const m of meshes) {
@@ -465,16 +473,34 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     const starter = y.offered.find((o) => o.g.name === 'starter motor');
     expect(starter.g.node.isMesh).toBeFalsy();
     expect([...starter.meshes].map((m) => m.name)).toEqual(['crankcase']);
-    // A tyre valve lights one mesh of its wheel, not the whole wheel, which had all four wheels solid orange in the first shots.
-    const valve = y.offered.find((o) => o.g.name === 'tyre valve');
-    const wheel = new Set();
-    valve.g.node.traverseVisible((o) => o.isMesh && o.material.visible && wheel.add(o));
-    expect(valve.meshes.size).toBe(1);
-    expect(wheel.size).toBeGreaterThan(1);
+    // Each tyre valve lights one mesh of its own wheel, the same one on every wheel, not the whole wheel, which had all four wheels solid
+    // orange in the first shots.
+    const valves = y.offered.filter((o) => o.g.name === 'tyre valve');
+    expect(valves.length).toBe(4);
+    for (const valve of valves) {
+      const wheel = new Set();
+      valve.g.node.traverseVisible((o) => o.isMesh && o.material.visible && wheel.add(o));
+      expect(valve.meshes.size, valve.g.part).toBe(1);
+      expect(wheel.has([...valve.meshes][0]), valve.g.part).toBe(true);
+      expect(wheel.size, valve.g.part).toBeGreaterThan(1);
+    }
+    // The same piece of each wheel, its tyre, which the valve is inside (the shots had the tyres lit on one side and the rims on the other),
+    // the very mesh the front left tyre's own job lights.
+    const lengths = valves.map((v) => longestOf([...v.meshes][0]).toFixed(2));
+    expect(new Set(lengths).size, lengths.join(' ')).toBe(1);
+    const tyre = y.offered.find((o) => o.g.part === 'tyre');
+    expect([...valves.find((v) => v.g.part === 'valve_fl').meshes]).toEqual([...tyre.meshes]);
+    // A mesh standing in from elsewhere on the vehicle is no longer than a part, and never a panel of the body or on a wheel: the clutch
+    // cover lit the fenders' 0.93 m body mesh in the first shots, and lights the crankcase now.
+    expect([...y.offered.find((o) => o.g.part === 'clutchCover').meshes].map((m) => m.name)).toEqual(['crankcase']);
     for (const { g, meshes } of y.offered) {
       for (const m of meshes) {
-        const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
-        if (!g.node.getObjectById(m.id)) expect(Math.max(size.x, size.y, size.z), g.name).toBeLessThanOrEqual(1);
+        if (g.node.getObjectById(m.id)) continue;
+        expect(longestOf(m), g.name).toBeLessThanOrEqual(STAND_IN_LONGEST);
+        let named = m;
+        while (named && !named.name) named = named.parent;
+        expect(['bodyRoot', 'body'], `${g.name}: ${named?.name}`).not.toContain(named?.name);
+        for (let o = m; o; o = o.parent) expect(o.name, g.name).not.toMatch(/^(wheel|roadWheel)_/);
       }
     }
     y.pick.unglow();
@@ -557,6 +583,25 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     expect(mesh.material).toBe(muddy);
     expect(Object.hasOwn(copy, 'onBeforeCompile')).toBe(false);
     expect(pool.left(muddy)).toBe(2);
+  });
+
+  it('sets one pulse value a frame, on the one colour every copy shares, and gives each copy its own back', () => {
+    const pool = new MaterialPool([[THREE.MeshStandardMaterial, 2]]);
+    pool.top();
+    const red = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x000000 });
+    const meshes = [red, black].map((m) => new THREE.Mesh(new THREE.BoxGeometry(), m));
+    const spares = [...pool.spare.get(THREE.MeshStandardMaterial)];
+    const ownColours = new Map(spares.map((s) => [s, s.emissive]));
+    const glow = new YardGlow();
+    glow.show(meshes, pool);
+    glow.tick(0.2, 0.6);
+    const [a, b] = meshes.map((m) => m.material);
+    expect(a.emissive).toBe(glow.colour);
+    expect(b.emissive).toBe(glow.colour);
+    expect(glow.colour.r).toBeCloseTo(GLOW.r * glowPulse(0.2) * 0.6, 6);
+    glow.clear();
+    for (const s of spares) expect(s.emissive).toBe(ownColours.get(s));
   });
 
   it('can be turned off and on from the console at farm.yardGlow', () => {

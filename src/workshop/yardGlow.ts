@@ -34,28 +34,60 @@ export function glowMeshes(node: THREE.Object3D, pool: MaterialPool, into: Set<T
   return into;
 }
 
-/** The longest a mesh can be and stand in for a part with none of its own: a crankcase or a dash pod is, a quad's whole body shell isn't. */
-export const STAND_IN_LONGEST = 1;
+/**
+ * The longest a mesh of the vehicle can be and stand in for a part with none of its own: a crankcase, a carb or a dash pod is; a fender, a
+ * handlebar, a bonnet or an engine bay isn't (at 1 m the first shots lit the Farm 300's fenders for its clutch cover).
+ */
+export const STAND_IN_LONGEST = 0.5;
+
+/** The names of a vehicle's body, whose own unnamed meshes are its panels and frame: never a part's stand-in. */
+export const BODY = new Set(['bodyRoot', 'body']);
+
+/** A wheel's node, whose meshes stand in only for a part on that wheel. */
+const WHEEL = /^(wheel|roadWheel)_/;
+
+/** Whether mesh `m`, searched for over the whole vehicle at `root`, may stand in for a part: not a panel of the body, and not on a wheel. */
+function standsIn(m: THREE.Object3D, root: THREE.Object3D): boolean {
+  let named = '';
+  for (let o: THREE.Object3D | null = m; o && o !== root; o = o.parent) {
+    if (!named && o.name) named = o.name;
+    if (WHEEL.test(o.name)) return false;
+  }
+  return !BODY.has(named);
+}
 
 const box = new THREE.Box3();
 const size = new THREE.Vector3();
+const scale = new THREE.Vector3();
+
+/** How long mesh `m` is at its longest, in metres, whichever way the vehicle faces: its own box, at its scale in the world. */
+export function longestOf(m: THREE.Mesh): number {
+  const geometry = m.geometry;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  if (!geometry.boundingBox) return Infinity;
+  geometry.boundingBox.getSize(size).multiply(m.getWorldScale(scale));
+  return Math.max(Math.abs(size.x), Math.abs(size.y), Math.abs(size.z));
+}
 
 /**
- * The mesh a part that draws nothing of its own glows by (a marker such as the starter motor's spot on the crankcase, the pod clamp's on
- * the dash): the drawn one under `root` that its target, at `at` in the world, sits on, within `radius` of it, that glowMeshes would light
- * and that is no longer than STAND_IN_LONGEST: the nearest, and of those it is inside the smallest. Null where there is none, as on a part
+ * The one mesh a part glows by when it draws nothing of its own, or is a spot on a bigger node (the starter motor's mark on the crankcase,
+ * a tyre's valve on its wheel): the drawn one under `root` that its target, at `at` in the world, sits on, within `radius` of it, that
+ * glowMeshes would light: the nearest, and of those it is inside the smallest. `own`: `root` is the part's own node (a valve's wheel), so
+ * any of its meshes is the part (a valve lights its tyre, which it is inside, on every wheel alike); otherwise `root` is the whole vehicle,
+ * and the mesh must be no longer than STAND_IN_LONGEST, not a panel of the body and not on a wheel. Null where there is none, as on a part
  * marked on the bodywork.
  */
-export function meshUnder(root: THREE.Object3D, at: THREE.Vector3, radius: number, pool: MaterialPool): THREE.Mesh | null {
+export function meshUnder(root: THREE.Object3D, at: THREE.Vector3, radius: number, pool: MaterialPool, own = false): THREE.Mesh | null {
   let best: THREE.Mesh | null = null;
-  let bestD = radius;
-  let bestLong = STAND_IN_LONGEST;
+  let bestD = Infinity;
+  let bestLong = Infinity;
   for (const m of glowMeshes(root, pool, new Set())) {
+    if (!own && !standsIn(m, root)) continue;
+    const long = longestOf(m);
     box.setFromObject(m);
-    box.getSize(size);
-    const long = Math.max(size.x, size.y, size.z);
     const d = box.distanceToPoint(at);
-    if (long > STAND_IN_LONGEST || d > bestD || (d === bestD && best && long >= bestLong)) continue;
+    if (d > radius || (!own && long > STAND_IN_LONGEST)) continue;
+    if (d > bestD || (d === bestD && long >= bestLong)) continue;
     best = m;
     bestD = d;
     bestLong = long;
@@ -81,10 +113,14 @@ export class YardGlow {
   declare pool: MaterialPool | null; // where the copies came from, and go back to
   declare pulse: number;
   declare short: number; // meshes left unlit as the pool had no spare left: none on any vehicle (tests/yardPick.test.js)
+  declare colour: THREE.Color; // the one emissive every copy shares while it glows, so a frame's pulse is one value set once
+  declare spareColours: Map<THREE.Material, THREE.Color>; // each copy's own emissive, put back before it returns to the pool
 
   constructor() {
     this.own = new Map();
     this.copies = new Map();
+    this.colour = new THREE.Color();
+    this.spareColours = new Map();
     this.pool = null;
     this.pulse = 0;
     this.short = 0;
@@ -115,6 +151,11 @@ export class YardGlow {
         }
         copy = pool.take(own);
         carryHooks(own, copy);
+        const spare = emissiveOf(copy);
+        if (spare && 'emissive' in copy) {
+          this.spareColours.set(copy, spare);
+          copy.emissive = this.colour;
+        }
         this.copies.set(own, copy);
       }
       this.own.set(m, own);
@@ -122,22 +163,24 @@ export class YardGlow {
     }
   }
 
-  /** Each frame while it glows: one pulse, `strength` times a job by hand's step part's, set on each copy. */
+  /** Each frame while it glows: one pulse, `strength` times a job by hand's step part's, set once on the colour every copy shares. */
   tick(dt: number, strength: number): void {
     this.pulse += dt;
-    const k = glowPulse(this.pulse) * strength;
-    for (const copy of this.copies.values()) emissiveOf(copy)?.copy(GLOW).multiplyScalar(k);
+    this.colour.copy(GLOW).multiplyScalar(glowPulse(this.pulse) * strength);
   }
 
-  /** Every mesh back on its own material (unless something else has changed it since) and every copy back in the pool. */
+  /** Every mesh back on its own material (unless something else has changed it since) and every copy, with its own emissive, back in the pool. */
   clear(): void {
     for (const [m, own] of this.own) if (m.material === this.copies.get(own)) m.material = own;
     for (const copy of this.copies.values()) {
+      const spare = this.spareColours.get(copy);
+      if (spare && 'emissive' in copy) copy.emissive = spare;
       dropHooks(copy);
       this.pool?.give(copy);
     }
     this.own.clear();
     this.copies.clear();
+    this.spareColours.clear();
   }
 }
 
