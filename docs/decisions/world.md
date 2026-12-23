@@ -1689,7 +1689,7 @@ Snow was only in the ground shader, so a snowy farm was a white field with a gre
 - The farm's own hedges are laid by `layHedge` (`src/world/hedgeLay.js`, pure: blocks, bushes and colliders as numbers) which `props.js` turns into instances; Back Lane's and the A-road's (`layHedges`) and the neighbour's (`neighbourLand.js`) keep their own loops with the same caps and the same solid half-width. The gateways are unchanged, so the girls' routes (`fields.route`) are too. The lanes' verges are 0.4 m narrower where a hedge's box now reaches further.
 - `tests/hedgeColliders.test.js` lays every hedge of the farm with the real hedge and bush vertices and fails if a leaf is further out than the box and a hand, if a leaf is in a gateway, if there is a metre of hedge with no collider outside a gap, or a capsule crossing at any point meets a leaf before the box. With the cap off it fails.
 - Checked: the unit tests; none of the seven farmstead `tp` places is within 2.2 m of a hedge.
-- **Later: the bushes went** ("No bushes in the farm's hedges (#1124)"). Capped to fit, every bush was 0.77 to 1.53 m tall and hidden in the blocks, so the hedges are blocks alone and `bushHeight` is gone; the test above checks the blocks only.
+- **Later: the bushes went** ("No bushes in the farm's hedges (#1124)"). Capped to fit, every bush was 0.77 to 1.53 m tall and all but a few were hidden in the blocks (those showed only as a low dome at the hedge's foot), so the hedges are blocks alone and `bushHeight` is gone; the test above checks the blocks only.
 
 ## The Fern Trail's marker (#846)
 

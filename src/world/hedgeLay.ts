@@ -84,6 +84,7 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
     // would move every block after it. A bush took its chance, where it stood across and along, and its height; then its turn, but only where
     // it stood clear of a gateway by its reach and 0.3 m. Every bush was cut to the height that brought its reach to the solid part and a hand
     // (the bush model's reach, 0.95 m a metre of height, was over that at its least height of 2.3 m), so the reach is that, less how far across.
+    // (farmPlacement.ts once laid them with a stand-in reach of 0.5 when given no models, which didn't always cap; it now lays what the game does.)
     if (bushDraws && !h.coarse && random() < 0.3) {
       const off = (random() - 0.5) * T * 0.8;
       const bs = s + (random() - 0.5);

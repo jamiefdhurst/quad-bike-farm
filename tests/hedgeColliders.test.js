@@ -189,13 +189,19 @@ describe('no bushes in the hedges (#1124)', () => {
     const { waterAt } = placementContext(LAYOUT, { fields });
     const random = streamFor('buildHedges'); // buildHedges' own stream, laid hedge after hedge as props.ts does
     let blocks = 0;
+    let colliders = 0;
     for (const h of fields.hedges) {
       const lay = layHedge(h, { T, H: h.height ?? LAYOUT.hedgeHeight, heightAt: () => 0, random, blockReach: reach.block, waterAt });
       blocks += lay.blocks.length;
+      colliders += lay.colliders.length;
       expect(lay.bushes ?? [], `bushes in the hedge at ${h.x1.toFixed(0)}, ${h.z1.toFixed(0)}`).toEqual([]);
       expect(Object.keys(lay).sort(), 'what a laid hedge holds').toEqual(['blocks', 'colliders', 'pointAt']);
     }
-    expect(blocks).toBeGreaterThan(3000);
+    // The bushes' draws are still taken, so every block stays where it was laid with them: main's layout before #1124 had these blocks and boxes,
+    // and this was the stream's next draw after the last hedge. A draw dropped or added moves it (a change to the hedges on purpose updates these).
+    expect(blocks).toBe(3949);
+    expect(colliders).toBe(307);
+    expect(random()).toBeCloseTo(0.47618337578716069, 15);
     // Nor does the list of what the farm places have one (farmPlacement.ts lays the same hedges from the same stream).
     expect(farmPlacements(LAYOUT, { fields, reach }).filter((p) => p.kind === 'hedgeLeaves' && / bush$/.test(p.name))).toEqual([]);
   });
