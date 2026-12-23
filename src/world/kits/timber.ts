@@ -10,6 +10,7 @@
 //     bark      a cut log's bark with its grain and lichen along it (#738: the wood's logs, the log yard's, the neighbour's, the brushwood)
 //   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
 //   barkMaterial(), cutEndMaterial()        the bark kind as one shared material, and a stick's pale cut end (#738: the brushwood)
+//   cladMaterial(), feltMaterial()          a shed's weathered overlap boards and its roofing felt, each one shared material (#1358: the village's sheds)
 //   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
 
 import * as THREE from 'three';
@@ -243,6 +244,107 @@ export function cutEndMaterial(): THREE.MeshStandardMaterial {
   return cutEnd;
 }
 
+let clad: THREE.MeshStandardMaterial | null = null;
+let felt: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * A garden shed's overlap cladding (#1358), a metre a tile each way: eight sawn boards laid along it, each lapping over the one below, so a dark
+ * shadow line runs under every lap and the board's lower edge is lit; the timber greyed by the weather, darker and greener towards the foot,
+ * with grain, a few knots and the nail heads where the boards cross the frame. One shared material from its own stream; never change it.
+ */
+export function cladMaterial(): THREE.MeshStandardMaterial {
+  if (clad) return clad;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('timber clad');
+  const map = page ? canvasTexture(256, 256, (ctx, w, h) => {
+    const board = h / 8;
+    for (let i = 0; i < 8; i++) {
+      const y = i * board;
+      const tone = 118 + random() * 22;
+      const g = ctx.createLinearGradient(0, y, 0, y + board); // each board lit at its foot, where it stands proud of the next, and shaded under the lap above
+      g.addColorStop(0, `rgb(${tone - 34},${tone - 38},${tone - 42})`);
+      g.addColorStop(0.18, `rgb(${tone},${tone - 6},${tone - 14})`);
+      g.addColorStop(0.92, `rgb(${tone + 14},${tone + 8},${tone - 2})`);
+      g.addColorStop(1, `rgb(${tone + 24},${tone + 18},${tone + 6})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, w, board);
+      for (let k = 0; k < 16; k++) { // the grain along the board
+        ctx.strokeStyle = `rgba(${random() < 0.5 ? '40,34,28' : '200,192,176'},${0.08 + random() * 0.1})`;
+        ctx.lineWidth = 0.6 + random() * 0.8;
+        const gy = y + 3 + random() * (board - 5);
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(w * 0.3, gy + (random() - 0.5) * 3, w * 0.7, gy + (random() - 0.5) * 3, w, gy);
+        ctx.stroke();
+      }
+      if (random() < 0.6) { // a knot
+        const kx = random() * w;
+        ctx.fillStyle = 'rgba(52,40,30,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(kx, y + board * (0.35 + random() * 0.4), 3 + random() * 3, 1.5 + random() * 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(26,22,18,0.7)'; // the lap's shadow line
+      ctx.fillRect(0, y, w, 1.6);
+      for (const nx of [0.02, 0.52]) { // the nails at the uprights, rusting
+        ctx.fillStyle = 'rgba(70,52,38,0.9)';
+        ctx.fillRect(nx * w, y + board - 6, 2, 2);
+        ctx.fillStyle = 'rgba(120,70,40,0.25)';
+        ctx.fillRect(nx * w, y + board - 4, 2, 6);
+      }
+    }
+    const foot = ctx.createLinearGradient(0, h * 0.75, 0, h); // the bottom boards darker and green where the rain splashes up
+    foot.addColorStop(0, 'rgba(60,72,40,0)');
+    foot.addColorStop(1, 'rgba(60,72,40,0.45)');
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, h * 0.75, w, h * 0.25);
+  }) : null;
+  clad = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x7f776c, map, roughness: 0.95 });
+  clad.name = 'timber clad';
+  return clad;
+}
+
+/**
+ * A shed's mineral roofing felt (#1358), a metre a tile each way: dark grey grit in strips laid along the roof, each lapping the one below with
+ * a line of clout nails along its edge, bleached and mossy here and there. One shared material from its own stream; never change it.
+ */
+export function feltMaterial(): THREE.MeshStandardMaterial {
+  if (felt) return felt;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('timber felt');
+  const map = page ? canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#3a3c3d';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { // the grit
+      const v = 40 + random() * 50;
+      ctx.fillStyle = `rgba(${v},${v + 2},${v + 4},0.8)`;
+      ctx.fillRect(random() * w, random() * h, 1 + random(), 1 + random());
+    }
+    for (const y of [0, h / 2]) { // two strips a tile, half a metre each, the lap's lip and its nails
+      ctx.fillStyle = 'rgba(16,16,16,0.6)';
+      ctx.fillRect(0, y, w, 2);
+      ctx.fillStyle = 'rgba(110,112,112,0.35)';
+      ctx.fillRect(0, y + 2, w, 1);
+      for (let x = 6; x < w; x += 18) {
+        ctx.fillStyle = 'rgba(150,150,146,0.75)';
+        ctx.fillRect(x, y + 6, 2, 2);
+      }
+    }
+    for (let i = 0; i < 6; i++) { // bleached patches and moss in the laps
+      const x = random() * w;
+      const y = random() * h;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 20 + random() * 30);
+      g.addColorStop(0, random() < 0.5 ? 'rgba(120,118,110,0.25)' : 'rgba(70,90,40,0.3)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 50, y - 50, 100, 100);
+    }
+  }) : null;
+  felt = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x3a3c3d, map, roughness: 1 });
+  felt.name = 'timber felt';
+  return felt;
+}
+
 /** A plank or board `w` by `h` by `d`, its texture in metres over `tile` each way. */
 export function plank(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeometry {
   return worldBox(w, h, d, tile, tile);
@@ -321,6 +423,14 @@ export const KIT: Kit = {
     {
       name: 'cutEndMaterial', about: 'A stick\'s fresh cut end, pale wood ringed with bark, one shared material', takes: 'nothing',
       sample: () => sampleMesh(new THREE.CircleGeometry(0.15, 16).translate(0, 0.3, 0), cutEndMaterial()),
+    },
+    {
+      name: 'cladMaterial', about: 'A shed\'s overlap boards, weathered grey, a metre a tile, one shared material', takes: 'nothing',
+      sample: () => sampleMesh(worldBox(2, 1.6, 0.05, 1).translate(0, 0.8, 0), cladMaterial()),
+    },
+    {
+      name: 'feltMaterial', about: 'A shed\'s mineral roofing felt in lapped, nailed strips, a metre a tile, one shared material', takes: 'nothing',
+      sample: () => sampleMesh(worldBox(2, 0.04, 1.4, 1).rotateX(-0.4).translate(0, 0.6, 0), feltMaterial()),
     },
     {
       name: 'boardedWindow', about: 'Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards`',

@@ -6,8 +6,11 @@
 //                                                        `stone`, `cap` and `collider` laid otherwise (the village's farmyard and its boundary, #1906)
 //   blockTexture(random)                                 440 by 215 mm blocks in stretcher bond, weathered (the Dutch barn, the neighbour's barn, the dairy)
 //   blockWallGeometry(len, h, thick)                     a run of block wall, the blocks to scale on every face (the Dutch barn)
+//   renderWeatherMaterial()                              grime streaks and green at the foot of a rendered wall, for a plane off it (#1358: the pub's
+//                                                        kitchen extension)
 
 import * as THREE from 'three';
+import { streamFor } from '../propStreams.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { stoneTexture } from './stone.ts';
@@ -107,6 +110,52 @@ export function blockWallGeometry(len: number, h: number, thick: number): THREE.
   return worldBox(len, h, thick, 1.8, 1.2);
 }
 
+let renderWeather: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * The weather on a rendered wall (#1358), for a plane laid a few millimetres off the wall's face, its top (v = 1) under the roof's edge and its
+ * foot (v = 0) on the plinth, u in tiles of 2 m along it: grime streaked down from under the drip, thickest at the corners' downpipes, and green
+ * algae with splashed dirt at the foot. See-through elsewhere. One shared material from its own stream; never change it.
+ */
+export function renderWeatherMaterial(): THREE.MeshStandardMaterial {
+  if (renderWeather) return renderWeather;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('walls render weather');
+  const map = page ? canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const top = ctx.createLinearGradient(0, 0, 0, h * 0.12); // a band of dirt just under the drip
+    top.addColorStop(0, 'rgba(70,64,52,0.6)');
+    top.addColorStop(1, 'rgba(70,64,52,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, w, h * 0.12);
+    for (let i = 0; i < 46; i++) { // the streaks, each fading as it runs down
+      const x = random() * w;
+      const len = h * (0.1 + random() * random() * 0.6);
+      const g = ctx.createLinearGradient(0, 0, 0, len);
+      g.addColorStop(0, `rgba(66,60,48,${0.3 + random() * 0.3})`);
+      g.addColorStop(1, 'rgba(66,60,48,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 1 + random() * 4, len);
+    }
+    const foot = ctx.createLinearGradient(0, h, 0, h * 0.72); // green and splashed dirt at the foot
+    foot.addColorStop(0, 'rgba(66,82,44,0.7)');
+    foot.addColorStop(0.4, 'rgba(84,96,60,0.35)');
+    foot.addColorStop(1, 'rgba(84,96,60,0)');
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '58,74,38' : '86,72,52'},${0.15 + random() * 0.25})`;
+      ctx.fillRect(random() * w, h - random() * random() * h * 0.2, 1 + random() * 2, 1 + random() * 2);
+    }
+  }) : null;
+  if (map) map.wrapT = THREE.ClampToEdgeWrapping;
+  renderWeather = new THREE.MeshStandardMaterial({
+    color: page ? 0xffffff : 0x6b6450, map, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  renderWeather.name = 'walls render weather';
+  return renderWeather;
+}
+
 /** What the walls kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Walls',
@@ -124,6 +173,10 @@ export const KIT: Kit = {
         const mat = new THREE.MeshStandardMaterial({ map: blockTexture(sampleRandom()), roughness: 0.9 });
         return sampleMesh(blockWallGeometry(3, 1.2, 0.2).translate(0, 0.6, 0), mat);
       },
+    },
+    {
+      name: 'renderWeatherMaterial', about: 'Grime streaked down a rendered wall from under its roof and green at its foot, see-through, for a plane off the wall',
+      takes: 'nothing', sample: () => sampleMesh(new THREE.PlaneGeometry(2, 2).translate(0, 1, 0), renderWeatherMaterial()),
     },
   ],
 };

@@ -8,7 +8,10 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.ts';
-import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer } from './villageKit.ts';
+import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry } from './villageKit.ts';
+import { cladMaterial, feltMaterial } from './kits/timber.ts';
+import { renderWeatherMaterial } from './kits/walls.ts';
+import { tiledUVs } from './kits/workshop.ts';
 import type { VillageShape, GardenHouse } from './village.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
@@ -176,15 +179,100 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   const shed = cottageShed(b, depth); // where the placement list has it (villagePlaces.ts, #1228)
   if (shed) {
     const shedZ = shed.z;
-    // The shed as boards round a hollow: two long sides, two ends and a floor (never a solid block, #819).
-    for (const sz of [-1, 1]) f.box(2.2, 2.0, 0.06, M.weathered, b.halfX - 1.4, 1.0, shedZ + sz * 0.82, 1);
-    for (const sx of [-1, 1]) f.box(0.06, 2.0, 1.7, M.weathered, b.halfX - 1.4 + sx * 1.07, 1.0, shedZ, 1);
-    f.box(2.1, 0.06, 1.6, M.weathered, b.halfX - 1.4, 0.03, shedZ, 1);
-    const roofShed = f.box(2.5, 0.07, 2.0, M.lead, b.halfX - 1.4, 2.05, shedZ, 1);
-    roofShed.rotation.x = 0.07;
+    gardenShed(f, M, shed.x, shedZ);
     if (!hollow) f.solid(shed.x, 1, shedZ, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]);
   }
   return f;
+}
+
+/**
+ * A cottage's garden shed (#1358), after a 7 by 5 ft overlap apex shed, round a hollow (never a solid block, #819) in the box its collider
+ * keeps, 2.2 by 1.7 m: weathered overlap boards on the walls with battens at the corners, a felted apex roof with barge boards and a finial
+ * at each gable, a ledged and braced door on its inner end with T hinges, a hasp and a turn button, and a small window on the side facing
+ * the house. Its stuff is the timber kit's cladding and felt, so the village's random draws nothing more.
+ */
+function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number): void {
+  const clad = cladMaterial();
+  const felt = feltMaterial();
+  const eave = 1.85;
+  const ridge = 2.3;
+  const hz = 0.82; // the long sides' middles
+  const hx = 1.07; // the ends' middles
+  for (const sz of [-1, 1]) f.box(2.2, eave, 0.06, clad, x, eave / 2, z + sz * hz, 1);
+  for (const sx of [-1, 1]) {
+    f.box(0.06, eave, 1.58, clad, x + sx * hx, eave / 2, z, 1);
+    f.add(gableGeometry(1.7, ridge - eave, 0.06, 1), clad, x + sx * hx, eave, z); // the gable's triangle over it
+    for (const sz of [-1, 1]) f.box(0.05, eave, 0.05, clad, x + sx * 1.11, eave / 2, z + sz * 0.86, 1); // the corner battens
+  }
+  f.box(2.1, 0.06, 1.58, clad, x, 0.03, z, 1); // the floor
+  // The roof: a felted slope each side from the ridge out past the eaves, the ridge capped, a barge board under each gable's edge and a finial.
+  const pitch = Math.atan2(ridge - eave, hz);
+  const run = hz + 0.14;
+  const slope = run / Math.cos(pitch);
+  for (const sz of [-1, 1]) {
+    const more = sz > 0 ? 0.02 : 0; // the slopes meet under the cap, one a touch longer so their ends never share a plane
+    const slab = f.box(2.5, 0.04, slope + more, felt, x, ridge + 0.02 - (run / 2) * Math.tan(pitch), z + sz * (run / 2 + more / 2), 1);
+    slab.rotation.x = sz * pitch;
+    for (const sx of [-1, 1]) {
+      const barge = f.box(0.025, 0.14, slope, clad, x + sx * 1.235, ridge - 0.07 - (run / 2) * Math.tan(pitch), z + sz * (run / 2), 1);
+      barge.rotation.x = sz * pitch;
+    }
+  }
+  f.box(2.52, 0.035, 0.16, felt, x, ridge + 0.05, z, 1);
+  for (const sx of [-1, 1]) f.box(0.05, 0.3, 0.05, clad, x + sx * 1.235, ridge - 0.02, z, 1);
+  // The door on the inner end, its boards upright, the Z of ledges and braces on its face, T hinges on the side away from the window.
+  const face = x - hx - 0.03; // the end's outer face
+  f.add(worldBox(0.03, 0.72, 1.72, 1).rotateX(Math.PI / 2), clad, face - 0.015, 0.92, z);
+  for (const y of [0.28, 0.9, 1.52]) f.box(0.025, 0.1, 0.62, clad, face - 0.043, y, z, 1);
+  for (const [y0, y1] of [[0.28, 0.9], [0.9, 1.52]]) {
+    const brace = f.box(0.025, 0.09, Math.hypot(y1 - y0, 0.5), clad, face - 0.043, (y0 + y1) / 2, z, 1);
+    brace.rotation.x = -Math.atan2(y1 - y0, 0.5);
+  }
+  for (const y of [0.28, 1.52]) f.box(0.01, 0.035, 0.34, M.iron, face - 0.06, y, z + 0.2, 1); // the T hinges
+  f.box(0.012, 0.035, 0.16, M.iron, face - 0.035, 1.0, z - 0.3, 1); // the hasp over its staple
+  f.box(0.03, 0.03, 0.03, M.iron, face - 0.055, 1.0, z - 0.33, 1);
+  f.box(0.025, 0.12, 0.035, clad, face - 0.015, 1.5, z - 0.39, 1); // the turn button on the frame
+  for (const sz of [-1, 1]) f.box(0.04, 1.8, 0.05, clad, face - 0.02, 0.9, z + sz * 0.385, 1); // the frame
+  // The window on the side facing the house: the village's glass, its glazing bars once across the pane, in a frame with a cill under it.
+  const wz = z + hz + 0.03;
+  f.add(worldBox(0.6, 0.42, 0.012, 0.6, 0.42), M.glass, x + 0.3, 1.35, wz + 0.004);
+  for (const sy of [-1, 1]) f.box(0.7, 0.05, 0.03, clad, x + 0.3, 1.35 + sy * 0.235, wz + 0.015, 1);
+  for (const sx of [-1, 1]) f.box(0.05, 0.42, 0.03, clad, x + 0.3 + sx * 0.325, 1.35, wz + 0.015, 1);
+  f.box(0.78, 0.03, 0.07, clad, x + 0.3, 1.09, wz + 0.035, 1);
+}
+
+/**
+ * What dresses the pub's kitchen extension (#1358), after the single-storey rendered rear extensions in planning drawings: a brick plinth at the
+ * foot of its walls, a fascia with a lead drip round its flat roof, a gutter along the back and a downpipe from it to the ground with a swan
+ * neck to the wall, the kitchen's window with its cill, a back door, and the render's weather streaked down from the drip and green at its foot.
+ * Nothing here is solid: the extension keeps its one collider.
+ */
+function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: VillageMaterials, back: number): void {
+  const outer = back - 3.0; // the back wall's outer face
+  f.box(7.08, 0.65, 0.33, M.brick, 0, 0.125, back - 2.875, 1); // the plinth, sunk 0.2 m
+  for (const sx of [-1, 1]) f.box(0.32, 0.65, 2.75, M.brick, sx * 3.375, 0.125, back - 1.375, 1);
+  f.box(7.44, 0.24, 0.025, M.fascia, 0, 3.23, back - 3.2125, 0.6); // the fascia round the roof's three open edges
+  for (const sx of [-1, 1]) f.box(0.025, 0.24, 3.4, M.fascia, sx * 3.7125, 3.23, back - 1.5, 0.6);
+  f.box(7.5, 0.04, 0.06, M.lead, 0, 3.36, back - 3.215, 1); // the drip trim along its top
+  for (const sx of [-1, 1]) f.box(0.06, 0.035, 3.4, M.lead, sx * 3.715, 3.3575, back - 1.5, 1);
+  const gutter = f.add(new THREE.CylinderGeometry(0.06, 0.06, 7.3, 10, 1, false, 0, Math.PI), M.gutter, 0, 3.12, back - 3.29);
+  gutter.rotation.z = -Math.PI / 2;
+  // The downpipe at the east corner: a swan neck from the gutter back to the wall, then down it on two brackets to a shoe over a gully.
+  const px = 3.2;
+  const neck = f.add(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 8), M.gutter, px, 2.96, back - 3.175);
+  neck.rotation.x = -Math.atan2(0.23, 0.24);
+  f.add(new THREE.CylinderGeometry(0.035, 0.035, 2.75, 8), M.gutter, px, 1.46, outer - 0.06);
+  for (const y of [0.8, 2.1]) f.box(0.1, 0.03, 0.06, M.gutter, px, y, outer - 0.03, 0.6);
+  const shoe = f.add(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8), M.gutter, px, 0.1, outer - 0.1);
+  shoe.rotation.x = 0.6;
+  f.box(0.3, 0.06, 0.3, M.iron, px, 0.01, outer - 0.2, 1); // the gully's grate
+  windowAt(f, m, { x: -1.6, y: 1.65, w: 1.2, h: 0.9, wallZ: outer, face: -1 });
+  doorAt(f, m, { x: 1.9, w: 0.9, h: 2.0, wallZ: outer, face: -1, colour: '#7a1f2b', lamp: true });
+  // The render's weather, a plane a few millimetres off each outside face from the plinth's top to the roof, its u in 2 m tiles.
+  const weather = renderWeatherMaterial();
+  const sheet = (w: number): THREE.PlaneGeometry => tiledUVs(new THREE.PlaneGeometry(w, 2.55), w / 2, 1);
+  f.add(sheet(7.0).rotateY(Math.PI), weather, 0, 1.725, outer - 0.004);
+  for (const sx of [-1, 1]) f.add(sheet(3.0).rotateY(sx * Math.PI / 2), weather, sx * (3.5 + 0.004), 1.725, back - 1.5);
 }
 
 // The pub -------------------------------------------------------------------------------------------------------------------------------
@@ -309,6 +397,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   f.box(7, 3.2, 0.25, M.renders['#ece5d0'], 0, 1.6 - 0.2, back - 2.875, 1.2);
   for (const sx of [-1, 1]) f.box(0.25, 3.2, 3, M.renders['#ece5d0'], sx * 3.375, 1.6 - 0.2, back - 1.5, 1.2);
   f.box(7.4, 0.2, 3.4, M.lead, 0, 3.25, back - 1.5, 1);
+  kitchenDressing(f, m, M, back);
   f.add(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 10), M.lead, 1.8, 4.1, back - 1.5);
   f.add(new THREE.CylinderGeometry(0.21, 0.16, 0.12, 10), M.lead, 1.8, 5.0, back - 1.5);
   const parts = pubParts(b); // where the placement list has them (villagePlaces.ts, #1228)
