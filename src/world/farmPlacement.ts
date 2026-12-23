@@ -78,13 +78,9 @@ export interface PlacedExtra {
   index?: number;
   house?: string;
   part?: unknown;
-  inside?: string;
 }
 
-/**
- * One placed thing: `kind`, `name` (what a message calls it), its middle, its footprint's corners (convex), whether it is solid, and what it may do
- * (`inside`: the name of the building it is kept in on purpose, which the building rule then leaves it in).
- */
+/** One placed thing: `kind`, `name` (what a message calls it), its middle, its footprint's corners (convex), whether it is solid, and what it may do. */
 export interface Placed extends PlacedExtra { kind: string; name: string; x: number; z: number; corners: Pt[]; solid: boolean }
 
 function thing(kind: string, name: string, x: number, z: number, corners: Pt[], solid: boolean, extra: PlacedExtra = {}): Placed {
@@ -375,7 +371,7 @@ export function farmPlacements(
   // floodlight pole, from the same places its five builders stand them on.
   for (const list of Object.values(farmsteadKitThings(layout))) {
     for (const k of list) {
-      const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}), ...(k.inside ? { inside: k.inside } : {}) };
+      const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}) };
       add(k.round ? disc(k.kind, k.name, k.x, k.z, k.hx, k.solid, extra) : box(k.kind, k.name, k.x, k.z, k.hx, k.hz, k.turn, k.solid, extra));
     }
   }
@@ -722,14 +718,12 @@ export function reservedBreak(t: Placed, ctx: Pick<PlacementContext, 'routes' | 
 
 /**
  * Rule: nothing solid inside a building's footprint (#1217), which a tree in the Dutch barn broke. A building may meet another (a house's wing on
- * it); the barn is its walls, so what stands in it is left alone, and so is a thing kept in a building on purpose (`inside`, its name: the
- * stackyard's square bales under the Dutch barn's open bay, #1227) in that building.
+ * it); the barn is its walls, so what stands in it is left alone.
  */
 export function buildingBreak(t: Placed, ctx: Pick<PlacementContext, 'buildings'>): string | null {
   if (!t.solid || t.kind === 'building') return null;
   const tb = boundsOf(t.corners);
   for (const b of ctx.buildings) {
-    if (t.inside === b.name) continue;
     if (tb.maxX < b.bounds.minX || tb.minX > b.bounds.maxX || tb.maxZ < b.bounds.minZ || tb.minZ > b.bounds.maxZ) continue;
     if (overlapDepth(t.corners, b.corners) > PLACE_TOLERANCE) return `inside ${b.name}`;
   }

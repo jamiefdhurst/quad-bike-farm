@@ -16,11 +16,10 @@ type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 
 /**
  * A thing of the farmstead's kit as the placement list takes it: a box `hx` by `hz` either side of (x, z), turned `turn` as a collider is, with its
- * `kind`, `name` and whether it is solid; `gate` for a gate's own post or leaf, `owner` for the field it belongs in, `inside` for the building it is kept
- * in on purpose, `round` for a disc of radius `hx`.
+ * `kind`, `name` and whether it is solid; `gate` for a gate's own post or leaf, `owner` for the field it belongs in, `round` for a disc of radius `hx`.
  */
 export interface KitThing {
-  kind: string; name: string; x: number; z: number; hx: number; hz: number; turn: number; solid: boolean; gate?: boolean; owner?: string; inside?: string; round?: boolean;
+  kind: string; name: string; x: number; z: number; hx: number; hz: number; turn: number; solid: boolean; gate?: boolean; owner?: string; round?: boolean;
 }
 
 /** What of `layout.farmstead.yard` (layout.js `yardKitLayout`) the yard's places read. */
@@ -233,8 +232,9 @@ export function stackyardPlaces(k: YardSpots): {
   }
   const B = SQUARE_BALE;
   const [bx, bz] = turnedReach(B.l / 2, B.twine / 2, B.turn);
-  // The stack stands under the Dutch barn's open west bay on purpose (layout.ts `FARMSTEAD_PLAN.yardKit.stack`), clear of its stanchion and its own stack.
-  const stored = { ...own, inside: 'the Dutch barn' };
+  // The stack stands under the Dutch barn's open west bay on purpose (layout.ts `FARMSTEAD_PLAN.yardKit.stack`), clear of its stanchion and its own
+  // stack, which the building rule doesn't yet allow (#2112).
+  const stored = own;
   const bales = slots.filter((p) => !p.taken).map((p) => thing('prop', 'a square bale in the stackyard\'s stack', p.x, p.z, bx + B.shift, bz + B.shift, 0, false, stored));
   const tip = 0.12; // tipped on its edge, so it reaches a little further across
   return {

@@ -140,11 +140,10 @@ describe('the farmstead\'s kit, listed where its builders stand it (#1227)', () 
     }
   });
 
-  it('stands the stack under the Dutch barn\'s open west bay on purpose, clear of its stanchions, its clad back and its own bales', () => {
+  it('stands the stack under the Dutch barn\'s open west bay on purpose, clear of its stanchions, its clad back and its own bales (the rule\'s finding, #2112)', () => {
     const S = stackyardPlaces(k);
     const d = dutchBarnShape(LAYOUT);
     for (const t of [S.stack, ...S.bales, S.dropped]) {
-      expect(t.inside).toBe('the Dutch barn');
       const c = boxCorners(t.x, t.z, t.hx, t.hz, t.turn);
       const xs = c.map(([x]) => x);
       const zs = c.map(([, z]) => z);
