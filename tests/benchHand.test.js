@@ -727,7 +727,7 @@ describe('a look that just misses a part takes the part, not the vehicle (#2118)
     expect(u.t.bench.hand.active).toBe(true);
   });
 
-  it("the step's part is glowing from 6 m, drawn where it is, and only it: the head and barrel and the cutaway wait until you are stood at it", () => {
+  it("the step's part is glowing from 6 m, and only it, drawn over the tank but not through a wall: the head and barrel and the cutaway wait until you are stood at it", () => {
     const u = plugChange();
     const host = u.t.bench.hand;
     const cap = u.model.getObjectByName('plugCap');
@@ -740,6 +740,16 @@ describe('a look that just misses a part takes the part, not the vehicle (#2118)
     expect(host.glowing).toEqual([cap]);
     expect([...host.xrayed.keys()]).toEqual([cap]); // nothing else drawn over the tank
     expect(host.faded.size, 'nothing cut away').toBe(0);
+    expect(cap.material.depthTest, 'the cap drawn over the tank it sits under').toBe(false);
+    // A building round the quad with you outside it (the barn, from the yard): the cap glows where it is, not through the wall.
+    u.t.game.world.sightBuildings = [{ minX: at.x - 2, maxX: at.x + 2, minZ: at.z - 2, maxZ: at.z + 2 }];
+    u.t.bench.update(0.1);
+    expect(host.glowing).toEqual([cap]);
+    expect(cap.material.depthTest, 'not through the wall').toBe(true);
+    expect(cap.renderOrder).toBe(0);
+    u.t.game.world.sightBuildings = [];
+    u.t.bench.update(0.1);
+    expect(cap.material.depthTest, 'over the tank again once the wall is gone').toBe(false);
     // Past `glowFrom` nothing glows; stood at it, the head and barrel draw over the tank as well.
     u.t.game.camera.position.copy(at).add(new THREE.Vector3(0, 0.5, 6).setLength(host.params.glowFrom + 0.5));
     u.t.game.camera.updateMatrixWorld(true);

@@ -19,6 +19,8 @@ import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { Interactable } from '../interaction/interaction.ts';
 import { partReport, reportText, middleOf, lookFrom, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
+import { buildingBlocks } from '../npc/sight.ts';
+import type { Building } from '../npc/detour.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 import type { QuadPod } from '../vehicle/quad.ts';
@@ -54,7 +56,7 @@ export interface HandJobGame {
   input?: { wasPressed?: (code: string) => boolean, isDown?: (code: string) => boolean } | null;
   units: HandUnit[];
   spares: JobShelf | null;
-  world?: { groundHeightAt?: (x: number, z: number) => number, farDetail?: { wake?(root: THREE.Object3D): void } | null } | null;
+  world?: { groundHeightAt?: (x: number, z: number) => number, farDetail?: { wake?(root: THREE.Object3D): void } | null, sightBuildings?: Building[] } | null;
   shed?: { has(id: string, day: number | undefined): boolean } | null;
   farm?: { day: number } | null;
   toolBoard?: { kit: ToolKit, models: Record<string, THREE.Object3D>, sync(): void } | null;
@@ -168,6 +170,8 @@ export class HandJobHost {
   declare proxyShape: THREE.SphereGeometry;
   declare proxyLook: THREE.MeshBasicMaterial;
   declare wholeBounds: THREE.Box3;
+  declare eyeAt: THREE.Vector3;
+  declare partAt: THREE.Vector3;
   declare ray: THREE.Raycaster;
   declare lookIn: number;
   declare angle: number;
@@ -222,6 +226,8 @@ export class HandJobHost {
     const bright = flashLook(0xffe14d);
     this.flash = new PartFlash(new THREE.Mesh(this.proxyShape, bright), bright, flashLook(0xff2a1a));
     this.wholeBounds = new THREE.Box3(); // and where it is, to tell whether you are stood at it (near)
+    this.eyeAt = new THREE.Vector3(); // your eye and the step's part, for whether a wall is between (inSight)
+    this.partAt = new THREE.Vector3();
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
     this.angle = 0;
@@ -839,8 +845,9 @@ export class HandJobHost {
    * What the job works with (the cap, the plug, the tool on it) draws over the bodywork, and the guide's part glows, gently pulsing, so
    * you can find it. The Farm 300's plug sits under its tank, where you'd reach it by feel, so without this you would never see the cap
    * come off or the spanner on the plug; the bodywork between your eye and it goes see-through as well (seeThrough). From further off,
-   * up to `glowFrom` (#2118), only the step's part glows, drawn over the bodywork it sits under but with nothing cut away, so you can see
-   * where to go from across the bay; what it sits on, the other parts and the cutaway wait until you are stood at it.
+   * up to `glowFrom` (#2118), only the step's part glows, drawn over the bodywork it sits under but with nothing cut away (and never through a
+   * building's wall: from the yard it glows where it is), so you can see where to go from across the bay; what it sits on, the other parts
+   * and the cutaway wait until you are stood at it.
    */
   glow(dt: number): void {
     const hand = this.handNow;
@@ -858,7 +865,8 @@ export class HandJobHost {
     // Stood at it, every part the job is on and what they sit on; from across the bay (#2118), only the step's part, so you can find it.
     const far = this.stepDistance();
     const fixed = worked.filter(([k]) => hand.parts[k]?.fixture).map(([, n]) => n);
-    const near = far < REACH + 1 ? [...worked.map(([, n]) => n), ...shown] : far < this.params.glowFrom ? [...fixed, node] : fixed; // only the parts the job is on
+    const atIt = far < REACH + 1;
+    const near = atIt ? [...worked.map(([, n]) => n), ...shown] : far < this.params.glowFrom ? [...fixed, node] : fixed; // only the parts the job is on
     for (const n of near) n?.traverse((o) => o instanceof THREE.Mesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
     for (const [m, mat] of this.xrayed) {
       if (want.has(m)) continue;
@@ -866,16 +874,22 @@ export class HandJobHost {
       m.renderOrder = 0;
       this.xrayed.delete(m);
     }
+    // From afar the step's part draws over the bodywork only with no wall between you and it (the barn's, from the yard).
+    const through = this.xray && (atIt || (!!node && this.inSight(node)));
     for (const m of want) {
       const own = oneMaterial(m);
-      if (this.xrayed.has(m) || !own) continue; // (only meshes with one material are wanted)
-      this.xrayed.set(m, own);
-      const copy = this.materials.take(own); // the quad's rubber is shared with every other quad: only this one's cap is changed
-      m.material = copy;
-      if (!this.xray || fixtures.has(m)) continue; // in the open (the old bike, a car's bay, the washer): only the glow, drawn where it is
-      copy.depthTest = false;
-      copy.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
-      m.renderOrder = order.get(m) ?? 10;
+      if (!own) continue; // (only meshes with one material are wanted)
+      if (!this.xrayed.has(m)) {
+        this.xrayed.set(m, own);
+        const copy = this.materials.take(own); // the quad's rubber is shared with every other quad: only this one's cap is changed
+        if (this.xray && !fixtures.has(m)) copy.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque
+        m.material = copy;
+      }
+      // In the open (the old bike, a car's bay, the washer), or behind a wall, only the glow, drawn where it is; else over the bodywork, in order.
+      const over = through && !fixtures.has(m);
+      const copy = oneMaterial(m);
+      if (copy) copy.depthTest = !over;
+      m.renderOrder = over ? order.get(m) ?? 10 : 0;
     }
     const lit = new Set<THREE.Object3D>();
     node?.traverse((o) => lit.add(o));
@@ -903,6 +917,15 @@ export class HandJobHost {
   /** Whether you are stood at the part: the x-ray and the cutaway are only for while you work on it, not through the barn's walls. */
   near(): boolean {
     return this.stepDistance() < REACH + 1;
+  }
+
+  /** Whether no building's wall stands between your eye and `node` (npc/sight.ts): the far glow is not drawn through the barn from the yard (#2118). */
+  inSight(node: THREE.Object3D): boolean {
+    const cam = this.game.camera;
+    if (!cam) return false;
+    cam.getWorldPosition(this.eyeAt);
+    node.getWorldPosition(this.partAt);
+    return !buildingBlocks(this.game.world?.sightBuildings ?? [], this.eyeAt, this.partAt);
   }
 
   /** How far your eye is from the part the job is at (Infinity with none): stood at it within REACH + 1, and it glows from `glowFrom` (#2118). */
