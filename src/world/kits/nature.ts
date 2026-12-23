@@ -235,13 +235,20 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
   { // Silver birch: white, black lenticels across it and black diamonds below the boughs, the foot black and cracked into ridges.
     const [x0, bw] = span('silverBark');
     const grad = g.createLinearGradient(0, h, 0, 0);
+    // The black only at the very foot, then breaking up into fissures in the white: a fade up the trunk read as a pole dipped in ink.
     grad.addColorStop(0, '#2c2924');
-    grad.addColorStop(0.12, '#3f3a33');
-    grad.addColorStop(0.2, '#d8d5cc');
+    grad.addColorStop(0.04, '#3a352e');
+    grad.addColorStop(0.07, '#d0cdc3');
     grad.addColorStop(1, '#ebe8df');
     g.fillStyle = grad;
     g.fillRect(x0, 0, bw, h);
-    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(210,205,190,${0.3 + rnd() * 0.3})`; g.fillRect(x0 + rnd() * bw, h * (0.8 + rnd() * 0.2), 1.5, 6 + rnd() * 18); } // the foot's grey ridges
+    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(210,205,190,${0.3 + rnd() * 0.3})`; g.fillRect(x0 + rnd() * bw, h * (0.94 + rnd() * 0.06), 1.5, 4 + rnd() * 8); } // the foot's grey ridges
+    for (let i = 0; i < 14; i++) { // black fissures rising out of it into the white, ragged, thinning upwards
+      const x = x0 + rnd() * bw;
+      const top = h * (0.84 + rnd() * 0.1);
+      g.fillStyle = `rgba(36,33,29,${0.75 + rnd() * 0.2})`;
+      g.beginPath(); g.moveTo(x - 2 - rnd() * 3, h * 0.95); g.lineTo(x + (rnd() - 0.5) * 3, top); g.lineTo(x + 2 + rnd() * 3, h * 0.95); g.closePath(); g.fill();
+    }
     for (let i = 0; i < 70; i++) {
       g.fillStyle = `rgba(28,26,24,${0.55 + rnd() * 0.4})`;
       g.fillRect(x0 + rnd() * bw * 0.7, h * (0.05 + rnd() * 0.75), 3 + rnd() * bw * 0.4, 1 + rnd() * 1.2);
@@ -1080,7 +1087,11 @@ function matureBirch(random: Random, height: number, leaf: Tint): THREE.BufferGe
  */
 export function hazelModel(random: Random, { height = 4.5, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
   const bark = '#a88a74'; // the grey column browned, as hazel's shiny bark is
-  const solid = stemRun([new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0, 0.22, 0)], 0.36, 0.28, 'beechBark', { sides: 8, shade: '#b89a80' }); // the stool
+  // The stool: a low knuckled mound of old wood the stems rise out of, closed at the top. An upright ring of the same width read as a pot.
+  const solid = [
+    ...stemRun([new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0.02, 0.16, 0)], 0.48, 0.14, 'beechBark', { sides: 9, shade: '#8a7462' }),
+    coloured(new THREE.CircleGeometry(0.14, 9).rotateX(-Math.PI / 2).translate(0.02, 0.16, 0).toNonIndexed(), '#5e4c3e'),
+  ];
   const sprays: THREE.BufferGeometry[] = [];
   const stems = 6 + Math.floor(random() * 4);
   for (let s = 0; s < stems; s++) {
@@ -1122,17 +1133,18 @@ export function hollyModel(random: Random, { height = 5, leaf = NO_TINT }: { hei
   const boughs: Bough[] = [];
   const n = 18;
   for (let i = 0; i < n; i++) {
-    const t = 0.05 + (i / n) * 0.88;
+    const t = 0.14 + (i / n) * 0.8;
     const from = stem[t < 0.5 ? 0 : 1].clone().lerp(stem[t < 0.5 ? 1 : 2], t < 0.5 ? t * 2 : t * 2 - 1);
     const d = kick(UP, 1.05 + random() * 0.3, i * 2.4 + random() * 0.5);
-    branchOut(random, from, d, { fork: 1, len: height * 0.36 * (1.05 - t), radius: 0.03, levels: 0, spread: 0.3, upward: 0.1, shrink: 0.7 }, boughs);
+    branchOut(random, from, d, { fork: 1, len: height * 0.3 * (1.05 - t), radius: 0.03, levels: 0, spread: 0.3, upward: 0.1, shrink: 0.7 }, boughs);
   }
   solid.push(...boughBark(boughs, 'beechBark', 6, grey));
   for (const b of boughs) {
     const out = b.b.clone().sub(b.a).normalize();
     for (let i = 0; i < 6; i++) {
-      const at = along(b, 0.1 + random() * 0.9);
-      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 2.4, 0.6 + random() * 1.0, 0.8, 0.4, 0.1, 'holly', leafShade(random, leaf, 0.15)));
+      // Thickest towards the bough's end and one spray on its tip, so the leaves hide the bare rod rather than hang off it.
+      const at = i === 0 ? b.b : along(b, 0.3 + Math.sqrt(random()) * 0.7);
+      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 2.4, 0.6 + random() * 1.0, 0.9, 0.5, 0.1, 'holly', leafShade(random, leaf, 0.15)));
     }
   }
   for (let i = 0; i < 8; i++) sprays.push(spray(stem[2], random() * TAU, 0.2 + random() * 0.8, 0.8, 0.4, 0.15, 'holly', leafShade(random, leaf, 0)));
@@ -1190,12 +1202,12 @@ export function snagModel(random: Random, { height = 8 }: { height?: number } = 
   const at = new THREE.Vector3(0.12 * ht * ht, hy, -0.06 * ht).addScaledVector(n, radiusAt(hy) * Math.cos(Math.PI / 9));
   const facing = (g: THREE.BufferGeometry, out: number): THREE.BufferGeometry => g.scale(1, 1.15, 1).rotateY(turn - Math.PI / 2).translate(at.x + n.x * out, at.y, at.z + n.z * out);
   solid.push(coloured(facing(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 12, 1, false).rotateZ(Math.PI / 2), 0.003 - 0.06), '#0b0907'));
-  solid.push(coloured(facing(new THREE.TorusGeometry(0.036, 0.01, 5, 14).rotateY(Math.PI / 2), 0.002), '#c7b086'));
-  // Bracket fungus: shelves on the trunk's north side, brown and banded on top, cream beneath, set into the wood.
+  solid.push(coloured(facing(new THREE.TorusGeometry(0.036, 0.01, 5, 14).rotateY(Math.PI / 2), 0.002), '#9a8768')); // chiselled wood, weathered: a bright rim read as a bolt hole
+  // Bracket fungus: shelves low on the trunk, brown and banded on top, cream beneath, set into the wood.
   for (let i = 0; i < 3; i++) {
     const y = height * (0.12 + i * 0.07) + random() * 0.1;
-    const a = Math.PI * 0.75 + i * 0.35;
-    const w = (0.14 + random() * 0.08) * k;
+    const a = Math.PI * 0.38 + i * 0.4; // round from the side the hole faces, so a shelf shows in profile from the track
+    const w = (0.2 + random() * 0.08) * k;
     const r = radiusAt(y);
     const at = new THREE.Vector3(Math.cos(a) * (r - 0.03), y, Math.sin(a) * (r - 0.03));
     const shelf = (thick: number, lift: number, hex: string): THREE.BufferGeometry =>
