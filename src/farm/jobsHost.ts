@@ -17,7 +17,7 @@ import { sprayWanted } from '../world/spraying.ts';
 import { harrowWanted } from '../world/harrowing.ts';
 import { MowHost, type MowGame } from '../world/mowHost.ts';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.ts';
-import { MowView } from '../world/mowView.ts';
+import { MowView, type LawnPatch } from '../world/mowView.ts';
 import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../visitors/classifiedsView.ts';
 import { MoneyTinView } from '../world/moneyTinView.ts';
 import { TrophyShelf } from '../world/trophyShelf.ts';
@@ -73,7 +73,7 @@ interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'playe
   handsFull: boolean;
   units: MowGame['units']; // (the mower among them)
   player: PhotoGame['player'] & JobBoardGame['player'] & { isRiding: boolean };
-  world: PhotoGame['world'] & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0] }; // (the mowing's ground underfoot, audio/rideEvents.ts, and its lawns)
+  world: PhotoGame['world'] & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0], terrain: { lawnPatch: LawnPatch } }; // (the mowing's ground underfoot, audio/rideEvents.ts, its lawns and their stripes)
   audioHub: PhotoGame['audioHub'] & SoundHub & MowGame['audioHub']; // (the coin tin's chink, the mower's latch)
   refreshMarketViews(): void;
   saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
@@ -178,7 +178,7 @@ function setUpMowing(g: JobsGame): void {
   const grid = new MowGrid(plots, params);
   g.mowGrid = grid;
   grid.restore(g.farm.save?.mowing, g.farm.day);
-  const view = new MowView({ scene: g.scene, grid, heightAt: (x: number, z: number) => g.world.heightAt(x, z), params });
+  const view = new MowView({ grid, patch: g.world.terrain.lawnPatch });
   g.mowView = view;
   view.refresh(g.farm.day);
   g.mow = new MowHost(g, { grid, params, surfaceAt: createSurfaceSampler(g.world), view });

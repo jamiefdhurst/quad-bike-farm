@@ -5,6 +5,7 @@
 // and what it is on, and draws what it says (world/mowView.ts). Tested in tests/mowing.test.js.
 
 import { isInteger, prop } from '../core/saveData.ts';
+import { laneLayout } from './mowLanes.ts';
 
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 export type MowParams = typeof DEFAULT_MOW_PARAMS;
@@ -240,11 +241,12 @@ export class MowGrid {
     this.dirty = true;
   }
 
-  /** Cuts every cell on `day` (the debug panel). */
+  /** Cuts every cell on `day` (the debug panel), in alternate lanes up and down the lawn (mowLanes.ts). */
   cutAll(day: number): void {
     for (const l of this.lawns) {
+      const lanes = laneLayout(l, this.p.cell);
       l.day.fill(day);
-      for (let i = 0; i < l.dir.length; i++) l.dir[i] = (Math.floor(i / l.cols) % 2) + 1;
+      for (let i = 0; i < l.dir.length; i++) l.dir[i] = (lanes.lane[i] % 2) + 1;
     }
     this.dirty = true;
   }
