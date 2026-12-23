@@ -10,7 +10,7 @@ import { LAYOUT } from '../../src/world/layout.ts';
 import { Shed } from '../../src/farm/shed.ts';
 import { buildWasher } from '../../src/workshop/shedModels.ts';
 import { SHED_JOBS } from '../../src/workshop/shedJobs.ts';
-import { YARD_JOBS } from '../../src/workshop/yardJobs.ts';
+import { YARD_JOBS, YARD_JOB_BY_ID } from '../../src/workshop/yardJobs.ts';
 import { BarnFind, jobsFor } from '../../src/vehicle/barnFind.ts';
 import { Bonnet, SEAT_PARAMS, SEAT_WORDS, Seat, bonnetActs, hasBonnet, hasLiftSeat } from '../../src/vehicle/bonnet.ts';
 import { poseSeat } from '../../src/vehicle/underSeat.ts';
@@ -25,6 +25,8 @@ import { DEFAULT_VEHICLE_PARAMS } from '../../src/vehicle/vehicleParams.ts';
 import { DEFAULT_FUEL_PARAMS } from '../../src/vehicle/fuelSystem.ts';
 import { TyreSet } from '../../src/vehicle/tyres.ts';
 import { faultKindsFor } from '../../src/vehicle/faults.ts';
+import { DEFAULT_CHARGER_PARAMS } from '../../src/workshop/charger.ts';
+import { showSilencer } from '../../src/workshop/kitYardSteps.ts';
 import { aimsAt, lookAt, middleOf, placesToStand } from '../../src/workshop/partReach.ts';
 import { pitPlaces, standIn, vehiclesFor } from './partReach.js';
 import { HAND_JOB_STOPS } from './handJobStops.js';
@@ -106,6 +108,7 @@ export function playStandIn(built, { yard = false } = {}) {
     units: [unit], podRack: null, stickyStarter: { tap: vi.fn() }, utvTainted: () => false, tools: { putToolboxDown: vi.fn() },
     spares: { count: () => 9, has: () => true, take: vi.fn(), give: vi.fn(), engines: [] },
     power: { batteryOut: vi.fn((u) => (battery = { unitId: u.id })), batteryIn: vi.fn(() => (battery = null)), heldBattery: () => battery, batteryOf: () => null },
+    batteries: { get: () => s.looseBattery ?? null }, charger: { params: { ...DEFAULT_CHARGER_PARAMS } }, // one out, lying by it (readyFor)
     openWheel: (title, options) => wheels.push({ title, options }),
   });
   Object.assign(game.player, { lookEnabled: true, moveEnabled: true, getViewRay: (ray) => ray.copy(s.view) });
@@ -421,7 +424,12 @@ export function readyFor(s, kind) {
   const tarp = q.model.getObjectByName('tarp');
   if (tarp) tarp.visible = kind === 'tarp';
   s.unit.engine.silencerOff = kind === 'silencerOn';
-  s.holdBattery(kind === 'chargeOff' ? s.unit : null);
+  showSilencer(q.model, kind !== 'silencerOn'); // off the model while it is off, as the job leaves it (#1615)
+  // The battery out for the job that fits it: in your hands at the bench; in the yard put down by the vehicle, as E on a part wants your
+  // hands free and the toolbox fits one lying within reach (Workshop.batteryByHand).
+  s.unit.engine.batteryOut = kind === 'chargeOff';
+  s.holdBattery(kind === 'chargeOff' && !s.yard ? s.unit : null);
+  s.looseBattery = kind === 'chargeOff' && s.yard ? { where: 'loose', worldPosition: () => s.unit.quad.position.clone().add(new THREE.Vector3(0.8, 0, -0.6)) } : null;
   s.toasts.length = 0;
   frame(s);
 }
@@ -462,8 +470,12 @@ export function playAtBench(s, kind) {
   return playJob(s, SHED_JOBS[kind]?.piece === 'pit');
 }
 
-/** The toolbox's jobs the vehicle's parts offer with the box open by it: [{ job, group }], in the table's order. */
-export function yardOffers(s) {
+/**
+ * The toolbox's jobs the vehicle's parts offer with the box open by it: [{ job, group }], in the table's order. Read as the jobs find it
+ * (readyFor: a car's bonnet up, the Yak's bed tipped), as the parts under them offer nothing until they are in sight.
+ */
+export function yardOffers(s, ready = null) {
+  readyFor(s, ready);
   s.pick.look = 0;
   s.pick.update(1);
   return YARD_JOBS.flatMap((job) => {
@@ -477,8 +489,8 @@ export function yardOffers(s) {
  * A tool it says to fetch from the board and put in the box is fetched and put there, and it is started again. Then plays it (playJob).
  * Returns { quick } for one done the quick way, with nothing to do by hand.
  */
-export function playInYard(s, job) {
-  readyFor(s, null);
+export function playInYard(s, job, ready = null) {
+  readyFor(s, ready); // `ready` as a bench job's kind: 'chargeOff' with the battery out in your hands, 'silencerOn' with it off
   s.setPod(job.id === 'podOff' ? 'analogue' : null); // a pod on for taking off, none for fitting one
   for (let fetched = 0; fetched < 4; fetched++) {
     s.pick.look = 0;
@@ -550,14 +562,29 @@ export function playEveryJob(built) {
     if (!r.done) stops[`${built.id} ${kind}`] = r;
   }
   const y = playStandIn(built, { yard: true });
-  const offers = yardOffers(y);
-  const quick = [];
-  for (const { job } of offers) {
-    const r = tryJob(y, () => playInYard(y, job));
-    if (r.quick) quick.push(job.id);
-    else if (!r.done) stops[`${built.id} yard ${job.id}`] = r;
+  // Each the parts offer, then the battery's and the silencer's other way (in, and back on) wherever the first was offered, with it out
+  // or off: one with no part to start on is a stop, not left out.
+  const plays = yardOffers(y).map(({ job }) => ({ job, key: job.id, ready: null }));
+  for (const [id, ready, key] of [['battery', 'chargeOff', 'battery:in'], ['silencer', 'silencerOn', 'silencer:on']]) {
+    if (plays.some(({ job }) => job.id === id)) plays.push({ job: YARD_JOB_BY_ID[id], key, ready });
   }
-  return { id: built.id, bench: kinds.length, yard: offers.length, quick, stops };
+  const quick = [];
+  const play = ({ job, key, ready }) => {
+    const r = tryJob(y, () => playInYard(y, job, ready));
+    if (r.quick) quick.push(key);
+    else if (!r.done) stops[`${built.id} yard ${key}`] = r;
+    return r;
+  };
+  plays.forEach(play);
+  // Back to stock, offered once something is off it: one adjustment a click off, then put back by hand.
+  const row = plays.find(({ job }) => job.row && job.dir > 0);
+  if (row && play(row).done) {
+    const reset = yardOffers(y).find(({ job }) => job.id === 'reset');
+    if (reset) plays.push({ job: reset.job, key: 'reset', ready: null });
+    if (reset) play(plays.at(-1));
+    else stops[`${built.id} yard reset`] = { step: 'the start', cause: 'no part offers the step', why: `nothing offers "Put it back to stock" after ${row.job.label}` };
+  }
+  return { id: built.id, bench: kinds.length, yard: plays.length, quick, stops };
 }
 
 /**
