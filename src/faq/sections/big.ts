@@ -286,7 +286,7 @@ export const BIG = {
     {
       q: 'Why are my stripes patchy?',
       a: `The lawn is laid in lanes along its length, each a little wider than the deck (1.2 m). A lane takes its shade from the way most of it was cut: paler going up the lawn, darker
-          coming back, as a roller lays the grass over. Keep each pass to its own lane and turn on the grass beyond its end, and you get clean bands even if you wander a little either
+          coming back, as a roller lays the grass over. The lanes are counted from the lawn's edge, so start along it, keep each pass to its own lane and turn on the grass beyond its end, and you get clean bands even if you wander a little either
           side. A stretch of lane stays plain until at least half of it across is cut.`,
       tip: 'One pass a lane, up and back, makes clean stripes; a little wobble does not matter.',
     },

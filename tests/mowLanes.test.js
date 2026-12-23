@@ -91,6 +91,14 @@ describe('the lawn in lanes', () => {
     expect(laneRun(shadesOf(grid), 6)).toEqual(['plain']);
   });
 
+  it('leaves the next lane plain where a wandering pass clips its edge, two cells across or three', () => {
+    for (const [lane, next] of [[5, 4], [4, 5], [5, 6], [3, 4], [4, 3]]) {
+      const grid = new MowGrid([garden], { ...P });
+      pass(grid, lane, 0.5, 39.5, LANE_WIDTH / 3);
+      expect(laneRun(shadesOf(grid), next), `lane ${next} beside a pass in lane ${lane}`).toEqual(['plain']);
+    }
+  });
+
   it('fades a lane as the grass grows back', () => {
     const grid = new MowGrid([garden], { ...P, regrowDays: 5 });
     pass(grid, 5, 0.5, 39.5, 0);

@@ -8,6 +8,10 @@ type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 export interface LaneLawn { rect: Rect; cols: number; rows: number }
 
 export const LANE_WIDTH = 1.2; // metres across a lane: a little over the deck (1 m), so a pass that wanders a third of a lane each side still fills its own
+// Stretches either way along a lane that a stretch only half cut looks for one mostly cut the same way. A lane is two or three cells across, so a
+// two-cell stretch half cut is either its own pass at the top of a wander (and that pass has cut most of the lane a metre or two along) or the
+// next lane's pass clipping its edge cell (and nothing along it is mostly cut): the first shows, the second stays plain.
+const HALF_REACH = 6;
 
 /** How a lawn's cells fall into lanes: which lane and which stretch along it each cell is in, and how near the lane's middle. */
 export interface Lanes {
@@ -53,6 +57,8 @@ export class LaneShades {
   declare w: Float32Array; // each way's weight (pale then dark)
   declare s: Float32Array; // each way's summed strength
   declare n: Uint8Array; // and how many cells
+  declare state: Uint8Array; // each stretch: 0 mostly uncut, 1 half cut, 2 mostly cut
+  declare way: Uint8Array; // and the way its cut cells were cut: 0 up the lawn, 1 back
 
   constructor(lawn: LaneLawn, cell: number, width = LANE_WIDTH) {
     this.lanes = laneLayout(lawn, cell, width);
@@ -64,6 +70,8 @@ export class LaneShades {
     this.w = new Float32Array(n * 2);
     this.s = new Float32Array(n * 2);
     this.n = new Uint8Array(n * 2);
+    this.state = new Uint8Array(n);
+    this.way = new Uint8Array(n);
     for (let i = 0; i < lawn.cols * lawn.rows; i++) this.cells[this.lanes.lane[i] * this.lanes.segs + this.lanes.seg[i]]++;
   }
 
@@ -84,13 +92,30 @@ export class LaneShades {
       s[way] += a;
       n[way]++;
     }
-    for (let k = 0; k < this.pale.length; k++) {
+    const { state } = this;
+    for (let k = 0; k < state.length; k++) {
+      state[k] = cut[k] * 2 > this.cells[k] ? 2 : cut[k] * 2 === this.cells[k] ? 1 : 0;
+      this.way[k] = w[k * 2 + 1] > w[k * 2] ? 1 : 0;
+    }
+    for (let k = 0; k < state.length; k++) {
       this.pale[k] = this.dark[k] = 0;
-      if (cut[k] * 2 < this.cells[k]) continue; // most of it uncut: plain
-      const way = w[k * 2 + 1] > w[k * 2] ? 1 : 0;
+      if (state[k] === 0 || (state[k] === 1 && !this.#heldAlong(k))) continue; // most of it uncut, or only its edge clipped by the next lane's pass: plain
+      const way = this.way[k];
       const shade = s[k * 2 + way] / Math.max(1, n[k * 2 + way]);
       if (way) this.dark[k] = shade;
       else this.pale[k] = shade;
     }
+  }
+
+  /** Whether a stretch half cut has one mostly cut the same way within `HALF_REACH` along its lane: its own pass wandering, not the next lane's. */
+  #heldAlong(k: number): boolean {
+    const segs = this.lanes.segs;
+    const row = k - (k % segs);
+    const seg = k % segs;
+    for (let d = -HALF_REACH; d <= HALF_REACH; d++) {
+      const j = seg + d;
+      if (j >= 0 && j < segs && this.state[row + j] === 2 && this.way[row + j] === this.way[k]) return true;
+    }
+    return false;
   }
 }
