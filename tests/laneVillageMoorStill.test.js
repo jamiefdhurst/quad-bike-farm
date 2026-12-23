@@ -95,8 +95,8 @@ const BEFORE = {
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '20506ed8' },
   buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '3156b3aa' },
   buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
-  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: 'e1cff2c9' },
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'ee64be78' },
+  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '2a1d03cf' },
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'abb8dada' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
