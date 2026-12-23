@@ -9,6 +9,7 @@ export const WORLD_SCENES: Scene[] = [
     lines: ['weather sunny', 'weather.temperature -5', 'weather.time 9', 'weather.pondIce 1', 'weather.riverIce 1', 'tp me to farpond'],
   },
   { id: 'kits', label: 'Stand every piece of every kit in rows by kit in Long Piece at midday, each named on a board, with you at the near edge facing them (#1895): what each kit holds, to look at before building your own; docs/kits.md lists them with their prices', lines: ['weather sunny', 'weather.time 12'], setup: 'kitLineup' },
+  { id: 'yardKitDetail', label: "Put you by the fuel tank against the barn at midday to judge the yard kit's detail (#1358), the tank's sight gauge, welds and rust, and the hose's wall reel (tp me -24 -97 for the feed bin, tp me to ramp for the jump ramp, tp me -286 482 for the electric fence's energiser, tp me to woodpile for the log stack, tp me -216 74 for the brushwood, tp me 461 320 for the pub's kitchen extension, tp me 540 320 for a cottage's garden shed, tp me to bench for the toolbox)", lines: ['weather.kind fair', 'weather.time 12', 'tp me 5 -30'] },
   { id: 'kitDetailOutside', label: "Put you by the cone course at midday to judge the cones' detail (#738), the second leaning and the third faded (tp me to woodpile for the log yard's stack, tp me to hollowrun for Hollow Run's logs, tp me -216 74 for the brushwood by the south hedge; scene kitDetail for the barn's)", lines: ['weather.kind fair', 'weather.time 12', 'tp me -218 -14'] },
   {
     id: 'coneCourse',

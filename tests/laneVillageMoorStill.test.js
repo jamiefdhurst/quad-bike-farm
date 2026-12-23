@@ -86,13 +86,17 @@ function built(name, alter = () => {}) {
   return { colliders: colliders.length, colliderHash: hash(colliders.join(';')), drawnHash: hash(drawn.join(';')) };
 }
 
-/** Main's, before #1228; Back Lane's since its stile came off the common (#1241), main's before that being `WITH_STILE`. */
+/**
+ * Main's, before #1228; Back Lane's since its stile came off the common (#1241), main's before that being `WITH_STILE`. The village's and the
+ * lane's drawn hashes since #1358 re-dressed the cottages' garden sheds (the lane's hollow cottages build them too) and the pub's kitchen
+ * extension: their colliders are main's.
+ */
 const BEFORE = {
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '20506ed8' },
   buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '3156b3aa' },
   buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
-  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '6dac52be' },
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '0518cfd7' },
+  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '2dae9a55' },
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5d9180b0' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

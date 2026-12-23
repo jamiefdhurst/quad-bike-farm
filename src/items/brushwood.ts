@@ -60,7 +60,8 @@ export function buildBundle(random: () => number): THREE.Group {
     const ry = (random() - 0.5) * 0.28;
     const a = random() * Math.PI * 2;
     const d = random() * 0.07;
-    place.position.set((random() - 0.5) * 0.1, 0.07 + Math.sin(a) * d, Math.cos(a) * d);
+    // Lying loose and flattened under its own weight, wider than it is deep, as a heap of cuttings does (#1358; the same draws as before).
+    place.position.set((random() - 0.5) * 0.1, 0.07 + Math.sin(a) * d * 0.65, Math.cos(a) * d * 1.45);
     place.rotation.set(0, ry, rz);
     place.updateMatrix();
     const dir = new THREE.Vector3(0, 1, 0).applyEuler(place.rotation);
@@ -77,10 +78,10 @@ export function buildBundle(random: () => number): THREE.Group {
     const butt = slant(new THREE.CircleGeometry(r, 6).rotateX(Math.PI / 2).translate(0, -len / 2, 0), -len / 2, slope);
     butt.computeVertexNormals();
     along(butt, cut);
-    if (i % 3 === 0) { // a side twig, out from the stick where its own length says
+    if (i % 2 === 0) { // a side twig on every other stick, out from it where its own length says
       const at = -len / 2 + len * (0.3 + ((len * 13) % 0.4));
       const twig = 0.12 + ((r * 900) % 0.12);
-      const side = i % 2 ? 1 : -1;
+      const side = i % 4 ? 1 : -1;
       along(barkedCylinder(r * 0.2, r * 0.4, twig, 4).translate(0, twig / 2, 0).rotateZ(side * 0.6).rotateY((len * 31) % Math.PI).translate(0, at, 0), bark);
     }
   }

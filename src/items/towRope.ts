@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
 import type { TowedQuad } from './towShapes.ts';
+import { forgedHook } from '../vehicle/detail/linkChain.ts';
+import { workshopMaterial } from '../world/kits/workshop.ts';
 
 // The tow rope on the utility quads' racks. Take it off one (X, looking at it), walk the hook to a dead quad and hook it on (E), then
 // pull it along. Unlike the tractor's chain it stretches a little and goes slack, so snatching off hard jerks the dead quad and a quad
@@ -68,7 +70,7 @@ export class TowRope {
   declare force: number;
   declare events: string[];
   declare lastDist: number;
-  declare handHook: THREE.Mesh;
+  declare handHook: THREE.Group;
   declare points: Float32Array;
   declare line: THREE.Line;
   declare from: THREE.Vector3;
@@ -86,7 +88,8 @@ export class TowRope {
     this.events = []; // 'snatch', for the game to have the girl on the dead quad say something
     this.lastDist = 0;
 
-    this.handHook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI * 1.5), new THREE.MeshStandardMaterial({ color: 0x8a7a55, roughness: 0.9 }));
+    // The chain's forged hook with its safety latch (#1358), painted yellow and worn to steel at its saddle and tip; the rope runs from its eye.
+    this.handHook = forgedHook({ paint: workshopMaterial('paint', { colour: '#d9a514', chips: 0.8, oil: 0.2, dust: 0.3 }), steel: workshopMaterial('steel', { oil: 0.2 }) });
     holdInView(this.handHook, 'ropeHook'); // only its tip shows (heldView.ts)
 
     this.points = new Float32Array(SAG_POINTS * 3);

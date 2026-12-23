@@ -12,13 +12,19 @@
 //   runs    post-and-wire (#685): timber posts every 3 m, a strainer post with a strut at every corner and each side of a gate, three strands of
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
 //           boundary and lip, the brook's stock fence)
+//   electric (#1358): electricFenceMaterials() (faded plastic, polytape with its fine conductors, insulators, timber, galvanised steel) and
+//           treadInPostGeometry(height, clips), a tread-in plastic post with its moulded tread, web and a clip at each height (the hill pasture's fence),
+//           and treadInSpikeGeometry(), the steel spike it stands on
 //
 // A post is a list of pieces, `{ role, geo }`, standing on the ground at its own origin, as the gates kit's are (`addPieces`, kits/gates.ts). A run's
 // pieces are collected into a `Parts` (a mesh per material), so a whole side is a few draw calls.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
+import { streamFor } from '../propStreams.ts';
 import { timberTexture } from './timber.ts';
+import { galvanisedTexture } from './metal.ts';
 import { addPieces } from './gates.ts';
 import type { GatePiece } from './gates.ts';
 import type { Random } from '../../core/saveData.ts';
@@ -81,6 +87,142 @@ export function barbedWireTexture(): THREE.CanvasTexture {
   });
   tex.wrapS = THREE.RepeatWrapping;
   return tex;
+}
+
+/**
+ * White polytape for an electric fence (#1358): woven white threads along it, the stainless conductors woven through as dark flecks in rows, and a
+ * little grime. One tile is half a metre along the tape and its whole width across.
+ */
+export function polytapeTexture(): THREE.CanvasTexture {
+  const random = streamFor('polytape');
+  const tex = canvasTexture(256, 32, (ctx, w, h) => {
+    ctx.fillStyle = '#eeebe0';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 1; y < h; y += 2) { // the weave's threads along it, each a shade of its own
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '120,115,100' : '255,255,250'},${0.08 + random() * 0.12})`;
+      ctx.fillRect(0, y, w, 1);
+    }
+    for (let x = 0; x < w; x += 3) { // the weft across, faint
+      ctx.fillStyle = 'rgba(110,104,90,0.08)';
+      ctx.fillRect(x, 0, 1, h);
+    }
+    for (const row of [7, 16, 25]) { // the conductors, fine wires in and out of the weave, showing in short runs
+      for (let x = (row * 7) % 11; x < w; x += 6 + random() * 10) {
+        ctx.fillStyle = `rgba(96,100,104,${0.2 + random() * 0.25})`;
+        ctx.fillRect(x, row + (random() < 0.5 ? 0 : 0.6), 2 + random() * 5, 0.8);
+      }
+    }
+    for (let i = 0; i < 10; i++) { // dirt and green off the grass along its lower edge
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '96,90,60' : '90,110,60'},${0.08 + random() * 0.12})`;
+      ctx.fillRect(random() * w, h * (0.6 + random() * 0.3), 6 + random() * 30, 2 + random() * 4);
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+/**
+ * A tread-in post's plastic over its whole height, one tile from its foot (v = 0) to its top (v = 1): white gone cream in the sun, the moulding's
+ * ribs running up it, paler and chalky towards the top, mud splashed up from the foot.
+ */
+function treadInTexture(): THREE.CanvasTexture {
+  const random = streamFor('treadInPost');
+  return canvasTexture(64, 512, (ctx, w, h) => {
+    const sun = ctx.createLinearGradient(0, 0, 0, h);
+    sun.addColorStop(0, '#f0ead6');
+    sun.addColorStop(1, '#ddd3b8');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 8) { // the ribs, a lit edge and a shadowed one
+      ctx.fillStyle = 'rgba(255,255,250,0.35)';
+      ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = 'rgba(90,80,60,0.12)';
+      ctx.fillRect(x + 3, 0, 2, h);
+    }
+    for (let i = 0; i < 40; i++) { // scuffs and the chalky bloom of old plastic
+      ctx.fillStyle = `rgba(${random() < 0.6 ? '255,255,255' : '120,110,90'},${0.05 + random() * 0.1})`;
+      ctx.fillRect(random() * w, random() * h * 0.8, 2 + random() * 6, 6 + random() * 30);
+    }
+    const mud = ctx.createLinearGradient(0, h, 0, h * 0.78);
+    mud.addColorStop(0, 'rgba(78,62,40,0.85)');
+    mud.addColorStop(0.5, 'rgba(96,80,54,0.35)');
+    mud.addColorStop(1, 'rgba(96,80,54,0)');
+    ctx.fillStyle = mud;
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+    for (let i = 0; i < 30; i++) { // splashes above the mud line
+      ctx.fillStyle = `rgba(86,70,46,${0.2 + random() * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(random() * w, h * (0.7 + random() * 0.2), 0.8 + random() * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+/** An electric fence's materials (`electricFenceMaterials`): the tread-in posts, the tape, the black insulators, the stout timber posts and the steel. */
+export interface ElectricFenceMaterials { post: THREE.Material, tape: THREE.Material, insulator: THREE.Material, timber: THREE.Material, steel: THREE.Material }
+
+let electric: ElectricFenceMaterials | null = null;
+/** The electric fence's materials, made once and shared, each texture drawn from its own stream. Never change or dispose of them. */
+export function electricFenceMaterials(): ElectricFenceMaterials {
+  electric ??= {
+    post: new THREE.MeshStandardMaterial({ map: treadInTexture(), roughness: 0.7 }),
+    tape: new THREE.MeshStandardMaterial({ map: polytapeTexture(), roughness: 0.75, side: THREE.DoubleSide }),
+    insulator: new THREE.MeshStandardMaterial({ color: 0x232321, roughness: 0.5 }),
+    timber: new THREE.MeshStandardMaterial({ map: timberTexture(streamFor('electricFenceTimber'), 'bare', [112, 92, 68]), roughness: 0.95 }),
+    steel: new THREE.MeshStandardMaterial({ map: galvanisedTexture(streamFor('electricFenceSteel'), 'dull'), roughness: 0.5, metalness: 0.55 }),
+  };
+  return electric;
+}
+
+/** A tread-in post's web: a triangle under the tread from its toe down into the stem, 8 mm thick. */
+function gusset(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.01, 0.134);
+  shape.lineTo(-0.08, 0.134);
+  shape.lineTo(-0.01, 0.06);
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: false }).translate(0, 0, -0.004);
+}
+
+/**
+ * A tread-in plastic post as one geometry, standing on the ground at its origin and `height` tall with a hand's width of it below the ground (#1358):
+ * a ribbed round stem on a steel spike, the moulded tread you push it in with a little above the grass on its -x side, and a moulded clip at each of
+ * `clips` (heights) on its +z face for the tape to run through, its lip turned up. Its uvs take `electricFenceMaterials().post` from foot to top.
+ */
+export function treadInPostGeometry(height: number, clips: readonly number[]): THREE.BufferGeometry {
+  const sunk = 0.1;
+  const v = (geo: THREE.BufferGeometry, y0: number, y1: number): THREE.BufferGeometry => { // lay a part's v where it stands on the post
+    const uv = geo.getAttribute('uv');
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < uv.count; i++) uv.setY(i, (pos.getY(i) - y0) / (y1 - y0));
+    return geo.index ? geo.toNonIndexed() : geo;
+  };
+  const top = height - sunk;
+  const parts = [
+    v(new THREE.CylinderGeometry(0.012, 0.015, top - SPIKE_TOP, 8).translate(0, (top + SPIKE_TOP) / 2, 0), -sunk, top), // from the spike up
+    v(new THREE.ConeGeometry(0.015, 0.02, 8).translate(0, top + 0.01, 0), -sunk, top), // the rounded top
+    v(new THREE.BoxGeometry(0.075, 0.012, 0.034).translate(-0.045, 0.14, 0), -sunk, top), // the tread
+    v(gusset(), -sunk, top), // and the web under it, tapering from its toe down into the stem
+  ];
+  for (const y of clips) {
+    parts.push(v(new THREE.BoxGeometry(0.022, 0.012, 0.034).translate(0, y - 0.018, 0.026), -sunk, top)); // the clip's arm out from the stem
+    parts.push(v(new THREE.BoxGeometry(0.03, 0.028, 0.008).translate(0, y - 0.005, 0.043), -sunk, top)); // its lip, turned up to hold the tape, wider than the arm
+  }
+  const merged = mergeGeometries(parts, false);
+  if (!merged) throw new TypeError('treadInPostGeometry: the post\'s parts would not merge');
+  return merged;
+}
+
+/** Where a tread-in post's plastic ends and its steel spike shows below it, a hand's breadth above the ground. */
+const SPIKE_TOP = 0.05;
+
+/**
+ * A tread-in post's steel spike (#1358's recheck), at the same origin as `treadInPostGeometry`: a rod from inside the plastic's foot down into the
+ * ground, the few centimetres of it above the grass showing as bare steel. Its uvs run along it, for a steel material of its own.
+ */
+export function treadInSpikeGeometry(): THREE.BufferGeometry {
+  const len = SPIKE_TOP + 0.13;
+  return new THREE.CylinderGeometry(0.0045, 0.005, len, 6, 1, true).translate(0, SPIKE_TOP + 0.01 - len / 2, 0).toNonIndexed();
 }
 
 /** The three materials: line posts, strainers and struts (darker, creosoted), and the wire. */
@@ -325,6 +467,22 @@ export const KIT: Kit = {
       sample: () => sampleMesh(barbedStrand([0, 1, 0], [3, 1, 0]), wireFenceMaterials(sampleRandom()).wire),
     },
     { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
+    {
+      name: 'treadInPostGeometry', about: 'An electric fence\'s tread-in plastic post: a ribbed stem, the tread and a clip at each tape height', takes: 'height, clip heights',
+      sample: () => sampleMesh(treadInPostGeometry(1.15, [0.45, 0.85]), electricFenceMaterials().post),
+    },
+    {
+      name: 'treadInSpikeGeometry', about: 'A tread-in post\'s steel spike, the few centimetres of it showing between the plastic and the grass', takes: 'nothing',
+      sample: () => sampleMesh(treadInSpikeGeometry(), electricFenceMaterials().steel),
+    },
+    { name: 'polytapeTexture', about: 'White electric fence tape, woven, its conductors as dark flecks', takes: 'nothing', sample: () => texturePanel(polytapeTexture(), 1, 0.125) },
+    {
+      name: 'electricFenceMaterials', about: 'An electric fence\'s materials: faded plastic posts, the tape, black insulators, stout timber posts and steel', takes: 'nothing',
+      sample: (): THREE.Object3D => {
+        const m = electricFenceMaterials();
+        return sideBySide([materialBall(m.post), materialBall(m.tape), materialBall(m.insulator), materialBall(m.timber), materialBall(m.steel)]);
+      },
+    },
     {
       name: 'wireFenceMaterials', about: 'The wire fence\'s materials: weathered line posts, the strainers and the wire', takes: 'random',
       sample: (): THREE.Object3D => {

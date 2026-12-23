@@ -229,7 +229,7 @@
   },
   "src/items/chain.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/items/dipModels.ts": {
@@ -239,7 +239,7 @@
   },
   "src/items/feedBucket.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 5
     }
   },
   "src/items/feedingHost.ts": {
@@ -259,7 +259,7 @@
   },
   "src/items/hose.ts": {
     "farm/material-from-kit": {
-      "count": 9
+      "count": 2
     }
   },
   "src/items/jerryCan.ts": {
@@ -318,7 +318,7 @@
   },
   "src/items/toolbox.ts": {
     "farm/material-from-kit": {
-      "count": 6
+      "count": 4
     }
   },
   "src/items/toolsHost.ts": {
@@ -333,7 +333,7 @@
   },
   "src/items/towRope.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/items/tractorWorkHost.ts": {
@@ -1049,7 +1049,7 @@
   },
   "src/world/electricFenceBuild.ts": {
     "farm/material-from-kit": {
-      "count": 5
+      "count": 2
     }
   },
   "src/world/entranceKit.ts": {
@@ -1154,11 +1154,6 @@
   "src/world/jobBoard.ts": {
     "farm/material-from-kit": {
       "count": 4
-    }
-  },
-  "src/world/jumpRamp.ts": {
-    "farm/material-from-kit": {
-      "count": 5
     }
   },
   "src/world/jumperRail.ts": {

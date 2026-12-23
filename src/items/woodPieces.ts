@@ -5,6 +5,7 @@ import { barkTexture, logEndTexture } from '../world/neighbourTextures.ts';
 import { timberTexture } from '../world/kits/timber.ts';
 import { fencePostPieces } from '../world/kits/fencing.ts';
 import { createRandom } from '../core/random.ts';
+import { streamFor } from '../world/propStreams.ts';
 import { ROUND, LOG, type WoodKind, type WoodSpot } from './woodLoad.ts';
 import { holdInView } from './heldView.ts';
 import type { ItemWorld } from './itemShapes.ts';
@@ -198,6 +199,10 @@ export interface StackSite {
   yaw: number;
 }
 
+/** How one stacked log lies (StackView): scales of its girth, height and length, its turn and roll, and its shift along the stack and across it. */
+interface LogLie { sx: number; sy: number; sl: number; yaw: number; roll: number; dx: number; dz: number }
+const LEVEL: LogLie = { sx: 1, sy: 1, sl: 1, yaw: 0, roll: 0, dx: 0, dz: 0 };
+
 /** The logs in the stack: one instanced mesh, `count` of its slots shown, laid out by stackSlot() from the stack's place and yaw. */
 export class StackView {
   declare site: StackSite;
@@ -206,6 +211,8 @@ export class StackView {
   declare face: THREE.InstancedMesh;
   declare group: THREE.Group;
   declare proxy: THREE.Mesh;
+  /** How each slot's log lies: its girth, height and length as a share of a log's, its turn and roll, and how far it sits off its slot. */
+  declare lie: LogLie[];
 
   constructor({ scene, heightAt, site, capacity }: { scene: THREE.Object3D, heightAt: (x: number, z: number) => number, site: StackSite, capacity: number }) {
     this.site = site;
@@ -252,15 +259,28 @@ export class StackView {
     this.proxy.position.y = 0.6;
     this.group.add(this.proxy);
     scene.add(this.group);
+    const random = streamFor('woodStackLie');
+    this.lie = Array.from({ length: capacity }, () => ({
+      sx: 0.82 + random() * 0.24, sy: 0.78 + random() * 0.22, sl: 0.9 + random() * 0.16,
+      yaw: (random() - 0.5) * 0.16, roll: (random() - 0.5) * 1.0, dx: (random() - 0.5) * 0.02, dz: (random() - 0.5) * 0.07,
+    }));
     this.set(0);
   }
 
   /** Shows the first `count` slots. */
   set(count: number): void {
     const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const turn = new THREE.Quaternion();
+    const size = new THREE.Vector3();
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
     for (let i = 0; i < count; i++) {
       const s = stackSlot(i);
-      m.makeTranslation(s.x, s.y + LOG.radius * 0.95 + BEARER, s.z); // the origin is the flat face, so the curved side hangs below it; the bearers lift the lowest layer
+      // Each log a little different in girth, length and lie, as split logs are, its foot still on the layer under it (#1358).
+      const lie = this.lie[i] ?? LEVEL;
+      at.set(s.x + lie.dx, s.y + LOG.radius * 0.95 * lie.sy + BEARER, s.z + lie.dz); // the origin is the flat face, so the curved side hangs below it; the bearers lift the lowest layer
+      turn.setFromEuler(euler.set(0, lie.yaw, lie.roll));
+      m.compose(at, turn, size.set(lie.sx, lie.sy, lie.sl));
       this.mesh.setMatrixAt(i, m);
       this.face.setMatrixAt(i, m);
     }

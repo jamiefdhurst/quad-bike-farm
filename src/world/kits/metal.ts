@@ -8,13 +8,15 @@
 //     dull      gone dull, streaked along its length, rust where it has been knocked (the yard's kit, the barn's trim, the bays, the yard's lights, the fuel tank)
 //   paintedSteelTexture   painted steel rusting from the foot (the Old Pit's container, cabin and screening plant)
 //   galvanised(), rustedGalvanised()   the trailers' galvanised materials, clean and left out (the trailers, the sprayer, the rolling road)
+//   rustRunsMaterial()    rust along a painted side's welded seam and up from its foot, see-through between, for a plane off it (#1358: the fuel tank)
 
 import * as THREE from 'three';
 import { canvasTexture } from '../outbuildingProps.ts';
+import { streamFor } from '../propStreams.ts';
 import { weatherPaint } from '../quarryTextures.ts';
 import { context2d } from '../../core/pageElement.ts';
 import type { Random } from '../../core/saveData.ts';
-import { materialBall, texturePanel, sampleRandom, type Kit } from './catalogue.ts';
+import { materialBall, sampleMesh, texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${r},${g},${b})`;
 
@@ -273,6 +275,53 @@ export function rustedGalvanised(rust = 0.5, seed = 7): THREE.MeshStandardMateri
   return new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.78, metalness: 0.35 });
 }
 
+let rustRuns: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * Rust on painted steel at its seams and its foot (#1358), for a plane laid a couple of millimetres off a side with its top (v = 1) at a welded
+ * seam and its foot (v = 0) where it stands: a ragged brown bloom along the seam with streaks run down from it, and rust creeping up from the
+ * foot where the wet sits. A tile is a metre along (u); see-through between. One shared material from its own stream; never change it.
+ */
+export function rustRunsMaterial(): THREE.MeshStandardMaterial {
+  if (rustRuns) return rustRuns;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('metal rust runs');
+  const map = page ? canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const blot = (x: number, y: number, r: number, alpha: number): void => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${110 + random() * 30},${54 + random() * 16},${24},${alpha})`);
+      g.addColorStop(1, 'rgba(110,54,24,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    for (let c = 0; c < 7; c++) { // along the seam, in clusters where the paint over the weld has cracked
+      const cx = random() * w;
+      for (let i = 0; i < 2 + random() * 6; i++) blot(cx + (random() - 0.5) * 30, random() * 5, 2 + random() * 7 * random(), 0.3 + random() * 0.4);
+    }
+    for (let i = 0; i < 26; i++) { // the runs down from it, thin and fading
+      const x = random() * w;
+      const len = h * (0.08 + random() * random() * 0.5);
+      const g = ctx.createLinearGradient(0, 0, 0, len);
+      g.addColorStop(0, `rgba(122,62,26,${0.3 + random() * 0.3})`);
+      g.addColorStop(1, 'rgba(122,62,26,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 2, 1 + random() * 2.5, len);
+    }
+    for (let i = 0; i < 60; i++) blot(random() * w, h - random() * random() * h * 0.16, 3 + random() * 10, 0.3 + random() * 0.4); // up from the foot
+    for (let i = 0; i < 120; i++) { // flakes where it has blistered through
+      ctx.fillStyle = `rgba(${70 + random() * 40},${36 + random() * 16},18,${0.4 + random() * 0.4})`;
+      ctx.fillRect(random() * w, random() < 0.5 ? random() * 8 : h - random() * h * 0.12, 1 + random() * 2, 1 + random() * 2);
+    }
+  }) : null;
+  if (map) map.wrapT = THREE.ClampToEdgeWrapping;
+  rustRuns = new THREE.MeshStandardMaterial({
+    color: page ? 0xffffff : 0x7a3e1a, map, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  rustRuns.name = 'metal rust runs';
+  return rustRuns;
+}
+
 /** What the metal kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Metal',
@@ -290,6 +339,10 @@ export const KIT: Kit = {
     {
       name: 'rustedGalvanised', about: 'Galvanised steel left out, with rust blooming from the low edges', takes: 'rust 0 to 1, seed',
       sample: () => materialBall(rustedGalvanised()),
+    },
+    {
+      name: 'rustRunsMaterial', about: 'Rust at a painted side\'s seam and foot, see-through between, for a plane laid off the side', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(2, 1.2).translate(0, 0.6, 0), rustRunsMaterial()),
     },
   ],
 };

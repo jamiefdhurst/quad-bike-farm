@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { labelMaterial, mouldedPlasticMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { holdInView } from './heldView.ts';
 import type { ItemWorld, GroundSpot } from './itemShapes.ts';
 
@@ -128,33 +130,165 @@ export class FeedBucket {
   }
 }
 
-/** The feed bin: a galvanised bin with a lid, stood against the wall. Hold E at it with the bucket to fill it. */
+/**
+ * A rounded box's side, lofted through `rows` of [y, out]: at each height a rounded rectangle `halfX(y)` by `halfZ(y)` with corners of radius `r`,
+ * all pushed `out` metres outwards, so a step in `out` is a band moulded round it. Its u goes twice round it and its v is y over `tall`. With
+ * `cap`, the last row is closed with a flat top (its uvs laid flat from above, kept in the canvas's middle).
+ */
+function roundedLoft(rows: readonly (readonly [number, number])[], halfX: (y: number) => number, halfZ: (y: number) => number, r: number, tall: number, cap = false): THREE.BufferGeometry {
+  const ring = (y: number, out: number): [number, number][] => {
+    const hx = halfX(y) - r;
+    const hz = halfZ(y) - r;
+    const pts: [number, number][] = [];
+    for (const [cx, cz, a0] of [[hx, hz, 0], [hx, -hz, Math.PI / 2], [-hx, -hz, Math.PI], [-hx, hz, (3 * Math.PI) / 2]] as const) {
+      // Each corner's quarter round, from +z round to +x and on, with a point a centimetre along the flat either side of it so the flat's
+      // shading stays flat and doesn't run across it from the corner's.
+      const at = (a: number): [number, number] => [cx + Math.sin(a) * (r + out), cz + Math.cos(a) * (r + out)];
+      const [sx, sz] = at(a0);
+      pts.push([sx - 0.01 * Math.cos(a0), sz + 0.01 * Math.sin(a0)]);
+      for (let k = 0; k <= 6; k++) pts.push(at(a0 + (k / 6) * (Math.PI / 2)));
+      const a1 = a0 + Math.PI / 2;
+      const [ex, ez] = at(a1);
+      pts.push([ex + 0.01 * Math.cos(a1), ez - 0.01 * Math.sin(a1)]);
+    }
+    pts.push(pts[0]);
+    return pts;
+  };
+  const position: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  let width = 0;
+  rows.forEach(([y, out]) => {
+    const pts = ring(y, out);
+    let s = 0;
+    pts.forEach(([x, z], k) => {
+      if (k > 0) s += Math.hypot(x - pts[k - 1][0], z - pts[k - 1][1]);
+      position.push(x, y, z);
+      uv.push(s, y / tall);
+    });
+    width = pts.length;
+  });
+  const total = uv[(width - 1) * 2] || 1;
+  for (let i = 0; i < uv.length; i += 2) uv[i] = (uv[i] / total) * 2;
+  for (let j = 0; j < rows.length - 1; j++) {
+    for (let k = 0; k < width - 1; k++) {
+      const a = j * width + k;
+      const b = a + width;
+      index.push(a, a + 1, b, a + 1, b + 1, b); // wound so the side faces outwards
+    }
+  }
+  if (cap) { // a fan from the middle of the last row
+    const [y] = rows[rows.length - 1];
+    const mid = position.length / 3;
+    position.push(0, y, 0);
+    uv.push(0.5, 0.55);
+    const last = (rows.length - 1) * width;
+    for (let k = 0; k < width; k++) uv.splice((last + k) * 2, 2, 0.5 + position[(last + k) * 3] / 0.8, 0.55 + (position[(last + k) * 3 + 2] / 0.8) * 0.3);
+    for (let k = 0; k < width - 1; k++) index.push(mid, last + k, last + k + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The feed bin: a moulded plastic bin with a hinged lid, stood against the wall. Hold E at it with the bucket to fill it. */
+/**
+ * The feed bin's look (#1358), after a rotomoulded polyethylene feed bin (the Horsemen's Pride bin): an oblong green body, its corners well
+ * rounded, tapering a little to its foot, with two strengthening bands moulded round it and a lip under the lid; a lid with a skirt down over
+ * the lip and a raised panel on top, hinged at the back on two steel strap hinges, with a moulded grip and a hasp at its front; a hand-written
+ * tape label, dust and chaff on the lid, scuffs low down and feed spilt round its foot, most of it in front where the scoop comes out. About
+ * the size of the tin bin it replaces (0.63 m wide, 0.5 m deep, 0.84 m to the top of the lid), inside the same box; its front is +z.
+ */
+function feedBinModel(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'feedBin';
+  const shell = mouldedPlasticMaterial('#4c6a3c');
+  const top = mouldedPlasticMaterial('#4c6a3c', 0.45);
+  const steel = workshopMaterial('steel', { oil: 0.1, dust: 0.3 });
+  const halfX = (y: number): number => 0.295 + (0.02 * y) / 0.76; // wider at the top, as it comes out of the mould
+  const halfZ = (y: number): number => 0.235 + (0.015 * y) / 0.76;
+  const R = 0.09;
+  // The body: a rounded foot, two bands moulded round it standing 12 mm proud, and the lip at the top the lid's skirt closes over.
+  const band = (y0: number, y1: number): [number, number][] => [[y0, 0], [y0 + 0.006, 0.012], [y1 - 0.006, 0.012], [y1, 0]];
+  const sideRows: [number, number][] = [[0, -0.012], [0.012, 0], ...band(0.2, 0.25), ...band(0.47, 0.52), [0.735, 0], [0.742, 0.014], [0.765, 0.014], [0.77, 0]];
+  // Its sides ribbed: upright ribs moulded down the front, the back and the ends between the bands, standing 7 mm proud and leaning with the
+  // taper, clear of the label's patch on the front.
+  const ribs: THREE.BufferGeometry[] = [];
+  const rib = (y0: number, y1: number, at: (y: number) => THREE.Vector3): void => {
+    const a = at(y0);
+    const b = at(y1);
+    const len = a.distanceTo(b);
+    const geo = tubeUVs(new THREE.CapsuleGeometry(0.009, len - 0.018, 3, 8), 0.009, len).scale(1, 1, 0.8);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+    ribs.push(geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2).toNonIndexed());
+  };
+  const spans: [number, number][] = [[0.03, 0.2], [0.25, 0.47], [0.52, 0.735]];
+  for (const [y0, y1] of spans) {
+    for (const sz of [-1, 1]) for (const x of [-0.2, 0.2, ...(sz < 0 || y1 < 0.5 ? [-0.06, 0.06] : [])]) rib(y0, y1, (y) => new THREE.Vector3(x, y, sz * (halfZ(y) - 0.002)));
+    for (const sx of [-1, 1]) for (const z of [-0.08, 0.08]) rib(y0, y1, (y) => new THREE.Vector3(sx * (halfX(y) - 0.002), y, z));
+  }
+  const body = new THREE.Mesh(mergeGeometries([roundedLoft(sideRows, halfX, halfZ, R, 0.79).toNonIndexed(), ...ribs]), shell);
+  body.name = 'feedBinBody';
+  g.add(body);
+  // The lid: its skirt down over the lip, the top stepped up to a raised panel. Its top's uvs laid flat from above, so the dust on it doesn't
+  // streak to its middle.
+  const lidRows: [number, number][] = [[0.735, 0.024], [0.79, 0.024], [0.797, 0.017], [0.8, 0], [0.81, -0.03], [0.815, -0.035]];
+  const lidParts: THREE.BufferGeometry[] = [roundedLoft(lidRows, () => halfX(0.77), () => halfZ(0.77), R, 0.79, true).toNonIndexed()];
+  // The grip moulded under the lid's front edge.
+  lidParts.push(tubeUVs(new THREE.CapsuleGeometry(0.012, 0.15, 4, 10), 0.012, 0.17).rotateZ(Math.PI / 2).translate(0, 0.742, halfZ(0.77) + 0.036).toNonIndexed());
+  // The lug moulded on the body's front under the hasp, for its staple.
+  lidParts.push(tiledUVs(new THREE.BoxGeometry(0.05, 0.035, 0.03), 0.2, 0.14).translate(0.2, 0.712, halfZ(0.712) + 0.01).toNonIndexed());
+  const lid = new THREE.Mesh(mergeGeometries(lidParts, false), top);
+  lid.name = 'feedBinLid';
+  g.add(lid);
+  // Steel: two strap hinges at the back, each a leaf on the lid's margin, one down its skirt, the knuckle under the skirt and a leaf down the
+  // body; and the hasp down the front of the skirt over a staple on the body.
+  const steelParts: THREE.BufferGeometry[] = [];
+  const back = -(halfZ(0.77) + 0.024);
+  for (const hx of [-0.17, 0.17]) {
+    // The strap bent over the lid's edge: its top leaf from the edge onto the margin, its down leaf up to meet it, so they close into an L.
+    steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.004, 0.034), 0.14, 0.14).translate(hx, 0.7995, back + 0.013).toNonIndexed());
+    steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.056, 0.004), 0.14, 0.22).translate(hx, 0.7695, back - 0.002).toNonIndexed());
+    // The knuckle just under the skirt, against the down leaf's foot, and a web from it back to the body's leaf, so the two read as one hinge.
+    steelParts.push(tubeUVs(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 10), 0.008, 0.04).rotateZ(Math.PI / 2).translate(hx, 0.738, back + 0.009).toNonIndexed());
+    steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.006, 0.006), 0.14, 0.03).translate(hx, 0.735, -(halfZ(0.735) + 0.0055)).toNonIndexed());
+    steelParts.push(tiledUVs(new THREE.BoxGeometry(0.035, 0.07, 0.004), 0.14, 0.28).translate(hx, 0.7, -(halfZ(0.7) + 0.002)).toNonIndexed());
+  }
+  const front = halfZ(0.77) + 0.024;
+  steelParts.push(tiledUVs(new THREE.BoxGeometry(0.03, 0.065, 0.004), 0.12, 0.26).translate(0.2, 0.76, front + 0.002).toNonIndexed()); // the hasp
+  const lug = halfZ(0.712) + 0.025; // the face of the moulded lug the staple is on, out under the skirt
+  steelParts.push(tiledUVs(new THREE.BoxGeometry(0.03, 0.025, 0.004), 0.12, 0.1).translate(0.2, 0.712, lug + 0.0015).toNonIndexed()); // its staple's plate
+  steelParts.push(new THREE.TorusGeometry(0.008, 0.0025, 6, 12, Math.PI).rotateZ(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0.2, 0.712, lug + 0.003).toNonIndexed()); // and loop, standing out
+  const fittings = new THREE.Mesh(mergeGeometries(steelParts, false), steel);
+  fittings.name = 'feedBinFittings';
+  g.add(fittings);
+  // A strip of tape on the front between the upper band and the lip, written on in marker gone pale in the sun.
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.07), labelMaterial('NUTS', { ground: 'tape', ink: '#7c7f8e', aspect: 1.45 }));
+  label.position.set(-0.08, 0.63, halfZ(0.63) + 0.0035);
+  label.rotation.x = -Math.atan(0.015 / 0.76);
+  label.name = 'feedBinLabel';
+  g.add(label);
+  // The feed spilt round its foot, a plane a few millimetres up.
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0).rotateX(-Math.PI / 2).translate(0, 0.004, 0.06), stainMaterial('feed'));
+  spill.name = 'feedBinSpill';
+  spill.renderOrder = 1;
+  g.add(spill);
+  g.traverse((o) => {
+    if (o instanceof THREE.Mesh && o !== spill) o.castShadow = o.receiveShadow = true;
+  });
+  spill.receiveShadow = true;
+  return g;
+}
+
 export class FeedBin {
   declare model: THREE.Group;
   declare proxy: THREE.Mesh;
 
   constructor({ scene, world, position, yaw = 0 }: FeedOptions) {
-    const g = new THREE.Group();
-    g.name = 'feedBin';
-    const tin = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.5 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x5f6469, roughness: 0.55, metalness: 0.5 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.8, 20), tin);
-    body.position.y = 0.4;
-    g.add(body);
-    for (const y of [0.2, 0.6]) {
-      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.305, 0.03, 20), dark);
-      rib.position.y = y;
-      g.add(rib);
-    }
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.04, 20), tin);
-    lid.position.y = 0.82;
-    g.add(lid);
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10), dark);
-    knob.position.y = 0.86;
-    g.add(knob);
-    g.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
-    });
+    const g = feedBinModel();
     this.model = g;
     this.model.position.set(position.x, world.heightAt(position.x, position.z), position.z);
     this.model.rotation.y = yaw;

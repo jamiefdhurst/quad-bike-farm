@@ -5,6 +5,8 @@ import { canvasTexture, worldBox } from '../world/outbuildingProps.ts';
 import { Parts } from '../world/parts.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { oilStainTexture } from '../world/kits/ground.ts';
+import { rustedGalvanised, rustRunsMaterial } from '../world/kits/metal.ts';
+import { tiledUVs } from '../world/kits/workshop.ts';
 import { addBolts, addPadlock } from '../world/entranceKit.ts';
 import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { buildGaugeBezel, buildVent } from '../vehicle/detail/switchgear.ts';
@@ -358,6 +360,48 @@ interface TankOptions {
   scale?: number;
 }
 
+/** The skids' rusting galvanised steel, drawn once for the fuel tank and the bowser both. */
+let sharedSkidSteel: THREE.Material | null = null;
+
+/**
+ * The bund's welds and its rust (#1358): a bead up each corner where the angle meets the skin and along the foot where the skin meets the base, in
+ * the paint over them, and the metal kit's rust laid a couple of millimetres off the front, back and west end, blooming along the seam under the
+ * flange and up from the foot, run down between.
+ */
+function weldsAndRust(p: Parts, paint: THREE.Material, height: number): void {
+  const bead = 0.0055;
+  for (const x of [BUND.x0, BUND.x1 - 0.02]) {
+    for (const s of [-1, 1]) {
+      const inward = x === BUND.x0 ? 1 : -1;
+      p.rod(paint, [x + inward * 0.026, BUND.y0 + 0.01, s * (BUND.z + 0.002)], [x + inward * 0.026, BUND.y1 - 0.01, s * (BUND.z + 0.002)], bead, bead, 6);
+      if (x === BUND.x0) p.rod(paint, [x - 0.002, BUND.y0 + 0.01, s * (BUND.z - 0.026)], [x - 0.002, BUND.y1 - 0.01, s * (BUND.z - 0.026)], bead, bead, 6);
+    }
+  }
+  for (const s of [-1, 1]) p.rod(paint, [BUND.x0 + 0.03, BUND.y0 + 0.004, s * (BUND.z + 0.002)], [BUND.x1 - 0.05, BUND.y0 + 0.004, s * (BUND.z + 0.002)], bead, bead, 6);
+  const rust = rustRunsMaterial();
+  const lenX = BUND.x1 - BUND.x0;
+  const sheet = (w: number): THREE.PlaneGeometry => tiledUVs(new THREE.PlaneGeometry(w, height - 0.02), w, 1);
+  for (const s of [-1, 1]) p.add(rust, sheet(lenX - 0.04).rotateY(s > 0 ? 0 : Math.PI), (BUND.x0 + BUND.x1) / 2 - 0.01, BUND.y0 + height / 2 - 0.01, s * (BUND.z + 0.002));
+  p.add(rust, sheet(BUND.z * 2 - 0.04).rotateY(-Math.PI / 2), BUND.x0 - 0.002, BUND.y0 + height / 2 - 0.01, 0);
+}
+
+/**
+ * A sight gauge on the bund's front by its west corner, where it is read from the yard (#1358): a glass tube between two galvanised brackets
+ * with a valve at each, the fuel standing in it to the tank's level, and a guard rod either side.
+ */
+function sightGauge(p: Parts, galv: THREE.Material, dark: THREE.Material): void {
+  const x = -1.02;
+  const z = BUND.z + 0.05;
+  const [y0, y1] = [0.3, 1.1];
+  for (const y of [y0, y1]) {
+    p.add(galv, worldBox(0.05, 0.03, 0.06, 0.2), x, y, BUND.z + 0.03); // the bracket off the front
+    p.add(dark, new THREE.CylinderGeometry(0.02, 0.02, 0.05, 10), x, y + (y === y0 ? 0.03 : -0.03), z); // its valve
+  }
+  p.add(paletteMaterial('glass'), new THREE.CylinderGeometry(0.013, 0.013, y1 - y0 - 0.1, 10, 1, true), x, (y0 + y1) / 2, z);
+  p.add(paletteMaterial('plastic', { colour: 0x8a5c18 }), new THREE.CylinderGeometry(0.009, 0.009, 0.42, 8), x, y0 + 0.05 + 0.21, z); // the fuel, a bit over half
+  for (const s of [-1, 1]) p.rod(galv, [x + s * 0.03, y0 + 0.02, z + 0.005], [x + s * 0.03, y1 - 0.02, z + 0.005], 0.004, 0.004, 6);
+}
+
 /**
  * A farm's bunded fuel tank on a slab, where the jerry can is refilled. Never runs out. The red diesel bowser is the same thing, smaller, darker and
  * labelled for it. A steel bund round the tank (its top flange the seam where the outer skin meets the inner tank) stands on skids on a concrete slab
@@ -404,7 +448,8 @@ export class FuelTank {
     const midX = (BUND.x0 + BUND.x1) / 2;
     const lenX = BUND.x1 - BUND.x0;
     const height = BUND.y1 - BUND.y0;
-    for (const z of [-0.36, 0.36]) p.box(galv, CAB.x1 - BUND.x0, 0.1, 0.08, (BUND.x0 + CAB.x1) / 2, 0.05, z, 0, 1);
+    const skidSteel = (sharedSkidSteel ??= rustedGalvanised(0.7, 11)); // the skids sit in the wet on the slab, so they rust first (#1358)
+    for (const z of [-0.36, 0.36]) p.box(skidSteel, CAB.x1 - BUND.x0, 0.1, 0.08, (BUND.x0 + CAB.x1) / 2, 0.05, z, 0, 1);
     p.add(paint, worldBox(lenX, height, BUND.z * 2, 1.2, height), midX, BUND.y0 + height / 2, 0);
     p.add(dark, worldBox(lenX, 0.008, BUND.z * 2 + 0.02, 1), midX - 0.01, BUND.y1 - 0.002, 0); // from 1 cm proud of the west end to 1 cm short of the cabinet
     p.add(paint, worldBox(lenX + 0.02, 0.04, BUND.z * 2 + 0.04, 1.2, 0.3), midX - 0.01, BUND.y1 + 0.02, 0);
@@ -414,6 +459,8 @@ export class FuelTank {
     for (const x of [-0.88, 0.3]) for (const s of [-1, 1]) p.add(paint, worldBox(0.06, height - 0.04, 0.026, 0.3, height), x, BUND.y0 + height / 2, s * (BUND.z + 0.011));
     for (const z of [-0.22, 0.22]) p.add(paint, worldBox(0.026, height - 0.04, 0.06, 0.3, height), BUND.x0 - 0.011, BUND.y0 + height / 2, z);
     for (const x of [BUND.x0, BUND.x1 - 0.02]) for (const s of [-1, 1]) p.add(paint, worldBox(0.05, height, 0.05, 0.3, height), x, BUND.y0 + height / 2, s * BUND.z);
+    weldsAndRust(p, paint, height);
+    sightGauge(p, galv, dark);
     // On the lid: four lifting eyes, a bolted manhole, the fill point and its cap, and a vent pipe with its mushroom head.
     for (const x of [BUND.x0 + 0.1, BUND.x1 - 0.12]) {
       for (const z of [-0.38, 0.38]) {
