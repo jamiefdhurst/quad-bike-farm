@@ -313,6 +313,12 @@ export const FARM = {
       tip: 'Fill the feed bucket at the bin by the barn, then hold E at the hens\' run and the pig\'s sty.',
     },
     {
+      q: 'Where do the hens and the pig live?',
+      a: `In the orchard west of the barn. The hens have a wired run with a boarded house on short legs: a felt roof, a pop-hole with its slide and a ramp up
+          to it, a nest box on the end with a lid you'd lift for the eggs, and a feeder standing in the run. The ground is scratched bare, with droppings,
+          feathers and a dust bath in a corner. The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough.`,
+    },
+    {
       q: 'Why is the pig squealing, and why are the hens at the fence?',
       a: `They are hungry. As the day goes on they get hungrier, and once they are, the pig squeals when you are near and the hens crowd the fence closest to you. Feed them (see the feeding question) and they settle.`,
     },

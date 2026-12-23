@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 233 pieces.
+50 kit modules, 237 pieces.
 
 ## Kits by thing
 
@@ -41,6 +41,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
+| `hexNettingTexture` | Galvanised hexagonal netting (chicken wire, 50 mm mesh) on a clear ground, a tile 20 cm each way | nothing |  |  | 1 | 2 | 1 | 0 |
+| `hexNettingMaterial` | The hexagonal netting as a cut-out, both sides, its mesh kept in the small mipmaps; one shared, uvs in tiles of HEX_NETTING | nothing |  |  | 1 | 2 | 1 | 2 |
 | `treadInPostGeometry` | An electric fence's tread-in plastic post: a ribbed stem, the tread and a clip at each tape height | height, clip heights |  |  | 1 | 116 | 1 | 1 |
 | `treadInSpikeGeometry` | A tread-in post's steel spike, the few centimetres of it showing between the plastic and the grass | nothing |  |  | 1 | 12 | 1 | 1 |
 | `polytapeTexture` | White electric fence tape, woven, its conductors as dark flecks | nothing |  |  | 1 | 2 | 1 | 0 |
@@ -81,7 +83,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 13 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 14 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
 | `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
 
@@ -123,7 +125,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 7 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 8 |
 
 ### Stone
 
@@ -141,11 +143,11 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 32 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 10 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 11 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `cladMaterial` | A shed's overlap boards, weathered grey, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
-| `feltMaterial` | A shed's mineral roofing felt in lapped, nailed strips, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
+| `feltMaterial` | A shed's mineral roofing felt in lapped, nailed strips, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 2 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
 
 ### Walls
@@ -206,7 +208,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 34 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 35 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 
@@ -257,7 +259,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `ironTexture` | Black wrought iron, hammered and pitted, with a brown rust bloom | random |  |  | 1 | 2 | 1 | 2 |
 | `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 0 |
-| `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 0 |
+| `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 1 |
 | `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
 | `buildYardGates` | The steel field gates at the yard's ways out, hung open on stone or timber posts; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,280 | 4 | 1 |
 | `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 16 | 6,360 | 10 | 1 |
@@ -277,12 +279,14 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### The orchard
 
-`src/world/orchardKit.ts`: The orchard's two houses, each in its fenced run: the hens' house and the pig's ark, both facing +x.
+`src/world/orchardKit.ts`: The orchard's two houses, each in its fenced run: the hens' house and the pig's ark, both facing +x, and the feed.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildHenHouse` | The hens' house: a raised timber house on four legs with a pitched tin roof, pop-hole and ramp, nest box, hatch and vent; facing +x, 1.6 by 1.1 m | random, merge |  |  | 6 | 728 | 6 | 1 |
-| `buildPigArk` | The pig's ark: a timber-skidded shelter with a curved corrugated tin roof, a boarded back and a doorway facing +x; 2.4 m long | random, merge |  |  | 5 | 2,400 | 5 | 1 |
+| `buildHenHouse` | The hens' house: a boarded box on four short legs under a felt apex roof, pop-hole, slide and one ramp, nest box with its lid hinged at the wall, netted vents, and a feeder; facing +x, 1.0 by 1.4 m | random, merge |  |  | 7 | 1,408 | 7 | 1 |
+| `buildPigArk` | The pig's ark: three curved galvanised sheets lapped on two timber runners, capped ends, a boarded back, a boarded front with a low doorway, straw inside; facing +x, 2.4 m long | random, merge |  |  | 6 | 2,084 | 6 | 1 |
+| `feedTexture` | Layers pellets and mixed corn, a tile every 10 cm | random |  |  | 1 | 2 | 1 | 0 |
+| `feedMaterial` | The feed as one shared material: the hens' feeder and the feed bucket | nothing |  |  | 1 | 288 | 1 | 1 |
 
 ### The entrance
 
@@ -322,9 +326,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `streakMaterial` | The rust streaks' material: see-through, drawn over the face it hangs on | random |  |  | 1 | 288 | 1 | 1 |
+| `streakMaterial` | The rust streaks' material: see-through, drawn over the face it hangs on | random |  |  | 1 | 288 | 1 | 2 |
 | `relicMaterials` | The kit's materials: rust streaks, weathered ply and planks, rusty steel, dark fixings, weathered plastic | random |  |  | 6 | 1,728 | 6 | 1 |
-| `addRustStreaks` | Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z | parts, material, streaks |  |  | 2 | 16 | 2 | 1 |
+| `addRustStreaks` | Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z | parts, material, streaks |  |  | 2 | 16 | 2 | 2 |
 | `brokenPaneGeometry` | A pane broken through with a jagged hole, the glass left round it, flat in x-y facing +z with uvs 0..1 | w, h, random, { hole, size } |  |  | 1 | 18 | 1 | 1 |
 | `shardsGeometry` | A scatter of glass shards lying flat | random, count, spread |  |  | 1 | 8 | 1 | 1 |
 | `addFoldingTable` | A steel-legged folding table left out, 0.8 by 0.6 m: a swollen grey chipboard top and rusty tube legs | parts, materials, x, y, z, yaw, tilt |  |  | 2 | 204 | 2 | 1 |
