@@ -1674,7 +1674,7 @@ export function twigSprays(
     level.normalize();
     // Turned more at the rim, where facing straight out they were edge-on streaks seen along the outline.
     const turn = 0.45 + 0.35 * Math.max(0, Math.min(1, (e.length() - 0.75) / 0.25));
-    const facing = level.clone().add(new THREE.Vector3(0, Math.min(0, e.y) * 0.6, 0)).addScaledVector(inBall(random), turn).normalize();
+    const facing = level.clone().add(new THREE.Vector3(0, Math.min(0, e.y) * 1.4, 0)).addScaledVector(inBall(random), turn).normalize();
     // Along the twig and out level, laid in the plane the spray faces, turned a little either way: never all pointing at the sky (a starburst).
     // At the rim they droop and are shorter, so the outline rounds off rather than bristling with fronds.
     const depth = Math.min(1, e.length());

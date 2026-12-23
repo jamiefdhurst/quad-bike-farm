@@ -865,7 +865,8 @@ export const FIELD_LANDMARKS_PLAN: FieldLandmarkPlan[] = [
   { field: 'lanefield', kind: 'powerLine', at: RESERVED_PLAN.powerLine.poles[3], builtBy: '#711' },
   // A dead elm in the hedge along Long Piece's south side.
   { field: 'longpiece', kind: 'deadElm', at: [760, 520.5] },
-  // A small pond in Far Field's low east side with two willows, clear of the green lane, the stream and the skylark plot.
+  // A small pond in Far Field's low east side with two trees (`willows`: willows until #955, alders since), clear of the green lane, the stream and
+  // the skylark plot.
   { field: 'far', kind: 'farPond', at: [160, 530], rx: 9, rz: 7.5, willows: [[151, 525], [168.2, 535]] },
   // An old roller left in the corner nearest the stone track's end.
   { field: 'south', kind: 'castRoller', at: [650, 672], yaw: 0.6 },
