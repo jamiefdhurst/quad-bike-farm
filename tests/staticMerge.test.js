@@ -61,6 +61,22 @@ describe('merging what stands still (#816)', () => {
     expect(now.map((m) => drawnCount(m)).sort((a, b) => a - b)).toEqual([72, 120]); // 5 and 3 boxes of 24 vertices
   });
 
+  it('never merges an animal that moves about on her own, even while she holds still or judged from scratch (#1398)', () => {
+    const { root, wheel } = stand();
+    root.remove(wheel);
+    const pig = new THREE.Group();
+    pig.userData.creature = true;
+    const ear = new THREE.Group();
+    ear.add(box(paint, 0, 0.6));
+    pig.add(box(paint, 0), ear);
+    root.add(pig);
+    const sm = new StaticMerge({ hold: 1 });
+    look(sm, root, 1, true);
+    look(sm, root, 6);
+    expect(sm.counts(root).merged).toBe(7); // the pen's seven, none of her
+    pig.traverse((m) => { if (m.isMesh) expect(m.layers.mask, 'her part on a layer the camera draws').toBe(1); });
+  });
+
   it('puts the originals on a layer nobody draws and leaves them in the root, found by name and in place', () => {
     const { root } = stand();
     root.children[1].name = 'tank';

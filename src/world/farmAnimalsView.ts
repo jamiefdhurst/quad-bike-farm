@@ -211,10 +211,12 @@ export class FarmAnimalsView {
       const model = henModel(HEN_FLOCK[i % HEN_FLOCK.length] ?? 'hybrid');
       // each her own size, as hens of one flock are not (the critic saw four of one bird), and casting and taking shadows as main's hens did
       model.group.scale.setScalar(HEN_SIZE[i % HEN_SIZE.length] ?? 1);
+      model.group.userData.creature = true; // moves about on her own, so never in the still merge (staticMerge.ts)
       this.root.add(shadowed(model.group));
       return { model, phase: i * 1.7, heading: h.heading };
     });
     this.pig = pigModel(); // a Gloucestershire Old Spot from the farm animals kit (#1398)
+    this.pig.group.userData.creature = true; // never merged with the sty while she sleeps: she stood up drawn where she lay (staticMerge.ts)
     this.root.add(this.pig.group);
     this.time = 0;
     this.update(0);
