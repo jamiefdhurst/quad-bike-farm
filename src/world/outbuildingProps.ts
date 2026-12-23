@@ -33,9 +33,11 @@ export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingC
 
 /**
  * Corrugated sheet, one tile 1.2 m across (u) and 3 m down (v): sixteen corrugations shaded light to dark across each, the base colour
- * blotched, and rust running down from the laps and fixings, `rust` 0..1 how much.
+ * blotched, and rust running down from the laps and fixings, `rust` 0..1 how much. `foot` is how strong the rust band along the bottom edge
+ * is at the edge itself, 0..1: by default 0.6 of `rust`, stronger for a sheet that stands in wet ground (the pig's ark). It draws nothing
+ * at random, so changing it moves nothing else.
  */
-export function corrugatedTexture(random: Random, base: string, rust: number): THREE.CanvasTexture {
+export function corrugatedTexture(random: Random, base: string, rust: number, foot = 0.6 * rust): THREE.CanvasTexture {
   return canvasTexture(256, 512, (ctx, w, h) => {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, w, h);
@@ -63,7 +65,7 @@ export function corrugatedTexture(random: Random, base: string, rust: number): T
     }
     const band = ctx.createLinearGradient(0, h * 0.85, 0, h);
     band.addColorStop(0, 'rgba(110,55,22,0)');
-    band.addColorStop(1, `rgba(110,55,22,${0.6 * rust})`);
+    band.addColorStop(1, `rgba(110,55,22,${foot})`);
     ctx.fillStyle = band;
     ctx.fillRect(0, h * 0.85, w, h * 0.15);
     // The corrugations: each a light crest and a dark trough.
@@ -446,7 +448,7 @@ export const KIT: Kit = {
       })),
     },
     {
-      name: 'corrugatedTexture', about: 'Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down', takes: 'random, base colour, rust 0..1',
+      name: 'corrugatedTexture', about: 'Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down', takes: 'random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default)',
       sample: () => texturePanel(corrugatedTexture(sampleRandom(), '#8d9294', 0.5), 1.2, 3),
     },
     {

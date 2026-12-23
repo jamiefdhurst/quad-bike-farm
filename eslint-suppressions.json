@@ -239,7 +239,7 @@
   },
   "src/items/feedBucket.ts": {
     "farm/material-from-kit": {
-      "count": 5
+      "count": 3
     }
   },
   "src/items/feedingHost.ts": {

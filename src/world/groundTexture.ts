@@ -3,6 +3,7 @@
 // patches in the yard and gateways.
 
 import { paintYardConcrete, paintYardWear, paintHardcore, type YardGroundLayout } from './yardGround.ts';
+import { paintAnimalRuns, type RunLayout } from './runGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
@@ -83,7 +84,7 @@ function wrongPlan(road: GroundRoad): never {
 }
 
 /** The farm's layout as the ground's painting reads it (the rest goes on to the painters it hands it to). */
-export interface GroundLayout extends OutbuildingsLayout, YardGroundLayout {
+export interface GroundLayout extends OutbuildingsLayout, YardGroundLayout, RunLayout {
   roads?: RoadDef[] | null;
   neighbourLand?: NeighbourLand | null;
   yard: XZ & { radius: number };
@@ -430,6 +431,7 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
   }
   wear(gate.x, gate.z - 3, 7, 'rgba(90,72,48,0.8)');
   paintOutbuildings(c, plan, wear); // its own draws, leaving the rest of the ground as it was
+  paintAnimalRuns(c, ctx, s, layout, itemRandom); // the hens' scratched run and the pig's muddy sty (#1396)
   yield;
 
   // Track.
