@@ -213,6 +213,19 @@ describe('the answer on mending a puncture in the field (#1862)', () => {
   });
 });
 
+describe('the answers on the toolbox\'s jobs say the parts glow (#1870)', () => {
+  const entry = (q) => FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === q);
+
+  it('says every part the open toolbox has a job on glows, where it is, and when the glow goes', () => {
+    expect(entry('How do I fix things?').a).toMatch(/while it stands open every part it has a job on glows softly/);
+    const e = entry('How do I find the parts the toolbox has a job on?');
+    expect(e.a).toMatch(/^Put the toolbox down open by the vehicle: every part it has a job on glows softly/);
+    expect(e.a).toMatch(/never seen through the bodywork/);
+    expect(e.a).toMatch(/goes as soon as you pick the box up or shut it, get on, open the bench or start a job/);
+    expect(e.tip).toBe('Put the toolbox down open by a vehicle and every part it has a job on glows.');
+  });
+});
+
 describe('the answer on how fast faults come (#1168)', () => {
   it('does not say the toolbox lists what is wrong: nothing gives a fault away', () => {
     const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q.startsWith('How quickly does something go wrong'));

@@ -92,6 +92,7 @@ const NOT_MODELS = {
   'workshop/workshop.ts: Workshop': 'a host that wires the bench, the shelf and the notebook into game.ts; no model',
   'workshop/tyreValves.ts: TyreValves': 'puts invisible targets on a vehicle\'s tyre valves for the foot pump and a thumb (#2121); no model',
   'workshop/yardPick.ts: YardPick': 'puts invisible targets on a vehicle\'s own parts for the toolbox\'s jobs (#1616); no model',
+  'workshop/yardGlow.ts: YardGlow': 'swaps the vehicle\'s own part meshes onto glowing copies of their materials from the job by hand\'s pool (#1870); no model',
 };
 
 const FIX = 'Read .claude/rules/looks.md: give it a shape (a frame, a lip, parts), a texture from the kits and small detail, then run this again. Do not add it to a KNOWN_ list.';

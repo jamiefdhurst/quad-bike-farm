@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.ts';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, isSpot, yardFilter } from './handJob.ts';
 import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
 import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
@@ -19,6 +19,7 @@ import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { Interactable } from '../interaction/interaction.ts';
 import { partReport, reportText, middleOf, lookFrom, drawsSomething, shownMiddle, nodeMiddle, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
+import { GLOW, glowPulse } from './yardGlow.ts';
 import { buildingBlocks } from '../npc/sight.ts';
 import type { Building } from '../npc/detour.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
@@ -52,7 +53,8 @@ export interface HandJobGame {
   // Which way you look and how far you reach, for `byhand aim` and the report (#2117): a stand-in may have neither.
   player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number }, lookEnabled?: boolean };
   // The open toolbox's parts on the vehicle by it, for the report and the flash with no job on (yardPick.ts, #2117).
-  yardPick?: { unit: { label: string, quad: { model: THREE.Object3D } } | null, groups: { part: string, name: string, node: THREE.Object3D, at: HandPart | null }[], proxies: THREE.Mesh[] } | null;
+  // And their glow, taken off as a job starts (#1870).
+  yardPick?: { unit: { label: string, quad: { model: THREE.Object3D } } | null, groups: { part: string, name: string, node: THREE.Object3D, at: HandPart | null }[], proxies: THREE.Mesh[], unglow?(): void } | null;
   input?: { wasPressed?: (code: string) => boolean, isDown?: (code: string) => boolean } | null;
   units: HandUnit[];
   spares: JobShelf | null;
@@ -108,17 +110,12 @@ function oneMaterial(o: THREE.Mesh): THREE.Material | null {
  */
 /** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
 const kindOf = (kind: string): string => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
-const GLOW = new THREE.Color(0xffb347);
 
 /** What a slip not held on says (#1466): a screwdriver cams out of screws, a spanner is the wrong size, the socket set's sockets won't go on. */
 export function slipText(tool: string, part: string): string {
   if (tool === 'socketSet') return `The socket set won't get on the ${part}: it wants a spanner`;
   if (isSpanner(tool)) return `The ${TOOL_BY_ID[tool].name} is the wrong size for the ${part}`;
   return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
-}
-/** Whether part `p`'s target is a spot on or by its node (a valve on its wheel, a marker, a carb screw nudged apart) rather than the node's own middle (proxySpot). */
-function isSpot(p: HandPart): boolean {
-  return !p.whole && !!(p.inboard || p.crack || p.near || p.spot || p.at || p.nudge || p.offset);
 }
 
 /** The parts the report and the flash are on (#2117): a job by hand's, or the open toolbox's, with the vehicle they are on. */
@@ -313,6 +310,7 @@ export class HandJobHost {
    */
   start(unit: HandUnit, job: BenchJob, spec: HandJobSpec, { yard = false }: { yard?: boolean } = {}): boolean {
     this.stop();
+    this.game.yardPick?.unglow?.(); // the open toolbox's parts off their glow first, so this job's own glow takes each from its own material (#1870)
     this.unit = unit;
     this.yard = yard;
     this.hand = new HandJob(job, spec, this.params);
@@ -908,7 +906,7 @@ export class HandJobHost {
     const lit = new Set<THREE.Object3D>();
     node?.traverse((o) => lit.add(o));
     this.pulse += dt;
-    const k = 0.25 + 0.2 * Math.sin(this.pulse * 4);
+    const k = glowPulse(this.pulse); // the open toolbox's parts pulse the same (yardGlow.ts, #1870)
     const ghost = g?.part === 'plug' && hand.step?.id === 'fit'; // the new plug, where it goes, before it is in
     for (const [m] of this.xrayed) {
       const now = oneMaterial(m);

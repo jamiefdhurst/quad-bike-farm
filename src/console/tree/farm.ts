@@ -38,7 +38,7 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   toolBoard: Describes & { debugOpen(open: boolean): unknown };
   bench: { manual: (Describes & { guide: boolean, setGuide(on: boolean): unknown }) | null, hand: Describes }; // the manual is made with the bench
   toolbox: { open: number };
-  yardPick: Describes;
+  yardPick: Describes & { glowOn: boolean };
   hutHost: Describes & { stove: { burning: boolean }, debugLight(): unknown, debugPutOut(): unknown, door: { isOpen: boolean }, debugDoor(open: boolean): unknown };
   fireHost: { debugLight(): unknown };
   hay?: (Describes & { stacked: number }) | null;
@@ -110,6 +110,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     handJob: text(() => g.bench.hand.describe(), 'the job done by hand on the vehicle at the bench, and its step (workshop/handJobHost.ts, #220); the byhand command starts one'),
     toolboxOpen: flag(() => g.toolbox.open > 0.5, (v) => g.toolBoard.debugOpen(v), 'the toolbox stands open on its trays (setting it opens it where it stands)'),
     yardJobs: text(() => g.yardPick.describe(), "the vehicle by the open toolbox and the toolbox's jobs on each of its parts (workshop/yardPick.ts, #1616); scene yardToolbox sets one up"),
+    yardGlow: flag(() => g.yardPick.glowOn, (v) => (g.yardPick.glowOn = v), "the parts the open toolbox has a job on glow (workshop/yardPick.ts, #1870); off, none does. How strongly: glow in the Toolbox in the yard tuning"),
     hut: text(() => g.hutHost.describe(), "the shepherd's hut stove and kettle (world/hut.js)"),
     hutLit: flag(() => g.hutHost.stove.burning, (v) => (v ? g.hutHost.debugLight() : g.hutHost.debugPutOut()), "the hut's stove is lit (setting it lights it at full heat with the kettle boiled)"),
     hutDoorOpen: flag(() => g.hutHost.door.isOpen, (v) => g.hutHost.debugDoor(v), "the hut's door is open (setting it swings it, as a girl would)"),

@@ -256,13 +256,22 @@ export const FIXING = {
     {
       q: 'How do I fix things?',
       a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>: it goes down open at your feet beside it. There is no panel: every job is on the
-          quad's own parts. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the idle screw's in and out, the pod mount), <kbd>E</kbd> opens a
+          quad's own parts, and while it stands open every part it has a job on glows softly, so you can see where to look. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the idle screw's in and out, the pod mount), <kbd>E</kbd> opens a
           wheel of them with what the part reads now. Then the job is done by hand there, with the tools from the box. You can plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Servicing it, nipping up the mounts, cleaning the battery terminals, tapping the starter, stripping a nipped-up
           engine down, cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away. On a four-wheeled quad the battery, its terminals and the air filter are under the seat:
           take the seat off first (<kbd>E</kbd> at the back of the quad), and their parts show once it is off; a car's engine jobs wait for its bonnet up, the Yak's for its bed tipped.`,
       tip: 'Put the toolbox down by a switched-off quad, then look at a part: E starts its job, or opens a wheel of them.',
+    },
+    {
+      q: 'How do I find the parts the toolbox has a job on?',
+      a: `Put the toolbox down open by the vehicle: every part it has a job on glows softly, pulsing in the same orange as a job's own part, right where it is. A small part
+          on a bigger one lights up what it sits on: a tyre valve its tyre, the starter motor and the engine mounts the crankcase, the pod clamp the dash. The glow is never seen through the bodywork,
+          so a part under the tank or the bonnet shows only from where you can see it: walk round, take the seat off or lift the bonnet. Holding something, only what you can
+          still use glows (with the foot pump in your hands, the punctured tyre). The glow goes as soon as you pick the box up or shut it, get on, open the bench or start a job,
+          when the job's own part glows instead.`,
+      tip: 'Put the toolbox down open by a vehicle and every part it has a job on glows.',
     },
     {
       q: 'Where has the toolbox panel gone?',

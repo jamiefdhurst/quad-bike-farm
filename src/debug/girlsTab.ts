@@ -491,6 +491,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(shop, 'Put every tool back where it lives', () => toast(g.toolBoard.debugPut('all')));
   button(shop, 'Stand the toolbox open where it is', () => toast(g.toolBoard.debugOpen(true)));
   show(shop, "the toolbox's jobs on the parts", () => g.yardPick.describe());
+  tick(shop, 'the parts the open toolbox has a job on glow', () => g.yardPick.glowOn, (v) => (g.yardPick.glowOn = v)); // how strongly: Tune, Toolbox in the yard (#1870)
   const manual = () => needs(g.bench.manual, 'the workshop manual'); // made with the bench
   show(shop, 'the workshop manual', () => manual().describe());
   button(shop, 'Turn the workshop manual to the plug change on the vehicle at the bench, as Amy does', () => toast(manual().debugOpen('bench', 'plug', { by: 'amy' })));
