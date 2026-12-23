@@ -855,9 +855,7 @@ export class Workshop {
       const t = q.tyres;
       const i = this.wheelIndex(unit, wheel ?? 'fl');
       if (i < 0) return '';
-      const f = q.faults;
-      const psi = t.reading(f.tyre, f.started.puncture ? f.levels.puncture : 0)[i];
-      return `${psi.toFixed(1)} psi; tread ${t.treadText()}`;
+      return `${this.psiSaid(unit)[i].toFixed(1)} psi; tread ${t.treadText()}`;
     }
     if (job.row) {
       const row = needs(ROWS.find((r) => r.key === job.row), `the ${job.row} row`);
@@ -1074,11 +1072,18 @@ export class Workshop {
   tuneReading(unit: WorkshopUnit, key: string | undefined, step?: string): string {
     if (key === 'tyres') {
       const i = this.wheelIndex(unit, String(step));
-      return i < 0 ? '' : `The gauge: ${unit.quad.tyres.psi[i].toFixed(1)} psi`;
+      return i < 0 ? '' : `The gauge: ${this.psiSaid(unit)[i].toFixed(1)} psi`;
     }
     const row = ROWS.find((r) => r.key === key);
     const q = this.entryFor(unit);
     return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : '';
+  }
+
+  /** Each tyre's pressure as its valve and the gauge say it, a punctured one's leak taken off, so the two never disagree
+   *  (Jamie, 23 December 2026). What a click moves and the save keeps is still the tyre's own `psi`. */
+  psiSaid(unit: WorkshopUnit): number[] {
+    const f = unit.quad.faults;
+    return unit.quad.tyres.reading(f.tyre, f.started.puncture ? f.levels.puncture : 0);
   }
 
   /** A tuning job finished: what it left, and the girls' word on it, as the old adjustments had (onTinker). */
@@ -1098,7 +1103,7 @@ export class Workshop {
     }
     const moved = key === 'tyres' ? clicked : q.settings[key] !== before[key];
     if (moved) for (const c of this.game.companions) c.voice.onTinker?.(say);
-    if (key === 'tyres') return `The tyres: ${unit.quad.tyres.realWheels.map((w) => `${unit.quad.tyres.psi[w.i].toFixed(1)}`).join(', ')} psi`;
+    if (key === 'tyres') return `The tyres: ${unit.quad.tyres.realWheels.map((w) => `${this.psiSaid(unit)[w.i].toFixed(1)}`).join(', ')} psi`;
     const row = needs(ROWS.find((r) => r.key === key), `the ${key} row`);
     return moved ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : `${row.name}: left as it was`;
   }

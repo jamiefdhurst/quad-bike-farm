@@ -285,7 +285,7 @@ function toolbox(spec = QUAD_SPECS.find((s) => s.id === 'hornet')) {
     spec,
     engine: { params: engine, dayTemp: 12, dayDamp: 0.5, bore: 0 },
     smoke: { params: { warmDensity: 0.2 } },
-    quad: { params: vehicle, fuel: { params: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel } }, tyres, physics: { applyParams: vi.fn() }, layout: { wheels: ['fl', 'fr', 'rl', 'rr'].map((w) => ({ name: `wheel_${w}` })) } },
+    quad: { params: vehicle, fuel: { params: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel } }, tyres, faults: { started: {}, levels: {} }, physics: { applyParams: vi.fn() }, layout: { wheels: ['fl', 'fr', 'rl', 'rr'].map((w) => ({ name: `wheel_${w}` })) } },
   };
   const shelf = { n: { jet: 3 }, has(p) { return (this.n[p] ?? 0) > 0; }, take(p) { this.n[p]--; }, give(p) { this.n[p] = (this.n[p] ?? 0) + 1; }, count(p) { return this.n[p] ?? 0; } };
   const onTinker = vi.fn();
@@ -688,6 +688,40 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     t.game.toolBoard.standingOpen = true; // the box down open by it
     t.pick.update(1);
     expect(valveAt(t, 'rl').prompt().action).toMatch(/it won't hold until the puncture is mended\. Start "Pump and patch the tyres" on the tyre$/);
+  });
+
+  it('on a punctured tyre the gauge under the crosshair reads what its valve says, on the foot pump, the thumb and the compressor (Jamie, 23 December 2026)', () => {
+    const figure = (text, re) => Number(needsMatch(text, re)[1]);
+    const needsMatch = (text, re) => {
+      const m = String(text).match(re);
+      expect(m, `${re} in ${text}`).toBeTruthy();
+      return m;
+    };
+    const punctured = (t) => {
+      Object.assign(t.unit.quad.faults, { started: { puncture: true }, levels: { puncture: 0.5 }, caps: { puncture: 1 }, tyre: 2 });
+      t.unit.quad.tyres.psi[2] = 3;
+      t.valves.update(1);
+      return figure(valveAt(t, 'rl').prompt().action, /\(([\d.]+) psi\)/);
+    };
+    const gauge = /The gauge: ([\d.]+) psi/;
+    for (const pump of ['held', 'board']) { // the foot pump, then a thumb
+      const t = yard({ pump });
+      const said = punctured(t);
+      expect(said).toBeLessThan(3); // the puncture's loss is off what the valve says
+      expect(figure(holdValve(t, 'rl', t.valves.params.windUp + 0.05), gauge), pump).toBe(said); // E held, before a click moves it
+      expect(t.unit.quad.tyres.psi[2], pump).toBe(3); // the tyre's own pressure, which the save keeps, is as it was
+    }
+    const c = yard({ pump: 'board', compressor: true }); // the compressor's line on the same valve
+    const said = punctured(c);
+    const host = c.game.bench.hand;
+    host.start(c.unit, new BenchJob('tyresUp', DEFAULT_BENCH_PARAMS), host.tuneSpec(c.unit, 'tyresUp', { wheel: 'rl' }), { yard: true });
+    expect(host.hand.act).toMatchObject({ kit: 'compressor', on: 'valve_rl' });
+    expect(figure(host.status(), gauge)).toBe(said);
+    host.use('valve_rl');
+    for (let s = 0; s < 0.3 * P.holdScale + 0.05; s += 1 / 60) host.holdOn(1 / 60);
+    expect(c.unit.quad.tyres.psi[2]).toBeCloseTo(3.5); // the line moves the raw pressure half a psi, as before
+    host.handle(host.hand.release());
+    expect(c.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`The tyres: 4\\.0, 4\\.0, ${figure(valveAt(c, 'rl').prompt().action, /\(([\d.]+) psi\)/).toFixed(1)}, 4\\.0 psi`)));
   });
 
   it("the toolbox's \"Pump the tyres up\" says the pump is on the tool board, and starts on the foot pump in the box or your hands", () => {
