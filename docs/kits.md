@@ -33,7 +33,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `henModel` | A British backyard hen about 40 cm tall, facing +z: round body tipped forward, tail up, layered feathers, red comb and wattles, yellow beak, scaly legs with three toes forward; posed with henPose and poseHen | breed | hybrid, speckled, sussex |  | 7 | 5,680 | 1 | 2 |
+| `henModel` | A British backyard hen about 40 cm tall, facing +z: round body tipped forward, tail up, layered feathers, red comb and wattles, yellow beak, scaly legs with three toes forward; posed with henPose and poseHen | breed | hybrid, speckled, sussex |  | 7 | 6,596 | 1 | 2 |
 | `henTexture` | A hen breed's painted atlas: layered body feathers, wing, tail, neck hackles, head, fluff, comb, scaly legs, beak and eye | breed | hybrid, speckled, sussex |  | 1 | 2 | 1 | 0 |
 
 ### Fencing
