@@ -190,9 +190,13 @@ export class YardPick {
     return [{ part: `quick:${name}`, name: QUICK_NAMES[name] ?? name, node: needs(model.getObjectByName(name), `the ${name}`), at: null, quick: !byHand }];
   }
 
-  /** Whether `node` is shown on the model, as a part under a seat that is on isn't. */
+  /**
+   * Whether `node` is shown on the model, as a part under a seat that is on isn't. A part taken off (the silencer, kitYardSteps.ts
+   * showSilencer) still has its place, where its job puts it back: on a bike or a car, with no seat to put the job by meanwhile, "Put the
+   * silencer back on" had nowhere to start (#2125).
+   */
   inSight(unit: YardUnit, node: THREE.Object3D): boolean {
-    for (let o: THREE.Object3D | null = node; o && o !== unit.quad.model; o = o.parent) if (!o.visible) return false;
+    for (let o: THREE.Object3D | null = node; o && o !== unit.quad.model; o = o.parent) if (!o.visible && !o.userData.takenOff) return false;
     return true;
   }
 

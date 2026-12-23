@@ -333,6 +333,19 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
     }
   });
 
+  it('offers the silencer back on at its place once it is off, on the bikes and the cars too, which have no seat to put it by (#2125)', async () => {
+    const { showSilencer } = await import('../src/workshop/kitYardSteps.ts');
+    for (const id of ['t185', 'shepherd', 'tor']) {
+      const t = ready(id);
+      t.unit.engine.silencerOff = true;
+      showSilencer(t.unit.quad.model, false);
+      if (t.unit.quad.bonnet) t.unit.quad.bonnet.set(true);
+      t.pick.update(1);
+      const group = t.pick.groups.find((g) => g.jobs.some((j) => j.id === 'silencer'));
+      expect(group?.part, id).toBe('silencer');
+    }
+  });
+
   it('puts it back to stock by hand once something is off stock, and takes a pod off by hand once one is on', () => {
     const t = ready('farm300');
     t.ws.quads.get(t.unit) ?? t.ws.entryFor(t.unit);

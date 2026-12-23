@@ -10,12 +10,4 @@
 
 /** @type {Record<string, { step: string, cause: string, why: string }>} */
 export const HAND_JOB_STOPS = {
-  't185 yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'tz65 yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'shepherd yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'clipper yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'plover yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'tor yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'finch yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
-  'griffin yard silencer:on': { step: 'the start', cause: 'no part offers the step', why: 'no part offers "Put the silencer back on"' },
 };
