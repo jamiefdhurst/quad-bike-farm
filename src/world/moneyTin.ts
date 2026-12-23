@@ -140,16 +140,16 @@ function coin(kind: CoinKind, x: number, z: number, { on = 0, tilt = 0, yaw = 0,
   return m;
 }
 
-/** A short, uneven stack of `n` coins of a kind standing on the paper at (x, z). */
-function coinStack(kind: CoinKind, n: number, x: number, z: number): THREE.Mesh {
+/** A short, uneven stack of `n` coins of a kind standing at (x, z), `on` over the paper where it stands on the edge of a note. */
+function coinStack(kind: CoinKind, n: number, x: number, z: number, on = 0): THREE.Mesh {
   const m = new THREE.Mesh(stackGeometry(kind, n), printedMaterials().coin);
   m.name = `stack ${kind}`;
-  m.position.set(x, FLOOR, z);
+  m.position.set(x, FLOOR + on, z);
   return m;
 }
 
 /** A bundle of `count` notes on what it rests on at (x, z): the sheets as a block, a red rubber band round the middle and the top note a little askew. */
-function noteBundle(kind: NoteKind, count: number, x: number, on: number, z: number, yaw = 0, roll = 0): THREE.Group {
+function noteBundle(kind: NoteKind, count: number, x: number, on: number, z: number, yaw = 0, roll = 0, pitch = 0): THREE.Group {
   const mats = printedMaterials();
   const g = new THREE.Group();
   g.name = `bundle ${kind}`;
@@ -161,7 +161,8 @@ function noteBundle(kind: NoteKind, count: number, x: number, on: number, z: num
   g.add(top);
   g.add(box(0.005, h + 0.0009, NOTE.wide + 0.0009, mats.band, 0, (h + 0.0009) / 2 - 0.0002, 0)); // a thin band over the askew top note and round the sides
   g.position.set(x, FLOOR + on, z);
-  g.rotation.set(roll, yaw, 0, 'YXZ'); // `roll` tips it about its length, its +z side down, where it lies half on what is under it
+  // Tipped as it came to rest on what is under it: `roll` about its length (its +z side down), `pitch` along it (its +x end up).
+  g.rotation.set(roll, yaw, pitch, 'YXZ');
   return g;
 }
 
@@ -195,39 +196,46 @@ function standingNote(kind: NoteKind, x: number, on: number, z: number, yaw: num
 function buildLayers(): THREE.Group[] {
   const mid = TIN.deep / 2;
   const layers: THREE.Group[] = [];
+  // Each piece lies on what is under it, a fifth of a millimetre clear, and a bundle tipped as it would settle there; each height was found
+  // by dropping the pieces in turn onto those under them, and tests/moneyTin.test.js holds every two that overlap one wholly over the other.
   const l0 = new THREE.Group(); // a coin or two on the paper, the last half over the silver
-  l0.add(coin('copper', mid - 0.03, -0.05, { yaw: 0.4 }), coin('silver', mid + 0.02, -0.06, { yaw: 1.2, crest: true }), coin('copper', mid, -0.055, { tilt: 0.09, yaw: 2.6 }));
+  l0.add(coin('copper', mid - 0.03, -0.05, { yaw: 0.4 }), coin('silver', mid + 0.02, -0.06, { yaw: 1.2, crest: true }), coin('copper', mid, -0.055, { on: 0.0021, tilt: 0.09, yaw: 2.6 }));
   layers.push(l0);
   const l1 = new THREE.Group(); // change scattered over the floor, two coins on the note
   l1.add(
-    coin('silver', mid - 0.03, 0.04, { on: 0.0011, tilt: -0.04, yaw: 0.9 }),
-    coin('pound', mid + 0.02, 0.06, { on: 0.001, yaw: 4.1, crest: true }),
+    coin('silver', mid - 0.03, 0.04, { on: 0.0004, tilt: -0.04, yaw: 0.9 }),
+    coin('pound', mid + 0.02, 0.06, { on: 0.0016, yaw: 4.1, crest: true }),
     coin('copper', mid + 0.04, -0.02, { yaw: 2.2, crest: true }),
     coin('silver', mid - 0.04, -0.01, { tilt: 0.06, yaw: 5.3 }),
     coin('pound', mid, 0.0, { yaw: 0.3 }),
-    coin('copper', mid + 0.05, 0.03, { tilt: -0.05, yaw: 3.7 }),
+    coin('copper', mid + 0.05, 0.03, { on: 0.0023, tilt: -0.05, yaw: 3.7 }), // on the note's lifted corner
   );
   l1.add(looseNote('brown', mid - 0.005, 0.0004, 0.06, 0.25, { curl: 0.002, corner: 0.009 })); // clear of the paper it lies on, so the two never fight
   layers.push(l1);
-  const l2 = new THREE.Group(); // stacks of coins and two notes over the first few coins
-  l2.add(coinStack('pound', 9, mid - 0.04, 0.085), coinStack('silver', 6, mid - 0.015, 0.1), coinStack('copper', 11, mid + 0.02, 0.09), coinStack('silver', 5, mid + 0.05, 0.1));
-  l2.add(looseNote('blue', mid + 0.005, 0.0028, -0.06, -0.2, { curl: 0.003, corner: 0.007 }), looseNote('brown', mid - 0.015, 0.0034, -0.055, 0.3, { curl: 0.002, fold: 0.06 })); // once folded in half, the crease still in it
+  const l2 = new THREE.Group(); // stacks of coins, the first three on the end of the brown note, and two notes over the first few coins
+  l2.add(coinStack('pound', 9, mid - 0.04, 0.085, 0.0025), coinStack('silver', 6, mid - 0.015, 0.1, 0.0012), coinStack('copper', 11, mid + 0.02, 0.09, 0.0012), coinStack('silver', 5, mid + 0.05, 0.1, 0.0005));
+  // The brown ten was folded in half once and still has the crease; it lies over the blue five.
+  l2.add(looseNote('blue', mid + 0.005, 0.0057, -0.06, -0.2, { curl: 0.0015, corner: 0.007 }), looseNote('brown', mid - 0.015, 0.0069, -0.055, 0.3, { curl: 0.002, fold: 0.06 }));
   layers.push(l2);
-  const l3 = new THREE.Group(); // bundles of notes, on the change and the loose notes
-  l3.add(noteBundle('brown', 8, mid - 0.01, 0.0045, -0.045, 0.1), noteBundle('blue', 6, mid + 0.005, 0.0045 + 8 * NOTE.sheet + 0.0004, -0.048, -0.15), noteBundle('brown', 10, mid + 0.01, 0.0035, 0.03, 0.2));
+  const l3 = new THREE.Group(); // bundles of notes, on the change and the loose notes, the blue one on the first brown one
+  l3.add(
+    noteBundle('brown', 8, mid - 0.01, 0.0117, -0.045, 0.1, 0, 0.05),
+    noteBundle('blue', 6, mid + 0.005, 0.0202, -0.048, -0.15, 0, 0.05),
+    noteBundle('brown', 10, mid + 0.01, 0.005, 0.03, 0.2, -0.05),
+  );
   layers.push(l3);
   const l4 = new THREE.Group(); // piled over the rim, and three notes stood up among the bundles
-  // The first lies across the blue bundle (its top 0.0217 over the paper) and the last brown one (0.0155), tipped between them; the other two
-  // each lie half on it and slump off its edge onto the bundles beside it.
-  const across = 14 * NOTE.sheet;
+  // The first lies across the blue bundle and the last brown one, tipped between them; the other two each lie half on it and slump off its
+  // edge.
   l4.add(
-    noteBundle('brown', 14, mid - 0.005, 0.019, 0.0, -0.1, 0.106),
-    noteBundle('blue', 12, mid + 0.008, 0.019 + across - 0.0045, -0.03, 0.2, -0.2),
-    noteBundle('brown', 12, mid, 0.019 + across - 0.011, 0.04, -0.15, 0.3),
+    noteBundle('brown', 14, mid - 0.005, 0.0216, 0.0, -0.1, 0.2, 0.05),
+    noteBundle('blue', 12, mid + 0.008, 0.0389, -0.03, 0.2, -0.25),
+    noteBundle('brown', 12, mid, 0.0295, 0.04, -0.15, 0.3, -0.05),
   );
-  // Each stood note's foot tucked a few millimetres in under the top sheets of the bundle it stands in, as a note pushed into a pile is; the
-  // tin with its lid on stays under 10 cm (the first test in tests/moneyTin.test.js), so they stand no higher.
-  l4.add(standingNote('brown', mid - 0.02, 0.031, 0.02, 0.12, 0.28), standingNote('blue', mid + 0.025, 0.036, -0.02, -0.1, 0.35), standingNote('brown', mid, 0.033, 0.05, 0.06, 0.32));
+  // Each stood note pushed down into the pile, its foot under the top of what is under it along all its length but the last's end, which
+  // sticks out past the pile's edge; the tin with its lid on stays under 10 cm (the first test in tests/moneyTin.test.js), so they stand no
+  // higher.
+  l4.add(standingNote('brown', mid - 0.02, 0.029, 0.02, 0.12, 0.28), standingNote('blue', mid + 0.025, 0.032, -0.02, -0.1, 0.35), standingNote('brown', mid, 0.028, 0.05, 0.41, 0.32));
   layers.push(l4);
   return layers;
 }

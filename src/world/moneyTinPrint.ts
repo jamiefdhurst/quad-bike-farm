@@ -20,7 +20,8 @@ export type CoinKind = keyof typeof COINS;
 export type NoteKind = 'brown' | 'blue';
 
 /** A loose note's size, in metres: a little under a real one, as the tin's notes always were, so each lies where it did. */
-export const NOTE = { long: 0.108, wide: 0.058, sheet: 0.0012 };
+// A sheet is drawn 0.8 mm thick (a real note is about 0.1), so a bundle reads as a block of notes and the top step's three still pile under the lid.
+export const NOTE = { long: 0.108, wide: 0.058, sheet: 0.0008 };
 
 interface Metal { light: string; base: string; dark: string; ink: string }
 const METALS: Record<'copper' | 'silver' | 'gold', Metal> = {

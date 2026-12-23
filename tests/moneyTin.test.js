@@ -182,6 +182,46 @@ describe('the tin\'s coins and notes (#1390)', () => {
     expect(note.geometry.boundingBox.max.y - note.geometry.boundingBox.min.y).toBeGreaterThan(0.005);
   });
 
+  it('lies each coin, stack, note and bundle wholly over or under what it overlaps, never through it', () => {
+    const tin = buildTin();
+    tin.setLevel(4);
+    tin.setOpen(1);
+    tin.group.updateMatrixWorld(true);
+    // What lies: the coins, the stacks, the loose notes, and each bundle's block of notes (its askew top note and band ride on the block).
+    const flat = tin.layers.flatMap((l, step) => l.children.flatMap((p) => {
+      if (/^(coin|stack|note) \w+$/.test(p.name)) return [{ name: `step ${step} ${p.name}`, mesh: p }];
+      if (p.name.startsWith('bundle')) return [{ name: `step ${step} ${p.name}`, mesh: p.children[0] }];
+      return [];
+    }));
+    expect(flat).toHaveLength(22); // every piece but the three stood notes
+    const area = boxOf(tin.layers[0].parent ?? tin.group);
+    const ray = new THREE.Raycaster();
+    const seen = (mesh, x, z, from) => {
+      ray.set(new THREE.Vector3(x, from, z), new THREE.Vector3(0, Math.sign(area.min.y - from) || -1, 0));
+      return ray.intersectObject(mesh, false)[0]?.point.y;
+    };
+    // Each piece's top (seen from above) and underside (seen from below) over a 2 mm grid.
+    const grid = [];
+    for (let x = area.min.x; x <= area.max.x; x += 0.002) for (let z = area.min.z; z <= area.max.z; z += 0.002) grid.push([x, z]);
+    const maps = flat.map(({ mesh }) => grid.map(([x, z]) => [seen(mesh, x, z, area.max.y + 1), seen(mesh, x, z, area.min.y - 1)]));
+    const through = [];
+    for (let a = 0; a < flat.length; a++) {
+      for (let b = a + 1; b < flat.length; b++) {
+        let aOver = Infinity; // how far a's underside is over b's top at its lowest, in metres
+        let bOver = Infinity;
+        grid.forEach((_, i) => {
+          const [aTop, aUnder] = maps[a][i];
+          const [bTop, bUnder] = maps[b][i];
+          if (aTop === undefined || bTop === undefined) return;
+          aOver = Math.min(aOver, aUnder - bTop);
+          bOver = Math.min(bOver, bUnder - aTop);
+        });
+        if (Math.max(aOver, bOver) <= 0) through.push(`${flat[a].name} and ${flat[b].name} cross by ${(-Math.max(aOver, bOver)).toFixed(4)} m`);
+      }
+    }
+    expect(through).toEqual([]);
+  });
+
   it('stands the top step\'s notes up on their long edges, over the rim', () => {
     const tin = buildTin();
     tin.setLevel(4);
