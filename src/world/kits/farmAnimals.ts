@@ -28,7 +28,7 @@ export interface HenBreed {
   /** The body's feathers: each one's middle, its edge, and the shaft down it; `tip` a pale spot at the end of most (the speckled one's). */
   body: { base: string, edge: string, shaft: string, tip?: string };
   /** The neck's long pointed hackles: their middle, their edge (the Sussex's black laced with white), and how much of each the edge takes. */
-  hackle: { base: string, edge: string, rim: number };
+  hackle: { base: string, edge: string, rim: number, toHead: number, throat: number };
   /** The head's small feathers. */
   head: string;
   /** The tail's feathers and their edge. */
@@ -47,7 +47,7 @@ export const HEN_BREEDS = {
   hybrid: {
     about: 'a rust-red hybrid layer (the commonest backyard hen): chestnut feathers with darker edges, a golden neck, pale in the tail and wing, yellow legs',
     body: { base: '#a2562b', edge: '#7c3c1c', shaft: '#c08550' },
-    hackle: { base: '#9a4e22', edge: '#b8743a', rim: 0.2 }, // ginger streaked lighter, richer than her body (the photographs): straw read as a lampshade
+    hackle: { base: '#9a4e22', edge: '#b8743a', rim: 0.2, toHead: 0.18, throat: 0 }, // ginger streaked lighter, richer than her body (the photographs): straw read as a lampshade
     head: '#b8743a',
     tail: { base: '#8a4520', edge: '#5c2c12' }, // chestnut close to her body, edged darker (Jamie, 23 December 2026)
     wing: { coverts: '#9a4e26', flight: '#8a4420', flightEdge: '#5e2c12', primaries: '#6e3418' }, // no cream: it read as stripes at the wing's end
@@ -57,7 +57,7 @@ export const HEN_BREEDS = {
   speckled: {
     about: 'a speckled hybrid: near-black feathers each tipped with a white speckle, a bronze-flecked neck, pale legs',
     body: { base: '#31241e', edge: '#17110e', shaft: '#4a3a30', tip: '#eee8da' },
-    hackle: { base: '#17110e', edge: '#9a7848', rim: 0.08 }, // near-black, bronze only in a thin edge (a wide one read as a tan leopard collar)
+    hackle: { base: '#17110e', edge: '#9a7848', rim: 0.06, toHead: 0, throat: 0 }, // black, each edged thin gold (a quarter of it at most) // near-black, bronze only in a thin edge (a wide one read as a tan leopard collar)
     head: '#3a2c24',
     tail: { base: '#1e1714', edge: '#6a5a4c' },
     wing: { coverts: '#33251f', flight: '#2a201b', flightEdge: '#6e5c4a', primaries: '#1a1412' },
@@ -67,7 +67,7 @@ export const HEN_BREEDS = {
   sussex: {
     about: 'a Light Sussex: white, her neck\'s hackles black laced with white, a black tail and black in her wing, pale legs',
     body: { base: '#efebe0', edge: '#cfc7b4', shaft: '#f8f6ef' },
-    hackle: { base: '#1c1c1e', edge: '#e9e5d9', rim: 0.25 }, // a black stripe down the middle of each, white either side
+    hackle: { base: '#1c1c1e', edge: '#e9e5d9', rim: 0.25, toHead: 0.18, throat: 0.5 }, // a black stripe down each, white either side; her throat white
     head: '#ece8dd',
     tail: { base: '#1c1d20', edge: '#5a5e62' }, // black with a green-grey sheen at the edges, so its feathers read and it is not a black slab
     wing: { coverts: '#ebe6da', flight: '#e4dfd2', flightEdge: '#2a2a2c', primaries: '#d8d3c6' }, // white, black only in thin lines at the tips
@@ -239,7 +239,7 @@ function scales(g: Ctx, random: Random, colour: string): void {
  * their tips toward her shoulders, each in its edge colour with its middle down it in its base (`rim` of its width the edge takes each side):
  * streaks down her neck as a hen's are, where rows of round-ended feathers read as a lattice.
  */
-function hackles(g: Ctx, random: Random, c: { base: string, edge: string, rim: number }): void {
+function hackles(g: Ctx, random: Random, c: { base: string, edge: string, rim: number, toHead: number, throat: number }): void {
   const lancet = (cx: number, tip: number, hw: number, len: number, colour: string) => {
     g.fillStyle = colour;
     g.beginPath();
@@ -263,9 +263,11 @@ function hackles(g: Ctx, random: Random, c: { base: string, edge: string, rim: n
         const f = 0.88 + random() * 0.24;
         for (const dx of [-pw, 0, pw]) { // the patch wraps round her neck
           lancet(jx + dx, jt, w * 0.6, len, tint(c.edge, f));
-          const front = Math.max(0, Math.cos((Math.PI * 2 * (jx + dx - x)) / pw)) ** 2; // u 0 (and 1) is her throat, and the cape's breast
-          const rim = Math.min(0.45, c.rim + 0.18 * Math.max(0, 1 - (jt - y) / ph) + 0.3 * front); // wider toward her head and at her throat
-          lancet(jx + dx, jt - len * 0.06, w * 0.6 * (1 - 2 * rim), len * 0.9, tint(c.base, f));
+          // u 0 (and 1) is her throat and the cape's breast: its front third all edge where the breed's throat is (the Sussex's white)
+          const front = Math.min(1, Math.max(0, (Math.cos((Math.PI * 2 * (jx + dx - x)) / pw) - 0.4) / 0.4));
+          const rim = Math.min(0.5, c.rim + c.toHead * Math.max(0, 1 - (jt - y) / ph) + c.throat * front);
+          // the middle running nearly to the tip, so the edge colour is a thin rim and not every tip
+          lancet(jx + dx, jt - len * 0.02, w * 0.6 * (1 - 2 * rim), len * 0.96, tint(c.base, f));
         }
       }
     }
@@ -641,8 +643,8 @@ function wingGeometry(side: number): THREE.BufferGeometry {
       const y = low + (high - low) * (0.4 + (vn - 0.4) * k);
       const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
       // proud at its lower back edge, and sunk steeply at its top and front so it goes into her cleanly (a shallow crossing tore its front edge)
-      const g = (1 - vn ** 3) * (1 - un ** 3);
-      const lift = (0.035 * (0.6 + 0.4 * k)) * g - 0.07 * (1 - g); // a shallow lobe on her flank (flat, it hardly showed from the fence)
+      const g = (1 - vn ** 6) * (1 - un ** 3);
+      const lift = (0.1 * (0.7 + 0.3 * k)) * g - 0.07 * (1 - g); // a lobe past her outline from behind, as a hen's (flatter, none showed)
       const p = trunkPoint(d.x, d.y, d.z, lift).sub(pivot);
       pos.push(p.x, p.y, p.z);
       uv.push(un, vn);
@@ -687,8 +689,13 @@ function neckGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < pos.count; i++) {
     const t = pos.getY(i) / len;
     if (t < 0.3) { // its lower part cut into fourteen points round it, so where it goes into her the line is ragged, not a hem
-      const turn = (Math.atan2(pos.getX(i), pos.getZ(i)) / (Math.PI * 2)) * 14;
-      const zig = (Math.abs(turn - Math.floor(turn) - 0.5) * 4 - 1) * 0.16 * (1 - Math.max(0, t) / 0.3);
+      const round = Math.atan2(pos.getX(i), pos.getZ(i)); // 0 at her breast, a half turn at her back
+      const turn = (round / (Math.PI * 2)) * 14;
+      const fade = 1 - Math.max(0, t) / 0.3;
+      const breast = 0.5 + 0.5 * Math.cos(round);
+      // notches cut in, never points out (out, a peck stood them off her breast as a ruff); its back half narrower and plain, so at a peck
+      // it stays under her back's line (it rose over it as a fin)
+      const zig = ((Math.abs(turn - Math.floor(turn) - 0.5) * 4 - 1) / 2 - 0.5) * 0.2 * breast * fade - 0.18 * (1 - breast) * fade;
       pos.setX(i, pos.getX(i) * (1 + zig));
       pos.setZ(i, pos.getZ(i) * (1 + zig));
     }
