@@ -76,7 +76,8 @@ export const BIG = {
       q: 'Where do I see how much money we have?',
       a: `In the barn's north-west corner, on a little shelf on the north wall beyond the workbench, there is a money tin: look at it and press <kbd>E</kbd> and the lid comes up. A card says what is in it,
           what came in, went out and was sold today, and the last five deals. What shows in the tin grows with the money: a coin or two when it is nearly empty, change, stacks of coins, bundles
-          of notes, and notes piled over the rim when you are doing well. A toast also tells you the tin's total each time a job pays, and the end-of-day card says what moved.`,
+          of notes in their rubber bands, and notes piled over the rim and stood up out of it when you are doing well. The coins are coppers, silver and pounds, and the notes brown tens and
+          blue fives. A toast also tells you the tin's total each time a job pays, and the end-of-day card says what moved.`,
       tip: 'The money tin on the corner shelf in the barn holds the farm\'s money. Look at it and press E.',
     },
     {
