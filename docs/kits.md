@@ -41,7 +41,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
-| `hexNettingTexture` | Galvanised hexagonal netting (chicken wire, 50 mm mesh) on a clear ground, a tile 20 cm each way | nothing |  |  | 1 | 2 | 1 | 0 |
+| `hexNettingTexture` | Galvanised hexagonal netting (chicken wire, about 38 mm mesh) on a clear ground, a tile 15 cm each way | nothing |  |  | 1 | 2 | 1 | 0 |
 | `hexNettingMaterial` | The hexagonal netting as a cut-out, both sides, its mesh kept in the small mipmaps; one shared, uvs in tiles of HEX_NETTING | nothing |  |  | 1 | 2 | 1 | 2 |
 | `treadInPostGeometry` | An electric fence's tread-in plastic post: a ribbed stem, the tread and a clip at each tape height | height, clip heights |  |  | 1 | 116 | 1 | 1 |
 | `treadInSpikeGeometry` | A tread-in post's steel spike, the few centimetres of it showing between the plastic and the grass | nothing |  |  | 1 | 12 | 1 | 1 |

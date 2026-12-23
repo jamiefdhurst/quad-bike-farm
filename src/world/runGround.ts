@@ -30,7 +30,7 @@ export function orchardSpots(pen: Rect, sty: Rect): { henHouse: { x: number, z: 
 
 /**
  * The hen house's own places from its middle (orchardKit.ts `HEN_HOUSE`: the foot of its ramp, under its pop-hole, and its feeder), and the ark's
- * doorway (`PIG_ARK`). Written here, as the ground is painted without building either; tests/runGround.test.js holds them to the kit's.
+ * doorway (`PIG_ARK`). Written here, as the ground is painted without building either; tests/orchardRuns.test.js holds them to the kit's.
  */
 export const HOUSE = { half: { x: 0.5, z: 0.7 }, rampFoot: { x: 1.3, z: -0.31 }, feeder: { x: 1.4, z: 0.55 } };
 export const ARK_DOOR = { x: 1.2, z: 0 };

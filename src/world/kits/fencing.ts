@@ -2,7 +2,7 @@
 // .claude/rules/looks.md). Each is what its first place built, unchanged.
 //
 //   posts   line    a plain timber post of a post-and-wire fence, leant a little, or down at a slant with the wire slack (the Old Pit, the brook)
-//           capped  a creosoted post with a cap wider than it, to throw the wet off (the hens' run and the pig's sty)
+//           capped  a creosoted post with a cap wider than it, to throw the wet off (unused since the hens' run and the pig's sty took line posts, #1396)
 //           rail    a stouter post with a cap and a short brace against the rails' pull (Home Ground's post-and-rail fence)
 //           short   a 1.25 m post with a thin cap to shed the rain (the drive's wings either side of the cattle grid)
 //   rails   sawn    a light rail nailed post to post (the run)
@@ -546,7 +546,7 @@ export const KIT: Kit = {
     },
     { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
     {
-      name: 'hexNettingTexture', about: 'Galvanised hexagonal netting (chicken wire, 50 mm mesh) on a clear ground, a tile 20 cm each way', takes: 'nothing',
+      name: 'hexNettingTexture', about: 'Galvanised hexagonal netting (chicken wire, about 38 mm mesh) on a clear ground, a tile 15 cm each way', takes: 'nothing',
       sample: () => texturePanel(hexNettingTexture()),
     },
     {

@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
-import { FeedBucket, FeedBin, DEFAULT_FEED_BUCKET_PARAMS, FEED_BUCKET_PARAM_RANGES } from '../src/items/feedBucket.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { FeedBucket, FeedBin, DEFAULT_FEED_BUCKET_PARAMS, FEED_BUCKET_PARAM_RANGES, innerRadius } from '../src/items/feedBucket.ts';
 
 const scene = new THREE.Scene();
 const world = { heightAt: () => 0.5 };
+// The bucket's galvanised texture is drawn on a canvas, made once with the first bucket and shared, so the stub is in place before any is built.
+beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+afterAll(() => vi.unstubAllGlobals());
 
 describe('the feed bucket', () => {
   it('every tunable has a range', () => {
@@ -47,5 +51,46 @@ describe('the feed bucket', () => {
   it('has a bin with something to look at', () => {
     const bin = new FeedBin({ scene, world, position: { x: 3, z: 3 } });
     expect(bin.proxy.parent).toBe(bin.model);
+  });
+});
+
+describe('the feed bucket\'s inside (#1396)', () => {
+  const meshes = (root) => {
+    const out = [];
+    root.traverse((o) => o instanceof THREE.Mesh && out.push(o));
+    return out;
+  };
+  const bucket = () => new FeedBucket({ scene, world: { heightAt: () => 0, groundAt: () => 0 }, position: { x: 0, y: 0, z: 0 } });
+
+  it('has an inside: a wall that faces in, textured as the outside is, down to a floor', () => {
+    const b = bucket();
+    const parts = meshes(b.model).filter((m) => m.material.visible !== false);
+    const wall = parts.find((m) => {
+      const n = m.geometry.getAttribute('normal');
+      const p = m.geometry.getAttribute('position');
+      return m.geometry.type === 'CylinderGeometry' && n.getX(0) * p.getX(0) + n.getZ(0) * p.getZ(0) < 0;
+    });
+    expect(wall).toBeDefined();
+    expect(wall.material.map).toBeTruthy();
+    // its triangles wound to face in, so they are drawn from inside and culled from out
+    const p = wall.geometry.getAttribute('position');
+    const i = wall.geometry.getIndex();
+    const [a, bb, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i.getX(k)));
+    const face = new THREE.Vector3().subVectors(bb, a).cross(new THREE.Vector3().subVectors(c, a));
+    expect(face.x * a.x + face.z * a.z).toBeLessThan(0);
+    const box = new THREE.Box3().setFromBufferAttribute(p);
+    expect(box.min.y).toBeCloseTo(0.01, 6); // down to the floor, which is the bottom's top
+    expect(parts.some((m) => m.geometry.type === 'CylinderGeometry' && m.geometry.parameters.openEnded === false && m.position.y + m.geometry.parameters.height / 2 === 0.01)).toBe(true);
+  });
+
+  it('shows its feed only with some in it, out to the wall wherever it lies', () => {
+    const b = bucket();
+    expect(b.level.visible).toBe(false);
+    expect(b.level.material.name).toBe('feed');
+    for (const f of [0.1, 0.5, 1]) {
+      b.setFeed(f);
+      expect(b.level.visible).toBe(true);
+      expect(b.level.scale.x).toBeCloseTo(innerRadius(b.level.position.y), 6);
+    }
   });
 });

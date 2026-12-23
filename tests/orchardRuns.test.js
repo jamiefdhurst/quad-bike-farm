@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
-// The hens' run, the pig's sty, their ground and the feed bucket as rebuilt by #1396: the run wired in hexagonal netting cut out of its texture (no
-// see-through grey), the fences' colliders where they were, the houses where they stood, the ground worn inside, and a bucket you can see into.
+// The hens' run, the pig's sty and their ground as rebuilt by #1396 (the feed bucket's inside is in feedBucket.test.js): the run wired in hexagonal netting cut out of its texture (no
+// see-through grey), the fences' colliders where they were, the houses where they stood, and the ground worn inside.
 
 const pen = { minX: 486, maxX: 492.5, minZ: 270, maxZ: 277 }; // the layout's (layout.ts, farmAnimals)
 const sty = { minX: 500, maxX: 504.5, minZ: 270, maxZ: 275 };
@@ -148,45 +148,5 @@ describe('the runs\' ground (#1396)', () => {
     expect(marks.filter(([, x, z]) => !inside(x, z))).toEqual([]);
     expect(paint({ farmAnimals: { pen, sty } }).length).toBe(marks.length);
     expect(paint({})).toEqual([]);
-  });
-});
-
-describe('the feed bucket (#1396)', () => {
-  const bucket = async () => {
-    const { FeedBucket } = await import('../src/items/feedBucket.ts');
-    return new FeedBucket({ scene: new THREE.Scene(), world: { heightAt: () => 0, groundAt: () => 0 }, position: { x: 0, y: 0, z: 0 } });
-  };
-
-  it('has an inside: a wall that faces in, textured as the outside is, down to a floor', async () => {
-    const b = await bucket();
-    const parts = meshes(b.model).filter((m) => m.material.visible !== false);
-    const wall = parts.find((m) => {
-      const n = m.geometry.getAttribute('normal');
-      const p = m.geometry.getAttribute('position');
-      return m.geometry.type === 'CylinderGeometry' && n.getX(0) * p.getX(0) + n.getZ(0) * p.getZ(0) < 0;
-    });
-    expect(wall).toBeDefined();
-    expect(wall.material.map).toBeTruthy();
-    // its triangles wound to face in, so they are drawn from inside and culled from out
-    const p = wall.geometry.getAttribute('position');
-    const i = wall.geometry.getIndex();
-    const [a, bb, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i.getX(k)));
-    const face = new THREE.Vector3().subVectors(bb, a).cross(new THREE.Vector3().subVectors(c, a));
-    expect(face.x * a.x + face.z * a.z).toBeLessThan(0);
-    const box = new THREE.Box3().setFromBufferAttribute(p);
-    expect(box.min.y).toBeCloseTo(0.01, 6); // down to the floor, which is the bottom's top
-    expect(parts.some((m) => m.geometry.type === 'CylinderGeometry' && m.geometry.parameters.openEnded === false && m.position.y + m.geometry.parameters.height / 2 === 0.01)).toBe(true);
-  });
-
-  it('shows its feed only with some in it, out to the wall wherever it lies', async () => {
-    const { innerRadius } = await import('../src/items/feedBucket.ts');
-    const b = await bucket();
-    expect(b.level.visible).toBe(false);
-    expect(b.level.material.name).toBe('feed');
-    for (const f of [0.1, 0.5, 1]) {
-      b.setFeed(f);
-      expect(b.level.visible).toBe(true);
-      expect(b.level.scale.x).toBeCloseTo(innerRadius(b.level.position.y), 6);
-    }
   });
 });
