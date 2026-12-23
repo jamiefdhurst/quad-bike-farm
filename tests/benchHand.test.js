@@ -459,7 +459,7 @@ describe('whether a look reaches each part a job is on (#2117)', () => {
     expect(cap).toMatchObject({ focused: false, landsOn: 'the vehicle', hits: 0 });
     expect(cap.misses['the vehicle']).toBe(cap.looks);
     const text = host.debugTargets();
-    expect(text).toMatch(/^Change the spark plug on the farm300: 2 parts it works on, a look reaches [01]; \d+ more parts it names, \d+ of them not on the model, a look reaches \d+\n/);
+    expect(text).toMatch(/^Change the spark plug on the farm300: 2 parts it works on, a look reaches [01]; \d+ more parts it names, \d+ of them not on the model now, a look reaches \d+\n/);
     expect(text.split('\n')[1]).toMatch(/^the plug cap: a look lands on the vehicle, 0 of \d+ looks across it \(missed: the vehicle \d+\)$/);
     for (const r of report) expect(text).toContain(`the ${r.name}`);
     const short = host.debugTargets(null, { short: true }).split('\n');
@@ -482,6 +482,14 @@ describe('whether a look reaches each part a job is on (#2117)', () => {
     expect(Object.keys(host.targets().find((r) => r.key === 'plugCap').misses)).toContain('the drain plug');
     delete host.nodes.tappetCovers;
     expect(host.targets().find((r) => r.key === 'tappetCovers')).toMatchObject({ onModel: false, landsOn: 'nothing' });
+    expect(host.debugTargets()).toContain('the tappet covers (not part of this job): not on the model now');
+    // Another vehicle's own target over the cap is named, not taken for this one.
+    const other = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4));
+    t.game.scene.add(other);
+    other.position.copy(cap.getWorldPosition(new THREE.Vector3()));
+    other.updateMatrixWorld(true);
+    t.game.interaction.add({ unit: { label: 'Pony' }, target: other, priority: 3, prompt: () => 'Ride it', feedback: 'own', interact: () => {} });
+    expect(host.targets().find((r) => r.key === 'plugCap').landsOn).toBe('the Pony');
   });
 
   it('a place to stand is clear of the vehicle, on its floor, with the eye at eye height and within reach of the part', async () => {
@@ -573,8 +581,8 @@ describe('whether a look reaches each part a job is on (#2117)', () => {
     model.updateMatrixWorld(true);
     interaction.add({ target: ball, priority: 2, range: () => 2.2, prompt: () => 'Change the spark plug', feedback: 'own', interact: () => {} });
     t.game.yardPick = { unit: { label: 'Farm 300', quad: { model } }, groups: [{ part: 'plugCap', name: 'plug cap', node: cap, at: null }], proxies: [ball] };
-    expect(host.debugTargets()).toMatch(/^The open toolbox's parts on the Farm 300: 1 parts it works on, a look reaches 1\nthe plug cap: a look reaches it/);
-    expect(host.debugFlash()).toMatch(/^flashing 1 parts in turn \(The open toolbox's parts on the Farm 300\), 0 of them red/);
+    expect(host.debugTargets()).toMatch(/^The open toolbox's parts on the Farm 300: 1 part it works on, a look reaches 1\nthe plug cap: a look reaches it/);
+    expect(host.debugFlash()).toMatch(/^flashing 1 part in turn \(The open toolbox's parts on the Farm 300\), 0 of them red/);
     expect(host.status()).toBe('Flash 1 of 1: the plug cap, a look reaches it');
     host.debugFlash(true);
     expect(host.debugAim('plug cap')).toMatch(/: the look focuses it$/);

@@ -217,12 +217,18 @@ export function aimsAt(p: PartAim, eye: THREE.Vector3, parts: readonly PartAim[]
   return out;
 }
 
-/** What a look focused, in words: the part by name, the vehicle, what anything else says, or nothing. */
-function landedOn(f: Interactable | null, parts: readonly PartAim[]): string {
+/** Whether `o` hangs on `model`. */
+function isOn(o: THREE.Object3D, model: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === model) return true;
+  return false;
+}
+
+/** What a look focused, in words: the part by name, the vehicle (`model`'s own; another by its name), what anything else says, or nothing. */
+function landedOn(f: Interactable | null, parts: readonly PartAim[], model: THREE.Object3D): string {
   if (!f) return 'nothing';
   const part = parts.find((p) => p.item === f);
   if (part) return `the ${part.name}`;
-  if (f.unit) return 'the vehicle';
+  if (f.unit) return isOn(f.target, model) ? 'the vehicle' : `the ${f.unit.label}`;
   let said: string | null = null;
   try {
     const p = normalisePrompt(f.prompt());
@@ -241,9 +247,9 @@ export function lookAt(eye: THREE.Vector3, to: THREE.Vector3, world: Pick<ReachW
 }
 
 /** What a look from `eye` at `to` lands on, in words (landedOn's), with the item it focused. */
-export function lookFrom(eye: THREE.Vector3, to: THREE.Vector3, parts: readonly PartAim[], world: Pick<ReachWorld, 'items' | 'range'>): { item: Interactable | null, says: string } {
+export function lookFrom(eye: THREE.Vector3, to: THREE.Vector3, parts: readonly PartAim[], world: Pick<ReachWorld, 'items' | 'range' | 'model'>): { item: Interactable | null, says: string } {
   const item = lookAt(eye, to, world);
-  return { item, says: landedOn(item, parts) };
+  return { item, says: landedOn(item, parts, world.model) };
 }
 
 /** The report: a line for each of `parts`, in their order (PartReach). */
@@ -272,7 +278,7 @@ export function partReport(parts: readonly PartAim[], world: ReachWorld): PartRe
         if (i === 0) line.focused = true;
         return;
       }
-      const says = landedOn(item, parts);
+      const says = landedOn(item, parts, world.model);
       line.misses[says] = (line.misses[says] ?? 0) + 1;
       if (i === 0) line.landsOn = says;
     });
@@ -283,7 +289,7 @@ export function partReport(parts: readonly PartAim[], world: ReachWorld): PartRe
 /** One part's line: whether a look at its middle reaches it or what it lands on, how many of the looks across it do, and what the rest hit. */
 export function partLine(l: PartReach): string {
   const name = `the ${l.name}${l.uses ? '' : ' (not part of this job)'}`;
-  if (!l.onModel) return `${name}: not on the model`;
+  if (!l.onModel) return `${name}: not on the model now`; // missing, or a node made only the first time it is reached (under the seat)
   const sight = l.inSight ? '' : ', out of sight';
   if (!l.stand) return `${name}${sight}: nowhere to stand within reach`;
   const spread = l.drawn ? `, ${l.hits} of ${l.looks} looks across it` : ', its spot only';
@@ -299,6 +305,7 @@ export function reportText(title: string, lines: readonly PartReach[], { short =
   const own = lines.filter((l) => l.uses);
   const rest = lines.filter((l) => !l.uses);
   const reached = (ls: readonly PartReach[]): number => ls.filter((l) => l.focused).length;
-  const others = rest.length ? `; ${rest.length} more parts it names, ${rest.filter((l) => !l.onModel).length} of them not on the model, a look reaches ${reached(rest)}` : '';
-  return [`${title}: ${own.length} parts it works on, a look reaches ${reached(own)}${others}`, ...own.map(partLine), ...(short ? [] : rest.map(partLine))].join('\n');
+  const parts = (n: number): string => `${n} part${n === 1 ? '' : 's'}`;
+  const others = rest.length ? `; ${rest.length} more part${rest.length === 1 ? '' : 's'} it names, ${rest.filter((l) => !l.onModel).length} of them not on the model now, a look reaches ${reached(rest)}` : '';
+  return [`${title}: ${parts(own.length)} it works on, a look reaches ${reached(own)}${others}`, ...own.map(partLine), ...(short ? [] : rest.map(partLine))].join('\n');
 }

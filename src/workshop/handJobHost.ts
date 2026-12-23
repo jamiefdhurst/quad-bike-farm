@@ -1218,7 +1218,7 @@ export class HandJobHost {
     const parts = set.parts.flatMap((p, i) => (p.item && report[i].onModel && report[i].uses ? [{ name: p.name, target: p.item.target, reached: report[i].focused, landsOn: report[i].landsOn }] : []));
     if (!this.flash.start(parts, this.game.scene, this.params.flashSeconds)) return `nothing to flash (${set.title}): none of its parts is on the model`;
     const red = parts.filter((p) => !p.reached).length;
-    return `flashing ${parts.length} parts in turn (${set.title}), ${red} of them red where a look can't reach them: byhand flash off stops it`;
+    return `flashing ${parts.length} part${parts.length === 1 ? '' : 's'} in turn (${set.title}), ${red} of them red where a look can't reach them: byhand flash off stops it`;
   }
 
   /** `byhand aim <part>`: the view turned from where you stand to the part (by its key or its name), and what that look focuses. */

@@ -687,7 +687,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       // Whether a look reaches each part (#2117): the report, the flash and a look turned to one part.
       if (what === 'targets') return hand.debugTargets(tool ?? null);
       if (what === 'flash') return hand.debugFlash(tool?.toLowerCase() === 'off');
-      if (what === 'aim') return hand.debugAim(tool);
+      if (what === 'aim') return hand.debugAim([tool, job].filter(Boolean).join(' ')); // "byhand aim plug cap", unquoted, is the plug cap
       return hand.debugStart(what);
     },
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
