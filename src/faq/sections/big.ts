@@ -128,7 +128,7 @@ export const BIG = {
       q: 'Why does a brand-new one tick over so much smoother than ours?',
       a: `Because nothing in it is worn yet. A brand-new one keeps its model's beat, so a new RB300 still thumps slowly at tickover, but it loses the lumpiness and most
           of the shake a used one of its kind has, cold as well as warm: it still wants its choke on a cold morning, it just doesn't stumble about once it has it. An old
-          three-wheeler's loose, rattly wheels come tight on a new one too. It roughens as it wears, like any other, from that smoother start, and a service never makes a
+          three-wheeler's loose, rattly wheels lose most of their rattle on a new one too. It roughens as it wears, like any other, from that smoother start, and a service never makes a
           used one as sweet as new.`,
       tip: 'A brand-new vehicle runs sweetly: its beat without the lumps, until it wears.',
     },

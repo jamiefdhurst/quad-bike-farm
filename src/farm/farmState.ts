@@ -227,7 +227,8 @@ export function restoreVehicle(unit: KeptUnit, s: SavedVehicle | null | undefine
   restoreSwap(unit, s.swap); // first: its numbers are the engine's now, and the rest of what is kept goes on top
   if (s.engineOut) unit.engineOut = true;
   // A brand-new one's own engine keeps the smooth running it was dealt this load (#2124): nothing but a swap ever roughens it, and a save
-  // made before it was eased holds its old figure. Any other keeps what the save says.
+  // made before it was eased holds its old figure. Any other keeps what the save says. (With a swap, restoreSwap has already put the swapped
+  // engine's figure on, the same the save holds, so leaving swaps out only says so.)
   const asNew = !!prop(unit.spec, 'brandNew') && !s.swap?.params;
   if (num(s.roughness)) e.params.baseRoughness = asNew ? Math.min(e.params.baseRoughness, s.roughness) : s.roughness;
   if (num(s.hours)) q.usage.hours = s.hours;
