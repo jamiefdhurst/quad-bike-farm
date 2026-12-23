@@ -85,7 +85,7 @@ const SIGN_MAKERS: Partial<Record<string, () => THREE.Object3D>> = {
   ford: () => kit.buildFordSign(),
 };
 
-/** Puts every sign, the gauge, the fingerpost and the stile where laneSigns.js says, each into the group `groupAt(s)` gives for its place along the road. */
+/** Puts every sign, the gauge, the fingerpost and any stile where laneSigns.js says, each into the group `groupAt(s)` gives for its place along the road. */
 function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
   const { heights, fixedBox, random } = c;
   const proto: Partial<Record<string, THREE.Object3D>> = {};
@@ -102,7 +102,7 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     obj.rotation.y = yaw;
     groupAt(s).add(obj);
   };
-  for (const sg of laneSignSpots(road)) { // the fingerpost is placed with the stile below
+  for (const sg of laneSignSpots(road)) { // the fingerpost is placed below, before any stile
     const t = pointAtTangent(road, sg.s);
     // A sign faces the traffic that reads it: back along the way they come, or across the road for a chevron or the gauge.
     const toward = sg.facing === 0 ? { x: -t.tz * sg.side, z: t.tx * sg.side } : { x: -t.tx * sg.facing, z: -t.tz * sg.facing };
@@ -126,13 +126,15 @@ function buildFurniture(road: Road, c: BuildContext, groupAt: GroupAt): void {
     fixedBox(fp.x, heights.heightAt(fp.x, fp.z) + 1, fp.z, LANE_POSTS.fingerpost, 1.1, LANE_POSTS.fingerpost);
   }
   // The stile, shut to anything on wheels by one box, its steps inside it: across the hedge's whole gap where hedge runs up to it, else its own posts and
-  // rail (#1017, laneHedges.js `laneStile`). On foot it is shut too, until stiles are climbed (#709).
+  // rail (#1017, laneHedges.js `laneStile`). On foot it is shut too, until stiles are climbed (#709). Where the footpath leaves on the common there is
+  // none (#1241), but its timber's numbers are still drawn and thrown away, so the ford and the trees after it are dealt as they were
+  // (`BACK_LANE_DRAWS_BEFORE_TREES` in lanePlaces.ts counts them).
   const stile = laneStile(road, (x, z) => heights.heightAt(x, z));
   if (stile) {
     place(kit.buildStile(random), stile.s, stile.side, hedgeOffset(road, stile.s, stile.side), stile.yaw);
     const b = stile.box;
     fixedBox(b.x, b.y, b.z, b.hx, b.hy, b.hz, b.turn);
-  }
+  } else if (road.footpath) kit.stileDraws(random);
 }
 
 function pointAtTangent(road: Road, s: number): { tx: number, tz: number } {
@@ -229,7 +231,7 @@ export function laneTreesAt(c: BuildContext, spots: LaneTreeSpot[]): void {
 export const FURNITURE_STRETCH = 250; // m of road, about, to each group of the lane's furniture: each is left out by distance on its own (#1018)
 
 /**
- * The groups the lane's gates, signs, drains, fingerpost, stile and ford go in, one to each stretch of about `FURNITURE_STRETCH` m of road, all named
+ * The groups the lane's gates, signs, drains, fingerpost, any stile and ford go in, one to each stretch of about `FURNITURE_STRETCH` m of road, all named
  * `backLane` (a set piece in farDetail.ts). One group round the whole loop was 0 m from anywhere inside it and never left out (#1018). `at(s)` is the group
  * for a place `s` m along; `used()` the ones with something in them, in order along the road.
  */
@@ -262,7 +264,7 @@ export function buildBackLaneProps(c: BuildContext): { groups: THREE.Group[], he
   buildFurniture(road, c, stretches.at);
   buildFord(road, c, stretches.at, points);
   laneTreesAt(c, laneTreeSpots(road, random, laneGaps(road))); // where they stand: lanePlaces.ts, which the farm's list of placed things reads (#1228)
-  // The verge: bare at the gates, the stile and the ford, where it is trampled or washed.
+  // The verge: bare at the gates, any stile and the ford, where it is trampled or washed.
   const gaps = laneGaps(road);
   buildVerge(c, road, (s: number, side: number) => gaps.some((g) => Math.abs(s - g.s) < g.half + 1 && (g.side === undefined || g.side === side)));
   const groups = stretches.used();

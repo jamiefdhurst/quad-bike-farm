@@ -36,8 +36,8 @@ export const laneTreeThings = (spots: LaneTreeSpot[], name: string): KitThing[] 
   spots.map((t) => ({ ...box('tree', name, t.x, t.z, LANE_TRUNK.r * t.scale, LANE_TRUNK.r * t.scale, 0, true), round: true }));
 
 /**
- * How many numbers Back Lane's builder draws between its hedges and its trees: the textures of its gates, its depth gauge, fingerpost and stile, and the
- * ford's concrete, stone and kerb. Only drawing them tells how many (a texture's strokes are drawn in loops of random length), so the list deals the trees
+ * How many numbers Back Lane's builder draws between its hedges and its trees: the textures of its gates, its depth gauge, fingerpost and stile (still
+ * drawn where the footpath leaves on the common and no stile stands, #1241), and the ford's concrete, stone and kerb. Only drawing them tells how many (a texture's strokes are drawn in loops of random length), so the list deals the trees
  * after skipping these; `tests/lanePlaces.test.js` builds the lane and fails if the count or a tree is out.
  */
 export const BACK_LANE_DRAWS_BEFORE_TREES = 15368;
@@ -74,7 +74,7 @@ export function laneSignSpots(road: Road): Array<{ kind: string, s: number, side
   });
 }
 
-/** The footpath's fingerpost, 3 m before its stile on the stile's side, or null with no footpath; `s` is the stile's. */
+/** The footpath's fingerpost, 3 m before where the footpath leaves the lane, on its side, or null with no footpath; `s` is the crossing's. */
 export function laneFingerpost(road: Road): { s: number, x: number, z: number } | null {
   if (!road.footpath) return null;
   const s = sAlong(road, road.footpath.at[0], road.footpath.at[1]);

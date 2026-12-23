@@ -374,13 +374,23 @@ export function buildFingerpostArms(random: Random, arms: readonly { lines?: rea
   return g;
 }
 
+const STILE_TIMBER = [122, 104, 80]; // the stile's bare timber, a weathered grey-brown
+
+/**
+ * Draws from `random` the numbers `buildStile` draws (its timber's texture) and builds nothing, for a place a stile was taken from, so what a builder deals
+ * after it stays where it was (Back Lane's footpath on the common, #1241).
+ */
+export function stileDraws(random: Random): void {
+  timberTexture(random, 'bare', STILE_TIMBER).dispose();
+}
+
 /**
  * A timber stile in a hedge or wall, 1.1 m wide across the way through and 1.05 m to its top rail: two posts, two steps and a top rail, with the gap's
  * hedge either side left to the caller. It spans x, with the climb along z.
  */
 export function buildStile(random: Random): THREE.Group {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [122, 104, 80]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', STILE_TIMBER), roughness: 0.95 });
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, rotZ = 0): THREE.Mesh => {
     const m = new THREE.Mesh(worldBox(w, h, d, 1), wood);
     m.position.set(x, y, z);

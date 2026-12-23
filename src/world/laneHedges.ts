@@ -76,17 +76,27 @@ export const FORD_OPEN = 6; // m either side of the ford that the hedges are ope
 export const STILE_HALF = 1.1; // m either side of the stile that the hedge is open
 export const STILE_SOLID_HALF = 0.45; // m either side of the hedge line that the stile is solid: its step boards stand out 0.43 m
 export const STILE_SOLID_TOP = 1.1; // m above the ground that it is solid to, just over its posts
-export const STILE_OWN_HALF = 0.62; // m either side of the stile's middle along the lane that it stands: its posts' outer faces, and a hand
+export const STILE_OWN_HALF = 0.62; // m either side of the stile's middle along the lane that it stands: its posts' outer faces, and a hand (a stile with no hedge beside it; Back Lane has none since #1241)
 
 /**
- * The footpath's stile (#686), or null with no footpath: where it stands on the hedge line, `yaw` turning its rail (local x) along the lane, whether
- * hedge runs up to it on both sides (`hedged`), and `box`, the one fixed collider that shuts it to anything on wheels (#1017). In a hedge the box spans
- * the whole gap (`STILE_HALF` each way along), so nothing slips by beside the posts; with no hedge beside it (the Moor's open side, #713) it is the stile's
- * own posts and rail (`STILE_OWN_HALF`), so it is no invisible wall. `heightAt` lifts the box from just under the lowest ground beneath it to
- * `STILE_SOLID_TOP` over the highest.
+ * Whether the footpath leaves the lane on the common: on the Moor's side between the cattle grids, where the lane is unfenced. A footpath leaving a road
+ * over open-access land has a fingerpost and no stile, as there is no hedge or wall for one to cross (#1241).
+ */
+function footpathOnCommon(road: Road, footpath: NonNullable<Road['footpath']>): boolean {
+  const moor = moorStretch(road);
+  const s = sAlong(road, footpath.at[0], footpath.at[1]);
+  return !!moor && footpathSide(road, footpath) === MOOR_SIDE && s > moor.from && s < moor.to;
+}
+
+/**
+ * The footpath's stile (#686), or null with no footpath or where it leaves on the common (`footpathOnCommon`, #1241): where it stands on the hedge line,
+ * `yaw` turning its rail (local x) along the lane, whether hedge runs up to it on both sides (`hedged`), and `box`, the one fixed collider that shuts it
+ * to anything on wheels (#1017). In a hedge the box spans the whole gap (`STILE_HALF` each way along), so nothing slips by beside the posts; with no
+ * hedge beside it it is the stile's own posts and rail (`STILE_OWN_HALF`), so it is no invisible wall. `heightAt` lifts the box from just under the
+ * lowest ground beneath it to `STILE_SOLID_TOP` over the highest.
  */
 export function laneStile(road: Road, heightAt: (x: number, z: number) => number = () => 0): LaneStile | null {
-  if (!road.footpath) return null;
+  if (!road.footpath || footpathOnCommon(road, road.footpath)) return null;
   const s = sAlong(road, road.footpath.at[0], road.footpath.at[1]);
   const side = footpathSide(road, road.footpath);
   const p = sidePoint(road, s, side, hedgeOffset(road, s, side));
@@ -132,11 +142,14 @@ export function moorStretch(road: Pick<Road, 'moor' | 'samples'>): { from: numbe
   return { from: a, to: b };
 }
 
-/** The hedge's gaps: the gates now, a stile and its footpath when #686's footpath is placed. `kind` names each (gate, ford, stile, common, bridle gate). */
+/**
+ * The hedge's gaps: the gates, the ford, the footpath's stile where the footpath leaves through a hedge (none where it leaves on the common, #1241), and the
+ * common's open side with its bridle gates. `kind` names each (gate, ford, stile, common, bridle gate).
+ */
 export function laneGaps(road: Road): HedgeGap[] {
   const gaps: HedgeGap[] = laneGates(road).map((g) => ({ s: g.s, half: GATE_HALF, side: g.side, kind: 'gate', id: g.id }));
   if (road.ford) gaps.push({ s: sAlong(road, road.ford.at[0], road.ford.at[1]), half: FORD_OPEN, kind: 'ford' }); // the stream runs through the hedge line on both sides
-  if (road.footpath) gaps.push({ s: sAlong(road, road.footpath.at[0], road.footpath.at[1]), half: STILE_HALF, side: footpathSide(road, road.footpath), kind: 'stile' });
+  if (road.footpath && !footpathOnCommon(road, road.footpath)) gaps.push({ s: sAlong(road, road.footpath.at[0], road.footpath.at[1]), half: STILE_HALF, side: footpathSide(road, road.footpath), kind: 'stile' });
   const moor = moorStretch(road);
   if (moor) {
     gaps.push({ s: (moor.from + moor.to) / 2, half: (moor.to - moor.from) / 2, side: MOOR_SIDE, kind: 'common' }); // the common's side is open between the grids (#713)

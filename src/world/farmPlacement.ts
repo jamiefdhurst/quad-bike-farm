@@ -328,7 +328,7 @@ export function farmPlacements(
       const mid = sidePoint(backLane, g.s, g.side, hedgeOffset(backLane, g.s, g.side));
       add(box('gate', `Back Lane's ${g.id} gate`, mid.x, mid.z, 2, 0.12, Math.atan2(-mid.tz, mid.tx), true, { gate: true }));
     }
-    // The footpath's stile, solid (#1017): its gap's own, as a gate is its gateway's.
+    // The footpath's stile, solid (#1017): its gap's own, as a gate is its gateway's. None where the footpath leaves on the common (#1241).
     const stile = laneStile(backLane);
     if (stile) add(box('gate', "Back Lane's stile", stile.x, stile.z, stile.box.hx, stile.box.hz, stile.yaw, true, { gate: true }));
   }
@@ -572,7 +572,7 @@ export function placementContext(
   if (kept) return kept;
   const h = heights ?? createTerrainHeight(layout, new Track(layout.trackPoints));
   // The openings: every gateway of the farm's (`GATEWAYS_PLAN`, through `fields.gateways`), a rectangle `half` m either side of its middle along the line and
-  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, the stile and the bridle gates). A shut one has no way through, so is left out.
+  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, any stile and the bridle gates). A shut one has no way through, so is left out.
   const openings: Opening[] = [];
   for (const g of fields.gateways) {
     if (!g.gap || g.gap.shut) continue; // a way across with no gap of its own (fieldPlan.js) has no opening to keep clear

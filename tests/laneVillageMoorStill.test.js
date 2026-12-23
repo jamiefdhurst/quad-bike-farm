@@ -10,6 +10,11 @@ import { buildARoadProps } from '../src/world/aRoadProps.ts';
 import { buildMoorProps } from '../src/world/moorProps.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
+import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
+import { laneFingerpost } from '../src/world/lanePlaces.ts';
+import { buildStile } from '../src/world/roadSigns.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { glbModel } from './helpers/hedgeModels.js';
 
@@ -40,8 +45,11 @@ function hedgeModel() {
 }
 const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1)), scenes: [], animations: [] });
 
-/** What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered. */
-function built(name) {
+/**
+ * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
+ * `alter(scene, boxes)` changes what it built before it is counted.
+ */
+function built(name, alter = () => {}) {
   const scene = new THREE.Scene();
   const boxes = [];
   const cylinders = [];
@@ -64,6 +72,7 @@ function built(name) {
     laneTexture: () => fakeCanvas(),
   };
   BUILDERS[name](c);
+  alter(scene, boxes);
   scene.updateMatrixWorld(true);
   const drawn = [];
   scene.traverse((o) => {
@@ -77,9 +86,9 @@ function built(name) {
   return { colliders: colliders.length, colliderHash: hash(colliders.join(';')), drawnHash: hash(drawn.join(';')) };
 }
 
-/** Main's, before #1228. */
+/** Main's, before #1228; Back Lane's since its stile came off the common (#1241), main's before that being `WITH_STILE`. */
 const BEFORE = {
-  buildBackLaneProps: { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '42e2bb93' },
+  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '20506ed8' },
   buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '3156b3aa' },
   buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
   buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '6dac52be' },
@@ -93,5 +102,37 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
     const now = built(name);
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+});
+
+/** Back Lane as main built it before #1241, with the footpath's stile standing on the common. */
+const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '42e2bb93' };
+/** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
+const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
+
+describe("Back Lane's stile taken off the common (#1241)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('is all that went: put back where main had it, after the fingerpost, every collider and everything drawn is main\'s', () => {
+    const road = roadNetwork(LAYOUT).road('backLane');
+    const fp = laneFingerpost(road);
+    const now = built('buildBackLaneProps', (scene, boxes) => {
+      // The stile's box was made straight after the fingerpost's, and its model added to the same group straight after the fingerpost's.
+      const at = boxes.findIndex((b) => b[0] === fp.x && b[2] === fp.z);
+      expect(at).toBeGreaterThan(-1);
+      boxes.splice(at + 1, 0, MAIN_STILE_BOX);
+      const post = scene.getObjectsByProperty('name', 'backLane').flatMap((g) => g.children).find((o) => o.position.x === fp.x && o.position.z === fp.z);
+      const s = sAlong(road, road.footpath.at[0], road.footpath.at[1]);
+      const side = footpathSide(road);
+      const p = sidePoint(road, s, side, hedgeOffset(road, s, side));
+      const stile = buildStile(() => 0.5);
+      stile.position.set(p.x, heights.heightAt(p.x, p.z), p.z);
+      stile.rotation.y = Math.atan2(-p.tz, p.tx);
+      const group = post.parent;
+      group.children.splice(group.children.indexOf(post) + 1, 0, stile);
+      stile.parent = group;
+    });
+    expect(now).toEqual(WITH_STILE);
+    expect(BEFORE.buildBackLaneProps.colliders).toBe(WITH_STILE.colliders - 1);
   });
 });
