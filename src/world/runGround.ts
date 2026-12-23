@@ -37,13 +37,14 @@ export const ARK_DOOR = { x: 1.2, z: 0 };
 
 const SALT = { run: 300, scratch: 301, dropping: 302, feather: 303, grain: 304, tuft: 305, sty: 306, hoof: 307, straw: 308, wet: 309 };
 
-/** A soft blob of `colour` at (x, z), `rx` by `rz` metres, fading to nothing at its edge. */
-function blob(c: RunPaintContext, ctx: Ctx, s: number, x: number, z: number, rx: number, rz: number, colour: string): void {
+/** A soft blob of `colour` at (x, z), `rx` by `rz` metres, fading to nothing at its edge; `hold` of the way out it is still at full strength. */
+function blob(c: RunPaintContext, ctx: Ctx, s: number, x: number, z: number, rx: number, rz: number, colour: string, hold = 0): void {
   if (!c.inWin(x, z, Math.max(rx, rz))) return;
   const [px, pz] = c.toPx(x, z);
   const r = Math.max(rx, rz) * s;
   const g = ctx.createRadialGradient(px, pz, 0, px, pz, r);
   g.addColorStop(0, colour);
+  if (hold > 0) g.addColorStop(hold, colour);
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.save();
   ctx.translate(px, pz);
@@ -112,13 +113,20 @@ function paintRun(c: RunPaintContext, ctx: Ctx, s: number, pen: Rect, house: { x
     const [x, z] = inside(pen, random, 0.2);
     blob(c, ctx, s, x, z, 0.2 + random() * 0.35, 0.15 + random() * 0.3, random() < 0.5 ? 'rgba(84,68,46,0.45)' : 'rgba(138,118,86,0.35)');
   }
-  const foot = { x: house.x + HOUSE.rampFoot.x, z: house.z + HOUSE.rampFoot.z };
-  blob(c, ctx, s, foot.x + 0.25, foot.z, 0.75, 0.6, 'rgba(66,50,34,0.85)'); // worn bare and damp at the foot of the ramp, where every hen comes out
   blob(c, ctx, s, house.x, house.z, HOUSE.half.x + 0.4, HOUSE.half.z + 0.4, 'rgba(78,62,42,0.6)'); // the dry, dusty shade under the house
-  const bath = { x: pen.maxX - 1.0, z: pen.maxZ - 0.9 };
-  blob(c, ctx, s, bath.x, bath.z, 0.55, 0.45, 'rgba(70,54,36,0.7)'); // the dust bath: scraped out, its rim thrown up darker
-  blob(c, ctx, s, bath.x, bath.z, 0.42, 0.33, 'rgba(164,146,112,0.9)'); // and its floor dry, pale dust
-  if (!c.fine) return;
+  const fx = house.x + HOUSE.feeder.x;
+  const fz = house.z + HOUSE.feeder.z;
+  // What wears deepest, drawn over the scratches and droppings so they don't hide it: the patch at the ramp's foot, the dust bath, the grain.
+  const worn = (): void => {
+    const foot = { x: house.x + HOUSE.rampFoot.x, z: house.z + HOUSE.rampFoot.z };
+    blob(c, ctx, s, foot.x + 0.3, foot.z, 0.8, 0.65, 'rgba(60,46,32,0.7)'); // worn bare and damp at the foot of the ramp, where every hen comes out
+    blob(c, ctx, s, foot.x + 0.2, foot.z, 0.5, 0.4, 'rgba(44,34,24,0.75)'); // and darkest where they land
+    const bath = { x: pen.maxX - 1.0, z: pen.maxZ - 0.9 };
+    blob(c, ctx, s, bath.x, bath.z, 0.6, 0.5, 'rgba(62,48,32,0.8)'); // the dust bath: scraped out, its rim thrown up darker
+    blob(c, ctx, s, bath.x, bath.z, 0.45, 0.36, 'rgba(184,166,130,0.95)'); // and its floor dry, pale dust
+    blob(c, ctx, s, fx, fz, 0.5, 0.46, 'rgba(196,158,80,0.75)', 0.6); // grain kicked out of the feeder's pan, a golden ring round it
+  };
+  if (!c.fine) return worn();
   // Grass hanging on along the netting, where they can't scratch it out.
   const edge = 2 * (w + d);
   for (let i = 0; i < Math.round(edge / 0.12); i++) {
@@ -153,10 +161,8 @@ function paintRun(c: RunPaintContext, ctx: Ctx, s: number, pen: Rect, house: { x
     const [x, z] = inside(pen, random, 0.15);
     stroke(c, ctx, s, x, z, 0.08 + random() * 0.06, random() * Math.PI * 2, 0.05, plumes[Math.floor(random() * plumes.length)] ?? [236, 232, 222], 0.9, 0.015);
   }
-  // Grain spilt round the feeder: a pale ring where it is kicked out of the pan, and the odd grain further off.
-  const fx = house.x + HOUSE.feeder.x;
-  const fz = house.z + HOUSE.feeder.z;
-  blob(c, ctx, s, fx, fz, 0.42, 0.38, 'rgba(176,140,74,0.45)');
+  worn();
+  // Grain spilt round the feeder, the odd grain further off than the ring.
   for (let i = 0; i < 120; i++) {
     const random = item(SALT.grain, i);
     const a = random() * Math.PI * 2;
