@@ -238,6 +238,13 @@ describe('the crowns: leaves, not blobs (#955)', () => {
     expect(swaying, 'a mesh placed at the world\'s origin would lean from there, by its whole height').toEqual([]);
   });
 
+  it('leans the ivy on an oak\'s trunk with the bark it clings to', () => {
+    const ivy = [];
+    for (const kind of Object.keys(CROWNS)) built[kind].group.traverse((o) => o.isMesh && o.name === 'oakIvy' && ivy.push(o));
+    expect(ivy.length).toBeGreaterThan(0);
+    for (const o of ivy) expect(o.material.userData.sway, o.name).toBe('tree');
+  });
+
   it('keeps each tree under 6,000 triangles, and the fourteen trees of the issue under 44,000 in all, the farm\'s smallest oak', () => {
     const trees = ['loneOak', 'bigOaks', 'loneAsh', 'brookAlders', 'farPond'].flatMap((k) => built[k].group.userData.body.children.filter((o) => o.isGroup));
     expect(trees.length).toBe(14);

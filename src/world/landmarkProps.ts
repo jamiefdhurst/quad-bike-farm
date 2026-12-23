@@ -633,7 +633,9 @@ function fieldOak(
   keepDraws(random, FOLIAGE_DRAWS * clumps);
   bark.add(mesh(twigSprays(leaves, 'oak', twigs, { cards: OAK_CARDS, size: s }), treeLeafMaterial('oak'), 'oakLeaves'));
   swayMaterials(bark, 'tree', SWAY_HEIGHT);
-  detail.add(mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy'));
+  const climbing = mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy');
+  swayMaterials(climbing, 'tree', SWAY_HEIGHT); // its own material, leaning as the bark it clings to leans, so the ivy never stands off the trunk in a wind
+  detail.add(climbing);
   if (hollow) {
     const cave = new THREE.SphereGeometry(0.22 * s, 10, 6);
     cave.scale(0.55, 1.5, 0.9);
