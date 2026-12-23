@@ -5,13 +5,23 @@ import { tiledInstances } from './tiledInstances.ts';
 import { AUTUMN_TINTS, LEAF_COLOURS, conkerSpots } from './autumn.ts';
 import { matrixAt } from './hillProps.ts';
 import { meshMaterials, hasMapAndColour, type LoadedModels } from './assets.ts';
+import { LEAF_KINDS, treeLeafMaterial } from './kits/nature.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
 
-/** Turns the leaves of the oaks, bushes and hedges: the cut-out leaf materials (assets.ts) get an orange or gold tint, each model its own. */
+/**
+ * Turns the leaves of the oaks, bushes and hedges: the cut-out leaf materials (assets.ts) get an orange or gold tint, each model its own. A name
+ * that is a kind of landmark leaf with `Leaves` after it (`oakLeaves`) tints that kind's one material in the nature kit (#955), which every
+ * landmark tree of the kind is built with afterwards.
+ */
 export function applyAutumnTint(models: LoadedModels, tints: Record<string, number[]> = AUTUMN_TINTS): void {
   const done = new Set<THREE.Material>();
   for (const [name, [r, g, b]] of Object.entries(tints)) {
+    const kind = LEAF_KINDS.find((k) => `${k}Leaves` === name);
+    if (kind) {
+      treeLeafMaterial(kind).color.setRGB(r, g, b);
+      continue;
+    }
     models[name]?.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       for (const m of meshMaterials(o)) {
