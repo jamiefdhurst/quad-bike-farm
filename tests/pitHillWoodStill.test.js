@@ -1,0 +1,56 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { BUILDERS, buildOne } from './helpers/pitHillWood.js';
+
+// The pit's, the hill's, the wood's and the landmarks' fittings stand where they stood (#1229). Their four builders work their places out in pure
+// modules, which the placement list reads, and each draws its random numbers in the order it did; these are the numbers main built before that move:
+// every fixed box and every collider made in the physics world (a trunk, a cuboid, the hut steps' hull), every oak and bush handed to the scatter, every
+// trunk the winch may hook, and every mesh's vertices, matrix and instances, built on the farm's ground from each builder's own stream as buildProps runs
+// it. A change that moves anything of theirs, or draws one number more or less before something it places, changes a hash here.
+
+/** FNV-1a over a string, as hex. */
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
+
+/** What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered. */
+function built(name) {
+  const { scene, boxes, made, oaks, bushes, anchors } = buildOne(name);
+  scene.updateMatrixWorld(true);
+  const drawn = [];
+  scene.traverse((o) => {
+    if (o.isMesh) {
+      drawn.push(`${o.name}|${fixed(o.matrixWorld.elements, 4)}|${fixed(o.geometry.getAttribute('position').array, 3)}`);
+      if (o.isInstancedMesh) drawn.push(`${o.count}|${fixed(o.instanceMatrix.array.slice(0, o.count * 16), 4)}`);
+    }
+  });
+  const matrices = (list) => list.map((m) => fixed(m.elements, 4)).join(';');
+  drawn.push(...oaks.map((l, i) => `oaks ${i}:${matrices(l)}`), ...bushes.map((l, i) => `bushes ${i}:${matrices(l)}`));
+  drawn.push(...anchors.map((a) => `anchor ${fixed([a.x, a.y, a.z, a.r], 4)}`));
+  const colliders = [
+    ...boxes.map((b) => `box|${fixed(b, 5)}`),
+    ...made.map((d) => `${d.shape}|${fixed(d.args.flat(), 5)}|${fixed(d.at, 5)}|${d.turn ? fixed(d.turn, 5) : '-'}|${d.set.join(',')}`),
+  ];
+  return { colliders: colliders.length, colliderHash: hash(colliders.join(';')), drawnHash: hash(drawn.join(';')) };
+}
+
+/** Main's, before #1229. */
+const BEFORE = {
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '31c667ee' },
+  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: '785b82ce' },
+  buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
+  buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '04981289' },
+};
+
+describe("the pit's, the hill's, the wood's and the landmarks' fittings stand where they stood (#1229)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it.each(Object.keys(BUILDERS))('%s: every collider and everything drawn as main built it', (name) => {
+    const now = built(name);
+    if (process.env.PIT_HILL_WOOD_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
+    expect(now).toEqual(BEFORE[name]);
+  });
+});
