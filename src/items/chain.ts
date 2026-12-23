@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
 import type { TowedQuad, XYZ } from './towShapes.ts';
+import { forgedHook } from '../vehicle/detail/linkChain.ts';
+import { workshopMaterial } from '../world/kits/workshop.ts';
 
 // The tractor's tow chain. Take it off the drawbar (X, looking at the tractor), walk the hook to a quad and hook it on (E), then drive
 // off: the chain is short, with no winch, so the tractor has to back up to the quad and pull. It's strong enough for a quad sunk past
@@ -47,7 +49,7 @@ export class Chain<Q extends TowedQuad = TowedQuad> {
   declare target: TowedQuad | null;
   declare slack: number;
   declare tight: boolean;
-  declare handHook: THREE.Mesh;
+  declare handHook: THREE.Group;
   declare points: Float32Array;
   declare line: THREE.Line;
   declare from: THREE.Vector3;
@@ -63,7 +65,8 @@ export class Chain<Q extends TowedQuad = TowedQuad> {
     this.slack = 0; // metres of chain between the pin and the hook while hooked
     this.tight = false;
 
-    this.handHook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI * 1.5), new THREE.MeshStandardMaterial({ color: 0x55585b, metalness: 0.8, roughness: 0.5 }));
+    // A forged hook with its safety latch, black and worn to bright steel at its saddle and tip (#1358); the chain runs from its eye, at its origin.
+    this.handHook = forgedHook({ paint: workshopMaterial('paint', { colour: '#26282a', chips: 0.7, oil: 0.3 }), steel: workshopMaterial('steel', { oil: 0.3 }) });
     holdInView(this.handHook, 'chainHook'); // only its tip shows (heldView.ts)
 
     this.points = new Float32Array(SAG_POINTS * 3);
