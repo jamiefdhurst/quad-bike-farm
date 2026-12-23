@@ -214,6 +214,20 @@ describe('the answers on tyre pressures and the compressor (#2121)', () => {
   });
 });
 
+describe('the answers on a brand-new vehicle say it runs sweetly (#2124)', () => {
+  const entry = (q) => FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === q);
+
+  it('says it runs sweetly, keeps its beat, still wants its choke and roughens as it wears', () => {
+    expect(entry('Do brand-new vehicles ever come up in the small ads?').a).toMatch(/and it runs sweetly/);
+    const e = entry('Why does a brand-new one tick over so much smoother than ours?');
+    expect(e.a).toMatch(/keeps its model's beat/);
+    expect(e.a).toMatch(/loses the lumpiness and most\s+of the shake/);
+    expect(e.a).toMatch(/still wants its choke/);
+    expect(e.a).toMatch(/roughens as it wears, like any other/);
+    expect(e.tip).toMatch(/^A brand-new vehicle runs sweetly/);
+  });
+});
+
 describe('the answer on mending a puncture in the field (#1862)', () => {
   it('says where the foot pump lives, the tool board, before the steps', () => {
     const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === 'How do I mend a puncture in the field?');
