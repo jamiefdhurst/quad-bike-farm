@@ -414,7 +414,8 @@ export function plantAtlas(): THREE.CanvasTexture {
 
 /** The plants' material: the atlas, cut out where it is see-through, both faces, tinted by each instance's colour and each part's vertex colour. */
 export function plantMaterial(): THREE.MeshLambertMaterial {
-  return new THREE.MeshLambertMaterial({ map: plantAtlas(), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  const page = typeof document !== 'undefined'; // with no page to draw on (a test in Node, as the workshop kit's), the material without its atlas
+  return new THREE.MeshLambertMaterial({ map: page ? plantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
 }
 
 const WHITE_UV = [(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5];

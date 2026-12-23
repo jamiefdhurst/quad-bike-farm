@@ -4,12 +4,14 @@ import type { ItemWorld, GroundSpot } from './itemShapes.ts';
 import { Parts } from '../world/parts.ts';
 import { barkMaterial, cutEndMaterial } from '../world/kits/timber.ts';
 import { workshopMaterial } from '../world/kits/workshop.ts';
+import { plantMaterial, strip } from '../world/kits/nature.ts';
 
 // A bundle of hedge cuttings, tied with twine, lying by the south hedge. Pick one up with E (empty-handed), carry it to the bonfire site and
 // press E there to put it on the pile, or put it down with G. Three make a fire (world/bonfire.js).
 
-const leaf = new THREE.MeshStandardMaterial({ color: 0x4a5a2a, roughness: 0.8, side: THREE.DoubleSide });
-const leafPale = new THREE.MeshStandardMaterial({ color: 0x6f7d36, roughness: 0.8, side: THREE.DoubleSide }); // the odd leaf turning
+let sharedLeaves: THREE.Material | null = null;
+/** The plants' material, made once for every bundle (the kit makes a new one each time it is asked). */
+const leavesMaterial = (): THREE.Material => (sharedLeaves ??= plantMaterial());
 const BARK_TILE = 0.5; // the bark's texture, metres a tile
 
 /** A stick's cylinder with the bark laid along it in metres. */
@@ -27,18 +29,13 @@ function slant<T extends THREE.BufferGeometry>(geo: T, y: number, slope: number)
   return geo;
 }
 
-/** A spray of `count` small leaves round a point, each an oval card turned its own way, out to `s` from it. */
-function leafSpray(s: number, count: number, seed: number): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < count; k++) {
-    const turn = seed + k * 2.39996; // the golden angle, so they never line up
-    const size = 0.016 + 0.008 * ((k * 0.37 + seed) % 1);
-    const leafGeo = new THREE.CircleGeometry(1, 7).scale(size * 0.55, size, 1).translate(0, size, 0); // its stalk at the point
-    leafGeo.rotateX(-0.9 - 0.5 * ((k * 0.61) % 1)).rotateY(turn);
-    leafGeo.translate(Math.cos(turn) * s * 0.5 * ((k + 1) / count), 0.01 * (k % 3), Math.sin(turn) * s * 0.5 * ((k + 1) / count));
-    out.push(leafGeo);
-  }
-  return out;
+/**
+ * A few sprays of leaves left on the cuttings at a point, `s` long: the nature kit's birch sprays (leaves along a twig, cut out of the plants'
+ * atlas), lying out from the bundle each its own way, as the plants on the farm are drawn (#738's recheck: plain green ovals before).
+ */
+function leafSprays(s: number, seed: number): THREE.BufferGeometry[] {
+  return [0, 1, 2].map((k) => strip({ yaw: seed + k * 2.39996, len: s * 2.4, width: 0.09, lean: 1.1 + 0.2 * k, droop: 0.4, segs: 3, col: 'birch', taper: 0.2,
+    shade: k === 2 ? '#d8d0a0' : '#ffffff' })); // the golden angle apart, so they never line up; the odd one turning
 }
 
 /**
@@ -50,6 +47,7 @@ export function buildBundle(random: () => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'brushwood';
   const parts = new Parts();
+  const leaves = leavesMaterial();
   const bark = barkMaterial();
   const cut = cutEndMaterial();
   const twine = workshopMaterial('plastic', { colour: '#e0721c', dust: 0.4 });
@@ -91,7 +89,7 @@ export function buildBundle(random: () => number): THREE.Group {
     const x = -0.5 + random();
     const y = 0.09 + random() * 0.04;
     const z = (random() - 0.5) * 0.12;
-    leafSpray(s, 9, i * 1.7).forEach((geo, k) => parts.add(k % 3 ? leaf : leafPale, geo, x, y, z)); // a few leaves left on the cuttings
+    for (const geo of leafSprays(s, i * 1.7)) parts.add(leaves, geo, x, y, z); // a few leaves left on the cuttings
   }
   // The baler twine: a band drawn tight round the sticks where it crosses them (each way out, as far as the furthest stick reaches), knotted on
   // top, its two tails hanging.
