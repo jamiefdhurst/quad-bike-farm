@@ -46,7 +46,8 @@ export function stockKey(step: string): string {
 
 /** The wheels a tyre job goes round, by their names on every model, front left first. */
 export const VALVE_WHEELS = ['fl', 'fr', 'rl', 'rr'];
-const WHEEL_SAID: Record<string, string> = { fl: 'front left', fr: 'front right', rl: 'rear left', rr: 'rear right' };
+/** Each wheel in words, by its valve's name. */
+export const WHEEL_SAID: Record<string, string | undefined> = { fl: 'front left', fr: 'front right', rl: 'rear left', rr: 'rear right' };
 
 const turn = (text: string, tool?: string): StepDef => ({ id: 'turn', text, kind: 'turn', each: 0.35, ...(tool ? { tool } : {}) });
 

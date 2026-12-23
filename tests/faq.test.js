@@ -185,6 +185,34 @@ describe('new since last time', () => {
   });
 });
 
+describe('the answers on tyre pressures and the compressor (#2121)', () => {
+  const entry = (q) => FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === q);
+
+  it('says the foot pump sets a pressure anywhere and a thumb lets one down, with no compressor', () => {
+    const e = entry("How do I set one tyre's pressure?");
+    expect(e.a).toMatch(/^With the foot pump, anywhere/);
+    expect(e.a).toMatch(/empty hands,\s+hold <kbd>E<\/kbd> on its valve/);
+    expect(e.tip).toMatch(/^Foot pump in your hands, hold E on a tyre valve/);
+    expect(e.a).not.toMatch(/the toolbox can't change a pressure/);
+  });
+
+  it('says the compressor is the quick way', () => {
+    expect(entry("How do I set one tyre's pressure?").a).toMatch(/compressor .* does the same about four times quicker/s);
+    expect(entry('What does each piece of the shed kit mend?').a).toMatch(/^The compressor sets tyre pressures \(about four times quicker than the foot pump\)/);
+  });
+});
+
+describe('the answer on mending a puncture in the field (#1862)', () => {
+  it('says where the foot pump lives, the tool board, before the steps', () => {
+    const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === 'How do I mend a puncture in the field?');
+    const board = e.a.indexOf('it lives on the tool board');
+    expect(board).toBeGreaterThanOrEqual(0);
+    expect(board).toBeLessThan(e.a.indexOf('Put the toolbox down by it'));
+    expect(board).toBeLessThan(e.a.indexOf('runs a hand round the tread'));
+    expect(e.tip).toMatch(/^Fetch the foot pump from the tool board/);
+  });
+});
+
 describe('the answer on how fast faults come (#1168)', () => {
   it('does not say the toolbox lists what is wrong: nothing gives a fault away', () => {
     const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q.startsWith('How quickly does something go wrong'));

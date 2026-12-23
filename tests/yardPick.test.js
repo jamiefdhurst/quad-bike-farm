@@ -1,20 +1,12 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { Bench } from '../src/workshop/bench.ts';
+import { yardGame } from './helpers/yardGame.js';
 import { HandJobHost } from '../src/workshop/handJobHost.ts';
-import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { JOB_SPECS } from '../src/workshop/handJob.ts';
-import { Workshop } from '../src/workshop/workshop.ts';
 import { YardPick } from '../src/workshop/yardPick.ts';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.ts';
-import { ToolKit } from '../src/items/toolKit.ts';
-import { applyIdle } from '../src/vehicle/quadVariation.ts';
-import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
-import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
-import { TyreSet } from '../src/vehicle/tyres.ts';
-import { faultKindsFor } from '../src/vehicle/faults.ts';
+import { PANEL_TOOLS } from '../src/items/toolKit.ts';
 
 // The toolbox panel is gone (#1616): the box goes down open by a vehicle, and every job it offered starts on the vehicle's own part.
 
@@ -129,42 +121,8 @@ describe('every job the panel offered is on a part of every vehicle (#1616)', ()
 });
 
 /** The Farm 300 with its real model and params, by a toolbox standing open, in a stand-in game round the real toolbox and picker. */
-function yard(id = 'farm300') {
-  const v = models.find((m) => m.id === id);
-  const spec = v.spec;
-  const engine = { ...DEFAULT_ENGINE_PARAMS, ...spec.engine };
-  const vehicle = { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle };
-  applyIdle(engine, vehicle, spec.idleRange[0]);
-  const tyres = new TyreSet();
-  const kinds = faultKindsFor({ gearbox: spec.tractor || spec.manual ? {} : null, manual: !!spec.manual, tractor: !!spec.tractor, car: !!spec.car, utv: !!spec.utv, chainDrive: !!spec.chainDrive, engine, fuel: spec.fuel ?? {} });
-  const model = v.model; // shared: a clone can't copy what jobs leave in userData
-  const quad = {
-    model, params: vehicle, speed: 0, position: new THREE.Vector3(0, 0, 0), layout: { wheels: v.layout.wheels }, tyres, liftSeat: null, tipBed: null,
-    fuel: { params: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel }, airLock: 0, hasWater: false, diesel: 0, bowlDiesel: 0 }, physics: { applyParams: vi.fn() },
-    faults: { started: {}, levels: {}, caps: {}, canHave: (k) => kinds.has(k), fix: vi.fn(() => false) },
-    filter: { isClean: true, state: 'clean' },
-  };
-  const unit = { id, model: id, label: spec.name, spec, quad, engine: { params: engine, dayTemp: 12, dayDamp: 0.5, bore: 0, isRunning: false, state: 'off', wear: 0, scuff: 0, silencerOff: false, silencerBlown: 0, dieselSoak: 0 }, smoke: { params: { warmDensity: 0.2 } } };
-  const kit = new ToolKit();
-  kit.put('socketSet', 'box');
-  const wheels = [];
-  const toolbox = { held: false, carried: false, model: { position: new THREE.Vector3(1.2, 0, 0) } };
-  const game = {
-    scene: new THREE.Scene(), camera: new THREE.Object3D(), units: [unit], toolbox, handsFull: false,
-    interaction: { items: [], add(i) { this.items.push(i); return i; } },
-    player: { isRiding: false, lookEnabled: true, moveEnabled: true },
-    hud: { toast: vi.fn() }, audioHub: { useCue: vi.fn() }, companions: [], shed: null, spares: { count: () => 9, has: () => true, take: vi.fn(), give: vi.fn() },
-    toolBoard: { kit, standingOpen: true, panelWhyNot: () => null, models: {}, sync: vi.fn() },
-    tools: { putToolboxDown: vi.fn(() => (toolbox.held = false)) },
-    openWheel: (title, options) => wheels.push({ title, options }),
-    world: { heightAt: () => 0 }, podRack: null, utvTainted: () => false, input: { isDown: () => false, wasPressed: () => false },
-  };
-  const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...DEFAULT_BENCH_PARAMS }, unit: null, job: null, held: null, hidden: [], services: new Map(), render: () => {}, say: vi.fn(), close: vi.fn() });
-  bench.hand = new HandJobHost(game, bench);
-  game.bench = bench;
-  game.workshop = new Workshop(game);
-  game.yardPick = new YardPick(game);
-  return { game, unit, wheels, pick: game.yardPick, ws: game.workshop };
+function yard(id = 'farm300', options = {}) {
+  return yardGame(models.find((m) => m.id === id), options);
 }
 
 const groupWith = (pick, id) => pick.groups.find((g) => g.jobs.some((j) => j.id === id));
@@ -335,5 +293,87 @@ describe('the targets on a vehicle\'s parts', () => {
     expect(pick.proxies).toHaveLength(21);
     expect(new Set(pick.proxies.map((p) => p.geometry))).toEqual(new Set([pick.proxyGeometry]));
     expect(new Set(pick.proxies.map((p) => p.material))).toEqual(new Set([pick.proxyMaterial]));
+  });
+});
+
+describe('a slow puncture, from the foot pump on the tool board to the job (#1862)', () => {
+  /**
+   * The Farm 300 with a slow puncture in its rear left tyre, you beside it, the toolbox open by it or not (`box`), and the foot pump
+   * `pump`: 'box', 'board' or 'held'. The tyre valves' own targets (tyreValves.ts, #2121) are there too.
+   */
+  const punctured = (pump, { box = true } = {}) => {
+    const t = yard('farm300', { valves: true });
+    Object.assign(t.unit.quad.faults, { started: { puncture: true }, levels: { puncture: 0.5 }, caps: { puncture: 1 }, tyre: 2 });
+    t.unit.quad.tyres.psi[2] = 1.6;
+    const kit = t.kit;
+    if (pump === 'held') {
+      kit.takeOut('footPump');
+      t.game.handsFull = true; // a tool in your hands fills them (game.ts handsFull)
+    } else kit.put('footPump', pump);
+    t.game.toolBoard.panelWhyNot = (job) => kit.whyNot(PANEL_TOOLS[job] ?? [], false); // as the tool board says it (toolBoard.ts)
+    t.game.toolBoard.standingOpen = box;
+    t.pick.update(1);
+    t.valves.update(1);
+    return t;
+  };
+  const itemOf = (t, proxy) => t.game.interaction.items.find((x) => x.target === proxy);
+  /** What each tyre and valve you can look at offers now, by its name and wheel: the box's parts, then the valves' own. */
+  const offered = (t) => [
+    ...t.pick.groups.map((g, i) => [`${g.name} ${g.wheel ?? g.at?.node?.replace(/^wheel_/, '') ?? ''}`, itemOf(t, t.pick.proxies[i])]),
+    ...t.valves.valves.map((v, i) => [`valve ${v.wheel}`, itemOf(t, t.valves.proxies[i])]),
+  ].filter(([name, item]) => /tyre|valve/.test(name) && item.isAvailable()).map(([name, item]) => `${name}: ${JSON.stringify(item.prompt())}`);
+  const tyreOf = (t) => {
+    const i = t.pick.groups.findIndex((g) => g.jobs.some((j) => j.id === 'puncture'));
+    const item = itemOf(t, t.pick.proxies[i]);
+    return { group: t.pick.groups[i], item, available: item.isAvailable(), prompt: item.prompt() };
+  };
+
+  it('the punctured tyre offers the job with the pump in the box', () => {
+    const t = punctured('box');
+    const tyre = tyreOf(t);
+    expect(tyre.group.name).toBe('tyre');
+    expect(tyre.group.at.node).toBe('wheel_rl');
+    expect(tyre.available).toBe(true);
+    expect(tyre.prompt).toEqual({ action: 'Pump and patch the tyres', keys: [] });
+    t.pick.use(tyre.group);
+    expect(t.game.bench.hand.hand?.job.kind).toBe('plugTyre');
+  });
+
+  it('with the pump on the tool board, the tyre says where the pump is, and E there starts nothing', () => {
+    const t = punctured('board');
+    const tyre = tyreOf(t);
+    expect(tyre.available).toBe(true);
+    expect(tyre.prompt).toEqual({ info: 'The foot pump is on the tool board: fetch it to pump and patch the tyres', keys: [] });
+    t.pick.use(tyre.group);
+    expect(t.game.bench.hand.active).toBe(false);
+  });
+
+  it('with the pump in your hands, the tyre offers the job, which starts with it to hand', () => {
+    const t = punctured('held');
+    const tyre = tyreOf(t);
+    expect(tyre.available).toBe(true);
+    expect(tyre.prompt).toEqual({ action: 'Pump and patch the tyres', keys: [] });
+    t.pick.use(tyre.group);
+    expect(t.game.bench.hand.hand?.job.kind).toBe('plugTyre');
+  });
+
+  it('what each tyre and valve offers at each point, from the pump on its outline to the job', () => {
+    const say = {};
+    for (const [name, pump, box] of [['box', 'box', true], ['board', 'board', true], ['held', 'held', true], ['held, no box', 'held', false], ['no box', 'board', false]]) {
+      say[name] = offered(punctured(pump, { box }));
+    }
+    const t = punctured('box');
+    const rl = (t.unit.quad.tyres.psi[2] * (1 - t.unit.quad.tyres.P.flatDrop * 0.5)).toFixed(1);
+    const work = '{"action":"Work on the tyre valve","keys":[]}';
+    const pumpUp = (w, words, psi = '4.0', then = '') => `valve ${w}: {"action":"Pump the ${words} tyre up (${psi} psi)${then}","hold":true,"keys":[["G","Put the foot pump down"]]}`;
+    const letDown = (w, words, psi = '4.0') => `valve ${w}: {"action":"Let the ${words} tyre down (${psi} psi)","hold":true,"keys":[]}`;
+    const mended = ": it won't hold until the puncture is mended. ";
+    expect(say).toEqual({
+      'box': [`tyre valve fl: ${work}`, `tyre valve fr: ${work}`, `tyre valve rl: ${work}`, `tyre valve rr: ${work}`, 'tyre rl: {"action":"Pump and patch the tyres","keys":[]}'],
+      'board': [`tyre valve fl: ${work}`, `tyre valve fr: ${work}`, `tyre valve rl: ${work}`, `tyre valve rr: ${work}`, 'tyre rl: {"info":"The foot pump is on the tool board: fetch it to pump and patch the tyres","keys":[]}'],
+      'held': ['tyre rl: {"action":"Pump and patch the tyres","keys":[]}', pumpUp('fl', 'front left'), pumpUp('fr', 'front right'), pumpUp('rl', 'rear left', rl, `${mended}Start \\"Pump and patch the tyres\\" on the tyre`), pumpUp('rr', 'rear right')],
+      'held, no box': [pumpUp('fl', 'front left'), pumpUp('fr', 'front right'), pumpUp('rl', 'rear left', rl, `${mended}Put the toolbox down by it first`), pumpUp('rr', 'rear right')],
+      'no box': [letDown('fl', 'front left'), letDown('fr', 'front right'), letDown('rl', 'rear left', rl), letDown('rr', 'rear right')],
+    });
   });
 });

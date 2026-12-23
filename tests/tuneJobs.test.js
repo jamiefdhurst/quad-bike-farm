@@ -1,5 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems } from '../src/workshop/handJob.ts';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { HandJob, HAND, JOB_SPECS, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, jobSpec, specProblems } from '../src/workshop/handJob.ts';
+import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.ts';
+import { buildAllModels } from './helpers/vehicleModels.js';
+import { yardGame } from './helpers/yardGame.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
+import { EngineModel } from '../src/engine/engineModel.ts';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
+import { MotWear } from '../src/farm/mot.ts';
+import { stream } from '../src/core/random.ts';
+import { getTuningGroups, TUNE } from '../src/core/tuning.ts';
+import { tuningTree } from '../src/console/gameTree.ts';
+import { resolve } from '../src/console/shell.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop/benchJobs.ts';
 import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../src/workshop/tuneSteps.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
@@ -270,7 +285,7 @@ function toolbox(spec = QUAD_SPECS.find((s) => s.id === 'hornet')) {
     spec,
     engine: { params: engine, dayTemp: 12, dayDamp: 0.5, bore: 0 },
     smoke: { params: { warmDensity: 0.2 } },
-    quad: { params: vehicle, fuel: { params: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel } }, tyres, physics: { applyParams: vi.fn() }, layout: { wheels: ['fl', 'fr', 'rl', 'rr'].map((w) => ({ name: `wheel_${w}` })) } },
+    quad: { params: vehicle, fuel: { params: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel } }, tyres, faults: { started: {}, levels: {} }, physics: { applyParams: vi.fn() }, layout: { wheels: ['fl', 'fr', 'rl', 'rr'].map((w) => ({ name: `wheel_${w}` })) } },
   };
   const shelf = { n: { jet: 3 }, has(p) { return (this.n[p] ?? 0) > 0; }, take(p) { this.n[p]--; }, give(p) { this.n[p] = (this.n[p] ?? 0) + 1; }, count(p) { return this.n[p] ?? 0; } };
   const onTinker = vi.fn();
@@ -379,11 +394,12 @@ describe('back to stock by hand (#1470)', () => {
     expect(ws.tuneWhyNot(unit, STOCK_KIND)).toBe('It is as it came already');
   });
 
-  it('wants the compressor in reach for the tyres', () => {
+  it('wants the compressor in reach for the tyres, or without it the foot pump to hand (#2121)', () => {
     const { ws, unit } = toolbox();
     ws.pressureWhyNot = () => 'No compressor';
+    ws.game.toolBoard = { kit: new ToolKit() }; // the foot pump on its outline on the tool board
     ws.entryFor(unit);
-    expect(ws.tuneWhyNot(unit, 'tyresUp')).toBe('No compressor');
+    expect(ws.tuneWhyNot(unit, 'tyresUp')).toBe('The foot pump is on the tool board');
     expect(ws.tuneWhyNot(unit, 'idleUp')).toBeNull();
   });
 });
@@ -515,3 +531,301 @@ describe('back to stock run by the hand job host (#1470)', () => {
     expect(h.snap()).toBe(before);
   });
 });
+
+describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#2121)', () => {
+  let farm300;
+  beforeAll(async () => {
+    [farm300] = await buildAllModels(['farm300']);
+  });
+
+  /** The Farm 300 on a farm with no compressor, the toolbox shut, you beside it; `pump` 'held', 'box' or 'board'. */
+  const yard = ({ pump = 'held', box = false, compressor = false } = {}) => {
+    const t = yardGame(farm300, { valves: true, compressor });
+    t.game.toolBoard.standingOpen = box;
+    if (pump === 'held') {
+      t.kit.takeOut('footPump');
+      t.game.handsFull = true; // a tool in your hands fills them (game.ts handsFull)
+    } else t.kit.put('footPump', pump);
+    t.pick.update(1);
+    t.valves.update(1);
+    return t;
+  };
+  const valveAt = (t, wheel) => {
+    const i = t.valves.valves.findIndex((v) => v.wheel === wheel);
+    return t.game.interaction.items.find((x) => x.target === t.valves.proxies[i]);
+  };
+  /** E held on the valve on `wheel` for `seconds` in frames of 1/60 s, as the game hands it on: to the valve, then to the job's own part. */
+  const holdValve = (t, wheel, seconds) => {
+    const host = t.game.bench.hand;
+    const valve = valveAt(t, wheel);
+    valve.interact();
+    let s = 0;
+    for (; s < seconds && !host.active; s += 1 / 60) valve.hold(1 / 60);
+    const part = t.game.interaction.items.find((x) => x.target === host.proxies[`valve_${wheel}`]);
+    let said = '';
+    for (; s < seconds && host.hand?.holding; s += 1 / 60) {
+      part.hold(1 / 60);
+      said = host.status() ?? said;
+    }
+    if (host.hand?.holding) host.handle(host.hand.release());
+    return said;
+  };
+  const P = DEFAULT_BENCH_PARAMS;
+  const stroke = 0.3 * P.holdScale * DEFAULT_HAND_JOB_PARAMS.pumpSlow; // seconds a click of the foot pump takes
+
+  it('the foot pump held on a soft tyre\'s valve raises it half a psi a click, a stroke at a time, the gauge read under the crosshair', () => {
+    const t = yard();
+    t.unit.quad.tyres.psi[0] = 2.5;
+    expect(t.valves.unit).toBe(t.unit);
+    const fl = valveAt(t, 'fl');
+    expect(fl.isAvailable()).toBe(true);
+    expect(fl.prompt()).toEqual({ action: 'Pump the front left tyre up (2.5 psi)', hold: true, keys: [['G', 'Put the foot pump down']] });
+    expect(fl.feedback).toBe('hold');
+    const said = holdValve(t, 'fl', t.valves.params.windUp + 2 * stroke + 0.1);
+    expect(t.unit.quad.tyres.psi[0]).toBeCloseTo(3.5);
+    expect(said).toContain("Pump the front left tyre up with the foot pump: let go at the pressure you want: the tyre valve, on the front left wheel's rim, with the foot pump");
+    expect(said).toMatch(/\nThe gauge: 3\.\d psi$/);
+    expect(t.game.audioHub.useCue).toHaveBeenCalledWith('pump');
+    expect(t.game.bench.hand.active).toBe(false); // let go, the job is done
+    expect(t.ws.offStock(t.unit)).toContain('tyres'); // counted as aired by hand, as the compressor's are
+  });
+
+  it('is four times slower than the compressor, by the tunable "Jobs by hand" pumpSlow', () => {
+    const t = yard();
+    t.unit.quad.tyres.psi[0] = 2;
+    holdValve(t, 'fl', t.valves.params.windUp + stroke + 0.05);
+    expect(t.unit.quad.tyres.psi[0]).toBeCloseTo(2.5); // one stroke
+    t.game.bench.hand.params.pumpSlow = 1; // as quick as the compressor's line
+    holdValve(t, 'fl', t.valves.params.windUp + stroke + 0.05);
+    expect(t.unit.quad.tyres.psi[0]).toBeCloseTo(2.5 + 4 * 0.5);
+    expect(HAND_JOB_PARAM_RANGES.pumpSlow).toEqual([1, 10, 0.5]);
+    // In the Tune tab's "Jobs by hand" (items) and the console's tune.jobs-by-hand.pumpSlow, on the host's own params.
+    const g = getTuningGroups().findLast((x) => x.name === 'Jobs by hand');
+    expect(g.category).toBe(TUNE.items);
+    const node = resolve(tuningTree(), 'jobs-by-hand.pumpSlow').node;
+    node.set(6);
+    expect(g.params.pumpSlow).toBe(6);
+  });
+
+  it('a tap lets nothing in: the wind-up comes first', () => {
+    const t = yard();
+    t.unit.quad.tyres.psi[0] = 2;
+    holdValve(t, 'fl', t.valves.params.windUp - 0.05);
+    expect(t.game.bench.hand.active).toBe(false);
+    expect(t.unit.quad.tyres.psi[0]).toBe(2);
+  });
+
+  it('with empty hands lets it down a click at a time, a hiss each, with no compressor', () => {
+    const t = yard({ pump: 'board' });
+    t.unit.quad.tyres.psi[1] = 4;
+    const fr = valveAt(t, 'fr');
+    expect(fr.prompt()).toEqual({ action: 'Let the front right tyre down (4.0 psi)', hold: true, keys: [] });
+    holdValve(t, 'fr', t.valves.params.windUp + 2 * 0.3 * P.holdScale + 0.05);
+    expect(t.unit.quad.tyres.psi[1]).toBeCloseTo(3);
+    expect(t.game.audioHub.useCue).toHaveBeenCalledWith('hiss');
+  });
+
+  it("offers nothing with anything else in your hands, riding, by a moving vehicle, from afar or under a barn find's tarp", () => {
+    const t = yard({ pump: 'board' });
+    t.kit.takeOut('spanner10');
+    t.game.handsFull = true;
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.kit.put('spanner10', 'box');
+    t.game.handsFull = false;
+    t.unit.quad.speed = 3;
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.unit.quad.speed = 0;
+    t.game.player.isRiding = true;
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.game.player.isRiding = false;
+    t.valves.update(1);
+    expect(t.valves.unit).toBe(t.unit);
+    t.game.player.position.set(6, 0, 0);
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.game.player.position.set(1.4, 0, 0.6);
+    t.unit.barnFind = { tarpOff: false }; // a barn find still under its tarp
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.unit.barnFind.tarpOff = true;
+    t.valves.update(1);
+    expect(t.valves.unit).toBe(t.unit);
+  });
+
+  it('with empty hands leaves the valves to the toolbox standing open by it, and with the foot pump takes them over', () => {
+    const t = yard({ pump: 'board', box: true });
+    expect(t.pick.unit).toBe(t.unit);
+    expect(t.valves.unit).toBeNull();
+    const u = yard({ pump: 'held', box: true });
+    expect(u.valves.unit).toBe(u.unit);
+    const pickValve = u.pick.groups.findIndex((g) => g.name === 'tyre valve');
+    expect(u.game.interaction.items.find((x) => x.target === u.pick.proxies[pickValve]).isAvailable()).toBe(false);
+  });
+
+  it('held on past what the tyre is rated for, it is forced, in the compressor\'s words', () => {
+    const t = yard();
+    const max = t.unit.quad.tyres.P.maxPsi;
+    t.unit.quad.tyres.psi[0] = max - 0.5;
+    holdValve(t, 'fl', t.valves.params.windUp + 2 * stroke + P.turnForce * P.holdScale * DEFAULT_HAND_JOB_PARAMS.pumpSlow + 0.2);
+    expect(t.unit.quad.tyres.psi[0]).toBeCloseTo(max);
+    expect(t.game.hud.toast).toHaveBeenCalledWith('Too much air: the tyre was blown up past what it is rated for', 3);
+  });
+
+  it('a punctured tyre pumps up, saying it won\'t hold until it is mended, and how', () => {
+    const t = yard();
+    Object.assign(t.unit.quad.faults, { started: { puncture: true }, levels: { puncture: 0.5 }, caps: { puncture: 1 }, tyre: 2 });
+    t.unit.quad.tyres.psi[2] = 2;
+    t.valves.update(1);
+    const rl = valveAt(t, 'rl');
+    const flat = 2 * (1 - t.unit.quad.tyres.P.flatDrop * 0.5);
+    expect(rl.prompt()).toEqual({ action: `Pump the rear left tyre up (${flat.toFixed(1)} psi): it won't hold until the puncture is mended. Put the toolbox down by it first`, hold: true, keys: [['G', 'Put the foot pump down']] });
+    expect(valveAt(t, 'fl').prompt().action).toBe('Pump the front left tyre up (4.0 psi)');
+    holdValve(t, 'rl', t.valves.params.windUp + stroke + 0.05);
+    expect(t.unit.quad.tyres.psi[2]).toBeCloseTo(2.5);
+    t.game.toolBoard.standingOpen = true; // the box down open by it
+    t.pick.update(1);
+    expect(valveAt(t, 'rl').prompt().action).toMatch(/it won't hold until the puncture is mended\. Start "Pump and patch the tyres" on the tyre$/);
+  });
+
+  it('on a punctured tyre the gauge under the crosshair reads what its valve says, on the foot pump, the thumb and the compressor (Jamie, 23 December 2026)', () => {
+    const figure = (text, re) => Number(needsMatch(text, re)[1]);
+    const needsMatch = (text, re) => {
+      const m = String(text).match(re);
+      expect(m, `${re} in ${text}`).toBeTruthy();
+      return m;
+    };
+    const punctured = (t) => {
+      Object.assign(t.unit.quad.faults, { started: { puncture: true }, levels: { puncture: 0.5 }, caps: { puncture: 1 }, tyre: 2 });
+      t.unit.quad.tyres.psi[2] = 3;
+      t.valves.update(1);
+      return figure(valveAt(t, 'rl').prompt().action, /\(([\d.]+) psi\)/);
+    };
+    const gauge = /The gauge: ([\d.]+) psi/;
+    for (const pump of ['held', 'board']) { // the foot pump, then a thumb
+      const t = yard({ pump });
+      const said = punctured(t);
+      expect(said).toBeLessThan(3); // the puncture's loss is off what the valve says
+      expect(figure(holdValve(t, 'rl', t.valves.params.windUp + 0.05), gauge), pump).toBe(said); // E held, before a click moves it
+      expect(t.unit.quad.tyres.psi[2], pump).toBe(3); // the tyre's own pressure, which the save keeps, is as it was
+    }
+    const c = yard({ pump: 'board', compressor: true }); // the compressor's line on the same valve
+    const said = punctured(c);
+    const host = c.game.bench.hand;
+    host.start(c.unit, new BenchJob('tyresUp', DEFAULT_BENCH_PARAMS), host.tuneSpec(c.unit, 'tyresUp', { wheel: 'rl' }), { yard: true });
+    expect(host.hand.act).toMatchObject({ kit: 'compressor', on: 'valve_rl' });
+    expect(figure(host.status(), gauge)).toBe(said);
+    host.use('valve_rl');
+    for (let s = 0; s < 0.3 * P.holdScale + 0.05; s += 1 / 60) host.holdOn(1 / 60);
+    expect(c.unit.quad.tyres.psi[2]).toBeCloseTo(3.5); // the line moves the raw pressure half a psi, as before
+    host.handle(host.hand.release());
+    expect(c.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`The tyres: 4\\.0, 4\\.0, ${figure(valveAt(c, 'rl').prompt().action, /\(([\d.]+) psi\)/).toFixed(1)}, 4\\.0 psi`)));
+  });
+
+  it("the toolbox's \"Pump the tyres up\" says the pump is on the tool board, and starts on the foot pump in the box or your hands", () => {
+    const t = yard({ pump: 'board', box: true });
+    const valves = t.pick.groups.find((g) => g.name === 'tyre valve');
+    t.pick.use(valves);
+    const [up, down] = t.wheels[0].options;
+    expect(up).toMatchObject({ label: 'Pump the tyres up', hint: 'The foot pump is on the tool board: fetch it to pump the tyres up' });
+    expect(down.label).toBe('Let the tyres down');
+    expect(down.hint).toBe(t.ws.yardHint(YARD_JOB_BY_ID['row:tyres:down']));
+    up.run();
+    expect(t.game.bench.hand.active).toBe(false);
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('The foot pump is on the tool board', 3);
+    down.run(); // a thumb on the valve: nothing to fetch
+    expect(t.game.bench.hand.hand.job.kind).toBe('tyresDown');
+    expect(t.game.bench.hand.hand.spec.steps.fl).toMatchObject({ with: HAND, on: 'valve_fl', vented: true });
+    for (const pump of ['box', 'held']) {
+      const u = yard({ pump, box: true });
+      u.ws.yardRun(u.unit, YARD_JOB_BY_ID['row:tyres:up']);
+      expect(u.game.bench.hand.hand?.job.kind, pump).toBe('tyresUp');
+      expect(u.game.bench.hand.hand.spec.steps.fl, pump).toMatchObject({ with: 'footPump', on: 'valve_fl', pumped: true, over: 'Too much air: the tyre was blown up past what it is rated for' });
+    }
+    const c = yard({ pump: 'board', box: true, compressor: true }); // the compressor's line in reach: on it, as before
+    c.ws.yardRun(c.unit, YARD_JOB_BY_ID['row:tyres:up']);
+    expect(c.game.bench.hand.hand.spec.steps.fl).toMatchObject({ with: HAND, kit: 'compressor' });
+  });
+
+  it('"Put it back to stock" brings a tyre aired by the pump back, on the foot pump', () => {
+    const t = yard();
+    t.unit.quad.tyres.level(DEFAULT_TUNE_PARAMS.stockPsi);
+    holdValve(t, 'fl', t.valves.params.windUp + stroke + 0.05);
+    expect(t.ws.offStock(t.unit)).toEqual(['tyres']);
+    t.ws.yardRun(t.unit, YARD_JOB_BY_ID.reset);
+    const host = t.game.bench.hand;
+    expect(host.hand.act).toMatchObject({ with: 'footPump', on: 'valve_fl', pumped: true });
+    host.use('valve_fl');
+    for (let s = 0; s < 1.2 * P.holdScale * DEFAULT_HAND_JOB_PARAMS.pumpSlow + 0.1 && host.hand?.holding; s += 1 / 60) host.holdOn(1 / 60);
+    expect(t.unit.quad.tyres.psi[0]).toBe(DEFAULT_TUNE_PARAMS.stockPsi);
+    expect(t.ws.offStock(t.unit)).toEqual([]);
+  });
+
+  it('a tyre aired by the pump is kept by the save as one aired by the compressor is', () => {
+    const saved = (u) => JSON.parse(JSON.stringify(captureVehicle(keptUnit(u.unit.quad.tyres))));
+    const pumped = yard();
+    holdValve(pumped, 'fl', pumped.valves.params.windUp + 2 * stroke + 0.1);
+    const lined = yard({ pump: 'board', box: true, compressor: true });
+    lined.ws.yardRun(lined.unit, YARD_JOB_BY_ID['row:tyres:up']);
+    const host = lined.game.bench.hand;
+    host.use('valve_fl');
+    for (let s = 0; s < 2 * 0.3 * P.holdScale + 0.05; s += 1 / 60) host.holdOn(1 / 60);
+    host.handle(host.hand.release());
+    host.stop();
+    expect(pumped.unit.quad.tyres.psi[0]).toBeCloseTo(DEFAULT_TUNE_PARAMS.stockPsi + 1);
+    expect(saved(pumped).tyres).toEqual(saved(lined).tyres);
+    const back = keptUnit(new TyreSet());
+    restoreVehicle(back, saved(pumped));
+    expect(back.quad.tyres.psi).toEqual(pumped.unit.quad.tyres.psi);
+  });
+});
+
+describe("the tyre valves' targets are the open toolbox's, on every vehicle (#2121, #1878)", () => {
+  let models;
+  beforeAll(async () => {
+    models = await buildAllModels();
+  });
+
+  /** Where each target is in the world, by wheel. */
+  const spots = (proxies, wheels) => Object.fromEntries(wheels.map((w, i) => [w, proxies[i].getWorldPosition(new THREE.Vector3()).toArray().map((n) => n.toFixed(4))]));
+
+  it('puts a target on each real wheel\'s valve exactly where the box puts its own, so the reach and overlap checks of the box\'s cover them', () => {
+    let vehicles = 0;
+    for (const v of models) {
+      const box = yardGame(v);
+      box.pick.update(1);
+      const valveGroups = box.pick.groups.map((g, i) => [g, i]).filter(([g]) => g.part.startsWith('valve_'));
+      const t = yardGame(v, { valves: true });
+      t.kit.takeOut('footPump');
+      t.game.handsFull = true;
+      t.valves.update(1);
+      expect(t.valves.valves.length, v.id).toBe(valveGroups.length);
+      if (!valveGroups.length) continue;
+      vehicles++;
+      expect(spots(t.valves.proxies, t.valves.valves.map((x) => x.wheel)), v.id).toEqual(spots(valveGroups.map(([, i]) => box.pick.proxies[i]), valveGroups.map(([g]) => g.wheel)));
+    }
+    expect(vehicles).toBe(models.filter((v) => jobSpec(v.id, 'tyresUp')).length); // every vehicle with tyres to pump has its valves
+  });
+});
+
+/** A vehicle as the farm save keeps it (kitYardJobs.test.js), with `tyres`. */
+function keptUnit(tyres) {
+  return {
+    dealtIdle: 1450,
+    engine: new EngineModel({ strokes: 4 }, { random: stream(1, 'test') }),
+    quad: {
+      model: { userData: {}, getObjectByName: () => null, traverse: () => {} },
+      usage: { hours: 1, odoMiles: 1 },
+      faults: new Faults(undefined, stream(1, 'test')),
+      fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }),
+      sump: new Sump({ level: 0.8 }),
+      tyres,
+      filter: new AirFilter(),
+      quirks: new QuirkSet([], undefined, stream(1, 'test')),
+      motWear: new MotWear(),
+    },
+    mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
+  };
+}

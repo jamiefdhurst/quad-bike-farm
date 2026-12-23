@@ -10,6 +10,7 @@ import { nodeMiddle } from './partReach.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
+import type { ToolKit } from '../items/toolKit.ts';
 
 /** A vehicle, as the box's jobs find its parts: the toolbox's, and whether anyone is on it. */
 type YardUnit = WorkshopUnit & { quad: { driver?: unknown, rider?: unknown } };
@@ -33,9 +34,9 @@ interface PartGroup extends PartPlace {
 interface YardGame {
   bench?: { hand: HandJobHost | null, isOpen: boolean } | null;
   toolbox?: { held: boolean, carried?: boolean, model: THREE.Object3D } | null;
-  toolBoard?: { standingOpen?: boolean } | null;
+  toolBoard?: { standingOpen?: boolean, kit?: Pick<ToolKit, 'held'> } | null;
   player: { isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
-  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun'>;
+  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun' | 'yardWhyNot'>;
   units?: YardUnit[];
   interaction: ItemInteraction;
   handsFull: boolean;
@@ -227,7 +228,7 @@ export class YardPick {
     this.game.interaction.add({
       target: proxy,
       priority: 2, // over the vehicle itself, which would otherwise be hit first
-      isAvailable: () => !!this.unit && i < this.groups.length && !this.game.handsFull && !this.host?.active,
+      isAvailable: () => !!this.unit && i < this.groups.length && (!this.game.handsFull || this.pumpLeadsIn(this.groups[i])) && !this.host?.active,
       range: () => PART_REACH,
       cone: () => this.params.coneDegrees, // a look near the part is enough (#2118)
       prompt: () => this.prompt(this.groups[i]),
@@ -237,6 +238,11 @@ export class YardPick {
     return proxy;
   }
 
+  /** Whether the foot pump in your hands still finds `group`: a punctured tyre's, whose job it ends on, so the pump leads you in (#1862). */
+  pumpLeadsIn(group: PartGroup | undefined): boolean {
+    return this.game.toolBoard?.kit?.held() === 'footPump' && !!group?.jobs.some((j) => j.kind === 'puncture');
+  }
+
   /** What looking at a part says: its one job, with its reading, or that E opens a wheel of its jobs. */
   prompt(group: PartGroup | undefined): ItemPrompt {
     const ws = this.game.workshop;
@@ -244,6 +250,8 @@ export class YardPick {
     if (g.jobs.length > 1) return { action: `Work on the ${g.name}`, keys: [] };
     const job = g.jobs[0];
     const unit = needs(this.unit, 'the vehicle by the box');
+    const why = ws.yardWhyNot(unit, job); // the tool it wants and where it is, rather than a job that won't start (#2121, #1862)
+    if (why) return { info: why, keys: [] };
     const reading = ws.yardReading(unit, job, g.wheel);
     return { action: `${ws.yardLabel(unit, job)}${reading ? ` (${reading})` : ''}`, keys: [] };
   }
@@ -256,7 +264,8 @@ export class YardPick {
     if (group.jobs.length === 1) return this.start(unit, group.jobs[0]);
     const reading = [...new Set(group.jobs.map((j) => ws.yardReading(unit, j, group.wheel)).filter(Boolean))].join('; ');
     const title = `The ${group.name}${reading ? `: ${reading}` : ''}`;
-    this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardHint(job), run: () => this.start(unit, job) })));
+    // A slice whose job won't start says why as its hint: the foot pump on the tool board (#2121).
+    this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardWhyNot(unit, job) ?? ws.yardHint(job), run: () => this.start(unit, job) })));
     this.game.player.lookEnabled = false;
     this.game.player.moveEnabled = false;
   }

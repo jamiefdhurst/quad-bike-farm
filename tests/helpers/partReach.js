@@ -486,6 +486,7 @@ export function yardStandIn(built) {
   if (built.id === 'yak') poseUtvBed(model, { tip: 1, gate: 0 });
   drawFrame(s);
   s.game.workshop = new Workshop(s.game);
+  s.game.workshop.pressureWhyNot = () => null; // the compressor's line in reach (with the foot pump instead the parts are the same, #2121)
   s.pick = s.game.yardPick = new YardPick(s.game);
   s.pick.update(1);
   model.updateMatrixWorld(true);
