@@ -36,7 +36,7 @@ export const ACTIONS: ActionGroup[] = [
     ['Space', 'Parking brake, handbrake'],
     ['KeyC', 'Look back (hold)'],
     ['KeyV', 'Look closer from any seat, push a quad (hold)'],
-    ['KeyB', 'Reverse'],
+    ['KeyB', 'Reverse; on foot, looking at the vehicle, stop a job by hand'],
     ['KeyT', 'Right a tipped quad, tip a tub, fold ramps or the sprayer boom, lower or lift the harrow tines, work the mower\'s blade'],
   ] },
   { group: 'Using things', keys: [

@@ -208,6 +208,13 @@ describe('the radial menu', () => {
     expect(labels).not.toContain('Left indicator');
     expect(radialItems('ride').map((i) => i.label)).not.toContain('Dipstick');
   });
+
+  it('offers B on foot on the ring, to stop a job by hand looking at the vehicle, as the pad has no button left for it (#2118)', async () => {
+    expect(radialItems('foot').find((i) => i.key === 'KeyB')?.label).toBe('Stop the job');
+    expect(radialItems('ride').some((i) => i.key === 'KeyB')).toBe(false); // riding, RB is B
+    const { padPrompt } = await import('../src/input/padLabels.ts');
+    expect(padPrompt({ info: 'The farm300: a job by hand is on', keys: [['B', 'Stop the job']] }, 'foot').keys).toEqual([['R3 ring', 'Stop the job']]);
+  });
 });
 
 describe('menus and the start card', () => {
