@@ -123,7 +123,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 6 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 7 |
 
 ### Stone
 
@@ -206,7 +206,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 33 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 34 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1 |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 

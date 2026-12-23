@@ -1204,7 +1204,7 @@
   },
   "src/world/moneyTin.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 2
     }
   },
   "src/world/moneyTinView.ts": {

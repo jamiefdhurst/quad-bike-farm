@@ -2,11 +2,17 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { tinLevel, TIN_STEPS, ledgerText, Market } from '../src/farm/classifieds.ts';
 
-// The tin's label is drawn on a canvas; there is none in node, so stand one in.
+// The tin's label and its money are drawn on canvases; there is none in node, so stand one in, counting each made (a gradient asked of it is a
+// stand-in too, #1390).
+let canvasesMade = 0;
 vi.stubGlobal('document', {
-  createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({ fillRect() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, strokeRect() {}, fillText() {}, moveTo() {}, lineTo() {} }, { set: () => true, get: (t, k) => t[k] ?? (() => {}) }) }),
+  createElement: () => {
+    canvasesMade++;
+    return { width: 0, height: 0, getContext: () => new Proxy({ fillRect() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, strokeRect() {}, fillText() {}, moveTo() {}, lineTo() {} }, { set: () => true, get: (t, k) => t[k] ?? (() => ({ addColorStop() {} })) }) };
+  },
 });
-const { buildTin, TIN } = await import('../src/world/moneyTin.ts');
+const { buildTin, TIN, TOP_CLEAR } = await import('../src/world/moneyTin.ts');
+const { COINS, NOTE } = await import('../src/world/moneyTinPrint.ts');
 
 const boxOf = (o) => new THREE.Box3().setFromObject(o);
 
@@ -119,6 +125,102 @@ describe('the tin\'s five steps, held as they were', () => {
         expect(p.position.z, `step ${i} piece ${j} z`).toBeCloseTo(PIECES[i][j][1], 4);
       });
     });
+  });
+});
+
+describe('the tin\'s coins and notes (#1390)', () => {
+  const meshesOf = (o) => {
+    const out = [];
+    o.traverse((m) => m.isMesh && out.push(m));
+    return out;
+  };
+
+  it('keeps each step\'s pieces what they were: coins, stacks, notes and bundles', () => {
+    const kinds = buildTin().layers.map((l) => l.children.map((p) => p.name.split(' ')[0]));
+    expect(kinds).toEqual([
+      ['coin', 'coin', 'coin'],
+      ['coin', 'coin', 'coin', 'coin', 'coin', 'coin', 'note'],
+      ['stack', 'stack', 'stack', 'stack', 'note', 'note'],
+      ['bundle', 'bundle', 'bundle'],
+      ['bundle', 'bundle', 'bundle', 'note', 'note', 'note'],
+    ]);
+  });
+
+  it('has small copper coins, larger silver ones and the twelve-sided pound between them', () => {
+    expect(COINS.copper.r).toBeLessThan(COINS.pound.r);
+    expect(COINS.pound.r).toBeLessThan(COINS.silver.r);
+    expect(COINS.pound.t).toBeGreaterThan(COINS.silver.t);
+    expect(COINS.pound.sides).toBe(12);
+    const all = buildTin().layers.flatMap((l) => l.children.map((p) => p.name));
+    for (const kind of ['copper', 'silver', 'pound']) expect(all.filter((n) => n.includes(kind)).length, kind).toBeGreaterThan(1);
+    for (const kind of ['brown', 'blue']) expect(all.filter((n) => n.includes(kind)).length, kind).toBeGreaterThan(1);
+  });
+
+  it('draws every coin from one canvas and every note from another, made once and shared by every tin and every step', () => {
+    const first = buildTin();
+    const made = canvasesMade;
+    const second = buildTin();
+    for (const level of [0, 1, 2, 3, 4]) {
+      second.setLevel(level);
+      second.setOpen(1);
+    }
+    second.setOpen(0);
+    expect(canvasesMade).toBe(made);
+    const materials = (tin) => new Set(meshesOf(tin.group).map((m) => m.material));
+    const before = materials(first);
+    for (const m of materials(second)) expect(before.has(m), m.name || m.type).toBe(true);
+    const textures = (tin) => new Set(meshesOf(tin.group).map((m) => m.material.map).filter(Boolean));
+    expect(textures(second)).toEqual(textures(first));
+    const money = meshesOf(first.group).filter((m) => first.layers.some((l) => l.getObjectById(m.id)) && m.material.map);
+    expect(new Set(money.filter((m) => /coin|stack/.test(m.name)).map((m) => m.material.map)).size).toBe(1);
+    expect(new Set(money.filter((m) => !/coin|stack/.test(m.name)).map((m) => m.material.map)).size).toBe(1);
+  });
+
+  it('lies a loose note with a curl and a corner up, not flat as card', () => {
+    const note = buildTin().layers[1].children.find((p) => p.name.startsWith('note'));
+    note.geometry.computeBoundingBox();
+    expect(note.geometry.boundingBox.max.y - note.geometry.boundingBox.min.y).toBeGreaterThan(0.005);
+  });
+
+  it('stands the top step\'s notes up on their long edges, over the rim', () => {
+    const tin = buildTin();
+    tin.setLevel(4);
+    tin.setOpen(1);
+    tin.group.updateMatrixWorld(true);
+    const standing = tin.layers[4].children.filter((p) => p.name.endsWith('standing'));
+    expect(standing).toHaveLength(3);
+    for (const n of standing) {
+      const size = boxOf(n).getSize(new THREE.Vector3());
+      expect(size.y).toBeGreaterThan(NOTE.wide * 0.9);
+      expect(boxOf(n).max.y).toBeGreaterThan(TIN.high + 0.015);
+    }
+  });
+
+  it('shows the top step only once the lid is clear of the notes stood over the rim', () => {
+    const tin = buildTin();
+    tin.setLevel(4);
+    tin.setOpen(TOP_CLEAR - 0.05);
+    expect(tin.layers[3].visible).toBe(true);
+    expect(tin.layers[4].visible).toBe(false);
+    tin.setOpen(TOP_CLEAR + 0.01);
+    expect(tin.layers[4].visible).toBe(true);
+    // At TOP_CLEAR the lid's underside is above every standing note's top where it passes over it.
+    tin.setOpen(TOP_CLEAR);
+    tin.group.updateMatrixWorld(true);
+    const hinge = new THREE.Vector3();
+    tin.lid.getWorldPosition(hinge);
+    const angle = TOP_CLEAR * TIN.open;
+    const corners = [];
+    for (const n of tin.layers[4].children.filter((p) => p.name.endsWith('standing'))) {
+      const pos = n.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) corners.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld));
+    }
+    for (const p of corners) {
+      const along = p.x - hinge.x; // forward of the hinge
+      if (along <= 0) continue;
+      const underside = hinge.y + along * Math.tan(angle) - TIN.lip / Math.cos(angle);
+      expect(p.y, `a standing note's corner at ${along.toFixed(3)} m from the hinge`).toBeLessThan(underside);
+    }
   });
 });
 
