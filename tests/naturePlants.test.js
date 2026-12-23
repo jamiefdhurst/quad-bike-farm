@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
 import { riversidePlaces, RIVERSIDE_COUNTS } from '../src/world/riverPlaces.ts';
-import { ATLAS, ATLAS_WIDTH, LEAF_SPRAYS, leafCrown, leafCurtain, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/kits/nature.ts';
+import { ATLAS, ATLAS_WIDTH, LEAF_SPRAYS, leafCrown, twigSprays, weepingWhips, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/kits/nature.ts';
 import { frondGeometry } from '../src/world/hillProps.ts';
 import { seeded } from '../src/world/propStreams.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -65,7 +65,7 @@ describe('the landmark trees\' leaves in the atlas (#955)', () => {
     expect(ATLAS.holly.map((u) => u * ATLAS_WIDTH)).toEqual([480, 512]);
     const added = ['oak', 'alder', 'willow'].map((k) => ATLAS[k].map((u) => u * ATLAS_WIDTH));
     expect(added).toEqual([[512, 640], [640, 768], [768, 896]]);
-    for (const [k, [u0, u1]] of Object.entries(ATLAS)) expect(u1 * ATLAS_WIDTH, k).toBeLessThanOrEqual(896); // 896 to 1024 left for the next
+    for (const [k, [, u1]] of Object.entries(ATLAS)) expect(u1 * ATLAS_WIDTH, k).toBeLessThanOrEqual(896); // 896 to 1024 left for the next
   });
 
   it('paints each of the three on its own column: a leaf drawn in every one, the oak\'s, the alder\'s cones and the willow\'s whips', () => {
@@ -111,14 +111,57 @@ describe('a landmark tree\'s crown (#955)', () => {
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     expect(mean(inner)).toBeLessThan(mean(outer) * 0.9);
   });
-  it('hangs the willow\'s curtain down from its rim, a strand three pieces long, the leaves of the willow\'s column', () => {
-    const rim = [0, 1, 2, 3].map((k) => ({ at: new THREE.Vector3(Math.cos(k) * 3, 5, Math.sin(k) * 3), out: new THREE.Vector3(Math.cos(k), 0, Math.sin(k)) }));
-    const geo = leafCurtain(seeded(4), 'willow', rim, { strands: 20, drop: [3, 4], width: 0.5 });
-    expect(tris(geo)).toBe(20 * 3 * 2);
+  it('grows the oak\'s sprays from its twigs: every spray\'s foot on a twig, as many as asked, from the oak\'s column, darker inside', () => {
+    const twigs = Array.from({ length: 12 }, (_, k) => {
+      const out = new THREE.Vector3(Math.cos(k), 0.3, Math.sin(k)).normalize();
+      return { a: out.clone().multiplyScalar(3).setY(6), b: out.clone().multiplyScalar(4.2).setY(6.4) };
+    });
+    const geo = twigSprays(seeded(5), 'oak', twigs, { cards: 120 });
+    expect(tris(geo)).toBe(120 * 2);
+    expect(inColumn(geo, 'oak')).toBe(1);
+    // A card's foot is the middle of one of its edges: for every card, some edge's middle is within half a metre of a twig.
+    const p = geo.attributes.position;
+    const near = (v) => Math.min(...twigs.map(({ a, b }) => {
+      const ab = b.clone().sub(a);
+      const t = Math.max(0, Math.min(1, v.clone().sub(a).dot(ab) / ab.lengthSq()));
+      return a.clone().addScaledVector(ab, t).distanceTo(v);
+    }));
+    let worst = 0;
+    for (let i = 0; i < p.count; i += 6) {
+      const c = [0, 1, 2, 3, 4, 5].map((k) => new THREE.Vector3().fromBufferAttribute(p, i + k));
+      const mids = c.flatMap((x, j) => c.slice(j + 1).map((y) => x.clone().lerp(y, 0.5)));
+      worst = Math.max(worst, Math.min(...mids.map(near)));
+    }
+    expect(worst, 'a spray\'s foot off its twig').toBeLessThan(0.5);
+  });
+  it('hangs each willow whip from its start on a branch down to its bottom, a narrow strip from the willow\'s column coming to a point', () => {
+    const starts = [0, 1, 2, 3].map((k) => ({ at: new THREE.Vector3(Math.cos(k) * 3, 5, Math.sin(k) * 3), out: new THREE.Vector3(Math.cos(k), 0, Math.sin(k)) }));
+    const geo = weepingWhips(seeded(4), 'willow', starts, [0.5, 0.5, 1, 1], { width: 0.3 });
     expect(inColumn(geo, 'willow')).toBe(1);
-    const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
-    expect(box.max.y).toBeLessThanOrEqual(5.001);
-    expect(box.min.y).toBeLessThan(2.2);
+    const p = geo.attributes.position;
+    const box = new THREE.Box3().setFromBufferAttribute(p);
+    expect(box.max.y, 'a whip rises a little off its branch before it falls').toBeLessThan(5.45);
+    expect(box.min.y).toBeGreaterThan(0.45);
+    expect(box.min.y).toBeLessThan(0.6);
+    // Each whip leaves its branch: some piece has an edge whose middle is within 10 cm of its start.
+    const mids = [];
+    for (let i = 0; i < p.count; i += 6) {
+      const c = [0, 1, 2, 3, 4, 5].map((k) => new THREE.Vector3().fromBufferAttribute(p, i + k));
+      mids.push(...c.flatMap((x, j) => c.slice(j + 1).map((y) => x.clone().lerp(y, 0.5))));
+    }
+    for (const s of starts) expect(Math.min(...mids.map((m) => m.distanceTo(s.at))), 'a whip off its branch').toBeLessThan(0.1);
+    // And it comes to a point: its lowest piece is a fifth as wide as its top or less.
+    let lowest = Infinity;
+    let width = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      const ys = [0, 1, 2].map((k) => p.getY(i + k));
+      if (Math.min(...ys) < lowest) {
+        lowest = Math.min(...ys);
+        const v = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i + k)).sort((a, b) => a.y - b.y);
+        width = v[0].distanceTo(v[1]);
+      }
+    }
+    expect(width).toBeLessThan(0.3 / 5 + 0.05);
   });
 });
 
