@@ -60,13 +60,13 @@ export function byFolder(processes) {
  * What to print and exit with, from the reporters `left` and how many were `stopped`: one line, `strays: 0` or the count by folder, and a
  * warning with exit 1 when more than TOO_MANY are left.
  */
-export function strayReport(left, stopped = 0) {
+export function strayReport(left, stopped = 0, stop = true) {
   const folders = byFolder(left);
   const count = left.length ? `${left.length} (${folders.map(([dir, n]) => `${dir}: ${n}`).join(', ')})` : '0';
   const line = `strays: ${count}${stopped ? `, after stopping ${stopped} from worktrees that have gone` : ''}`;
   if (left.length <= TOO_MANY) return { line, code: 0 };
   const warning = `strays: ${left.length} Chrome crash reporters are left, more than ${TOO_MANY}. Say so to Jamie: they hold memory until stopped, `
-    + `and none of these was stopped as each may be Jamie's own Chrome's or a live worktree's. Their folders: ${folders.map(([dir]) => dir).join(', ')}`;
+    + `${stop ? 'and none of these was stopped as each may be Jamie\'s own Chrome\'s or a live worktree\'s' : 'and none was stopped: run it with --stop'}. Their folders: ${folders.map(([dir]) => dir).join(', ')}`;
   return { line, code: 1, warning };
 }
 
@@ -87,7 +87,14 @@ function repoFolders() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const stop = process.argv.includes('--stop');
-  const found = crashReporters();
+  let found;
+  try {
+    found = crashReporters({ strict: true });
+  } catch (error) {
+    // Never `strays: 0` when the processes couldn't be read: that is the all-clear this is here to be trusted for.
+    console.log(`strays: could not be counted (${error.message.split('\n')[0]})`);
+    process.exit(1);
+  }
   const picks = stop ? strayPicks(found, repoFolders()) : [];
   const stopped = new Set();
   for (const pid of picks) {
@@ -98,7 +105,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       // gone already
     }
   }
-  const { line, code, warning } = strayReport(found.filter((p) => !stopped.has(p.pid)), stopped.size);
+  const { line, code, warning } = strayReport(found.filter((p) => !stopped.has(p.pid)), stopped.size, stop);
   console.log(line);
   if (warning) console.error(warning);
   process.exit(code);

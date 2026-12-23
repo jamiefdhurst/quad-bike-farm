@@ -69,5 +69,6 @@ describe('the crash reporters left on the Mac (tools/strays.mjs, #2161)', () => 
     expect(many.code).toBe(1);
     expect(many.warning).toContain(`${TOO_MANY + 1} Chrome crash reporters are left`);
     expect(many.warning).toContain('Their folders: no folder, /');
+    expect(strayReport(at(TOO_MANY + 1), 0, false).warning).toContain('none was stopped: run it with --stop');
   });
 });

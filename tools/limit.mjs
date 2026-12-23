@@ -53,8 +53,9 @@ export function strayCrashReporters(processes, { cwd, since }) {
   return processes.filter((p) => p.ppid === 1 && REPORTER.test(p.command) && p.cwd === cwd && p.started >= from).map((p) => p.pid);
 }
 
-/** Every crash reporter running whose parent is launchd, with its start and folder, read with ps and lsof; none if either can't be read (also tools/strays.mjs, #2161). */
-export function crashReporters() {
+/** Every crash reporter running whose parent is launchd, with its start and folder, read with ps and lsof; none if either can't be read,
+ * or with `strict` a throw if ps can't (tools/strays.mjs, #2161, so a count never reads as none). */
+export function crashReporters({ strict = false } = {}) {
   const read = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 10_000, env: { ...process.env, LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'ignore'] });
   try {
     const found = read('ps', ['-axo', 'pid=,ppid=,lstart=,command='])
@@ -76,7 +77,8 @@ export function crashReporters() {
       else if (line.startsWith('n')) for (const p of found) if (p.pid === pid) p.cwd = line.slice(1);
     }
     return found;
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [];
   }
 }

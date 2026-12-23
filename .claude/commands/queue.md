@@ -80,6 +80,7 @@ After each issue, short enough to read on a phone:
 
 - **First line:** the issue, whether it closed, the PR link, when it merged, the version, and that the worktree is gone. Say which of this you confirmed yourself and that the rest is the subagent's report.
 - **Its steps by kind:** the three lines `node tools/stepCount.mjs <agent id>` prints once it has finished (#2162).
+- **Strays:** the line `node tools/strays.mjs --stop` printed in step 6, and its warning if it exited 1 (#2161).
 - **Then** what changed in three or four lines; what was decided without him that he is most likely to overrule; anything the subagent found wrong in the issue itself; anything that didn't go to plan (a rule broken, a check re-run, a reading that looked like noise).
 - **Then** what is waiting on him, as a numbered list with a recommendation each, kept up to date so the newest report always has the whole list.
 - **Last** what is running now and the next three in the queue.
