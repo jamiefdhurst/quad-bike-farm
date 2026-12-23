@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import type { FixedBox } from './buildContext.ts';
+import { crossGableBox } from './villagePlaces.ts';
 import { makeVillageMaterials, type VillageMaterials } from './villageMaterials.ts';
 import { sampleRandom, sampleMesh, type Kit } from './kits/catalogue.ts';
 
@@ -425,7 +426,8 @@ export function crossGable(
   }
   const cap = f.box(0.16, 0.16, roofLen, m.ridgeCap ?? roofMat, x, ridge + 0.1, roofZ, 0.6);
   cap.rotation.z = Math.PI / 4;
-  f.solid(x, wallHeight / 2, zc, w / 2, wallHeight / 2 + 0.6, (projection + 0.2) / 2);
+  const solid = crossGableBox({ x, w, projection, wallZ }); // as the placement list has it (villagePlaces.ts, #1228)
+  f.solid(solid.x, wallHeight / 2, solid.z, solid.hx, wallHeight / 2 + 0.6, solid.hz);
 }
 
 /** A house's frame, its materials (brick walls, clay tiles) and its box, for a sample: `build` adds the piece to it. */

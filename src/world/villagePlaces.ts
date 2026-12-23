@@ -1,0 +1,330 @@
+// Where Nether Thornby's fittings stand, as numbers (#1228): the street's furniture (the lamp posts, the signs, the phone box, the bus shelter, the
+// green's bench and memorial, the benches and the oaks), the pub's, the shop's and the garage's things outside their walls, the car park's hedge and
+// bays, the houses' sheds, cross gables and front gardens' posts, and the small farm's walls, piers, trough, barrels, pallets, churns and barn posts.
+// The builder (villageProps.ts `buildVillage`, with villageBuildings.ts, villageHouses.ts, villageFurniture.ts and villageFarm.ts) stands its things on
+// these, and the farm's list of placed things (farmPlacement.ts) lists the same, so the placement rules see them. Pure: no Three.js.
+//
+// Nothing here draws a random number the builder didn't: which bays the car park's three cars take is drawn in the drawing code after its textures, so
+// each bay is listed by the largest car the draw can put in it.
+
+import { pavementSkip, approachSignSpecs, streetLimitSigns, frontDoorX, FRONT_GARDEN, type VillageShape } from './village.ts';
+import { piecesAlong, type WallSide } from './wallLay.ts';
+import { PARKED_SIZES } from './neighbourFarm.ts';
+import type { KitThing } from './yardPlaces.ts';
+
+type Spot = { x: number; z: number };
+type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
+/** A building's frame, as villageKit.ts's `Frame` takes it: where it stands and its turn (a quarter turn at a time). */
+type Framed = { x: number; z: number; yaw: number };
+
+const box = (kind: string, name: string, x: number, z: number, hx: number, hz: number, turn: number, solid: boolean, extra: Partial<KitThing> = {}): KitThing =>
+  ({ kind, name, x, z, hx, hz, turn, solid, ...extra });
+
+/** The designs `buildHouse` draws (villageHouses.ts); a home of any other is `buildCottage`'s. */
+export const HOUSE_DESIGNS = ['thatched', 'gabled', 'bungalow', 'terrace', 'farmhouse'];
+
+/** m: the colliders' half sizes, each the drawing code's (a pair is along x, then along z). */
+export const VILLAGE_SOLID = {
+  lamp: 0.14, signPost: 0.08, villageSign: [1.3, 0.9], phone: 0.5, bench: [0.9, 0.3], greenBench: [0.85, 0.3], memorial: 0.8, oak: 0.5,
+  picnic: [1.0, 0.8], shelter: { w: 3.2, d: 1.3, over: 0.1 },
+  shed: [1.1, 0.85], gable: { w: 3.8, projection: 1.1 }, gatepost: 0.2, letterbox: 0.1,
+  kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, bay: { x: -2.4, half: 2.1 }, crate: [0.35, 0.25], pillarBox: 0.3,
+  tyres: 0.4, drum: 0.29, pump: [0.38, 0.28], canopyPost: 0.17, board: 0.1, carParkHedge: { over: 0.5, half: 0.4, out: 0.9 },
+  pier: 0.3, trough: [1.1, 0.35], barrel: 0.3, pallets: [0.62, 0.55], churn: 0.2, barnPost: 0.1, leanTo: 4,
+};
+
+/** The world position of a local (x, z) in a building's frame, as `Frame.world` has it. */
+export function frameWorld(b: Framed, lx: number, lz: number): Spot {
+  const cos = Math.round(Math.cos(b.yaw));
+  const sin = Math.round(Math.sin(b.yaw));
+  return { x: b.x + lx * cos + lz * sin, z: b.z - lx * sin + lz * cos };
+}
+
+/** A local box in a building's frame as the list takes it: its middle in the world, and its half sizes swapped on a quarter turn, as `Frame.solid` does. */
+function framed(b: Framed, kind: string, name: string, lx: number, lz: number, hx: number, hz: number): KitThing {
+  const p = frameWorld(b, lx, lz);
+  const quarter = Math.round(Math.sin(b.yaw)) !== 0;
+  return box(kind, name, p.x, p.z, quarter ? hz : hx, quarter ? hx : hz, 0, true);
+}
+
+// The street's furniture -------------------------------------------------------------------------------------------------------------------------------------------------
+
+/** The lamp posts down the street, alternate sides, each `towards` the road's middle it lights; none where the pavement stops or on a building. */
+export function lampSpots(S: VillageShape): Array<Spot & { towards: Spot }> {
+  const out: Array<Spot & { towards: Spot }> = [];
+  const lamps = S.closed ? 6 : Math.floor((S.road.length - 40) / 15);
+  for (let k = 0; k < lamps; k++) {
+    const i = 24 + k * 15;
+    const p = S.road[Math.min(S.road.length - 2, i)];
+    const side = k % 2 ? -1 : 1;
+    const off = side * (S.curb - 0.35);
+    const x = p.x + -p.tz * off;
+    const z = p.z + p.tx * off;
+    if (pavementSkip(S, side)(p) || S.builtAt(x, z, 0.3)) continue;
+    out.push({ x, z, towards: { x: p.x, z: p.z } });
+  }
+  return out;
+}
+
+/** The village signs at the junction: facing the traffic in from the lane, and one across the street too on a street that runs through (#537). */
+export function villageSignSpots(S: VillageShape): Spot[] {
+  const out = [{ x: S.v.sign.x, z: S.v.sign.z }];
+  if (!S.closed) out.push({ x: S.v.sign.x, z: 2 * S.roadAt(S.v.sign.x, S.v.sign.z).at.z - S.v.sign.z });
+  return out;
+}
+
+/** The green's bench and its memorial, from the green's corner. */
+export function greenSpots(S: VillageShape): { bench: Spot, memorial: Spot } {
+  const gr = S.v.green;
+  return { bench: { x: gr.x + 0.4, z: gr.z + 2.4 }, memorial: { x: gr.x + 3.2, z: gr.z - 0.2 } };
+}
+
+/** The street's furniture as the list takes it, each by its collider. */
+export function streetFurnitureThings(S: VillageShape): KitThing[] {
+  const V = VILLAGE_SOLID;
+  const out: KitThing[] = [];
+  const post = (name: string, p: Spot, h: number): number => out.push(box('prop', `the village's ${name}`, p.x, p.z, h, h, 0, true));
+  for (const p of lampSpots(S)) post('lamp post', p, V.lamp);
+  post('phone box', S.v.phone, V.phone);
+  const sh = V.shelter;
+  out.push(box('prop', "the village's bus shelter", S.v.busStop.x, S.v.busStop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, 0, true));
+  const green = greenSpots(S);
+  out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.greenBench[0], V.greenBench[1], 0, true));
+  post('memorial on the green', green.memorial, V.memorial);
+  for (const p of villageSignSpots(S)) out.push(box('prop', "the village's sign", p.x, p.z, V.villageSign[0], V.villageSign[1], 0, true));
+  if (!S.closed) {
+    out.push(box('prop', "the village's bench up the street", S.v.farBench.x, S.v.farBench.z, V.bench[0], V.bench[1], 0, true));
+    for (const s of approachSignSpecs(S.v)) {
+      if (s.village) out.push(box('prop', "the village's sign on the lane", s.x, s.z, V.villageSign[0], V.villageSign[1], 0, true));
+      else post('30 sign on the lane', s, V.signPost);
+    }
+    for (const s of streetLimitSigns(S)) post('20 sign', s, V.signPost);
+  }
+  for (const t of S.v.trees) post('oak', t, V.oak * t.scale);
+  for (const t of S.v.pub.benches) out.push(box('prop', "the village's picnic table", t.x, t.z, V.picnic[0], V.picnic[1], 0, true));
+  return out;
+}
+
+// The buildings' things outside their walls ------------------------------------------------------------------------------------------------------------------------------
+
+/** A house's homes built by `buildCottage` (a design `buildHouse` doesn't draw) and by `buildHouse`: the street's cottages and the lane's houses, as the builder takes them. */
+export function villageHomes(S: VillageShape): Array<{ b: VillageShape['buildings'][number] | VillageShape['laneBuildings'][number], house: boolean }> {
+  return [...S.buildings.filter((b) => b.kind === 'cottage'), ...S.laneBuildings.filter((b) => b.kind !== 'barn')]
+    .map((b) => ({ b, house: b.design !== undefined && HOUSE_DESIGNS.includes(b.design) }));
+}
+
+/** A cottage's shed at the bottom of its garden, where the garden is 4 m deep or more: local (x, z), or null. */
+export function cottageShed(b: { halfX: number, halfZ: number }, depth: number): Spot | null {
+  return depth >= 4 ? { x: b.halfX - 1.4, z: -b.halfZ - depth * 0.6 } : null;
+}
+
+/** A gabled house's cross gable: its local middle and half sizes (villageKit.ts `crossGable`, whose `solid` it is). */
+export function crossGableBox(g: { x: number, w: number, projection: number, wallZ: number }): { x: number, z: number, hx: number, hz: number } {
+  return { x: g.x, z: g.wallZ + g.projection / 2 - 0.1, hx: g.w / 2, hz: (g.projection + 0.2) / 2 };
+}
+/** The cross gable a gabled house has, as `buildHouse` gives it. */
+export const gableOf = (b: { halfX: number, halfZ: number }): { x: number, w: number, projection: number, wallZ: number } =>
+  ({ x: -b.halfX * 0.38, w: VILLAGE_SOLID.gable.w, projection: VILLAGE_SOLID.gable.projection, wallZ: b.halfZ });
+
+/** A lane house's front garden posts: the gateposts each side of the gap opposite the door, and the letter box's post by the gate (local). */
+export function frontGardenPosts(b: { design?: string, halfX: number, halfZ: number }): { gate: Spot[], letterbox: Spot } {
+  const { depth, gap } = FRONT_GARDEN;
+  const doorX = frontDoorX(b);
+  const z = b.halfZ + depth;
+  return { gate: [-1, 1].map((sign) => ({ x: doorX + sign * gap, z })), letterbox: { x: doorX + gap + 0.9, z: z - 0.5 } };
+}
+
+/** The pub's things outside its walls (local): the kitchen extension at the back, the barrels either side of the door, the A-board. */
+export function pubParts(b: { halfZ: number }): { kitchen: Spot, barrels: Spot[], aBoard: Spot } {
+  return { kitchen: { x: 0, z: -b.halfZ - 1.5 }, barrels: [-1, 1].map((sx) => ({ x: sx * 2.3, z: b.halfZ + 0.85 })), aBoard: { x: 3.2, z: b.halfZ + 1.1 } };
+}
+
+/** The shop's things outside its walls (local): the bay window's sill, the crates of produce and the pillar box. */
+export function shopParts(b: { halfX: number, halfZ: number }): { bay: Spot, crates: Spot[], pillarBox: Spot } {
+  const t = 0.3; // the walls' thickness
+  return {
+    bay: { x: VILLAGE_SOLID.bay.x, z: b.halfZ - t / 2 + 0.25 },
+    crates: [{ x: -4.6, z: b.halfZ + 0.9 }, { x: -3.8, z: b.halfZ + 0.9 }, { x: -3.0, z: b.halfZ + 1.0 }],
+    pillarBox: { x: b.halfX + 1.2, z: b.halfZ + 1.4 },
+  };
+}
+
+/** The garage's things outside its walls (local): the stack of tyres and the three oil drums. */
+export function garageParts(b: { halfZ: number }): { tyres: Spot, drums: Spot[] } {
+  return { tyres: { x: -7.9, z: b.halfZ + 0.45 }, drums: [0, 1, 2].map((i) => ({ x: 0.5 + i * 0.62 + (i === 2 ? 0.1 : 0), z: b.halfZ + 0.55 })) };
+}
+
+/** The forecourt's pumps, its canopy's two posts and the price board, in the world (the forecourt is built in a frame at the world's origin). */
+export function forecourtParts(b: { pumps: { xs: number[], z: number } }, S: Pick<VillageShape, 'v' | 'forecourt'>): { pumps: Spot[], posts: Spot[], board: Spot } {
+  const { xs, z } = b.pumps;
+  const x0 = xs[0] - 1.6;
+  const x1 = xs[2] + 1.6;
+  const own = S.v.garage.board; // the new farm's stands by the lane's mouth, face-on to the traffic along the lane
+  return {
+    pumps: xs.map((x) => ({ x, z })),
+    posts: [x0 + 0.9, x1 - 0.9].map((x) => ({ x, z })),
+    board: { x: own ? own.x : S.forecourt.maxX + 1.4, z: own ? own.z : S.forecourt.minZ + 1.0 },
+  };
+}
+
+/** A bay of a car park: see `carParkBays` (villageTextures.ts paints them). */
+export interface Bay { x: number; z: number; w: number; d: number; row: 'north' | 'south'; disabled: boolean }
+/** The width and depth of a standard bay and of a disabled bay's width, in metres (#542): 2.4 by 4.8, the disabled bay 3.6 wide with its own safety zone. */
+export const BAY = { w: 2.4, d: 4.8, disabledW: 3.6, margin: 1 };
+
+/**
+ * The bays of a car park `wm` by `hm` metres, each { x, z, w, d, row, disabled } with its north-west corner at (x, z) from the car park's own: a row along the north edge
+ * (the disabled bay first, nearest the pub's door) and a row along the south edge either side of the way in, `entry` = [x0, x1] metres from the west edge.
+ */
+export function carParkBays(wm: number, hm: number, entry: readonly number[] = [wm / 2 - 4.5, wm / 2 + 4.5]): Bay[] {
+  const bays: Bay[] = [];
+  let x = BAY.margin;
+  bays.push({ x, z: 0.2, w: BAY.disabledW, d: BAY.d, row: 'north', disabled: true });
+  x += BAY.disabledW;
+  while (x + BAY.w <= wm - BAY.margin) {
+    bays.push({ x, z: 0.2, w: BAY.w, d: BAY.d, row: 'north', disabled: false });
+    x += BAY.w;
+  }
+  const south = (from: number, to: number): void => {
+    for (let sx = from; sx + BAY.w <= to; sx += BAY.w) bays.push({ x: sx, z: hm - 0.2 - BAY.d, w: BAY.w, d: BAY.d, row: 'south', disabled: false });
+  };
+  south(BAY.margin, entry[0] - 0.5);
+  south(entry[1] + 0.5, wm - BAY.margin);
+  return bays;
+}
+
+/** The car park's bays a car may be parked in, each with its middle in the world (`buildCarPark` draws which three after its textures). */
+export function carParkSpots(c: Rect & { entry: { minX: number, maxX: number } }): Array<Spot & { bay: Bay }> {
+  const entryLocal = [c.entry.minX - c.minX, c.entry.maxX - c.minX];
+  return carParkBays(c.maxX - c.minX, c.maxZ - c.minZ, entryLocal).filter((bay) => !bay.disabled)
+    .map((bay) => ({ bay, x: c.minX + bay.x + bay.w / 2, z: c.minZ + bay.z + bay.d / 2 }));
+}
+
+/** The kinds of car the car park's draw can park (villageBuildings.ts `buildCarPark`). */
+export const CAR_PARK_KINDS = ['tor', 'utv', 'tor'] as const;
+
+/** The buildings' things outside their walls, and the car park's hedge and bays, as the list takes them, each by its collider. */
+export function buildingPartThings(S: VillageShape): KitThing[] {
+  const V = VILLAGE_SOLID;
+  const out: KitThing[] = [];
+  for (const { b, house } of villageHomes(S)) {
+    if (!house) {
+      const shed = cottageShed(b, S.gardenDepth(b));
+      if (shed) out.push(framed(b, 'prop', `the village's shed behind ${b.id}`, shed.x, shed.z, V.shed[0], V.shed[1]));
+      continue;
+    }
+    if ('design' in b && b.design === 'gabled') {
+      const g = crossGableBox(gableOf(b));
+      out.push(framed(b, 'building', `the village's ${b.id}'s cross gable`, g.x, g.z, g.hx, g.hz));
+    }
+    if ('approach' in b && b.approach && b.design !== 'farmhouse') {
+      const posts = frontGardenPosts(b);
+      for (const p of posts.gate) out.push(framed(b, 'gate', `the village's ${b.id}'s front gatepost`, p.x, p.z, V.gatepost / 2, V.gatepost / 2));
+      out.push(framed(b, 'prop', `the village's ${b.id}'s letter box`, posts.letterbox.x, posts.letterbox.z, V.letterbox / 2, V.letterbox / 2));
+    }
+  }
+  if (S.pub) {
+    const pub = pubParts(S.pub);
+    out.push(framed(S.pub, 'building', "the village's pub's kitchen", pub.kitchen.x, pub.kitchen.z, V.kitchen[0], V.kitchen[1]));
+    for (const p of pub.barrels) out.push(framed(S.pub, 'prop', "the village's pub's barrel", p.x, p.z, V.pubBarrel, V.pubBarrel));
+    out.push(framed(S.pub, 'prop', "the village's pub's A-board", pub.aBoard.x, pub.aBoard.z, V.aBoard, V.aBoard));
+  }
+  if (S.shop) {
+    const shop = shopParts(S.shop);
+    out.push(framed(S.shop, 'building', "the village's shop's bay window", shop.bay.x, shop.bay.z, V.bay.half + 0.1, 0.3));
+    for (const p of shop.crates) out.push(framed(S.shop, 'prop', "the village's crate of produce", p.x, p.z, V.crate[0], V.crate[1]));
+    out.push(framed(S.shop, 'prop', "the village's pillar box", shop.pillarBox.x, shop.pillarBox.z, V.pillarBox, V.pillarBox));
+  }
+  if (!S.garage) return out;
+  const garage = garageParts(S.garage);
+  out.push(framed(S.garage, 'prop', "the village's garage's tyres", garage.tyres.x, garage.tyres.z, V.tyres, V.tyres));
+  for (const p of garage.drums) out.push(framed(S.garage, 'prop', "the village's garage's oil drum", p.x, p.z, V.drum, V.drum));
+  const fc = forecourtParts(S.garage, S);
+  for (const p of fc.pumps) out.push(box('prop', "the village's petrol pump", p.x, p.z, V.pump[0], V.pump[1], 0, true));
+  for (const p of fc.posts) out.push(box('prop', "the village's forecourt canopy's post", p.x, p.z, V.canopyPost, V.canopyPost, 0, true));
+  out.push(box('prop', "the village's price board", fc.board.x, fc.board.z, V.board, V.board, 0, true));
+  const c = S.carPark;
+  const h = V.carParkHedge;
+  out.push(box('hedge', "the village's car park hedge", (c.minX + c.maxX) / 2, c.minZ - h.out, (c.maxX - c.minX) / 2 + h.over, h.half, 0, true));
+  const sizes = CAR_PARK_KINDS.map((k) => PARKED_SIZES[k]).filter((s) => !!s);
+  const hw = Math.max(...sizes.map((s) => s.hw));
+  const hl = Math.max(...sizes.map((s) => s.hl));
+  for (const p of carParkSpots(c)) out.push(box('vehicle', "the village's car park bay, with the largest car it may hold", p.x, p.z, hw, hl, 0, true));
+  return out;
+}
+
+// The small farm ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+/** The small farm as the village's layout has it: its yard, wall and gateway, and its house. */
+type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
+
+/**
+ * The yard's two drystone runs, as `buildFarmYard` lays them: the north and south walls running on to the outside of each corner, and the east and west
+ * walls (the west with its gateway) 2 cm lower, so the copings never lie in one plane. `h` is each run's height.
+ */
+export function smallFarmWallRuns(farm: SmallFarm): Array<{ sides: WallSide[], h: number }> {
+  const y = farm.yard;
+  const gz = farm.gateway.z;
+  const half = farm.gateway.width / 2;
+  const past = (farm.wall + 0.16) / 2;
+  return [
+    { sides: [{ from: [y.minX - past, y.minZ], to: [y.maxX + past, y.minZ] }, { from: [y.minX - past, y.maxZ], to: [y.maxX + past, y.maxZ] }], h: farm.wallHeight },
+    {
+      sides: [{ from: [y.maxX, y.maxZ], to: [y.maxX, y.minZ] }, { from: [y.minX, gz - half - 0.3], to: [y.minX, y.minZ] }, { from: [y.minX, y.maxZ], to: [y.minX, gz + half + 0.3] }],
+      h: farm.wallHeight - 0.02,
+    },
+  ];
+}
+/** m: the longest piece of the yard's wall. */
+export const SMALL_FARM_PIECE = 6;
+
+/** The yard's things: the gateway's piers, the trough, the barrels, the pallets and the milk churns by the farmhouse door. */
+export function smallFarmYardSpots(farm: SmallFarm): { piers: Spot[], trough: Spot, barrels: Spot[], pallets: Spot, churns: Spot[] } {
+  const y = farm.yard;
+  const gz = farm.gateway.z;
+  const half = farm.gateway.width / 2;
+  const house = farm.house;
+  return {
+    piers: [{ x: y.minX, z: gz - half - 0.3 }, { x: y.minX, z: gz + half + 0.3 }],
+    trough: { x: y.minX + 9, z: y.minZ + 0.9 },
+    barrels: [0, 1, 2].map((k) => ({ x: y.maxX - 3 - k * 0.75, z: y.minZ + 1.2 + (k % 2) * 0.3 })),
+    pallets: { x: y.maxX - 3, z: y.maxZ - 2.5 },
+    churns: [0, 1].map((k) => ({ x: house.x + 2.2 + k * 0.5, z: house.z + house.halfZ + 0.5 })),
+  };
+}
+
+/** The posts of the barn's lean-to cart shed at its east end (local): along its outer edge, at each end and the middle. */
+export function barnLeanToPosts(b: { halfX: number, halfZ: number }): Spot[] {
+  const px = b.halfX + VILLAGE_SOLID.leanTo - 0.2;
+  return [-b.halfZ + 0.4, 0, b.halfZ - 0.4].map((z) => ({ x: px, z }));
+}
+
+/** The small farm as the list takes it: its wall by each piece's collider, the piers, the yard's things (owned by the yard) and the barn's lean-to posts. */
+export function smallFarmThings(S: VillageShape): KitThing[] {
+  const farm = S.v.approach?.farm;
+  if (!farm) return [];
+  const V = VILLAGE_SOLID;
+  const out: KitThing[] = [];
+  const across = (farm.wall + 0.16) / 2;
+  for (const run of smallFarmWallRuns(farm)) {
+    for (const p of piecesAlong(run.sides, SMALL_FARM_PIECE)) {
+      const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
+      out.push(box('wall', "the small farm's yard wall", p.mx, p.mz, alongZ ? across : p.length / 2, alongZ ? p.length / 2 : across, 0, true));
+    }
+  }
+  const s = smallFarmYardSpots(farm);
+  for (const p of s.piers) out.push(box('wall', "the small farm's gatepier", p.x, p.z, V.pier, V.pier, 0, true, { gate: true }));
+  const yard = { owner: farm.yard };
+  out.push(box('prop', "the small farm's trough", s.trough.x, s.trough.z, V.trough[0], V.trough[1], 0, true, yard));
+  for (const p of s.barrels) out.push(box('prop', "the small farm's barrel", p.x, p.z, V.barrel, V.barrel, 0, true, yard));
+  out.push(box('prop', "the small farm's pallets", s.pallets.x, s.pallets.z, V.pallets[0], V.pallets[1], 0, true, yard));
+  for (const p of s.churns) out.push(box('prop', "the small farm's milk churn", p.x, p.z, V.churn, V.churn, 0, true));
+  const barn = S.laneBuildings.find((b) => b.kind === 'barn');
+  if (barn) for (const p of barnLeanToPosts(barn)) out.push(framed(barn, 'prop', "the small farm's barn's lean-to post", p.x, p.z, V.barnPost, V.barnPost));
+  return out;
+}
+
+/** Everything of the village's the list takes from here: the street's furniture, the buildings' things outside their walls and the small farm. */
+export function villageThings(S: VillageShape): KitThing[] {
+  return [...streetFurnitureThings(S), ...buildingPartThings(S), ...smallFarmThings(S)];
+}

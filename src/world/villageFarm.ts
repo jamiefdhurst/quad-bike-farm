@@ -9,6 +9,7 @@ import { frameFor, mixed, type VillageContext, type BuildingOf } from './village
 import { shellAndRoof, windowAt, type Frame } from './villageKit.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import type { VillageShape } from './village.ts';
+import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** The small farm as the village's layout has it: its yard, wall and gateway, and its house and barn. */
 type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
@@ -60,7 +61,7 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
   for (let k = -5; k <= 5; k++) f.box(0.16, 0.8, 0.08, M.paintDark, k * 2.3, 2.6, back - 0.03, 0.6);
   for (const sx of [-1, 1]) f.box(0.7, 0.5, 0.08, M.paintDark, sx * (b.halfX - 0.2), b.wallHeight + 0.9, 0.0, 0.6).rotation.y = Math.PI / 2;
   // The lean-to cart shed on the east end: a roof sloping down from the end wall on three posts, open to the yard, with a cart wheel leant against the wall.
-  const L = 4;
+  const L = VILLAGE_SOLID.leanTo;
   const pitch = 0.22;
   const rx = b.halfX + L / 2; // the roof sheet's middle
   const ry = b.wallHeight - 0.9;
@@ -69,14 +70,15 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
   // The sheet's underside at x, so the rafters, the plate and the posts all reach it rather than stopping short (found testing #1204: it floated over the posts).
   const under = (x: number): number => ry - (x - rx) * Math.tan(pitch) - 0.05 / Math.cos(pitch);
   for (const z of [-b.halfZ - 0.1, b.halfZ + 0.1]) f.box(L + 0.4, 0.14, 0.12, M.timber, rx, under(rx) - 0.065, z, 0.6).rotation.z = -pitch;
-  const px = b.halfX + L - 0.2;
+  const posts = barnLeanToPosts(b); // where the placement list has them (villagePlaces.ts, #1228)
+  const px = posts[0]?.x ?? NaN;
   const plateTop = under(px + 0.1) + 0.03; // a few cm into the sheet at its low edge, so no light shows between them
   f.box(0.2, 0.2, b.halfZ * 2 + 0.4, M.timber, px, plateTop - 0.1, 0, 0.6); // the wall plate along the post tops
   const postH = plateTop - 0.18;
-  for (const z of [-b.halfZ + 0.4, 0, b.halfZ - 0.4]) {
+  for (const { z } of posts) {
     f.box(0.2, postH, 0.2, M.timber, px, postH / 2, z, 0.6);
     f.box(0.5, 0.2, 0.5, M.stone, px, -0.1, z, 1);
-    f.solid(px, postH / 2, z, 0.1, postH / 2, 0.1);
+    f.solid(px, postH / 2, z, VILLAGE_SOLID.barnPost, postH / 2, VILLAGE_SOLID.barnPost);
   }
   // A cart wheel leant against the end wall: iron tyre, felloes, ten spokes and a hub, its foot on the ground and its top on the wall.
   const R = 0.56;
@@ -113,7 +115,7 @@ function wallRun(ctx: VillageContext, sides: readonly WallSide[], d: number, h: 
   const { M, heights, fixedBox, random } = ctx;
   return drystoneWall({
     sides, heights, fixedBox, random, stone: M.stone, cap: M.stone,
-    look: { height: h, thickness: d, piece: 6, sink: 0.6, tile: 0.8, coping: 0.16, copingOver: 0.16, copingLonger: 0.04, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
+    look: { height: h, thickness: d, piece: SMALL_FARM_PIECE, sink: 0.6, tile: 0.8, coping: 0.16, copingOver: 0.16, copingLonger: 0.04, copingSink: 0.02, copingTile: 0.5, footing: 'middle', throughStones: false },
     collider: (p) => {
       const along = p.length / 2;
       const across = (d + 0.16) / 2;
@@ -140,7 +142,7 @@ function pier(ctx: VillageContext, x: number, z: number, h: number): void {
   g.add(ball);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, gy + h / 2, z, 0.3, h / 2 + 0.1, 0.3);
+  ctx.fixedBox(x, gy + h / 2, z, VILLAGE_SOLID.pier, h / 2 + 0.1, VILLAGE_SOLID.pier);
 }
 
 /**
@@ -153,7 +155,6 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   const cx = (y.minX + y.maxX) / 2;
   const cz = (y.minZ + y.maxZ) / 2;
   const wall = farm.wall;
-  const h = farm.wallHeight;
   const gz = farm.gateway.z;
   const half = farm.gateway.width / 2;
   // Its underside is in the ground and never seen, so it is left off (BoxGeometry's -y face, the fourth of six, six indices each), as the neighbour's hidden faces are.
@@ -173,19 +174,14 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   // At each corner the north and south walls run on to the outside of the corner and the east and west walls stand 2 cm lower, so their copings, which overlap
   // there, are never in one plane: they flickered at every corner when they were (found testing #1204).
   // The east and west walls are laid north to south, which turns their stone's texture the way it has always lain.
-  const past = (wall + 0.16) / 2;
+  // The runs, the piers and the yard's things stand where the placement list has them (villagePlaces.ts, #1228).
   const walls = new THREE.Group();
   walls.name = 'village-farm-walls';
-  walls.add(wallRun(ctx, [{ from: [y.minX - past, y.minZ], to: [y.maxX + past, y.minZ] }, { from: [y.minX - past, y.maxZ], to: [y.maxX + past, y.maxZ] }], wall, h));
-  walls.add(wallRun(ctx, [
-    { from: [y.maxX, y.maxZ], to: [y.maxX, y.minZ] },
-    { from: [y.minX, gz - half - 0.3], to: [y.minX, y.minZ] },
-    { from: [y.minX, y.maxZ], to: [y.minX, gz + half + 0.3] },
-  ], wall, h - 0.02));
+  for (const run of smallFarmWallRuns(farm)) walls.add(wallRun(ctx, run.sides, wall, run.h));
   ctx.root.add(walls);
   ctx.groups.push(walls);
-  pier(ctx, y.minX, gz - half - 0.3, 1.9);
-  pier(ctx, y.minX, gz + half + 0.3, 1.9);
+  const spots = smallFarmYardSpots(farm);
+  for (const p of spots.piers) pier(ctx, p.x, p.z, 1.9);
   // The gate, open and tied back to the wall inside: five bars on two ends and a diagonal brace. It hangs on the north pier's inside face at its gateway corner,
   // 12 cm proud of the stone on two iron hinge pins set into it, and swings back along the inside of the wall (it stood loose in the gateway before, then
   // flickered against the pier when its stile sat in the stone: found testing #1204).
@@ -220,8 +216,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   }
   // A stone trough against the north wall with water in it, and its overflow pipe.
   {
-    const tx = y.minX + 9;
-    const tz = y.minZ + 0.9;
+    const { x: tx, z: tz } = spots.trough;
     const gy = heights.heightAt(tx, tz);
     const g = new THREE.Group();
     g.position.set(tx, gy, tz);
@@ -237,7 +232,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
     g.add(pipe);
     ctx.root.add(g);
     ctx.groups.push(g);
-    ctx.fixedBox(tx, gy + 0.3, tz, 1.1, 0.35, 0.35);
+    ctx.fixedBox(tx, gy + 0.3, tz, VILLAGE_SOLID.trough[0], 0.35, VILLAGE_SOLID.trough[1]);
   }
   // Barrels, a stack of pallets and milk churns.
   const barrel = new THREE.MeshStandardMaterial({ map: barrelTexture(), roughness: 0.8 });
@@ -250,7 +245,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
     ctx.groups.push(g);
     ctx.fixedBox(x, gy + hh / 2, z, hx, hh / 2, hz);
   };
-  for (let k = 0; k < 3; k++) {
+  for (const p of spots.barrels) {
     prop((g) => {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.85, 14), barrel);
       b.position.y = 0.42;
@@ -258,7 +253,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
       const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.04, 14), M.weathered);
       lid.position.y = 0.86;
       g.add(lid);
-    }, y.maxX - 3 - k * 0.75, y.minZ + 1.2 + (k % 2) * 0.3, 0.9, 0.3, 0.3);
+    }, p.x, p.z, 0.9, VILLAGE_SOLID.barrel, VILLAGE_SOLID.barrel);
   }
   prop((g) => {
     for (let k = 0; k < 4; k++) {
@@ -273,9 +268,8 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
         g.add(blk);
       }
     }
-  }, y.maxX - 3, y.maxZ - 2.5, 0.7, 0.62, 0.55);
-  const house = farm.house;
-  for (const k of [0, 1]) {
+  }, spots.pallets.x, spots.pallets.z, 0.7, VILLAGE_SOLID.pallets[0], VILLAGE_SOLID.pallets[1]);
+  for (const p of spots.churns) {
     prop((g) => {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.5, 12), M.lead);
       c.position.y = 0.25;
@@ -286,7 +280,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
       const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), M.lead);
       lid.position.y = 0.7;
       g.add(lid);
-    }, house.x + 2.2 + k * 0.5, house.z + house.halfZ + 0.5, 0.75, 0.2, 0.2);
+    }, p.x, p.z, 0.75, VILLAGE_SOLID.churn, VILLAGE_SOLID.churn);
   }
   void random;
 }
