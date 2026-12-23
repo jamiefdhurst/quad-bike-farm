@@ -8,6 +8,7 @@ import { drystoneWall } from './kits/walls.ts';
 import { timberTexture } from './kits/timber.ts';
 import { addPieces } from './kits/gates.ts';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
+import { gardenSides } from './yardPlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 
 const RAIL = { piece: 3, post: [0.14, 1.3, 0.14], rails: [0.42, 0.78, 1.14] }; // the fencing kit's rail posts and heavy rails
@@ -38,13 +39,7 @@ export function placedBox<G extends THREE.BufferGeometry>(geo: G, x: number, y: 
 export function buildGardenWall({ scene, layout, heights, fixedBox, random }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'>): THREE.Group | null {
   const garden = layout.farmstead?.garden;
   if (!garden) return null;
-  const sides = [
-    { from: [garden.minX, garden.minZ], to: [garden.maxX, garden.minZ] },
-    { from: [garden.maxX, garden.minZ], to: [garden.maxX, garden.maxZ] },
-    { from: [garden.maxX, garden.maxZ], to: [garden.minX, garden.maxZ], gate: garden.gate },
-    { from: [garden.minX, garden.maxZ], to: [garden.minX, garden.minZ] },
-  ];
-  const group = drystoneWall({ sides, heights, fixedBox, random });
+  const group = drystoneWall({ sides: gardenSides(garden), heights, fixedBox, random }); // its sides and pieces from yardPlaces.ts, which the placement list reads (#1227)
   group.name = 'gardenWall';
   scene.add(group);
   return group;

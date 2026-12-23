@@ -33,6 +33,7 @@ import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from '.
 import { pitGrowth } from './pitGrowth.ts';
 import { quarryPlants } from './quarry.ts';
 import { pitCover, pitLip, pitTreeLine } from './pitScrub.ts';
+import { farmsteadKitThings, type gardenSides, type YardSpots } from './yardPlaces.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -136,7 +137,10 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   brushwood?: Pt[] | null,
   jerryCanSpots?: Array<Spot & { where?: string | null }> | null,
   farmAnimals?: { pen: PlaceRect, sty: PlaceRect } | null,
-  farmstead?: { orchard?: PlaceRect | null, keptClear?: Array<PlaceRect & { name: string, by: string }> | null } | null,
+  farmstead?: {
+    orchard?: PlaceRect | null, keptClear?: Array<PlaceRect & { name: string, by: string }> | null,
+    garden?: Parameters<typeof gardenSides>[0] | null, yard?: YardSpots | null,
+  } | null,
   silage?: Pt | Spot | null,
   fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null }>,
   reserved: PlacementReserved,
@@ -363,6 +367,14 @@ export function farmPlacements(
     for (const [k, r] of [['hen pen', A.pen], ['sty', A.sty]] as const) add(rect('prop', `the ${k}`, r, true, { owner: layout.farmstead.orchard }));
   }
   if (layout.silage) add(disc('prop', 'the silage stack', at(layout.silage).x + 2, at(layout.silage).z + 2, 2.5, true, { owner: 'ley' }));
+  // The farmstead's kit (yardPlaces.ts, #1227): the garden's wall, the yard's gates, the barn wall's gear, the heaps and the weeds, the stackyard and the
+  // floodlight pole, from the same places its five builders stand them on.
+  for (const list of Object.values(farmsteadKitThings(layout))) {
+    for (const k of list) {
+      const extra = { ...(k.gate ? { gate: true } : {}), ...(k.owner ? { owner: k.owner } : {}) };
+      add(k.round ? disc(k.kind, k.name, k.x, k.z, k.hx, k.solid, extra) : box(k.kind, k.name, k.x, k.z, k.hx, k.hz, k.turn, k.solid, extra));
+    }
+  }
   // The wood's fallen logs and branches (woods.ts `createWoods`, which woodsProps.ts `buildLogs` makes solid).
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
@@ -470,7 +482,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
   read: [
     'buildBarn', 'buildHedges', 'gates', 'buildPitLaneGate', 'buildHomeRails', 'buildBales', 'buildOutbuildings', 'buildNeighbourFarm', 'buildBackLaneProps', 'buildMoorProps',
     'buildNeighbourLand', 'buildARoadProps', 'buildLaneFittings', 'buildVillage', 'buildFarmBridge', 'buildTrees', 'buildDistantTrees', 'buildHill', 'buildWoods', 'buildQuarry',
-    'buildFieldLandmarks', 'buildJumpRamp',
+    'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
   ],
   partly: {
     buildBackLaneProps: 'its hedgerow trees, signs, drains and the gates\' posts',
@@ -498,13 +510,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     buildGrass: 'ground cover',
     buildStubble: 'ground cover',
   },
-  notYet: {
-    buildGardenWall: 'the garden\'s wall round `farmstead.garden`',
-    buildYardGates: 'the yard\'s steel gates and their posts',
-    buildYardFurniture: 'the barn wall\'s gear, the heaps, the pallets and the tyres',
-    buildStackyardKit: 'the stackyard\'s bales and the bale spike',
-    buildYardLights: 'the floodlight pole behind the tanks',
-  },
+  notYet: {},
 };
 
 // The rules ------------------------------------------------------------------

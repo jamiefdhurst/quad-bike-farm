@@ -16,7 +16,9 @@ import { hedgeReach } from './helpers/hedgeModels.js';
  * What is filed, by issue: the rule, the thing's name (`farmPlacements`) and where it is on the plan, within `within` m. One entry covers every piece of
  * that name breaking that rule there (a hedge breaks as several boxes and blocks).
  */
-const KNOWN = [];
+const KNOWN = [
+  { issue: 2112, rule: 'building', name: 'the stackyard\'s stack of square bales', at: [441.2, 265.2], within: 1 }, // under the Dutch barn's open bay on purpose
+];
 
 const reach = hedgeReach();
 const t0 = performance.now();

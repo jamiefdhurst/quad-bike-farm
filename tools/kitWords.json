@@ -305,7 +305,7 @@
       "why": "the yard's slab painted into the terrain's own canvas at the yard's marks, not a tiled texture"
     },
     {
-      "file": "src/world/yardKit.ts",
+      "file": "src/world/yardPlaces.ts",
       "name": "gatePosts",
       "why": "where the yard's gate posts stand, as numbers; builds nothing"
     },

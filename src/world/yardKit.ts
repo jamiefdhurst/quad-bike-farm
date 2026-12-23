@@ -18,8 +18,9 @@ import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
 import { Track } from './track.ts';
 import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
+import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, baleJitter, GEAR_AT, YARD_POST } from './yardPlaces.ts';
 import type { Random } from '../core/saveData.ts';
-import type { BuildContext, FarmLayout } from './buildContext.ts';
+import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
 
 /** The builders' context as the yard's pieces read it. */
@@ -151,19 +152,12 @@ export const put = <G extends THREE.BufferGeometry>(geo: G, x: number, y: number
 
 // The steel gates at the yard's ways out -------------------------------------------------------------------------------------------------------------------------------
 
-const POST = { w: 0.34, h: 1.75, sink: 0.4, cap: 0.42 };
-const GATE_LEAF = 2.4;
-const GATE_HALF = 2.6; // m from the gateway's middle to each post
-
-/** Every gate post of `gates`: two to each, either side of the gateway's middle along its line. */
-export function gatePosts<G extends { x: number, z: number, along?: string }>(gates: readonly G[]): { x: number, z: number, side: number, gate: G }[] {
-  return gates.flatMap((g) => [-1, 1].map((side) => ({ x: g.along === 'z' ? g.x : g.x + side * GATE_HALF, z: g.along === 'z' ? g.z + side * GATE_HALF : g.z, side, gate: g })));
-}
+const POST = YARD_POST;
 
 /**
  * A steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`), hung open: two yard leaves laid back along the fence, each hinged
  * on a post (stone at the Home Ground rail, timber at the hay field's hedge) with hanging straps, posts and leaves from the gates kit (kits/gates.ts). Posts are
- * solid, leaves are not.
+ * solid, leaves are not. Where each stands is `yardExits` (yardPlaces.ts), which the placement list reads (#1227).
  */
 export function buildYardGates({ scene, layout, heights, fixedBox, random }: YardContext): THREE.Group | null {
   const gates = layout.farmstead?.yard?.gates;
@@ -173,18 +167,14 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }: Yar
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 72, 50]), roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.6, metalness: 0.5 });
   const b = bag();
-  for (const { x, z, side, gate } of gatePosts(gates)) {
+  for (const { x, z, gate, leaf } of yardExits(gates)) {
     const alongZ = gate.along === 'z';
     const y = restingHeight((px, pz) => heights.heightAt(px, pz), x, z, POST.cap / 2, POST.cap / 2);
     // The rail's end is stone, the hedge's timber.
     addPieces(b, { post: alongZ ? stone : timber, footing: timber }, gatePostPieces(alongZ ? 'stone' : 'timber', POST), x, y, z);
-    // The leaf lies back along the fence on the yard side of its line (0.45 m off a rail, 1.2 m off a hedge's face), its hinge straps on the post.
-    const off = alongZ ? 0.45 : 1.2 * gate.inward; // towards the yard side of the line
-    const lx = alongZ ? x + off : x + side * (POST.w / 2 + 0.02);
-    const lz = alongZ ? z + side * (POST.w / 2 + 0.02) : z + off;
-    const yaw = alongZ ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : side > 0 ? 0 : Math.PI;
-    addPieces(b, { steel }, gateLeafPieces('yard', GATE_LEAF), lx, y, lz, yaw);
-    for (const hy of [0.26, 1.1]) b.add(dark, put(worldBox(0.1, 0.05, 0.1, 1), lx, y + hy, lz));
+    // The leaf lies back along the fence on the yard side of its line, its hinge straps on the post.
+    addPieces(b, { steel }, gateLeafPieces('yard', leaf.length), leaf.x, y, leaf.z, leaf.yaw);
+    for (const hy of [0.26, 1.1]) b.add(dark, put(worldBox(0.1, 0.05, 0.1, 1), leaf.x, y + hy, leaf.z));
     fixedBox(x, y + POST.h / 2, z, POST.w / 2, POST.h / 2, POST.w / 2, 0);
   }
   const group = b.group();
@@ -199,6 +189,7 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }: Yar
 export function buildYardFurniture({ scene, layout, heights, fixedBox, random, drawDistance }: YardContext & { drawDistance?: DrawDistance | null }): THREE.Group | null {
   const k = layout.farmstead?.yard;
   if (!k) return null;
+  const P = yardFurniturePlaces(k, layout.farmstead.keptClear); // where the heaps, the gully and the weeds stand, which the placement list reads (yardPlaces.ts, #1227)
   const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x2c2d2f, roughness: 0.6, metalness: 0.6 });
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
@@ -215,8 +206,7 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   const g = gear.add;
   {
     // The hose reel: a backplate on two screws, a drum between flanges with the hose wound on it, a crank, and the hose's tail going down to a brass nozzle on the ground.
-    const x = 0;
-    const z = -0.01; // the backplate sunk a centimetre into the wall
+    const [x, z] = GEAR_AT.reel; // the backplate sunk a centimetre into the wall
     const y = 1.15;
     g(oldTimber, put(worldBox(0.5, 0.5, 0.05, 0.5), x, y, z + 0.025));
     g(iron, put(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 20), x, y, z + 0.1, 0, Math.PI / 2));
@@ -229,28 +219,29 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     const { hose, clamps } = hoseGeometry([[x, y - 0.17, z + 0.19], [x + 0.05, y - 0.5, z + 0.3], [x - 0.2, 0.03, z + 0.75], [x - 0.35, 0.025, z + 1.3]], 0.014, { sag: 0.1, steps: 8 });
     g(hoseGreen, hose);
     if (clamps) g(steel, clamps);
-    g(brass, put(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 10), x - 0.43, 0.03, z + 1.32, 0, 0, Math.PI / 2));
+    g(brass, put(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 10), x + GEAR_AT.nozzle[0], 0.03, z + GEAR_AT.nozzle[1], 0, 0, Math.PI / 2));
   }
   {
     // The yard brush and the shovel leaning on the wall.
-    g(timber, put(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), 0.75, 0.72, 0.1, 0, 0.12));
-    g(timber, put(worldBox(0.5, 0.045, 0.085, 0.25), 0.75, 0.065, 0.2));
-    g(bristle, put(worldBox(0.48, 0.045, 0.075, 0.25), 0.75, 0.02, 0.2));
-    g(timber, put(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8), 1.15, 0.55, 0.12, 0, 0.18));
-    g(timber, put(worldBox(0.17, 0.035, 0.035, 1), 1.15, 1.06, 0.04));
-    g(steel, put(new THREE.BoxGeometry(0.24, 0.012, 0.28), 1.15, 0.04, 0.3, 0, -0.14));
+    const { brush, shovel, bucket: [bx, bz], pallet } = GEAR_AT;
+    g(timber, put(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), brush, 0.72, 0.1, 0, 0.12));
+    g(timber, put(worldBox(0.5, 0.045, 0.085, 0.25), brush, 0.065, 0.2));
+    g(bristle, put(worldBox(0.48, 0.045, 0.075, 0.25), brush, 0.02, 0.2));
+    g(timber, put(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8), shovel, 0.55, 0.12, 0, 0.18));
+    g(timber, put(worldBox(0.17, 0.035, 0.035, 1), shovel, 1.06, 0.04));
+    g(steel, put(new THREE.BoxGeometry(0.24, 0.012, 0.28), shovel, 0.04, 0.3, 0, -0.14));
     // The bucket: a galvanised pail, rim rolled over, a bail across it.
-    g(steel, put(new THREE.CylinderGeometry(0.15, 0.115, 0.3, 16, 1, true), -0.25, 0.15, 1.0));
-    g(steel, put(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), -0.25, 0.006, 1.0));
-    g(steel, put(new THREE.TorusGeometry(0.152, 0.01, 6, 16), -0.25, 0.3, 1.0, 0, Math.PI / 2));
-    g(iron, put(new THREE.TorusGeometry(0.15, 0.005, 5, 12, Math.PI), -0.25, 0.3, 1.0));
+    g(steel, put(new THREE.CylinderGeometry(0.15, 0.115, 0.3, 16, 1, true), bx, 0.15, bz));
+    g(steel, put(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), bx, 0.006, bz));
+    g(steel, put(new THREE.TorusGeometry(0.152, 0.01, 6, 16), bx, 0.3, bz, 0, Math.PI / 2));
+    g(iron, put(new THREE.TorusGeometry(0.15, 0.005, 5, 12, Math.PI), bx, 0.3, bz));
     // The coil of blue baler twine on a nail, a loose end hanging.
     g(iron, put(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6), 1.4, 1.55, 0.04, 0, Math.PI / 2));
     g(blue, put(new THREE.TorusGeometry(0.075, 0.032, 8, 16), 1.4, 1.49, 0.08));
     g(blue, put(new THREE.CylinderGeometry(0.004, 0.004, 0.32, 5), 1.45, 1.29, 0.09, 0, 0, 0.1));
     // A pallet leaned on the wall, on its edge and tipped back: five boards across three blocks.
-    for (let i = 0; i < 5; i++) g(oldTimber, put(worldBox(1.2, 0.022, 0.1, 0.6), 3.0, 0.4 + (i - 2) * 0.175 * 0.97, 0.13 - (i - 2) * 0.03, 0, -0.17));
-    for (const dx of [-0.5, 0, 0.5]) g(oldTimber, put(worldBox(0.1, 0.8, 0.09, 0.5), 3.0 + dx, 0.4, 0.16, 0, -0.17));
+    for (let i = 0; i < 5; i++) g(oldTimber, put(worldBox(1.2, 0.022, 0.1, 0.6), pallet, 0.4 + (i - 2) * 0.175 * 0.97, 0.13 - (i - 2) * 0.03, 0, -0.17));
+    for (const dx of [-0.5, 0, 0.5]) g(oldTimber, put(worldBox(0.1, 0.8, 0.09, 0.5), pallet + dx, 0.4, 0.16, 0, -0.17));
   }
   const gearY = restingHeight(ground, k.wall.x + 0.6, k.wall.z - 1.2, 0.6, 2.4); // 1.2 m out of the wall and 3.6 m along it
   for (const [material, geos] of gear.entries()) {
@@ -270,7 +261,7 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m(worldBox(0.1, 0.09, 0.1, 0.5), -0.5 + j * 0.5, 0.077, -0.35 + i * 0.35);
       for (let i = 0; i < 3; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.011, -0.35 + i * 0.35);
     }
-    fixedBox(x, y0 + 0.415, z, 0.62, 0.415, 0.45, yaw);
+    fixedBox(x, y0 + 0.415, z, P.pallets.hx, 0.415, P.pallets.hz, P.pallets.turn);
   }
   // A pile of old tyres: three lying flat, two on those, one on top, and one stood against the pile. Each ring sits on the ground under it, or on the rings it rests on.
   {
@@ -283,13 +274,14 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     const low = [0, 1, 2].map((i) => ring(x + (i - 1) * 0.82, z + (i % 2) * 0.06, []));
     const mid = [0, 1].map((i) => ring(x + (i - 0.5) * 0.82, z + 0.02, low.filter((r) => Math.abs(r.x - (x + (i - 0.5) * 0.82)) < 0.5)));
     ring(x, z, mid);
-    const leanY = restingHeight(ground, x + 1.5, z + 0.1, 0.2, 0.35);
-    b.add(rubber, put(new THREE.TorusGeometry(0.3, 0.1, 10, 20), x + 1.5, leanY + 0.4, z + 0.1, 0.4, 0.05));
-    fixedBox(x, restingHeight(ground, x, z, 1.2, 0.42) + 0.25, z, 1.2, 0.27, 0.42, 0);
+    const lean = P.leaning;
+    const leanY = restingHeight(ground, lean.x, lean.z, 0.2, 0.35);
+    b.add(rubber, put(new THREE.TorusGeometry(0.3, 0.1, 10, 20), lean.x, leanY + 0.4, lean.z, lean.turn, 0.05));
+    fixedBox(x, restingHeight(ground, x, z, P.tyres.hx, P.tyres.hz) + 0.25, z, P.tyres.hx, 0.27, P.tyres.hz, P.tyres.turn);
   }
   // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it.
   {
-    const { x, z } = k.gully;
+    const { x, z } = P.gully;
     const y = restingHeight(ground, x, z, 0.4, 0.4);
     addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, y, z);
   }
@@ -323,26 +315,10 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   return group;
 }
 
-/** Where nettles and weeds stand: along the barn's wall foot (not across its doors), at the pallets and tyres, the gully's edge and the gateposts. */
-export function weedSpots(layout: FarmLayout, random: Random): { x: number, z: number }[] {
-  const k = layout.farmstead.yard;
-  const spots = [];
-  const wall = k.muckLines[0];
-  const doorways = [[504.4, 508.5], [513.4, 517.9]].map(([a, b]) => [wall.x0 + (a - 501.8) - 0.3, wall.x0 + (b - 501.8) + 0.3]);
-  for (let i = 0; i < 26; i++) {
-    const x = wall.x0 + random() * (wall.x1 - wall.x0);
-    if (doorways.some(([a, b]) => x > a && x < b)) continue;
-    spots.push({ x, z: wall.z0 - 0.5 + random() * 0.55 });
-  }
-  const east = k.muckLines[1]; // and along the east end wall
-  for (let i = 0; i < 12; i++) spots.push({ x: east.x0 - 0.3 + random() * 0.5, z: east.z0 + random() * (east.z1 - east.z0) });
-  for (const at of [k.pallets, k.tyres]) for (let i = 0; i < 7; i++) spots.push({ x: at.x + (random() - 0.5) * 3, z: at.z + 0.8 + random() * 0.8 });
-  for (const p of gatePosts(k.gates)) for (let i = 0; i < 4; i++) spots.push({ x: p.x + (random() - 0.5) * 1.2, z: p.z + (random() - 0.5) * 1.2 });
-  for (let i = 0; i < 8; i++) spots.push({ x: k.gully.x + (random() - 0.5) * 2.4, z: k.gully.z + (random() - 0.5) * 2.4 });
-  return spots;
-}
+// Where the gate posts and the weeds stand are worked out in yardPlaces.ts (#1227), with the rest of the yard's places; here too for the kit's list.
+export { gatePosts, weedSpots };
 
-/** Nettles and weeds as crossed cards, instanced by tile. */
+/** Nettles and weeds as crossed cards, instanced by tile, at `weedSpots` (whose patches the placement list reads). */
 function nettles({ layout, heights, random, drawDistance }: Pick<BuildContext, 'layout' | 'heights' | 'random'> & { drawDistance?: DrawDistance | null }): THREE.Group {
   const material = new THREE.MeshStandardMaterial({ map: nettleTexture(random), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 });
   const card = mergeGeometries([new THREE.PlaneGeometry(0.45, 0.45).translate(0, 0.22, 0), new THREE.PlaneGeometry(0.45, 0.45).rotateY(Math.PI / 2).translate(0, 0.22, 0)]);
@@ -372,6 +348,8 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
   // Square bales, 0.8 by 0.45 by 0.4: three along, two deep, four courses, each course shifted half a bale so it ties. Stacked by hand, so no bale sits square to the
   // next: each is a little out and turned, with gaps between, the courses step back as they rise, two have been taken off the top and one lies dropped at the foot.
+  // Where each stands is `stackyardPlaces` (yardPlaces.ts), which the placement list reads (#1227); the jitter is drawn here, from this builder's stream, as it always was.
+  const P = stackyardPlaces(k);
   {
     const { x, z } = k.stack;
     const y0 = restingHeight(ground, x + 0.6, z + 0.2, 1.4, 0.5);
@@ -379,31 +357,23 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
       b.add(straw, put(worldBox(0.72, 0.444, 0.37, 0.8), bx, y, bz, yaw, 0, tip)); // a hair short of a course, so no face lies on the next bale's
       for (const dx of [-0.18, 0.18]) b.add(twine, put(worldBox(0.012, 0.43, 0.382, 1), bx + dx * Math.cos(yaw), y + dx * Math.sin(tip), bz - dx * Math.sin(yaw), yaw, 0, tip));
     };
-    const taken = new Set(['3,0,2', '3,1,0']); // layer, row, along: the bales already fed out
-    for (let layer = 0; layer < 4; layer++) {
-      for (let row = 0; row < 2; row++) {
-        for (let i = 0; i < 3; i++) {
-          // Out a little and turned 3 to 5 degrees one way or the other, but never into the next bale: turned that far, no face of one lies flat on another's.
-          const jitter = [(random() - 0.5) * 0.03, (random() - 0.5) * 0.03, (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
-          if (taken.has(`${layer},${row},${i}`)) continue;
-          const bx = x + i * 0.8 + (layer % 2 ? 0.4 : 0) - 0.4 + jitter[0];
-          const bz = z + row * 0.47 + layer * 0.025 + jitter[1];
-          bale(bx, y0 + layer * 0.45 + 0.224, bz, jitter[2]);
-        }
-      }
+    for (const slot of P.slots) { // layer, row, along, as the jitter was always drawn
+      // Out a little and turned 3 to 5 degrees one way or the other, but never into the next bale: turned that far, no face of one lies flat on another's.
+      const jitter = baleJitter(random);
+      if (slot.taken) continue;
+      bale(slot.x + jitter[0], y0 + slot.layer * 0.45 + 0.224, slot.z + jitter[1], jitter[2]);
     }
     // The one that fell off as the stack was fed out: on the ground at the stack's front, turned across and tipped on its edge.
-    const fx = x + 0.3;
-    const fz = z - 0.75;
-    bale(fx, restingHeight(ground, fx, fz, 0.4, 0.4) + 0.25, fz, 0.55, 0.12);
-    fixedBox(x + 0.6, y0 + 0.9, z + 0.215, 1.4, 0.9, 0.42, 0);
+    const fall = P.dropped;
+    bale(fall.x, restingHeight(ground, fall.x, fall.z, 0.4, 0.4) + 0.25, fall.z, fall.turn, fall.tip);
+    fixedBox(P.stack.x, y0 + 0.9, P.stack.z, P.stack.hx, 0.9, P.stack.hz, 0);
   }
   // Round bales on their sides, 1.2 m across and wide, string in bands round the curved face.
-  for (const { x: rx, z: rz } of k.round) {
+  for (const { x: rx, z: rz, hx, hz } of P.round) {
     const y0 = restingHeight(ground, rx, rz, 0.6, 0.6);
     b.add(straw, put(new THREE.CylinderGeometry(0.6, 0.6, 1.2, 24), rx, y0 + 0.6, rz, 0, 0, Math.PI / 2));
     for (let i = 0; i < 4; i++) b.add(twine, put(new THREE.CylinderGeometry(0.606, 0.606, 0.014, 24), rx - 0.45 + i * 0.3, y0 + 0.6, rz, 0, 0, Math.PI / 2));
-    fixedBox(rx, y0 + 0.6, rz, 0.6, 0.6, 0.6, 0);
+    fixedBox(rx, y0 + 0.6, rz, hx, 0.6, hz, 0);
   }
   // Loose straw: short stalks scattered flat on the hardcore, thickest by the stack.
   for (const [i, s] of k.straw.entries()) {
@@ -418,7 +388,7 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
   }
   // The bale spike: a steel stand on a plate, a tapering spike on top, a gusset each side.
   {
-    const { x, z } = k.spike;
+    const { x, z } = P.spike;
     const y0 = restingHeight(ground, x, z, 0.35, 0.35);
     b.add(steel, put(worldBox(0.7, 0.04, 0.7, 0.5), x, y0 + 0.02, z));
     b.add(steel, put(worldBox(0.1, 0.45, 0.1, 0.5), x, y0 + 0.27, z));
@@ -427,7 +397,7 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
       b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x + s * 0.12, y0 + 0.2, z, 0, 0, s * -0.5));
       b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x, y0 + 0.2, z + s * 0.12, 0, s * 0.5, 0));
     }
-    fixedBox(x, y0 + 0.5, z, 0.35, 0.5, 0.35, 0);
+    fixedBox(x, y0 + 0.5, z, P.spike.hx, 0.5, P.spike.hz, 0);
   }
   const group = b.group();
   group.name = 'stackyardKit';
