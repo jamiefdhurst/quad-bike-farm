@@ -1,8 +1,8 @@
 // The pieces the look bench builds alone (bench.html, src/debug/bench.ts, #2155), and that tests/helpers/worldModels.js builds for the bare-block
 // test: one list, so a piece is named the same on both and a builder added for one is on the other. Every piece here is built from a random stream, a
-// colour, a kind, the farm's plan or the ground's height. What stays in the helper alone is shot in place with tools/shot.mjs: the set pieces the
+// colour, a kind, the farm's plan or the ground's height. What stays in the test helper alone is shot in place with tools/shot.mjs: the set pieces the
 // world's builders make with their whole context (a physics world and the draw distance, which can't be stood in for here without type
-// assertions), the pieces placed on the neighbour's yard or the farm's courses, and the battery, chain, hose, mug, winch and fuel tank, which the helper
+// assertions), the pieces placed on the neighbour's yard or the farm's courses, and the battery, chain, hose, mug, winch and fuel tank, which the test helper
 // builds with stand-ins (a vehicle, a physics world) or with arguments their types refuse.
 //
 // A module whose piece can be posed (a hen walking or pecking, a lid open) exports `BENCH_POSES`, and its entry here names them as `poses`, so the
@@ -72,19 +72,19 @@ import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
 import { WoodPiece, StackView } from '../items/woodPieces.ts';
 
-/** What a piece is built with: the helper hands its own streams and a tracer, the bench its own streams and the builder as it is. */
+/** What a piece is built with: the test helper hands its own streams and a tracer, the bench its own streams and the builder as it is. */
 export interface BenchKit {
-  /** The builder to call: the helper's records that it ran (bareBlocks.test.js compares those with what the source exports); the bench's is the builder itself. */
+  /** The builder to call: the test helper's records that it ran (bareBlocks.test.js compares those with what the source exports); the bench's is the builder itself. */
   trace<F extends object>(builder: F): F;
   /** The stream most pieces draw their variety from. */
   random: () => number;
   /** The pit relics' weathering. */
   wear: () => number;
-  /** A stream of a piece's own, by number, for a piece the helper has always built from its own seed. */
+  /** A stream of a piece's own, by number, for a piece the test helper has always built from its own seed. */
   seeded: (seed: number) => () => number;
   /** The farm's plan, for a piece that reads its own spot or shape from it (the barn's rail and hooks, her farmhouse). */
   layout: typeof LAYOUT;
-  /** The ground's height: the farm's in the helper, flat on the bench. */
+  /** The ground's height: the farm's in the test helper, flat on the bench. */
   heightAt: (x: number, z: number) => number;
 }
 
@@ -94,12 +94,12 @@ export interface BenchPose { name: string; pose(model: THREE.Object3D): void }
 /** Which of the bare-block test's lists the piece is held to: a set piece, a barn prop, another world model or an item. */
 export type PieceKind = 'world' | 'setPiece' | 'barnProp' | 'item';
 
-/** A piece of the shared list: its name (the helper's), its kind and how it is built. */
+/** A piece of the shared list: its name (the test helper's), its kind and how it is built. */
 export interface BenchPiece { kind: PieceKind; name: string; build(k: BenchKit): THREE.Object3D; poses?: readonly BenchPose[] }
 
 const piece = (kind: PieceKind, name: string, build: (k: BenchKit) => THREE.Object3D, poses?: readonly BenchPose[]): BenchPiece => ({ kind, name, build, poses });
 
-/** What a class leaves to look at: itself if it is a model, else its group, mesh, model or root, else what it put in its scene (as the helper takes it). */
+/** What a class leaves to look at: itself if it is a model, else its group, mesh, model or root, else what it put in its scene (as the test helper takes it). */
 function modelOf(made: unknown, scene: THREE.Object3D): THREE.Object3D {
   if (made instanceof THREE.Object3D) return made;
   if (typeof made === 'object' && made !== null) {
@@ -130,7 +130,7 @@ const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: R
 /** The barn's key board as the game hangs it, with every key the farm can have. */
 const KEY_NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'];
 
-/** In the helper's order; it builds them by name among its own, so each draws from its streams just where it always did. */
+/** In the test helper's order; it builds them by name among its own, so each draws from its streams just where it always did. */
 export const BENCH_PIECES: readonly BenchPiece[] = [
   // The pit's relics, weathered as they stand there (#1003).
   piece('world', 'excavator', (k) => k.trace(buildExcavator)(excavatorMaterials(k.random, k.wear)).group),
@@ -192,7 +192,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('barnProp', 'trolley-jack', (k) => k.trace(buildJack)()),
   piece('barnProp', 'axle-stand', (k) => k.trace(buildAxleStand)()),
   piece('barnProp', 'barn-desk', (k) => k.trace(buildDesk)(k.random)),
-  // The money tin, the biscuit tin and its shelf, a rosette.
+  // The money tin, the snack tin and its shelf, a rosette.
   piece('world', 'moneyTin', (k) => k.trace(buildTin)().group),
   piece('world', 'biscuitTin', (k) => k.trace(buildBiscuitTin)().group, TIN_POSES),
   piece('world', 'biscuitShelf', (k) => k.trace(buildPlankShelf)()),

@@ -51,7 +51,7 @@ export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object
     pose(model: THREE.Object3D): void {
       const lid = model.getObjectByName('biscuit-tin-lid');
       const biscuits = model.getObjectByName('biscuits');
-      if (!lid || !biscuits) throw new TypeError('the biscuit tin has no lid or biscuits to open');
+      if (!lid || !biscuits) throw new TypeError('the snack tin has no lid or biscuits to open');
       lid.rotation.z = OPEN_TURN;
       biscuits.visible = true;
     },
