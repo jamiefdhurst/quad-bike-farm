@@ -63,6 +63,7 @@ The to-do list is the GitHub issues, and these tools run it:
 - `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
 - `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't, giving up after 45 minutes.
 - `tools/limit.mjs`: runs a command with a hard time limit, stopping it and everything it started at the limit, and any Chrome crash reporter the run left behind once it ends (#2153); `tools/certify.mjs` runs each step under it.
+- `tools/strays.mjs`: counts the Chrome crash reporters left on the Mac by folder and, with `--stop`, stops those of worktrees that have gone (#2161); every command runs it at its start and `tools/certify.mjs` before each run.
 - `tools/testReach.mjs`: the test files that dress a girl, and whether a change reaches them; `tools/certify.mjs` leaves them out when it doesn't.
 - `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
 - `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
