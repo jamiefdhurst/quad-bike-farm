@@ -648,7 +648,7 @@ export const FIXING = {
     },
     {
       q: 'What does each piece of the shed kit mend?',
-      a: `The compressor sets tyre pressures, seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
+      a: `The compressor sets tyre pressures (about four times quicker than the foot pump), seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
           (more than the ordinary carb job reaches), flushes a clogged fuel tap and its gauze, washes and oils a gritty chain and scrubs caked brakes. The pit lets you patch a holed silencer, renew a weeping sump gasket
           on a four-stroke, free a dragging caliper and replace a worn wheel bearing. The valve core, the gasket and the bearing each take a new one from the parts rack, so keep a few in. Press <kbd>R</kbd> on the bench menu for the page of jobs. The faults themselves come on whether or not you own the piece,
           so a tyre that keeps going soft or a brake that grabs and drags is a reason to go shopping.`,
@@ -737,11 +737,14 @@ export const FIXING = {
     },
     {
       q: 'How do I set one tyre\'s pressure?',
-      a: `You need the compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?"), standing in the barn, and the vehicle within reach of its hose.
-          Then put the toolbox down by a switched-off quad and look at a tyre valve: it reads that tyre's pressure, and <kbd>E</kbd> opens "Pump the tyres up" or "Let the tyres down",
-          each done by hand a valve at a time on the compressor's line. Softer tyres grip better in mud, harder ones roll easier on the track.
-          Without the compressor the valves still read, but the toolbox can't change a pressure.`,
-      tip: 'The toolbox has no pump now: tyre pressures are set at the compressor from the shed catalogue.',
+      a: `With the foot pump, anywhere. Take it down from its outline on the tool board over the workbench (<kbd>E</kbd> on it), walk up to any vehicle standing still with nobody on it,
+          and look at a tyre valve: it says the tyre's pressure. Hold <kbd>E</kbd> there and you pump, a stroke at a time, half a psi a stroke, the gauge read under the crosshair; let go at the pressure
+          you want (a tap does nothing). Hold on past what the tyre is rated for and it is blown up too hard, as on the compressor's line. To let one down you need nothing at all: with empty hands,
+          hold <kbd>E</kbd> on its valve and your thumb lets the air out with a hiss, a click at a time. The engine can be running for either.
+          The compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?") does the same about four times quicker, with the vehicle in reach of its hose in the barn:
+          put the toolbox down by it and <kbd>E</kbd> on a valve opens "Pump the tyres up" or "Let the tyres down", done a valve at a time on its line. Without the compressor those two go on the foot pump
+          (fetched into the box or your hands first) and your thumb instead. Softer tyres grip better in mud, harder ones roll easier on the track.`,
+      tip: 'Foot pump in your hands, hold E on a tyre valve to pump it up; empty hands, hold E to let it down. The compressor is quicker.',
     },
     {
       q: 'How do I tell when my tyres are worn out, and what do I do about it?',
@@ -758,7 +761,7 @@ export const FIXING = {
     {
       q: 'Why does it pull to one side and feel draggy?',
       a: `A tyre let down too far (under about 2 psi, read at its valve) squashes off its rim: the bars pull towards it and it drags. Pump it
-          back up at the compressor. A slow puncture does much the same, and the gauge's reading shows it going down.`,
+          back up with the foot pump on its valve, or at the compressor. A slow puncture does much the same, and the gauge's reading shows it going down.`,
     },
     {
       q: 'Why does it knock when it is cold and then go quiet?',
@@ -768,7 +771,7 @@ export const FIXING = {
     },
     {
       q: 'What can I tune with the toolbox?',
-      a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and (with the compressor) the tyre pressures, plus
+      a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and the tyre pressures (on the compressor, or the foot pump without one), plus
           the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and its wheel says the trade-off. Each is done by hand on its part of the vehicle: see the next question.
           Taking the silencer off makes it louder, rawer and a little stronger. "Put it back to stock" puts everything back as it came.`,
     },
@@ -781,7 +784,7 @@ export const FIXING = {
           A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is on the throttle's housing on the bars (a quad's thumb
           throttle, a bike's twist grip; on a petrol car or the mower, beside the cable at the throttle's end): its locknut against the housing on the 10 mm spanner, the stop screw out past it.
           The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
-          CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge.
+          CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge, or without it on the foot pump, about four times slower, and let down with your thumb.
           Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,
       tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
     },

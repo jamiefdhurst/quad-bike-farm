@@ -52,6 +52,11 @@ describe('the workshop manual', () => {
     expect(manualPage('oil', factsOf(QUAD_SPECS[0])).tools).toEqual(['your hands']);
   });
 
+  it('says the pressures page is the foot pump\'s, from the tool board, with the compressor the quick way (#2121)', () => {
+    expect(manualPage('tyresUp', factsOf(QUAD_SPECS[0])).tools).toEqual(['the foot pump, from the tool board', 'or the compressor, about four times quicker']);
+    expect(manualPage('tyresDown', factsOf(QUAD_SPECS[0])).tools).toEqual(['your thumb on the valve', 'or the compressor']);
+  });
+
   it("has only the jobs a vehicle has: a two-stroke's oil, a four-stroke's valves, no plug on a diesel", () => {
     expect(kinds('farm300')).toEqual(expect.arrayContaining(['plug', 'valves', 'sump', 'carb', 'clutch']));
     expect(kinds('farm300')).not.toContain('oil');
