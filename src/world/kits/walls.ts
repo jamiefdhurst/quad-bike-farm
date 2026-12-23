@@ -14,33 +14,10 @@ import { stoneTexture } from './stone.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { FixedBox } from '../buildContext.ts';
 import { sampleMesh, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
+import { DRYSTONE, piecesAlong, type DrystoneLook, type WallSide } from '../wallLay.ts';
 
-/** A side of a drystone wall, from one end to the other, with a gap for a gate at `gate.x` if it has one. */
-export interface WallSide { from: readonly number[]; to: readonly number[]; gate?: { x: number; width: number } | null }
-
-/**
- * How a drystone wall is laid, m. Where a piece stands (`footing`): `ends` from the lower of the ground at its two ends to the higher, so it climbs a
- * slope (the garden's); `middle` on the ground at its middle; `highest` on the highest of its middle and its ends.
- */
-export interface DrystoneLook {
-  height: number; // above the ground
-  thickness: number;
-  piece: number; // the longest a piece is
-  sink: number; // how far it goes into the ground
-  tile: number; // the stone's texture, m a tile
-  coping: number; // the coping's depth
-  copingOver: number; // how much wider the coping is than the wall, its two faces together
-  copingLonger: number; // how much longer the coping is than its piece
-  copingSink: number; // how far the coping sits down into the wall's top
-  copingTile: number; // the coping's texture, m a tile
-  footing: 'ends' | 'middle' | 'highest';
-  throughStones: boolean; // two stones standing out of each face of a piece
-}
-
-/** The garden's drystone wall, the kit's own: what a wall is laid as when a caller gives nothing else. */
-export const DRYSTONE: DrystoneLook = {
-  height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, tile: 2, coping: 0.08, copingOver: 0.12, copingLonger: 0, copingSink: 0.01, copingTile: 1, footing: 'ends', throughStones: true,
-};
+// Where the pieces stand is worked out without Three.js in wallLay.ts (#1227), so the placement list reads the garden's wall from the same numbers.
+export { DRYSTONE, type DrystoneLook, type WallSide };
 
 /** A piece of a drystone wall as it was laid, for a caller's own collider: its middle, its length, the ground it stands on, its bottom and top, and its turn. */
 export interface DrystonePiece { x: number; z: number; length: number; ground: number; bottom: number; top: number; yaw: number }
@@ -68,44 +45,28 @@ export function drystoneWall(
   const stones: THREE.BufferGeometry[] = [];
   const caps: THREE.BufferGeometry[] = [];
   const T = WALL.thickness;
-  for (const side of sides) {
-    const [x0 = NaN, z0 = NaN] = side.from;
-    const [x1 = NaN, z1 = NaN] = side.to;
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const yaw = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2; // a box's length is along its x
-    const n = Math.ceil(len / WALL.piece);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * len;
-      const b = ((i + 1) / n) * len;
-      const mid = (a + b) / 2;
-      const ux = (x1 - x0) / len;
-      const uz = (z1 - z0) / len;
-      const mx = x0 + ux * mid;
-      const mz = z0 + uz * mid;
-      if (side.gate && Math.abs(mx - side.gate.x) < side.gate.width / 2 + (b - a) / 2) continue; // the gap for the gate (a piece it would clip is left out)
-      const ga = heights.heightAt(x0 + ux * a, z0 + uz * a);
-      const gb = heights.heightAt(x0 + ux * b, z0 + uz * b);
-      const gm = WALL.footing === 'ends' ? NaN : heights.heightAt(mx, mz);
-      const low = WALL.footing === 'ends' ? Math.min(ga, gb) : WALL.footing === 'middle' ? gm : Math.max(gm, ga, gb);
-      const high = WALL.footing === 'ends' ? Math.max(ga, gb) : low;
-      const bottom = low - WALL.sink;
-      const top = high + WALL.height;
-      const l = b - a + 0.02;
-      stones.push(placed(worldBox(l, top - bottom, T, WALL.tile), mx, (top + bottom) / 2, mz, yaw));
-      caps.push(placed(worldBox(l + WALL.copingLonger, WALL.coping, T + WALL.copingOver, WALL.copingTile), mx, top + WALL.coping / 2 - WALL.copingSink, mz, yaw));
-      // Through-stones standing out of each face, two a piece, at their own heights and set along it, so the wall has a rough surface and not a flat one.
-      for (const face of WALL.throughStones ? [-1, 1] : []) {
-        for (let k = 0; k < 2; k++) {
-          const along = (random() - 0.5) * (l - 0.5);
-          const nx = (z1 - z0) / len;
-          const nz = -(x1 - x0) / len; // a normal to the side: out of one face and the other
-          const h = Math.min(ga, gb) + 0.25 + random() * (WALL.height - 0.45);
-          stones.push(placed(worldBox(0.34 + random() * 0.2, 0.16 + random() * 0.08, 0.12, 1), mx + ux * along + nx * face * (T / 2 + 0.03), h, mz + uz * along + nz * face * (T / 2 + 0.03), yaw));
-        }
+  // Each piece where wallLay.ts lays it: a side's pieces in turn, the gate's gap left out.
+  for (const { x0, z0, ux, uz, nx, nz, yaw, a, b, mx, mz, length: l } of piecesAlong(sides, WALL.piece)) {
+    const ga = heights.heightAt(x0 + ux * a, z0 + uz * a);
+    const gb = heights.heightAt(x0 + ux * b, z0 + uz * b);
+    const gm = WALL.footing === 'ends' ? NaN : heights.heightAt(mx, mz);
+    const low = WALL.footing === 'ends' ? Math.min(ga, gb) : WALL.footing === 'middle' ? gm : Math.max(gm, ga, gb);
+    const high = WALL.footing === 'ends' ? Math.max(ga, gb) : low;
+    const bottom = low - WALL.sink;
+    const top = high + WALL.height;
+    stones.push(placed(worldBox(l, top - bottom, T, WALL.tile), mx, (top + bottom) / 2, mz, yaw));
+    caps.push(placed(worldBox(l + WALL.copingLonger, WALL.coping, T + WALL.copingOver, WALL.copingTile), mx, top + WALL.coping / 2 - WALL.copingSink, mz, yaw));
+    // Through-stones standing out of each face, two a piece, at their own heights and set along it, so the wall has a rough surface and not a flat one
+    // (`nx`, `nz`: a normal to the side, out of one face and the other).
+    for (const face of WALL.throughStones ? [-1, 1] : []) {
+      for (let k = 0; k < 2; k++) {
+        const along = (random() - 0.5) * (l - 0.5);
+        const h = Math.min(ga, gb) + 0.25 + random() * (WALL.height - 0.45);
+        stones.push(placed(worldBox(0.34 + random() * 0.2, 0.16 + random() * 0.08, 0.12, 1), mx + ux * along + nx * face * (T / 2 + 0.03), h, mz + uz * along + nz * face * (T / 2 + 0.03), yaw));
       }
-      if (collider) collider({ x: mx, z: mz, length: l, ground: low, bottom, top, yaw });
-      else if (collider === undefined) fixedBox(mx, (top + bottom) / 2, mz, l / 2, (top - bottom) / 2, T / 2, yaw);
     }
+    if (collider) collider({ x: mx, z: mz, length: l, ground: low, bottom, top, yaw });
+    else if (collider === undefined) fixedBox(mx, (top + bottom) / 2, mz, l / 2, (top - bottom) / 2, T / 2, yaw);
   }
   const group = new THREE.Group();
   // A coping of the wall's own stone goes in the stone's mesh.

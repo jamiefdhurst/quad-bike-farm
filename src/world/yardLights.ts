@@ -10,7 +10,8 @@ import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { barnFrame, barnShape, barnInOwnFrame, isBarnLayout, type BarnLayout } from './barn.ts';
 import type { Bag } from './yardKit.ts';
-import type { BuildContext, FarmLayout } from './buildContext.ts';
+import type { BuildContext } from './buildContext.ts';
+import { poleSpot, yardLightPole } from './yardPlaces.ts';
 
 /** The floodlights' materials. */
 type LampMaterials = Record<'black' | 'grey' | 'pir' | 'lens', THREE.MeshStandardMaterial>;
@@ -26,12 +27,8 @@ export function yardLightLevel(darkness: number, powered: boolean): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Where the pole stands: behind the two fuel tanks (the side their labels face away from), halfway between them along their length. */
-export function poleSpot(layout: Pick<FarmLayout, 'fuelTank' | 'dieselBowser'>): { x: number, z: number } {
-  const a = layout.fuelTank;
-  const b = layout.dieselBowser;
-  return { x: (a.x + b.x) / 2, z: Math.min(a.z, b.z) - 2.6 };
-}
+// Where the pole stands is worked out in yardPlaces.ts (#1227), which the placement list reads; here too, as the lights' own.
+export { poleSpot };
 
 /** Where the barn's floodlight hangs, in the world: on the door wall, past the leaves, with the way it faces (a heading) and the ground it lights. */
 export function gableSpot(layout: BarnLayout, floorY: number): { x: number, y: number, z: number, heading: number } {
@@ -112,7 +109,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
   lamps.push(onGable);
 
   // On the pole behind the tanks, its head out on an arm over the yard (south, the way the tanks' labels face).
-  const pole = poleSpot(layout);
+  const pole = yardLightPole(layout);
   const y0 = restingHeight(ground, pole.x, pole.z, 0.3, 0.3);
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [66, 52, 38]), roughness: 0.95 }); // creosoted
   const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
@@ -130,7 +127,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
   const head = lamp(mats, pole.x, y0 + POLE.h - 0.62, pole.z + POLE.arm + 0.02, 0, ground(pole.x, pole.z + 6), 5); // heading 0: south (+z), out over the yard
   group.add(head.group);
   lamps.push(head);
-  fixedBox(pole.x, y0 + POLE.h / 2 - 0.4, pole.z, 0.14, POLE.h / 2, 0.14, 0);
+  fixedBox(pole.x, y0 + POLE.h / 2 - 0.4, pole.z, pole.collider, POLE.h / 2, pole.collider, 0);
 
   for (const l of lamps) scene.add(l.light, l.light.target); // in the scene, not the group: far detail hides the group, and a light going missing would recompile every shader
   /** Sets both floodlights to `level` (0..1): the cone and the glass. */
@@ -138,7 +135,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
     for (const l of lamps) l.light.intensity = FLOOD_CANDELA * level;
     mats.lens.emissiveIntensity = level * 2.2;
   };
-  group.userData.pole = pole;
+  group.userData.pole = { x: pole.x, z: pole.z };
   group.userData.lamps = lamps.map((l) => ({ x: l.group.position.x, y: l.group.position.y, z: l.group.position.z }));
   scene.add(group);
   return group;
