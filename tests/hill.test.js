@@ -6,6 +6,9 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS } from '../src/world/flock.ts';
 import { createRandom } from '../src/core/random.ts';
+import * as THREE from 'three';
+import { gorseCollider, gorseGeometry } from '../src/world/hillProps.ts';
+import { layStoneUvs } from '../src/world/kits/nature.ts';
 
 const track = new Track(LAYOUT.trackPoints);
 const heights = createTerrainHeight(LAYOUT, track);
@@ -29,6 +32,37 @@ function steepest(a, b) {
   }
   return best;
 }
+
+describe('the field stones on the hill (#899)', () => {
+  it('lays a sized stone\'s texture a metre a tile from the side each face looks, so a broad seat and a small cairn stone show beds the same size', () => {
+    const geo = new THREE.BoxGeometry(2.4, 0.5, 0.3);
+    layStoneUvs(geo, 0);
+    const { position: p, normal: n, uv } = geo.attributes;
+    for (let i = 0; i < p.count; i++) {
+      if (n.getY(i) > 0.9) expect([uv.getX(i), uv.getY(i)]).toEqual([p.getX(i), p.getZ(i)]); // the top, laid from above
+      else if (Math.abs(n.getX(i)) > 0.9) expect(uv.getY(i)).toBeCloseTo(p.getY(i), 6); // an end, laid from the side
+      else if (Math.abs(n.getZ(i)) > 0.9) expect(uv.getX(i)).toBeCloseTo(p.getX(i) + 0.71, 6); // a long face, its whole 2.4 m across
+    }
+  });
+});
+
+describe('the hill\'s gorse (#899)', () => {
+  const box = new THREE.Box3().setFromBufferAttribute(gorseGeometry(createRandom(899)).attributes.position);
+  // The clumps as buildGorse deals them: 0.9 to 2 times the model, stretched up to half again across each way, sunk 0.1 m.
+  const clumps = [[0.9, 1, 1], [2, 1.5, 1.5], [1.4, 1, 1.5], [2, 1.5, 1], [1.2, 1.25, 1.1]];
+
+  it.each(clumps)('gives a clump at scale %s (stretched %s by %s) a collider at least 80 per cent of its drawn radius and height', (s, wx, wz) => {
+    const c = gorseCollider(box, s, wx, wz);
+    const radius = (((box.max.x - box.min.x) / 2) * s * wx + ((box.max.z - box.min.z) / 2) * s * wz) / 2; // its half-width, the mean of its two ways
+    const height = box.max.y * s - 0.1; // its top above the ground
+    expect(c.radius).toBeGreaterThanOrEqual(0.8 * radius);
+    expect(c.y + c.halfHeight).toBeGreaterThanOrEqual(0.8 * height);
+    // and no bigger than the clump, so you don't bump into the air beside it
+    expect(c.radius).toBeLessThanOrEqual(radius * 1.05);
+    expect(c.y + c.halfHeight).toBeLessThanOrEqual(height * 1.02);
+    expect(c.y - c.halfHeight).toBeCloseTo(0, 5); // on the ground
+  });
+});
 
 describe('the hill through the south gate', () => {
   it('leaves the farm exactly as it was', () => {

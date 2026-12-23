@@ -126,6 +126,20 @@ export interface Hill {
   outside: At;
 }
 
+/**
+ * The cairn on the flask rock's knoll (#899): `side` m to the rock's left as you sit on it (east, as the rock faces north) and `back` m behind its
+ * middle, clear of the flask set out on its other side; `r` across its foot and `height` to its top stone, m.
+ */
+export const CAIRN = { side: 2.3, back: 0.3, r: 0.62, height: 1.06 };
+
+/** Where the cairn stands for the flask rock at `v` (layout.hill.viewpoint), in the rock's own frame turned by its yaw, as hillProps draws it. */
+export function cairnAt(v: { x: number, z: number, yaw: number }): { x: number, z: number, local: { x: number, z: number } } {
+  const local = { x: -CAIRN.side, z: -CAIRN.back };
+  const c = Math.cos(v.yaw);
+  const s = Math.sin(v.yaw);
+  return { x: v.x + local.x * c + local.z * s, z: v.z - local.x * s + local.z * c, local };
+}
+
 /** Null when the layout has no hill. */
 export function createHill(layout: { hill?: HillData | null }): Hill | null {
   const found = layout.hill;

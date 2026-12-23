@@ -1135,7 +1135,7 @@
   },
   "src/world/hillProps.ts": {
     "farm/material-from-kit": {
-      "count": 9
+      "count": 8
     }
   },
   "src/world/hutBuild.ts": {
