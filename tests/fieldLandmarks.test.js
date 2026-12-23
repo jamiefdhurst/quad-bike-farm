@@ -176,6 +176,76 @@ describe('the nine landmarks', () => {
   });
 });
 
+describe('the crowns: leaves, not blobs (#955)', () => {
+  const CROWNS = { loneOak: 'oakLeaves', bigOaks: 'oakLeaves', pollardOak: 'oakLeaves', loneAsh: 'ashLeaves', brookAlders: 'alderLeaves', farPond: 'willowCrown' };
+  const crowns = (kind) => {
+    const found = [];
+    built[kind].group.userData.body.traverse((o) => o.isMesh && o.name === CROWNS[kind] && found.push(o));
+    return found;
+  };
+  const tris = (o) => {
+    let n = 0;
+    o.traverse((m) => m.isMesh && (n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3));
+    return n;
+  };
+
+  it.each(Object.keys(CROWNS))('%s has crowns of leaf cards cut from a texture: a map, an alpha test, both faces, and no flat-shaded clump', (kind) => {
+    const found = crowns(kind);
+    expect(found.length, kind).toBeGreaterThan(0);
+    for (const m of found) {
+      expect(m.material.map, m.name).toBeTruthy();
+      expect(m.material.alphaTest, m.name).toBeGreaterThan(0);
+      expect(m.material.side, m.name).toBe(THREE.DoubleSide);
+      expect(m.material.flatShading, m.name).toBeFalsy();
+      expect(m.geometry.attributes.uv, m.name).toBeDefined();
+    }
+  });
+
+  it.each(Object.keys(CROWNS))('%s has no icosphere clump left in its trees: every mesh of its body but the water is textured, bark or leaves', (kind) => {
+    const bare = [];
+    built[kind].group.userData.body.traverse((o) => o.isMesh && o.name !== 'pondWater' && !o.material.map && bare.push(o.name));
+    expect(bare).toEqual([]);
+  });
+
+  it.each(Object.keys(CROWNS))('%s\'s leaves catch the light as a crown: each card faces out of the crown, its front the side its normal is on', (kind) => {
+    for (const m of crowns(kind)) {
+      const p = m.geometry.attributes.position;
+      const n = m.geometry.attributes.normal;
+      const mid = new THREE.Box3().setFromBufferAttribute(p).getCenter(new THREE.Vector3());
+      let out = 0;
+      let agree = 0;
+      const [a, b, c, e1, e2, face, v] = Array.from({ length: 7 }, () => new THREE.Vector3());
+      for (let i = 0; i < p.count; i += 3) {
+        a.fromBufferAttribute(p, i);
+        b.fromBufferAttribute(p, i + 1);
+        c.fromBufferAttribute(p, i + 2);
+        face.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+        v.fromBufferAttribute(n, i);
+        if (face.dot(v) > 0) agree++;
+        if (v.dot(a.clone().sub(mid)) > 0) out++;
+      }
+      expect(agree / (p.count / 3), `${m.name}: fronts that carry their normal`).toBe(1);
+      expect(out / (p.count / 3), `${m.name}: normals out of the crown`).toBeGreaterThan(0.85);
+    }
+  });
+
+  it.each(Object.keys(CROWNS))('%s leans in the wind as the farm\'s oaks do, bark and leaves together, and nothing lying on the ground leans with it', (kind) => {
+    const still = [];
+    built[kind].group.userData.body.traverse((o) => o.isMesh && o.name !== 'pondWater' && o.material.userData.sway !== 'tree' && still.push(o.name));
+    expect(still).toEqual([]);
+    const swaying = [];
+    built[kind].group.traverse((o) => o.isMesh && o.parent === built[kind].group && o.material.userData.sway && swaying.push(o.name));
+    expect(swaying, 'a mesh placed at the world\'s origin would lean from there, by its whole height').toEqual([]);
+  });
+
+  it('keeps each tree under 6,000 triangles, and the fourteen trees of the issue under 44,000 in all, the farm\'s smallest oak', () => {
+    const trees = ['loneOak', 'bigOaks', 'loneAsh', 'brookAlders', 'farPond'].flatMap((k) => built[k].group.userData.body.children.filter((o) => o.isGroup));
+    expect(trees.length).toBe(14);
+    for (const t of [...trees, ...built.pollardOak.group.userData.body.children]) expect(tris(t), t.name).toBeLessThan(6000);
+    expect(trees.reduce((sum, t) => sum + tris(t), 0)).toBeLessThan(44000);
+  });
+});
+
 describe('the Wet Meadow\'s veteran oak (#881)', () => {
   const [ox, oz] = spot('pollardOak').at;
   it('stops a quad: a trunk collider where it stands, as wide as a bole 1.4 m across and as tall as the oak\'s boles', () => {

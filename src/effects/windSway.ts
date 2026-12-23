@@ -1,7 +1,8 @@
 // Hedges and trees leaning and rocking in the wind, done in the vertex shader so the thousands of instances cost nothing on the CPU.
 // `swayMaterials(root, metres)` patches a model's materials; the game moves the shared `windUniforms` each frame (world/wind.ts).
 // The lean is along the wind in world space whatever way each instance is turned, bigger higher up, with a slow rock out of step
-// from place to place so a hedge ripples rather than nodding as one.
+// from place to place so a hedge ripples rather than nodding as one. A mesh that is not instanced (a landmark tree, #955) leans the same way
+// from its own origin, its foot.
 
 import * as THREE from 'three';
 
@@ -22,8 +23,9 @@ export function swayMaterials(root: THREE.Object3D, kind: keyof typeof swayMetre
     if (!(o instanceof THREE.Mesh)) return;
     const materials: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of materials) {
-      if (done.has(m)) continue;
+      if (done.has(m) || m.userData.sway) continue; // patched once only: a second patch would declare the uniforms twice
       done.add(m);
+      m.userData.sway = kind;
       const prior = m.onBeforeCompile;
       m.onBeforeCompile = (shader, renderer) => {
         prior?.call(m, shader, renderer);
@@ -39,6 +41,15 @@ export function swayMaterials(root: THREE.Object3D, kind: keyof typeof swayMetre
   vec3 wp = (instanceMatrix * vec4(position, 1.0)).xyz;
   float up = clamp((wp.y - instanceMatrix[3].y) / ${height.toFixed(2)}, 0.0, 1.0);
   float rock = 0.55 + 0.45 * sin(uWindTime * 1.7 + instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23 + wp.y * 0.4);
+  float lean = uSwayMetres * uWindPush * rock * up * up;
+  transformed += inverse(sm) * vec3(uWindDir.x * lean, 0.0, uWindDir.y * lean);
+}
+#else
+{
+  mat3 sm = mat3(modelMatrix);
+  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+  float up = clamp((wp.y - modelMatrix[3].y) / ${height.toFixed(2)}, 0.0, 1.0);
+  float rock = 0.55 + 0.45 * sin(uWindTime * 1.7 + modelMatrix[3].x * 0.31 + modelMatrix[3].z * 0.23 + wp.y * 0.4);
   float lean = uSwayMetres * uWindPush * rock * up * up;
   transformed += inverse(sm) * vec3(uWindDir.x * lean, 0.0, uWindDir.y * lean);
 }

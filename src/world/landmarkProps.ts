@@ -14,7 +14,9 @@ import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { willowGeometry } from './riverProps.ts';
+import { leafCrown, leafCurtain, treeLeafMaterial } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
+import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
@@ -65,6 +67,20 @@ const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {
 /** The landmarks' textures, drawn the first time a landmark needs them and kept on the context. */
 const texturesOf = (c: LandmarkContext): LandmarkTextures => (c.landmarkTextures ??= landmarkTextures(c.random));
 const leafMaterial = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+
+/**
+ * Draws `n` from `random` and throws them away (#955). The crowns were clumps of icospheres dealt from the props' stream; their leaves are dealt
+ * from streams of their own now, and these are the draws the clumps took, so every builder after a landmark deals what it always did.
+ */
+function keepDraws(random: () => number, n: number): void {
+  for (let i = 0; i < n; i++) random();
+}
+/** What `foliage` drew for each clump of a crown: its size, its turn, its colour and its shade. */
+const FOLIAGE_DRAWS = 4;
+/** What the riverside willow's crown drew (riverProps.ts `willowGeometry` without its trunk): five for each of its 64 curtains. */
+const WILLOW_CROWN_DRAWS = 64 * 5;
+/** How far up a landmark tree leans in the wind as the farm's oaks do (windSway.ts): its bark and its leaves together, so a spray stays on its twig. */
+const SWAY_HEIGHT = 8;
 
 // ---- The kit ----
 
@@ -384,8 +400,13 @@ function placed(group: THREE.Object3D, body: THREE.Object3D, c: Pick<LandmarkCon
 
 // ---- Oaks ----
 
-/** The leaf colours of an oak and of an ash: dark and light greens, so a crown is not one tone. */
-const OAK_LEAVES = ['#4a6b2a', '#567a30', '#3f5d26', '#617f33'];
+/** How many leaf sprays an oak's crown has (#955), each two triangles: a dense dome inside the 6,000 triangles a tree may cost with its boughs. */
+const OAK_CARDS = 1650;
+/** And the ash's (its sprays bend, four triangles each, and its crown is open), an alder's and a willow's head and curtain. */
+const ASH_CARDS = 520;
+const ALDER_CARDS = 420;
+const WILLOW_CARDS = 340;
+const WILLOW_STRANDS = 90;
 
 /**
  * A field oak at (x, z) `s` times a big oak's size (a bole 1.1 m across, a domed crown about 20 m across and 12 m high at 1): a short bole forking into five
@@ -393,7 +414,7 @@ const OAK_LEAVES = ['#4a6b2a', '#567a30', '#3f5d26', '#617f33'];
  * a limb that came down in a gale lying under it. `hollow` cuts a hollow in the bole. The trunk is a collider the winch can hook.
  */
 function fieldOak(
-  c: LandmarkContext, group: THREE.Group, body: THREE.Group, x: number, z: number, s: number,
+  c: LandmarkContext, group: THREE.Group, body: THREE.Group, x: number, z: number, s: number, leaves: () => number,
   { hollow = false, ivySide = 0, name = 'fieldOak', pollard = null }: {
     hollow?: boolean, ivySide?: number, name?: string, pollard?: { limbYaw: number, limbHeight: number, limbLength: number } | null,
   } = {},
@@ -437,7 +458,11 @@ function fieldOak(
     group.userData.swing = new THREE.Vector3(x, 0, z).addScaledVector(dir, pollard.limbLength * 0.8).setY(heights.heightAt(x + dir.x * pollard.limbLength * 0.8, z + dir.z * pollard.limbLength * 0.8) + pollard.limbHeight + 0.2);
   }
   bark.add(mesh(mergeGeometries(parts), std(T.bark.oak), 'oakBark'));
-  bark.add(mesh(foliage(random, centres, 2.1 * s, OAK_LEAVES, 0.7), leafMaterial(), 'oakLeaves'));
+  // The leaves (#955): sprays of lobed oak leaves crowded round the ends of the boughs, where the clumps of icospheres were, from the leaves' own stream.
+  keepDraws(random, FOLIAGE_DRAWS * centres.length);
+  const clumps = centres.map((at) => ({ at, r: 2.1 * s * (0.8 + leaves() * 0.4) }));
+  bark.add(mesh(leafCrown(leaves, 'oak', clumps, { cards: OAK_CARDS, size: s, flat: 0.55 }), treeLeafMaterial('oak'), 'oakLeaves'));
+  swayMaterials(bark, 'tree', SWAY_HEIGHT);
   detail.add(mesh(ivy(random, radiusAt, 0.2, 2.4 * s, ivySide), leafMaterial(), 'oakIvy'));
   if (hollow) {
     const cave = new THREE.SphereGeometry(0.22 * s, 10, 6);
@@ -465,7 +490,7 @@ export function buildLoneOak(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, { ivySide: 0.8 });
+  fieldOak(c, group, body, ox, oz, 1, streamFor('loneOakLeaves'), { ivySide: 0.8 });
   finish(group);
   finish(body);
   return group;
@@ -481,7 +506,7 @@ export function buildVeteranOak(c: LandmarkContext, spot: Pick<LandmarkSpot, 'at
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, { hollow: true, ivySide: 2.4, name: 'veteranOak' });
+  fieldOak(c, group, body, ox, oz, 1, streamFor('veteranOakLeaves'), { hollow: true, ivySide: 2.4, name: 'veteranOak' });
   finish(group);
   finish(body);
   return group;
@@ -498,7 +523,7 @@ export function buildPollardOak(c: LandmarkContext, spot: LandmarkSpot): THREE.G
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1.28, { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
+  fieldOak(c, group, body, ox, oz, 1.28, streamFor('pollardOakLeaves'), { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
   finish(group);
   finish(body);
   return group;
@@ -510,7 +535,8 @@ export function buildBigOaks(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   group.name = 'bigOaks';
   const body = new THREE.Group();
   group.userData.body = body;
-  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, [1.15, 1.0, 1.25, 1.1][i % 4] ?? NaN, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
+  const leaves = streamFor('bigOaksLeaves');
+  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, [1.15, 1.0, 1.25, 1.1][i % 4] ?? NaN, leaves, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
   finish(group);
   finish(body);
   return group;
@@ -532,12 +558,15 @@ export function buildLoneAsh(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   bark.add(mesh(bough(segs), std(texturesOf(c).bark.ash), 'ashBark'));
   // The flare where the trunk meets the ground, and the root buttresses.
   bark.add(mesh(limb(new THREE.Vector3(0, -0.2, 0), new THREE.Vector3(0, 0.8, 0), 0.52, 0.37, 8), std(texturesOf(c).bark.ash), 'ashFoot'));
-  // Leaves: airy clumps at the ends of the limbs, so the sky shows through.
+  // Leaves: airy sprays of compound leaves at the ends of the limbs, so the sky shows through, each with its bunch of keys (the atlas's ash spray, #848).
   const centres = segs.filter((sg) => sg.b.y > 5.2).map((sg) => sg.b.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, (random() - 0.2) * 0.6, (random() - 0.5) * 0.8)));
-  bark.add(mesh(foliage(random, centres, 0.95, ['#5d7f36', '#6c8a3a', '#527232', '#78953f'], 0.62), leafMaterial(), 'ashLeaves'));
-  // Keys: bunches of seeds hanging from the tips, pale green going to brown.
-  const keys = tips.map((t) => t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.5, (random() - 0.5) * 0.8)));
-  bark.add(mesh(foliage(random, keys, 0.22, ['#a49a5a', '#8f8a4c'], 1.6, 0), leafMaterial(), 'ashKeys'));
+  keepDraws(random, FOLIAGE_DRAWS * centres.length);
+  const keys = tips.map((t) => t.at.clone().add(new THREE.Vector3((random() - 0.5) * 0.8, -0.5, (random() - 0.5) * 0.8))); // where the keys hung, still drawn
+  keepDraws(random, FOLIAGE_DRAWS * keys.length);
+  const leaves = streamFor('loneAshLeaves');
+  const clumps = [...centres.map((at) => ({ at, r: 1.0 + leaves() * 0.4 })), ...tips.map((t) => ({ at: t.at.clone(), r: 0.9 + leaves() * 0.3 }))];
+  bark.add(mesh(leafCrown(leaves, 'ash', clumps, { cards: ASH_CARDS, flat: 0.7 }), treeLeafMaterial('ash'), 'ashLeaves'));
+  swayMaterials(bark, 'tree', SWAY_HEIGHT);
   group.add(groundDisc(heights, detail.position, 4.2, 4.2, texturesOf(c).earth));
   detail.add(mesh(sticks(random, 10, 6, [0.3, 1.0]), std(texturesOf(c).bark.ash), 'ashTwigs'));
   trunk(c, x, y, z, 0.38, 5);
@@ -593,6 +622,7 @@ export function buildAlders(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
   group.userData.body = body;
   const barkMat = std(texturesOf(c).bark.alder);
   const trees = need(spot.trees, 'trees');
+  const leaves = streamFor('brookAlderLeaves');
   trees.forEach(([x = NaN, z = NaN], i) => {
     const y = heights.heightAt(x, z);
     const turn = random() * TAU;
@@ -614,8 +644,11 @@ export function buildAlders(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
       }
     }
     bark.add(mesh(bough(segs), barkMat, 'alderBark'));
-    bark.add(mesh(foliage(random, centres, 1.05, ['#3f5c2c', '#37532a', '#476533'], 0.8), leafMaterial(), 'alderLeaves'));
-    if (cones.length) bark.add(mesh(foliage(random, cones, 0.07, ['#4b3a2c', '#3c2f24'], 1.5, 0), leafMaterial(), 'alderCones'));
+    // A dense dark crown of round notched leaves with the cones hanging among them (the atlas's alder spray, #955) where the clumps of icospheres were.
+    keepDraws(random, FOLIAGE_DRAWS * (centres.length + cones.length));
+    const clumps = centres.map((at) => ({ at, r: 1.05 * (0.85 + leaves() * 0.3) }));
+    bark.add(mesh(leafCrown(leaves, 'alder', clumps, { cards: ALDER_CARDS, flat: 0.85 }), treeLeafMaterial('alder'), 'alderLeaves'));
+    swayMaterials(bark, 'tree', SWAY_HEIGHT);
     // The roots reach out and down at the foot of the bank.
     const roots = [0, 1, 2].map((r) => {
       const a = i * 0.9 + r * 2.1;
@@ -823,29 +856,41 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const lz = cz - spotRz * 0.35;
   group.add(mesh(limb(new THREE.Vector3(lx + 2.3, level + 0.05, lz - 0.5), new THREE.Vector3(lx - 0.4, level - 0.04, lz + 0.6), 0.1, 0.06, 7), bark, 'fallenWillow'));
   group.add(mesh(limb(new THREE.Vector3(lx - 1.2, level - 0.3, lz + 1.2), new THREE.Vector3(lx - 1.2, level + 0.55, lz + 1.2), 0.17, 0.14, 8), bark, 'pondStump'));
-  // The two willows, each a leaning pollard stem with three limbs and the hanging crown of the riverside willow on top.
+  // The two willows, each a leaning pollard stem with three limbs and a head of narrow leaves on top, its long whips hanging in a curtain (#955).
+  const leaves = streamFor('pondWillowLeaves');
+  const willowBark = std(texturesOf(c).bark.willow); // its own, as the trees lean in the wind and the stump and the fallen limb do not
   for (const [wx = NaN, wz = NaN] of need(spot.willows, 'willows')) {
     const y = heights.heightAt(wx, wz);
     const toward = Math.atan2(cz - wz, cx - wx);
     const local = standing(body, c, wx, wz);
     const { segs, tips } = grow(random, { dir: kick(UP, 0.16, toward), length: 2.4, radius: 0.4, taper: 0.72, levels: 1, fork: 3, spread: 0.55, upward: 0.2, shrink: 1.1 });
-    local.add(mesh(bough(segs, 8), bark, 'willowBark'));
+    local.add(mesh(bough(segs, 8), willowBark, 'willowBark'));
     const top = tips.reduce((m, t) => m.add(t.at), new THREE.Vector3()).multiplyScalar(1 / tips.length);
-    const crown = mesh(foliageFromWillow(random), leafMaterial(), 'willowCrown');
-    crown.scale.setScalar(1.6);
-    crown.position.set(top.x, top.y - 3.4 * 1.6 + 1.1, top.z);
-    local.add(crown);
+    keepDraws(random, WILLOW_CROWN_DRAWS);
+    // The head where the riverside willow's crown sat (its four lumps, as big and as high), and the limbs' ends; the curtain hangs from round it.
+    const head = top.clone().add(new THREE.Vector3(0, 1.1, 0));
+    const clumps = [
+      ...[[0, 0.2, 0, 1.2], [0.9, -0.1, 0.3, 0.9], [-0.8, -0.2, -0.4, 1], [0.1, 0, -1, 0.8]].map(([lx = 0, ly = 0, lz = 0, r = 1]) => ({ at: head.clone().add(new THREE.Vector3(lx, ly, lz).multiplyScalar(1.6)), r: r * 1.6 })),
+      ...tips.map((t) => ({ at: t.at.clone(), r: 1.1 })),
+    ];
+    const rim = Array.from({ length: 28 }, (_, k) => {
+      const a = (k / 28) * TAU + leaves() * 0.2;
+      const r = (1.4 + leaves() * 1.4) * 1.3;
+      const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      return { at: head.clone().addScaledVector(out, r).add(new THREE.Vector3(0, -0.2 - leaves() * 0.6, 0)), out };
+    });
+    const crown = mergeGeometries([
+      leafCrown(leaves, 'willow', clumps, { cards: WILLOW_CARDS, flat: 0.6 }),
+      leafCurtain(leaves, 'willow', rim, { strands: WILLOW_STRANDS, drop: [2.6, 4.6], width: 0.5 }),
+    ]);
+    local.add(mesh(crown, treeLeafMaterial('willow'), 'willowCrown'));
+    swayMaterials(local, 'tree', SWAY_HEIGHT);
     trunk(c, wx, y, wz, 0.4, 4);
   }
   water.userData.noShadow = true;
   finish(group);
   finish(body);
   return group;
-}
-
-/** The crown and hanging curtains of a riverside willow, without its trunk (riverProps.ts), in vertex colours. */
-function foliageFromWillow(random: () => number): THREE.BufferGeometry {
-  return willowGeometry(random, { trunk: false });
 }
 
 // ---- All of them ----

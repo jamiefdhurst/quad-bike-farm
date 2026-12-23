@@ -22,27 +22,43 @@ const TAU = Math.PI * 2;
 
 /** A column of the plants' atlas. */
 export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
-  | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly';
+  | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly' | 'oak' | 'alder' | 'willow';
+
+/** How wide the atlas is in pixels (256 tall). Widened from 512 to 1024 for the landmark trees' leaves (#955), every pixel before it where it was. */
+export const ATLAS_WIDTH = 1024;
+/** The share of the atlas the first 512 px are: the columns before #955 were laid out on a 512 px atlas, as fractions of it. */
+const FIRST = 512 / ATLAS_WIDTH;
+/** A column given in pixels, as [u0, u1]. */
+const px = (x0: number, x1: number): readonly [number, number] => [x0 / ATLAS_WIDTH, x1 / ATLAS_WIDTH];
+/** A column of the first 512 px, given as the fractions of that atlas it was laid out in. */
+const first = (u0: number, u1: number): readonly [number, number] => [u0 * FIRST, u1 * FIRST];
+/** How far in from its column's edges a strip's and a bark's uvs keep, the 3 px and 2 px they kept on the 512 px atlas. */
+const STRIP_INSET = 0.006 * FIRST;
+const BARK_INSET = 0.004 * FIRST;
 
 /**
- * The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. The left
- * half is the first atlas's, pixel for pixel; the right half the wood's trees (#848): three barks and a silver birch's, and the grown birch's, ash's,
- * beech's, hazel's and holly's leaves, each a spray from its twig's foot to its tip.
+ * The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. The first
+ * 256 px are the first atlas's, pixel for pixel; the next 256 the wood's trees (#848): three barks and a silver birch's, and the grown birch's, ash's,
+ * beech's, hazel's and holly's leaves, each a spray from its twig's foot to its tip. Then the landmark trees' leaves (#955), the oak's, the alder's and
+ * the willow's, 128 px each so a leaf keeps its shape close up; 896 to 1024 is still free. A column is added to the right of the last; when the atlas is
+ * full it is widened again the way #955 widened it (`ATLAS_WIDTH` doubled, `FIRST` halved), which leaves every pixel drawn where it was.
  */
 export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
-  blade: [0, 0.0625], plume: [0.0625, 0.125], rush: [0.125, 0.1875], sedge: [0.1875, 0.25], thistle: [0.25, 0.3125], dock: [0.3125, 0.375], bark: [0.375, 0.4],
-  white: [0.4, 0.45], birch: [0.45, 0.5],
-  ashBark: [0.5, 0.55], beechBark: [0.55, 0.6], deadBark: [0.6, 0.65], silverBark: [0.65, 0.7], birchSpray: [0.7, 0.75], ash: [0.75, 0.8125], beech: [0.8125, 0.875],
-  hazel: [0.875, 0.9375], holly: [0.9375, 1],
+  blade: first(0, 0.0625), plume: first(0.0625, 0.125), rush: first(0.125, 0.1875), sedge: first(0.1875, 0.25), thistle: first(0.25, 0.3125),
+  dock: first(0.3125, 0.375), bark: first(0.375, 0.4), white: first(0.4, 0.45), birch: first(0.45, 0.5),
+  ashBark: first(0.5, 0.55), beechBark: first(0.55, 0.6), deadBark: first(0.6, 0.65), silverBark: first(0.65, 0.7), birchSpray: first(0.7, 0.75), ash: first(0.75, 0.8125),
+  beech: first(0.8125, 0.875), hazel: first(0.875, 0.9375), holly: first(0.9375, 1),
+  oak: px(512, 640), alder: px(640, 768), willow: px(768, 896),
 };
 
 /**
- * The plants' texture (`draw` given a 2D context, so a test can draw it on a stand-in). 512 by 256: six columns of 32 px, the white patch and the
- * young birch's bark and leaves in the left half, the wood's barks and leaves in the right (#848).
+ * The plants' texture (`draw` given a 2D context, so a test can draw it on a stand-in). 1024 by 256: six columns of 32 px, the white patch and the
+ * young birch's bark and leaves in the first quarter, the wood's barks and leaves in the second (#848), the landmark trees' leaves after them (#955).
+ * Each is drawn after the last, so a new column moves nothing already drawn.
  */
-export function drawPlantAtlas(g: CanvasRenderingContext2D, w = 512, h = 256): void {
+export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h = 256): void {
   const col = (k: AtlasColumn): number => ATLAS[k][0] * w;
-  const cw = w / 16;
+  const cw = (w * FIRST) / 16; // the first atlas's column, 32 px of a 1024 px atlas
   const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
   g.clearRect(0, 0, w, h);
   // Canvas y runs down and the texture's v up, so a blade's tip (v 1) is at the top.
@@ -404,12 +420,166 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
     }
     g.restore();
   }
+  drawLandmarkLeaves(g, h, rnd, span, leafAt, tone);
+}
+
+/**
+ * The landmark trees' leaves (#955), after everything before them so nothing drawn before moves: each column a spray `SPRAY_SHAPE` times as long as
+ * it is wide, foot at the bottom and tip at the top, painted at its own size (128 by 256) with the wood's `leafAt` and `tone`.
+ */
+function drawLandmarkLeaves(
+  g: CanvasRenderingContext2D, h: number, rnd: () => number, span: (k: AtlasColumn) => [number, number],
+  leafAt: (x: number, y: number, len: number, wide: number, angle: number, fill: string, vein: string, teeth?: number) => void,
+  tone: (r: number, gr: number, b: number, spread?: number) => string,
+): void {
+  const s = h / 256;
+  const vw = h / SPRAY_SHAPE;
+  const inColumn = (k: AtlasColumn, draw: () => void): void => {
+    const [x0, bw] = span(k);
+    g.save();
+    g.beginPath();
+    g.rect(x0, 0, bw, h);
+    g.clip();
+    g.translate(x0, 0);
+    g.scale(bw / vw, 1);
+    draw();
+    g.restore();
+  };
+  const twig = (pts: Array<[number, number]>, width: number, colour: string): void => {
+    g.strokeStyle = colour;
+    g.lineWidth = width * s;
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+  };
+  // Oak: a leaf with four or five rounded lobes a side and two small ears at its foot, dark glossy green above, a fifth of them turned to show
+  // the pale grey-green underside; crowded in rosettes at the ends of short shoots, as an oak's are, so a spray is clusters with gaps between.
+  const oakLeaf = (x: number, y: number, len: number, wide: number, angle: number, fill: string): void => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(0, 0);
+    const n = 28;
+    const half = (t: number): number => {
+      const body = Math.sin(Math.PI * Math.pow(t, 0.8)) * 0.85 + (t < 0.12 ? 0.35 * Math.sin((t / 0.12) * Math.PI) : 0); // the ears at the foot
+      return wide * body * (0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 4.6)));
+    };
+    for (let i = 0; i <= n; i++) g.lineTo(half(i / n), -len * (i / n));
+    for (let i = n; i >= 0; i--) g.lineTo(-half(i / n) * 0.95, -len * (i / n));
+    g.fill();
+    g.strokeStyle = 'rgba(190,205,150,0.35)';
+    g.lineWidth = 0.8 * s;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.92); g.stroke();
+    g.fillStyle = 'rgba(230,240,210,0.14)'; // the gloss
+    g.fillRect(wide * 0.12, -len * 0.75, wide * 0.3, len * 0.4);
+    g.restore();
+  };
+  inColumn('oak', () => {
+    const mid = vw / 2;
+    twig([[mid, h], [mid + 4 * s, h * 0.55], [mid - 2 * s, 8 * s]], 2.6, '#4e3f30');
+    const rosette = (x: number, y: number, dir: number, n: number): void => {
+      for (let j = 0; j < n; j++) {
+        const a = dir + ((j / (n - 1)) - 0.5) * 2.6 + (rnd() - 0.5) * 0.3;
+        const under = rnd() < 0.2;
+        oakLeaf(x, y, (24 + rnd() * 9) * s, (9 + rnd() * 2.5) * s, a, under ? tone(138, 152, 112, 0.2) : tone(52, 84, 34, 0.4));
+      }
+    };
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1;
+      const y0 = h * (0.9 - (i / 6) * 0.72);
+      const end: [number, number] = [mid + side * vw * (0.26 + rnd() * 0.1), y0 - h * (0.06 + rnd() * 0.04)];
+      twig([[mid, y0], end], 1.6, '#57463a');
+      rosette(end[0], end[1], side * 0.9, 6);
+      oakLeaf(mid + side * vw * 0.1, y0 - 4 * s, 22 * s, 8 * s, side * 1.3, tone(52, 84, 34, 0.4)); // one along the shoot
+    }
+    rosette(mid - 2 * s, 12 * s, 0, 7); // and the shoot's own tip
+  });
+  // Alder: round blunt leaves, broadest above the middle, the tip never pointed but cut in with a notch, the edge finely toothed, a dark
+  // shining green; alternate on the shoots, and the woody cones in threes and fours hanging on short stalks among them.
+  const alderLeaf = (x: number, y: number, len: number, wide: number, angle: number, fill: string): void => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(0, 0);
+    const n = 18;
+    const tooth = (t: number): boolean => Math.round(t * n) % 2 === 1; // the fine teeth
+    const half = (t: number): number => wide * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.62 + 0.02)), 0.7) * (tooth(t) ? 1.06 : 1);
+    for (let i = 0; i <= n; i++) g.lineTo(half((i / n) * 0.9), -len * (i / n) * 0.9);
+    g.lineTo(wide * 0.45, -len);
+    g.lineTo(0, -len * 0.86); // the notch
+    g.lineTo(-wide * 0.45, -len);
+    for (let i = n; i >= 0; i--) g.lineTo(-half((i / n) * 0.9), -len * (i / n) * 0.9);
+    g.fill();
+    g.strokeStyle = 'rgba(150,170,120,0.4)';
+    g.lineWidth = 0.7 * s;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.84);
+    for (let k = 1; k < 5; k++) { g.moveTo(0, -len * k * 0.17); g.lineTo(wide * 0.6, -len * (k * 0.17 + 0.12)); g.moveTo(0, -len * k * 0.17); g.lineTo(-wide * 0.6, -len * (k * 0.17 + 0.12)); }
+    g.stroke();
+    g.restore();
+  };
+  inColumn('alder', () => {
+    const mid = vw / 2;
+    twig([[mid, h], [mid - 3 * s, h * 0.5], [mid + 2 * s, 6 * s]], 2.4, '#3f3328');
+    for (let i = 0; i < 7; i++) {
+      const side = i % 2 ? 1 : -1;
+      const y0 = h * (0.93 - (i / 7) * 0.8);
+      const reach = vw * (0.28 + rnd() * 0.12) * (1 - (i / 7) * 0.3);
+      const end: [number, number] = [mid + side * reach, y0 - h * 0.07];
+      twig([[mid, y0], end], 1.4, '#4a3b2e');
+      for (let j = 0; j < 3; j++) {
+        const t = (j + 0.6) / 3;
+        const lr = j % 2 ? 1 : -1;
+        alderLeaf(mid + side * reach * t, y0 - h * 0.07 * t, (26 + rnd() * 6) * s, (13 + rnd() * 2) * s, side * 0.7 + lr * (0.5 + rnd() * 0.3), rnd() < 0.12 ? tone(92, 112, 70, 0.2) : tone(40, 66, 30, 0.35));
+      }
+    }
+    alderLeaf(mid + 2 * s, 34 * s, 28 * s, 14 * s, (rnd() - 0.5) * 0.4, tone(40, 66, 30, 0.35));
+    for (let c = 0; c < 3; c++) { // the cones: a stalk off the twig with three or four on it, dark brown with their scales showing
+      const x = mid + (c - 1) * vw * 0.22;
+      const y = h * (0.3 + c * 0.2);
+      twig([[mid, y - 10 * s], [x, y]], 1, '#3a2e24');
+      for (let k = 0; k < 3 + (c % 2); k++) {
+        const cx = x + (k - 1.5) * 5 * s;
+        const cy = y + 6 * s + (k % 2) * 4 * s;
+        g.fillStyle = '#3b2a1d';
+        g.beginPath(); g.ellipse(cx, cy, 3.4 * s, 5 * s, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(140,100,60,0.55)';
+        for (let d = 0; d < 3; d++) g.fillRect(cx - 2 * s, cy - 3 * s + d * 2.4 * s, 4 * s, 0.9 * s);
+      }
+    }
+  });
+  // Willow: a whip-thin twig hanging from its foot to its tip, two finer ones off it, and long narrow toothed leaves angled down along each, pale
+  // green, a third of them turned to show the grey-silver of their undersides, which is what a willow shows when the wind turns them.
+  inColumn('willow', () => {
+    const whips: Array<Array<[number, number]>> = [];
+    const mid = vw / 2;
+    whips.push([[mid, h], [mid + 3 * s, h * 0.6], [mid - 2 * s, h * 0.25], [mid + 1 * s, 4 * s]]);
+    for (const side of [-1, 1]) whips.push([[mid, h * 0.78], [mid + side * vw * 0.22, h * 0.45], [mid + side * vw * 0.3, 10 * s]]);
+    for (const w of whips) twig(w, 1.3, '#6a5a3c');
+    for (const w of whips) {
+      for (let k = 0; k + 1 < w.length; k++) {
+        const [ax = NaN, ay = NaN] = w[k] ?? [];
+        const [bx = NaN, by = NaN] = w[k + 1] ?? [];
+        const steps = Math.ceil((ay - by) / (8 * s));
+        for (let i = 0; i < steps; i++) {
+          const t = (i + rnd() * 0.5) / steps;
+          const side = i % 2 ? 1 : -1;
+          const silver = rnd() < 0.33;
+          leafAt(ax + (bx - ax) * t, ay + (by - ay) * t, (34 + rnd() * 10) * s, 4.4 * s, Math.atan2(bx - ax, ay - by) + side * (0.3 + rnd() * 0.25),
+            silver ? tone(178, 188, 168, 0.15) : tone(126, 158, 84, 0.3), silver ? 'rgba(235,240,230,0.5)' : 'rgba(200,220,160,0.45)', 1);
+        }
+      }
+    }
+  });
 }
 
 let atlas: THREE.CanvasTexture | null = null;
 /** The one atlas texture, made on first use. */
 export function plantAtlas(): THREE.CanvasTexture {
-  atlas ??= canvasTexture(512, 256, (g, w, h) => drawPlantAtlas(g, w, h));
+  atlas ??= canvasTexture(ATLAS_WIDTH, 256, (g, w, h) => drawPlantAtlas(g, w, h));
   return atlas;
 }
 
@@ -450,7 +620,7 @@ export function strip(
     taper?: number, shade?: THREE.ColorRepresentation,
   },
 ): THREE.BufferGeometry {
-  const [u0, u1] = ATLAS[col].map((u, i) => u + (i ? -0.006 : 0.006)); // a little in from the column's edges, so its neighbour doesn't bleed in
+  const [u0, u1] = ATLAS[col].map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
   const pos: number[] = [];
   const uv: number[] = [];
   const ca = Math.cos(yaw);
@@ -829,7 +999,7 @@ function barkStem(a: Point3, b: Point3, r0: number, r1: number, v0 = 0, v1 = 1, 
   geo.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   const uv = geo.attributes.uv;
   const [u0, u1] = ATLAS.bark;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + 0.004 + uv.getX(i) * (u1 - u0 - 0.008), v0 + uv.getY(i) * (v1 - v0));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + BARK_INSET + uv.getX(i) * (u1 - u0 - 2 * BARK_INSET), v0 + uv.getY(i) * (v1 - v0));
   const colors = new Float32Array(geo.attributes.position.count * 3).fill(1);
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geo;
@@ -934,7 +1104,7 @@ function trunkStem(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, c
   for (let t = 0; t < uv.count; t += 3) {
     const face = Math.floor(Math.min(uv.getX(t), uv.getX(t + 1), uv.getX(t + 2)) * sides + 1e-4);
     // Kept off the atlas's top and bottom rows, which the filtering blends with the other end of the column into a dark ring at a join.
-    for (let i = t; i < t + 3; i++) uv.setXY(i, u0 + 0.004 + (uv.getX(i) * sides - face) * (u1 - u0 - 0.008), 0.01 + (v0 + uv.getY(i) * (v1 - v0)) * 0.98);
+    for (let i = t; i < t + 3; i++) uv.setXY(i, u0 + BARK_INSET + (uv.getX(i) * sides - face) * (u1 - u0 - 2 * BARK_INSET), 0.01 + (v0 + uv.getY(i) * (v1 - v0)) * 0.98);
   }
   const c = new THREE.Color(shade);
   const colors = new Float32Array(geo.attributes.position.count * 3);
@@ -1304,6 +1474,179 @@ export function snagModel(random: Random, { height = 8 }: { height?: number } = 
     solid.push(shelf(0.035, 0.02, '#7a5a38'), shelf(0.02, -0.005, '#e3d6b4'));
   }
   return tree(solid, []);
+}
+
+// ---- The landmark trees' crowns (#955) ----
+
+/** The kinds of leaf a landmark tree's crown is cut from (landmarkProps.ts): each its own column of the atlas and its own material. */
+export type LeafKind = 'oak' | 'ash' | 'alder' | 'willow';
+export const LEAF_KINDS: readonly LeafKind[] = ['oak', 'ash', 'alder', 'willow'];
+
+/**
+ * How each kind's sprays are cut: its atlas column (the ash's is the wood's, #848), a spray's length in metres (it is half as wide, `SPRAY_SHAPE`),
+ * the pieces along it and how far it bends down over them, how far its length may tip out of the crown's surface (radians), how far it is drawn
+ * towards level (0 not at all, 1 flat: an oak holds its shoots out level), and how much darker a spray in the middle of the crown is than one outside.
+ */
+export const LEAF_SPRAYS: Record<LeafKind, { col: AtlasColumn, len: number, segs: number, bend: number, tip: number, level: number, dark: number }> = {
+  oak: { col: 'oak', len: 2.1, segs: 1, bend: 0, tip: 0.5, level: 0.5, dark: 0.5 },
+  ash: { col: 'ash', len: 1.7, segs: 2, bend: 0.25, tip: 0.7, level: 0.2, dark: 0.3 },
+  alder: { col: 'alder', len: 1.3, segs: 1, bend: 0, tip: 0.5, level: 0.3, dark: 0.5 },
+  willow: { col: 'willow', len: 1.4, segs: 2, bend: 0.45, tip: 0.6, level: 0, dark: 0.35 },
+};
+
+const leafMaterials = new Map<LeafKind, THREE.MeshLambertMaterial>();
+/**
+ * A kind of landmark leaf's material: the plants' material (the one shader program the atlas's plants share), one for each kind, made once and shared
+ * by every tree of it, so the autumn turns each its own colour by the farm's own call (autumnView.ts `applyAutumnTint`, `AUTUMN_TINTS`).
+ */
+export function treeLeafMaterial(kind: LeafKind): THREE.MeshLambertMaterial {
+  const made = leafMaterials.get(kind);
+  if (made) return made;
+  const m = plantMaterial();
+  m.name = `${kind}Leaves`;
+  leafMaterials.set(kind, m);
+  return m;
+}
+
+/** A clump of a crown: where it is, and how far round it its sprays reach. */
+export interface LeafClump { at: THREE.Vector3; r: number }
+
+/** A point in the unit ball, from three draws, the same three every time. */
+function inBall(random: Random): THREE.Vector3 {
+  const v = new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1);
+  return v.lengthSq() > 1 ? v.normalize() : v;
+}
+
+/** A unit direction at right angles to `n`, turned `turn` (0..1 of a circle) round it. */
+function across(n: THREE.Vector3, turn: number): THREE.Vector3 {
+  return new THREE.Vector3().crossVectors(n, Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize().applyAxisAngle(n, turn * TAU);
+}
+
+/** A leaf card's corners, uvs, colour and normal, as `CardBuffer` collects them: each triangle wound so its front is the side its normal is on. */
+interface CardBuffer { pos: number[]; uv: number[]; col: number[]; nrm: number[] }
+
+/**
+ * A card from `foot` along `along`, its width along `side`, `len` long and `width` wide at its foot, in `segs` pieces bending down by `bend`, cut from
+ * column `col` (v 0 at its foot, 1 at its tip), coloured `shade` and lit as `light`: a triangle whose front faced away from `light` is turned over,
+ * so the side the light reaches is the side that is lit, whichever way round the card was laid.
+ */
+function addCard(out: CardBuffer, foot: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, len: number, width: number, segs: number, bend: number, col: AtlasColumn, shade: THREE.Color, light: THREE.Vector3): void {
+  const [u0, u1] = ATLAS[col].map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET));
+  const at = (t: number): THREE.Vector3 => foot.clone().addScaledVector(along, len * t).add(new THREE.Vector3(0, -bend * len * t * t, 0));
+  const half = (t: number): number => (width / 2) * (1 - 0.25 * t);
+  const face = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  for (let i = 0; i < segs; i++) {
+    const [ta, tb] = [i / segs, (i + 1) / segs];
+    const a = at(ta);
+    const b = at(tb);
+    const corner = (p: THREE.Vector3, w: number, t: number): { p: THREE.Vector3, u: number, v: number } => ({ p: p.clone().addScaledVector(side, w), u: w < 0 ? u0 ?? NaN : u1 ?? NaN, v: t });
+    const c = [corner(a, -half(ta), ta), corner(a, half(ta), ta), corner(b, half(tb), tb), corner(b, -half(tb), tb)];
+    for (const [i0, i1, i2] of [[0, 1, 2], [0, 2, 3]]) {
+      const p0 = c[i0 ?? 0];
+      const p1 = c[i1 ?? 0];
+      const p2 = c[i2 ?? 0];
+      if (!p0 || !p1 || !p2) continue;
+      face.crossVectors(e1.subVectors(p1.p, p0.p), e2.subVectors(p2.p, p0.p));
+      for (const q of face.dot(light) < 0 ? [p0, p2, p1] : [p0, p1, p2]) {
+        out.pos.push(q.p.x, q.p.y, q.p.z);
+        out.uv.push(q.u, q.v);
+        out.col.push(shade.r, shade.g, shade.b);
+        out.nrm.push(light.x, light.y, light.z);
+      }
+    }
+  }
+}
+
+/** The cards gathered as one non-indexed geometry. */
+function cardGeometry(b: CardBuffer): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
+  return geo;
+}
+
+/** A spray's colour: `leaf` multiplied into the atlas's green, by a share that varies spray to spray, times `k` (how light it is here). */
+function sprayShade(random: Random, leaf: Tint, k: number): THREE.Color {
+  const turn = 0.65 + random() * 0.35;
+  return new THREE.Color(k * (1 + (leaf[0] - 1) * turn), k * (1 + (leaf[1] - 1) * turn), k * (1 + (leaf[2] - 1) * turn));
+}
+
+/**
+ * A landmark tree's crown (#955): `cards` leaf sprays of `kind` (`LEAF_SPRAYS`) scattered through `clumps`, more in a bigger clump, each laid
+ * across the crown's surface at a slant of its own rather than fanned from a point (a fan reads as a starburst) and rolled to face out of the crown
+ * give or take, so from below and beside as well as above you see leaves' faces. No solid mass inside (it showed through as a faceted lump, #899):
+ * the inside is sprays too, darker the deeper they are (`dark`), and lower down. Each spray is lit as the crown's outside is where it stands, so
+ * the sun side of the crown is bright and the far side in shade. `size` scales a spray, `flat` how far the clumps reach up and down against
+ * across, and `leaf` tints the leaves. Draws 13 from `random` a spray. One geometry for `treeLeafMaterial(kind)`, in the clumps' own space.
+ */
+export function leafCrown(
+  random: Random, kind: LeafKind, clumps: LeafClump[],
+  { cards, size = 1, flat = 0.75, leaf = NO_TINT }: { cards: number, size?: number, flat?: number, leaf?: Tint },
+): THREE.BufferGeometry {
+  const spec = LEAF_SPRAYS[kind];
+  const out: CardBuffer = { pos: [], uv: [], col: [], nrm: [] };
+  if (!clumps.length) return cardGeometry(out);
+  const box = new THREE.Box3();
+  for (const c of clumps) {
+    box.expandByPoint(c.at.clone().add(new THREE.Vector3(c.r, c.r * flat, c.r)));
+    box.expandByPoint(c.at.clone().sub(new THREE.Vector3(c.r, c.r * flat, c.r)));
+  }
+  const mid = box.getCenter(new THREE.Vector3());
+  const R = box.getSize(new THREE.Vector3()).multiplyScalar(0.5).max(new THREE.Vector3(0.5, 0.5, 0.5));
+  const total = clumps.reduce((n, c) => n + c.r * c.r, 0);
+  for (let i = 0; i < cards; i++) {
+    let pick = random() * total;
+    const clump = clumps.find((c) => (pick -= c.r * c.r) <= 0) ?? clumps[clumps.length - 1] ?? clumps[0];
+    if (!clump) break;
+    const p = inBall(random).multiply(new THREE.Vector3(clump.r, clump.r * flat, clump.r)).add(clump.at);
+    const e = p.clone().sub(mid).divide(R); // where it is in the crown, the outside at 1
+    const outward = e.clone().divide(R);
+    if (outward.lengthSq() < 1e-6) outward.copy(UP);
+    outward.normalize();
+    const light = outward.clone().addScaledVector(UP, 0.25).normalize();
+    const facing = outward.clone().addScaledVector(inBall(random), 0.9).normalize();
+    const lie = across(facing, random());
+    const tip = (random() * 2 - 1) * spec.tip;
+    const along = lie.multiplyScalar(Math.cos(tip)).addScaledVector(facing, Math.sin(tip));
+    along.y *= 1 - spec.level;
+    along.normalize();
+    const side = new THREE.Vector3().crossVectors(facing, along).normalize();
+    const len = spec.len * size * (0.75 + random() * 0.5);
+    const depth = Math.min(1, e.length());
+    const low = Math.min(1, Math.max(0, (e.y + 1) / 2));
+    const k = (1 - spec.dark * (1 - depth)) * (0.86 + 0.14 * low) * (0.88 + random() * 0.24);
+    addCard(out, p.clone().addScaledVector(along, -len * 0.45), along, side, len, len / SPRAY_SHAPE, spec.segs, spec.bend, spec.col, sprayShade(random, leaf, k), light);
+  }
+  return cardGeometry(out);
+}
+
+/**
+ * A curtain of hanging leafy strands (#955), the willow's: `strands` cards of `kind` hanging from points on `rim` (each with the way out of the crown
+ * there, level), `drop` [shortest, longest] m long and `width` wide, bowing out a little as they fall and turned a little off facing out, so the
+ * curtain is ragged rather than a skirt. Lit as facing out and a little up, lighter at the tips. Draws 5 from `random` a strand.
+ */
+export function leafCurtain(
+  random: Random, kind: LeafKind, rim: Array<{ at: THREE.Vector3, out: THREE.Vector3 }>,
+  { strands, drop, width, leaf = NO_TINT }: { strands: number, drop: readonly [number, number], width: number, leaf?: Tint },
+): THREE.BufferGeometry {
+  const spec = LEAF_SPRAYS[kind];
+  const out: CardBuffer = { pos: [], uv: [], col: [], nrm: [] };
+  for (let i = 0; i < strands && rim.length; i++) {
+    const from = rim[Math.floor(random() * rim.length)] ?? rim[0];
+    if (!from) break;
+    const len = drop[0] + random() * (drop[1] - drop[0]);
+    const level = from.out.clone().setY(0).normalize();
+    const twist = (random() - 0.5) * 1.0;
+    const side = new THREE.Vector3().crossVectors(UP, level).applyAxisAngle(UP, twist).normalize();
+    const along = new THREE.Vector3(0, -1, 0).addScaledVector(level, 0.22 + random() * 0.18).normalize();
+    const light = level.clone().addScaledVector(UP, 0.2).normalize();
+    addCard(out, from.at, along, side, len, width, 3, -0.06, spec.col, sprayShade(random, leaf, 0.95 + random() * 0.2), light);
+  }
+  return cardGeometry(out);
 }
 
 /** Triangles a far tree's stems and solid parts are simplified to at most. */
