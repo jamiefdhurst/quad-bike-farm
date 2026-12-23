@@ -12,16 +12,16 @@ import { readSource } from '../tools/sourceFiles.mjs';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { hedgeReach } from './helpers/hedgeModels.js';
 import { builtColliders, buildOne, heights, fields as helperFields } from './helpers/pitHillWood.js';
-import { pitSiteDeal, PIT_DRAWS, RELIC_GROWTH_DRAWS } from '../src/world/pitPlaces.ts';
+import { pitSiteDeal, PIT_DRAWS, RELIC_GROWTH_DRAWS, FENCE_STRANDS, EXCAVATOR_BOXES } from '../src/world/pitPlaces.ts';
 import { vergeMakers } from '../src/world/laneVerge.ts';
 import { tussockModel, reedModel, rushModel, sedgeModel, birchModel } from '../src/world/kits/nature.ts';
 import { timberTexture } from '../src/world/kits/timber.ts';
 import { rustTexture } from '../src/world/quarryTextures.ts';
-import { wireFenceMaterials } from '../src/world/kits/fencing.ts';
+import { wireFenceMaterials, WIRE_FENCE } from '../src/world/kits/fencing.ts';
 import { buildContainer, containerMaterials } from '../src/world/containerModel.ts';
 import { plantMaterials } from '../src/world/screeningPlantModel.ts';
 import { cabinMaterials } from '../src/world/siteCabinModel.ts';
-import { excavatorMaterials } from '../src/world/excavatorModel.ts';
+import { buildExcavator, excavatorMaterials } from '../src/world/excavatorModel.ts';
 import { debrisMaterials } from '../src/world/quarryDebris.ts';
 
 // The pit's, the hill's, the wood's and the landmarks' places (#1229): pure, and dealt from each builder's stream as its builder deals them, so the
@@ -148,5 +148,13 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
 
   it("holds the old gateposts' listed posts to the gritstone post's size", () => {
     expect(GATEPOST_HALF).toBe(GRITSTONE_POST.half);
+  });
+
+  it("holds the pit's fence strands and the excavator's colliders to the kit's and the model's", () => {
+    expect(FENCE_STRANDS).toBe(WIRE_FENCE.strands.length);
+    const r = streamFor('excavator boxes');
+    const { boxes } = buildExcavator(excavatorMaterials(r, r));
+    expect(boxes).toHaveLength(EXCAVATOR_BOXES.length);
+    boxes.forEach(([x, , z, hx, , hz], i) => [x, z, hx, hz].forEach((v, k) => expect(EXCAVATOR_BOXES[i][k]).toBeCloseTo(v, 4)));
   });
 });
