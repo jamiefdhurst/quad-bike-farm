@@ -37,7 +37,7 @@ type Patch = keyof typeof ATLAS;
 /** Her colours (the Old Spot photographs, .scratch/looks-1398.md): skin, spots, mud, horn and the snout's disc. */
 const COLOUR = {
   skin: '#f2c8b6', pink: '#e3ada0', spot: '#29242a', spotEdge: '#3d3c44', mud: '#6b5138', mudDark: '#47372a',
-  horn: '#9d9282', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#dca59a', eye: '#1c1412',
+  horn: '#6b5a48', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#dca59a', eye: '#1c1412',
 };
 
 /** The patch's rectangle on the canvas in pixels: x, y (from the top), w, h. */
@@ -342,30 +342,30 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 
 /** Where her moving parts hang from, in metres from her feet (her middle under her, facing +z), and her head's rest tilt down. */
 export const PIG = {
-  head: [0, 0.6, 0.48],
+  head: [0, 0.6, 0.45],
   headTilt: 0.45,
-  ear: [0.085, 0.14, 0.07],
+  ear: [0.095, 0.125, 0.03],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
-  eye: [0.136, 0.05, 0.12],
+  eye: [0.148, 0.062, 0.11],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.6, yaw: 0.2, roll: 0.15, length: 0.24, width: 0.09 };
+const EAR = { pitch: 0.42, yaw: 0.25, roll: 0.15, length: 0.24, width: 0.09 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
   front: 0.58, back: -0.64,
-  w: [[0, 0.09], [0.08, 0.13], [0.15, 0.17], [0.22, 0.225], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]], // her neck narrower than her head's back, so it runs into it
-  top: [[0, 0.64], [0.08, 0.7], [0.2, 0.78], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
-  bottom: [[0, 0.5], [0.1, 0.42], [0.22, 0.32], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
+  w: [[0, 0.12], [0.08, 0.17], [0.15, 0.22], [0.25, 0.25], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]],
+  top: [[0, 0.66], [0.08, 0.72], [0.2, 0.79], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
+  bottom: [[0, 0.47], [0.1, 0.39], [0.22, 0.31], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
 } as const;
 
 /** Her body's ring at s: rounded closed at the neck (into her head) and blunt at the rump (her hams). */
 function bodyRing(s: number): Ring {
   const top = curve(BODY.top, s);
   const bottom = curve(BODY.bottom, s);
-  const front = s < 0.1 ? Math.sqrt(Math.max(0, 1 - ((0.1 - s) / 0.1) ** 2)) : 1; // closed inside her head, her neck tapered to less than its back (a collar where it was wider, rounds 6 and 7)
+  const front = s < 0.2 ? Math.sin((Math.PI / 2) * (s / 0.2)) ** 0.8 : 1; // her neck tapering smoothly over its last 0.25 m into her head: a dome (round 7) or a flat end (round 8) showed as a collar
   const back = s > 0.86 ? Math.max(0, 1 - ((s - 0.86) / 0.14) ** 2) ** 0.5 : 1; // a round rump over her hams
   const c = front * back;
   const mid = bottom + (top - bottom) * 0.52;
@@ -393,8 +393,8 @@ function bodyGeometry(): THREE.BufferGeometry {
   const mid = bodyRing(0.9).y;
   const hams = [-1, 1].map((side) => {
     const ham = new THREE.SphereGeometry(1, 14, 10);
-    ham.scale(0.15, 0.2, 0.15);
-    ham.translate(side * 0.11, 0.5, BODY.back + 0.12);
+    ham.scale(0.15, 0.16, 0.13);
+    ham.translate(side * 0.11, 0.57, BODY.back + 0.15);
     const hp = ham.getAttribute('position');
     const huv = ham.getAttribute('uv');
     for (let i = 0; i < hp.count; i++) { // mapped as her body's skin there is, so her spots and mud run on over them
@@ -415,7 +415,7 @@ const HEAD = {
 } as const;
 
 function headRing(s: number): Ring {
-  const c = s > 0.8 ? Math.sqrt(Math.max(0, 1 - ((s - 0.8) / 0.2) ** 2)) : 1;
+  const c = (s > 0.8 ? Math.sqrt(Math.max(0, 1 - ((s - 0.8) / 0.2) ** 2)) : 1) * (1 + 0.07 * Math.min(1, s / 0.4)); // her face 7% fuller than first built, the snout as it was
   return {
     z: HEAD.front - s * HEAD.length, y: 0, w: curve(HEAD.w, s) * c, up: curve(HEAD.up, s) * c, down: curve(HEAD.down, s) * c,
     n: s < 0.4 ? 2.5 : 2.2, slant: 0.25 * Math.max(0, 1 - s / 0.1), // the disc faces a little up, so it stands near upright as her head hangs
@@ -463,7 +463,8 @@ function earGeometry(): THREE.BufferGeometry {
     const X = x * EAR.width * (0.6 + 0.6 * t);
     const edge = (X / EAR.width) ** 2;
     const root = Math.max(0, 0.3 - t) * 0.2; // its root sunk well into her poll, so no sky shows under it
-    return [X, y * (0.007 + 0.011 * (1 - t)) - 0.045 * edge - 0.04 * t * t - root, t * EAR.length]; // an edge you can see, thinning to its tip, cupped across and falling away
+    const slab = Math.sign(y) * Math.abs(y) ** 0.3; // squared off, so its edges are as thick as its middle and not a lens's knife edge
+    return [X, slab * (0.005 + 0.006 * (1 - t)) - 0.045 * edge - 0.06 * t * t - root, t * EAR.length]; // a 1 cm edge, cupped across and curling down at its tip
   });
   const pos = geo.getAttribute('position');
   const normal = geo.getAttribute('normal');
@@ -486,7 +487,7 @@ function trotter(ground: number): THREE.BufferGeometry[] {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
       const lean = y > 0 ? 0.35 * front : 0; // the top slopes a little to a blunt toe, not a point (a claw lying down, round 6)
-      return [side * (0.0115 + 0.004 * front) + x * 0.0115 * (1 - 0.2 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.012 + z * 0.026]; // wedges no wider than her leg, a V cleft between
+      return [side * (0.011 + 0.002 * front) + x * 0.0115 * (1 - 0.15 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.008 + z * 0.016]; // wider than long, a narrow cleft // wedges no wider than her leg, a V cleft between
     });
     parts.push(shaded(onto(toe, 'hoof'), () => 0.6)); // dark horn, so lying down they don't stand out of the mud as pale claws
     const dew = new THREE.SphereGeometry(0.006, 6, 5);
@@ -635,8 +636,8 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
     pose.roll = LIE;
     pose.legSwing = [-0.25, -0.2, 0.25, 0.3];
     pose.legTuck = [-0.08, -0.3, -0.08, -0.3]; // the upper pair let down onto the lower
-    pose.earFlop = [0.1, 0.5]; // the upper ear flopped over her face
-    pose.earSplay = [1, -0.8]; // and laid against it, not splayed up into the sky
+    pose.earFlop = [-0.1, 0.7]; // the upper ear flopped down over her face
+    pose.earSplay = [1.6, 0]; // and lying along it, not splayed up into the sky; the lower one tucked toward the ground
     pose.headPitch = looking ? -0.2 : 0.05;
     pose.headYaw = looking ? 0.2 : -0.28;
     pose.tailWag *= 0.3;
