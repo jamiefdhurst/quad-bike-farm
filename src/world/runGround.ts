@@ -54,14 +54,14 @@ function blob(c: RunPaintContext, ctx: Ctx, s: number, x: number, z: number, rx:
   ctx.restore();
 }
 
-/** The rectangle `r` filled in `colour`, its edge softened over `soft` metres so it doesn't stop on a hard line at the fence. */
-function softFloor(c: RunPaintContext, ctx: Ctx, r: Rect, colour: (alpha: number) => string, soft: number): void {
-  if (!c.over(r)) return;
+/** The rectangle `r` and `out` metres round it filled in `colour`, its edge softened over `soft` metres inward so it doesn't stop on a hard line. */
+function softFloor(c: RunPaintContext, ctx: Ctx, r: Rect, colour: (alpha: number) => string, soft: number, out = 0.04): void {
+  if (!c.over(r, out)) return;
   for (let k = 0; k < 3; k++) {
-    const inset = (soft * (2 - k)) / 2 - 0.04;
+    const inset = (soft * (2 - k)) / 2 - out;
     const [x0, z0] = c.toPx(r.minX + inset, r.minZ + inset);
     const [x1, z1] = c.toPx(r.maxX - inset, r.maxZ - inset);
-    ctx.fillStyle = colour(k === 2 ? 0.92 : 0.35);
+    ctx.fillStyle = colour([0.92, 0.5, 0.35][k] ?? 0.35); // the innermost strongest, so the edge fades out over `soft`
     ctx.fillRect(x0, z0, x1 - x0, z1 - z0);
   }
 }
@@ -103,6 +103,8 @@ function paintRun(c: RunPaintContext, ctx: Ctx, s: number, pen: Rect, house: { x
   if (!c.over(pen, 0.5)) return;
   const w = pen.maxX - pen.minX;
   const d = pen.maxZ - pen.minZ;
+  // Outside the netting the grass grows long and rank where the mower can't get in, a darker band a third of a metre wide.
+  softFloor(c, ctx, { minX: pen.minX - 0.35, maxX: pen.maxX + 0.35, minZ: pen.minZ - 0.35, maxZ: pen.maxZ + 0.35 }, (a) => `rgba(62,88,36,${a * 0.6})`, 0.3, 0);
   softFloor(c, ctx, pen, (a) => `rgba(112,94,66,${a})`, 0.3);
   // Mottling in cells half a metre across, lighter where it has dried and darker where it is trodden.
   for (let i = 0; i < Math.round(w * d * 4); i++) {
@@ -137,12 +139,13 @@ function paintRun(c: RunPaintContext, ctx: Ctx, s: number, pen: Rect, house: { x
   // Droppings, thickest under the house and round the ramp, white-capped: each finer than a pixel, so together a grey-white stain where they lie thick.
   for (let i = 0; i < Math.round(w * d * 30); i++) {
     const random = item(SALT.dropping, i);
-    const near = random() < 0.55;
+    const near = random() < 0.4;
     const [x, z] = near ? [house.x + (random() - 0.35) * 2.6, house.z + (random() - 0.5) * 1.8] : inside(pen, random);
     if (x < pen.minX + 0.05 || x > pen.maxX - 0.05 || z < pen.minZ + 0.05 || z > pen.maxZ - 0.05) continue;
     speck(c, ctx, s, x, z, 0.06, [70, 62, 44], 0.9);
-    speck(c, ctx, s, x + 0.01, z - 0.01, 0.05, [226, 222, 208], 0.95);
+    speck(c, ctx, s, x + 0.01, z - 0.01, 0.05, [226, 222, 208], 0.6);
   }
+  blob(c, ctx, s, house.x, house.z, HOUSE.half.x + 0.25, HOUSE.half.z + 0.25, 'rgba(58,46,32,0.55)'); // and the shade itself over them, dark and dry
   // Feathers: white, russet and black, as the hens are, lying where the wind leaves them along the netting.
   const plumes = [[236, 232, 222], [150, 72, 34], [36, 34, 32]];
   for (let i = 0; i < Math.round(w * d * 1.5); i++) {
@@ -167,7 +170,12 @@ function paintSty(c: RunPaintContext, ctx: Ctx, s: number, sty: Rect, ark: { x: 
   if (!c.over(sty, 0.5)) return;
   const w = sty.maxX - sty.minX;
   const d = sty.maxZ - sty.minZ;
-  softFloor(c, ctx, sty, (a) => `rgba(82,64,44,${a})`, 0.25);
+  // The pig roots right up to the boards, and the ground outside them is trodden to mud by whoever feeds her over the fence.
+  softFloor(c, ctx, sty, (a) => `rgba(82,64,44,${a})`, 0.5, 0.45);
+  for (const [x0, z0, x1, z1] of [[sty.minX, sty.minZ, sty.maxX, sty.minZ], [sty.maxX, sty.minZ, sty.maxX, sty.maxZ], [sty.maxX, sty.maxZ, sty.minX, sty.maxZ], [sty.minX, sty.maxZ, sty.minX, sty.minZ]]) {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    for (let t = 0; t <= len; t += 0.3) blob(c, ctx, s, x0 + ((x1 - x0) * t) / len, z0 + ((z1 - z0) * t) / len, 0.3, 0.3, 'rgba(46,36,26,0.55)'); // muck along the boards' foot
+  }
   for (let i = 0; i < Math.round(w * d * 3); i++) {
     const random = item(SALT.sty, i);
     const [x, z] = inside(sty, random, 0.25);

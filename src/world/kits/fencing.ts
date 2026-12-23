@@ -238,10 +238,10 @@ export function wireFenceMaterials(random: Random): WireFenceMaterials {
 }
 
 /** Galvanised hexagonal netting, the hens' wire (#1396): how much of it one tile of `hexNettingTexture` covers, metres across and up. */
-export const HEX_NETTING = { tileU: 0.2, tileV: 0.2, hexes: 4 };
+export const HEX_NETTING = { tileU: 0.15, tileV: 0.15, hexes: 4 };
 
 /**
- * Galvanised hexagonal netting (chicken wire, 50 mm mesh), one tile `HEX_NETTING.tileU` across and `tileV` up, on a clear ground: four hexagons across,
+ * Galvanised hexagonal netting (chicken wire, about 38 mm mesh), one tile `HEX_NETTING.tileU` across and `tileV` up, on a clear ground: four hexagons across,
  * standing on their points, each joined to the next by a short upright where the two wires are twisted together (drawn doubled, with the twist's
  * light and dark), a little taller than wide as the real mesh is pulled. Only the wire has any alpha, so it is drawn as a cut-out, never see-through grey.
  */

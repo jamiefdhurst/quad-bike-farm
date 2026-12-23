@@ -5,7 +5,7 @@
 //   the ark        an 8 ft by 5 ft pig ark: three curved galvanised sheets lapped along its length, from the foot of one side up over and down the
 //                  other, bolted to two timber runners with their front ends cut up to be towed by, the tin's ends capped, rust at its foot and
 //                  under its bolts, a boarded back and a boarded front with a low doorway, both cut to the arch inside the tin, and straw on the ground
-//   the hen house  a boarded house on four short legs under a felt apex roof (boarded gables up to it, barge boards, a ridge roll), a pop-hole
+//   the hen house  a boarded house on four short legs under a felt apex roof (boarded gables up to it, barge boards, a ridge capping), a pop-hole
 //                  with its slide between runners and one cleated ramp down from its sill, a nest box on its +z end with a felt lid hinged at the
 //                  wall, a clean-out door at the back, vents covered in netting under the eaves, and a galvanised feeder standing in the run
 //
@@ -28,15 +28,13 @@ import type { Random } from '../core/saveData.ts';
 const textured = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.9, ...extra });
 
 /**
- * The same timber with its grain turned a quarter, for a piece that lies along the ground (a runner, a stretcher, a ledge): the bare timber's
- * grain runs up its texture, and a lying piece's long faces run across it.
+ * A piece's grain turned a quarter, for a piece that lies along the ground (a runner, a stretcher, a ledge): the bare timber's grain runs up its
+ * texture, and a lying piece's long faces run across it. Its uvs swapped, so it shares its timber's material and costs no draw call of its own.
  */
-function lengthwise(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  if (!material.map) return material;
-  const map = material.map.clone();
-  map.center.set(0.5, 0.5);
-  map.rotation = Math.PI / 2;
-  return textured(map);
+function lengthwise<T extends THREE.BufferGeometry>(geo: T): T {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+  return geo;
 }
 
 /** Adds `geo` in `material` to `parent` as a part called `name`. */
@@ -132,8 +130,20 @@ export function feedMaterial(): THREE.MeshStandardMaterial {
   return feed;
 }
 
+let standingWater: THREE.MeshStandardMaterial | null = null;
+/** Still water standing in a drinker's rim: dark, with the sky in it, a ring a few centimetres wide. One shared; never change or dispose of it. */
+function waterMaterial(): THREE.MeshStandardMaterial {
+  if (standingWater) return standingWater;
+  standingWater = new THREE.MeshStandardMaterial({ color: 0x3a4645, roughness: 0.06, metalness: 0.1 });
+  standingWater.name = 'standing water';
+  return standingWater;
+}
+
 /** The hen house's sizes, metres: its body `depth` along x (the front is +x) by `width` along z, the walls' outer faces at ±depth/2, ±width/2. */
-export const HEN_HOUSE = { depth: 1.0, width: 1.4, eaves: 1.22, ridge: 1.52, popHole: { z0: -0.45, z1: -0.17, y0: 0.47, y1: 0.77 }, rampFoot: 1.3, feeder: { x: 1.4, z: 0.55 } };
+export const HEN_HOUSE = {
+  depth: 1.0, width: 1.4, eaves: 1.22, ridge: 1.52, popHole: { z0: -0.45, z1: -0.17, y0: 0.47, y1: 0.77 }, rampFoot: 1.3, feeder: { x: 1.4, z: 0.55 },
+  drinker: { x: 1.05, z: -1.0 },
+};
 
 /**
  * The hens' house (#1396): a boarded box on four short legs under a felt apex roof, a pop-hole with its slide and one cleated ramp, a nest box on
@@ -145,7 +155,6 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
   g.name = 'henHouse';
   const boards = textured(timberTexture(random, 'boards', '#857a6a')); // tongue and groove gone grey-brown in the weather
   const timber = textured(timberTexture(random, 'bare', [104, 92, 76])); // the legs, trim, ramp and battens, grey-brown
-  const lying = lengthwise(timber); // the stretchers, sill, cleats and ledges
   const felt = feltMaterial();
   const galv = paletteMaterial('galvanised');
   const net = hexNettingMaterial();
@@ -157,7 +166,7 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
 
   // The legs and the floor they carry, with a stretcher between each pair.
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) timberPiece(timber, 0.07, 0.385, 0.07, [dx * 0.44, 0.1925, dz * 0.64], g, 'leg');
-  for (const dx of [-1, 1]) timberPiece(lying, 0.05, 0.05, 1.21, [dx * 0.44, 0.12, 0], g, 'stretcher');
+  for (const dx of [-1, 1]) lengthwise(timberPiece(timber, 0.05, 0.05, 1.21, [dx * 0.44, 0.12, 0], g, 'stretcher').geometry);
   // Inside, the only light is what comes in at the pop-hole and the vents: the walls' inner faces and the floor are the same boards in shade, so
   // the pop-hole reads as a hole into a dark house and not as more wall.
   const shade = textured(boards.map ?? timberTexture(random, 'boards', '#857a6a'), { color: 0x4c4842 });
@@ -189,8 +198,8 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
     part(mesh, net, g, 'vent netting');
   }
 
-  // The roof: boards and felt on each slope, from the ridge to 10 cm past the walls and 4.5 cm past the gables, a ridge roll over the top and barge
-  // boards down each gable under its edge.
+  // The roof: boards and felt on each slope, from the ridge to 10 cm past the walls and 4.5 cm past the gables, a felt capping strip folded over
+  // the ridge, and barge boards down each gable under its edge.
   const theta = Math.atan(pitch);
   const reach = 0.6 / Math.cos(theta); // along the slope from the ridge to the eaves
   const roofZ = hz + 0.045;
@@ -206,24 +215,24 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
     };
     slab(0, reach, 0.018, roofZ * 2, 0, timber, 'roof boards', 0.5);
     slab(-0.004, reach + 0.016, 0.006, roofZ * 2 + 0.02, 0.017, felt, 'roof felt', 1);
+    slab(-0.01, 0.1, 0.004, roofZ * 2 + 0.02, 0.023, felt, 'ridge capping', 1); // the capping strip folded over the ridge, lapping each slope 10 cm
   }
   // The barge boards, one to each gable, cut to the roof's pitch, against the gable under the roof's edge.
   const drop = 0.09 / Math.cos(theta);
   const eave = 0.58;
   const barge: Array<[number, number]> = [[-eave, under(eave) - drop], [0, H.ridge - drop], [eave, under(eave) - drop], [eave, under(eave)], [0, H.ridge], [-eave, under(eave)]];
   for (const end of [-1, 1]) part(panel(barge, 0.02).translate(0, 0, end > 0 ? hz : -hz - 0.02), timber, g, 'barge board');
-  part(new THREE.CylinderGeometry(0.03, 0.03, roofZ * 2 + 0.04, 10).rotateX(Math.PI / 2).translate(0, H.ridge + 0.018, 0), felt, g, 'ridge roll');
 
   // The pop-hole: its slide raised between two runners, a sill, and one ramp down from the sill to the ground with cleats across it.
   const popZ = (P.z0 + P.z1) / 2;
   for (const z of [P.z0 - 0.015, P.z1 + 0.015]) timberPiece(timber, 0.025, 0.66, 0.03, [hx + 0.0125, 0.77, z], g, 'slide runner');
   timberPiece(boards, 0.012, 0.32, 0.32, [hx + 0.011, 0.91, popZ], g, 'pop-hole slide', [0, 0, 0], 1);
   timberPiece(timber, 0.016, 0.03, 0.06, [hx + 0.024, 0.78, popZ], g, 'slide handle');
-  timberPiece(lying, 0.065, 0.02, 0.32, [hx + 0.0275, P.y0 - 0.015, popZ], g, 'pop-hole sill');
+  lengthwise(timberPiece(timber, 0.065, 0.02, 0.32, [hx + 0.0275, P.y0 - 0.015, popZ], g, 'pop-hole sill').geometry);
   const top = new THREE.Vector2(hx + 0.06, P.y0 - 0.005); // the ramp's top edge, against the sill's front
   const dir = new THREE.Vector2(H.rampFoot - top.x, -top.y).normalize();
   const up = new THREE.Vector2(-dir.y, dir.x);
-  const t = 0.018;
+  const t = 0.025; // a board thick enough to read edge-on
   const len = (top.y - t * up.y) / -dir.y + 0.005; // until its underside meets the ground, and 5 mm into it
   const phi = Math.atan2(dir.y, dir.x);
   const mid = top.clone().addScaledVector(dir, len / 2).addScaledVector(up, -t / 2);
@@ -231,7 +240,7 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
   part(plank(0.22, t, len).rotateY(Math.PI / 2).rotateZ(phi).translate(mid.x, mid.y, popZ), timber, g, 'ramp');
   for (let k = 0; k < 6; k++) {
     const c = top.clone().addScaledVector(dir, 0.08 + k * 0.13).addScaledVector(up, 0.005);
-    timberPiece(lying, 0.02, 0.012, 0.2, [c.x, c.y, popZ], g, 'ramp cleat', [0, 0, phi]);
+    lengthwise(timberPiece(timber, 0.02, 0.012, 0.2, [c.x, c.y, popZ], g, 'ramp cleat', [0, 0, phi]).geometry);
   }
 
   // The nest box on the +z end: a bottom, two sides cut to the lid's slope, a front, two brackets under it, and the egg flap, a felt lid hinged on the
@@ -261,21 +270,26 @@ export function buildHenHouse(random: Random, merge = true): THREE.Group {
   const back = -hx;
   timberPiece(boards, 0.015, 0.52, 0.56, [back - 0.0065, 0.76, 0], g, 'clean-out door', [0, 0, 0], 1);
   for (const y of [0.6, 0.92]) {
-    timberPiece(lying, 0.016, 0.07, 0.5, [back - 0.021, y, 0], g, 'door ledge');
+    lengthwise(timberPiece(timber, 0.016, 0.07, 0.5, [back - 0.021, y, 0], g, 'door ledge').geometry);
     timberPiece(galv, 0.006, 0.03, 0.26, [back - 0.031, y, -0.13], g, 'door hinge strap');
     timberPiece(galv, 0.006, 0.07, 0.05, [back - 0.002, y, -0.305], g, 'door hinge plate');
     part(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 8).translate(back - 0.016, y, -0.282), galv, g, 'door hinge knuckle');
   }
   timberPiece(timber, 0.014, 0.07, 0.02, [back - 0.006, 0.76, 0.3], g, 'door turnbutton');
 
-  // The feeder, standing in the run on its pan: a galvanised hopper with a lid and a handle, the feed showing round its foot.
-  const { x: fx, z: fz } = H.feeder;
-  part(new THREE.CylinderGeometry(0.17, 0.16, 0.05, 20, 1, true).translate(fx, 0.025, fz), galv, g, 'feeder pan');
-  part(new THREE.CylinderGeometry(0.16, 0.16, 0.005, 20).translate(fx, 0.0025, fz), galv, g, 'feeder pan base');
-  part(new THREE.RingGeometry(0.108, 0.166, 20, 1).rotateX(-Math.PI / 2).translate(fx, 0.035, fz), feedMaterial(), g, 'feeder feed');
-  part(new THREE.CylinderGeometry(0.11, 0.11, 0.36, 20).translate(fx, 0.2, fz), galv, g, 'feeder hopper');
-  part(new THREE.CylinderGeometry(0.125, 0.125, 0.025, 20).translate(fx, 0.3925, fz), galv, g, 'feeder lid');
-  part(new THREE.TorusGeometry(0.05, 0.006, 6, 12, Math.PI).translate(fx, 0.402, fz), galv, g, 'feeder handle');
+  // The feeder and the drinker, standing in the run: each a galvanised can on its pan under a conical rain cover with a handle on top, the feed
+  // showing round the feeder's foot and the water round the drinker's.
+  const can = (x: number, z: number, height: number, name: string, round: THREE.Material) => {
+    part(new THREE.CylinderGeometry(0.17, 0.16, 0.05, 20, 1, true).translate(x, 0.025, z), galv, g, `${name} pan`);
+    part(new THREE.CylinderGeometry(0.16, 0.16, 0.005, 20).translate(x, 0.0025, z), galv, g, `${name} pan base`);
+    part(new THREE.RingGeometry(0.108, 0.166, 20, 1).rotateX(-Math.PI / 2).translate(x, 0.035, z), round, g, `${name} ${round === water ? 'water' : 'feed'}`);
+    part(new THREE.CylinderGeometry(0.11, 0.11, height, 20).translate(x, 0.02 + height / 2, z), galv, g, `${name} can`);
+    part(new THREE.CylinderGeometry(0.03, 0.135, 0.07, 20).translate(x, height + 0.05, z), galv, g, `${name} rain cover`);
+    part(new THREE.TorusGeometry(0.03, 0.005, 6, 12, Math.PI).translate(x, height + 0.085, z), galv, g, `${name} handle`);
+  };
+  const water = waterMaterial();
+  can(H.feeder.x, H.feeder.z, 0.36, 'feeder', feedMaterial());
+  can(H.drinker.x, H.drinker.z, 0.3, 'drinker', water);
 
   shadowed(g);
   g.traverse((o) => {
@@ -397,7 +411,7 @@ function strawBed(w: number, d: number, random: Random, edge = 0.03): THREE.Buff
     uv.setXY(i, (uv.getX(i) * w) / 0.5, (uv.getY(i) * d) / 0.5);
     // Under the tin the sky reaches only through the doorway: the straw is lit there (+x, the middle) and dim at the back and under the sides.
     const open = Math.max(0, x / w + 0.5) ** 1.5 * (1 - (Math.abs(z) / (d / 2)) ** 2);
-    const light = 0.32 + 0.5 * open;
+    const light = 0.24 + 0.42 * open;
     colours.push(light, light, light);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
@@ -413,9 +427,8 @@ function strawBed(w: number, d: number, random: Random, edge = 0.03): THREE.Buff
 export function buildPigArk(random: Random, merge = true): THREE.Group {
   const g = new THREE.Group();
   g.name = 'pigArk';
-  const tin = textured(corrugatedTexture(random, '#8d969c', 0.35), { metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide });
-  const upright = textured(timberTexture(random, 'bare', [92, 76, 58])); // tanalised timber gone brown-grey: the door's jambs
-  const timber = lengthwise(upright); // the runners, the lintel and the ledges, the grain along them
+  const tin = textured(corrugatedTexture(random, '#868e92', 0.6), { metalness: 0.45, roughness: 0.55, side: THREE.DoubleSide });
+  const timber = textured(timberTexture(random, 'bare', [92, 76, 58])); // tanalised runners gone brown-grey
   const boards = textured(timberTexture(random, 'boards', '#7d7262'));
   const straw = textured(strawTexture(random), { roughness: 1, vertexColors: true }); // its colours the light that reaches it under the tin
   const galv = paletteMaterial('galvanised');
@@ -426,7 +439,7 @@ export function buildPigArk(random: Random, merge = true): THREE.Group {
 
   // The runners: 150 by 75 mm, their front ends cut up to be towed by, the tin's feet bolted down their outer faces.
   const runner = panel([[-1.3, 0], [1.24, 0], [1.4, Y0], [-1.3, Y0]], 0.075);
-  for (const s of [-1, 1]) part(runner.clone().translate(0, 0, s > 0 ? runnerIn : -A + 0.006), timber, g, 'runner');
+  for (const s of [-1, 1]) part(lengthwise(runner.clone().translate(0, 0, s > 0 ? runnerIn : -A + 0.006)), timber, g, 'runner');
 
   // The tin: three sheets, the middle one lapped over the other two, each end capped.
   const sheets = [[-L / 2, -0.36, 0], [-0.44, 0.44, 0.007], [0.36, L / 2, 0]] as const;
@@ -452,9 +465,9 @@ export function buildPigArk(random: Random, merge = true): THREE.Group {
   part(panel(outline, 0.022, [rect(-door.halfWidth, door.y0, door.halfWidth, door.y1)]).rotateY(-Math.PI / 2).translate(bt, 0, 0), boards, g, 'front boards');
   part(panel(outline, 0.022).rotateY(-Math.PI / 2).translate(-bt + 0.022, 0, 0), boards, g, 'back boards');
   const jambTop = door.y1 + 0.05;
-  for (const s of [-1, 1]) timberPiece(upright, 0.025, jambTop - door.y0, 0.06, [bt + 0.0125, (door.y0 + jambTop) / 2, s * (door.halfWidth + 0.03)], g, 'door jamb');
-  timberPiece(timber, 0.03, 0.06, door.halfWidth * 2 + 0.12, [bt + 0.015, door.y1 + 0.03, 0], g, 'door lintel');
-  for (const [y, half] of [[0.4, 0.66], [0.78, 0.55]] as const) timberPiece(timber, 0.03, 0.07, half * 2, [-bt - 0.015, y, 0], g, 'back ledge');
+  for (const s of [-1, 1]) timberPiece(timber, 0.025, jambTop - door.y0, 0.06, [bt + 0.0125, (door.y0 + jambTop) / 2, s * (door.halfWidth + 0.03)], g, 'door jamb');
+  lengthwise(timberPiece(timber, 0.03, 0.06, door.halfWidth * 2 + 0.12, [bt + 0.015, door.y1 + 0.03, 0], g, 'door lintel').geometry);
+  for (const [y, half] of [[0.4, 0.66], [0.78, 0.55]] as const) lengthwise(timberPiece(timber, 0.03, 0.07, half * 2, [-bt - 0.015, y, 0], g, 'back ledge').geometry);
 
   // Straw: a bed on the ground from board to board and runner to runner, banked at the back (what the pig drags out of the door is painted on the
   // sty's ground, runGround.ts).
