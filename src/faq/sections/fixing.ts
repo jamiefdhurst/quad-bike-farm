@@ -391,9 +391,9 @@ export const FIXING = {
       q: 'On a job by hand, do I have to aim right at the part?',
       a: `No: a look near the part is enough. Point roughly at it and it is the part you get, not the vehicle it is on, and when two parts are close together the one the
           step is on wins. The step's part glows from across the bay, so you can see where to go, and once you are stood at it whatever it sits on under the bodywork
-          shows too, and on every job the bodywork between you and the step's part goes see-through. The same goes for the parts the toolbox offers when it stands open by a
-          vehicle, where every part is its own target: no two sit inside each other, and a part several jobs are on (the engine, at its mounts) is one target with a wheel of them.
-          Every part of every job, on every vehicle, is tested to be reached by a look from somewhere you can stand.`,
+          shows too, and on every job the bodywork between you and the step's part goes see-through. A look near a part the toolbox offers, when it stands open by a
+          vehicle, is enough too: each is its own target, no two sit inside each other, and a part several jobs are on (the engine, at its mounts) is one target with a
+          wheel of them. With no job on, nothing is cut away, so a part under the tank is pointed at through it.`,
       tip: 'On a job by hand a look near the part is enough, and the part the step is on glows from across the bay.',
     },
     {
