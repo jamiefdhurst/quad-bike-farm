@@ -7,6 +7,8 @@ import { isTuneKind } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
 import { needs } from '../core/needs.ts';
 import { nodeMiddle } from './partReach.ts';
+import { YardGlow, glowMeshes, meshUnder } from './yardGlow.ts';
+import type { MaterialPool } from '../core/materialPool.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
@@ -60,12 +62,15 @@ export const DEFAULT_YARD_PICK_PARAMS = {
   byReach: 5, // m from the middle of the vehicle the box was put down by, for that one to keep its parts' jobs (a long car or the tractor)
   every: 0.3, // seconds between looks at which vehicle is by the box and what its parts offer
   coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
+  glow: 1, // how strongly each part the open box has a job on glows, as a share of a job by hand's step part's glow (#1870); 0 for none
 };
 export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAMS, [number, number, number]> = {
-  reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05], coneDegrees: [0, 20, 0.5],
+  reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05], coneDegrees: [0, 20, 0.5], glow: [0, 2, 0.05],
 };
 
 const PART_REACH = 2.2; // m from the part: you have to be stood at it
+const PROXY_AT = new THREE.Vector3(); // where a target is and how big, for the mesh a part with none of its own glows by (partMeshes)
+const PROXY_SCALE = new THREE.Vector3();
 
 /** The quick way's part names, for a node no job by hand names. */
 const QUICK_NAMES: Record<string, string | undefined> = {
@@ -86,6 +91,9 @@ export class YardPick {
   declare proxyMaterial: THREE.MeshBasicMaterial;
   declare sig: string;
   declare look: number;
+  declare glow: YardGlow;
+  declare glowOn: boolean;
+  declare glowKey: string;
 
   constructor(game: YardGame) {
     this.game = game;
@@ -99,17 +107,27 @@ export class YardPick {
     this.proxyMaterial = new THREE.MeshBasicMaterial({ visible: false });
     this.sig = '';
     this.look = 0;
+    this.glow = new YardGlow(); // the parts on offer glowing (#1870), with copies from the job by hand's pool made at load
+    this.glowOn = true; // the debug panel's tick and the console's farm.yardGlow
+    this.glowKey = ''; // what glows now: the offers, and what is in your hands; '' for nothing
   }
 
   get host(): HandJobHost | null {
     return this.game.bench?.hand ?? null;
   }
 
+  /** Whether the box stands open, out of your hands, with you on foot, the bench shut and no job by hand on: the parts can offer its jobs. */
+  boxStandsOpen(): boolean {
+    const g = this.game;
+    const box = g.toolbox;
+    return !!box && !box.held && !box.carried && !!g.toolBoard?.standingOpen && !g.player.isRiding && !this.host?.active && !g.bench?.isOpen;
+  }
+
   /** The vehicle whose parts offer the box's jobs: switched off and still, within `reach` of the box standing open, with you on foot and no job by hand on. */
   vehicleByBox(): YardUnit | null {
     const g = this.game;
     const box = g.toolbox;
-    if (!box || box.held || box.carried || !g.toolBoard?.standingOpen || g.player.isRiding || this.host?.active || g.bench?.isOpen) return null;
+    if (!box || !this.boxStandsOpen()) return null;
     const at = box.model.position;
     // The vehicle it was put down by, while it is still there: a car's nose or a tractor's back is further from its middle than the reach.
     const putBy = g.workshop?.putBy;
@@ -228,7 +246,7 @@ export class YardPick {
     this.game.interaction.add({
       target: proxy,
       priority: 2, // over the vehicle itself, which would otherwise be hit first
-      isAvailable: () => !!this.unit && i < this.groups.length && (!this.game.handsFull || this.pumpLeadsIn(this.groups[i])) && !this.host?.active,
+      isAvailable: () => this.offered(i),
       range: () => PART_REACH,
       cone: () => this.params.coneDegrees, // a look near the part is enough (#2118)
       prompt: () => this.prompt(this.groups[i]),
@@ -236,6 +254,55 @@ export class YardPick {
       interact: () => this.use(this.groups[i]),
     });
     return proxy;
+  }
+
+  /** Whether group `i`'s part offers its jobs now: with your hands free (or the foot pump in them at a punctured tyre) and no job by hand on. */
+  offered(i: number): boolean {
+    return !!this.unit && i < this.groups.length && (!this.game.handsFull || this.pumpLeadsIn(this.groups[i])) && !this.host?.active;
+  }
+
+  /**
+   * Each frame (yardGlowFeature, yardGlow.ts): every part that offers a job glows, the meshes drawn as its own, and the glow goes the frame
+   * the box is shut or picked up, you get on or the bench opens; a job by hand starting takes it off first (HandJobHost.start). It follows
+   * what is offered: holding something, only a part you can still use glows (the punctured tyre, with the foot pump), and a part whose job
+   * wants a tool not to hand glows too, as its prompt says where the tool is. With nothing offered and nothing glowing it does nothing.
+   */
+  glowFrame(dt: number): void {
+    if (!this.groups.length && !this.glow.lit) return;
+    const host = this.host;
+    const on = this.glowOn && this.params.glow > 0 && !!host && !!this.unit && this.groups.length > 0 && this.boxStandsOpen();
+    const held = this.game.handsFull ? (this.game.toolBoard?.kit?.held() ?? 'something') : '';
+    const key = on ? `${this.sig}|${held}` : '';
+    if (key !== this.glowKey) {
+      this.glowKey = key;
+      if (key && host) {
+        const meshes = new Set<THREE.Mesh>();
+        this.groups.forEach((_, i) => this.offered(i) && this.partMeshes(i, host.materials).forEach((m) => meshes.add(m)));
+        this.glow.show(meshes, host.materials);
+      } else this.glow.clear();
+    }
+    if (key) this.glow.tick(dt, this.params.glow);
+  }
+
+  /**
+   * What group `i`'s part glows with: the meshes drawn under its node, or for a part that draws nothing of its own (a spot on the crankcase,
+   * the dash) the one its target sits on, if that is no bigger than a part (yardGlow.ts meshUnder); none for a part marked on the bodywork.
+   */
+  partMeshes(i: number, pool: MaterialPool): Set<THREE.Mesh> {
+    const own = glowMeshes(this.groups[i].node, pool, new Set());
+    const proxy = this.proxies[i];
+    const model = this.unit?.quad.model;
+    if (own.size || !proxy?.parent || !model) return own;
+    proxy.updateWorldMatrix(true, false);
+    const under = meshUnder(model, proxy.getWorldPosition(PROXY_AT), this.proxyGeometry.parameters.radius * proxy.getWorldScale(PROXY_SCALE).x, pool);
+    if (under) own.add(under);
+    return own;
+  }
+
+  /** The glow off at once, every copy back in the pool: a job by hand is starting, whose own glow takes the parts from their own materials. */
+  unglow(): void {
+    this.glow.clear();
+    this.glowKey = '';
   }
 
   /** Whether the foot pump in your hands still finds `group`: a punctured tyre's, whose job it ends on, so the pump leads you in (#1862). */

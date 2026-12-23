@@ -4,7 +4,10 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { yardGame } from './helpers/yardGame.js';
 import { HandJobHost } from '../src/workshop/handJobHost.ts';
 import { JOB_SPECS } from '../src/workshop/handJob.ts';
-import { YardPick } from '../src/workshop/yardPick.ts';
+import { YardPick, DEFAULT_YARD_PICK_PARAMS, YARD_PICK_PARAM_RANGES } from '../src/workshop/yardPick.ts';
+import { YardGlow, GLOW, glowPulse } from '../src/workshop/yardGlow.ts';
+import { MaterialPool } from '../src/core/materialPool.ts';
+import { buildGameTree } from '../src/console/gameTree.ts';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.ts';
 import { PANEL_TOOLS } from '../src/items/toolKit.ts';
 
@@ -375,5 +378,190 @@ describe('a slow puncture, from the foot pump on the tool board to the job (#186
       'held, no box': [pumpUp('fl', 'front left'), pumpUp('fr', 'front right'), pumpUp('rl', 'rear left', rl, `${mended}Put the toolbox down by it first`), pumpUp('rr', 'rear right')],
       'no box': [letDown('fl', 'front left'), letDown('fr', 'front right'), letDown('rl', 'rear left', rl), letDown('rr', 'rear right')],
     });
+  });
+
+  it('glows what is offered (#1870): with the pump in your hands only the punctured tyre, with them empty every part', () => {
+    const held = punctured('held');
+    held.unit.quad.model.updateMatrixWorld(true);
+    held.pick.glowFrame(0.1);
+    const tyre = tyreOf(held).group;
+    const pool = held.game.bench.hand.materials;
+    expect(new Set(held.pick.glow.glowing)).toEqual(held.pick.partMeshes(held.pick.groups.indexOf(tyre), pool));
+    held.pick.unglow();
+    const box = punctured('box');
+    box.pick.glowFrame(0.1);
+    const all = new Set(box.pick.groups.flatMap((_, i) => [...box.pick.partMeshes(i, pool)]));
+    expect(all.size).toBeGreaterThan(held.pick.partMeshes(held.pick.groups.indexOf(tyre), pool).size);
+    expect(new Set(box.pick.glow.glowing)).toEqual(all);
+    box.pick.unglow();
+  });
+});
+
+describe('the parts the open toolbox has a job on glow (#1870)', () => {
+  // A quad, a side-by-side, the tractor and a bike: their parts and how they are drawn differ.
+  const VEHICLES = ['farm300', 'yak', 'hartley', 'shepherd'];
+
+  /** The vehicle by the open box, its offers found and a frame of the glow run `t` seconds into its pulse; each mesh's own material kept to compare. */
+  const glowing = (id, t = 0.1) => {
+    const y = yard(id);
+    const own = new Map();
+    y.unit.quad.model.traverse((o) => o.isMesh && own.set(o, o.material));
+    y.emissive = new Map([...own.values()].map((m) => [m, m.emissive?.getHex()]));
+    y.unit.quad.model.updateMatrixWorld(true);
+    y.pick.update(1);
+    y.pool = y.game.bench.hand.materials;
+    y.missed = y.pool.missed;
+    y.pick.glowFrame(t);
+    y.own = own;
+    y.offered = y.pick.groups.map((g, i) => ({ g, meshes: y.pick.partMeshes(i, y.pool) }));
+    return y;
+  };
+  /** Every mesh of the vehicle back on its own material, and the glow's copies all back in the pool. */
+  const allBack = (y) => {
+    expect(y.pick.glow.glowing).toEqual([]);
+    expect(y.pick.glow.copies.size).toBe(0);
+    for (const [m, mat] of y.own) expect(m.material, m.name).toBe(mat);
+  };
+
+  it('with the box open by a vehicle, each offered part\'s meshes glow in a job by hand\'s colour and pulse, where they are, on copies from the pool made at load', () => {
+    const counts = {};
+    for (const id of VEHICLES) {
+      const y = glowing(id);
+      const lit = new Set(y.pick.glow.glowing);
+      const withMeshes = y.offered.filter((o) => o.meshes.size);
+      counts[id] = `${withMeshes.length} of ${y.offered.length}`;
+      expect(y.offered.length, id).toBeGreaterThan(10);
+      expect(withMeshes.length, `${id}: parts with something to glow`).toBeGreaterThan(y.offered.length * 0.75);
+      const want = GLOW.clone().multiplyScalar(glowPulse(0.1) * y.pick.params.glow);
+      for (const { g, meshes } of withMeshes) {
+        for (const m of meshes) {
+          expect(lit.has(m), `${id} ${g.name}: ${m.name}`).toBe(true);
+          expect(m.material, `${id} ${g.name}`).not.toBe(y.own.get(m)); // a copy: the quad's own material is shared with others of it
+          expect(m.material.emissive.r, `${id} ${g.name}`).toBeCloseTo(want.r, 6);
+          expect(m.material.emissive.g, `${id} ${g.name}`).toBeCloseTo(want.g, 6);
+          // Where the part is, never through the bodywork: its own depth test, transparency and draw order.
+          expect(m.material.depthTest, `${id} ${g.name}`).toBe(y.own.get(m).depthTest);
+          expect(m.material.transparent, `${id} ${g.name}`).toBe(y.own.get(m).transparent);
+          expect(m.renderOrder, `${id} ${g.name}`).toBe(0);
+        }
+      }
+      expect(lit).toEqual(new Set(withMeshes.flatMap((o) => [...o.meshes])));
+      // Nothing built: no copy made new, none short, and one copy for each material the glowing meshes share.
+      expect(y.pool.missed, id).toBe(y.missed);
+      expect(y.pick.glow.short, id).toBe(0);
+      expect(y.pick.glow.copies.size, id).toBe(new Set([...lit].map((m) => y.own.get(m))).size);
+      for (const [own] of y.pick.glow.copies) expect(own.emissive.getHex(), id).toBe(y.emissive.get(own)); // the quad's own materials untouched
+      // The pulse moves the copies' glow, frame by frame.
+      y.pick.glowFrame(0.3);
+      expect([...lit][0].material.emissive.r).toBeCloseTo(GLOW.r * glowPulse(0.4), 6);
+      y.pick.unglow();
+      allBack(y);
+    }
+    expect(Object.keys(counts)).toEqual(VEHICLES);
+  });
+
+  it('a part that draws nothing of its own glows by what its target sits on, if no bigger than a part, and one on the bodywork glows nothing', () => {
+    const y = glowing('farm300');
+    const starter = y.offered.find((o) => o.g.name === 'starter motor');
+    expect(starter.g.node.isMesh).toBeFalsy();
+    expect([...starter.meshes].map((m) => m.name)).toEqual(['crankcase']);
+    for (const { g, meshes } of y.offered) {
+      for (const m of meshes) {
+        const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+        if (!g.node.getObjectById(m.id)) expect(Math.max(size.x, size.y, size.z), g.name).toBeLessThanOrEqual(1);
+      }
+    }
+    y.pick.unglow();
+  });
+
+  it('goes when the box is picked up or shut, you get on, the bench opens or a job starts, and comes back when it can', () => {
+    for (const id of VEHICLES) {
+      const y = glowing(id);
+      const { game, pick, unit } = y;
+      const lit = pick.glow.glowing.length;
+      expect(lit, id).toBeGreaterThan(0);
+      const ways = [
+        ['the box picked up', () => (game.toolbox.held = true), () => (game.toolbox.held = false)],
+        ['the box shut', () => (game.toolBoard.standingOpen = false), () => (game.toolBoard.standingOpen = true)],
+        ['you get on', () => (game.player.isRiding = true), () => (game.player.isRiding = false)],
+        ['the bench opens', () => (game.bench.unit = unit), () => (game.bench.unit = null)],
+      ];
+      for (const [way, go, back] of ways) {
+        go();
+        pick.glowFrame(0.016); // the very next frame, not the next look at the offers
+        allBack(y);
+        back();
+        pick.glowFrame(0.016);
+        expect(pick.glow.glowing.length, `${id}: back after ${way}`).toBe(lit);
+      }
+      // A job by hand starting takes the glow off before its own glow takes a part, so the job's glow keeps each mesh's own material.
+      // (the first part whose one job starts by hand: a quick check with nothing wrong says so instead)
+      const host = game.bench.hand;
+      const started = pick.groups.find((g, i) => g.at && g.jobs.length === 1 && pick.offered(i) && (pick.use(g), host.active));
+      expect(host.active, `${id}: ${started?.name}`).toBe(true);
+      allBack(y);
+      host.glow(0.016);
+      for (const [m, mat] of host.xrayed) expect(mat, `${id}: the job's glow on ${m.name}`).toBe(y.own.get(m) ?? mat);
+      pick.glowFrame(0.016);
+      expect(pick.glow.glowing, id).toEqual([]);
+      host.stop();
+      for (const [m, mat] of y.own) expect(m.material, `${id}: ${m.name} after the job`).toBe(mat);
+    }
+  });
+
+  it('is as strong as the tunable says, and off with it at 0 or the tick off', () => {
+    const y = glowing('farm300');
+    const m = y.pick.glow.glowing[0];
+    y.pick.params.glow = 2;
+    y.pick.glowFrame(0);
+    expect(m.material.emissive.r).toBeCloseTo(GLOW.r * glowPulse(0.1) * 2, 6);
+    y.pick.params.glow = 0;
+    y.pick.glowFrame(0.016);
+    allBack(y);
+    y.pick.params.glow = 1;
+    y.pick.glowOn = false;
+    y.pick.glowFrame(0.016);
+    allBack(y);
+    expect(DEFAULT_YARD_PICK_PARAMS.glow).toBe(1);
+    expect(YARD_PICK_PARAM_RANGES.glow).toEqual([0, 2, 0.05]);
+  });
+
+  it('does nothing at all with nothing offered and nothing glowing', () => {
+    const y = yard('farm300');
+    y.game.toolBoard.standingOpen = false;
+    y.pick.update(1);
+    const spy = vi.spyOn(y.pick, 'boxStandsOpen');
+    y.pick.glowFrame(0.016);
+    expect(spy).not.toHaveBeenCalled();
+    expect(y.pick.glowKey).toBe('');
+  });
+
+  it('carries a mud or snow coat\'s shader hook to its copy, and takes it off before the copy goes back', () => {
+    const pool = new MaterialPool([[THREE.MeshStandardMaterial, 2]]);
+    pool.top();
+    const muddy = new THREE.MeshStandardMaterial();
+    muddy.onBeforeCompile = () => {};
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), muddy);
+    const glow = new YardGlow();
+    glow.show([mesh], pool);
+    expect(mesh.material).not.toBe(muddy);
+    expect(mesh.material.onBeforeCompile).toBe(muddy.onBeforeCompile);
+    const copy = mesh.material;
+    glow.clear();
+    expect(mesh.material).toBe(muddy);
+    expect(Object.hasOwn(copy, 'onBeforeCompile')).toBe(false);
+    expect(pool.left(muddy)).toBe(2);
+  });
+
+  it('can be turned off and on from the console at farm.yardGlow', () => {
+    const y = yard('farm300');
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const flag = buildGameTree(standIn({ units: [], companions: [], weather: {}, yardPick: y.pick }), {}).children().farm.children().yardGlow;
+    expect(flag.get()).toBe(true);
+    flag.set(false);
+    expect(y.pick.glowOn).toBe(false);
+    flag.set(true);
+    expect(y.pick.glowOn).toBe(true);
   });
 });

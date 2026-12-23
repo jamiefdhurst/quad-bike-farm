@@ -1,6 +1,7 @@
 // Copies of a material wanted in play, without making one there (#1806): spares of each kind made at load by their host, each made a copy of
 // the material it stands in for (`Material.copy`, which is all `clone` does after making a new one) and given back when it is done with. The
-// job by hand's glow and see-through bodywork (workshop/handJobHost.ts) take one for each mesh they change, a few dozen a job.
+// job by hand's glow and see-through bodywork (workshop/handJobHost.ts) take one for each mesh they change, a few dozen a job, and the open
+// toolbox's parts' glow (workshop/yardGlow.ts) one for each material its meshes share, with no job on.
 
 import type { Material } from 'three';
 
@@ -37,6 +38,11 @@ export class MaterialPool {
     m.copy(source);
     m.needsUpdate = true; // a spare that drew as something else before works its program out again
     return m;
+  }
+
+  /** How many spares of `m`'s kind are left to copy it into: none for a kind the pool doesn't keep, whose copy would be made new. */
+  left(m: Material): number {
+    return this.spare.get(m.constructor)?.length ?? 0;
   }
 
   /** Gives a copy back; one of a kind the pool doesn't keep is freed. */
