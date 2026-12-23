@@ -625,7 +625,7 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     expect(t.game.audioHub.useCue).toHaveBeenCalledWith('hiss');
   });
 
-  it('offers nothing with anything else in your hands, riding, by a moving vehicle or one with a job by hand on', () => {
+  it("offers nothing with anything else in your hands, riding, by a moving vehicle, from afar or under a barn find's tarp", () => {
     const t = yard({ pump: 'board' });
     t.kit.takeOut('spanner10');
     t.game.handsFull = true;
@@ -646,6 +646,13 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     t.game.player.position.set(6, 0, 0);
     t.valves.update(1);
     expect(t.valves.unit).toBeNull();
+    t.game.player.position.set(1.4, 0, 0.6);
+    t.unit.barnFind = { tarpOff: false }; // a barn find still under its tarp
+    t.valves.update(1);
+    expect(t.valves.unit).toBeNull();
+    t.unit.barnFind.tarpOff = true;
+    t.valves.update(1);
+    expect(t.valves.unit).toBe(t.unit);
   });
 
   it('with empty hands leaves the valves to the toolbox standing open by it, and with the foot pump takes them over', () => {

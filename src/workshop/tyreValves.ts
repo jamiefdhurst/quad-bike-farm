@@ -4,7 +4,6 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { BenchJob, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { wheelWords, type HandPart } from './handJob.ts';
 import { needs } from '../core/needs.ts';
-import { normalisePrompt } from '../interaction/prompt.ts';
 import type { HandJobHost, HandUnit } from './handJobHost.ts';
 import type { ToolKit } from '../items/toolKit.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
@@ -109,6 +108,7 @@ export class TyreValves {
     for (const unit of g.units ?? []) {
       const q = unit.quad;
       if (!q?.model || q.speed > 0.5 || q.driver || q.rider || !q.tyres?.realWheels?.length) continue;
+      if (unit.barnFind && !unit.barnFind.tarpOff) continue; // a barn find's wheels are under its tarp until it comes off
       const d = Math.hypot(q.position.x - at.x, q.position.z - at.z) - 1; // from its middle, less about half a quad's length
       if (d < bestD) {
         best = unit;
@@ -232,13 +232,6 @@ export class TyreValves {
     this.look = 0; // look again at once when the job is done
     this.sig = '';
     return true;
-  }
-
-  /** The console and the debug panel: the vehicle whose valves are offered, and what each says. */
-  describe(): string {
-    const unit = this.unit;
-    if (!unit) return 'no tyre valves offered (stand by a vehicle that is still, with the foot pump or empty hands)';
-    return `${unit.label}: ${this.valves.map((v) => normalisePrompt(this.prompt(v))?.action ?? '').join('; ')}`;
   }
 }
 
