@@ -108,6 +108,7 @@ export function slipText(tool: string, part: string): string {
   return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
 }
 const REACH = 1.6; // m from the part: you have to be stood at it
+const WHOLE_REACH = 3.2; // m to a whole part (a tarp, #2120): as far as you reach anything (player/playerParams.ts), so the far end of the cloth is on it, not on the vehicle under it
 
 // The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.ts
 // plugSpanner: its hex from 105 to 135 mm up the tube), in the plug seat's frame, whose +y is out of the head along the plug.
@@ -411,7 +412,7 @@ export class HandJobHost {
         target: proxy,
         priority: 2,
         isAvailable: () => this.available(key),
-        range: () => REACH + 0.6,
+        range: () => (this.hand?.parts[key]?.whole ? WHOLE_REACH : REACH + 0.6),
         prompt: () => this.prompt(key),
         feedback: 'own', // a step's own sound (latch, the spanner turning or slipping) and the part moving
         interact: () => this.use(key),

@@ -306,7 +306,6 @@ describe("taking hold of a barn find's tarp (#2120)", () => {
       if (spot?.object !== tarp) continue;
       const first = seen(eye, spot.point);
       if (first?.object !== tarp) continue; // something of the vehicle in the way: not a look at the tarp
-      if (first.distance > 2.2) continue; // out of a part's reach (handJobHost.ts REACH + 0.6), as every part is: a step nearer
       out.push({ eye, dir: spot.point.clone().sub(eye).normalize(), name: `${face} ${s > 0 ? '+' : '-'} ${f} ${h} at ${first.distance.toFixed(2)} m` });
     }
     return out;
