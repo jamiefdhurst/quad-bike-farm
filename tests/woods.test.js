@@ -148,7 +148,7 @@ describe('the pond and the trees', () => {
   });
 
   it('plants the trees clear of the track, the pond and the bogs, and not too close together', () => {
-    const { trees, bushes } = woodsPlants(woods, LAYOUT, createRandom(7));
+    const { trees, bushes } = woodsPlants(woods, LAYOUT, createRandom(7), null);
     expect(trees.length).toBeGreaterThanOrEqual(W.trees * 0.9);
     expect(bushes.length).toBeGreaterThan(W.bushes * 0.8);
     for (const [x, z] of trees) {
@@ -161,7 +161,7 @@ describe('the pond and the trees', () => {
   });
 
   it('keeps the trees off the lead-in from the gate', () => {
-    const { trees } = woodsPlants(woods, LAYOUT, createRandom(3));
+    const { trees } = woodsPlants(woods, LAYOUT, createRandom(3), null);
     for (const [x, z] of trees) expect(Math.abs(x - W.gate.x) < half + 2.4 && z > W.maxZ - 24).toBe(false);
   });
 
@@ -169,7 +169,7 @@ describe('the pond and the trees', () => {
 
 describe('the wood thickened and mixed (#848)', () => {
   const M = W.mix;
-  const first = woodsPlants(woods, LAYOUT, createRandom(7));
+  const first = woodsPlants(woods, LAYOUT, createRandom(7), null);
   const { trees, bushes, mix } = woodsPlants(woods, LAYOUT, createRandom(7), createRandom(11));
   const added = mix.trees;
   const ofKind = (k) => added.filter((t) => t.kind === k);
@@ -207,6 +207,24 @@ describe('the wood thickened and mixed (#848)', () => {
         expect(d).toBeGreaterThan(all[i].kind === 'birch' || all[j].kind === 'birch' ? M.standSpacing - 1e-6 : M.spacing - 1e-6);
       }
     }
+  });
+
+  it('stands no tree or shrub on a log: every trunk clear of the whole length of each log and branch', () => {
+    // The distance to a log's axis, from end to end (`yaw` turns the log's +x, so it lies along (cos yaw, -sin yaw)), not to its middle.
+    const offLog = (l, x, z) => {
+      const ax = Math.cos(l.yaw);
+      const az = -Math.sin(l.yaw);
+      const along = Math.max(-l.len / 2, Math.min(l.len / 2, (x - l.x) * ax + (z - l.z) * az));
+      return Math.hypot(x - (l.x + ax * along), z - (l.z + az * along));
+    };
+    const trunks = [
+      ...trees.map(([x, z, s]) => ({ x, z, r: 0.32 * s })),
+      ...added.map((t) => ({ x: t.x, z: t.z, r: 0.5 * t.s })),
+      ...bushes.filter((_, i) => mix.bushKinds[i]).map(([x, z]) => ({ x, z, r: 0.35 })),
+    ];
+    const logs = [...woods.logs, ...woods.deadwood];
+    expect(logs.length).toBeGreaterThan(0);
+    for (const t of trunks) for (const l of logs) expect(offLog(l, t.x, t.z)).toBeGreaterThan(l.r + t.r);
   });
 
   it('keeps the glades: no new oak or ash where the glade pattern is low', () => {

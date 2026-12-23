@@ -127,7 +127,7 @@ describe('the gates and the lead-in', () => {
 });
 
 describe('the trees, bushes and ground', () => {
-  const plants = woodsPlants(woods, two, createRandom(7));
+  const plants = woodsPlants(woods, two, createRandom(7), null);
 
   it('plants about 250 oaks and 160 hazel and holly', () => {
     expect(W.trees).toBeGreaterThan(245);

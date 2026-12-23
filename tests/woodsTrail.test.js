@@ -115,7 +115,7 @@ describe('the Fern Trail', () => {
   });
 
   it('keeps the oaks and the sign clear of the path but close enough to steer round', () => {
-    const { trees, bushes } = woodsPlants(woods, LAYOUT, createRandom(7));
+    const { trees, bushes } = woodsPlants(woods, LAYOUT, createRandom(7), null);
     for (const [x, z] of trees) expect(woods.trailNearest(x, z).d).toBeGreaterThan(T.halfWidth + 1.1);
     for (const [x, z] of bushes) expect(woods.trailNearest(x, z).d).toBeGreaterThan(T.halfWidth + 0.5);
     expect(woods.treeOk(T.entrance.x, T.entrance.z)).toBe(false);

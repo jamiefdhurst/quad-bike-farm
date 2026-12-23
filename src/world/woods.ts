@@ -506,10 +506,10 @@ export function woodsMix(woods: Woods, mix: WoodsMix, oaks: readonly number[][],
 /**
  * Where the oaks and the bushes go in the wood: random spots, thinned into clearings by a slow patchy pattern, no two oaks closer than 6 m,
  * none on the track or in the pond. `random` is a function giving 0..1. Returns { trees: [[x, z, scale]], bushes: [[x, z]] }, and with `mixRandom`
- * (the wood's mix's own stream, #848) and a `mix` in the layout, `mix`: the trees `woodsMix` adds, closer together, and what each bush spot grows.
+ * (the wood's mix's own stream, #848; null for the first deal alone) and a `mix` in the layout, `mix`: the trees `woodsMix` adds, closer together, and what each bush spot grows.
  */
 export function woodsPlants(
-  woods: Woods, layout: { woods?: { trees: number, bushes: number, mix?: WoodsMix | null } | null }, random: () => number, mixRandom: (() => number) | null = null,
+  woods: Woods, layout: { woods?: { trees: number, bushes: number, mix?: WoodsMix | null } | null }, random: () => number, mixRandom: (() => number) | null,
 ): { trees: number[][], bushes: number[][], mix: WoodsMixDeal | null } {
   const w = layout.woods;
   if (!w) throw new TypeError('the layout has no wood'); // reading its trees threw
