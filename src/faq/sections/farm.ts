@@ -319,7 +319,7 @@ export const FARM = {
           feathers and a dust bath in a corner. The four hens are two rust-red hybrids, a speckled hen and a white Light Sussex with a black neck and tail: they wander
           apart, peck at the ground in bouts with their heads jerking forward as they walk, and keep out of the house, the feeder and the drinker and off each other.
           The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough. She is a Gloucestershire Old Spot, the old orchard
-          pig: pinkish white with a few big black spots, her ears flopping forward over her eyes and mud up her legs. She dozes on her belly, wanders about in short
+          pig: pinkish white with a few big black spots, her ears flopping forward over her eyes and mud up her legs. She dozes flat on her side, wanders about in short
           quick steps and roots with her snout in the ground, snorting and snuffling. Come up to her fence and she grunts at you and lifts her head to look at you;
           a content pig grunts every few seconds.`,
     },

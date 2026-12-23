@@ -237,7 +237,7 @@ export class FarmAnimalsView {
     const pg = this.animals.pig;
     this.pig.group.position.set(pg.x, this.groundAt(pg.x, pg.z), pg.z);
     this.pig.group.rotation.y = pg.heading;
-    // A short-stepped walk, her snout down rooting, up and round to look at you, lying on her belly, her ears and tail with it (#1398).
+    // A short-stepped walk, her snout down rooting, up and round to look at you, lying flat on her side, her ears and tail with it (#1398).
     posePig(this.pig, pigPose({ mode: pg.mode, t, phase: 0.7, pace: pg.speed, look: pg.lookYaw, looking: pg.look > 0 }));
   }
 }
