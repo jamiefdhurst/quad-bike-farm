@@ -5,7 +5,7 @@ import { barnLocal, placeInBarn, type BarnData } from '../world/barn.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, SPECS_HEADS, SPECS_SUB, bookChapters, readGuide, specsNotes, whoTurnsTo, writeGuide, yearsText } from './manual.ts';
 import type { ManualParams, ManualSpec, ManualChapter, ManualPage } from './manual.ts';
-import { drawSketch, drawStains } from './manualDrawing.ts';
+import { drawSketch, drawStains, keepUnits } from './manualDrawing.ts';
 import { buildManualModel } from './manualModel.ts';
 import { needs } from '../core/needs.ts';
 import { stream } from '../core/random.ts';
@@ -279,7 +279,9 @@ export class WorkshopManual {
   /** The specifications table (#2123): what, as it left the factory, and its tolerance, a row each. */
   specsTable(page: ManualPage): string {
     const head = `<tr>${SPECS_HEADS.map((t) => `<th>${esc(t)}</th>`).join('')}</tr>`;
-    const rows = (page.specs ?? []).map((r) => `<tr><td>${esc(r.what)}</td><td>${esc(r.factory)}</td><td>${esc(r.tolerance)}</td></tr>`).join('');
+    // The page breaks a line after a hyphen too: the pre-mix and its ratio are kept on one line as the canvas keeps them.
+    const cell = (t: string): string => `<td>${esc(keepUnits(t)).replace(/pre-mix\u00a0[\d:]+/g, (m) => `<span class="mn-nowrap">${m}</span>`)}</td>`;
+    const rows = (page.specs ?? []).map((r) => `<tr>${cell(r.what)}${cell(r.factory)}${cell(r.tolerance)}</tr>`).join('');
     return `<table class="mn-specs">${head}${rows}</table>`;
   }
 

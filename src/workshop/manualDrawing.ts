@@ -364,6 +364,9 @@ function wrap(ctx: Ctx, text: string, x: number, y: number, width: number, line:
   return y + line;
 }
 
+/** A figure kept on one line with its unit (and the pre-mix with its ratio), so a cell never wraps "rpm" or "°C" onto a line of its own. */
+export const keepUnits = (text: string): string => text.replace(/(\d) (?=rpm|psi|bar|°C)/g, '$1\u00a0').replace(/pre-mix /g, 'pre-mix\u00a0');
+
 /** `text` broken into lines no wider than `width` in the context's font. */
 function linesOf(ctx: Ctx, text: string, width: number): string[] {
   const out: string[] = [];
@@ -400,7 +403,7 @@ function drawSpecs(ctx: Ctx, page: ManualPage, m: number, top: number, half: num
   for (const r of rows) {
     const cells = [r.what, r.factory, r.tolerance].map((t, i) => {
       ctx.font = `${i ? '' : 'bold '}${body}px Georgia, serif`;
-      return linesOf(ctx, t, cols[i + 1] - cols[i] - body * 0.6);
+      return linesOf(ctx, keepUnits(t), cols[i + 1] - cols[i] - body * 0.6);
     });
     const tall = Math.max(...cells.map((c) => c.length));
     cells.forEach((c, i) => {

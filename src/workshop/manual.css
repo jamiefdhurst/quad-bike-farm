@@ -154,6 +154,10 @@
   font-weight: 700;
 }
 
+.mn-nowrap {
+  white-space: nowrap;
+}
+
 .mn-notes p {
   margin: 4px 0 6px;
 }
