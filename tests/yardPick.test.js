@@ -239,6 +239,23 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(game.bench.hand.hand.job.kind).toBe('idleDown');
   });
 
+  it('the toolbox is not put down by a running vehicle with someone on it, at the bars or on the back (#2122)', () => {
+    const { game, unit, ws } = yard();
+    unit.engine.isRunning = true;
+    unit.engine.state = 'running';
+    game.toolbox.held = true;
+    game.toolBoard.standingOpen = false;
+    for (const seat of ['driver', 'rider']) {
+      unit.quad[seat] = {};
+      expect(ws.prompt(unit), seat).toEqual({ text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` });
+      ws.putDownBy(unit);
+      expect(game.toolBoard.standingOpen, seat).toBe(false);
+      expect(game.hud.toast).toHaveBeenLastCalledWith('Switch it off first');
+      unit.quad[seat] = null;
+    }
+    expect(ws.prompt(unit)).toEqual({ action: `Open the toolbox by the ${unit.label}`, keys: [['G', 'Put it down shut']] });
+  });
+
   it('a quick turn where the vehicle has no job by hand says where the setting is now', () => {
     const { game, unit, ws } = yard();
     game.bench.hand.tuneSpec = () => null; // as a car's clutch, with no springs to get at

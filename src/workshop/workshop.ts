@@ -330,7 +330,9 @@ export class Workshop {
 
   /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   prompt(unit: WorkshopUnit): { text: string } | { action: string, keys: [string, string][] } {
-    // Running is no bar (#2122): the jobs with the mark are offered on its parts, the rest say to switch it off first.
+    // Running is no bar (#2122): the jobs with the mark are offered on its parts, the rest say to switch it off first. Running with
+    // someone on it, as before: its parts offer nothing with anyone on it (yardPick.ts vehicleByBox).
+    if (this.ridden(unit)) return { text: `Switch the ${unit.label} off first   ·   [K] ignition   ·   [G] put the toolbox down` };
     if (unit.quad.speed > 0.5) return { text: `Wait for the ${unit.label} to stop` };
     const petrol = unit.engine.params.runsOnDiesel && this.game.utvTainted(unit) ? ": there's petrol in it" : '';
     return { action: `Open the toolbox by the ${unit.label}${petrol}`, keys: [['G', 'Put it down shut']] };
@@ -341,12 +343,19 @@ export class Workshop {
    * vehicle's parts (yardPick.js). There is no panel: the box is picked up again with E, as anywhere.
    */
   putDownBy(unit: WorkshopUnit): void {
+    if (this.ridden(unit)) return void this.game.hud.toast('Switch it off first');
     if (unit.quad.speed > 0.5) return;
     this.entryFor(unit);
     this.putBy = unit; // its parts offer the jobs while the box stands open by it (yardPick.js)
     if (this.game.toolbox.held) this.game.tools.putToolboxDown();
     this.game.toolBoard.standingOpen = true;
     for (const c of this.game.companions) c.voice.onTinker?.('open');
+  }
+
+  /** Whether `unit` is running with someone on it (a girl at the bars, or on the back): the box isn't put down by it (#2122). */
+  ridden(unit: WorkshopUnit): boolean {
+    const e = unit.engine;
+    return (e.isRunning || e.state === 'cranking') && !!(unit.quad.driver || unit.quad.rider);
   }
 
   /** This vehicle's stock and settings, snapshotted the first time anything is tuned on it (a job on its part, #1470, #1616). */
