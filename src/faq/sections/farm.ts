@@ -86,6 +86,12 @@ export const FARM = {
       a: `No. The cabin by the screening plant is padlocked and its windows are boarded, and the container by the gate is chained shut round its door handles with a padlock through the chain. Both are solid: you ride round them, not into them.`,
     },
     {
+      q: 'Why do I bump off the gorse on the hill?',
+      a: `Gorse is solid, spiny stuff: on the hill pasture's banks each clump of it stops a quad like a wall would, at the size you see it, so ride round it.
+          Round the gravel pit the gorse is part of the scrub you push through.`,
+      tip: 'Gorse on the hill\'s banks is solid: ride round it.',
+    },
+    {
       q: 'Can I ride through the scrub round the gravel pit?',
       a: `Yes, mostly. The hawthorn, gorse, bramble and young birch that have grown up along the pit's lip and over its field are scrub you push through on a quad, and so are the rough grass and thistles.
           The trees are not: the oaks standing in the rough, the ash and oak standards in the tree line along the fence and the dead trees at the rim all have solid trunks. The easy way round is the ride,
@@ -182,7 +188,7 @@ export const FARM = {
     },
     {
       q: 'How do I have tea at the top of the hill?',
-      a: `Ride up the hill pasture with a girl to the flat rock at the very top, by the far hedge. Get off, stand by the rock and press E. She gets off her quad if she is on
+      a: `Ride up the hill pasture with a girl to the flat rock at the very top, by the far hedge, with a cairn of stones piled beside it. Get off, stand by the rock and press E. She gets off her quad if she is on
           it, sits on the rock and pours tea from her flask. Stay close and look at the view for about forty seconds and she will say a few things about it, and about
           the weather. She holds her mug in both hands to warm them and lifts it to drink now and then, and the mugs steam, more on a cold day. A girl stood about up there when you arrive may suggest it herself. Finish the cup and she likes you a little more.`,
       tip: 'Take a girl to the rock at the top of the hill, get off, and press E for a flask of tea.',
