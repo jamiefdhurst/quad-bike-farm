@@ -344,28 +344,28 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.48],
   headTilt: 0.45,
-  ear: [0.085, 0.125, 0.12],
+  ear: [0.085, 0.14, 0.07],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
   eye: [0.136, 0.05, 0.12],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.3, yaw: 0.2, roll: 0.15, length: 0.22, width: 0.09 };
+const EAR = { pitch: 0.6, yaw: 0.2, roll: 0.15, length: 0.24, width: 0.09 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
   front: 0.58, back: -0.64,
-  w: [[0, 0.13], [0.08, 0.2], [0.14, 0.255], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]],
-  top: [[0, 0.68], [0.08, 0.74], [0.2, 0.79], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
-  bottom: [[0, 0.46], [0.1, 0.37], [0.22, 0.31], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
+  w: [[0, 0.09], [0.08, 0.13], [0.15, 0.17], [0.22, 0.225], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]], // her neck narrower than her head's back, so it runs into it
+  top: [[0, 0.64], [0.08, 0.7], [0.2, 0.78], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
+  bottom: [[0, 0.5], [0.1, 0.42], [0.22, 0.32], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
 } as const;
 
 /** Her body's ring at s: rounded closed at the neck (into her head) and blunt at the rump (her hams). */
 function bodyRing(s: number): Ring {
   const top = curve(BODY.top, s);
   const bottom = curve(BODY.bottom, s);
-  const front = s < 0.16 ? Math.max(0, 1 - ((0.16 - s) / 0.16) ** 2) ** 0.35 : 1; // closed inside her head's jowl, full right up to it so no rim shows where they meet
+  const front = s < 0.1 ? Math.sqrt(Math.max(0, 1 - ((0.1 - s) / 0.1) ** 2)) : 1; // closed inside her head, her neck tapered to less than its back (a collar where it was wider, rounds 6 and 7)
   const back = s > 0.86 ? Math.max(0, 1 - ((s - 0.86) / 0.14) ** 2) ** 0.5 : 1; // a round rump over her hams
   const c = front * back;
   const mid = bottom + (top - bottom) * 0.52;
@@ -380,7 +380,7 @@ const TAIL_ROOT = (() => {
 
 /** Her body: a long deep barrel, level and round over the back, her belly low, the shoulder a swelling and the hams the bigger. */
 function bodyGeometry(): THREE.BufferGeometry {
-  const rings = Array.from({ length: 46 }, (_, i) => bodyRing(i / 45));
+  const rings = Array.from({ length: 40 }, (_, i) => bodyRing(i / 39));
   const geo = onto(lathe(rings, 40), 'body');
   // A cleft down her back end between the hams, from under her tail to her udder, so from behind she is two rounds and not one egg (round 6).
   const pos = geo.getAttribute('position');
@@ -390,7 +390,20 @@ function bodyGeometry(): THREE.BufferGeometry {
     pos.setZ(i, pos.getZ(i) + 0.07 * behind * below * Math.exp(-((pos.getX(i) / 0.05) ** 2)));
   }
   geo.computeVertexNormals();
-  return bake([shaded(geo, (x, y, z) => (0.6 + 0.4 * Math.min(1, Math.max(0, (y - 0.28) / 0.45)) ** 0.7) * (z < BODY.back + 0.08 ? 0.82 + 0.18 * Math.min(1, Math.abs(x) / 0.06) : 1))]);
+  const mid = bodyRing(0.9).y;
+  const hams = [-1, 1].map((side) => {
+    const ham = new THREE.SphereGeometry(1, 14, 10);
+    ham.scale(0.15, 0.2, 0.15);
+    ham.translate(side * 0.11, 0.5, BODY.back + 0.12);
+    const hp = ham.getAttribute('position');
+    const huv = ham.getAttribute('uv');
+    for (let i = 0; i < hp.count; i++) { // mapped as her body's skin there is, so her spots and mud run on over them
+      const a = Math.atan2(hp.getX(i), -(hp.getY(i) - mid));
+      huv.setXY(i, (a < 0 ? a + Math.PI * 2 : a) / (Math.PI * 2), Math.min(1, Math.max(0, (BODY.front - hp.getZ(i)) / (BODY.front - BODY.back))));
+    }
+    return onto(ham, 'body');
+  });
+  return bake([...[geo, ...hams].map((g) => shaded(g, (x, y, z) => (0.6 + 0.4 * Math.min(1, Math.max(0, (y - 0.28) / 0.45)) ** 0.7) * (z < BODY.back + 0.08 ? 0.82 + 0.18 * Math.min(1, Math.abs(x) / 0.06) : 1)))]);
 }
 
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
@@ -450,7 +463,7 @@ function earGeometry(): THREE.BufferGeometry {
     const X = x * EAR.width * (0.6 + 0.6 * t);
     const edge = (X / EAR.width) ** 2;
     const root = Math.max(0, 0.3 - t) * 0.2; // its root sunk well into her poll, so no sky shows under it
-    return [X, y * (0.006 + 0.02 * (1 - t) ** 2) - 0.025 * edge - 0.04 * t * t - root, t * EAR.length]; // thick at its root, thin toward its tip, cupped across and falling away
+    return [X, y * (0.007 + 0.011 * (1 - t)) - 0.045 * edge - 0.04 * t * t - root, t * EAR.length]; // an edge you can see, thinning to its tip, cupped across and falling away
   });
   const pos = geo.getAttribute('position');
   const normal = geo.getAttribute('normal');
@@ -473,14 +486,14 @@ function trotter(ground: number): THREE.BufferGeometry[] {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
       const lean = y > 0 ? 0.35 * front : 0; // the top slopes a little to a blunt toe, not a point (a claw lying down, round 6)
-      return [side * (0.0128 + 0.005 * front) + x * 0.0116 * (1 - 0.2 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.022 + z * 0.032]; // wedges no wider than her leg, a V cleft between
+      return [side * (0.0115 + 0.004 * front) + x * 0.0115 * (1 - 0.2 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.012 + z * 0.026]; // wedges no wider than her leg, a V cleft between
     });
-    parts.push(shaded(onto(toe, 'hoof'), () => 0.9));
-    const dew = new THREE.SphereGeometry(0.011, 6, 5);
+    parts.push(shaded(onto(toe, 'hoof'), () => 0.6)); // dark horn, so lying down they don't stand out of the mud as pale claws
+    const dew = new THREE.SphereGeometry(0.006, 6, 5);
     dew.scale(1, 1.4, 1);
     dew.rotateX(-0.5);
-    dew.translate(side * 0.01, ground + 0.03, -0.022); // against the back of her pastern
-    parts.push(shaded(onto(dew, 'hoof'), () => 0.85));
+    dew.translate(side * 0.01, ground + 0.07, -0.03); // high on the back of her pastern, not in line with her toes
+    parts.push(shaded(onto(dew, 'hoof'), () => 0.6));
   }
   return parts;
 }
@@ -592,7 +605,7 @@ export interface PigState { mode: string; t: number; phase: number; pace: number
  */
 export interface PigPose {
   drop: number; roll: number; bob: number; headPitch: number; headYaw: number; headDrop: number; headForward: number;
-  earFlop: [number, number]; legSwing: [number, number, number, number]; legTuck: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
+  earFlop: [number, number]; earSplay: [number, number]; legSwing: [number, number, number, number]; legTuck: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
 }
 
 /** How far she rolls onto her side to sleep (radians), and how high her middle then lies: half her width at the hams. */
@@ -613,7 +626,7 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
   const amp = walking ? SWING * Math.min(1, pace / 0.7) : 0;
   const pose: PigPose = {
     drop: 0, roll: 0, bob: 0, headPitch: 0, headYaw: 0, headDrop: 0, headForward: 0,
-    earFlop: [0, 0], legSwing: [0, 0, 0, 0], legTuck: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
+    earFlop: [0, 0], earSplay: [1, 1], legSwing: [0, 0, 0, 0], legTuck: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
   };
   // The tail swishes now and then as a content pig's does, in bouts.
   const bout = Math.max(0, Math.sin(t * 0.8 + phase * 3));
@@ -622,7 +635,8 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
     pose.roll = LIE;
     pose.legSwing = [-0.25, -0.2, 0.25, 0.3];
     pose.legTuck = [-0.08, -0.3, -0.08, -0.3]; // the upper pair let down onto the lower
-    pose.earFlop = [0.4, 0.1]; // the upper ear flopped over her face
+    pose.earFlop = [0.1, 0.5]; // the upper ear flopped over her face
+    pose.earSplay = [1, -0.8]; // and laid against it, not splayed up into the sky
     pose.headPitch = looking ? -0.2 : 0.05;
     pose.headYaw = looking ? 0.2 : -0.28;
     pose.tailWag *= 0.3;
@@ -667,7 +681,10 @@ export function posePig(model: PigModel, pose: PigPose): void {
   model.body.position.set(MIDDLE * Math.sin(pose.roll), pose.bob - pose.drop + LYING * (1 - Math.cos(pose.roll)), 0);
   model.head.position.set(PIG.head[0], PIG.head[1] - pose.headDrop, PIG.head[2] + pose.headForward);
   model.head.rotation.set(PIG.headTilt + pose.headPitch, pose.headYaw, 0, 'YXZ');
-  model.ears.forEach((e, k) => e.pivot.rotation.set(EAR.pitch + (pose.earFlop[k] ?? 0), e.side * EAR.yaw, -e.side * EAR.roll));
+  model.ears.forEach((e, k) => {
+    const splay = pose.earSplay[k] ?? 1;
+    e.pivot.rotation.set(EAR.pitch + (pose.earFlop[k] ?? 0), e.side * EAR.yaw * splay, -e.side * EAR.roll * splay);
+  });
   const base = [PIG.frontLeg[1], PIG.frontLeg[1], PIG.hindLeg[1], PIG.hindLeg[1]];
   model.legs.forEach((leg, k) => {
     leg.rotation.set(pose.legSwing[k] ?? 0, 0, pose.legTuck[k] ?? 0);
