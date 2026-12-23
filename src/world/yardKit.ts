@@ -18,7 +18,7 @@ import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
 import { Track } from './track.ts';
 import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
-import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, YARD_POST } from './yardPlaces.ts';
+import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, baleJitter, GEAR_AT, YARD_POST } from './yardPlaces.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
@@ -206,8 +206,7 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   const g = gear.add;
   {
     // The hose reel: a backplate on two screws, a drum between flanges with the hose wound on it, a crank, and the hose's tail going down to a brass nozzle on the ground.
-    const x = 0;
-    const z = -0.01; // the backplate sunk a centimetre into the wall
+    const [x, z] = GEAR_AT.reel; // the backplate sunk a centimetre into the wall
     const y = 1.15;
     g(oldTimber, put(worldBox(0.5, 0.5, 0.05, 0.5), x, y, z + 0.025));
     g(iron, put(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 20), x, y, z + 0.1, 0, Math.PI / 2));
@@ -220,28 +219,29 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     const { hose, clamps } = hoseGeometry([[x, y - 0.17, z + 0.19], [x + 0.05, y - 0.5, z + 0.3], [x - 0.2, 0.03, z + 0.75], [x - 0.35, 0.025, z + 1.3]], 0.014, { sag: 0.1, steps: 8 });
     g(hoseGreen, hose);
     if (clamps) g(steel, clamps);
-    g(brass, put(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 10), x - 0.43, 0.03, z + 1.32, 0, 0, Math.PI / 2));
+    g(brass, put(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 10), x + GEAR_AT.nozzle[0], 0.03, z + GEAR_AT.nozzle[1], 0, 0, Math.PI / 2));
   }
   {
     // The yard brush and the shovel leaning on the wall.
-    g(timber, put(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), 0.75, 0.72, 0.1, 0, 0.12));
-    g(timber, put(worldBox(0.5, 0.045, 0.085, 0.25), 0.75, 0.065, 0.2));
-    g(bristle, put(worldBox(0.48, 0.045, 0.075, 0.25), 0.75, 0.02, 0.2));
-    g(timber, put(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8), 1.15, 0.55, 0.12, 0, 0.18));
-    g(timber, put(worldBox(0.17, 0.035, 0.035, 1), 1.15, 1.06, 0.04));
-    g(steel, put(new THREE.BoxGeometry(0.24, 0.012, 0.28), 1.15, 0.04, 0.3, 0, -0.14));
+    const { brush, shovel, bucket: [bx, bz], pallet } = GEAR_AT;
+    g(timber, put(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), brush, 0.72, 0.1, 0, 0.12));
+    g(timber, put(worldBox(0.5, 0.045, 0.085, 0.25), brush, 0.065, 0.2));
+    g(bristle, put(worldBox(0.48, 0.045, 0.075, 0.25), brush, 0.02, 0.2));
+    g(timber, put(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8), shovel, 0.55, 0.12, 0, 0.18));
+    g(timber, put(worldBox(0.17, 0.035, 0.035, 1), shovel, 1.06, 0.04));
+    g(steel, put(new THREE.BoxGeometry(0.24, 0.012, 0.28), shovel, 0.04, 0.3, 0, -0.14));
     // The bucket: a galvanised pail, rim rolled over, a bail across it.
-    g(steel, put(new THREE.CylinderGeometry(0.15, 0.115, 0.3, 16, 1, true), -0.25, 0.15, 1.0));
-    g(steel, put(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), -0.25, 0.006, 1.0));
-    g(steel, put(new THREE.TorusGeometry(0.152, 0.01, 6, 16), -0.25, 0.3, 1.0, 0, Math.PI / 2));
-    g(iron, put(new THREE.TorusGeometry(0.15, 0.005, 5, 12, Math.PI), -0.25, 0.3, 1.0));
+    g(steel, put(new THREE.CylinderGeometry(0.15, 0.115, 0.3, 16, 1, true), bx, 0.15, bz));
+    g(steel, put(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), bx, 0.006, bz));
+    g(steel, put(new THREE.TorusGeometry(0.152, 0.01, 6, 16), bx, 0.3, bz, 0, Math.PI / 2));
+    g(iron, put(new THREE.TorusGeometry(0.15, 0.005, 5, 12, Math.PI), bx, 0.3, bz));
     // The coil of blue baler twine on a nail, a loose end hanging.
     g(iron, put(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6), 1.4, 1.55, 0.04, 0, Math.PI / 2));
     g(blue, put(new THREE.TorusGeometry(0.075, 0.032, 8, 16), 1.4, 1.49, 0.08));
     g(blue, put(new THREE.CylinderGeometry(0.004, 0.004, 0.32, 5), 1.45, 1.29, 0.09, 0, 0, 0.1));
     // A pallet leaned on the wall, on its edge and tipped back: five boards across three blocks.
-    for (let i = 0; i < 5; i++) g(oldTimber, put(worldBox(1.2, 0.022, 0.1, 0.6), 3.0, 0.4 + (i - 2) * 0.175 * 0.97, 0.13 - (i - 2) * 0.03, 0, -0.17));
-    for (const dx of [-0.5, 0, 0.5]) g(oldTimber, put(worldBox(0.1, 0.8, 0.09, 0.5), 3.0 + dx, 0.4, 0.16, 0, -0.17));
+    for (let i = 0; i < 5; i++) g(oldTimber, put(worldBox(1.2, 0.022, 0.1, 0.6), pallet, 0.4 + (i - 2) * 0.175 * 0.97, 0.13 - (i - 2) * 0.03, 0, -0.17));
+    for (const dx of [-0.5, 0, 0.5]) g(oldTimber, put(worldBox(0.1, 0.8, 0.09, 0.5), pallet + dx, 0.4, 0.16, 0, -0.17));
   }
   const gearY = restingHeight(ground, k.wall.x + 0.6, k.wall.z - 1.2, 0.6, 2.4); // 1.2 m out of the wall and 3.6 m along it
   for (const [material, geos] of gear.entries()) {
@@ -359,7 +359,7 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
     };
     for (const slot of P.slots) { // layer, row, along, as the jitter was always drawn
       // Out a little and turned 3 to 5 degrees one way or the other, but never into the next bale: turned that far, no face of one lies flat on another's.
-      const jitter = [(random() - 0.5) * 0.03, (random() - 0.5) * 0.03, (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
+      const jitter = baleJitter(random);
       if (slot.taken) continue;
       bale(slot.x + jitter[0], y0 + slot.layer * 0.45 + 0.224, slot.z + jitter[1], jitter[2]);
     }
@@ -369,11 +369,11 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
     fixedBox(P.stack.x, y0 + 0.9, P.stack.z, P.stack.hx, 0.9, P.stack.hz, 0);
   }
   // Round bales on their sides, 1.2 m across and wide, string in bands round the curved face.
-  for (const { x: rx, z: rz } of P.round) {
+  for (const { x: rx, z: rz, hx, hz } of P.round) {
     const y0 = restingHeight(ground, rx, rz, 0.6, 0.6);
     b.add(straw, put(new THREE.CylinderGeometry(0.6, 0.6, 1.2, 24), rx, y0 + 0.6, rz, 0, 0, Math.PI / 2));
     for (let i = 0; i < 4; i++) b.add(twine, put(new THREE.CylinderGeometry(0.606, 0.606, 0.014, 24), rx - 0.45 + i * 0.3, y0 + 0.6, rz, 0, 0, Math.PI / 2));
-    fixedBox(rx, y0 + 0.6, rz, 0.6, 0.6, 0.6, 0);
+    fixedBox(rx, y0 + 0.6, rz, hx, 0.6, hz, 0);
   }
   // Loose straw: short stalks scattered flat on the hardcore, thickest by the stack.
   for (const [i, s] of k.straw.entries()) {
@@ -397,7 +397,7 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
       b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x + s * 0.12, y0 + 0.2, z, 0, 0, s * -0.5));
       b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x, y0 + 0.2, z + s * 0.12, 0, s * 0.5, 0));
     }
-    fixedBox(x, y0 + 0.5, z, 0.35, 0.5, 0.35, 0);
+    fixedBox(x, y0 + 0.5, z, P.spike.hx, 0.5, P.spike.hz, 0);
   }
   const group = b.group();
   group.name = 'stackyardKit';

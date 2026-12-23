@@ -84,14 +84,26 @@ export function yardExits<G extends Spot & { along?: string; inward: number }>(g
 export const WEED_REACH = 0.3;
 
 /**
- * The barn wall's gear, in the wall's own frame (x along it, z out of it): each piece of it that stands on the yard's ground as [name, minX, maxX,
- * minZ, maxZ], from what buildYardFurniture builds there. The twine hangs on its nail at 1.5 m and stands on nothing.
+ * Where buildYardFurniture stands the barn wall's gear, in the wall's own frame (x along it, z out of it): the hose reel's backplate, its nozzle on the
+ * ground (from the backplate), the bucket, the brush and the shovel (along the wall) and the leaned pallet's middle (along it).
  */
-const GEAR: ReadonlyArray<readonly [string, number, number, number, number]> = [
-  ['the hose reel on the barn wall, its hose and the bucket', -0.5, 0.3, -0.01, 1.35], // the nozzle at x -0.43, z 1.32; the bucket at (-0.25, 1.0)
-  ['the yard brush and the shovel on the barn wall', 0.5, 1.27, 0, 0.45],
-  ['the pallet leaned on the barn wall', 2.4, 3.6, 0, 0.3],
-];
+export const GEAR_AT = { reel: [0, -0.01], nozzle: [-0.43, 1.32], bucket: [-0.25, 1.0], brush: 0.75, shovel: 1.15, pallet: 3.0 } as const;
+
+/**
+ * Each piece of the gear that stands on the yard's ground as [name, minX, maxX, minZ, maxZ] in the wall's frame, round `GEAR_AT`: the reel's crank
+ * reaches 0.3 m along, the nozzle 7 cm either side of its middle and the bucket 15 cm, the brush's head 25 cm, the shovel's turned blade 12 cm, the
+ * pallet 0.6 m. The twine hangs on its nail at 1.5 m and stands on nothing.
+ */
+const GEAR: ReadonlyArray<readonly [string, number, number, number, number]> = (() => {
+  const { reel, nozzle, bucket, brush, shovel, pallet } = GEAR_AT;
+  const nx = reel[0] + nozzle[0];
+  const nz = reel[1] + nozzle[1];
+  return [
+    ['the hose reel on the barn wall, its hose and the bucket', Math.min(nx - 0.07, bucket[0] - 0.15), reel[0] + 0.3, reel[1], Math.max(nz + 0.04, bucket[1] + 0.15)],
+    ['the yard brush and the shovel on the barn wall', brush - 0.25, shovel + 0.12, 0, 0.45],
+    ['the pallet leaned on the barn wall', pallet - 0.6, pallet + 0.6, 0, 0.3],
+  ];
+})();
 
 /** The barn's two doorways along its south wall (`muckLines[0]`), as stretches of x the weeds keep out of. */
 function weedDoorways(wall: Line): number[][] {
@@ -208,6 +220,13 @@ export function yardFurniturePlaces(k: YardSpots, clear: readonly Rect[]): { gea
 /** A square bale, m: its length, height and depth (the twine round it stands 6 mm proud of its sides), and the most each is jittered as it is stacked. */
 export const SQUARE_BALE = { l: 0.72, h: 0.444, d: 0.37, twine: 0.382, shift: 0.015, turn: 0.09 };
 
+/**
+ * A stacked bale's jitter as buildStackyardKit draws it, three numbers a slot: out along and across by up to `SQUARE_BALE.shift` either way, and turned
+ * 0.05 to `SQUARE_BALE.turn` one way or the other.
+ */
+export const baleJitter = (random: () => number): [number, number, number] =>
+  [(random() - 0.5) * (2 * SQUARE_BALE.shift), (random() - 0.5) * (2 * SQUARE_BALE.shift), (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
+
 /** The half-sizes of a box `hx` by `hz` turned up to `turn` either way, as an unturned box round it. */
 const turnedReach = (hx: number, hz: number, turn: number): [number, number] => [hx * Math.cos(turn) + hz * Math.sin(turn), hx * Math.sin(turn) + hz * Math.cos(turn)];
 
@@ -232,16 +251,14 @@ export function stackyardPlaces(k: YardSpots): {
   }
   const B = SQUARE_BALE;
   const [bx, bz] = turnedReach(B.l / 2, B.twine / 2, B.turn);
-  // The stack stands under the Dutch barn's open west bay on purpose (layout.ts `FARMSTEAD_PLAN.yardKit.stack`), clear of its stanchion and its own
-  // stack, which the building rule doesn't yet allow (#2112).
-  const stored = own;
-  const bales = slots.filter((p) => !p.taken).map((p) => thing('prop', 'a square bale in the stackyard\'s stack', p.x, p.z, bx + B.shift, bz + B.shift, 0, false, stored));
+  const bales = slots.filter((p) => !p.taken).map((p) => thing('prop', 'a square bale in the stackyard\'s stack', p.x, p.z, bx + B.shift, bz + B.shift, 0, false, own));
   const tip = 0.12; // tipped on its edge, so it reaches a little further across
   return {
-    stack: thing('prop', 'the stackyard\'s stack of square bales', x + 0.6, z + 0.215, 1.4, 0.42, 0, true, stored),
+    // Under the Dutch barn's open west bay on purpose (layout.ts `FARMSTEAD_PLAN.yardKit.stack`), which the building rule doesn't yet allow (#2112).
+    stack: thing('prop', 'the stackyard\'s stack of square bales', x + 0.6, z + 0.215, 1.4, 0.42, 0, true, own),
     slots,
     bales,
-    dropped: { ...thing('prop', 'the square bale dropped at the stack\'s foot', x + 0.3, z - 0.75, B.l / 2 * Math.cos(tip) + B.h / 2 * Math.sin(tip), B.twine / 2, 0.55, false, stored), tip },
+    dropped: { ...thing('prop', 'the square bale dropped at the stack\'s foot', x + 0.3, z - 0.75, B.l / 2 * Math.cos(tip) + B.h / 2 * Math.sin(tip), B.twine / 2, 0.55, false, own), tip },
     round: k.round.map((r) => thing('prop', 'a round bale in the stackyard', r.x, r.z, 0.6, 0.6, 0, true, own)),
     spike: thing('prop', 'the bale spike on its stand', k.spike.x, k.spike.z, 0.35, 0.35, 0, true, own),
   };

@@ -7,7 +7,8 @@ import { streamFor } from '../src/world/propStreams.ts';
 import { dutchBarnShape } from '../src/world/outbuildings.ts';
 import { farmPlacements, PLACEMENT_SOURCES, boxCorners, overlapDepth } from '../src/world/farmPlacement.ts';
 import {
-  farmsteadKitThings, gardenSides, yardExits, yardFurniturePlaces, stackyardPlaces, yardLightPole, weedSpots, gatePosts, SQUARE_BALE, WEED_REACH, YARD_POST,
+  farmsteadKitThings, gardenSides, yardExits, yardFurniturePlaces, stackyardPlaces, yardLightPole, weedSpots, gatePosts, baleJitter, GEAR_AT, SQUARE_BALE, WEED_REACH,
+  YARD_POST,
 } from '../src/world/yardPlaces.ts';
 import { DRYSTONE, piecesAlong } from '../src/world/wallLay.ts';
 import { buildGardenWall } from '../src/world/farmsteadProps.ts';
@@ -32,7 +33,12 @@ function colliders(builder, name) {
 }
 /** Whether a collider stands where a listed thing does: its middle, its half-sizes across and its turn. */
 const same = (b, t, hx = t.hx, hz = t.hz) => Math.hypot(b[0] - t.x, b[2] - t.z) < 1e-9 && Math.abs(b[3] - hx) < 1e-9 && Math.abs(b[5] - hz) < 1e-9 && Math.abs(b[6] - t.turn) < 1e-9;
-const inBox = (t, x, z, m = 1e-9) => overlapDepth(boxCorners(t.x, t.z, t.hx, t.hz, t.turn), boxCorners(x, z, 0, 0)) >= -m;
+/** Whether a point lies in a listed thing's box, `m` m to spare, in the box's own frame (boxCorners' axes); not `overlapDepth`, which stops at a touch. */
+const inBox = (t, x, z, m = 1e-9) => {
+  const c = Math.cos(t.turn);
+  const s = Math.sin(t.turn);
+  return Math.abs((x - t.x) * c - (z - t.z) * s) <= t.hx + m && Math.abs((x - t.x) * s + (z - t.z) * c) <= t.hz + m;
+};
 
 describe('the farmstead\'s kit, listed where its builders stand it (#1227)', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
@@ -88,6 +94,18 @@ describe('the farmstead\'s kit, listed where its builders stand it (#1227)', () 
     // The gear's frame: x along the wall, z out of it (the backplate is sunk a centimetre into it), as the builder turns it.
     const out = [Math.sin(k.wall.yaw), Math.cos(k.wall.yaw)];
     for (const g of P.gear) expect((g.x - k.wall.x) * out[0] + (g.z - k.wall.z) * out[1], g.name).toBeGreaterThan(0);
+    // Each piece's ends where the builder stands it (`GEAR_AT`, in the wall's frame, turned as the builder turns it) lie in a listed box.
+    const { reel, nozzle, bucket, brush, shovel, pallet } = GEAR_AT;
+    const c = Math.cos(k.wall.yaw);
+    const s = Math.sin(k.wall.yaw);
+    const ends = [
+      [reel[0] + nozzle[0] - 0.07, reel[1] + nozzle[1]], [reel[0] + 0.25, reel[1] + 0.05], [bucket[0] - 0.15, bucket[1] + 0.15], [bucket[0] + 0.15, bucket[1] - 0.15],
+      [brush - 0.24, 0.2], [shovel + 0.12, 0.3], [pallet - 0.6, 0.13], [pallet + 0.6, 0.13],
+    ];
+    for (const [fx, fz] of ends) {
+      const [x, z] = [k.wall.x + fx * c + fz * s, k.wall.z - fx * s + fz * c];
+      expect(P.gear.some((g) => inBox(g, x, z)), `the gear at ${fx}, ${fz} along and out of the wall`).toBe(true);
+    }
   });
 
   it('lists the weeds by the patches they are dealt in: every nettle, whatever is drawn, stands inside one', () => {
@@ -132,7 +150,7 @@ describe('the farmstead\'s kit, listed where its builders stand it (#1227)', () 
       const random = stream(seed);
       let b = 0;
       for (const slot of S.slots) {
-        const j = [(random() - 0.5) * 0.03, (random() - 0.5) * 0.03, (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
+        const j = baleJitter(random);
         if (slot.taken) continue;
         const t = S.bales[b++];
         for (const [x, z] of boxCorners(slot.x + j[0], slot.z + j[1], B.l / 2, B.twine / 2, j[2])) expect(inBox(t, x, z), `bale ${b} at seed ${seed}`).toBe(true);
