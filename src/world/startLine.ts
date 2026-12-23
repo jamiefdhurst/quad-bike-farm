@@ -358,11 +358,12 @@ function slalomPole(inward: number, scale: number, sheet: THREE.Material): THREE
   const [cw, ch] = S.flag;
   const parts = new Parts();
   parts.rod(poleMaterial, [0, y0 * (scale / 1.4), 0], [0, y1, 0], 0.011, 0.009, 6);
-  const plane = onCell(new THREE.PlaneGeometry(cw, ch, 4, 2), COURSE_SHEET.flag);
+  const plane = onCell(new THREE.PlaneGeometry(cw, ch, 8, 3), COURSE_SHEET.flag);
   const pos = plane.getAttribute('position');
-  for (let v = 0; v < pos.count; v++) { // a wave that grows away from the pole, as the pit's flags have
+  for (let v = 0; v < pos.count; v++) { // cloth: a wave that grows away from the pole, as the pit's flags have, and a droop at the free end
     const away = Math.abs(pos.getX(v) + (inward * cw) / 2) / cw;
-    pos.setZ(v, Math.sin(away * 5 + pos.getY(v) * 3) * 0.03 * away);
+    pos.setZ(v, Math.sin(away * 7 + pos.getY(v) * 4) * 0.055 * away);
+    pos.setY(v, pos.getY(v) - away * away * 0.05);
   }
   plane.computeVertexNormals();
   const at: [number, number, number] = [(inward * cw) / 2, y1 - ch / 2 - 0.03, 0];
