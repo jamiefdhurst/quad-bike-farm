@@ -285,7 +285,7 @@ export const RIDING = {
     },
     {
       q: 'How do I jump the ramp?',
-      a: `There's a plank ramp in Home Ground with a long run-up behind it and room to land ahead. Hit it straight and fast and keep the bars
+      a: `There's an earth ramp in Home Ground, packed hard and worn with tyre tracks, with a long run-up behind it and room to land ahead. Hit it straight and fast and keep the bars
           straight in the air. The bucket list counts a jump, a long one and a clean landing.`,
     },
     {
