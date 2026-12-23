@@ -69,6 +69,7 @@ export const YARD_PICK_PARAM_RANGES: Record<keyof typeof DEFAULT_YARD_PICK_PARAM
 };
 
 const PART_REACH = 2.2; // m from the part: you have to be stood at it
+const PROXY_RADIUS = 0.06; // m: every part's target is a ball this big
 const PROXY_AT = new THREE.Vector3(); // where a target is and how big, for the mesh a part with none of its own glows by (partMeshes)
 const PROXY_SCALE = new THREE.Vector3();
 
@@ -105,7 +106,7 @@ export class YardPick {
     this.proxies = []; // one per group, in the same order
     // Every target is the same invisible ball, so they share one geometry and material, made here before play: a vehicle with many parts
     // in sight then adds only meshes, never a geometry or material mid-play (#1787's check found 21 of each made in three frames).
-    this.proxyGeometry = new THREE.SphereGeometry(0.06, 8, 6);
+    this.proxyGeometry = new THREE.SphereGeometry(PROXY_RADIUS, 8, 6);
     this.proxyMaterial = new THREE.MeshBasicMaterial({ visible: false });
     this.sig = '';
     this.look = 0;
@@ -212,7 +213,20 @@ export class YardPick {
     const byNode = new Map<THREE.Object3D, string>();
     for (const p of Object.values(where)) if (p && !p.part.startsWith('quick:') && !byNode.has(p.node)) byNode.set(p.node, p.part);
     const onPart = (part: string): string => (part.startsWith('quick:') ? byNode.get(needs(where[part], `the ${part}`).node) ?? part : part);
-    return groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
+    const groups: PartGroup[] = groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
+    // Two parts whose targets would lie one inside the other (a quad's head nuts by its plug cap) are one target with a wheel of both, as
+    // above: a look at the second always went through the first's ball, which took it (#2125). Not a tyre's valves, each with its gauge.
+    const spots = groups.map((group) => group.node.localToWorld(this.spotOf(group, unit.quad.model)));
+    return groups.filter((group, i) => {
+      const k = group.wheel ? -1 : groups.findIndex((other, j) => j < i && !other.wheel && spots[j].distanceTo(spots[i]) < PROXY_RADIUS);
+      if (k >= 0) groups[k].jobs.push(...group.jobs);
+      return k < 0;
+    });
+  }
+
+  /** Where `place`'s target goes on its node, in the node's own frame, on `model`. */
+  spotOf(place: PartPlace, model: THREE.Object3D): THREE.Vector3 {
+    return place.at ? needs(this.host, 'the job by hand').proxySpot(place.node, place.at, model) : this.quickSpot(place.node);
   }
 
   update(dt: number): void {
@@ -234,7 +248,7 @@ export class YardPick {
     groups.forEach((g, i) => {
       const proxy = this.proxies[i] ?? this.makeProxy(i);
       g.node.add(proxy);
-      proxy.position.copy(g.at ? needs(this.host, 'the job by hand').proxySpot(g.node, g.at, needs(this.unit, 'the vehicle by the box').quad.model) : this.quickSpot(g.node));
+      proxy.position.copy(this.spotOf(g, needs(this.unit, 'the vehicle by the box').quad.model));
     });
     for (const p of this.proxies.slice(groups.length)) p.removeFromParent();
   }

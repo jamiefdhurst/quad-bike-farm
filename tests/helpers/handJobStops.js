@@ -7,17 +7,10 @@
 // ("farm300 yard plugChange"). Each says its step, its cause (the tool can't be got, no look reaches the part, the part isn't on the
 // model, no part offers the step, the step never ends, it stopped, it threw) and why. The test holds the key and the cause; the why is
 // what it printed when it was listed.
+//
+// Empty since #2125 put right the two faults it found (122 jobs from the toolbox on main): the spanners under the well's target, and the
+// strip down's target inside the plug cap's.
 
 /** @type {Record<string, { step: string, cause: string, why: string }>} */
 export const HAND_JOB_STOPS = {
-  'farm300 yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the cylinder head lands on "Work on the plug cap"' },
-  'bruin yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the cylinder head lands on "Work on the plug cap"' },
-  'hornet yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the head nuts lands on "Work on the plug cap"' },
-  'rb300 yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the cylinder head lands on "Work on the plug cap"' },
-  'adder yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the head nuts lands on "Work on the plug cap"' },
-  'asp yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the head nuts lands on "Work on the plug cap"' },
-  'ursa yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the cylinder head lands on "Work on the plug cap"' },
-  'rusty yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the cylinder head lands on "Service it (running rough, roughness 0.48 (0.40 of it wear, which a service clears))"' },
-  'tz65 yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the head nuts lands on "Work on the plug cap"' },
-  'plover yard strip': { step: 'the start', cause: 'no look reaches the part', why: 'a look at the head nuts lands on "Work on the plug cap"' },
 };
