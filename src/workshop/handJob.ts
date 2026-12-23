@@ -161,7 +161,7 @@ export const PARTS: HandParts = {
   // it and the old bike's fuel line, named on the models (quadModel.js, vehicle/partMarks.ts); and the parts washer, a `fixture` standing
   // in the barn rather than on the vehicle (handJobHost.js finds it in the scene), pointed at `offset` up from its foot, at its sink.
   carb: { node: 'carb', name: 'carb' },
-  floatBowl: { node: 'floatBowl', name: 'float bowl' },
+  floatBowl: { node: 'floatBowl', name: 'float bowl', nudge: [0, -0.035, 0] }, // at the carb's foot, off its middle (#1878: 1.4 cm apart, inside each other)
   airBox: { node: 'airbox', name: 'air box' },
   airCleaner: { node: 'airCleaner', name: 'air cleaner' },
   fuelTap: { node: 'fuelTap', name: 'fuel tap' },
@@ -213,7 +213,7 @@ export const PARTS: HandParts = {
   chainGuard: { node: 'chainGuard', name: 'chainguard' },
   chain: { node: 'chain', name: 'chain' },
   rearAxle: { node: 'rearAxle', name: 'rear axle nuts' },
-  beltCover: { node: 'beltCover', name: 'belt cover' },
+  beltCover: { node: 'beltCover', name: 'belt cover', nudge: [0, 0.02, 0] }, // up its face, clear of a sport quad's engine mounts (#1878)
   belt: { node: 'driveBelt', name: 'drive belt' },
   throttleCable: { node: 'throttleCable', name: 'throttle cable' },
   clutchCover: { node: 'clutchCover', name: 'clutch cover' },
@@ -246,7 +246,8 @@ export const PARTS: HandParts = {
   plastic: { node: 'plasticCrack', name: 'cracked plastic', crack: true },
   tarp: { node: 'tarp', name: 'tarp', whole: true }, // pointed at anywhere on the cloth, not at its middle inside the heap (#2120)
   bladeMount: { node: 'snowBladeMount', name: 'mount plate' },
-  bladeFrame: { node: 'snowBladeFrame', name: 'push frame' },
+  // On its tubes 10 cm on from the hinge (#1878: the middle of what it draws is in the air inside the frame, and the hinge is on the plate's).
+  bladeFrame: { node: 'snowBladeFrame', name: 'push frame', offset: [0, -0.005, 0.1] },
   anglePin: { node: 'snowBladeTurntable', name: 'angle pin' },
   liftStrap: { node: 'snowBladeStrap', name: 'lift strap' },
   kickStart: { node: 'kickStart', name: 'kickstart' },
@@ -268,13 +269,20 @@ export const PARTS: HandParts = {
   // throttle body); the throttle stop's screw and locknut at the throttle's end on the bars; the rev limiter's plug in the ignition loom by
   // the plug lead (`near`: a marker the game puts by the first of those it finds); the clutch's springs, under the clutch cover or on a
   // CVT's drive pulley under the belt cover; and each wheel's tyre valve in place, for the compressor's line.
-  idleScrew: { node: 'carb', name: 'idle screw', nudge: [0.03, 0.01, 0], tune: true },
-  mixtureScrew: { node: 'carb', name: 'mixture screw', nudge: [-0.03, 0.01, 0], tune: true },
+  // The two screws at opposite upper corners of the carb, clear of the float bowl under it and of each other by more than the open box's
+  // targets are wide (#1878: 6 cm from the bowl's, which they were 4 cm from, and which a look at the bowl took).
+  idleScrew: { node: 'carb', name: 'idle screw', nudge: [0.04, 0.025, 0.05], tune: true },
+  mixtureScrew: { node: 'carb', name: 'mixture screw', nudge: [-0.04, 0.025, -0.05], tune: true },
   mainJet: { node: 'carb', name: 'main jet', nudge: [0, -0.03, 0], tune: true },
-  pumpIdle: { node: 'throttleCable', name: 'idle screw', tune: true },
-  stopNut: { node: 'throttleCable', name: 'throttle stop locknut', nudge: [0, 0.02, 0], tune: true },
-  stopScrew: { node: 'throttleCable', name: 'throttle stop', nudge: [0, -0.02, 0], tune: true },
-  revLimiter: { node: 'revLimiter', name: "rev limiter's plug", near: ['plugCap', 'plugCap1'], offset: [0, -0.09, 0.05], tune: true },
+  // At a throttle's end (a car's linkage, the mower's, the tractor's hand throttle), the idle screw is on one side of the cable's end and the
+  // stop on the other, each clear of the rest by more than a target is wide (#1878: the three were 2 cm apart, inside each other's balls).
+  // The stop's locknut and screw are markers of their own by the throttle's housing, where each vehicle has it (STOP_AT).
+  pumpIdle: { node: 'throttleCable', name: 'idle screw', nudge: [-0.06, 0, 0], tune: true },
+  stopNut: { node: 'throttleStopNut', name: 'throttle stop locknut', tune: true },
+  stopScrew: { node: 'throttleStopScrew', name: 'throttle stop', tune: true },
+  // In the loom where the plug lead comes down past the front of the cylinder (#1878: at 9 cm under the cap's origin and 5 cm out it was
+  // 7 cm from anything a quad draws, and 5 cm from a car's cap, whose drawn middle is under its origin).
+  revLimiter: { node: 'revLimiter', name: "rev limiter's plug", near: ['plugCap', 'plugCap1'], offset: [0, -0.05, 0.11], tune: true },
   clutchSprings: { node: 'clutchPlates', name: 'clutch springs', tune: true },
   pulleySprings: { node: 'driveBelt', name: 'clutch springs', tune: true },
   ...Object.fromEntries(['fl', 'fr', 'rl', 'rr'].map((w) => [`valve_${w}`, { node: `wheel_${w}`, name: 'tyre valve', at: 'rim', onHub: true, tune: true }])),
@@ -1663,6 +1671,37 @@ const FOUND_SPECS: Record<string, VehicleJobSpec | undefined> = { rusty: { shows
 
 /** The tuning jobs' fixings (#1470): the throttle stop's locknut 10 mm, so the 13 mm slips; a CVT's spring bolts on the socket set. */
 export const STOP_LOCKNUT = 10;
+
+/**
+ * Where the throttle stop is (#1878), by kind of vehicle: a marker each for the locknut and the screw by the throttle's housing (`near`, the
+ * first of those the model has), each `nudge` from it in its frame. On a quad's thumb throttle housing (the Bruin's were 15 cm in along its
+ * cable, under the bar, 4 cm apart) the locknut is against the housing's back face and the slotted head of the screw 5 cm on; on a bike's
+ * twist grip, whose housing is at the grip's inner end, the locknut is against the housing and the screw out along the grip. Each is more
+ * than a target's width from the other, so each is pointed at on its own, and no further from what the model draws than a target is wide.
+ * Anything else has it at the throttle's end, beside the cable, the screw under the locknut; the mower's on the far side of its cable from
+ * the engine, where its shroud is. By the vehicle's id first, then its kind. No model draws the screw.
+ */
+export const STOP_AT: Record<string, { near: string[], nut: number[], screw: number[] }> = {
+  quad: { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0, 0.008, -0.08] },
+  bike: { near: ['gripRight', 'throttleCable'], nut: [0.025, 0, -0.03], screw: [-0.025, 0, -0.03] },
+  linkage: { near: ['throttleCable'], nut: [0.06, 0.012, -0.03], screw: [0.06, -0.038, -0.03] },
+  clipper: { near: ['throttleCable'], nut: [0.1, 0.012, -0.03], screw: [0.1, -0.038, -0.03] },
+};
+/**
+ * Where an idle screw sits on a vehicle whose carb or throttle is drawn smaller or higher than the rest (#1878), from the carb or the
+ * cable's middle: the mower's on the engine's side of its little carb, the Ursa's up by its bar, as PARTS has them would be in the air.
+ */
+const IDLE_AT: Record<string, number[]> = { clipper: [-0.01, 0.025, 0.05], ursa: [-0.06, 0.03, 0] };
+/** The Finch's rev limiter's plug, by its first plug lead under the bonnet: where PARTS has it would be 9 cm in the air past its head (#1878). */
+const REV_AT: Record<string, number[]> = { finch: [0, -0.09, 0.03] };
+/**
+ * Where on the throttle's end each vehicle's cable is pointed at, from its marker, clear of the idle screw and the stop beside it by more
+ * than the open box's targets are wide, and on what the model draws there (#1878: at the marker a look at it took the idle screw).
+ */
+const CABLE_AT: Record<string, number[]> = {
+  hartley: [0.02, 0, 0], crag: [0.04, -0.02, 0], vauclair: [0.02, 0, 0], tor: [-0.02, -0.06, -0.04], finch: [-0.02, -0.02, -0.02], griffin: [0, 0, 0.04],
+  clipper: [-0.02, -0.04, -0.08],
+};
 export const PULLEY_BOLTS = 8;
 
 const TWO_STROKES = ['hornet', 'adder', 'asp', 'tz65', 't185', 'plover', 'rusty']; // the rusty quad may be one: the bench asks its engine
@@ -1744,7 +1783,9 @@ function withFuelAir(spec: VehicleJobSpec, id: string): VehicleJobSpec {
     const line = id === 'plover';
     const bowl = line ? 'fuelLine' : 'sedimentBowl';
     if (line) at('fuelLine', { where: 'from the fuel tap down to the carb', fixing: { screw: 'slotted', tool: 'flatScrewdriver' } });
-    else at('sedimentBowl', { where: 'under the fuel tap', fixing: { screw: 'slotted', tool: 'flatScrewdriver' }, ...(BOWL_UNDER_TAP.includes(id) ? { near: ['fuelTap'], offset: [0, -0.04, 0] } : {}) });
+    // On its pipe 7 cm under the tap (#1878: at 4 cm the T185's was inside the plug cap's target, by its tap); the TZ 65's under it and back
+    // along its hose, as 7 cm straight down is in the air.
+    else at('sedimentBowl', { where: 'under the fuel tap', fixing: { screw: 'slotted', tool: 'flatScrewdriver' }, ...(BOWL_UNDER_TAP.includes(id) ? { near: ['fuelTap'], offset: id === 'tz65' ? [0, -0.055, -0.025] : [0, -0.07, 0] } : {}) });
     jobs.water = {
       tray: { with: HAND, on: bowl, ...(line ? { text: 'Put a tray under the fuel line' } : {}) },
       open: { with: 'flatScrewdriver', on: bowl, early: 'Put a tray under it first', ...(line ? { text: 'Slacken the fuel line\'s clip and let it run until the fuel comes clean' } : {}) },
@@ -1863,7 +1904,8 @@ function withKitYard(spec: VehicleJobSpec, id: string, kind: string): VehicleJob
   if (parts.silencer && !DIESELS.includes(id)) {
     const strip = "A bolt's thread has stripped: the silencer will rattle and blow";
     jobs.silencerOff = { bolts: { with: 'spanner10', on: 'silencer' }, off: { with: HAND, on: 'silencer', early: "Undo the silencer's bolts first" } };
-    jobs.silencerOn = { on: { with: HAND, on: 'silencer' }, bolts: { with: 'spanner10', on: 'silencer', early: 'Offer the silencer up first', strip } };
+    // `back`: offered up where it goes, as it is off the model until then (#1878: nothing was there to point at).
+    jobs.silencerOn = { on: { with: HAND, on: 'silencer', back: true }, bolts: { with: 'spanner10', on: 'silencer', early: 'Offer the silencer up first', strip } };
   }
   if (POD_VEHICLES.includes(id)) {
     parts.podClamp = { ...PARTS.podClamp, where: POD_AT[kind] ?? POD_AT.quad, fixing: POD_CLAMP };
@@ -1890,9 +1932,11 @@ function withTuning(spec: VehicleJobSpec, id: string): VehicleJobSpec {
   const at = (key: string, where: string | null | undefined, fixing?: Fixing): HandPart => (parts[key] = { ...PARTS[key], where, ...(fixing ? { fixing } : {}) });
   const turnOn = (on: string, w = 'flatScrewdriver'): HandSteps => ({ turn: { with: w, on, over: FORCED[on] ?? FORCED.valve } });
   const stock: Record<string, HandStep | undefined> = {};
+  if (CABLE_AT[id] && parts.throttleCable) parts.throttleCable = { ...parts.throttleCable, nudge: CABLE_AT[id] };
   const idle = carb ? 'idleScrew' : parts.throttleCable ? 'pumpIdle' : null;
   if (idle) {
     at(idle, carb ? `on the side of the carb, ${parts.carb.where}` : `by the throttle's end, ${parts.throttleCable.where}`, { screw: 'slotted', tool: 'flatScrewdriver' });
+    if (IDLE_AT[id]) parts[idle] = { ...parts[idle], nudge: IDLE_AT[id] };
     jobs.idleUp = turnOn(idle);
     jobs.idleDown = turnOn(idle);
     stock.idle = { with: 'flatScrewdriver', on: idle };
@@ -1923,8 +1967,9 @@ function withTuning(spec: VehicleJobSpec, id: string): VehicleJobSpec {
   if (cable && !parts.throttleCable) parts.throttleCable = cable;
   if (petrol && cable) {
     const where = cable.where;
-    at('stopNut', where, { size: STOP_LOCKNUT, tool: 'spanner10' });
-    at('stopScrew', where, { screw: 'slotted', tool: 'flatScrewdriver' });
+    const stop = STOP_AT[id] ?? STOP_AT[VEHICLE_KINDS[id]] ?? STOP_AT.linkage;
+    parts.stopNut = { ...at('stopNut', where, { size: STOP_LOCKNUT, tool: 'spanner10' }), near: stop.near, nudge: stop.nut };
+    parts.stopScrew = { ...at('stopScrew', where, { screw: 'slotted', tool: 'flatScrewdriver' }), near: stop.near, nudge: stop.screw };
     const steps = {
       nut: { with: 'spanner10', on: 'stopNut' },
       turn: { with: 'flatScrewdriver', on: 'stopScrew', early: 'Undo the locknut first', over: FORCED.stopScrew },
@@ -1936,6 +1981,7 @@ function withTuning(spec: VehicleJobSpec, id: string): VehicleJobSpec {
   }
   if (petrol) {
     at('revLimiter', 'in the ignition loom, by the plug lead', { screw: 'slotted', tool: 'flatScrewdriver' });
+    if (REV_AT[id]) parts.revLimiter = { ...parts.revLimiter, offset: REV_AT[id] };
     const steps = {
       unplug: { with: HAND, on: 'revLimiter' },
       turn: { with: 'flatScrewdriver', on: 'revLimiter', early: 'Pull its plug apart first', over: FORCED.revLimiter },

@@ -391,7 +391,9 @@ export const FIXING = {
       q: 'On a job by hand, do I have to aim right at the part?',
       a: `No: a look near the part is enough. Point roughly at it and it is the part you get, not the vehicle it is on, and when two parts are close together the one the
           step is on wins. The step's part glows from across the bay, so you can see where to go, and once you are stood at it whatever it sits on under the bodywork
-          shows too. The same goes for the parts the toolbox offers when it stands open by a vehicle.`,
+          shows too, and on every job the bodywork between you and the step's part goes see-through. A look near a part the toolbox offers, when it stands open by a
+          vehicle, is enough too: each is its own target, no two sit inside each other, and a part several jobs are on (the engine, at its mounts) is one target with a
+          wheel of them. With no job on, nothing is cut away, so a part under the tank is pointed at through it.`,
       tip: 'On a job by hand a look near the part is enough, and the part the step is on glows from across the bay.',
     },
     {
@@ -776,7 +778,8 @@ export const FIXING = {
           in the workbench's menu), and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
           hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair, and let go where you want it (a tap leaves it as it is).
           The idle and mixture screws are on the side of the carb (on a diesel, the idle screw is at the injection pump), turned with the flat screwdriver.
-          A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is at the throttle on the bars, its locknut on the 10 mm spanner.
+          A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is on the throttle's housing on the bars (a quad's thumb
+          throttle, a bike's twist grip; on a petrol car or the mower, beside the cable at the throttle's end): its locknut against the housing on the 10 mm spanner, the stop screw out past it.
           The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
           CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge.
           Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,

@@ -764,6 +764,74 @@ describe('a look that just misses a part takes the part, not the vehicle (#2118)
   });
 });
 
+describe("the Bruin's throttle stop, on its thumb throttle (#1878)", () => {
+  let Interaction;
+  let placesToStand;
+  let jobSpec;
+  beforeAll(async () => {
+    ({ Interaction } = await import('../src/interaction/interaction.ts'));
+    ({ placesToStand } = await import('../src/workshop/partReach.ts'));
+    ({ jobSpec } = await import('../src/workshop/handJob.ts'));
+  });
+
+  /**
+   * The Bruin at the bench with "Wind the throttle stop out" begun by hand, the real Interaction choosing and the vehicle's own target round
+   * it, and you stood at its bars: the nearest place to stand to its thumb throttle's housing (as #2117's report stands), looking from there.
+   */
+  function stopOut() {
+    const t = setup('bruin', quadModelOf('bruin'));
+    const interaction = new Interaction();
+    const add = interaction.add.bind(interaction);
+    interaction.add = (item) => (t.items.push(item), add(item));
+    t.game.interaction = interaction;
+    const model = t.unit.quad.model;
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 2.2), new THREE.MeshBasicMaterial({ visible: false }));
+    proxy.position.y = new THREE.Box3().setFromObject(model).min.y + 1.45 / 2;
+    model.add(proxy);
+    model.updateMatrixWorld(true);
+    const vehicle = interaction.add({ unit: t.unit, target: proxy, prompt: () => 'Ride the Bruin', feedback: 'own', interact: () => {} });
+    t.bench.hand.start(t.unit, new BenchJob('stopOut', t.bench.params), jobSpec('bruin', 'stopOut'));
+    t.bench.update(0.1);
+    const housing = new THREE.Box3().setFromObject(model.getObjectByName('thumbHousing')).getCenter(new THREE.Vector3());
+    const [stand] = placesToStand(housing, model, { reach: 2.2, eyeHeight: 1.62 });
+    const look = (to) => interaction.update({ getViewRay: (r) => r.set(stand.eye, to.clone().sub(stand.eye).normalize()) }, 3.2);
+    const ball = (key) => t.bench.hand.proxies[key].getWorldPosition(new THREE.Vector3());
+    return { t, vehicle, housing, look, ball };
+  }
+
+  it('with the 10 mm spanner in your hands, a look from where you stand at the bars at the throttle housing takes the locknut', () => {
+    const u = stopOut();
+    u.t.kit.takeOut('spanner10');
+    expect(u.t.bench.hand.hand.act).toMatchObject({ with: 'spanner10', on: 'stopNut' });
+    expect(u.look(u.housing)).toBe(u.t.itemFor('stopNut'));
+    expect(u.look(u.ball('stopNut'))).toBe(u.t.itemFor('stopNut'));
+  });
+
+  it('the locknut and the stop screw are both at the housing, not along the cable, and more than a target apart', () => {
+    const u = stopOut();
+    const radius = u.t.bench.hand.proxyShape.parameters.radius;
+    expect(u.ball('stopNut').distanceTo(u.ball('stopScrew'))).toBeGreaterThan(radius); // so neither is more than half inside the other
+    for (const key of ['stopNut', 'stopScrew']) expect(u.ball(key).distanceTo(u.housing), key).toBeLessThan(0.1);
+  });
+
+  it('is done from the locknut to the locknut, each step with its own tool on its own part, looked at from where you stand at the bars', () => {
+    const u = stopOut();
+    const host = u.t.bench.hand;
+    const done = [];
+    for (let guard = 0; host.active && guard < 6; guard++) {
+      const a = host.hand.act;
+      done.push(`${a.with} on ${a.on}`);
+      u.t.kit.takeOut(a.with);
+      expect(u.look(u.ball(a.on)), a.on).toBe(u.t.itemFor(a.on));
+      useOn(u.t, a.on, host.hand.step.kind === 'turn' ? 1 : 0.8);
+      u.t.kit.putInBox();
+    }
+    expect(done).toEqual(['spanner10 on stopNut', 'flatScrewdriver on stopScrew', 'spanner10 on stopNut']);
+    expect(host.active).toBe(false);
+    expect(u.t.game.notebook.note).toHaveBeenCalledWith(u.t.unit, { kind: 'job', job: 'stopOut', botched: false }, { by: 'you' });
+  });
+});
+
 describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
   it('stands open from the job starting, a tool comes out of its trays, and it shuts once the job is over and the menu closed, or picked up', async () => {
     const { LAYOUT } = await import('../src/world/layout.ts');
