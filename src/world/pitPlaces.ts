@@ -93,8 +93,8 @@ export interface PitSiteDeal {
   posts: PitFencePost[];
   /** Each span with its wire, between two posts both standing and no more than 9 m apart: its slack and each strand's sag draw. */
   spans: Array<{ a: PitFencePost; b: PitFencePost; slack: number; sags: number[] }>;
-  /** The two signs' turn and tilt draws. */
-  signs: Array<{ turn: number; tilt: number }>;
+  /** The two danger signs: where each stands, and its turn and tilt draws. */
+  signs: Array<XZ & { turn: number; tilt: number }>;
   container: { at: XZ; turn: number; side: number };
   plant: PlantSite | null;
   cabin: { at: XZ; turn: number } | null;
@@ -144,7 +144,11 @@ export function pitSiteDeal(quarry: Quarry, groundY: (x: number, z: number) => n
     const slack = random() < 0.12 ? 0.4 : 0;
     spans.push({ a, b, slack, sags: Array.from({ length: FENCE_STRANDS }, () => random()) });
   }
-  const signs = [0, 1].map(() => ({ turn: random(), tilt: random() }));
+  // The danger signs, each on a post of its own just outside the lip: where the road comes in, and over the pond.
+  const road0 = quarry.pit.road;
+  const signs = [road0.from + road0.dir * 0.35, Math.atan2(quarry.pond.z - quarry.pit.z, quarry.pond.x - quarry.pit.x) - quarry.pit.yaw].map((a) => ({
+    ...quarry.frameAt(a, quarry.rimAt(a) + 3.4), turn: random(), tilt: random(),
+  }));
   random(); // the third sign's, gone with the lane entrance's signs (#1002)
   random();
 
@@ -252,6 +256,9 @@ export function skippedMakers(random: Random): PitMakers {
 /** The excavator's colliders in its frame (excavatorModel.ts `buildExcavator`), [x, z, hx, hz]: the tracks and deck, the house and cab, and the bucket by the wall. */
 export const EXCAVATOR_BOXES = [[-0.3, 0, 2.2, 1.31], [-0.9, 0, 1.6, 1.2], [5.50762, 0.35, 0.75, 0.55]];
 
+/** m: how far a danger sign at the pit's lip reaches from its post, half its board across and a little (quarryDebris.ts `buildSign`, a board 0.9 m wide). */
+export const PIT_SIGN_REACH = 0.5;
+
 /** The pit's fence's collider along a span: from post to post, low and thin. */
 export const FENCE_SPAN_HALF = 0.07;
 
@@ -296,6 +303,7 @@ export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing
     for (const s of d.rolledTyres) add('prop', "a tyre rolled off by the Old Pit's pond", s, TYRE.radius, TYRE.width / 2, s.yaw + Math.PI / 2);
   }
   for (const t of deal.deadTrees) add('tree', 'a dead tree at the pit\'s rim', t, 0.25, 0.25, 0);
+  for (const s of deal.signs) add('post', "a danger sign at the pit's lip", s, PIT_SIGN_REACH, PIT_SIGN_REACH, 0, false, true);
   return out;
 }
 

@@ -803,18 +803,14 @@ function buildFence(
 
   // The signs: where the road comes in and over the pond, each on a post of its own, leaning a little. The third, a private sign in American wording on the
   // far side, went with the lane entrance's signs (#1002); its two draws are still taken (pitPlaces.ts), so everything dealt after it in the pit stands where it did.
-  const road = quarry.pit.road;
   const weathering = streamFor('quarrySigns'); // the signs' own, so the pit's stream deals what it did
-  const signs = [
-    { a: road.from + road.dir * 0.35, back: 3.4, tex: signTexture(weathering, 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']) },
-    { a: Math.atan2(quarry.pond.z - quarry.pit.z, quarry.pond.x - quarry.pit.x) - quarry.pit.yaw, back: 3.4, tex: signTexture(weathering, 'DANGER', ['DEEP WATER', 'NO SWIMMING']) },
-  ];
-  signs.forEach((sg, i) => {
-    const p = quarry.frameAt(sg.a, quarry.rimAt(sg.a) + sg.back);
+  const signs = [signTexture(weathering, 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']), signTexture(weathering, 'DANGER', ['DEEP WATER', 'NO SWIMMING'])];
+  signs.forEach((tex, i) => {
+    const { x = NaN, z = NaN, turn = NaN, tilt = NaN } = deal.signs[i] ?? {}; // where the deal stood it, which the placement list has
+    const p = { x, z };
     const y = groundY(p.x, p.z);
-    const g = buildSign(sg.tex, wood);
+    const g = buildSign(tex, wood);
     g.position.set(p.x, y - 0.1, p.z);
-    const { turn = NaN, tilt = NaN } = deal.signs[i] ?? {};
     g.rotation.set(0, Math.atan2(quarry.pit.x - p.x, quarry.pit.z - p.z) + Math.PI + (turn - 0.5) * 0.4, (tilt - 0.5) * 0.12); // facing out from the pit
     site.add(g);
   });

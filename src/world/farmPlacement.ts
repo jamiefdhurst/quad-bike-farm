@@ -40,7 +40,8 @@ import { moorThings, type MoorSpots } from './moorPlaces.ts';
 import { villageThings } from './villagePlaces.ts';
 import { woodThings, type LeanTo } from './woodPlaces.ts';
 import { pitRelicThings } from './pitPlaces.ts';
-import { hillThings, type HillPlacesLayout } from './hillPlaces.ts';
+import { hillThings, electricLineThings, type HillPlacesLayout } from './hillPlaces.ts';
+import { createElectricFence, type FencePlan } from './electricFence.ts';
 import { climbGates, climbMarker, MARKER_REACH, type ClimbCourse } from './climbCourse.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
@@ -126,7 +127,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
       east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null, thorns: Pt[] } | null, west?: { trees: Pt[] } | null,
     } | null,
     hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null,
-    wood?: HillPlacesLayout['hill']['wood'] | null, climb?: ClimbCourse | null,
+    wood?: HillPlacesLayout['hill']['wood'] | null, climb?: ClimbCourse | null, fence?: FencePlan | null,
   } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
   quarry?: { gates?: Array<Spot & { id: string, open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
@@ -459,6 +460,7 @@ export function farmPlacements(
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
   // The hill's wood and gorse, the flask rock's seat, the hut's steps, and the oaks and thorns of the meadows (hillPlaces.ts, #1229), from the hill's stream.
+  for (const k of electricLineThings(createElectricFence(layout))) add(fromKit(k)); // on the pasture (electricFenceBuild.ts), none of it solid
   if (fields.hill && layout.hill?.wood) for (const k of hillThings({ hill: { ...layout.hill, wood: layout.hill.wood } }, fields.hill, hutShape(layout), streamFor('buildHill'))) add(fromKit(k));
   // The climbs' markers (startLine.ts, #1229): the hill climb's cones and the pit climb's flags, which nothing rides into, so none is solid.
   const climbs = [['cone', 'a cone of the hill climb', layout.hill?.climb], ['flag', 'a flag of the pit climb', fields.quarry?.climb]] as const;

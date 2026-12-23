@@ -26,7 +26,7 @@ function maker() {
   return line.trim().replace(/^at /, '').split(' ')[0];
 }
 
-const stand = () =>({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1)), scenes: [], animations: [] });
+const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1)), scenes: [], animations: [] });
 
 /**
  * A stand-in for Rapier's collider descriptions that keeps what each is: its shape and sizes (`args`, a hull's points), where it was put (`at`) and

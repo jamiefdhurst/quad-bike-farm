@@ -102,6 +102,9 @@ export function woodThings(
     yard('prop', "the woodpile's stack", b.stack);
     for (const p of b.posts) yard('post', "a post of the woodpile's lean-to", p);
     yard('prop', "the woodpile's chopping block", b.block);
+    // And the lean-to under its roof, which nothing else may be put in, though its posts are all of it that is solid.
+    const { leanTo: l } = scenery;
+    out.push({ kind: 'prop', name: "the woodpile's lean-to", x: l.x, z: l.z, hx: l.length / 2, hz: l.depth / 2, turn: l.yaw, solid: false, ...(yardField ? { owner: yardField } : {}) });
   }
   if (oak) {
     const r = oakTrunk(OAK_SCALE.veteranOak);

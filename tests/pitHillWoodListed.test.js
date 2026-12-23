@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { farmPlacements, toPlan } from '../src/world/farmPlacement.ts';
+import { farmPlacements, toPlan, PLACEMENT_SOURCES } from '../src/world/farmPlacement.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { hedgeReach } from './helpers/hedgeModels.js';
 import { BUILDERS, builtColliders, inside } from './helpers/pitHillWood.js';
@@ -36,6 +36,12 @@ describe("the placement list holds the pit's, the hill's, the wood's and the lan
   it.each(Object.keys(BUILDERS))('%s: every collider it makes is inside something listed of its', (name) => {
     const left = unlisted(name).map((k) => `${k.by}: ${k.shape} (${(k.r ?? k.hx ?? 0).toFixed(2)} by ${(k.r ?? k.hz ?? 0).toFixed(2)}) at plan (${toPlan(k.x, k.z)})`);
     expect(left, left.join('\n')).toEqual([]);
+  });
+
+  it.each(Object.keys(BUILDERS))('%s: is read whole, under `read` and under neither `partly` nor `notYet`', (name) => {
+    expect(PLACEMENT_SOURCES.read, name).toContain(name);
+    expect(Object.keys(PLACEMENT_SOURCES.partly), name).not.toContain(name);
+    expect(Object.keys(PLACEMENT_SOURCES.notYet), name).not.toContain(name);
   });
 
   // One collider of each builder's moved 10 m either way: the excavator's bucket, the flask rock's seat, the woodpile's chopping block and the roller.

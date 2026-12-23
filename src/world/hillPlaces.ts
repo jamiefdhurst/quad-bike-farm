@@ -6,6 +6,7 @@ import { woodTries } from './hill.ts';
 import { skipDraws } from './lanePlaces.ts';
 import { HUT_INSIDE, type HutShape } from './hut.ts';
 import type { KitThing } from './yardPlaces.ts';
+import type { FenceLine } from './electricFence.ts';
 
 type Random = () => number;
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
@@ -96,6 +97,31 @@ export const MEADOW_OAK = { min: 1.1, span: 0.6 };
 export const THORN = { min: 2.4, span: 1.2, trunk: 0.22 };
 /** Half the flask rock's seat along and across (hillProps.ts `buildViewpoint`), m: its collider, turned with the rock. */
 export const FLASK_SEAT = { hx: 0.7, hz: 0.45 };
+
+/**
+ * m: how far the electric fence's timber stakes reach from their middles, to a corner (electricFenceBuild.ts: 0.13 m square at the gap, 0.1 m at the
+ * energiser), and half a run's width with its tread-in posts and tape.
+ */
+export const ELECTRIC_FENCE = { stake: (0.13 / 2) * Math.SQRT2, energiser: (0.1 / 2) * Math.SQRT2, run: 0.05 };
+
+/**
+ * The electric fence across the pasture (electricFenceBuild.ts `buildElectricFence`, which buildHill calls), none of it solid: each run of tape on its
+ * tread-in posts, the timber stakes either side of the gap where quads cross, and the energiser's post at the end on the hedge.
+ */
+export function electricLineThings(fence: Pick<FenceLine, 'length' | 'gap' | 'pointAt' | 'spans'> | null): KitThing[] {
+  if (!fence) return [];
+  const out: KitThing[] = [];
+  for (const [a = NaN, b = NaN] of fence.spans()) {
+    const p = fence.pointAt(a);
+    const q = fence.pointAt(b);
+    out.push({ kind: 'fence', name: 'the electric fence on the hill', x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, hx: Math.hypot(q.x - p.x, q.z - p.z) / 2, hz: ELECTRIC_FENCE.run, turn: Math.atan2(-(q.z - p.z), q.x - p.x), solid: false, owner: 'hill' });
+  }
+  const stake = (name: string, s: number, r: number): number => out.push({ kind: 'post', name, ...fence.pointAt(s), hx: r, hz: r, turn: 0, solid: false, round: true });
+  stake("a stake at the electric fence's gap", fence.gap.at - fence.gap.half, ELECTRIC_FENCE.stake);
+  stake("a stake at the electric fence's gap", fence.gap.at + fence.gap.half, ELECTRIC_FENCE.stake);
+  stake("the electric fence's energiser post", fence.length, ELECTRIC_FENCE.energiser);
+  return out;
+}
 
 /** What of the layout the hill's things read. */
 export interface HillPlacesLayout {
