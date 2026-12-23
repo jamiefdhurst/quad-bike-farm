@@ -272,7 +272,7 @@ export interface FarmsteadKitLayout {
 
 /** Everything the five builders stand, by builder, as the placement list takes it (farmPlacement.ts `farmPlacements`). */
 export function farmsteadKitThings(layout: FarmsteadKitLayout): Record<string, KitThing[]> {
-  const out: Record<string, KitThing[]> = { buildGardenWall: [], buildYardGates: [], buildYardFurniture: [], buildStackyardKit: [], buildYardLights: [] };
+  const out: Record<string, KitThing[]> = Object.fromEntries(['buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights'].map((n) => [n, []]));
   const garden = layout.farmstead?.garden;
   if (garden) {
     for (const p of piecesAlong(gardenSides(garden), DRYSTONE.piece)) out.buildGardenWall.push(thing('wall', 'the garden\'s wall', p.mx, p.mz, p.length / 2, DRYSTONE.thickness / 2, p.yaw, true)); // its collider
