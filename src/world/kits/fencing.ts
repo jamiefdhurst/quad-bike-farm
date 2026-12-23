@@ -206,7 +206,7 @@ export function treadInPostGeometry(height: number, clips: readonly number[]): T
   ];
   for (const y of clips) {
     parts.push(v(new THREE.BoxGeometry(0.022, 0.012, 0.034).translate(0, y - 0.018, 0.026), -sunk, top)); // the clip's arm out from the stem
-    parts.push(v(new THREE.BoxGeometry(0.025, 0.03, 0.008).translate(0, y - 0.006, 0.043), -sunk, top)); // its lip, turned up to hold the tape, a touch wider
+    parts.push(v(new THREE.BoxGeometry(0.03, 0.028, 0.008).translate(0, y - 0.005, 0.043), -sunk, top)); // its lip, turned up to hold the tape, wider than the arm
   }
   const merged = mergeGeometries(parts, false);
   if (!merged) throw new TypeError('treadInPostGeometry: the post\'s parts would not merge');

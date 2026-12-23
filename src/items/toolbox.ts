@@ -137,7 +137,9 @@ function buildModel(): ToolboxModel {
     g.add(pivot);
     // The wire bail: up from the pivot either side of the lever, over the rolled lip and down onto its back, holding the trays shut.
     const lipZ = DEPTH / 2 - WALL / 2;
-    const up = (s: number): THREE.Vector3[] => [[0.14, 0.118], [0.165, 0.118], [BODY_H + 0.011, lipZ + 0.004], [BODY_H + 0.012, lipZ - 0.004]]
+    // Each leg up the front, round the lip lying on it (its radius 5.5 mm and the wire's 1.3 mm) and down its back, where the bar across holds it.
+    const up = (s: number): THREE.Vector3[] => [[0.14, 0.118], [0.165, 0.1175], [BODY_H + 0.0045, lipZ + 0.0065], [BODY_H + 0.0068, lipZ],
+      [BODY_H - 0.002, lipZ - 0.0068]]
       .map(([y, z]) => new THREE.Vector3(s * 0.008, y, z));
     const wire = new THREE.CatmullRomCurve3([...up(-1), ...up(1).reverse()]);
     const bail = new THREE.Mesh(new THREE.TubeGeometry(wire, 28, 0.0013, 4, false), steel);

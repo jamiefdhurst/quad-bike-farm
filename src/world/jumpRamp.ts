@@ -96,6 +96,17 @@ export function buildJumpRamp(
     const z4 = hw + out + 0.12;
     return [[hw - SH, y0_], [hw - 0.05, y0_ - 0.07 * Math.min(1, x)], [hw + out * 0.35, y0_ * 0.5], [z3, groundAt(x, s * z3) + 0.015], [z4, groundAt(x, s * z4) - 0.03]];
   };
+  /** The bank's height at `x` along and `out` from the middle on side `s`: the face's inside the shoulder, the side's profile beyond it. */
+  const sideY = (x: number, s: number, out: number): number => {
+    const steps = sideSteps(x, s);
+    if (out <= steps[0][0]) return faceY(x, s * out);
+    for (let k = 1; k < steps.length; k++) {
+      const [z0, y0s] = steps[k - 1];
+      const [z1, y1s] = steps[k];
+      if (out <= z1) return y0s + ((out - z0) / (z1 - z0)) * (y1s - y0s);
+    }
+    return groundAt(x, s * out);
+  };
   const side = (s: number): THREE.BufferGeometry => grid(rows, 4, (i, j) => {
     const x = (i / rows) * L;
     const [zz, y] = sideSteps(x, s)[s > 0 ? j : 4 - j];
@@ -114,7 +125,8 @@ export function buildJumpRamp(
   const back = grid(rim.length - 1, 3, (j, k) => {
     const [z, edge] = rim[j];
     const t = k / 3;
-    const x = L + 0.32 * t * t;
+    const corner = Math.min(1, Math.max(0, (Math.abs(z) - (hw - SH)) / (SH + 0.3))); // slumping further out towards the corners, so the hip rounds
+    const x = L + (0.6 + 0.4 * corner) * t * t;
     return [x, edge * (1 - t) + (groundAt(x, z) - 0.03) * t, z, z, 1 - t];
   });
   // The face's ends meet its sides and back; the back's ends close down over the sides' last row.
@@ -141,20 +153,25 @@ export function buildJumpRamp(
   for (const s of [-1, 1]) {
     for (let x = 0.4; x < L - 0.2; x += 0.32 + grow() * 0.3) {
       const out = grow();
-      const z = s * (hw - SH * 0.7 + out * (batter(x) * 0.7 + SH * 0.7));
-      const y = out < 0.3 ? faceY(x, s * (hw - SH)) - 0.03 : faceY(x, s * (hw - SH)) * (1 - out * 0.8) - 0.02;
+      // Over the shoulder and down the side as it is built here, wandering foot and all, each sat a little into the earth (#1358's recheck).
+      const across = hw - SH * 0.7 + out * (batter(x) * wob(x, s) * 0.7 + SH * 0.7);
+      const z = s * across;
+      const y = sideY(x, s, across) - 0.03;
       const tuft = tussockModel(grow, { height: 0.18 + grow() * 0.22, blades: 14 + Math.floor(grow() * 10) });
       tufts.push(tuft.rotateY(grow() * Math.PI * 2).translate(x, y, z));
     }
   }
   for (let k = 0; k < 6; k++) { // a few along the back's foot
     const z = (grow() - 0.5) * r.width;
-    tufts.push(tussockModel(grow, { height: 0.25, blades: 16 }).translate(L + 0.25 + grow() * 0.1, -0.05, z));
+    const tuft = tussockModel(grow, { height: 0.25, blades: 16 });
+    const bx = L + 0.62 + grow() * 0.1; // just past where the back meets the ground
+    tufts.push(tuft.translate(bx, groundAt(bx, z) - 0.03, z));
   }
   for (const s of [-1, 1]) { // a row where each side meets the field, so the bank grows out of the grass rather than standing on it
     for (let x = 0.6; x < L + 0.2; x += 0.35 + grow() * 0.25) {
-      const z = s * (hw + batter(Math.min(x, L)) * (0.55 + grow() * 0.3));
-      tufts.push(tussockModel(grow, { height: 0.22 + grow() * 0.16, blades: 18 }).rotateY(grow() * 6).translate(x, faceY(Math.min(x, L), s * (hw - SH)) * 0.12 - 0.06, z));
+      const xs = Math.min(x, L);
+      const across = hw + batter(xs) * wob(xs, s) * (0.55 + grow() * 0.3);
+      tufts.push(tussockModel(grow, { height: 0.22 + grow() * 0.16, blades: 18 }).rotateY(grow() * 6).translate(x, sideY(xs, s, across) - 0.04, s * across));
     }
   }
   const grass = new THREE.Mesh(mergeGeometries(tufts, false), plantMaterial());
@@ -166,8 +183,8 @@ export function buildJumpRamp(
     const x = 0.2 + pick() * (L - 0.4);
     const s = pick() < 0.5 ? -1 : 1;
     const onFace = k < 6;
-    const z = onFace ? s * (hw - SH - pick() * 0.5) : s * (hw - 0.05 + pick() * batter(x) * 0.6);
-    const y = onFace ? faceY(x, z) - 0.01 : faceY(x, s * (hw - SH)) * (1 - Math.abs(Math.abs(z) - hw) / (batter(x) + 0.1)) - 0.03;
+    const z = onFace ? s * (hw - SH - pick() * 0.5) : s * (hw - 0.05 + pick() * batter(x) * wob(x, s) * 0.6);
+    const y = onFace ? faceY(x, z) - 0.01 : sideY(x, s, Math.abs(z)) - 0.03;
     const size = onFace ? 0.03 + pick() * 0.03 : 0.05 + pick() * 0.08;
     stones.push(lump.clone().scale(size, size, size).rotateY(pick() * 6).translate(x, y, z));
   }

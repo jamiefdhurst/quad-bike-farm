@@ -214,7 +214,8 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
     const slab = f.box(2.5, 0.04, slope + more, felt, x, ridge + 0.02 - (run / 2) * Math.tan(pitch), z + sz * (run / 2 + more / 2), 1);
     slab.rotation.x = sz * pitch;
     for (const sx of [-1, 1]) {
-      const barge = f.box(0.025, 0.14, slope, clad, x + sx * 1.235, ridge - 0.07 - (run / 2) * Math.tan(pitch), z + sz * (run / 2), 1);
+      // Its face 6 mm inside the felt's edge, so the two never share a plane.
+      const barge = f.box(0.025, 0.14, slope, clad, x + sx * 1.231, ridge - 0.07 - (run / 2) * Math.tan(pitch), z + sz * (run / 2), 1);
       barge.rotation.x = sz * pitch;
     }
   }
@@ -224,7 +225,7 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
     const more = sz > 0 ? 0.02 : 0;
     const lz = -sz * ((slope + more) / 2 - 0.04); // along the slab, from its middle to the strip's
     const ly = 0.031; // and out from it, onto its top
-    const cap = f.box(sz > 0 ? 2.52 : 2.54, 0.02, 0.1, felt, x, ridge + 0.02 - (run / 2) * Math.tan(pitch) + ly * Math.cos(th) - lz * Math.sin(th),
+    const cap = f.box(sz > 0 ? 2.54 : 2.56, 0.02, 0.1, felt, x, ridge + 0.02 - (run / 2) * Math.tan(pitch) + ly * Math.cos(th) - lz * Math.sin(th),
       z + sz * (run / 2 + more / 2) + ly * Math.sin(th) + lz * Math.cos(th), 1);
     cap.rotation.x = th;
   }
@@ -232,15 +233,15 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
   // The door on the inner end, its boards upright, the Z of ledges and braces on its face, T hinges on the window's side.
   const face = x - hx - 0.03; // the end's outer face
   f.add(worldBox(0.03, 0.72, 1.72, 1).rotateX(Math.PI / 2), clad, face - 0.015, 0.92, z);
-  for (const y of [0.28, 0.9, 1.52]) f.box(0.025, 0.1, 0.62, clad, face - 0.043, y, z, 1); // the ledges, the braces 3 mm prouder over them
+  for (const y of [0.28, 0.9, 1.52]) f.box(0.025, 0.1, 0.62, clad, face - 0.043, y, z, 1); // the ledges, the braces 4.5 mm prouder over them
   for (const [y0, y1] of [[0.28, 0.9], [0.9, 1.52]]) {
-    const brace = f.box(0.025, 0.09, Math.hypot(y1 - y0, 0.5), clad, face - 0.046, (y0 + y1) / 2, z, 1);
+    const brace = f.box(0.025, 0.09, Math.hypot(y1 - y0, 0.5), clad, face - 0.0475, (y0 + y1) / 2, z, 1);
     brace.rotation.x = -Math.atan2(y1 - y0, 0.5);
   }
   for (const y of [0.28, 1.52]) f.box(0.01, 0.035, 0.34, M.iron, face - 0.064, y, z + 0.2, 1); // the T hinges, over the braces' ends
-  f.box(0.012, 0.035, 0.16, M.iron, face - 0.035, 1.0, z - 0.3, 1); // the hasp over its staple
-  f.box(0.03, 0.03, 0.03, M.iron, face - 0.055, 1.0, z - 0.33, 1);
-  f.box(0.02, 0.12, 0.035, clad, face - 0.05, 1.5, z - 0.39, 1); // the turn button, on the frame's face
+  f.box(0.012, 0.035, 0.16, M.iron, face - 0.038, 1.0, z - 0.3, 1); // the hasp over its staple, clear of the frame's face
+  f.box(0.03, 0.024, 0.03, M.iron, face - 0.058, 1.0, z - 0.33, 1);
+  f.box(0.02, 0.035, 0.08, clad, face - 0.05, 1.5, z - 0.38, 1); // the turn button, screwed to the frame's face and turned across the door's edge
   for (const sz of [-1, 1]) f.box(0.04, 1.8, 0.05, clad, face - 0.02, 0.9, z + sz * 0.385, 1); // the frame
   // The window on the side facing the house: the village's glass, its glazing bars once across the pane, in a frame with a cill under it.
   const wz = z + hz + 0.03;
@@ -289,7 +290,7 @@ export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: 
   for (const sx of [-1, 1]) f.box(0.03, 0.72, 0.022, m.paint, dx + sx * (dw / 2 - 0.115), 1.48, outer - 0.121, 0.6); // between the top and foot beads
   f.box(dw - 0.1, 0.22, 0.004, M.iron, dx, 0.13, outer - 0.112, 1); // the kick plate
   f.box(0.04, 0.18, 0.008, M.iron, dx + dw / 2 - 0.1, 1.0, outer - 0.114, 1); // the handle's back plate
-  f.box(0.13, 0.022, 0.022, M.iron, dx + dw / 2 - 0.15, 1.04, outer - 0.135, 1); // its lever, turned towards the hinge side
+  f.box(0.13, 0.022, 0.022, M.iron, dx + dw / 2 - 0.15, 1.04, outer - 0.129, 1); // its lever on the plate, turned towards the hinge side
   f.box(dw + 0.4, 0.15, 0.3, m.stone, dx, 0.06, outer - 0.2, 1); // the step, its foot in the ground
   f.add(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10).rotateX(Math.PI / 2), m.lampGlow, dx, dh + 0.3, outer - 0.03); // the bulkhead light
   // The render's weather, a plane a few millimetres off each outside face from the plinth's top to the roof, its u in 2 m tiles.

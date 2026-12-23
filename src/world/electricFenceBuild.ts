@@ -174,6 +174,7 @@ export function buildElectricFence({ scene, layout, heights }: Pick<BuildContext
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), signMat);
   label.position.set(ex - 0.06, y + 0.01, z - 0.081);
   label.rotation.y = Math.PI; // on the front, facing out over the field
+  label.name = 'energiserLabel'; // a decal a millimetre off the case, as labels are
   group.add(label);
   const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), new THREE.MeshBasicMaterial({ color: 0x400000 }));
   led.position.set(ex + 0.1, eg + 1.1, ez - 0.19);

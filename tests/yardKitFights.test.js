@@ -15,7 +15,7 @@ beforeAll(() => {
 
 // Labels, signs and plates sit a millimetre off their faces on purpose, drawn over with a polygon offset: left out, as the helper says.
 const decal = (o) => /Plate|Badge|Label|label|plate|sign|Sign|decal/.test(o.name);
-const fights = (model, hidden = () => false) => coplanarOverlaps(model, { gap: 0.001, minArea: 2e-5, textured: true, skip: decal })
+const fights = (model, hidden = () => false) => coplanarOverlaps(model, { gap: 0.003, minArea: 2e-5, textured: true, skip: decal })
   .filter((f) => !hidden(f))
   .map((f) => `${f.a} / ${f.b} at ${f.at.map((v) => v.toFixed(3))} ${f.axis}${f.dir} ${f.area.toExponential(1)}`);
 const ground = { heightAt: () => 0.3 };
@@ -58,7 +58,7 @@ describe('no two faces fight on #1358\'s models', () => {
     const { Hose } = await import('../src/items/hose.ts');
     const hose = new Hose({ scene: new THREE.Scene(), world, ...at, random: () => 0.5 });
     expect(fights(hose.reel)).toEqual([]);
-    expect(fights(hose.nozzle)).toEqual([]);
+    expect(fights(hose.gun)).toEqual([]);
   });
   it('the forged hook', async () => {
     const { forgedHook } = await import('../src/vehicle/detail/linkChain.ts');
