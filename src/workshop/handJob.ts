@@ -22,9 +22,10 @@ export interface Fixing {
  * A part a job by hand works on: the named node on the model, its name, where it is in words and the fixing it is, if one. The rest say how
  * the game finds or moves it: `at` on a wheel, `loose` once the wheel is off, a `fixture` in the barn, `near` and `offset` for a marker,
  * `nudge` from its node, `pull` where its cap is stood, `spot` on the body, `inboard` behind the wheel, `crack` at the crack, `onHub` on the
- * wheel's own node, and `tune` for an adjustment's.
+ * wheel's own node, `tune` for an adjustment's, and `whole` for one taken hold of anywhere on it (a tarp, #2120).
  */
 export interface HandPart {
+  whole?: boolean;
   node: string;
   name: string;
   where?: string | null;
@@ -237,7 +238,7 @@ export const PARTS: HandParts = {
   // plate, push frame (its hinge), angle pin (through its turntable) and lift strap (snowBladeModel.js); and the old bike's kickstart.
   trackRod: { node: '@wheel', name: 'track rod', at: 'rod', inboard: true },
   plastic: { node: 'plasticCrack', name: 'cracked plastic', crack: true },
-  tarp: { node: 'tarp', name: 'tarp' },
+  tarp: { node: 'tarp', name: 'tarp', whole: true }, // pointed at anywhere on the cloth, not at its middle inside the heap (#2120)
   bladeMount: { node: 'snowBladeMount', name: 'mount plate' },
   bladeFrame: { node: 'snowBladeFrame', name: 'push frame' },
   anglePin: { node: 'snowBladeTurntable', name: 'angle pin' },

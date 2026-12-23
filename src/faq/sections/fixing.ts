@@ -533,13 +533,20 @@ export const FIXING = {
       a: `All five are done on the vehicle. "Mend the crash damage" is on the bent wheel: <kbd>E</kbd> under the frame jacks it, <kbd>E</kbd> on the wheel spins it and sights
           along the rod, the socket set held on the wheel nuts takes it off, <kbd>E</kbd> held on the track rod behind it trues it at the vice, <kbd>E</kbd> puts the wheel back and
           the socket set does the nuts up. "Cable-tie the cracked plastic" (a quad's): <kbd>E</kbd> on the crack looks it over, <kbd>E</kbd> held drills the holes and pulls the
-          cable ties tight, and the pliers snip the tails. "Take the tarp off" (a barn find's) is all by hand: the ropes, then hold <kbd>E</kbd> to drag it off, then fold it.
+          cable ties tight, and the pliers snip the tails. "Take the tarp off" (a barn find's) is all by hand, looking anywhere on the tarp: <kbd>E</kbd> for the ropes, then hold <kbd>E</kbd> to drag it off, then <kbd>E</kbd> to fold it.
           "Fit the snow blade" (the RB300): the socket set held on the mount plate between the front wheels, <kbd>E</kbd> slides the push frame on its hinge, the 13 mm spanner held
           on the angle pin, and <kbd>E</kbd> hooks the lift strap on the winch; taking it off, the strap, the hammer on the hinge pin and the socket set on the plate. "Free the
           seized kickstart" (the old bike): the 10 mm spanner on the clutch cover, <kbd>E</kbd> soaks the kickstart, the hammer taps it, <kbd>E</kbd> held works it, <kbd>E</kbd>
           greases it, the 10 mm does the cover up and <kbd>E</kbd> kicks it through. The wrong spanner slips; a nut or bolt past the click strips, a forced rod kinks, a forced drill
           runs the crack on, a tie pulled too hard snaps and a forced pedal bends. A step out of turn doesn't go and says why.`,
       tip: 'The snow blade by hand: the socket set on the mount plate, the 13 mm on the angle pin.',
+    },
+    {
+      q: 'How do I pull the tarp off the old bike or the rusty quad?',
+      a: `Start "Take the tarp off" from the workbench's menu, then go to the tarp and look at it: anywhere on it will do, its side, its top or an end, and the whole
+          tarp glows while the job is on. With empty hands, <kbd>E</kbd> unties the old ropes, hold <kbd>E</kbd> to drag it off (keep holding until it goes), then
+          <kbd>E</kbd> folds it, and it slides off to lie on the floor beside it. Looking at what pokes out from under it tells you to look at the tarp instead.`,
+      tip: 'A barn find\'s tarp: start the job at the bench, then look at the tarp itself and press E.',
     },
     {
       q: 'What is the workshop manual on the bench?',

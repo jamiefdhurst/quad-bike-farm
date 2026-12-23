@@ -148,6 +148,7 @@ export class HandJobHost {
   declare materials: MaterialPool;
   declare proxyShape: THREE.SphereGeometry;
   declare proxyLook: THREE.MeshBasicMaterial;
+  declare wholeBounds: THREE.Box3;
   declare ray: THREE.Raycaster;
   declare lookIn: number;
   declare angle: number;
@@ -188,7 +189,8 @@ export class HandJobHost {
     this.materials = new MaterialPool([[THREE.MeshStandardMaterial, 48], [THREE.MeshBasicMaterial, 8]]);
     this.materials.top();
     this.proxyShape = new THREE.SphereGeometry(0.045, 8, 6);
-    this.proxyLook = new THREE.MeshBasicMaterial({ visible: false });
+    this.proxyLook = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }); // two-sided for a whole part's own shape, met from either side (#2120)
+    this.wholeBounds = new THREE.Box3(); // and where it is, to tell whether you are stood at it (near)
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
     this.angle = 0;
@@ -396,7 +398,10 @@ export class HandJobHost {
     return marker;
   }
 
-  /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
+  /**
+   * Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. A
+   * `whole` part (a tarp, #2120) is the node's own shape instead, its geometry shared, so a look anywhere on it is on the part.
+   */
   proxyFor(key: string): THREE.Mesh {
     let proxy = this.proxies[key];
     if (!proxy) {
@@ -415,7 +420,10 @@ export class HandJobHost {
     }
     const node = needs(this.nodes[key], `the ${key}'s node`);
     node.add(proxy);
-    proxy.position.copy(this.proxySpot(node, this.hand?.parts[key]));
+    const whole = !!this.hand?.parts[key]?.whole && node instanceof THREE.Mesh;
+    proxy.geometry = whole ? node.geometry : this.proxyShape;
+    if (whole) proxy.position.set(0, 0, 0);
+    else proxy.position.copy(this.proxySpot(node, this.hand?.parts[key]));
     return proxy;
   }
 
@@ -859,7 +867,14 @@ export class HandJobHost {
     const node = (on && !this.hand?.parts[on]?.fixture ? this.nodes?.[on] : null) ?? this.nodes?.plug ?? Object.entries(this.nodes ?? {}).find(([k]) => !this.hand?.parts[k]?.fixture)?.[1];
     const cam = this.game.camera;
     if (!node || !cam) return false;
-    return cam.getWorldPosition(new THREE.Vector3()).distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
+    const eye = cam.getWorldPosition(new THREE.Vector3());
+    // A whole part (a tarp, #2120) is as near as the nearest of it: stood at a tarp's end you are well off its middle.
+    if (on && this.hand?.parts[on]?.whole && node instanceof THREE.Mesh) {
+      if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+      this.wholeBounds.copy(needs(node.geometry.boundingBox, "the part's bounds")).applyMatrix4(node.matrixWorld);
+      return this.wholeBounds.distanceToPoint(eye) < REACH + 1;
+    }
+    return eye.distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
   }
 
   /** The meshes glowing now, for the tests. */
