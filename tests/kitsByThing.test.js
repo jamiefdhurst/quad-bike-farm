@@ -128,7 +128,7 @@ describe('the kits by thing (#1414)', () => {
     } finally {
       globalThis.document = was;
     }
-    expect(STONE_KINDS).toEqual(['rubble', 'dressed', 'old', 'new', 'slate', 'gritstone', 'pit']);
+    expect(STONE_KINDS).toEqual(['rubble', 'dressed', 'old', 'new', 'slate', 'gritstone', 'pit', 'field']);
     expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding', 'shuttered']);
     expect(GALVANISED_KINDS).toEqual(['spangle', 'plain', 'bright', 'dull']);
   });

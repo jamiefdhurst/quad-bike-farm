@@ -45,7 +45,7 @@ import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, a
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.ts';
 import { streamFor } from './propStreams.ts';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.ts';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry } from './kits/nature.ts';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry, type StoneShape } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
 import type { BuildContext } from './buildContext.ts';
@@ -339,8 +339,14 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
   site.add(scrub);
 }
 
-/** How the stones are drawn (#1004): shapes for the wall's stones and the field's flints, for the big boulders, and their icospheres' detail. */
-export const PIT_STONES = { shapes: 2, bigShapes: 2, detail: 2, bigDetail: 3 };
+/**
+ * How the stones are drawn (#1004): shapes for the wall's stones and the field's flints, for the big boulders, and their icospheres' detail; and
+ * which of the nature kit's four stone shapes each is (#899): the fallen stones flat and long, the big boulders rounded as they were (a blocky or flat one two metres across read as a crate).
+ */
+export const PIT_STONES = {
+  shapes: 2, bigShapes: 2, detail: 2, bigDetail: 3,
+  stoneShapes: ['slab', 'long'] as const satisfies readonly StoneShape[], bigStoneShapes: ['boulder', 'boulder'] as const satisfies readonly StoneShape[],
+};
 
 /**
  * Boulders and stones fallen to the foot of the walls and strewn down the chutes, flints turned up in the rough, and a few big ones on the floor you
@@ -365,7 +371,7 @@ function buildBoulders(c: BuildContext, quarry: Quarry, plants: PitPlants, site:
   }
   for (let i = 0; i < S.shapes; i++) {
     const mine = stones.filter((_, k) => k % S.shapes === i);
-    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.detail), material }, mine, { tileSize: MODEL_TILE, name: 'quarryStones' })); // sunk in the scree, so no shadow of their own: the big ones keep theirs
+    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.detail, S.stoneShapes[i]), material }, mine, { tileSize: MODEL_TILE, name: 'quarryStones' })); // sunk in the scree, so no shadow of their own: the big ones keep theirs
   }
   const bigShapes = Array.from({ length: S.bigShapes }, (): THREE.Matrix4[] => []);
   plants.big.forEach(([x = NaN, z = NaN, size = NaN], k) => {
@@ -375,8 +381,8 @@ function buildBoulders(c: BuildContext, quarry: Quarry, plants: PitPlants, site:
     fixedBox(x, y + s * 0.3, z, s * 0.4, s * 0.25, s * 0.4, yaw);
     bigShapes[k % S.bigShapes]?.push(matrixAt(x, y, z, yaw, s * 1.15, s * 0.8, s));
   });
-  for (const mine of bigShapes) {
-    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.bigDetail), material }, mine, { tileSize: MODEL_TILE, castShadow: true, name: 'quarryBoulders' }));
+  for (const [i, mine] of bigShapes.entries()) {
+    if (mine.length) site.add(placeInNumbers({ geometry: rockGeometry(random, S.bigDetail, S.bigStoneShapes[i]), material }, mine, { tileSize: MODEL_TILE, castShadow: true, name: 'quarryBoulders' }));
   }
 }
 

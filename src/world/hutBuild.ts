@@ -9,6 +9,8 @@ import { corrugatedTexture, canvasTexture } from './outbuildingProps.ts';
 import { timberTexture, plank } from './kits/timber.ts';
 import { HUT_INSIDE, hutShape } from './hut.ts';
 import { createRandom } from '../core/random.ts';
+import { rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
 import type { HutShape } from './hut.ts';
 import type { BuildContext } from './buildContext.ts';
 import type * as R from '@dimforge/rapier3d';
@@ -219,7 +221,6 @@ export function buildHut(c: Pick<BuildContext, 'layout' | 'scene' | 'heights' | 
   const darkTimber = mat(timberTexture(random, 'bare', [78, 60, 42]));
   const iron = plain(0x25241f, 0.55, 0.7);
   const rustyIron = plain(0x4a2f22, 0.9, 0.4);
-  const stoneMat = plain(0x8a867b, 0.95);
   const brass = plain(0x9a7b3c, 0.4, 0.6);
   const ironPipe = mat(castIronTexture(random), { roughness: 0.5, metalness: 0.5 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x2c3b44, roughness: 0.15, metalness: 0.1, emissive: 0xffa84a, emissiveIntensity: 0 });
@@ -379,7 +380,8 @@ export function buildHut(c: Pick<BuildContext, 'layout' | 'scene' | 'heights' | 
   for (const sx of [-1, 1]) add(bar(sx * 0.55, barY, -hl, sx * 0.04, barY - 0.02, tip, 0.035), rustyIron, 0, 0, 0);
   add(new THREE.TorusGeometry(0.07, 0.016, 6, 12).rotateY(Math.PI / 2), iron, 0, barY - 0.02, tip - 0.06);
   add(new THREE.CylinderGeometry(0.04, 0.05, barY - 0.15, 8), iron, 0, (barY - 0.15) / 2 + 0.05, tip + 0.1); // a prop leg
-  add(new THREE.DodecahedronGeometry(0.22, 0), stoneMat, 0, 0.08, tip + 0.1, { receive: false }).scale.set(1.1, 0.5, 1);
+  // The stone it is propped on: a blocky field stone from the nature kit (#899), its foot sunk in the turf, from a stream of its own.
+  add(rockGeometry(streamFor('hutStone'), 2, 'block'), fieldStoneMaterial(), 0, -0.06, tip + 0.1, { receive: false, name: 'drawbarStone' }).scale.set(0.5, 0.3, 0.46);
 
   // ---- Inside ----
   const rise = (r: number) => F + r;

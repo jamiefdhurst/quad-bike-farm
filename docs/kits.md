@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 215 pieces.
+50 kit modules, 216 pieces.
 
 ## Kits by thing
 
@@ -86,7 +86,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `plantAtlas` | The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves, and the wood's barks and leaves (#848) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 4 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 2 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 3 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 2 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
@@ -94,8 +94,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim | random |  |  | 1 | 72 | 1 | 1 |
-| `rockGeometry` | A rock about 1 m across, base near y = 0, its stone texture laid on by its uvs | random, detail |  |  | 1 | 320 | 1 | 1 |
-| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint | random, kind |  |  | 1 | 288 | 1 | 1 |
+| `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 3 |
+| `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
+| `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 2 |
 | `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 1 |
 | `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 1 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 2 |
@@ -120,7 +121,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit |  | 1 | 2 | 1 | 13 |
+| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit, field |  | 1 | 2 | 1 | 13 |
 
 ### Timber
 

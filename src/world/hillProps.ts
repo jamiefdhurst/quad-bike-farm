@@ -10,10 +10,14 @@ import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.ts';
 import { buildElectricFence } from './electricFenceBuild.ts';
 import { buildRiverside } from './riverProps.ts';
 import { buildHut, type BuiltHut } from './hutBuild.ts';
-import { woodTries } from './hill.ts';
+import { woodTries, cairnAt, CAIRN } from './hill.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
 import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
 import { context2d } from '../core/pageElement.ts';
+import { needs } from '../core/needs.ts';
+import { streamFor } from './propStreams.ts';
+import { rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
 
@@ -292,22 +296,45 @@ export function gorseGeometry(random: () => number): THREE.BufferGeometry {
   return geo;
 }
 
+/** A gorse clump's collider: a cylinder `radius` across and `halfHeight` half as tall, its middle `y` up from the ground. */
+export interface GorseCollider { radius: number, halfHeight: number, y: number }
+
+/** How far a clump is sunk into the ground, m. */
+const GORSE_SINK = 0.1;
+
+/**
+ * A gorse clump's collider for its scale `s` and its stretches across (`wx`, `wz`), given the model's drawn box at scale 1 (#899): a cylinder
+ * standing on the ground, as wide as the clump's mean half-width but for its spiky fringe and as tall as its top but for the shoots' tips, so you
+ * bump off the clump you see and not a stump inside it (it was half the clump's width and height).
+ */
+export function gorseCollider(box: THREE.Box3, s: number, wx: number, wz: number): GorseCollider {
+  const radius = (((box.max.x - box.min.x) / 2) * s * wx + ((box.max.z - box.min.z) / 2) * s * wz) / 2;
+  const top = box.max.y * s - GORSE_SINK;
+  return { radius: radius * 0.9, halfHeight: (top * 0.92) / 2, y: (top * 0.92) / 2 };
+}
+
 /**
  * Gorse: dense, dark, spiny clumps flecked with yellow flower, on the steep banks (hill.gorseAt). Each clump is a few lumps stuck together,
- * with a short collider you bump off rather than ride through.
+ * with a collider the size of the clump you see (#899), which you bump off rather than ride through.
  */
 function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, hill: Hill): void {
   const p = hill.pasture;
   const geo = gorseGeometry(random);
+  geo.computeBoundingBox();
+  const box = needs(geo.boundingBox, 'the gorse\'s box');
   const matrices: THREE.Matrix4[] = [];
   for (let tries = 0; matrices.length < 260 && tries < 30000; tries++) {
     const x = p.minX + random() * (p.maxX - p.minX);
     const z = p.minZ + random() * (p.maxZ - p.minZ);
     if (random() > hill.gorseAt(x, z)) continue;
     const s = 0.9 + random() * 1.1;
-    const y = heights.heightAt(x, z) - 0.1;
-    matrices.push(matrixAt(x, y, z, random() * Math.PI * 2, s * (1 + random() * 0.5), s, s * (1 + random() * 0.5)));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(0.35 * s, 0.7 * s).setTranslation(x, y + 0.35 * s, z));
+    const ground = heights.heightAt(x, z);
+    const yaw = random() * Math.PI * 2;
+    const wx = 1 + random() * 0.5;
+    const wz = 1 + random() * 0.5;
+    matrices.push(matrixAt(x, ground - GORSE_SINK, z, yaw, s * wx, s, s * wz));
+    const c = gorseCollider(box, s, wx, wz);
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(c.halfHeight, c.radius).setTranslation(x, ground + c.y, z));
   }
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   scene.add(tiledInstances(geo, material, matrices, { tileSize: MODEL_TILE, castShadow: true, name: 'gorse' }));
@@ -551,28 +578,71 @@ function buildThorns({ models, layout, heights, physics, RAPIER, random, scatter
   scatter.bushes(models, mats, { castShadow: true }); // standing on their own in the field, so they cast
 }
 
-/** The flat rock at the top of the pasture (layout.hill.viewpoint) where the girls sit with the flask: a squat grey boulder with a smaller one by it. */
+/**
+ * One field stone (#899) of `shape` from the nature kit, at `detail`, sized to `size` ([across, up, along] m, its foot sunk `sink` into the ground),
+ * turned by `yaw` and stood at `at` in its group's frame: a geometry to merge with the rest of a pile.
+ */
+function fieldStone(random: () => number, shape: StoneShape, detail: number, size: readonly number[], at: readonly number[], yaw: number, sink: number): THREE.BufferGeometry {
+  const geo = rockGeometry(random, detail, shape);
+  geo.computeBoundingBox();
+  const b = needs(geo.boundingBox, 'a stone\'s box');
+  const scale = new THREE.Vector3((size[0] ?? 1) / (b.max.x - b.min.x), (size[1] ?? 1) / (b.max.y - b.min.y), (size[2] ?? 1) / (b.max.z - b.min.z));
+  geo.translate(-(b.max.x + b.min.x) / 2, -b.min.y, -(b.max.z + b.min.z) / 2);
+  geo.scale(scale.x, scale.y, scale.z);
+  layStoneUvs(geo, (at[0] ?? 0) + (at[2] ?? 0) * 1.7);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(at[0] ?? 0, (at[1] ?? 0) - sink, at[2] ?? 0), q, new THREE.Vector3(1, 1, 1)));
+  return geo;
+}
+
+/** The cairn's courses, foot to top (#899): how many stones, how far out from its middle, how big each is, and how high its foot sits. */
+const CAIRN_COURSES = [
+  { n: 5, r: 0.36, size: [0.5, 0.3, 0.42], y: 0 },
+  { n: 4, r: 0.24, size: [0.44, 0.26, 0.36], y: 0.22 },
+  { n: 3, r: 0.14, size: [0.36, 0.22, 0.3], y: 0.42 },
+  { n: 2, r: 0.07, size: [0.3, 0.2, 0.26], y: 0.6 },
+  { n: 1, r: 0, size: [0.2, 0.32, 0.18], y: 0.76 },
+];
+
+/**
+ * The flat rock at the top of the pasture (layout.hill.viewpoint) where the girls sit with the flask, and the cairn beside it (#899): field stones
+ * from the nature kit, the seat a broad slab whose top is at `height` with two smaller stones by it, and the cairn a pile of fifteen stones of the
+ * four shapes laid in courses to a standing top stone, all in one mesh of the field stones' material, from a stream of their own.
+ */
 function buildViewpoint({ scene, layout, heights, physics, RAPIER }: BuildContext): void {
   const v = layout.hill.viewpoint;
   if (!v) return;
+  const random = streamFor('flaskRock');
   const ground = heights.heightAt(v.x, v.z);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x8a877d, roughness: 0.95, flatShading: true });
   const group = new THREE.Group();
   group.name = 'viewpoint';
   group.position.set(v.x, ground, v.z);
   group.rotation.y = v.yaw;
-  const lump = (rx: number, ry: number, rz: number, x: number, y: number, z: number, detail: number) => {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, detail), mat);
-    m.scale.set(rx, ry, rz);
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-  };
-  // The seat: a wide flat-topped lump whose top is at `height` (the scale squashes it, the lower half sunk in the grass).
-  lump(0.75, v.height, 0.5, 0, 0, 0, 1);
-  lump(0.35, 0.22, 0.3, 0.95, -0.02, 0.15, 0);
-  lump(0.28, 0.16, 0.25, -0.9, -0.02, -0.2, 0);
+  // The seat: a broad slab (sitSpots.ts ROCK is the shape she sits on), its foot sunk 10 cm in the turf; and two smaller stones by it.
+  const parts = [
+    fieldStone(random, 'slab', 3, [1.5, v.height + 0.1, 1.0], [0, 0, 0], 0.1, 0.1),
+    fieldStone(random, 'block', 1, [0.7, 0.3, 0.6], [0.95, 0, 0.15], 0.6, 0.08),
+    fieldStone(random, 'boulder', 1, [0.56, 0.24, 0.5], [-0.9, 0, -0.2], 2.1, 0.08),
+  ];
+  // The cairn on its own patch of ground, on the knoll's slope.
+  const cairn = cairnAt(v);
+  const rise = heights.heightAt(cairn.x, cairn.z) - ground;
+  CAIRN_COURSES.forEach((course, layer) => {
+    for (let k = 0; k < course.n; k++) {
+      const a = (k / course.n) * Math.PI * 2 + layer * 0.6 + random() * 0.4;
+      const grow = 0.85 + random() * 0.3;
+      const shape = layer === CAIRN_COURSES.length - 1 ? 'block' : (STONE_SHAPE_NAMES[(k + layer * 2) % STONE_SHAPE_NAMES.length] ?? 'slab');
+      const size = course.size.map((s, i) => s * (i === 1 ? 1 : grow));
+      const at = [cairn.local.x + Math.cos(a) * course.r, rise + course.y, cairn.local.z + Math.sin(a) * course.r];
+      parts.push(fieldStone(random, shape, 1, size, at, a + Math.PI / 2 + (random() - 0.5) * 0.6, layer ? 0.06 : 0.1));
+    }
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(parts), fieldStoneMaterial());
+  mesh.name = 'flaskRock';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
   scene.add(group);
   physics.createCollider(RAPIER.ColliderDesc.cuboid(0.7, v.height / 2, 0.45).setTranslation(v.x, ground + v.height / 2, v.z).setRotation({ x: 0, y: Math.sin(v.yaw / 2), z: 0, w: Math.cos(v.yaw / 2) }));
+  physics.createCollider(RAPIER.ColliderDesc.cylinder(CAIRN.height / 2, CAIRN.r * 0.9).setTranslation(cairn.x, ground + rise + CAIRN.height / 2, cairn.z));
 }

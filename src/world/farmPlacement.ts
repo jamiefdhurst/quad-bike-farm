@@ -21,6 +21,7 @@ import { yardFootprints } from './neighbourYard.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { wallBoxes, type BarnLayout } from './barn.ts';
 import { hutShape } from './hut.ts';
+import { cairnAt, CAIRN } from './hill.ts';
 import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
@@ -109,7 +110,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
   moor: { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
   hill?: { paddocks?: { east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null } | null } | null,
-    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null } | null,
+    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
   quarry?: { gates?: Array<Spot & { id: string, open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
   roads?: RoadDef[] | null,
@@ -402,6 +403,12 @@ export function farmPlacements(
     if (l.kind === 'farPond') add(thing('landmark', 'the far pond', place()[0], place()[1], circleCorners(place()[0], place()[1], Math.min(l.rx ?? NaN, l.rz ?? NaN)), false, { owner, water: true }));
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
     else add(disc('landmark', `the ${l.kind}`, place()[0], place()[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
+  }
+  // The cairn beside the flask rock (hillProps.ts `buildViewpoint`, #899), solid.
+  const viewpoint = layout.hill?.viewpoint;
+  if (viewpoint) {
+    const c = cairnAt(viewpoint);
+    add(disc('landmark', 'the flask rock\'s cairn', c.x, c.z, CAIRN.r, true, { owner: 'hill' }));
   }
   // The troughs and the line's poles held for later items (layout.js `RESERVED_PLAN`).
   const R = layout.reserved;
