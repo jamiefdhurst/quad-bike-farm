@@ -108,6 +108,14 @@ describe('the Clipper mowing on the flat (#1400)', () => {
     expect(spinning.speed / off.speed).toBeGreaterThan(0.9);
   });
 
+  it('stays below its red mowing a whole lawn on a warm sunny day, levelled off', () => {
+    const warm = { warmth: 0.8, dayTemp: 18 };
+    const five = mow('cutting', { ...warm, seconds: 300 });
+    const six = mow('cutting', { ...warm, seconds: 360 });
+    expect(six.peakC).toBeLessThan(six.hotC);
+    expect(six.metalC - five.metalC).toBeLessThan(0.5); // steady: under half a degree in the last minute
+  });
+
   it("still climbs the garden lawn's steepest part (8%) at a walking pace with the blade cutting", () => {
     expect(mow('cutting', { grade: 0.08, seconds: 60 }).speed).toBeGreaterThan(1.2);
   });
