@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { WeatherHost } from '../src/world/weatherHost.ts';
 import { WorldSnow } from '../src/world/snowCoatView.ts';
 import { DEFAULT_SNOW_COAT_PARAMS } from '../src/world/snowCoat.ts';
+import { prepareGameShaders } from '../src/core/gameShaders.ts';
 
 // The snow's programs prepared behind the start card on a day without snow (#1805): the coat laid, every program asked for, the coat taken off.
 
@@ -59,5 +60,33 @@ describe("the snow's programs prepared on stand-ins of the materials (#1805)", (
     const { g, host } = standIn();
     host.coatSnow();
     expect(host.standInCoat(g.scene)).toBe(null);
+  });
+});
+
+describe('the coat asked for behind the card wherever a thing stands then (#2128)', () => {
+  // A program as three tells one from another here: the kind of material, flat-shaded or not, and its key (the coat adds "|snowstandard").
+  const program = (m) => `${m.type}${m.flatShading ? ' flat' : ''} ${m.customProgramCacheKey()}`;
+
+  it("asks for the coat on what is indoors at load, as the first snow coats it if it has been carried out of doors by then", async () => {
+    const { g, host, roof } = standIn();
+    // The oil bottle's cap, ribbed so flat-shaded, on the barn's shelf behind the card: the barn covers everything past x 10.
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.02), new THREE.MeshStandardMaterial({ flatShading: true }));
+    cap.position.set(20, 1, 0);
+    roof.position.set(0, 1, 0);
+    g.scene.add(cap);
+    g.world.covered = (x) => x > 10;
+    const asked = new Set();
+    Object.assign(g, {
+      camera: new THREE.PerspectiveCamera(),
+      companions: [],
+      weatherHost: host,
+      renderer: { info: { programs: [] }, shadowMap: {}, render: () => {}, compileAsync: async (root) => root.traverseVisible((o) => o.material && asked.add(program(o.material))) },
+    });
+    await prepareGameShaders(g);
+    cap.position.set(0, 1, 0); // carried to the bench end, out of doors, before the first snow
+    host.coatSnow();
+    expect(program(cap.material)).toMatch(/flat .*\|snowstandard$/); // the snow did coat it
+    expect(asked).toContain(program(cap.material)); // and its program was asked for behind the card, so the first look at it links nothing
+    expect(asked).toContain(program(roof.material));
   });
 });

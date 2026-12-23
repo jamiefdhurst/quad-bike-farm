@@ -46,7 +46,7 @@ export interface ShaderGame extends RootsGame {
   scene: Scene;
   camera: Camera;
   companions: { rig: GarmentRig, phone?: unknown }[];
-  weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | null };
+  weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D, covered?: null): (() => void) | null };
   drawAhead?: DrawAhead | null;
   shaderPrep?: ShaderPrep;
   preparedAhead?: WeakSet<Object3D>;
@@ -83,7 +83,7 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted behind
   // the card (their shirts dealt) while it runs, and what they wear may be new.
   const before = (renderer.info.programs?.length ?? 0);
-  const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root) ?? undefined; // null: nothing to take off
+  const coat = (root: Object3D): (() => void) | void => coatAll(g, root);
   const coated = await prepareShaders(renderer, scene, camera, { around: coat, sliceMs });
   const girls = await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat, sliceMs });
   const snow = (renderer.info.programs?.length ?? 0) - before;
@@ -129,8 +129,19 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
 async function prepareCoated(g: ShaderGame, roots: Object3D[]): Promise<number> {
   const before = g.renderer.info.programs?.length ?? 0;
   // At the default slice: this also runs behind a pause card, which takes the click to play at any moment.
-  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => g.weatherHost.standInCoat(root) ?? undefined });
+  await prepareShaders(g.renderer, g.scene, g.camera, { roots, around: (root) => coatAll(g, root) });
   return (g.renderer.info.programs?.length ?? 0) - before;
+}
+
+/**
+ * The snow coat's stand-ins on everything under `root` that could take it, wherever it stands now (#2128). The coat itself (weatherHost.coatSnow)
+ * leaves out what is indoors where it stands when the first snow comes, not where it stood behind the card: a bottle carried from the barn's
+ * shelf to the bench end, or a can left in the yard, is coated in play. Measured here, the indoor things' coated programs were never asked for,
+ * and the first look at one after the snow linked its program in the frame. Asking for the ones that never leave the barn as well costs little:
+ * on the smoke test's farm 996 more meshes take a stand-in and 2 more programs are linked.
+ */
+function coatAll(g: ShaderGame, root: Object3D): (() => void) | undefined {
+  return g.weatherHost.standInCoat(root, null) ?? undefined; // null: indoors is not measured; undefined: nothing to take off
 }
 
 /** Whether a root is one of three's objects (a stand-in's `isObject3D` counts, as three's own checks do). */
