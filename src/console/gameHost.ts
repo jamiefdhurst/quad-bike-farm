@@ -429,6 +429,10 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
     const moorSpots = moorPlaces(layout, g.world.roads);
     const trackSpots = trackPlaces(layout, g.world.roads);
     const heard = villageSoundPlaces(g.villageHost.spots); // where each of the village's sounds is its own (#1027)
+    const brookMeadow = layout.hill?.river && layout.hill.riverside && g.world.fields.polygons.brook
+      ? brookMeadowPlaces(needs(g.world.heights.brook, 'the brook'), g.world.fields.gateways ?? [], layout.hill.riverside.maxX,
+        (x, z) => pointInPolygon(g.world.fields.polygons.brook ?? [], x, z))
+      : null;
     const spots = {
       start: { x: layout.spawn.player.x, z: layout.spawn.player.z },
       yard: layout.yard,
@@ -500,7 +504,8 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       veteranoak: layout.woods?.oak ? { x: layout.woods.oak.x, z: layout.woods.oak.z + 12 } : null, // the great oak in the glade by the pond, twelve metres south of it
       river: layout.hill?.river ? needs(needs(g.world.heights.brook, 'the brook').crossing(), "the river's crossing").landing(1, 8) : null, // on the crossing's south landing, 8 m back from the water: from its one anchor (#999)
       riffle: layout.hill?.river?.steps ? riffleSpot(needs(g.world.heights.brook, 'the brook')) : null, // on the gravel bar beside the first riffle below the crossing (#1000)
-      ...(layout.hill?.river && layout.hill.riverside && g.world.fields.polygons.brook ? brookMeadowPlaces(needs(g.world.heights.brook, 'the brook'), g.world.fields.gateways ?? [], layout.hill.riverside.maxX, (x, z) => pointInPolygon(g.world.fields.polygons.brook ?? [], x, z)) : {}), // the water gate at Brook Meadow's east end and the gateway from Hay Meadow (#998)
+      rivergate: brookMeadow?.rivergate ?? null, // on the bank 7 m upstream of the water gate at Brook Meadow's east end (#998)
+      rivergateway: brookMeadow?.rivergateway ?? null, // 6 m into Brook Meadow from the gateway from Hay Meadow, its leaf hung open (#998)
       brookford: g.world.heights?.brook?.ford?.()?.landing(-1, 6) ?? null, // on the boundary track 6 m north of its ford over the east brook (#1060)
       pit: quarry ? (() => { const r = quarry.roadPoints.find((p) => p.t > 0.02); return r ? { x: r.x, z: r.z } : null; })() : null,
       pitgate: quarry ? (() => { const w = quarry.way; return { x: w.x + w.inward[0] * 6, z: w.z + w.inward[1] * 6 }; })() : null, // just inside the gate you come in by: the farm gate on the new farm (#685)

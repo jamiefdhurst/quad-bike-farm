@@ -326,11 +326,14 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const iron = paletteMaterial('castIron');
   for (const h of river.hurdles(fields.gateways)) {
     const base = surface(h.x, h.z);
-    const top = base + 1.25; // the pole's middle
     const span = h.half * 2;
+    // The pole 1.25 m over the water, or a metre over the bank at a post where the bank stands higher, as the fence beside it does: straight between.
+    const ends = [-1, 1].map((sgn) => Math.max(base + 1.25, heights.heightAt(h.x, h.z + sgn * h.half) + 1));
+    const topAt = (z: number): number => (ends[0] ?? NaN) + ((ends[1] ?? NaN) - (ends[0] ?? NaN)) * ((z - (h.z - h.half)) / span);
     const parts = new Parts();
     for (const sgn of [-1, 1]) {
       const z = h.z + sgn * h.half;
+      const top = topAt(z);
       const foot = Math.min(heights.heightAt(h.x, z), base) - 0.4;
       const tall = top + 0.2 - foot;
       addPieces(parts, { post: timber, cap: iron }, gatePostPieces('square', { w: 0.26, h: tall, mid: tall / 2, tile: 1, cap: { w: 0.3, h: 0.05, y: tall + 0.024 } }), h.x, foot, z);
@@ -340,22 +343,25 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
       for (const dy of [-0.1, 0.1]) parts.add(iron, new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6), h.x, top + dy, face - sgn * 0.045, Math.PI / 2);
     }
     // The pole: 14 cm across, its grain along it, its ends in the posts.
-    const pole = new THREE.CylinderGeometry(0.07, 0.07, span, 8, 1);
+    const rise = (ends[1] ?? NaN) - (ends[0] ?? NaN);
+    const length = Math.hypot(span, rise);
+    const pole = new THREE.CylinderGeometry(0.07, 0.07, length, 8, 1);
     const puv = pole.getAttribute('uv');
-    for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 0.44, puv.getY(i) * span);
-    parts.add(timber, pole, h.x, top, h.z, Math.PI / 2);
+    for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 0.44, puv.getY(i) * length);
+    parts.add(timber, pole, h.x, topAt(h.z), h.z, Math.atan2(span, rise));
     const n = Math.max(2, Math.round(span / 0.42));
     for (let i = 0; i < n; i++) {
-      const z = h.z - h.half + 0.3 + (i * (span - 0.6)) / (n - 1);
+      const z = h.z - h.half + 0.4 + (i * (span - 0.8)) / (n - 1); // the end ones a hand's breadth clear of the posts
       // Three draws a dropper, in the order the plain boards drew them, so nothing after them on the riverside's stream moves.
       const cut = random();
       const swing = 0.1 + random() * 0.15; // swung out downstream, east
       const grain = Math.floor(random() * 3);
+      const top = topAt(z);
       const hang = top - 0.17; // its top, under the pole, where the wire goes through it
       const under = heights.heightAt(h.x, z);
       const foot = under < base - 0.02 ? base - 0.04 - cut * 0.06 : under + 0.05 + cut * 0.1; // into the water a little, or clear of the bank
       const len = hang - foot;
-      parts.add(iron, new THREE.TorusGeometry(0.08, 0.005, 4, 10).scale(1, 1.72, 1), h.x, top - 0.0625, z); // the wire, round the pole and through the dropper
+      parts.add(iron, new THREE.TorusGeometry(0.08, 0.005, 3, 6).scale(1, 1.72, 1), h.x, top - 0.0625, z); // the wire, round the pole and through the dropper: 36 triangles, as 88 of them are most of the gates' price
       if (len < 0.2) continue; // the bank comes up too near the pole here: no room for one
       const dropper = plank(0.05, len, 0.12, 1).translate(0, -len / 2, 0);
       const uv = dropper.getAttribute('uv');
