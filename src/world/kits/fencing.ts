@@ -12,6 +12,8 @@
 //   runs    post-and-wire (#685): timber posts every 3 m, a strainer post with a strut at every corner and each side of a gate, three strands of
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
 //           boundary and lip, the brook's stock fence)
+//   netting  (#1396): hexNettingTexture() and hexNettingMaterial(), galvanised chicken wire as a cut-out, laid on a thin plane (the hens' run, their
+//           house's vents)
 //   electric (#1358): electricFenceMaterials() (faded plastic, polytape with its fine conductors, insulators, timber, galvanised steel) and
 //           treadInPostGeometry(height, clips), a tread-in plastic post with its moulded tread, web and a clip at each height (the hill pasture's fence),
 //           and treadInSpikeGeometry(), the steel spike it stands on
@@ -23,6 +25,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
+import { cutOutLeaves } from '../assets.ts';
 import { timberTexture } from './timber.ts';
 import { galvanisedTexture } from './metal.ts';
 import { addPieces } from './gates.ts';
@@ -232,6 +235,81 @@ export function wireFenceMaterials(random: Random): WireFenceMaterials {
     strainer: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [84, 62, 40]), roughness: 0.95 }),
     wire: new THREE.MeshStandardMaterial({ map: barbedWireTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.4 }),
   };
+}
+
+/** Galvanised hexagonal netting, the hens' wire (#1396): how much of it one tile of `hexNettingTexture` covers, metres across and up. */
+export const HEX_NETTING = { tileU: 0.2, tileV: 0.2, hexes: 4 };
+
+/**
+ * Galvanised hexagonal netting (chicken wire, 50 mm mesh), one tile `HEX_NETTING.tileU` across and `tileV` up, on a clear ground: four hexagons across,
+ * standing on their points, each joined to the next by a short upright where the two wires are twisted together (drawn doubled, with the twist's
+ * light and dark), a little taller than wide as the real mesh is pulled. Only the wire has any alpha, so it is drawn as a cut-out, never see-through grey.
+ */
+export function hexNettingTexture(): THREE.CanvasTexture {
+  const random = streamFor('hex netting');
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const n = HEX_NETTING.hexes;
+    const cw = w / n; // a hexagon's width, side to side
+    const ch = h / (n / 2); // one row of hexagons and the half row between: two rows a tile, then it repeats
+    const twist = ch * 0.22; // the upright where two wires are twisted together
+    const slope = (ch / 2 - twist) / 2; // how far a slanted wire climbs between one twist and the next
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Each wire zigzags up the tile: from a twist, up and out half a hexagon to the next twist, where it meets the wire beside it.
+    const wire = (dx: number, dy: number, colour: string, width: number) => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      for (let col = -1; col <= n; col++) {
+        for (let row = -1; row <= n; row++) {
+          const x = col * cw + (row % 2 ? cw / 2 : 0) + dx;
+          const y = row * (ch / 2) + dy;
+          ctx.beginPath();
+          ctx.moveTo(x, y); // the twist's foot
+          ctx.lineTo(x, y + twist); // the twist
+          ctx.lineTo(x - cw / 2, y + twist + slope * 2); // up to the twist on the left of the next row
+          ctx.moveTo(x, y + twist);
+          ctx.lineTo(x + cw / 2, y + twist + slope * 2); // and on its right
+          ctx.stroke();
+        }
+      }
+    };
+    wire(0, 0, 'rgba(96,102,106,1)', 4.2); // the wire's shadowed edge
+    wire(-0.6, -0.4, 'rgba(184,190,194,1)', 2.6); // its bright galvanised face
+    // The twists: two wires wound round each other, a light turn and a dark one, a few spotted with white rust.
+    for (let col = -1; col <= n; col++) {
+      for (let row = -1; row <= n; row++) {
+        const x = col * cw + (row % 2 ? cw / 2 : 0);
+        const y = row * (ch / 2);
+        for (let k = 0; k < 3; k++) {
+          ctx.fillStyle = k % 2 ? 'rgba(110,116,120,1)' : 'rgba(206,210,212,1)';
+          ctx.fillRect(x - 2.6, y + (k * twist) / 3, 5.2, twist / 3 + 0.5);
+        }
+        if (random() < 0.2) {
+          ctx.fillStyle = 'rgba(226,228,222,1)';
+          ctx.fillRect(x - 1.5, y + random() * twist, 3, 2);
+        }
+      }
+    }
+  });
+}
+
+let netting: THREE.MeshStandardMaterial | null = null;
+/**
+ * The netting's material, one shared: `hexNettingTexture` as a cut-out (alpha-tested and softened by alpha-to-coverage, its alpha kept up in the
+ * small mipmaps as the leaves' is, so the mesh doesn't thin to nothing a few metres off), both sides, galvanised. Lay it with uvs in tiles of
+ * `HEX_NETTING`. Never change or dispose of it.
+ */
+export function hexNettingMaterial(): THREE.MeshStandardMaterial {
+  if (netting) return netting;
+  const page = typeof document !== 'undefined';
+  netting = new THREE.MeshStandardMaterial({ map: page ? hexNettingTexture() : null, color: page ? 0xffffff : 0xa7adb1, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide, transparent: true });
+  if (!cutOutLeaves(netting)) {
+    netting.transparent = false; // no page to draw on: a plain mesh in the tests
+    netting.alphaTest = 0.5;
+  }
+  netting.name = 'hex netting';
+  return netting;
 }
 
 /** A strand of barbed wire from `a` to `b` ([x, y, z]), `sag` m lower in the middle: a vertical ribbon along the line, its u running along the wire. */
@@ -467,6 +545,14 @@ export const KIT: Kit = {
       sample: () => sampleMesh(barbedStrand([0, 1, 0], [3, 1, 0]), wireFenceMaterials(sampleRandom()).wire),
     },
     { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
+    {
+      name: 'hexNettingTexture', about: 'Galvanised hexagonal netting (chicken wire, 50 mm mesh) on a clear ground, a tile 20 cm each way', takes: 'nothing',
+      sample: () => texturePanel(hexNettingTexture()),
+    },
+    {
+      name: 'hexNettingMaterial', about: 'The hexagonal netting as a cut-out, both sides, its mesh kept in the small mipmaps; one shared, uvs in tiles of HEX_NETTING', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), hexNettingMaterial()),
+    },
     {
       name: 'treadInPostGeometry', about: 'An electric fence\'s tread-in plastic post: a ribbed stem, the tread and a clip at each tape height', takes: 'height, clip heights',
       sample: () => sampleMesh(treadInPostGeometry(1.15, [0.45, 0.85]), electricFenceMaterials().post),

@@ -3,10 +3,12 @@
 // animals are not: they are kinematic and keep to their own rectangles.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildHenHouse, buildPigArk } from './orchardKit.ts';
 import { createRandom } from '../core/random.ts';
 import { timberTexture } from './kits/timber.ts';
-import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
+import { fencePostPieces, fenceRailGeometry, hexNettingMaterial, HEX_NETTING } from './kits/fencing.ts';
+import { orchardSpots } from './runGround.ts';
 import type { FarmAnimals } from './farmAnimals.ts';
 import type * as R from '@dimforge/rapier3d';
 
@@ -142,13 +144,64 @@ function buildPig(): PigBody {
   return { group: g, body, head, legs };
 }
 
-/** A fence of the fencing kit's capped posts and rails (or boards) along a rectangle's four sides, solid in the physics world. Returns the group. */
+/** How the hens' run is wired (#1396): the netting stapled to the rails' outer face, from 3 cm into the ground up to the top rail's top. */
+const NETTING = { out: 0.093, below: 0.03, top: 1.05, every: 0.5 };
+
+/**
+ * The netting along one side from `a` to `b` (each [x, z]), `out` metres outside the posts' line toward `(ox, oz)`, its foot `NETTING.below` in the
+ * ground (sampled every `NETTING.every` metres) and its top `NETTING.top` over the ground at the posts it runs between, reaching `reach` past each
+ * end to meet the next side's. Positions, normals and uvs in tiles of the netting's texture, for one mesh of every side.
+ */
+function nettingSide(a: readonly number[], b: readonly number[], ox: number, oz: number, posts: ReadonlyArray<{ x: number, z: number, y: number }>, groundAt: GroundAt, reach: number): THREE.BufferGeometry {
+  const [ax = 0, az = 0] = a;
+  const [bx = 0, bz = 0] = b;
+  const len = Math.hypot(bx - ax, bz - az);
+  const ux = (bx - ax) / len;
+  const uz = (bz - az) / len;
+  const steps = Math.max(1, Math.ceil((len + reach * 2) / NETTING.every));
+  const topAt = (s: number) => { // the rails' line: straight from post to post at each post's ground
+    const k = Math.min(posts.length - 2, Math.max(0, Math.floor((s / len) * (posts.length - 1))));
+    const p = posts[k];
+    const q = posts[k + 1];
+    if (!p || !q) return NETTING.top;
+    const f = Math.min(1, Math.max(0, (s / len) * (posts.length - 1) - k));
+    return p.y + (q.y - p.y) * f + NETTING.top;
+  };
+  const position: number[] = [];
+  const uv: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const s = -reach + ((len + reach * 2) * i) / steps;
+    const x = ax + ux * s + ox * NETTING.out;
+    const z = az + uz * s + oz * NETTING.out;
+    const foot = groundAt(x, z) - NETTING.below;
+    const top = topAt(s);
+    position.push(x, foot, z, x, top, z);
+    uv.push(s / HEX_NETTING.tileU, (foot - groundAt(x, z)) / HEX_NETTING.tileV, s / HEX_NETTING.tileU, (top - groundAt(x, z)) / HEX_NETTING.tileV);
+  }
+  const index: number[] = [];
+  for (let i = 0; i < steps; i++) index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * A fence of the fencing kit's line posts and rails (or boards) along a rectangle's four sides, solid in the physics world; a wired one has the
+ * galvanised hexagonal netting stapled round the outside of its rails, as one mesh. Returns the group.
+ */
 function buildFence(rect: Rect, { boards, groundAt, physics, RAPIER }: { boards: boolean, groundAt: GroundAt, physics: R.World, RAPIER: typeof R }): THREE.Group {
   const g = new THREE.Group();
   const random = createRandom(0xfe4ce + Math.round(rect.minX * 3 + rect.minZ * 5));
-  const wood = mat(0xffffff, { map: timberTexture(random, 'bare', [128, 98, 66]) }); // weathered boards, the grain along them
+  // Weathered boards, the grain along them: the bare timber's grain runs up its texture and a rail's faces run along it, so it is turned a quarter.
+  const grain = timberTexture(random, 'bare', [128, 98, 66]);
+  grain.center.set(0.5, 0.5);
+  grain.rotation = Math.PI / 2;
+  const wood = mat(0xffffff, { map: grain });
   const post = mat(0xffffff, { map: timberTexture(random, 'bare', [84, 62, 40]) }); // creosoted posts
-  const wireMat = mat(0x9a9ea3, { transparent: true, opacity: 0.35 });
+  const netting: THREE.BufferGeometry[] = [];
   const cx = (rect.minX + rect.maxX) / 2;
   const cz = (rect.minZ + rect.maxZ) / 2;
   const sides = [
@@ -171,9 +224,10 @@ function buildFence(rect: Rect, { boards, groundAt, physics, RAPIER }: { boards:
       const pz = s.z1 + (s.z2 - s.z1) * t;
       const py = groundAt(px, pz);
       at.push({ x: px, z: pz, y: py });
-      for (const piece of fencePostPieces('capped', { height: FENCE_H, yaw })) g.add(new THREE.Mesh(piece.geo.translate(px, py, pz), post));
+      for (const piece of fencePostPieces('line', { height: FENCE_H, yaw })) g.add(new THREE.Mesh(piece.geo.translate(px, py, pz), post));
     }
     const out = { x: s.x1 === s.x2 ? Math.sign(mx - cx) : 0, z: s.z1 === s.z2 ? Math.sign(mz - cz) : 0 }; // the rails are nailed on the outer face of the posts
+    if (!boards) netting.push(nettingSide([s.x1, s.z1], [s.x2, s.z2], out.x, out.z, at, groundAt, NETTING.out));
     const rails = boards ? [0.18, 0.42, 0.66, 0.9] : [0.35, 0.7, 1.02];
     // Each bay's rails and wire run from post to post at the ground's height at each, so on a slope they follow it rather than float off the posts. The end bays
     // reach 7 cm past the corner posts, to meet the next side's.
@@ -198,20 +252,35 @@ function buildFence(rect: Rect, { boards, groundAt, physics, RAPIER }: { boards:
         g.add(m);
       };
       for (const y of rails) piece(fenceRailGeometry(span, boards ? 'board' : 'sawn'), wood, y, 0.07);
-      // Wire: thin upright strands between the posts, as the hens' run is wired in.
-      if (!boards) piece(new THREE.BoxGeometry(0.012, 0.7, span), wireMat, 0.52, 0);
     }
     // Solid to you and to vehicles.
     const half = len / 2;
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     physics.createCollider(RAPIER.ColliderDesc.cuboid(0.07, FENCE_H / 2, half).setTranslation(mx, ground + FENCE_H / 2, mz).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
   }
-  return shadowed(g);
+  shadowed(g);
+  if (netting.length) { // the run's netting, one mesh round all four sides; its shadow is too fine to see, so it casts none
+    const wire = new THREE.Mesh(mergeGeometries(netting), hexNettingMaterial());
+    wire.name = 'run netting';
+    wire.receiveShadow = true;
+    g.add(wire);
+  }
+  return g;
 }
 
-/** A house from orchardKit.ts stood on the ground at (x, z). */
+/** How far a house is set into the ground, so where the slope under it is not quite a plane its feet still meet the ground (#1396). */
+const SET_IN = 0.012;
+
+/**
+ * A house from orchardKit.ts stood on the ground at (x, z), still facing +x, leant to the slope it stands on (#1396): the orchard falls about 7 cm
+ * a metre, so a house stood level at its middle had its downhill legs, skids, ramp foot and feeder off the ground. Leant to the plane through the
+ * ground a metre either way, each foot is within a centimetre of the ground under it, and `SET_IN` takes up the rest.
+ */
 function placed<T extends THREE.Object3D>(house: T, x: number, z: number, groundAt: GroundAt): T {
-  house.position.set(x, groundAt(x, z), z);
+  const dx = (groundAt(x + 1, z) - groundAt(x - 1, z)) / 2;
+  const dz = (groundAt(x, z + 1) - groundAt(x, z - 1)) / 2;
+  house.position.set(x, groundAt(x, z) - SET_IN, z);
+  house.rotation.set(-Math.atan(dz), 0, Math.atan(dx));
   return house;
 }
 
@@ -245,9 +314,10 @@ export class FarmAnimalsView {
     const random = createRandom(0x0c4a); // the same boards and tin on every farm
     this.root.add(buildFence(pen, { boards: false, groundAt, physics, RAPIER }));
     this.root.add(buildFence(sty, { boards: true, groundAt, physics, RAPIER }));
-    this.root.add(placed(buildHenHouse(random), pen.minX + 1.5, pen.minZ + 1.5, groundAt));
-    this.root.add(placed(buildPigArk(random), sty.minX + 1.6, sty.maxZ - 1.2, groundAt));
-    this.root.add(buildTrough(sty.maxX - 0.9, sty.minZ + 0.6, 0, groundAt));
+    const spots = orchardSpots(pen, sty); // where runGround.ts paints the ground worn round them
+    this.root.add(placed(buildHenHouse(random), spots.henHouse.x, spots.henHouse.z, groundAt));
+    this.root.add(placed(buildPigArk(random), spots.ark.x, spots.ark.z, groundAt));
+    this.root.add(buildTrough(spots.trough.x, spots.trough.z, 0, groundAt));
     this.hens = animals.hens.map((_h, i) => {
       const built = buildHen(HEN_COLOURS[i % HEN_COLOURS.length], i * 1.7);
       this.root.add(built.group);
