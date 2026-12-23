@@ -13,7 +13,8 @@
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
 //           boundary and lip, the brook's stock fence)
 //   electric (#1358): electricFenceMaterials() (faded plastic, polytape with its fine conductors, insulators, timber, galvanised steel) and
-//           treadInPostGeometry(height, clips), a tread-in plastic post with its moulded tread, web and a clip at each height (the hill pasture's fence)
+//           treadInPostGeometry(height, clips), a tread-in plastic post with its moulded tread, web and a clip at each height (the hill pasture's fence),
+//           and treadInSpikeGeometry(), the steel spike it stands on
 //
 // A post is a list of pieces, `{ role, geo }`, standing on the ground at its own origin, as the gates kit's are (`addPieces`, kits/gates.ts). A run's
 // pieces are collected into a `Parts` (a mesh per material), so a whole side is a few draw calls.
@@ -198,18 +199,30 @@ export function treadInPostGeometry(height: number, clips: readonly number[]): T
   };
   const top = height - sunk;
   const parts = [
-    v(new THREE.CylinderGeometry(0.012, 0.015, height, 8).translate(0, height / 2 - sunk, 0), -sunk, top),
+    v(new THREE.CylinderGeometry(0.012, 0.015, top - SPIKE_TOP, 8).translate(0, (top + SPIKE_TOP) / 2, 0), -sunk, top), // from the spike up
     v(new THREE.ConeGeometry(0.015, 0.02, 8).translate(0, top + 0.01, 0), -sunk, top), // the rounded top
     v(new THREE.BoxGeometry(0.075, 0.012, 0.034).translate(-0.045, 0.14, 0), -sunk, top), // the tread
     v(gusset(), -sunk, top), // and the web under it, tapering from its toe down into the stem
   ];
   for (const y of clips) {
     parts.push(v(new THREE.BoxGeometry(0.022, 0.012, 0.034).translate(0, y - 0.018, 0.026), -sunk, top)); // the clip's arm out from the stem
-    parts.push(v(new THREE.BoxGeometry(0.022, 0.03, 0.008).translate(0, y - 0.006, 0.043), -sunk, top)); // and its lip, turned up to hold the tape
+    parts.push(v(new THREE.BoxGeometry(0.025, 0.03, 0.008).translate(0, y - 0.006, 0.043), -sunk, top)); // its lip, turned up to hold the tape, a touch wider
   }
   const merged = mergeGeometries(parts, false);
   if (!merged) throw new TypeError('treadInPostGeometry: the post\'s parts would not merge');
   return merged;
+}
+
+/** Where a tread-in post's plastic ends and its steel spike shows below it, a hand's breadth above the ground. */
+const SPIKE_TOP = 0.05;
+
+/**
+ * A tread-in post's steel spike (#1358's recheck), at the same origin as `treadInPostGeometry`: a rod from inside the plastic's foot down into the
+ * ground, the few centimetres of it above the grass showing as bare steel. Its uvs run along it, for a steel material of its own.
+ */
+export function treadInSpikeGeometry(): THREE.BufferGeometry {
+  const len = SPIKE_TOP + 0.13;
+  return new THREE.CylinderGeometry(0.0045, 0.005, len, 6, 1, true).translate(0, SPIKE_TOP + 0.01 - len / 2, 0).toNonIndexed();
 }
 
 /** The three materials: line posts, strainers and struts (darker, creosoted), and the wire. */
@@ -457,6 +470,10 @@ export const KIT: Kit = {
     {
       name: 'treadInPostGeometry', about: 'An electric fence\'s tread-in plastic post: a ribbed stem, the tread and a clip at each tape height', takes: 'height, clip heights',
       sample: () => sampleMesh(treadInPostGeometry(1.15, [0.45, 0.85]), electricFenceMaterials().post),
+    },
+    {
+      name: 'treadInSpikeGeometry', about: 'A tread-in post\'s steel spike, the few centimetres of it showing between the plastic and the grass', takes: 'nothing',
+      sample: () => sampleMesh(treadInSpikeGeometry(), electricFenceMaterials().steel),
     },
     { name: 'polytapeTexture', about: 'White electric fence tape, woven, its conductors as dark flecks', takes: 'nothing', sample: () => texturePanel(polytapeTexture(), 1, 0.125) },
     {

@@ -42,6 +42,11 @@ export function buildJumpRamp(
     return 0.02 + (r.height - 0.02) * t - 0.05 * round * round; // the lip worn round
   };
   const batter = (x: number): number => 0.1 + 0.32 * (x / L); // how far the sides spread past the collider at the foot
+  const wob = (x: number, s: number): number => 1 + 0.3 * Math.sin(x * 2.3 + s * 1.7) + 0.15 * Math.sin(x * 5.9 + s * 0.6); // and how that wanders
+  const groundAt = (x: number, z: number): number => { // the ground under a point of the group (x along, z across), from its foot's height
+    const p = world(-z, 0, x);
+    return heights.heightAt(p.x, p.z) - y0;
+  };
   const SH = 0.2; // the shoulder, where the face rounds down into a side
   const rows = 28;
   const cols = 14;
@@ -81,18 +86,36 @@ export function buildJumpRamp(
     return [x, faceY(x, z), z, (z + hw) / r.width, x / L];
   });
   // A side, from the shoulder down to below the ground, in four steps out: the bank's rough earth a metre a tile.
+  // A side's profile across it at `x`, [out from the middle, height] from the shoulder to the foot. Its foot feathered out over the ground along
+  // a wandering line, not ruled straight (#1358's recheck): the last two steps laid on the ground as it lies there, the outer one just under it,
+  // so the bank spreads into the field as a heap of earth does.
+  const sideSteps = (x: number, s: number): [number, number][] => {
+    const y0_ = faceY(x, s * (hw - SH));
+    const out = batter(x) * wob(x, s);
+    const z3 = hw + out * 0.7;
+    const z4 = hw + out + 0.12;
+    return [[hw - SH, y0_], [hw - 0.05, y0_ - 0.07 * Math.min(1, x)], [hw + out * 0.35, y0_ * 0.5], [z3, groundAt(x, s * z3) + 0.015], [z4, groundAt(x, s * z4) - 0.03]];
+  };
   const side = (s: number): THREE.BufferGeometry => grid(rows, 4, (i, j) => {
     const x = (i / rows) * L;
-    const y0_ = faceY(x, s * (hw - SH));
-    const steps: [number, number][] = [[hw - SH, y0_], [hw - 0.05, y0_ - 0.07 * Math.min(1, x)], [hw + batter(x) * 0.35, y0_ * 0.5], [hw + batter(x) * 0.75, -0.15], [hw + batter(x), -buried]];
-    const [zz, y] = steps[s > 0 ? j : 4 - j];
+    const [zz, y] = sideSteps(x, s)[s > 0 ? j : 4 - j];
     return [x, y, s * zz, x, s > 0 ? 1 - j / 4 : j / 4]; // v from the foot (0, where the bank kind's grass grows) to the shoulder (1)
   });
-  const back = grid(cols + 4, 3, (j, k) => {
-    const z = hw + batter(L) - (j / (cols + 4)) * 2 * (hw + batter(L)); // from +z to -z, so it faces out over the lip
-    const edge = Math.abs(z) <= hw - SH ? faceY(L, z) : faceY(L, Math.sign(z) * (hw - SH)) * Math.max(0, 1 - (Math.abs(z) - (hw - SH)) / (SH + batter(L)));
+  // The back, from +z to -z so it faces out over the lip: its top edge is the face's and both sides' own last row, point for point, so no gap
+  // opens at its corners, and it runs down from there onto the ground behind.
+  const rim: [number, number][] = [
+    ...sideSteps(L, 1).reverse(),
+    ...Array.from({ length: cols - 1 }, (_, n): [number, number] => {
+      const z = (hw - SH) - ((n + 1) / cols) * 2 * (hw - SH);
+      return [z, faceY(L, z)];
+    }),
+    ...sideSteps(L, -1).map(([z, y]): [number, number] => [-z, y]),
+  ];
+  const back = grid(rim.length - 1, 3, (j, k) => {
+    const [z, edge] = rim[j];
     const t = k / 3;
-    return [L + 0.32 * t * t, edge * (1 - t) - buried * t, z, z, 1 - t];
+    const x = L + 0.32 * t * t;
+    return [x, edge * (1 - t) + (groundAt(x, z) - 0.03) * t, z, z, 1 - t];
   });
   // The face's ends meet its sides and back; the back's ends close down over the sides' last row.
   const group = new THREE.Group();

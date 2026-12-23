@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createElectricFence } from './electricFence.ts';
-import { electricFenceMaterials, treadInPostGeometry } from './kits/fencing.ts';
+import { electricFenceMaterials, treadInPostGeometry, treadInSpikeGeometry } from './kits/fencing.ts';
 import { tiledUVs, workshopMaterial, WORKSHOP_TILE } from './kits/workshop.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -83,10 +83,13 @@ export function buildElectricFence({ scene, layout, heights }: Pick<BuildContext
   const insulators: THREE.BufferGeometry[] = [];
   const turn = new THREE.Matrix4();
   const treadIn = treadInPostGeometry(1.15, fence.heights); // the tape's lower edge rests on each clip's arm
+  const spike = treadInSpikeGeometry();
+  const spikes: THREE.BufferGeometry[] = [];
   const post = (s: number) => {
     const p = fence.pointAt(s);
     turn.makeRotationY(yaw).setPosition(p.x, ground(p), p.z);
     posts.push(treadIn.clone().translate(0, 0, -0.03).applyMatrix4(turn));
+    spikes.push(spike.clone().translate(0, 0, -0.03).applyMatrix4(turn));
   };
   const stake = (s: number, h: number, w: number, from: number) => {
     const p = fence.pointAt(s);
@@ -192,8 +195,9 @@ export function buildElectricFence({ scene, layout, heights }: Pick<BuildContext
   );
   // The earth stake: a galvanised rod driven in beside the post, its clamp near the top.
   const steel = mergeGeometries([
-    new THREE.CylinderGeometry(0.008, 0.008, 0.6, 8).translate(stakeAt[0], sg, stakeAt[2]),
-    new THREE.CylinderGeometry(0.014, 0.014, 0.03, 8).translate(stakeAt[0], sg + 0.2, stakeAt[2]),
+    new THREE.CylinderGeometry(0.008, 0.008, 0.6, 8).translate(stakeAt[0], sg, stakeAt[2]).toNonIndexed(),
+    new THREE.CylinderGeometry(0.014, 0.014, 0.03, 8).translate(stakeAt[0], sg + 0.2, stakeAt[2]).toNonIndexed(),
+    ...spikes, // the tread-in posts' spikes, in the same steel
   ], false);
   group.add(new THREE.Mesh(steel, mats.steel));
   const posts2 = new THREE.Mesh(mergeGeometries(timbers, false), mats.timber);

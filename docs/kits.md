@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 232 pieces.
+50 kit modules, 233 pieces.
 
 ## Kits by thing
 
@@ -42,6 +42,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
 | `treadInPostGeometry` | An electric fence's tread-in plastic post: a ribbed stem, the tread and a clip at each tape height | height, clip heights |  |  | 1 | 116 | 1 | 1 |
+| `treadInSpikeGeometry` | A tread-in post's steel spike, the few centimetres of it showing between the plastic and the grass | nothing |  |  | 1 | 12 | 1 | 1 |
 | `polytapeTexture` | White electric fence tape, woven, its conductors as dark flecks | nothing |  |  | 1 | 2 | 1 | 0 |
 | `electricFenceMaterials` | An electric fence's materials: faded plastic posts, the tape, black insulators, stout timber posts and steel | nothing |  |  | 5 | 1,440 | 5 | 1 |
 | `wireFenceMaterials` | The wire fence's materials: weathered line posts, the strainers and the wire | random |  |  | 3 | 864 | 3 | 2 |

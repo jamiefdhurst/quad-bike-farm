@@ -1,4 +1,4 @@
-// The jump. A wooden ramp stands in the field (world/jumpRamp.ts); the girls take turns riding at it, and the other one rates the landing.
+// The jump. An earth ramp stands in the field (world/jumpRamp.ts); the girls take turns riding at it, and the other one rates the landing.
 // Pure logic: JumpRun drives one girl's goes at it (the run-up, the take-off, the landing, pulling up) and judges each landing;
 // JumpWatch decides who watches and who has the next turn. herDriving.js runs JumpRun as a drive mode.
 
