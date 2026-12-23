@@ -316,11 +316,13 @@ export const FARM = {
       q: 'Where do the hens and the pig live?',
       a: `In the orchard behind the barn, to the north of it. The hens have a wired run with a boarded house on short legs: a felt roof, a pop-hole with its slide and a ramp up
           to it, a nest box on the end with a lid you'd lift for the eggs, and a feeder and a drinker standing in the run. The ground is scratched bare, with droppings,
-          feathers and a dust bath in a corner. The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough.`,
+          feathers and a dust bath in a corner. The four hens are two rust-red hybrids, a speckled hen and a white Light Sussex with a black neck and tail: they wander
+          apart, peck at the ground in bouts with their heads jerking forward as they walk, and keep out of the house, the feeder and the drinker and off each other.
+          The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough.`,
     },
     {
       q: 'Why is the pig squealing, and why are the hens at the fence?',
-      a: `They are hungry. As the day goes on they get hungrier, and once they are, the pig squeals when you are near and the hens crowd the fence closest to you. Feed them (see the feeding question) and they settle.`,
+      a: `They are hungry. As the day goes on they get hungrier, and once they are, the pig squeals when you are near and the hens line up along the fence closest to you, each in a spot of her own, facing you. Feed them (see the feeding question) and they settle.`,
     },
     {
       q: 'Why did the hens scatter and squawk?',
