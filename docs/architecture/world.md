@@ -38,7 +38,7 @@ After that, `World` is what the rest of the game asks about the farm: `heightAt`
 
 ### What is placed, and where it may go: `src/world/farmPlacement.ts`
 
-`farmPlacements` lists everything the builders stand on the farm (every hedge block and solid box, the walls, fences, gates, buildings, trees, props and landmarks), each read from the same function or layout entry its builder uses, and five rules each say why one thing is in the wrong place: in a gateway's opening, in the water, solid across a road or track, out of the field or plot it belongs to, or in a reserved place. `placementBreaks(thing, layout)` asks all five; `tests/farmPlacement.test.js` runs them over the whole farm.
+`farmPlacements` lists everything the builders stand on the farm (every hedge block and solid box, the walls, fences, gates, buildings, trees, props and landmarks), each read from the same function or layout entry its builder uses, and six rules each say why one thing is in the wrong place: in a gateway's opening, in the water, solid across a road or track, out of the field or plot it belongs to, in a reserved place, or solid inside a building (unless it is kept there on purpose, its `inside`). `placementBreaks(thing, layout)` asks all six; `tests/farmPlacement.test.js` runs them over the whole farm. A builder whose places were worked out in its drawing code has them in a pure function it calls and the list reads: the farmstead's kit (the garden's wall, the yard's gates and gear, the stackyard, the floodlight pole) in `src/world/yardPlaces.ts`, a drystone wall's pieces in `src/world/wallLay.ts`, and `tests/farmsteadKitStill.test.js` holds what those five builders stand to the numbers they stood at before.
 
 ## The ground: tiles and paint
 
