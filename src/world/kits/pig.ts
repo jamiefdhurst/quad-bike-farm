@@ -37,7 +37,7 @@ type Patch = keyof typeof ATLAS;
 /** Her colours (the Old Spot photographs, .scratch/looks-1398.md): skin, spots, mud, horn and the snout's disc. */
 const COLOUR = {
   skin: '#f2c8b6', pink: '#e3ada0', spot: '#29242a', spotEdge: '#3d3c44', mud: '#6b5138', mudDark: '#47372a',
-  horn: '#b9a88c', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#e2a598', eye: '#1c1412',
+  horn: '#a99a7e', disc: '#c98c86', nostril: '#4a2a2b', earIn: '#e5998b', eye: '#1c1412',
 };
 
 /** The patch's rectangle on the canvas in pixels: x, y (from the top), w, h. */
@@ -127,9 +127,11 @@ function paintPig(g: Ctx, r: Random): void {
       g.quadraticCurveTo(cx, cy - 4, cx + 40, cy + 3);
       g.stroke();
     }
-    g.globalAlpha = 0.3; // warm along her back, where the sky's light lies
-    g.fillStyle = '#f3c1ad';
-    g.fillRect(x + w * 0.38, y, w * 0.24, h);
+    for (const [half, alpha] of [[0.14, 0.2], [0.09, 0.3], [0.05, 0.3]] as const) { // pinker along her back, fading out to her sides
+      g.globalAlpha = alpha;
+      g.fillStyle = '#eeb09c';
+      g.fillRect(x + w * (0.5 - half), y, w * half * 2, h);
+    }
     g.globalAlpha = 1;
     const mx = w / 1.55; // px a metre round her and along her
     const my = h / 1.2;
@@ -209,7 +211,7 @@ function paintPig(g: Ctx, r: Random): void {
   });
   inPatch(g, 'ear', (x, y, w, h) => {
     const half = w / 2;
-    g.fillStyle = COLOUR.skin; // the outer side (left half): skin with veins and bristles, a fringe of pale hairs at the edge
+    g.fillStyle = '#f0bcaa'; // the outer side (left half): pink skin with veins and bristles
     g.fillRect(x, y, half, h);
     g.strokeStyle = 'rgba(175, 120, 115, 0.35)';
     g.lineWidth = 1.2;
@@ -262,7 +264,6 @@ function paintPig(g: Ctx, r: Random): void {
       g.lineTo(sx + (r() - 0.5) * 3, y + h);
       g.stroke();
     }
-    mud(g, r, x + w / 2, y + h * 0.15, w * 0.6, h * 0.2, 120, 0.7, COLOUR.mudDark); // the top of her trotters muddy, as her legs are
   });
   inPatch(g, 'tail', (x, y, w, h) => {
     g.fillStyle = tint(COLOUR.skin, 0.95);
@@ -333,14 +334,14 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.48],
   headTilt: 0.45,
-  ear: [0.065, 0.11, 0.09],
-  frontLeg: [0.085, 0.4, 0.33],
-  hindLeg: [0.095, 0.42, -0.38],
+  ear: [0.065, 0.12, 0.08],
+  frontLeg: [0.07, 0.33, 0.33],
+  hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
   eye: [0.106, 0.045, 0.12],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.36, yaw: 0, roll: 0.3, length: 0.26, width: 0.09 };
+const EAR = { pitch: 0.25, yaw: 0, roll: 0.3, length: 0.26, width: 0.09 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
@@ -355,7 +356,7 @@ function bodyRing(s: number): Ring {
   const top = curve(BODY.top, s);
   const bottom = curve(BODY.bottom, s);
   const front = s < 0.1 ? Math.sqrt(Math.max(0, 1 - ((0.1 - s) / 0.1) ** 2)) : 1; // closed inside her head's jowl
-  const back = s > 0.9 ? Math.max(0, 1 - ((s - 0.9) / 0.1) ** 2) ** 0.5 : 1; // a round blunt rump over her hams
+  const back = s > 0.86 ? Math.max(0, 1 - ((s - 0.86) / 0.14) ** 2) ** 0.5 : 1; // a round rump over her hams
   const c = front * back;
   const mid = bottom + (top - bottom) * 0.52;
   return { z: BODY.front - s * (BODY.front - BODY.back), y: mid, w: curve(BODY.w, s) * c, up: (top - mid) * c, down: (mid - bottom) * c, n: 2.6, nd: 3.2 }; // fuller low on her flanks, so her legs come out of her belly
@@ -454,23 +455,26 @@ function trotter(ground: number): THREE.BufferGeometry[] {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
       const lean = y > 0 ? 0.6 * front : 0; // the top slopes down to the toe's point
-      return [side * (0.0155 + 0.006 * front) + x * 0.0145 * (1 - 0.4 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.025 + z * 0.04]; // wedges no wider than her leg, a V cleft between
+      return [side * (0.0155 + 0.012 * front) + x * 0.0145 * (1 - 0.5 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.025 + z * 0.04]; // wedges no wider than her leg, a V cleft between
     });
     parts.push(shaded(onto(toe, 'hoof'), () => 0.9));
     const dew = new THREE.SphereGeometry(0.011, 6, 5);
     dew.scale(1, 1.4, 1);
     dew.rotateX(-0.5);
-    dew.translate(side * 0.012, ground + 0.035, -0.033); // on the back of her leg
+    dew.translate(side * 0.01, ground + 0.03, -0.022); // against the back of her pastern
     parts.push(shaded(onto(dew, 'hoof'), () => 0.85));
   }
   return parts;
 }
 
-/** A leg from inside her body down, thick above and tapering, the knee (fore) or the hock angled back (hind), on a cloven trotter. */
+/**
+ * A leg from just inside her belly down, the knee (fore) or the hock angled back (hind), on a cloven trotter. Her forearm and thigh are her
+ * body's full lower flanks, so nothing of the leg stands on her side (a leg from inside her body showed its top as a slab through three rounds).
+ */
 function legGeometry(hind: boolean): THREE.BufferGeometry {
   const path: ReadonlyArray<readonly [number, number, number, number]> = hind
-    ? [[0, 0.18, 0.02, 0.05], [0, 0.04, 0, 0.062], [0, -0.06, 0, 0.066], [0, -0.13, -0.03, 0.058], [0, -0.21, -0.055, 0.05], [0, -0.26, -0.045, 0.046], [0, -0.33, -0.01, 0.042], [0, -0.39, 0.012, 0.04]]
-    : [[0, 0.18, 0, 0.045], [0, 0.04, 0, 0.055], [0, -0.06, 0, 0.06], [0, -0.14, 0.005, 0.055], [0, -0.21, 0.008, 0.052], [0, -0.25, 0.008, 0.054], [0, -0.29, 0.006, 0.046], [0, -0.35, 0.012, 0.042], [0, -0.37, 0.02, 0.04]];
+    ? [[0, 0.06, 0.01, 0.045], [0, 0, 0, 0.06], [0, -0.06, -0.025, 0.056], [0, -0.14, -0.05, 0.047], [0, -0.19, -0.04, 0.044], [0, -0.26, -0.01, 0.04], [0, -0.32, 0.012, 0.038]]
+    : [[0, 0.06, 0, 0.04], [0, 0, 0, 0.055], [0, -0.07, 0.003, 0.054], [0, -0.14, 0.008, 0.049], [0, -0.18, 0.008, 0.051], [0, -0.22, 0.006, 0.044], [0, -0.28, 0.012, 0.04], [0, -0.3, 0.02, 0.038]];
   const ground = -(hind ? PIG.hindLeg[1] : PIG.frontLeg[1]);
   const leg = shaded(onto(limb(path, 14), 'leg'), (_x, y) => 0.78 + 0.22 * Math.min(1, Math.max(0, (y - ground) / 0.45)));
   return bake([leg, ...trotter(ground)]);
@@ -569,7 +573,7 @@ export interface PigState { mode: string; t: number; phase: number; pace: number
  */
 export interface PigPose {
   drop: number; roll: number; bob: number; headPitch: number; headYaw: number; headDrop: number; headForward: number;
-  earFlop: [number, number]; legSwing: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
+  earFlop: [number, number]; legSwing: [number, number, number, number]; legTuck: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
 }
 
 /** How far she rolls onto her side to sleep (radians), and how high her middle then lies: half her width at the hams. */
@@ -590,7 +594,7 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
   const amp = walking ? SWING * Math.min(1, pace / 0.7) : 0;
   const pose: PigPose = {
     drop: 0, roll: 0, bob: 0, headPitch: 0, headYaw: 0, headDrop: 0, headForward: 0,
-    earFlop: [0, 0], legSwing: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
+    earFlop: [0, 0], legSwing: [0, 0, 0, 0], legTuck: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
   };
   // The tail swishes now and then as a content pig's does, in bouts.
   const bout = Math.max(0, Math.sin(t * 0.8 + phase * 3));
@@ -598,10 +602,11 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
   if (mode === 'rest') { // asleep flat on her side, legs out, as a sow sleeps; her head lifts off the ground to look at you
     pose.roll = LIE;
     pose.legSwing = [-0.25, -0.2, 0.25, 0.3];
+    pose.legTuck = [-0.08, -0.3, -0.08, -0.3]; // the upper pair let down onto the lower
+    pose.earFlop = [0.4, 0.1]; // the upper ear flopped over her face
     pose.headPitch = looking ? -0.2 : 0.05;
     pose.headYaw = looking ? 0.2 : -0.28;
     pose.tailWag *= 0.3;
-    pose.earFlop = [0.15, 0.12];
     return pose;
   }
   if (walking) {
@@ -623,7 +628,7 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
     pose.headForward = 0.05;
     pose.headPitch = 0.8 - 0.1 * shove;
     pose.headYaw = 0.25 * Math.sin(t * 1.3 + phase);
-    pose.earFlop = [0.35 + 0.1 * Math.sin(t * 4.5 + phase - 0.5), 0.35 + 0.1 * Math.sin(t * 4.5 + phase - 0.8)]; // forward over her face, swinging with each shove
+    pose.earFlop = [0.17 + 0.08 * Math.sin(t * 4.5 + phase - 0.5), 0.17 + 0.08 * Math.sin(t * 4.5 + phase - 0.8)]; // forward over her face, swinging with each shove
     const shuffle = 0.07 * Math.sin(t * 1.1 + phase);
     pose.legSwing = [shuffle, -shuffle, -shuffle, shuffle];
   }
@@ -632,7 +637,7 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
     pose.headForward = 0;
     pose.headPitch = -0.22;
     pose.headYaw = look;
-    pose.earFlop = [0.05, 0.06]; // still hanging over her eyes
+    pose.earFlop = [-0.1, -0.08]; // lifted a little, still over her eyes
   }
   return pose;
 }
@@ -646,7 +651,7 @@ export function posePig(model: PigModel, pose: PigPose): void {
   model.ears.forEach((e, k) => e.pivot.rotation.set(EAR.pitch + (pose.earFlop[k] ?? 0), e.side * EAR.yaw, -e.side * EAR.roll));
   const base = [PIG.frontLeg[1], PIG.frontLeg[1], PIG.hindLeg[1], PIG.hindLeg[1]];
   model.legs.forEach((leg, k) => {
-    leg.rotation.x = pose.legSwing[k] ?? 0;
+    leg.rotation.set(pose.legSwing[k] ?? 0, 0, pose.legTuck[k] ?? 0);
     leg.position.y = (base[k] ?? 0) + (pose.legLift[k] ?? 0);
   });
   model.tail.rotation.set(pose.tailLift, 0, pose.tailWag);
