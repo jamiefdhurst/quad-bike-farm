@@ -10,6 +10,11 @@ export const WORLD_SCENES: Scene[] = [
   },
   { id: 'kits', label: 'Stand every piece of every kit in rows by kit in Long Piece at midday, each named on a board, with you at the near edge facing them (#1895): what each kit holds, to look at before building your own; docs/kits.md lists them with their prices', lines: ['weather sunny', 'weather.time 12'], setup: 'kitLineup' },
   { id: 'kitDetailOutside', label: "Put you by the cone course at midday to judge the cones' detail (#738), the second leaning and the third faded (tp me to woodpile for the log yard's stack, tp me to hollowrun for Hollow Run's logs, tp me -216 74 for the brushwood by the south hedge; scene kitDetail for the barn's)", lines: ['weather.kind fair', 'weather.time 12', 'tp me -218 -14'] },
+  {
+    id: 'coneCourse',
+    label: 'Put you ten metres back from the cone course\'s green START cones at midday, facing down it, with your run asked for (#831): the board on your left, the slalom poles in the START cones, the plates 1 to 6 by each gate\'s left cone and the blue FINISH cones at the far end. Get on a quad and ride it; farm.coneRun.clock and farm.coneRun.order follow the run',
+    lines: ['weather.kind fair', 'weather.time 12', 'tp me to cones', 'face me 180', 'farm.coneRun.ask true'],
+  },
   { id: 'snow', label: 'Set up snow falling at midday, in the yard', lines: ['weather snow', 'weather.time 12', 'tp me to yard'] },
   { id: 'snowJob', label: 'A snowy morning with clearing the snow on the board, the RB300 in the yard with its blade fitted and down, and you on it: push the snow off the yard and the drive, then hear the girls when it comes off (job snow done does it at once)', lines: ['weather snow', 'weather.snowCover 0.9', 'weather.time 9', 'job snow board', 'tp rb300 to yard', 'vehicle.rb300.snowBlade true', 'vehicle.rb300.snowBladeDown true', 'tp me rb300'] },
   { id: 'flock', label: 'Put the flock on its half of the hill just past the stream, and you looking at it', lines: ['weather fair', 'weather.time 10'], setup: 'flock' },
