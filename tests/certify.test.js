@@ -178,6 +178,12 @@ suite('which parts a change needs', () => {
     expect(envFor(play, shell)).toStrictEqual({ PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_PART: 'play', SMOKE_DEV: '1' });
     expect(envFor(build, shell)).toStrictEqual(shell);
   });
+  it('takes SMOKE_SCENES out of both smoke parts, so a certified run plays every scene whatever the shell asks (#2128)', () => {
+    const shell = { PATH: '/bin', SMOKE_SCENES: 'girlbench' };
+    const [, , , , load, play] = steps({ unit: true, smoke: true });
+    expect(envFor(load, shell)).toStrictEqual({ PATH: '/bin', SMOKE_PART: 'load' });
+    expect(envFor(play, shell)).toStrictEqual({ PATH: '/bin', SMOKE_PART: 'play', SMOKE_DEV: '1' });
+  });
   it('takes SMOKE_GL out of both smoke parts, so a certified run on the Mac draws on its GPU whatever the shell asks (#2066)', () => {
     const shell = { PATH: '/bin', SMOKE_GL: 'software' };
     const [, , , , load, play] = steps({ unit: true, smoke: true });

@@ -30,6 +30,7 @@
 //   SMOKE_GL=software              draw in software as CI does; on a Mac outside CI it draws on the GPU (#2066), and the first line names what drew it
 //   SMOKE_PART=load                only load, measure the frame budget, run the phases and load the seed again to compare what it dealt (CI's Smoke load job, on the build)
 //   SMOKE_PART=play                only load, make the girls and sound run, do every action, ride and scene, and measure what that reached (CI's Smoke play job, SMOKE_DEV=1)
+//   SMOKE_SCENES=girlbench         the play part with only those scenes (by commas) after the girls and sound are made to run, and no reach measured (#2128)
 // With no SMOKE_PART it runs both parts in one load, as before the split (#1182). Each part fails on the same errors, so neither job is blind to a fault.
 import { existsSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
@@ -61,6 +62,14 @@ if (!['', 'load', 'play'].includes(PART)) {
 }
 const LOADS = PART !== 'play'; // the frame budget and the weather phases
 const PLAYS = PART !== 'load'; // the girls and sound made to run, every action, ride and scene, and what the run reached
+// SMOKE_SCENES=girlbench (or a list, by commas): the play part runs only those scenes, straight after the girls and the sound are made to run (#2128),
+// so what one scene builds in play shows every time, not only on a run where nothing before it happened to build it first. What the run reached
+// and the known makers that built nothing are not held to it, as most of the run is left out.
+const ONLY_SCENES = (process.env.SMOKE_SCENES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+if (ONLY_SCENES.length && !PLAYS) {
+  console.error('smoke: SMOKE_SCENES runs scenes, which only the play part does: leave SMOKE_PART unset or make it play.');
+  process.exit(2);
+}
 
 // On the Mac's GPU outside CI, about 20 s quicker a load; in software in CI, off a Mac or with SMOKE_GL=software, as a runner with no GPU must (#2066).
 const GL = smokeGL();
@@ -127,7 +136,7 @@ async function run() {
     await page.evaluateOnNewDocument(installBuildCounter, KINDS);
   }
   // What the run reaches, per file (smokeCoverage.mjs). Whole functions, not blocks: block coverage doubled the world's build on the dev server (#1212).
-  if (!built && PLAYS) await page.coverage.startJSCoverage({ resetOnNavigation: false, useBlockCoverage: false });
+  if (!built && PLAYS && !ONLY_SCENES.length) await page.coverage.startJSCoverage({ resetOnNavigation: false, useBlockCoverage: false });
   await page.goto(`${base}?smoke&${QUERY}`, { waitUntil: 'load' });
   try {
     await waitForReady(page);
@@ -167,7 +176,7 @@ async function run() {
     const b = checkBuilt(await page.evaluate(readBuilt));
     builtRows = builtSummary(b);
     console.log(`built in play: ${b.total} things in ${b.frames} frames${b.makers.length ? `\n${b.makers.map((m) => `  ${m.issue ? `#${m.issue}` : 'NEW  '} ${m.maker}: ${m.kinds}, in ${m.frames} frames`).join('\n')}` : ''}`);
-    for (const f of [...b.failures, ...b.stale]) note(f);
+    for (const f of [...b.failures, ...(ONLY_SCENES.length ? [] : b.stale)]) note(f); // a few scenes alone can't show a known maker is stale
   } else if (PLAYS) console.log('built in play: not counted (it needs the dev server: SMOKE_DEV=1)');
   if (PLAYS) {
     // What the traffic's `spares` is set from (#1827): the most of each body out at once over the run, and any copy made in play.
@@ -187,6 +196,7 @@ async function run() {
   const ran = await page.evaluate(() => game.firstFrameDone === true);
   if (!ran) note('no frame ever finished');
   if (!PLAYS) console.log('reached: not measured (the play part measures it)');
+  else if (ONLY_SCENES.length) console.log(`reached: not measured (SMOKE_SCENES runs only ${ONLY_SCENES.join(', ')})`);
   else if (!built) {
     const entries = await page.coverage.stopJSCoverage();
     const { rows, failures } = checkShares(sharesOf(bytesByFile(entries)));
@@ -321,7 +331,7 @@ async function play(page, note) {
   if (!madeToRun.radio) note(`no radio was heard in ${MADE_TO_RUN_SECONDS} s of game time, so the radio's live path did not run`);
   for (const c of madeToRun.girls) if (!c.chose) note(`${c.name} chose nothing in ${MADE_TO_RUN_SECONDS} s of game time (${c.state}${c.goal ? ` to ${c.goal}` : ''}${c.waiting ? `, ${c.waiting}` : ''})`);
   // Then everything a player and the girls can do, each read from the game's own list (tools/smokeActions.mjs).
-  const stages = [
+  const stages = ONLY_SCENES.length ? [['scenes', runEveryScene, { wait: ACTION_WAIT_MS, only: ONLY_SCENES }]] : [
     ['girl actions', doGirlActions, { wait: ACTION_WAIT_MS, leftOut: GIRL_ACTIONS_LEFT_OUT, vehicle: 'farm300' }],
     ['deliveries', deliverEach, { wait: ACTION_WAIT_MS }], // first, so the vehicles it brings are used by what follows (#1347)
     ['collections', collectEach, { wait: ACTION_WAIT_MS }], // then one of them taken away again, so what follows runs over the fleet without it (#1348)
@@ -338,6 +348,7 @@ async function play(page, note) {
     const r = await page.evaluate(fn, arg);
     console.log(`${name}: ${r.ran} of ${r.listed} done in ${Math.round((Date.now() - started) / 1000)} s`);
     for (const ride of r.rides ?? []) console.log(`  ride ${ride.id}: moved ${ride.moved.toFixed(2)} m${ride.leftOut ? ` (not held to it: ${ride.leftOut})` : ''}`);
+    for (const line of r.said ?? []) console.log(`  ${line}`);
     if (!r.listed) note(`${name}: the list came back empty, so nothing of it was tried`);
     for (const p of r.problems) note(p);
   }
