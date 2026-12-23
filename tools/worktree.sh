@@ -24,7 +24,8 @@ case "$cmd" in
     mkdir -p "$base"
     git -C "$main" worktree add -q -b "issue-$issue-$slug" "$dir" origin/main
     # Shared with the main checkout: the installed packages, and .scratch (voice cache and venvs, headless scripts).
-    # If the item changes package.json, replace the node_modules link with a real `npm ci` in the worktree.
+    # If the item changes package.json, replace the node_modules link with a real `npm ci` in the worktree. Vite's cache of the packages is
+    # each checkout's own, in .vite (vite.config.js, #2097), so one worktree's dev server never bundles them again under another's page.
     ln -s "$main/node_modules" "$dir/node_modules"
     ln -s "$main/.scratch" "$dir/.scratch"
     echo "$dir"

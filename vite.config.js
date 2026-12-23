@@ -71,6 +71,10 @@ function playLogFile() {
 }
 
 export default defineConfig({
+  // Each checkout's own pre-bundled dependencies (#2097). The default is node_modules/.vite, and a worktree's node_modules is a link to the main
+  // checkout's (tools/worktree.sh), so every dev server shared one and each bundled it again from its own root, under a page another was loading
+  // (a 504 "Outdated Optimize Dep" that hung the smoke test's play part). Ignored by git; it goes with the worktree.
+  cacheDir: `${root}.vite`,
   plugins: [wasm(), playLogFile()],
   define: {
     __GIT_LOG__: JSON.stringify(gitLog()),

@@ -6,6 +6,9 @@ dist/
 # Scratch work, recordings caches, venvs and headless-check scripts: local to each machine, never committed.
 .scratch
 
+# Vite's cache of pre-bundled dependencies, each checkout's own (vite.config.js, #2097).
+.vite/
+
 # Editor settings are each person's own.
 .vscode/
 

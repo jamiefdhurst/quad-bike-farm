@@ -94,6 +94,12 @@ describe('perf report', () => {
     expect(allocLists('spawn', a)).toContain("UNDER THE GAME'S OWN\n  2000.0 KB/f  update src/game.ts:10");
   });
 
+  it('names a dependency pre-bundled in the checkout\'s .vite by its file, without the server\'s port (#2097)', () => {
+    const deps = { head: node('(root)', '', 0, [node('Vector3', 'http://localhost:51234/.vite/deps/three.js?v=1a2b', 1024)]) };
+    const a = allocSummary(deps, { seconds: 1, frames: 1, own: (u) => u.includes('/src/'), top: 15 });
+    expect(a.self[0].name).toBe('Vector3 .vite/deps/three.js:10');
+  });
+
   it('keeps the allocation in the result, before and after, with an over-budget line', () => {
     const run = (kb) => ({ load: {}, spots: {}, alloc: { spawn: { mbS: kb / 16, kbFrame: kb, self: [], under: [] } } });
     const before = combineRuns([run(4400), run(4500)]);

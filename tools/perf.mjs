@@ -584,7 +584,7 @@ function shaderSplit(prof, prep) {
   const byId = new Map(prof.nodes.map((n) => [n.id, n]));
   const parent = new Map();
   for (const n of prof.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
-  const key = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.replace(/.*\/(src|node_modules|assets)\//, '$1/').replace(/\?.*/, '')}:${n.callFrame.lineNumber + 1}`;
+  const key = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.replace(/.*\/(src|node_modules|\.vite|assets)\//, '$1/').replace(/\?.*/, '')}:${n.callFrame.lineNumber + 1}`;
   const parts = { js: 0, webgl: 0, other: 0, idle: 0, gc: 0, program: 0 };
   const webgl = new Map();
   const js = new Map();
@@ -643,7 +643,7 @@ async function profile(page, seconds, when = 'at the spawn') {
   for (const n of prof.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
   const self = new Map();
   prof.samples.forEach((id, i) => self.set(id, (self.get(id) ?? 0) + (prof.timeDeltas[i] ?? 0)));
-  const key = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.replace(/.*\/(src|node_modules|assets)\//, '$1/').replace(/\?.*/, '')}:${n.callFrame.lineNumber + 1}`;
+  const key = (n) => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.replace(/.*\/(src|node_modules|\.vite|assets)\//, '$1/').replace(/\?.*/, '')}:${n.callFrame.lineNumber + 1}`;
   const incl = new Map();
   const selfF = new Map();
   for (const [id, t] of self) {

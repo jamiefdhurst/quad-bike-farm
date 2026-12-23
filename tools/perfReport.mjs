@@ -69,8 +69,8 @@ export function incomparable(before, after) {
 /** Where `--alloc` samples the heap (#1785): sat in the car at the spawn as the game opens, and on a quad ridden flat out. */
 export const ALLOC_PLACES = { spawn: 10, ride: 20 }; // seconds each
 
-/** The key a profile's call frame is listed under: the function, its file and its line. */
-const frameKey = (f) => `${f.functionName || '(anon)'} ${f.url.replace(/.*\/(src|node_modules|assets)\//, '$1/').replace(/\?.*/, '')}:${f.lineNumber + 1}`;
+/** The key a profile's call frame is listed under: the function, its file and its line (a dependency's from the checkout's .vite, #2097). */
+const frameKey = (f) => `${f.functionName || '(anon)'} ${f.url.replace(/.*\/(src|node_modules|\.vite|assets)\//, '$1/').replace(/\?.*/, '')}:${f.lineNumber + 1}`;
 
 /**
  * Chrome's sampling heap profile (`HeapProfiler.stopSampling`) as totals and two lists: MB a second and KB a frame, the `top` functions that
