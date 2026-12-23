@@ -220,6 +220,24 @@ describe('the tin\'s coins and notes (#1390)', () => {
       }
     }
     expect(through).toEqual([]);
+    // And each rests on something: somewhere under it, it comes within half a millimetre of the paper or of a piece below it.
+    const paper = flat[0].mesh.getWorldPosition(new THREE.Vector3()).y - COINS.copper.t / 2; // the first copper lies flat on the paper
+    const floating = [];
+    flat.forEach(({ name }, a) => {
+      let gap = Infinity;
+      grid.forEach((_, i) => {
+        const under = maps[a][i][1];
+        if (under === undefined) return;
+        let support = paper;
+        maps.forEach((m, b) => {
+          const top = m[i][0];
+          if (b !== a && top !== undefined && top <= under + 0.0001) support = Math.max(support, top);
+        });
+        gap = Math.min(gap, under - support);
+      });
+      if (gap > 0.0005) floating.push(`${name} ${(gap * 1000).toFixed(1)} mm over what is under it`);
+    });
+    expect(floating).toEqual([]);
   });
 
   it('stands the top step\'s notes up on their long edges, over the rim', () => {
