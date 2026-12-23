@@ -6,6 +6,7 @@ import { jobSpec, yardFilter, type HandPart } from './handJob.ts';
 import { isTuneKind } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
 import { needs } from '../core/needs.ts';
+import { nodeMiddle } from './partReach.ts';
 import type { HandJobHost } from './handJobHost.ts';
 import type { Workshop, WorkshopUnit } from './workshop.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
@@ -180,7 +181,12 @@ export class YardPick {
         where[p.part] ??= p;
       }
     }
-    return groupByPart(list).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
+    // A job the quick way on a node a job by hand's part is on (the engine, at its mounts; a quad's air box clips) goes on that part: one
+    // target there with a wheel of both, not two in one place, where the look took whichever came first (#1878).
+    const byNode = new Map<THREE.Object3D, string>();
+    for (const p of Object.values(where)) if (p && !p.part.startsWith('quick:') && !byNode.has(p.node)) byNode.set(p.node, p.part);
+    const onPart = (part: string): string => (part.startsWith('quick:') ? byNode.get(needs(where[part], `the ${part}`).node) ?? part : part);
+    return groupByPart(list.map((l) => ({ ...l, part: onPart(l.part) }))).map((g) => ({ ...g, ...needs(where[g.part], `the ${g.part}`) }));
   }
 
   update(dt: number): void {
@@ -207,12 +213,12 @@ export class YardPick {
     for (const p of this.proxies.slice(groups.length)) p.removeFromParent();
   }
 
-  /** The middle of a node no job by hand names, in its own frame. */
+  /**
+   * The middle of a node no job by hand names, in its own frame: where a job by hand's target would be on it (#1878: the box round all it
+   * carried put the rusty quad's plug cap's 18 cm from the cap, by the sediment bowl's, which a look at the cap then took).
+   */
   quickSpot(node: THREE.Object3D): THREE.Vector3 {
-    const box = new THREE.Box3().setFromObject(node);
-    if (box.isEmpty()) return new THREE.Vector3();
-    node.updateWorldMatrix(true, false);
-    return node.worldToLocal(box.getCenter(new THREE.Vector3()));
+    return nodeMiddle(node);
   }
 
   makeProxy(i: number): THREE.Mesh {

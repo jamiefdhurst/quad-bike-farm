@@ -17,7 +17,7 @@ import { isRecord } from '../core/saveData.ts';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot, type PodRackLike } from './kitYardSteps.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { Interactable } from '../interaction/interaction.ts';
-import { partReport, reportText, middleOf, lookFrom, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
+import { partReport, reportText, middleOf, lookFrom, drawsSomething, shownMiddle, nodeMiddle, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
 import { buildingBlocks } from '../npc/sight.ts';
 import type { Building } from '../npc/detour.ts';
@@ -488,15 +488,13 @@ export class HandJobHost {
     const at = part?.at;
     const offset = part?.near ? null : part?.offset; // a marker by another part is at its own spot (nearMark)
     const side = model ? this.sideOf(node, model) : null;
-    if (part?.inboard || part?.near || part?.spot) v.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    // A marker behind the wheel is the spot itself (#1467); where the model draws the part by its name, it is that (#1878: the Yak's bay
+    // draws its oil filler and dipstick, built in the bay's frame, whose origin was at the ground under the middle of the bed).
+    if ((part?.inboard || part?.near || part?.spot) && !(node instanceof THREE.Mesh)) v.set(0, 0, 0);
     else if (at && part.onHub) v.copy(this.onWheel(node, at, side ?? this.sideOf(node))); // a valve on the wheel in place (#1470)
     else if (at) v.copy(this.onWheel(node, at, side));
     else if (offset) v.fromArray(offset); // a fixture's: up from its foot to where you work it (the washer's sink)
-    // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
-    else if (node instanceof THREE.Mesh) {
-      node.geometry.computeBoundingSphere();
-      v.copy(needs(node.geometry.boundingSphere, "the mesh's bounds").center);
-    } else v.set(0, 0.012, 0);
+    else nodeMiddle(node, v);
     if (part?.nudge) v.add(new THREE.Vector3().fromArray(part.nudge)); // the carb's screws and jet, apart from each other (#1470)
     return v;
   }
@@ -591,7 +589,8 @@ export class HandJobHost {
   available(key: string): boolean {
     const node = this.nodes[key];
     if (!this.hand || this.game.player.isRiding || !node) return false; // a proxy from an earlier job, whose part this vehicle hasn't shown yet
-    const back = !!this.off[key] && this.hand.act?.on === key; // a cover taken off, its step to put it back: you point where it goes
+    // A cover taken off, its step to put it back, or a part put back that is off the vehicle (the silencer, #1878): you point where it goes.
+    const back = this.hand.act?.on === key && (!!this.off[key] || !!this.hand.act.back);
     for (let o = back ? node.parent : node; o && o !== this.unitNow.quad.model; o = o.parent) if (!o.visible) return false;
     if (this.bench.held) return key === this.hand.act?.on; // the old part held up: E on where it came from lays it on the bench
     return !this.off[key] || back;
@@ -974,21 +973,36 @@ export class HandJobHost {
     this.lookIn -= dt;
     if (this.lookIn > 0) return;
     this.lookIn = 0.1;
+    // The step's part (#1878: it was the plug on every job that names one), at its target, where you look at it: a node's origin is not
+    // always on it (a mesh built in its parent's frame). On every job, not only one whose parts are drawn over the bodywork: a bike's plug
+    // under its tank or a car's battery behind the air cleaner is as hidden from where you stand.
     const g = this.hand?.guide();
-    const node = this.nodes?.plug ?? (g && this.nodes[g.part]);
+    const key = g?.part ?? null;
+    const node = (key ? this.nodes[key] : null) ?? this.nodes?.plug;
     const cam = this.game.camera;
-    if (!node || !cam || !this.unit || !this.xray || this.handNow.parts[String(g?.part)]?.fixture) return this.unfade(); // nothing to cut away at the washer
-    const at = node.getWorldPosition(new THREE.Vector3());
+    const part = key ? this.handNow.parts[key] : null;
+    if (!node || !cam || !this.unit || part?.fixture || part?.whole) return this.unfade(); // nothing to cut away at the washer, or round a tarp
+    const target = key ? this.proxies[key] : null;
+    // What you look at on it: its drawn middle (the plug in its seat), as the reach report has it (partReach.ts middleOf); a spot's ball.
+    const at = (part && !isSpot(part) ? shownMiddle(node) : null) ?? (target?.parent ? target : node).getWorldPosition(new THREE.Vector3());
     const eye = cam.getWorldPosition(new THREE.Vector3());
     const far = eye.distanceTo(at);
     const hits = new Set<THREE.Mesh>();
     if (far < REACH + 1) {
       this.ray.set(eye, at.clone().sub(eye).normalize());
-      this.ray.far = far - 0.09; // short of the head the part is on, which must stay solid
+      this.ray.far = far + 0.06;
       this.ray.camera = cam;
+      const own = new Set<THREE.Object3D>();
+      node.traverse((o) => own.add(o)); // (the plug in its seat is under it)
       const meshes: THREE.Mesh[] = [];
-      this.unit.quad.model.traverse((o) => o instanceof THREE.Mesh && o.visible && !this.xrayed.has(o) && meshes.push(o)); // (a sprite is no mesh)
-      for (const h of this.ray.intersectObjects(meshes, false)) if (h.object instanceof THREE.Mesh) hits.add(h.object);
+      const drawn = (m: THREE.Mesh): boolean => (Array.isArray(m.material) ? m.material : [m.material]).some(drawsSomething);
+      // (A sprite is no mesh.) The part's own meshes even drawn over the bodywork, to find its face by.
+      this.unit.quad.model.traverse((o) => o instanceof THREE.Mesh && o.visible && (own.has(o) || !this.xrayed.has(o)) && drawn(o) && meshes.push(o));
+      const found = this.ray.intersectObjects(meshes, false);
+      // Up to the part's own face (#1878: a seat's edge 1 cm in front of a bike's plug cap stayed solid); a marker in a head, short of the
+      // head, which must stay solid.
+      const cut = found.find((h) => own.has(h.object))?.distance ?? far - 0.09;
+      for (const h of found) if (h.distance < cut && !own.has(h.object) && h.object instanceof THREE.Mesh) hits.add(h.object);
     }
     for (const [m, mat] of this.faded) {
       if (hits.has(m)) continue;

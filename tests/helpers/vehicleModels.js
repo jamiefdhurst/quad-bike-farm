@@ -11,8 +11,8 @@ export function fakeCanvas() {
 
 export const ALL_SPECS = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
 
-/** [{ id, spec, model, layout }] for every vehicle, built fresh. Call from a beforeAll. */
-export async function buildAllModels() {
+/** [{ id, spec, model, layout }] for every vehicle (or only those whose ids are in `only`), built fresh. Call from a beforeAll. */
+export async function buildAllModels(only = null) {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { buildQuadModel } = await import('../../src/vehicle/quadModel.ts');
   const { buildMiniMotoModel } = await import('../../src/vehicle/miniMotoModel.ts');
@@ -30,7 +30,7 @@ export async function buildAllModels() {
   const { TRACTOR_LAYOUT } = await import('../../src/vehicle/tractorModel.ts');
   const { UTV_LAYOUT } = await import('../../src/vehicle/utvModel.ts');
   const { TOR_LAYOUT, CRAG_LAYOUT } = await import('../../src/vehicle/cabModel.ts');
-  return ALL_SPECS.map((spec) => {
+  return ALL_SPECS.filter((spec) => !only || only.includes(spec.id)).map((spec) => {
     const o = { bodyColor: spec.bodyColor, dashStyle: spec.dashStyle };
     let model;
     let layout = QUAD_LAYOUT;

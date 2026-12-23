@@ -65,19 +65,30 @@ export function shown(node: THREE.Object3D): boolean {
   return true;
 }
 
-/** Whether `m` is drawn: a visible mesh whose material shows (not an unseen target). */
-function isDrawn(o: THREE.Object3D): o is THREE.Mesh {
-  if (!(o instanceof THREE.Mesh) || !o.visible) return false;
-  const mats: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
-  return mats.some((m) => m.visible);
+/**
+ * Whether material `m` draws something there: shown, and not light added over the scene (a headlamp's beam, always drawn and at nothing
+ * when the lamp is off, reaches 7 m ahead of the bars it hangs on: #1878).
+ */
+export function drawsSomething(m: THREE.Material): boolean {
+  return m.visible && m.blending !== THREE.AdditiveBlending;
 }
 
-/** The drawn meshes under `root` that are shown, leaving out any of `skip` (the parts' unseen targets and what is under them). */
-function drawnMeshes(root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D> = new Set()): THREE.Mesh[] {
+/** Whether `m` is drawn: a visible mesh whose material shows (not an unseen target), and with `light`, a beam of light too. */
+function isDrawn(o: THREE.Object3D, light = false): o is THREE.Mesh {
+  if (!(o instanceof THREE.Mesh) || !o.visible) return false;
+  const mats: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
+  return mats.some((m) => (light ? m.visible : drawsSomething(m)));
+}
+
+/**
+ * The drawn meshes under `root` that are shown, leaving out any of `skip` (the parts' unseen targets and what is under them). A part's
+ * shape leaves out a beam of light; the vehicle's footprint and floor (`light`) still count it, as #2117 measured them.
+ */
+function drawnMeshes(root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D> = new Set(), light = false): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   const walk = (o: THREE.Object3D): void => {
     if (!o.visible || skip.has(o)) return;
-    if (isDrawn(o)) out.push(o);
+    if (isDrawn(o, light)) out.push(o);
     for (const c of o.children) walk(c);
   };
   walk(root);
@@ -103,7 +114,7 @@ function footprint(model: THREE.Object3D): THREE.Box3 {
   const box = new THREE.Box3();
   const b = new THREE.Box3();
   const m = new THREE.Matrix4();
-  for (const mesh of drawnMeshes(model)) {
+  for (const mesh of drawnMeshes(model, new Set(), true)) {
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     if (mesh.geometry.boundingBox) box.union(b.copy(mesh.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, mesh.matrixWorld)));
   }
@@ -112,7 +123,7 @@ function footprint(model: THREE.Object3D): THREE.Box3 {
 
 /** The floor under the vehicle: the foot of its drawn meshes. */
 export function floorUnder(model: THREE.Object3D): number {
-  const box = worldBox(drawnMeshes(model));
+  const box = worldBox(drawnMeshes(model, new Set(), true));
   return box.isEmpty() ? model.getWorldPosition(new THREE.Vector3()).y : box.min.y;
 }
 
@@ -168,6 +179,38 @@ function shapeOf(p: PartAim, parts: readonly PartAim[]): THREE.Mesh[] {
 export function middleOf(p: PartAim, parts: readonly PartAim[] = [p]): THREE.Vector3 | null {
   const shape = shapeOf(p, parts);
   return shape.length ? worldBox(shape).getCenter(new THREE.Vector3()) : targetMiddle(p);
+}
+
+/**
+ * Where on `node` its target goes, in its own frame, into `out`: a mesh built in its parent's frame (the cap's tube) has its middle in its
+ * geometry, not at its origin; a group at the middle of what it draws, hidden or not (#1878: a car's bonnet was at its hinge, and a silencer
+ * off still has its place); a marker, which draws nothing, just above its spot.
+ */
+export function nodeMiddle(node: THREE.Object3D, out = new THREE.Vector3()): THREE.Vector3 {
+  if (node instanceof THREE.Mesh) {
+    node.geometry.computeBoundingSphere();
+    const sphere = node.geometry.boundingSphere;
+    return sphere ? out.copy(sphere.center) : out.set(0, 0, 0);
+  }
+  node.updateWorldMatrix(true, true);
+  const inv = node.matrixWorld.clone().invert();
+  const box = new THREE.Box3();
+  const b = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  node.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mats: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
+    if (!mats.some(drawsSomething)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    if (o.geometry.boundingBox) box.union(b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)));
+  });
+  return box.isEmpty() ? out.set(0, 0.012, 0) : box.getCenter(out);
+}
+
+/** The middle in world space of what `node` shows (its drawn meshes that are shown), or null where it shows nothing: a marker. */
+export function shownMiddle(node: THREE.Object3D): THREE.Vector3 | null {
+  const shape = drawnMeshes(node);
+  return shape.length ? worldBox(shape).getCenter(new THREE.Vector3()) : null;
 }
 
 /** At most this many of a shape's corners are read to find its edges, every so many taken from a big one (a tarp). */
