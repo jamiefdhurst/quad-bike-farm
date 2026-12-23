@@ -119,6 +119,7 @@ describe('the runs\' ground (#1396)', () => {
     expect(HOUSE.rampFoot.z).toBeCloseTo((HEN_HOUSE.popHole.z0 + HEN_HOUSE.popHole.z1) / 2, 6);
     expect(HOUSE.feeder).toEqual(HEN_HOUSE.feeder);
     expect(HOUSE.half).toEqual({ x: HEN_HOUSE.depth / 2, z: HEN_HOUSE.width / 2 });
+    expect(HOUSE.drinker).toEqual(HEN_HOUSE.drinker); // the hens keep out of it (#1397)
     expect(ARK_DOOR.x).toBeCloseTo(PIG_ARK.board + 0.05, 6);
   });
 

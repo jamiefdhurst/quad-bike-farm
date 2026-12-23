@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-50 kit modules, 238 pieces.
+51 kit modules, 240 pieces.
 
 ## Kits by thing
 
@@ -26,6 +26,15 @@ A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbe
 `src/world/kits/concretePaint.ts`: The brush work under the concrete textures.
 
 No pieces of its own: Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit.
+
+### Farm animals
+
+`src/world/kits/farmAnimals.ts`: The farm's animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, and the sheep, #885, join it).
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `henModel` | A British backyard hen about 40 cm tall, facing +z: round body tipped forward, tail up, layered feathers, red comb and wattles, yellow beak, scaly legs with three toes forward; posed with henPose and poseHen | breed | hybrid, speckled, sussex |  | 7 | 6,268 | 1 | 2 |
+| `henTexture` | A hen breed's painted atlas: layered body feathers, wing, tail, neck hackles, head, fluff, comb, scaly legs, beak and eye | breed | hybrid, speckled, sussex |  | 1 | 2 | 1 | 0 |
 
 ### Fencing
 
@@ -209,7 +218,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 35 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 36 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 

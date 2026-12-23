@@ -32,7 +32,24 @@ export function orchardSpots(pen: Rect, sty: Rect): { henHouse: { x: number, z: 
  * The hen house's own places from its middle (orchardKit.ts `HEN_HOUSE`: the foot of its ramp, under its pop-hole, and its feeder), and the ark's
  * doorway (`PIG_ARK`). Written here, as the ground is painted without building either; tests/orchardRuns.test.js holds them to the kit's.
  */
-export const HOUSE = { half: { x: 0.5, z: 0.7 }, rampFoot: { x: 1.3, z: -0.31 }, feeder: { x: 1.4, z: 0.55 } };
+export const HOUSE = { half: { x: 0.5, z: 0.7 }, rampFoot: { x: 1.3, z: -0.31 }, feeder: { x: 1.4, z: 0.55 }, drinker: { x: 1.05, z: -1.0 } };
+
+/**
+ * What the hens keep out of in their run (#1397), each rectangle wide enough for half a hen (12 cm) round the thing: the house with its nest box
+ * (1 m out on its +z end), the ramp from the pop-hole to its foot, and the feeder's and the drinker's pans. A hen walked through all of them before.
+ */
+export function henKeepOut(pen: Rect, sty: Rect): Rect[] {
+  const { henHouse: c } = orchardSpots(pen, sty);
+  const half = 0.12;
+  const box = (x0: number, x1: number, z0: number, z1: number): Rect => ({ minX: c.x + x0 - half, maxX: c.x + x1 + half, minZ: c.z + z0 - half, maxZ: c.z + z1 + half });
+  const pan = (p: { x: number, z: number }): Rect => box(p.x - 0.17, p.x + 0.17, p.z - 0.17, p.z + 0.17);
+  return [
+    box(-HOUSE.half.x, HOUSE.half.x, -HOUSE.half.z, 1.0), // the nest box reaches 1 m out on the +z end
+    box(HOUSE.half.x, HOUSE.rampFoot.x, HOUSE.rampFoot.z - 0.11, HOUSE.rampFoot.z + 0.11),
+    pan(HOUSE.feeder),
+    pan(HOUSE.drinker),
+  ];
+}
 export const ARK_DOOR = { x: 1.2, z: 0 };
 
 const SALT = { run: 300, scratch: 301, dropping: 302, feather: 303, grain: 304, tuft: 305, sty: 306, hoof: 307, straw: 308, wet: 309 };
