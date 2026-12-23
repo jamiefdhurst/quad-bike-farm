@@ -25,7 +25,7 @@ import { cairnAt, CAIRN } from './hill.ts';
 import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
-import { BUILT_KINDS } from './fieldLandmarks.ts';
+import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
@@ -38,6 +38,7 @@ import { farmsteadKitThings, type gardenSides, type YardSpots, type KitThing } f
 import { laneTreeSpots, laneTreeThings, backLaneThings, busStopThing, laneCottageThings, skipDraws, BACK_LANE_DRAWS_BEFORE_TREES } from './lanePlaces.ts';
 import { moorThings, type MoorSpots } from './moorPlaces.ts';
 import { villageThings } from './villagePlaces.ts';
+import { woodThings, type LeanTo } from './woodPlaces.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -144,6 +145,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   jumpRamp?: (Spot & { width: number, length: number, yaw: number }) | null,
   strawBaleSpots?: Pt[] | null,
   brushwood?: Pt[] | null,
+  logYard?: { scenery?: { leanTo: LeanTo, block: Spot } | null } | null,
   jerryCanSpots?: Array<Spot & { where?: string | null }> | null,
   farmAnimals?: { pen: PlaceRect, sty: PlaceRect } | null,
   farmstead?: {
@@ -151,7 +153,7 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
     garden?: Parameters<typeof gardenSides>[0] | null, yard?: YardSpots | null,
   } | null,
   silage?: Pt | Spot | null,
-  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null }>,
+  fieldLandmarks: Array<{ kind: string, field: string, at?: Pt, rx?: number, rz?: number, trees?: Pt[] | null, willows?: Pt[] | null, yaw?: number, gap?: number }>,
   reserved: PlacementReserved,
   trackPoints: Pt[],
 };
@@ -415,6 +417,8 @@ export function farmPlacements(
       if (kind) add(disc('tree', `the wood's ${kind}`, x, z, TRUNK_RADIUS[kind] * 1.1, true, { owner: 'wood' }));
     });
   }
+  // The Fern Trail's roots, log, posts and marker, the woodpile's scenery and the veteran oak (woodPlaces.ts, #1229).
+  if (woods) for (const k of woodThings(woods, layout.logYard?.scenery, layout.woods?.oak)) add(fromKit(k));
 
   // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
   for (const l of layout.fieldLandmarks) {
@@ -428,6 +432,8 @@ export function farmPlacements(
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
     else add(disc('landmark', `the ${l.kind}`, place()[0], place()[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
   }
+  // What the landmarks stand (landmarkProps.ts `buildFieldLandmarks`, #1229): the old gateposts' posts, the roller and each tree's trunk.
+  for (const k of landmarkFittings(layout.fieldLandmarks)) add(fromKit(k));
   // The cairn beside the flask rock (hillProps.ts `buildViewpoint`, #899), solid.
   const viewpoint = layout.hill?.viewpoint;
   if (viewpoint) {

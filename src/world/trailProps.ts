@@ -10,8 +10,11 @@ import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGe
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
+import { POST_BAND, MARKER, WAY_POST_HALF, faceYaw } from './woodPlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Woods } from './woods.ts';
+
+export { POST_BAND, MARKER, faceYaw }; // their home is woodPlaces.ts now (#1229), where the placement list reads them
 
 /** The builders' context as the trail's things read it. */
 type TrailContext = Pick<BuildContext, 'scene' | 'heights' | 'random' | 'fixedBox' | 'physics' | 'RAPIER' | 'drawDistance' | 'autumn'>;
@@ -20,7 +23,6 @@ type TrailContext = Pick<BuildContext, 'scene' | 'heights' | 'random' | 'fixedBo
 type Trail = NonNullable<NonNullable<Woods>['trail']>;
 
 const UP = new THREE.Vector3(0, 1, 0);
-export const POST_BAND = 0.114; // m: the blue band round a way-marker post
 export const DISC_RADIUS = 0.05; // m: the arrow disc on it, which has to stay inside the band
 const BLUE = '#1f5fa8'; // the band on the posts: a blue-graded route, as the Forestry England trails are
 
@@ -190,7 +192,7 @@ function buildPosts(c: TrailContext, trail: Trail, group: THREE.Group): void {
     put('wood', worldBox(0.13, 0.08, 0.13, 1), 0, 0.14, 0); // a foot where it meets the ground
     put('band', worldBox(POST_BAND, 0.2, POST_BAND, 1), 0, 1.35, 0);
     put('disc', new THREE.CircleGeometry(DISC_RADIUS, 16), 0, 1.35, 0.0575); // narrower than the 0.114 band, so its edge stays on the post
-    fixedBox(p.x, y + 0.7, p.z, 0.055, 0.8, 0.055);
+    fixedBox(p.x, y + 0.7, p.z, WAY_POST_HALF, 0.8, WAY_POST_HALF); // as the placement list has it (woodPlaces.ts `woodThings`)
   }
   for (const kind of ['wood', 'band', 'disc'] as const) { // as they were made, wood first
     if (!parts[kind].length) continue;
@@ -198,31 +200,6 @@ function buildPosts(c: TrailContext, trail: Trail, group: THREE.Group): void {
     mesh.castShadow = kind === 'wood';
     group.add(mesh);
   }
-}
-
-/** The marker's size in metres (the post's face, its bands and plate), which the lettering's boxes are checked against (tests/trailMarkers.test.js). */
-export const MARKER = {
-  w: 0.26, d: 0.14, h: 1.2, below: 0.15, // the post: its face is w by h, and it is set `below` m into the ground
-  name: { lines: ['FERN', 'TRAIL'], box: [0.04, 0.4] }, // the routed name, as fractions of the face's height from the top
-  band: { y: 0.62, h: POST_BAND }, // the blue band's middle, above the ground
-  plate: { w: 0.19, h: 0.07, y: 0.43, text: 'Two-wheelers' }, // no longer than a hand
-};
-
-/** The way the marker's face looks: towards the lead-in point 5 m up it towards the gate, which is where you come from. */
-export function faceYaw(x: number, z: number, leadIn: readonly (readonly number[])[]): number {
-  let best: { d: number, x: number, z: number, dx?: number, dz?: number, len?: number } = { d: Infinity, x: leadIn[0][0], z: leadIn[0][1] };
-  for (let i = 0; i + 1 < leadIn.length; i++) {
-    const [ax, az] = leadIn[i];
-    const [bx, bz] = leadIn[i + 1];
-    const len2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
-    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / len2));
-    const px = ax + (bx - ax) * t;
-    const pz = az + (bz - az) * t;
-    const d = Math.hypot(px - x, pz - z);
-    if (d < best.d) best = { d, x: px, z: pz, dx: ax - bx, dz: az - bz, len: Math.sqrt(len2) };
-  }
-  const k = best.len ? 5 / best.len : 0; // towards the start of the lead-in, the gate
-  return Math.atan2(best.x + (best.dx ?? 0) * k - x, best.z + (best.dz ?? 0) * k - z);
 }
 
 /** The marker at the start: a squared oak post with the name routed in, a blue band and arrow disc, a small plate, set off the track in the leaf litter with ferns at its foot. `woods` is world/woods.ts. */

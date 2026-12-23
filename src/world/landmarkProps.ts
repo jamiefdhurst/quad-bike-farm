@@ -23,7 +23,7 @@ import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
-import { POND } from './fieldLandmarks.ts';
+import { POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, gatepostSpots } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';
 
@@ -589,7 +589,7 @@ function fieldOak(
   const y = heights.heightAt(x, z);
   const { detail, bark } = placed(group, body, c, x, z);
   bark.name = name; // so a shot can be framed on one oak
-  const R = 0.55 * s;
+  const R = OAK_TRUNK_R * s;
   const taper = 0.78;
   const bole = 2.8 * s;
   // The first build's boughs (#815), drawn and thrown away but for the bole, so the bole stands as it did and everything after is dealt as before.
@@ -661,7 +661,7 @@ function fieldOak(
   const fallen = mergeGeometries([limb(from, to, 0.24, 0.1, 8), side(0.7, 0.3, 0.9, 0.09), side(0.55, -0.4, -0.8, 0.08), side(0.5, 0.2, 0.7, 0.07)]);
   detail.add(mesh(fallen, std(T.bark.oak), 'fallenLimb'));
   detail.add(mesh(sticks(random, 14, 6 * s), std(T.bark.oak), 'oakSticks'));
-  trunk(c, x, y, z, R * 1.05, 6 * s);
+  trunk(c, x, y, z, oakTrunk(s), 6 * s); // as the placement list has it (fieldLandmarks.ts `landmarkFittings`)
 }
 
 /** North Field's lone oak, a big one in mid-field with the ring of bare earth stock have made sheltering under it. */
@@ -671,7 +671,7 @@ export function buildLoneOak(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, streamFor('loneOakLeaves'), { ivySide: 0.8 });
+  fieldOak(c, group, body, ox, oz, OAK_SCALE.loneOak, streamFor('loneOakLeaves'), { ivySide: 0.8 });
   finish(group);
   finish(body);
   return group;
@@ -687,7 +687,7 @@ export function buildVeteranOak(c: LandmarkContext, spot: Pick<LandmarkSpot, 'at
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1, streamFor('veteranOakLeaves'), { hollow: true, ivySide: 2.4, name: 'veteranOak' });
+  fieldOak(c, group, body, ox, oz, OAK_SCALE.veteranOak, streamFor('veteranOakLeaves'), { hollow: true, ivySide: 2.4, name: 'veteranOak' });
   finish(group);
   finish(body);
   return group;
@@ -704,7 +704,7 @@ export function buildPollardOak(c: LandmarkContext, spot: LandmarkSpot): THREE.G
   const body = new THREE.Group();
   group.userData.body = body;
   const [ox = NaN, oz = NaN] = need(spot.at, 'place');
-  fieldOak(c, group, body, ox, oz, 1.28, streamFor('pollardOakLeaves'), { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
+  fieldOak(c, group, body, ox, oz, OAK_SCALE.pollardOak, streamFor('pollardOakLeaves'), { hollow: true, ivySide: 2.0, name: 'pollardOak', pollard: { limbYaw: spot.limbYaw ?? NaN, limbHeight: 3, limbLength: 6.5 } });
   finish(group);
   finish(body);
   return group;
@@ -717,7 +717,7 @@ export function buildBigOaks(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   const body = new THREE.Group();
   group.userData.body = body;
   const leaves = streamFor('bigOaksLeaves');
-  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, [1.15, 1.0, 1.25, 1.1][i % 4] ?? NaN, leaves, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
+  need(spot.trees, 'trees').forEach(([x = NaN, z = NaN], i) => fieldOak(c, group, body, x, z, OAK_SCALE.bigOaks[i % 4] ?? NaN, leaves, { hollow: i === 1, ivySide: i * 1.7, name: 'bigOak' }));
   finish(group);
   finish(body);
   return group;
@@ -750,7 +750,7 @@ export function buildLoneAsh(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   swayMaterials(bark, 'tree', SWAY_HEIGHT);
   group.add(groundDisc(heights, detail.position, 4.2, 4.2, texturesOf(c).earth));
   detail.add(mesh(sticks(random, 10, 6, [0.3, 1.0]), std(texturesOf(c).bark.ash), 'ashTwigs'));
-  trunk(c, x, y, z, 0.38, 5);
+  trunk(c, x, y, z, LANDMARK_TRUNK.loneAsh, 5);
   finish(group);
   finish(body);
   return group;
@@ -786,7 +786,7 @@ export function buildDeadElm(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
   hole.translate(Math.cos(Math.PI + 0.9) * radiusAt(2.4), 2.4, Math.sin(Math.PI + 0.9) * radiusAt(2.4));
   detail.add(mesh(hole, new THREE.MeshStandardMaterial({ color: 0x100c08, roughness: 1 }), 'elmHole'));
   detail.add(mesh(sticks(random, 18, 5, [0.4, 1.6]), std(texturesOf(c).bark.elm), 'elmSticks'));
-  trunk(c, x, y, z, 0.5, 5);
+  trunk(c, x, y, z, LANDMARK_TRUNK.deadElm, 5);
   finish(group);
   finish(body);
   return group;
@@ -842,7 +842,7 @@ export function buildAlders(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
       return limb(new THREE.Vector3(Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3), new THREE.Vector3(Math.cos(a) * 1.0, -0.25, Math.sin(a) * 1.0), 0.09, 0.04, 6);
     });
     detail.add(mesh(mergeGeometries(roots), barkMat, 'alderRoots'));
-    trunk(c, x, y, z, 0.35, 4);
+    trunk(c, x, y, z, LANDMARK_TRUNK.brookAlders, 4);
   });
   // A gap between two where the cattle go down to drink: trodden mud at the water's edge.
   const [midX = NaN, midZ = NaN] = need(trees[Math.floor(trees.length / 2) - 1], 'alder before the gap');
@@ -868,13 +868,11 @@ export function buildGateposts(c: LandmarkContext, spot: LandmarkSpot): THREE.Gr
   const iron = std(texturesOf(c).iron, { roughness: 0.7, metalness: 0.25 });
   const mortise = new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 1 });
   const half = (spot.gap ?? 3) / 2;
-  for (const side of [1, -1]) {
+  for (const { side, x: px, z: pz } of gatepostSpots(spot)) { // as the placement list has them (fieldLandmarks.ts `landmarkFittings`)
     const p = gatePost('gritstone', { stone, iron, mortise }, { side });
     p.rotation.z = side < 0 ? (random() < 0.5 ? -1 : 1) * 0.05 : 0; // the latch post has leant a little, one way or the other; the hinge post still stands true
     p.position.set(-side * half, 0, 0);
     local.add(p);
-    const px = x - side * half * Math.cos(spot.yaw ?? 0);
-    const pz = z + side * half * Math.sin(spot.yaw ?? 0);
     c.fixedBox(px, heights.heightAt(px, pz) + 0.95, pz, GRITSTONE_POST.half, 0.95, GRITSTONE_POST.half, spot.yaw ?? 0);
   }
   // The old hedge line: a few stumps of hawthorn either side, and the worn ground between the posts where the gate stood open.
@@ -963,7 +961,7 @@ export function buildRoller(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
   }
   group.add(tiledInstances(clumps, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mats, { name: 'rollerGrass' }));
   const y = heights.heightAt(x, z);
-  c.fixedBox(x, y + 0.5, z, 0.65, 0.5, 0.5, yaw);
+  c.fixedBox(x, y + 0.5, z, ROLLER_BOX.hx, 0.5, ROLLER_BOX.hz, yaw); // as the placement list has it (fieldLandmarks.ts `landmarkFittings`)
   finish(group);
   return group;
 }
@@ -1054,7 +1052,7 @@ export function buildFarPond(c: LandmarkContext, spot: LandmarkSpot): THREE.Grou
     grow(random, { dir: kick(UP, 0.16, toward), length: 2.4, radius: 0.4, taper: 0.72, levels: 1, fork: 3, spread: 0.55, upward: 0.2, shrink: 1.1 }); // the willow's
     keepDraws(random, WILLOW_CROWN_DRAWS);
     alderTree(standing(body, c, wx, wz, alders() * TAU), alders, alders, 3, alderBark);
-    trunk(c, wx, y, wz, 0.4, 4);
+    trunk(c, wx, y, wz, LANDMARK_TRUNK.farPond, 4);
   }
   water.userData.noShadow = true;
   finish(group);
