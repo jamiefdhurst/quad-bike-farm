@@ -432,7 +432,16 @@ function along(pts: THREE.Vector3[], f: number): { at: THREE.Vector3, dir: THREE
 /** A branch along its line as open limb pieces, tapering from `r0` at its foot to `r1` at its end. */
 function curved(pts: THREE.Vector3[], r0: number, r1: number, radial: number): THREE.BufferGeometry[] {
   const n = pts.length - 1;
-  return pts.slice(1).map((b, i) => limb(pts[i] ?? b, b, r0 + ((r1 - r0) * i) / n, r0 + ((r1 - r0) * (i + 1)) / n, radial, true, (i % 2) * Math.PI / radial));
+  return pts.slice(1).map((b, i) => {
+    const a = pts[i] ?? b;
+    const ra = r0 + ((r1 - r0) * i) / n;
+    const rb = r0 + ((r1 - r0) * (i + 1)) / n;
+    // Each piece runs on into its neighbours by its radius: open pieces meeting at an angle left a sliver of sky on the outside of every bend.
+    const way = b.clone().sub(a).normalize();
+    const from = i > 0 ? a.clone().addScaledVector(way, -ra) : a;
+    const to = i < n - 1 ? b.clone().addScaledVector(way, rb) : b;
+    return limb(from, to, ra, rb, radial, true, (i % 2) * Math.PI / radial);
+  });
 }
 
 /** A branch as the oak grows it: its line, the radius at its foot, and whether it is dead (no twigs or leaves). */
