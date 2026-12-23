@@ -57,6 +57,10 @@ describe('the workshop manual', () => {
     expect(manualPage('tyresDown', factsOf(QUAD_SPECS[0])).tools).toEqual(['your thumb on the valve', 'or the compressor']);
   });
 
+  it('says first on the puncture plug\'s page where the foot pump lives (#1862)', () => {
+    expect(manualPage('plugTyre', factsOf(QUAD_SPECS[0])).tools[0]).toBe('the foot pump, from the tool board: it is not in the toolbox');
+  });
+
   it("has only the jobs a vehicle has: a two-stroke's oil, a four-stroke's valves, no plug on a diesel", () => {
     expect(kinds('farm300')).toEqual(expect.arrayContaining(['plug', 'valves', 'sump', 'carb', 'clutch']));
     expect(kinds('farm300')).not.toContain('oil');

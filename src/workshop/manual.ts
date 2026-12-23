@@ -400,9 +400,10 @@ const DRAWING_OF: Record<string, string | undefined> = {
 
 /**
  * A page's tools in its own words where the steps' tool isn't the whole story: a tyre is pumped up on the foot pump from the tool board or,
- * quicker, the compressor, and let down with a thumb (#2121).
+ * quicker, the compressor, and let down with a thumb (#2121); a puncture's plug ends on the foot pump, which isn't in the box (#1862).
  */
 const TOOLS_SAID: Record<string, string[] | undefined> = {
+  plugTyre: ['the foot pump, from the tool board: it is not in the toolbox', 'the plug kit, in the toolbox'],
   tyresUp: ['the foot pump, from the tool board', 'or the compressor, about four times quicker'],
   tyresDown: ['your thumb on the valve', 'or the compressor'],
 };

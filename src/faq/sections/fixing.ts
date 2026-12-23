@@ -326,12 +326,14 @@ export const FIXING = {
     },
     {
       q: 'How do I mend a puncture in the field?',
-      a: `Put the toolbox down by the vehicle, switched off, and press <kbd>E</kbd> on the flat tyre for "Pump and patch the tyres". You plug it by hand on the punctured tyre, which glows:
+      a: `First fetch the foot pump: it lives on the tool board over the workbench, not in the toolbox (<kbd>E</kbd> on it takes it down). Carry it in your hands, or put it in the box
+          (<kbd>E</kbd> at the toolbox), and take the box to the vehicle. Put the toolbox down by it, switched off, and press <kbd>E</kbd> on the flat tyre for "Pump and patch the tyres"; without the pump to hand
+          the tyre says where it is instead. Holding the pump, the tyre's valve tells you the same: it pumps the tyre up, but it won't hold until the puncture is mended. You plug it by hand on the punctured tyre, which glows:
           <kbd>E</kbd> on the tyre with empty hands runs a hand round the tread to find the hole, hold <kbd>E</kbd> to work the reamer from the plug kit in and out of it, <kbd>E</kbd> again pushes a tyre plug in,
-          then take the foot pump (it must be in the box) and hold <kbd>E</kbd> on the tyre valve, letting go when it clicks: pump on past that and the plug blows back out. It leaves a puncture milder
+          then take the foot pump and hold <kbd>E</kbd> on the tyre valve, letting go when it clicks: pump on past that and the plug blows back out. It leaves a puncture milder
           than a spare inner tube does, but it is still a quick fix, so the workbench does it properly. The kit is topped up each morning. With it empty the job has you put a spare inner tube in
           instead, the wheel off and on with the socket set and the tube in with the tyre levers, all of which must be in the box; that is left rough until the bench too.`,
-      tip: 'Toolbox, then "Pump and patch tyres": find the hole, ream it, push a plug in and pump it up, by hand, anywhere. Four plugs in the kit.',
+      tip: 'Fetch the foot pump from the tool board, then "Pump and patch the tyres" on the flat tyre with the toolbox by it.',
     },
     {
       q: 'Why does the idle keep rising and falling, and why does it pop when I lift off?',

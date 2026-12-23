@@ -202,6 +202,17 @@ describe('the answers on tyre pressures and the compressor (#2121)', () => {
   });
 });
 
+describe('the answer on mending a puncture in the field (#1862)', () => {
+  it('says where the foot pump lives, the tool board, before the steps', () => {
+    const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q === 'How do I mend a puncture in the field?');
+    const board = e.a.indexOf('it lives on the tool board');
+    expect(board).toBeGreaterThanOrEqual(0);
+    expect(board).toBeLessThan(e.a.indexOf('Put the toolbox down by it'));
+    expect(board).toBeLessThan(e.a.indexOf('runs a hand round the tread'));
+    expect(e.tip).toMatch(/^Fetch the foot pump from the tool board/);
+  });
+});
+
 describe('the answer on how fast faults come (#1168)', () => {
   it('does not say the toolbox lists what is wrong: nothing gives a fault away', () => {
     const e = FAQ_SECTIONS.flatMap((s) => s.entries).find((x) => x.q.startsWith('How quickly does something go wrong'));
