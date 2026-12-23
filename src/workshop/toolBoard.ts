@@ -186,7 +186,7 @@ export class ToolBoard {
       this.models[id].add(proxy);
       g.interaction.add({
         target: proxy,
-        priority: 2, // over picking up the box it lies in
+        priority: 3, // over picking up the box it lies in, and over the well's board tools: the spanners lie in the well, under its target (#2125)
         isAvailable: () => open() && this.kit.place(id) === 'box',
         prompt: () => `Take ${this.the(id)} out of the toolbox`,
         feedback: 'pickUp',

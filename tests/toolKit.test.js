@@ -433,4 +433,23 @@ describe('the tool board in a stand-in game', async () => {
     wheels[0].options.find((o) => o.label === 'The socket set').run();
     expect(board.kit.held()).toBe('socketSet');
   });
+
+  it('gives a look at a spanner in the well the spanner, with a board tool lying in the well with it (#2125)', async () => {
+    // The toolbox tells you to put a board tool in it for a job in the yard; the 13 mm, 10 mm and plug spanners lie in its well, and the
+    // well's own target took every look at them, so its board tool came out and none of the spanners could be had.
+    const { lookAt } = await import('../src/workshop/partReach.ts');
+    const { game, acts, board } = standIn();
+    game.toolbox.setOpen(true);
+    game.toolbox.update(1);
+    board.kit.put('socketSet', 'box');
+    board.sync();
+    game.scene.updateMatrixWorld(true);
+    for (const id of ['spanner13', 'spanner10', 'plugSpanner']) {
+      const words = `Take ${board.the(id)} out of the toolbox`;
+      const spanner = acts.find((a) => a.isAvailable() && a.prompt() === words);
+      const at = new THREE.Box3().setFromObject(spanner.target).getCenter(new THREE.Vector3());
+      const eye = at.clone().add(new THREE.Vector3(0, 1.1, 0.6)); // stood over the box, looking down into it
+      expect(lookAt(eye, at, { items: acts, range: 3.2 })?.prompt(), id).toBe(words);
+    }
+  });
 });
