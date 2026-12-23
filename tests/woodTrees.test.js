@@ -10,7 +10,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 // Hollow Wood's new trees as built (#848): every kind placed in numbers through the kit with its far version, each trunk solid and one the winch can
 // hook, as the oaks are.
 
-const KINDS = ['ash', 'beech', 'birch', 'snag', 'hazel', 'holly'];
+// No beech: `layout.woods.mix.beech` is 0 until its crown passes the look (#848).
+const KINDS = ['ash', 'birch', 'snag', 'hazel', 'holly'];
 
 describe('the wood\'s new trees as built (#848)', () => {
   let c;

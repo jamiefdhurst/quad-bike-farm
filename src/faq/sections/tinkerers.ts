@@ -73,10 +73,10 @@ export const TINKERERS = {
       q: 'Where is Hollow Wood?',
       a: `The wood is in the north-west corner, about half as big again as before (about 2.8 hectares), with the Hollow Run and the Fern Trail just as they were, laps
           and all, in the middle of it. The gate is in its south side, onto the Wet Meadow; a muddy lead-in bends west inside the hedge from it to the Run, a good deal longer than the old one, and the Fern
-          Trail's sign still stands beside it. There is a second gate on the west side for Back Lane, which is not laid yet. The extra ground is more of the same oaks, with ash, birch and beech among them since (#848), hazel, holly and fallen
+          Trail's sign still stands beside it. There is a second gate on the west side for Back Lane, which is not laid yet. The extra ground is more of the same oaks, with ash and birch among them since (#848), hazel, holly and fallen
           branches, thorn and bramble along the hedges, and one great old oak in the glade by the pond, much bigger than the rest, so you can see where you are. Beside the gate, in the Wet Meadow, is the woodpile:
           a lean-to against the hedge with an old stack of logs under it, and a chopping block with an axe in it. They are there on every farm; the rounds to split and the stack you build are the tractor's, as
-          before. The oaks look lighter once they are more than about 70 m away, and the ash, birch, beech, hazel and holly beyond about 60 m. In the console, <code>tp me wood</code>, <code>woodpile</code>, <code>veteranoak</code>, <code>fern</code> and <code>hollowrun</code>
+          before. The oaks look lighter once they are more than about 70 m away, and the ash, birch, hazel and holly beyond about 60 m. In the console, <code>tp me wood</code>, <code>woodpile</code>, <code>veteranoak</code>, <code>fern</code> and <code>hollowrun</code>
           take you to each, and <code>scene hollowwood</code> sets up a look at the gate in daylight.`,
     },
     {

@@ -1,4 +1,4 @@
-// The things in the wood through the north gate (world/woods.ts): oaks, ash, birch, beech and a dead oak with hazel and holly between the trunks
+// The things in the wood through the north gate (world/woods.ts): oaks, ash, birch and a dead oak with hazel and holly between the trunks
 // you steer round, fallen logs across the Hollow Run and branches in the leaf litter, and the pond. The farm's own models for the oaks, the nature
 // kit's for the rest (#848); the logs are procedural.
 
@@ -47,7 +47,7 @@ export function buildWoods(c: BuildContext): object {
 }
 
 /**
- * Oaks of all sizes with trunks you can't ride through, and between them the mix (#848): more oaks, ash, a birch stand, two beeches, the snag, and
+ * Oaks of all sizes with trunks you can't ride through, and between them the mix (#848): more oaks, ash, a birch stand, the beeches the layout asks for (none yet), the snag, and
  * hazel and holly where the bushes were. The oaks are the wood's frame cost, so each tile of them is drawn in full within `treeFullDistance` and as the
  * far oak (treeFar.ts) beyond, scattered with the farm's other oaks and bushes (scatter.ts); the mix's trees are the nature kit's, each with its far
  * version beyond `pieceFullDistance` (kits/inNumbers.ts). The first deal draws from the wood's stream as it always did, and the mix from its own.

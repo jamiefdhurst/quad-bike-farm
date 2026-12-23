@@ -181,7 +181,7 @@ describe('the wood thickened and mixed (#848)', () => {
     expect(woodsPlants(woods, LAYOUT, createRandom(7), createRandom(11)).mix).toEqual(mix);
   });
 
-  it('adds more oaks, ash in patches, a birch stand, two beeches and the snag', () => {
+  it('adds more oaks, ash in patches, a birch stand, the beeches the layout asks for (none yet) and the snag', () => {
     expect(ofKind('oak').length).toBeGreaterThanOrEqual(M.oaks * 0.9);
     expect(ofKind('ash').length).toBeGreaterThanOrEqual(M.ash * 0.9);
     expect(ofKind('birch').length).toBe(M.birch);

@@ -1368,9 +1368,10 @@ export const WOOD_PLAN = {
   trees: 252, // in the whole wood
   bushes: 163,
   // The wood thickened and mixed (#848), dealt after those from a stream of its own (woods.ts `woodsMix`): more oaks closer together, ash in patches, a
-  // stand of silver birch in the openest glade, two beeches and a snag by the lead-in; the bushes become hazel, and holly under the oaks.
+  // stand of silver birch in the openest glade and a snag by the lead-in; the bushes become hazel, and holly under the oaks. No beech yet: its crown
+  // still showed cards edge on after its rounds of looks, so it waits for Jamie (#848) rather than stand in the wood below the bar.
   mix: {
-    oaks: 14, ash: 85, birch: 14, beech: 2, snag: 1, spacing: 4.6, glade: 0.38, ashPatch: 0.45, standRadius: 11, standSpacing: 2.8,
+    oaks: 14, ash: 85, birch: 14, beech: 0, snag: 1, spacing: 4.6, glade: 0.38, ashPatch: 0.45, standRadius: 11, standSpacing: 2.8,
     hollyReach: 5.5, hollyShare: 0.55, snagOff: [4.5, 8], snagIn: [16, 40],
   },
   leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189], [95, 181], [95, 171]],

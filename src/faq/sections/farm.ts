@@ -52,10 +52,10 @@ export const FARM = {
       q: 'What trees grow in Hollow Wood?',
       a: `Mostly oaks, closer together than they were, with glades left open between them. Among the oaks the ash stand in patches: tall, with pale grey
           ridged bark and an open crown of long feathery leaves. In the openest glade is a stand of silver birch, white trunks marked black, black and cracked at
-          the foot. Two big beeches have room round them, smooth grey trunks under a dense dark crown. A little way in from the gate, beside the track, stands a
+          the foot. A little way in from the gate, beside the track, stands a
           dead oak, bleached and snapped off at the top, with bracket fungus on it and a woodpecker's hole facing the way. Under the trees grow hazel, a clump of
           thin brown stems from one stool, and dark holly with red berries where the oaks shade it, and thorn thickens the edge against the arable field. In
-          autumn each turns its own colour: the birch and hazel yellow, the beech copper, the oaks gold, the ash later and still mostly green, and the holly stays
+          autumn each turns its own colour: the birch and hazel yellow, the oaks gold, the ash later and still mostly green, and the holly stays
           as it is. Every trunk is solid, so steer round them.`,
       tip: 'Look for the woodpecker\'s hole in the dead oak just inside Hollow Wood\'s gate.',
     },
@@ -127,7 +127,7 @@ export const FARM = {
     },
     {
       q: 'Why have the leaves turned orange, and why is the wood so slippery?',
-      a: `In autumn (September to November on the farm's calendar) the oaks, hazel and hedges turn orange and gold (in the wood the birch yellow, the beech copper, the ash late, and the holly stays green), leaves fall round you under the trees and the floor of the wood is
+      a: `In autumn (September to November on the farm's calendar) the oaks, hazel and hedges turn orange and gold (in the wood the birch yellow, the ash late, and the holly stays green), leaves fall round you under the trees and the floor of the wood is
           deep in them, with conkers lying round the foot of every oak. Wet leaves are slippery: on the Hollow Run and between the trees you get less grip, a little
           when it is dry and a good deal after rain, so brake early and take the bends gently.`,
       tip: 'On an autumn day the wood is deep in leaves: they are slippery, especially when wet, so take the Hollow Run gently.',
