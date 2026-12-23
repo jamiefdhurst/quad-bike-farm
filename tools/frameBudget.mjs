@@ -79,10 +79,11 @@ export const SPOTS = Object.keys(BUDGETS).filter((k) => k !== 'movers');
  * slowest features, the worst view's kept. The draws are counted with everything that moves held still and out of sight (#597), so the count is the
  * farm's and the same on every run; the timing, if asked for, is with it all moving as in play.
  * @param {{ spots: string[], headings: number[], frames: number, dwell?: number, viewHeight?: number, movers?: boolean,
- *   views?: Record<string, { from: string, yaw: number }>, viewDistances?: number[], onSpot?: ((name: string) => void) | null, heap?: boolean }} args
+ *   views?: Record<string, { from: string, yaw: number }>, viewDistances?: number[], onSpot?: ((name: string) => void) | null, heap?: boolean,
+ *   placed?: Record<string, { x: number, z: number }> }} args `placed` is spots given where to stand (tools/perf.mjs `--spot`, #998), before the layout's own
  * @returns {Promise<{ error: string, spots?: undefined, notes?: undefined } | { error?: undefined, notes: string[], spots: Record<string,
  *   { calls: number, triangles: number, ms?: number, worstMs?: number, p99Ms?: number, longFrames?: number, causes?: string[], heapMb?: number }> }>} */
-export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null, heap = false }) {
+export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null, heap = false, placed = {} }) {
   const g = window.game;
   const out = {};
   // With `heap` (tools/perf.mjs, #1894), the heap after a forced collection once each spot is done, as `heapMb`: `window.perfHeap` is the
@@ -298,7 +299,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     // The spots the layout names (`layout.budgetSpots`: { x, z } each, written from the place's anchor), by the name `BUDGETS` has them under.
     for (const name of spots) {
       if (['spawn', 'yard', 'village', 'wood', 'hilltop', 'barnLit'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
-      const at = layout.budgetSpots?.[name];
+      const at = placed[name] ?? layout.budgetSpots?.[name];
       if (at) {
         await begin(name);
         out[name] = await lookFrom(at.x, at.z);
