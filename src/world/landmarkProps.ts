@@ -23,7 +23,7 @@ import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
-import { POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, gatepostSpots } from './fieldLandmarks.ts';
+import { POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';
 
@@ -868,7 +868,7 @@ export function buildGateposts(c: LandmarkContext, spot: LandmarkSpot): THREE.Gr
   const iron = std(texturesOf(c).iron, { roughness: 0.7, metalness: 0.25 });
   const mortise = new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 1 });
   const half = (spot.gap ?? 3) / 2;
-  for (const { side, x: px, z: pz } of gatepostSpots(spot)) { // as the placement list has them (fieldLandmarks.ts `landmarkFittings`)
+  for (const { side, x: px, z: pz } of oldGatewaySides(spot)) { // as the placement list has them (fieldLandmarks.ts `landmarkFittings`)
     const p = gatePost('gritstone', { stone, iron, mortise }, { side });
     p.rotation.z = side < 0 ? (random() < 0.5 ? -1 : 1) * 0.05 : 0; // the latch post has leant a little, one way or the other; the hinge post still stands true
     p.position.set(-side * half, 0, 0);

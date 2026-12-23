@@ -10,7 +10,8 @@ import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.ts';
 import { buildElectricFence } from './electricFenceBuild.ts';
 import { buildRiverside } from './riverProps.ts';
 import { buildHut, type BuiltHut } from './hutBuild.ts';
-import { woodTries, cairnAt, CAIRN } from './hill.ts';
+import { cairnAt, CAIRN } from './hill.ts';
+import { hillWoodDeal, gorseSpots, HILL_OAK_TRUNK, MEADOW_OAK, THORN, FLASK_SEAT } from './hillPlaces.ts';
 import { laneRuts, inLaneRut, rutSeedOf } from './trackRuts.ts';
 import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -227,43 +228,20 @@ function foamTexture(): THREE.CanvasTexture {
  * pasture's hedges, as old hedgerow trees do.
  */
 function buildWood({ models, layout, heights, physics, RAPIER, random, anchors, scatter }: BuildContext, hill: Hill): void {
-  const wood = layout.hill.wood;
-  const spots: number[][] = [];
-  const trees = wood.trees ?? 34;
-  for (let tries = 0; spots.length < trees && tries < woodTries(wood); tries++) {
-    const x = wood.minX + random() * (wood.maxX - wood.minX);
-    const z = wood.minZ + random() * (wood.maxZ - wood.minZ);
-    // A ragged edge: fewer towards the pasture side.
-    if ((x - wood.minX) / (wood.maxX - wood.minX) > 0.55 + 0.45 * random()) continue;
-    if (spots.some(([sx, sz, ss]) => Math.hypot(sx - x, sz - z) < 4.5 + ss * 1.2)) continue;
-    spots.push([x, z, 0.8 + random() * 1.1]);
-  }
-  // Hedgerow oaks along the pasture's far and side hedges.
-  const p = hill.pasture;
-  if (layout.hill.hedgeOaks) spots.push(...layout.hill.hedgeOaks); // the new farm names them, along its irregular edge
-  else {
-    for (const x of [-48, -6, 22]) spots.push([x + (random() - 0.5) * 6, p.maxZ + 0.5, 1.3 + random() * 0.5]);
-    spots.push([p.maxX + 0.5, 168 + random() * 8, 1.5], [p.maxX + 0.5, 190, 1.2]);
-  }
-
+  // The oaks (dealt, then the hedgerow oaks along the pasture's far and side hedges) and the hazel and holly under them, as the placement list deals
+  // them (hillPlaces.ts).
+  const { oaks, bushes: under } = hillWoodDeal(layout.hill.wood, hill.pasture, layout.hill.hedgeOaks, random);
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
-  for (const [x, z, s] of spots) {
-    mats[random() < 0.5 ? 0 : 1].push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, random() * Math.PI * 2, s));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, 0.32 * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
-    anchors.push({ x, y: heights.heightAt(x, z), z, r: 0.32 * s });
+  for (const { x, z, s, model, yaw } of oaks) {
+    mats[model].push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, yaw, s));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, HILL_OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
+    anchors.push({ x, y: heights.heightAt(x, z), z, r: HILL_OAK_TRUNK * s });
   }
   scatter.oaks(models, mats);
 
   // Hazel and holly under the oaks: the farm's bush, smaller.
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
-  const bushes: THREE.Matrix4[] = [];
-  const bushCount = wood.bushes ?? 60;
-  for (let tries = 0; bushes.length < bushCount && tries < bushCount * 10; tries++) {
-    const x = wood.minX + random() * (wood.maxX - wood.minX) * 0.8;
-    const z = wood.minZ + random() * (wood.maxZ - wood.minZ);
-    const s = (1.4 + random() * 1.4) / bushSize.y;
-    bushes.push(matrixAt(x, heights.heightAt(x, z) - 0.2, z, random() * Math.PI * 2, s));
-  }
+  const bushes = under.map(({ x, z, h, yaw }) => matrixAt(x, heights.heightAt(x, z) - 0.2, z, yaw, h / bushSize.y));
   scatter.bushes(models, bushes);
 }
 
@@ -318,20 +296,12 @@ export function gorseCollider(box: THREE.Box3, s: number, wx: number, wz: number
  * with a collider the size of the clump you see (#899), which you bump off rather than ride through.
  */
 function buildGorse({ scene, heights, physics, RAPIER, random }: BuildContext, hill: Hill): void {
-  const p = hill.pasture;
   const geo = gorseGeometry(random);
   geo.computeBoundingBox();
   const box = needs(geo.boundingBox, 'the gorse\'s box');
   const matrices: THREE.Matrix4[] = [];
-  for (let tries = 0; matrices.length < 260 && tries < 30000; tries++) {
-    const x = p.minX + random() * (p.maxX - p.minX);
-    const z = p.minZ + random() * (p.maxZ - p.minZ);
-    if (random() > hill.gorseAt(x, z)) continue;
-    const s = 0.9 + random() * 1.1;
+  for (const { x, z, s, yaw, wx, wz } of gorseSpots(hill, random)) { // as the placement list deals them (hillPlaces.ts)
     const ground = heights.heightAt(x, z);
-    const yaw = random() * Math.PI * 2;
-    const wx = 1 + random() * 0.5;
-    const wz = 1 + random() * 0.5;
     matrices.push(matrixAt(x, ground - GORSE_SINK, z, yaw, s * wx, s, s * wz));
     const c = gorseCollider(box, s, wx, wz);
     physics.createCollider(RAPIER.ColliderDesc.cylinder(c.halfHeight, c.radius).setTranslation(x, ground + c.y, z));
@@ -507,9 +477,9 @@ function buildMeadowTrees({ models, layout, heights, physics, RAPIER, random, an
   const west = layout.hill.paddocks.west;
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   for (const [x, z] of west.trees) {
-    const s = 1.1 + random() * 0.6;
+    const s = MEADOW_OAK.min + random() * MEADOW_OAK.span; // the placement list takes the largest (hillPlaces.ts)
     mats[random() < 0.5 ? 0 : 1].push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, random() * Math.PI * 2, s));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, 0.32 * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(2.5 * s, HILL_OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z));
     anchors.push({ x, y: heights.heightAt(x, z), z, r: 0.32 * s });
   }
   scatter.oaks(models, mats);
@@ -570,10 +540,10 @@ function buildThorns({ models, layout, heights, physics, RAPIER, random, scatter
   const bushSize = modelBounds(modelScene(models, 'bush')).getSize(new THREE.Vector3());
   const mats: THREE.Matrix4[] = [];
   for (const [x, z] of layout.hill.paddocks.east.thorns) {
-    const h = 2.4 + random() * 1.2;
+    const h = THORN.min + random() * THORN.span; // the placement list takes the largest (hillPlaces.ts)
     const y = heights.heightAt(x, z);
     mats.push(matrixAt(x, y - 0.25, z, random() * Math.PI * 2, h / bushSize.y));
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(h * 0.4, h * 0.22).setTranslation(x, y + h * 0.4, z));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(h * 0.4, h * THORN.trunk).setTranslation(x, y + h * 0.4, z));
   }
   scatter.bushes(models, mats, { castShadow: true }); // standing on their own in the field, so they cast
 }
@@ -643,6 +613,6 @@ function buildViewpoint({ scene, layout, heights, physics, RAPIER }: BuildContex
   mesh.receiveShadow = true;
   group.add(mesh);
   scene.add(group);
-  physics.createCollider(RAPIER.ColliderDesc.cuboid(0.7, v.height / 2, 0.45).setTranslation(v.x, ground + v.height / 2, v.z).setRotation({ x: 0, y: Math.sin(v.yaw / 2), z: 0, w: Math.cos(v.yaw / 2) }));
+  physics.createCollider(RAPIER.ColliderDesc.cuboid(FLASK_SEAT.hx, v.height / 2, FLASK_SEAT.hz).setTranslation(v.x, ground + v.height / 2, v.z).setRotation({ x: 0, y: Math.sin(v.yaw / 2), z: 0, w: Math.cos(v.yaw / 2) }));
   physics.createCollider(RAPIER.ColliderDesc.cylinder(CAIRN.height / 2, CAIRN.r * 0.9).setTranslation(cairn.x, ground + rise + CAIRN.height / 2, cairn.z));
 }

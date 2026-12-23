@@ -83,6 +83,7 @@ export interface WoodFittingSpots {
  */
 export function woodThings(
   woods: WoodFittingSpots | null, scenery: { leanTo: LeanTo, block: { x: number, z: number } } | null | undefined, oak: { x: number, z: number } | null | undefined,
+  yardField: string | null = null,
 ): KitThing[] {
   const out: KitThing[] = [];
   const owner = { owner: 'wood' };
@@ -95,11 +96,12 @@ export function woodThings(
     const { x, z } = trail.entrance;
     add('post', "the Fern Trail's marker", { x, z, hx: MARKER.w / 2, hz: MARKER.d / 2, turn: faceYaw(x, z, woods.leadIn) });
   }
-  if (scenery) {
+  if (scenery) { // the woodpile stands outside the wood, in the field `yardField` (the Wet Meadow, layout.ts `logYard`)
     const b = logYardBoxes(scenery.leanTo, scenery.block);
-    add('prop', "the woodpile's stack", b.stack);
-    for (const p of b.posts) add('post', "a post of the woodpile's lean-to", p);
-    add('prop', "the woodpile's chopping block", b.block);
+    const yard = (kind: string, name: string, g: GroundBox): number => out.push({ kind, name, ...g, solid: true, ...(yardField ? { owner: yardField } : {}) });
+    yard('prop', "the woodpile's stack", b.stack);
+    for (const p of b.posts) yard('post', "a post of the woodpile's lean-to", p);
+    yard('prop', "the woodpile's chopping block", b.block);
   }
   if (oak) {
     const r = oakTrunk(OAK_SCALE.veteranOak);

@@ -29,7 +29,7 @@ import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
-import { riversidePlaces, fenceStretches, type RiversideLayout } from './riverPlaces.ts';
+import { riversidePlaces, fenceStretches, riverGatewayPlan, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from './pitEntrance.ts';
 import { pitGrowth } from './pitGrowth.ts';
 import { quarryPlants } from './quarry.ts';
@@ -39,6 +39,8 @@ import { laneTreeSpots, laneTreeThings, backLaneThings, busStopThing, laneCottag
 import { moorThings, type MoorSpots } from './moorPlaces.ts';
 import { villageThings } from './villagePlaces.ts';
 import { woodThings, type LeanTo } from './woodPlaces.ts';
+import { hillThings, type HillPlacesLayout } from './hillPlaces.ts';
+import { climbGates, climbMarker, MARKER_REACH, type ClimbCourse } from './climbCourse.ts';
 
 /** m: how far two shapes must overlap, or a shape reach into a place, before it counts. Less is a touch, which the rules allow. */
 export const PLACE_TOLERANCE = 0.05;
@@ -118,8 +120,13 @@ export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 're
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
   moor: MoorSpots & { wall: Parameters<typeof wallPieces>[0] & { thickness: number }, gate: Spot & { width: number, yaw: number } },
-  hill?: { paddocks?: { east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null } | null } | null,
-    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null } | null,
+  hill?: {
+    paddocks?: {
+      east?: { wall?: { from: number, to: number, z: number, gap: { at: number, half: number } } | null, thorns: Pt[] } | null, west?: { trees: Pt[] } | null,
+    } | null,
+    hedgeOaks?: Pt[] | null, riverside?: { gates?: unknown } | null, viewpoint?: { x: number, z: number, yaw: number } | null,
+    wood?: HillPlacesLayout['hill']['wood'] | null, climb?: ClimbCourse | null,
+  } | null,
   gate?: (Spot & { side?: string | null, width: number, open?: boolean }) | null,
   quarry?: { gates?: Array<Spot & { id: string, open?: boolean, width: number, inward: Pt }> | null, outline?: unknown } | null,
   roads?: RoadDef[] | null,
@@ -418,7 +425,9 @@ export function farmPlacements(
     });
   }
   // The Fern Trail's roots, log, posts and marker, the woodpile's scenery and the veteran oak (woodPlaces.ts, #1229).
-  if (woods) for (const k of woodThings(woods, layout.logYard?.scenery, layout.woods?.oak)) add(fromKit(k));
+  const block = layout.logYard?.scenery?.block;
+  const yardField = block ? Object.keys(fields.polygons).find((id) => id !== 'wood' && pointInPolygon(fields.polygons[id] ?? [], block.x, block.z, 0)) ?? null : null;
+  if (woods) for (const k of woodThings(woods, layout.logYard?.scenery, layout.woods?.oak, yardField)) add(fromKit(k));
 
   // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
   for (const l of layout.fieldLandmarks) {
@@ -448,15 +457,31 @@ export function farmPlacements(
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
+  // The hill's wood and gorse, the flask rock's seat, the hut's steps, and the oaks and thorns of the meadows (hillPlaces.ts, #1229), from the hill's stream.
+  if (fields.hill && layout.hill?.wood) for (const k of hillThings({ hill: { ...layout.hill, wood: layout.hill.wood } }, fields.hill, hutShape(layout), streamFor('buildHill'))) add(fromKit(k));
+  // The climbs' markers (startLine.ts, #1229): the hill climb's cones and the pit climb's flags, which nothing rides into, so none is solid.
+  const climbs = [['cone', 'a cone of the hill climb', layout.hill?.climb], ['flag', 'a flag of the pit climb', fields.quarry?.climb]] as const;
+  for (const [kind, name, course] of climbs) {
+    for (const g of course ? climbGates(course) : []) for (const side of [-1, 1]) add(disc('prop', name, climbMarker(g, side).x, climbMarker(g, side).z, MARKER_REACH[kind], false));
+  }
   // Brook Meadow and the brook past it (hillProps.ts `buildRiverside`, #999), on the ground as the game shapes it: the crossing's posts and the river
   // gates stand in the water on purpose, and so do the reeds and rushes of the shallows and the crossing's stones; the willows, the meadow's grazing and
   // the brook's stock fence don't. The meadow's things belong to Brook Meadow.
   const brook = layout.hill?.riverside?.gates ? placementContext(layout, { fields, roads }).heights.brook : null;
   const river = brook ? createRiver(layout, brook) : null;
   if (river && brook) { // (there is a river only where there is a brook)
-    for (const p of river.posts()) add(disc('post', 'a post at the river crossing', p.x, p.z, 0.08, true, { water: true }));
+    for (const p of river.posts()) add(box('post', 'a post at the river crossing', p.x, p.z, 0.08, 0.08, 0, true, { water: true })); // its square collider (#1229)
     for (const h of river.hurdles(fields.gateways)) add(box('gate', 'a river gate', h.x, h.z, 0.2, h.half, 0, true, { water: true, gate: true }));
     for (const w of river.willows()) add(disc('tree', 'a willow by the river', w.x, w.z, 0.48, true));
+    const crack = layout.hill?.riverside?.crackWillow; // beside the farm bridge's place, bigger than the rest (#1229)
+    if (crack) add(disc('tree', 'the crack willow by the river', crack[0] ?? NaN, crack[1] ?? NaN, WILLOW_TRUNK * CRACK_WILLOW_SCALE, true));
+    // The gateway from Hay Meadow (riverProps.ts `riverGateway`, #998, #1229): its two posts and its leaf hung open, the gateway's own.
+    const way = (fields.gateways ?? []).find((w) => w.a === 'hay' && w.b === 'brook');
+    if (way) {
+      const g = riverGatewayPlan(way);
+      for (const p of g.posts) add(box('gate', "a post of Brook Meadow's gateway from Hay Meadow", p.x, p.z, 0.14, 0.14, 0, true, { gate: true }));
+      add(box('gate', "the leaf of Brook Meadow's gateway from Hay Meadow", g.leaf.x, g.leaf.z, 0.06, g.len / 2, g.yaw, true, { gate: true }));
+    }
     for (const r of river.reeds(streamFor('riverReeds'))) add(disc('plant', 'a reed by the river', r.x, r.z, 0.2, false, { water: brook.waterAt(r.x, r.z) > 0.05 }));
     const P = riversidePlaces(layout, brook, { roads });
     if (!P) throw new TypeError('Brook Meadow has no places'); // as reading the places of none always did

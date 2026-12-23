@@ -13,7 +13,7 @@ import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces } from './riverPlaces.ts';
+import { riversidePlaces, riverGatewayPlan, CRACK_WILLOW_SCALE, WILLOW_TRUNK, type RiverGateway } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
@@ -231,7 +231,7 @@ function buildRiversideCover(
 }
 
 /** The gateway's two ends as `riverGateway` reads them: the gap's ends and how wide it is. */
-interface Gateway { pa: { x: number, z: number }; pb: { x: number, z: number }; gap?: { half: number } | null }
+type Gateway = RiverGateway;
 
 /** A five-bar piece's u and v swapped on its two broad faces (a box's first eight corners), so the timber's grain runs along a rail, not across it. */
 function grainAlong(geo: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -249,26 +249,15 @@ function grainAlong(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 function riverGateway(
   gateway: Gateway, heights: Pick<TerrainHeight, 'heightAt'>, fixedBox: BuildContext['fixedBox'], { timber, iron }: { timber: THREE.Material, iron: THREE.Material },
 ): THREE.Group {
-  const cx = (gateway.pa.x + gateway.pb.x) / 2;
-  const cz = (gateway.pa.z + gateway.pb.z) / 2;
-  const nx = gateway.pb.x - gateway.pa.x;
-  const nz = gateway.pb.z - gateway.pa.z;
-  const nl = Math.hypot(nx, nz) || 1;
-  const tx = -nz / nl;
-  const tz = nx / nl;
-  const half = (gateway.gap?.half ?? 2.5) + 0.25;
+  const plan = riverGatewayPlan(gateway); // where each piece stands, which the placement list reads (#1229)
+  const { cx, cz, tx, tz, half, off, hx, hz, yaw, len } = plan;
   const posts = new Parts();
-  for (const sgn of [-1, 1]) {
-    const px = cx + tx * half * sgn;
-    const pz = cz + tz * half * sgn;
+  for (const { x: px, z: pz } of plan.posts) {
     const foot = heights.heightAt(px, pz) - 0.4;
     addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz); // 40 cm of it in the ground
     fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
   }
   // The hinge line 6 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
-  const off = 0.06;
-  const hx = cx + tx * (half - 0.14 - off);
-  const hz = cz + tz * (half - 0.14 - off);
   const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.07; // its latch end, downhill, still clear of the grass
   // The hooks the leaf's straps hang on: an arm out of the hanging post's face and a pin up from its end, and the keeper its latch drops into on the
   // shutting post's face.
@@ -282,8 +271,6 @@ function riverGateway(
   const postGroup = posts.build();
   postGroup.name = 'riverGatewayPosts';
 
-  const yaw = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
-  const len = half * 1.8;
   const pieces = gateLeafPieces('five-bar', len).map((p) => {
     p.geo.computeBoundingBox();
     const box = p.geo.boundingBox;
@@ -293,7 +280,7 @@ function riverGateway(
   leaf.name = 'riverGatewayLeaf';
   leaf.userData.hinge = { x: hx, y: hy, z: hz, yaw, len };
   // Its collider: the leaf's 1.34 m stiles and its length, a hand's breadth thick, turned with it.
-  fixedBox(hx + Math.sin(yaw) * len / 2, hy + 0.66, hz + Math.cos(yaw) * len / 2, 0.06, 0.68, len / 2, yaw);
+  fixedBox(plan.leaf.x, hy + 0.66, plan.leaf.z, 0.06, 0.68, len / 2, yaw);
   const all = new THREE.Group();
   all.name = 'riverGateway';
   all.add(postGroup, leaf);
@@ -463,11 +450,11 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   const pollard = pollardGeometry(random);
   const trees = river.willows().map((w, i) => ({ ...w, pollard: i % 5 === 4, s: 1.1 + random() * 0.5 }));
   const crack = layout.hill.riverside.crackWillow;
-  if (crack) trees.push({ x: crack[0], z: crack[1], pollard: false, s: 1.9 });
+  if (crack) trees.push({ x: crack[0], z: crack[1], pollard: false, s: CRACK_WILLOW_SCALE }); // as the placement list has it (riverPlaces.ts)
   const sets: { willow: THREE.Matrix4[], pollard: THREE.Matrix4[] } = { willow: [], pollard: [] };
   for (const w of trees) {
     const y = heights.heightAt(w.x, w.z);
-    physics.createCollider(RAPIER.ColliderDesc.cylinder(2 * w.s, 0.3 * w.s).setTranslation(w.x, y + 2 * w.s, w.z));
+    physics.createCollider(RAPIER.ColliderDesc.cylinder(2 * w.s, WILLOW_TRUNK * w.s).setTranslation(w.x, y + 2 * w.s, w.z));
     anchors.push({ x: w.x, y, z: w.z, r: 0.3 * w.s });
     sets[w.pollard ? 'pollard' : 'willow'].push(matrixAt(w.x, y - 0.2, w.z, random() * 6.28, w.pollard ? 1 : w.s));
   }

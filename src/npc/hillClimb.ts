@@ -5,6 +5,9 @@
 
 import { pickQuads } from './race.ts';
 import { prop } from '../core/saveData.ts';
+import { climbGates, type Gate, type ClimbCourse } from '../world/climbCourse.ts';
+
+export { climbGates, type Gate, type ClimbCourse }; // their home is world/climbCourse.ts now (#1229), where the placement list reads them
 
 export const DEFAULT_CLIMB_PARAMS = {
   startAfter: 150, // seconds into the game before a girl might choose to
@@ -40,9 +43,6 @@ export type ClimbParams = typeof DEFAULT_CLIMB_PARAMS;
 /** What a run reads of its params: the pit climb's own (world/pitClimb.ts) have these and not the girls' choosing. */
 export type RunParams = Pick<ClimbParams, 'outAfter' | 'timeout'>;
 
-/** A gate of cones: where its middle is, the way through it (tx, tz, a unit vector) and half its width. */
-export interface Gate { x: number, z: number, tx: number, tz: number, half: number }
-
 interface Flat { x: number, z: number }
 
 /** How a runner is getting on: on the quad meant, and its engine on. */
@@ -53,22 +53,6 @@ export interface ClimbEvent { type: string, id?: string | null, girl?: string | 
 
 /** A run with a score of its own besides its time (the cone course's, with penalties). */
 const scored = (run: ClimbRun): run is ClimbRun & { result(): number } => 'result' in run && typeof run.result === 'function';
-
-/** The cones' gates from the course's points: each faces along the course towards the next point (the last as the one before it). */
-/** A course of cones as the layout gives it: its points in order and half a gate's width. */
-export interface ClimbCourse { points: [number, number][], gateHalf: number }
-
-export function climbGates(climb: ClimbCourse): Gate[] {
-  const pts = climb.points;
-  return pts.map(([x, z], i) => {
-    const [nx, nz] = pts[Math.min(i + 1, pts.length - 1)];
-    const [px, pz] = pts[i === pts.length - 1 ? i - 1 : i];
-    const dx = i === pts.length - 1 ? x - px : nx - x;
-    const dz = i === pts.length - 1 ? z - pz : nz - z;
-    const len = Math.hypot(dx, dz) || 1;
-    return { x, z, tx: dx / len, tz: dz / len, half: climb.gateHalf };
-  });
-}
 
 /** Whether a step from a to b goes through the gate the right way: from behind its line to ahead of it, between its cones. */
 export function crossesGate(gate: Gate, a: Flat, b: Flat): boolean {

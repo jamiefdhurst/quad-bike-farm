@@ -36,7 +36,7 @@ export type LandmarkFitting = KitThing;
 export const oakTrunk = (s: number): number => OAK_TRUNK_R * s * 1.05;
 
 /** The two posts of the old gateposts (#815): either side of its place, `gap` m apart (3 by default), across its turn. */
-export function gatepostSpots(spot: Pick<LandmarkFittingSpot, 'at' | 'yaw' | 'gap'>): Array<{ side: number, x: number, z: number }> {
+export function oldGatewaySides(spot: Pick<LandmarkFittingSpot, 'at' | 'yaw' | 'gap'>): Array<{ side: number, x: number, z: number }> {
   const [x = NaN, z = NaN] = spot.at ?? [];
   const half = (spot.gap ?? 3) / 2;
   const yaw = spot.yaw ?? 0;
@@ -55,7 +55,7 @@ export function landmarkFittings(spots: readonly LandmarkFittingSpot[]): Landmar
     const tree = (name: string, [x = NaN, z = NaN]: readonly number[], r: number): number =>
       out.push({ kind: 'tree', name, x, z, hx: r, hz: r, turn: 0, solid: true, round: true, ...owner });
     const turn = s.yaw ?? 0;
-    if (s.kind === 'oldGateposts') for (const p of gatepostSpots(s)) out.push({ kind: 'post', name: 'a post of the old gateposts', x: p.x, z: p.z, hx: GATEPOST_HALF, hz: GATEPOST_HALF, turn, solid: true, ...owner });
+    if (s.kind === 'oldGateposts') for (const p of oldGatewaySides(s)) out.push({ kind: 'post', name: 'a post of the old gateposts', x: p.x, z: p.z, hx: GATEPOST_HALF, hz: GATEPOST_HALF, turn, solid: true, ...owner });
     else if (s.kind === 'castRoller') out.push({ kind: 'prop', name: 'the cast roller', x: at[0] ?? NaN, z: at[1] ?? NaN, ...ROLLER_BOX, turn, solid: true, ...owner });
     else if (s.kind === 'loneOak' || s.kind === 'pollardOak') tree(`the ${s.kind}'s trunk`, at, oakTrunk(OAK_SCALE[s.kind]));
     else if (s.kind === 'bigOaks') (s.trees ?? []).forEach((p, i) => tree("a big oak's trunk", p, oakTrunk(OAK_SCALE.bigOaks[i % 4] ?? NaN)));
