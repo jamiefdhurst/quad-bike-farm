@@ -544,8 +544,11 @@ export async function rideEach({ ms, keys, minMetres, leftOut }) {
   return { ran, listed: g.units.length, problems, rides };
 }
 
-/** Every scene in SCENES, then `scene end`. A scene that stops at a line says so in what it returns (runScene catches), which is a problem. */
-export async function runEveryScene({ wait }) {
+/**
+ * Every scene in SCENES, then `scene end`. A scene that stops at a line says so in what it returns (runScene catches), which is a problem.
+ * `only`, a list of ids (SMOKE_SCENES, #2128), runs just those, in that order: a name that isn't a scene is a problem.
+ */
+export async function runEveryScene({ wait, only = null }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
   // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.ts tryDismount).
@@ -567,10 +570,31 @@ export async function runEveryScene({ wait }) {
     }
   };
   const refused = [];
-  const scenes = g.console.host.scenes();
+  const said = [];
+  const all = g.console.host.scenes();
+  // An entry of `only` with a space in it is a console line, run as a scene's lines are (`tp oil-bottle to bench`), to set up what a scene meets.
+  const line = (text) => ({ id: text, line: true });
+  const scenes = only ? only.flatMap((id) => (id.includes(' ') ? [line(id)] : all.filter((s) => s.id === id))) : all;
+  for (const id of only ?? []) if (!id.includes(' ') && !all.some((s) => s.id === id)) problems.push(`SMOKE_SCENES names ${id}, which is not a scene`);
   for (const s of scenes) {
-    window.smokeDoing = `scene ${s.id}`;
-    await getOff();
+    window.smokeDoing = s.line ? `the line ${s.id}` : `scene ${s.id}`;
+    const pause = s.line && s.id.match(/^wait (\d+(?:\.\d+)?)$/);
+    if (pause) {
+      await sleep(Number(pause[1]) * 1000); // `wait 2`: two seconds of game time, for what a step leaves to be drawn
+      said.push(`${s.id}: waited`);
+      ran++;
+      continue;
+    }
+    await getOff(); // off whatever the girls had you ride, as before a scene, so a line that moves you moves you
+    if (s.line) {
+      const printed = g.console.shell.run(s.id);
+      const text = printed.map((l) => l.text).join(' / ');
+      if (printed.some((l) => l.kind === 'error')) problems.push(`the line ${s.id}: ${text}`);
+      else ran++;
+      said.push(`${s.id}: ${text}`);
+      await sleep(wait);
+      continue;
+    }
     let out = g.console.host.runScene(s.id, g.console.shell);
     // A scene that needs a girl who is still up on something says to run it again in a few seconds: so it is, or what it shows is reached only on a run
     // where she happened to be on her feet (#2011). Not every scene tells her to get down first, so both are told here, which also has them start
@@ -583,11 +607,12 @@ export async function runEveryScene({ wait }) {
     }
     if (out.failed) problems.push(`scene ${s.id}: ${out.join(' / ')}`);
     else ran++;
+    if (only) said.push(`scene ${s.id}: ${out.join(' / ')}`); // a few named scenes are being looked at closely, so what each said is printed
     await sleep(wait);
   }
   g.console.host.runScene('end', g.console.shell);
   if (refused.length) problems.push(`scenes refused twice, 20 s of game time apart, for a girl not on foot: ${refused.join(', ')}`);
-  return { ran, listed: scenes.length, problems };
+  return { ran, listed: scenes.length, problems, said };
 }
 
 /**
