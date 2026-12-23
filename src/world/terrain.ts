@@ -624,11 +624,11 @@ function addDetailLayer(
         float hayPressed = texture2D(hayTrackMap, hayTrackUv).r * hayTrackIn * (1.0 - hayCut);
         hayCol = mix(hayCol, vec3(0.42, 0.5, 0.2) * mix(0.9, 1.1, hayGrain), hayPressed * 0.9);
         diffuseColor.rgb = mix(diffuseColor.rgb, hayCol, hayIn * 0.94);
-        // A mown lawn's stripes (mowView.ts, #1401), in lanes: paler where it was cut going up the lawn, darker coming back, the grass's grain through both.
+        // A mown lawn's stripes (mowView.ts, #1401), in lanes: the grass itself lighter where it was cut going up the lawn and darker coming back,
+        // as the blades lie away from you or towards you, so its own mottle shows through both.
         vec4 lawnS = texture2D(lawnMap, (vWorldXZ - lawnOrigin) / lawnSize);
-        float lawnGrain = mix(0.88, 1.1, detail);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.262, 0.479, 0.088) * lawnGrain, lawnS.r * 0.7);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.052, 0.15, 0.027) * lawnGrain, lawnS.g * 0.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.3, 1.08), lawnS.r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.82, 0.72), lawnS.g);
         // Ground the tyres have worn: churned brown where it's soft, dark and glossy where it's a bog, ragged at the edges.
         // Found through the table of tiles: where a tile has been worn its slot in the atlas, else nothing and the ground is as it was painted.
         vec2 wearTp = (vWorldXZ - wearOrigin) / wearTile;
