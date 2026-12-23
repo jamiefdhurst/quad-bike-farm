@@ -3,7 +3,7 @@ description: Work through one GitHub issue, start to finish, as a pull request t
 argument-hint: "[issue number; default: the next one; or batch, or batch <n> <n>...] [--solo: no second opinion before a stop and no recheck before the PR, except the look's]"
 ---
 
-**First, `tools/upToDate.sh`.** These instructions are read from the main checkout, so if it is behind `origin/main` they are old ones. If the script doesn't print `ok`, stop and pass its message on to Jamie before choosing or starting anything (#721).
+**First, `tools/upToDate.sh`.** These instructions are read from the main checkout, so if it is behind `origin/main` they are old ones. If the script doesn't print `ok`, stop and pass its message on to Jamie before choosing or starting anything (#721). Then `node tools/strays.mjs --stop` (#2161): it stops the Chrome crash reporters left by worktrees that have gone and prints `strays:` with how many are left, by folder. If it exits 1, more than 20 are left: pass its warning on to Jamie in your report, and carry on.
 
 Work on GitHub issue $ARGUMENTS. If no number is given, take the next one, in this order (the plan is `docs/farm-plan.md`; the phases are the milestones in `.github/settings.yml`):
 
