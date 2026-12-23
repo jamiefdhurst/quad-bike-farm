@@ -260,6 +260,7 @@ export function engineReadouts(engine: EngineModel, { manual = false } = {}): En
     { key: 'revsFree', label: 'revs the throttle alone would give', get: (e) => Math.round(e.freeTargetRpm) },
     { key: 'idleAimedAt', label: 'idle it is aiming for (rpm)', get: (e) => Math.round(e.idleTarget) },
     { key: 'driveLoad', label: 'drive load / of it resisting', get: (e) => `${num(e.driveLoad)} / ${num(e.resistLoad)}` },
+    { key: 'governedLoad', label: 'load its governor holds the revs against (a blade)', get: (e) => num(e.governedLoad) },
   ];
   if (manual) list.push({ key: 'gearRevs', label: 'revs the road speed turns it at / clutch lock', get: (e) => `${Math.round(e.gearRpm)} / ${num(e.gearLock)}` });
   if (p.manualTiming) {

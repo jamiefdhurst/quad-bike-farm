@@ -1009,6 +1009,7 @@ export const EXTRA_SPECS = [
       finRevCooling: 1.2, // its fins and the flywheel's draught at full revs
       fuelRevBoost: 1.7, // the heat it makes revved hard, set so held flat out standing still on a mild 12 °C day it reaches the pinking temperature in its own time
       windCooling: 0.6, // the shroud keeps the wind off the fins
+      fuelLoadBoost: 0, // its flywheel fan is sized to cut grass all afternoon at full governed revs, so working against the blade or a slope adds no heat of its own (#1400)
       pinkProne: 0, // how prone it is to pinking, from its compression
       pullStart: true, // a cord, as well as the key
       idleRpmWarm: 1350,

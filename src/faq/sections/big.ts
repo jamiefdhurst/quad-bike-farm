@@ -275,7 +275,7 @@ export const BIG = {
     },
     {
       q: 'Why does the mower slow down, and why did the blade stop?',
-      a: `Long grass loads the engine: the revs sag and the mower slows, more the faster you push it. A lawn you cut a day or two ago is short again and barely troubles it. The blade only turns with the engine running, so a stall
+      a: `The engine holds its revs with the blade on and works harder for it, as a real one's governor does, so it runs a little warmer. In long grass the deck holds the mower to a walking pace, and on short grass it goes nearly flat out: a lawn you cut a day or two ago is short again and barely troubles it. The blade only turns with the engine running, so a stall
           drops it, and it also stops when you get off (the seat switch). It only cuts going forwards, and on grass: on gravel, the yard's bare ground or the road it throws stones, blunts and cuts nothing, and the girls will say so.
           A blunt blade cuts a narrower strip and drags harder; it is sharpened overnight.`,
     },
