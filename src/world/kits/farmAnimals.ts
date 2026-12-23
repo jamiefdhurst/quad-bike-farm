@@ -47,9 +47,9 @@ export const HEN_BREEDS = {
   hybrid: {
     about: 'a rust-red hybrid layer (the commonest backyard hen): chestnut feathers with darker edges, a golden neck, pale in the tail and wing, yellow legs',
     body: { base: '#a2562b', edge: '#7c3c1c', shaft: '#c08550' },
-    hackle: { base: '#c4863a', edge: '#dcae5e', rim: 0.25 }, // gold streaked with straw, close in tone: a darker edge read as a lattice
+    hackle: { base: '#c07a34', edge: '#d49a4c', rim: 0.2 }, // golden streaked lighter, close in tone: a darker edge read as a lattice, a straw one as a lampshade
     head: '#b8743a',
-    tail: { base: '#7a3a1a', edge: '#4a220e' }, // chestnut close to her body, edged darker (Jamie, 23 December 2026)
+    tail: { base: '#8a4520', edge: '#5c2c12' }, // chestnut close to her body, edged darker (Jamie, 23 December 2026)
     wing: { coverts: '#9a4e26', flight: '#8a4420', flightEdge: '#5e2c12', primaries: '#6e3418' }, // no cream: it read as stripes at the wing's end
     legs: '#d8a838',
     beak: '#d7b350',
@@ -57,7 +57,7 @@ export const HEN_BREEDS = {
   speckled: {
     about: 'a speckled hybrid: near-black feathers each tipped with a white speckle, a bronze-flecked neck, pale legs',
     body: { base: '#31241e', edge: '#17110e', shaft: '#4a3a30', tip: '#eee8da' },
-    hackle: { base: '#2e221c', edge: '#7a5a3c', rim: 0.08 }, // near-black, bronze only in a thin edge (a wide one read as a tan leopard collar)
+    hackle: { base: '#241a15', edge: '#5e4630', rim: 0.08 }, // near-black, bronze only in a thin edge (a wide one read as a tan leopard collar)
     head: '#3a2c24',
     tail: { base: '#1e1714', edge: '#6a5a4c' },
     wing: { coverts: '#33251f', flight: '#2a201b', flightEdge: '#6e5c4a', primaries: '#1a1412' },
@@ -205,6 +205,14 @@ function longFeathers(g: Ctx, random: Random, patch: Patch, count: number, c: { 
       vane(step * 0.62, 0, tint(c.edge, 0.45 * f));
       vane(step * 0.56, 1.2, tint(c.edge, f));
       vane(step * 0.44, 3.5, tint(c.base, f));
+      if (along === 'down') { // its shaft, a paler line down its middle (round ten's black tails read flat)
+        g.strokeStyle = tint(c.edge, 1.3 * f);
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x + a, y);
+        g.lineTo(x + a, y + len * 0.92);
+        g.stroke();
+      }
     }
   });
 }
@@ -496,7 +504,7 @@ function fringe(axis: THREE.Vector3, reach: number, tips: number, liftIn: number
   const uv: number[] = [];
   for (let i = 0; i <= N; i++) {
     const phi = (i / N) * Math.PI * 2;
-    const edge = reach * (i % 2 ? 0.82 : 1); // a tip, then a notch between two
+    const edge = reach * (i % 2 ? 0.9 : 1); // a tip, then a shallow notch between two (deeper read as a paper-cut edge)
     for (let j = 0; j <= M; j++) {
       const f = j / M; // 0 at the middle, 1 at the edge
       const theta = edge * f;
@@ -541,7 +549,7 @@ function bodyGeometry(): THREE.BufferGeometry {
   const parts = [trunk];
   // Her hackle falling over her shoulders and breast round the neck's root, in points, so the neck grows out of feathers and not out of a
   // collar (the critic's lampshade); and her saddle's feathers round the tail's root, so the tail grows out from under them.
-  const cape = fringe(new THREE.Vector3(0, 0.71, 0.7), 0.78, 11, 0.05, 0.004); // its edge all but into her: prouder, it left a rim at her back
+  const cape = fringe(new THREE.Vector3(0, 0.71, 0.7), 0.78, 18, 0.12, 0.004); // a mound the neck goes into (lower, the neck's edge stood above it as a rim), its edge into her
   onto(cape, 'hackle');
   parts.push(shaded(cape, shade));
   // small and low, its edge all but into her: wider and prouder it read as a cap a third her size with a hard rim (the recheck)
@@ -551,18 +559,23 @@ function bodyGeometry(): THREE.BufferGeometry {
   // The tail. The third way of building it (#955, Jamie agreed 23 December 2026): the first, ten flat blades splayed apart, read as cards
   // stuck on her rump; the second, one closed wedge, as a painted block from behind and a box from the side. A hen's tail is two fans of stiff
   // feathers, one each side, meeting low at her rump and opening upward into an upturned V with a gap between, each fan closed (its feathers
-  // overlap) with their tips stepped. So each feather is a blade of its own, five a side fanned from 22 to 58 degrees up, the upper ones
-  // splayed further out, their roots together under the saddle's feathers and their tips drooping a little.
+  // overlap) with their tips stepped. So each feather is a blade of its own, five a side fanned from 22 to 58 degrees up, their roots
+  // together under the saddle's feathers. From behind the two fans are a tent (round ten's opened into a V and read as two card edges): the
+  // upper feathers' tips meet over her middle, the lower ones' further out, and each feather lies in its fan's face, which slopes out and
+  // down, so they overlap into one surface.
   for (const s of [-1, 1]) {
+    const face = new THREE.Vector3(s, 0.75, 0).normalize();
     for (let k = 0; k < 5; k++) {
       const up = 0.38 + 0.16 * k;
-      const dir = new THREE.Vector3(s * (0.05 + 0.025 * k), Math.sin(up), -Math.cos(up)).normalize();
-      const from = new THREE.Vector3(s * (0.006 + 0.0015 * k), 0.118, -0.092);
       const length = 0.1 + 0.012 * k;
-      const across = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(s, 0, 0)).normalize();
+      const from = new THREE.Vector3(s * 0.01, 0.118, -0.092);
+      const tipX = s * (0.026 - 0.0055 * k);
+      const dir = new THREE.Vector3((tipX - from.x) / length, Math.sin(up), -Math.cos(up)).normalize();
+      const across = new THREE.Vector3().crossVectors(dir, face).normalize();
       const out = new THREE.Vector3().crossVectors(across, dir).normalize();
-      const droop = (t: number) => new THREE.Vector3(0, -0.016 * t * t, 0);
-      const blade = featherBlade((t) => ({ p: from.clone().addScaledVector(dir, t * length).add(droop(t)), out }), 0.016, 0.0035, s < 0 ? k : 11 - k, 12);
+      from.addScaledVector(out, 0.0015 * (4 - k)); // the lower feathers outside the upper, as they overlap
+      const droop = (t: number) => new THREE.Vector3(0, -0.012 * t * t, 0);
+      const blade = featherBlade((t) => ({ p: from.clone().addScaledVector(dir, t * length).add(droop(t)), out }), 0.02, 0.0035, s < 0 ? k : 11 - k, 12);
       onto(blade, 'tail');
       parts.push(shaded(blade, (_x, y) => 0.78 + 0.2 * Math.min(1, Math.max(0, (y - 0.12) / 0.1))));
     }
@@ -585,12 +598,12 @@ function featherBlade(centre: (t: number) => { p: THREE.Vector3, out: THREE.Vect
     const along = centre(Math.min(1, t + 0.02)).p.sub(centre(Math.max(0, t - 0.02)).p).normalize();
     const across = new THREE.Vector3().crossVectors(out, along).normalize();
     const face = new THREE.Vector3().crossVectors(along, across).normalize();
-    const end = t > 0.7 ? Math.sqrt(Math.max(0, 1 - ((t - 0.7) / 0.3) ** 2)) : 1;
+    const end = t > 0.55 ? Math.max(0, (1 - t) / 0.45) ** 0.6 : 1; // a soft point, not a paddle's round end
     p.addScaledVector(across, nx * half * (0.5 + 0.5 * Math.min(1, t / 0.3)) * end).addScaledVector(face, nz * thick * (1 - 0.5 * t) * Math.max(end, 0.3));
     return [p.x, p.y, p.z];
   });
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setX(i, (slot + 0.5 - 0.42 * Math.cos(Math.PI * 2 * uv.getX(i))) / count);
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (slot + 0.5 - 0.32 * Math.cos(Math.PI * 2 * uv.getX(i))) / count);
   return geo;
 }
 
@@ -623,7 +636,7 @@ function wingGeometry(side: number): THREE.BufferGeometry {
       const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
       // proud at its lower back edge, and sunk steeply at its top and front so it goes into her cleanly (a shallow crossing tore its front edge)
       const g = (1 - vn ** 3) * (1 - un ** 3);
-      const lift = (0.035 * (0.6 + 0.4 * k)) * g - 0.07 * (1 - g);
+      const lift = (0.02 * (0.6 + 0.4 * k)) * g - 0.07 * (1 - g); // flat on her: prouder, it stood out of her outline from behind
       const p = trunkPoint(d.x, d.y, d.z, lift).sub(pivot);
       pos.push(p.x, p.y, p.z);
       uv.push(un, vn);
@@ -650,18 +663,18 @@ function wingGeometry(side: number): THREE.BufferGeometry {
   const centre = new THREE.Vector3(TRUNK.at[0], TRUNK.at[1], TRUNK.at[2]);
   const blades: THREE.BufferGeometry[] = [];
   for (let j = 0; j < 4; j++) {
-    const y0 = 0.02 + 0.045 * j;
-    const tipZ = -0.9 + 0.035 * j;
+    const y0 = 0.08 + 0.035 * j;
+    const tipZ = -0.84 + 0.03 * j;
     const at = (t: number) => {
       const z = -0.4 + (tipZ + 0.4) * t;
       const y = y0 - 0.05 * t;
       const d = new THREE.Vector3(side * Math.sqrt(Math.max(0.04, 1 - y * y - z * z)), y, z).normalize();
-      return trunkPoint(d.x, d.y, d.z, 0.012 + 0.003 * (3 - j) + 0.018 * t);
+      return trunkPoint(d.x, d.y, d.z, 0.004 + 0.002 * (3 - j) + 0.008 * t);
     };
     const blade = featherBlade((t) => {
       const p = at(t);
       return { p: p.clone().sub(pivot), out: p.clone().sub(centre).normalize() };
-    }, 0.013, 0.0015, 4 + j, 12);
+    }, 0.009, 0.0015, 4 + j, 12);
     onto(blade, 'tail');
     blades.push(shaded(blade, (_x, y) => 0.75 + 0.2 * Math.min(1, Math.max(0, (y + 0.08) / 0.1))));
   }
@@ -681,7 +694,7 @@ const NECK_TURN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,
 function neckGeometry(): THREE.BufferGeometry {
   const len = NECK_ROOT.distanceTo(NECK_END);
   // narrow well inside her head, so it never lies just under the skull's surface where it could show through
-  const profile: Array<[number, number]> = [[0.05, 0], [0.062, 0.15], [0.058, 0.32], [0.046, 0.5], [0.032, 0.66], [0.024, 0.78], [0.016, 0.88], [0.008, 1]];
+  const profile: Array<[number, number]> = [[0, -0.4], [0.05, -0.25], [0.066, 0], [0.062, 0.15], [0.055, 0.32], [0.045, 0.5], [0.032, 0.66], [0.024, 0.78], [0.016, 0.88], [0.008, 1]];
   const geo = new THREE.LatheGeometry(profile.map(([r, t]) => new THREE.Vector2(r, t * len)), 22); // 22 round: at 16 its outline showed facets on her back
   const pos = geo.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
@@ -1008,7 +1021,7 @@ const benchPose = (name: string, state: HenState) => ({
 /** How the look bench poses a hen (#2155, debug/benchPieces.ts): mid-step walking, at the bottom of a peck, and stood still. */
 export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
   benchPose('walk', { mode: 'walk', t: 0.1, phase: 0, pace: 0.5 }),
-  benchPose('peck', { mode: 'peck', t: 0, phase: 0, pace: 0 }),
+  benchPose('peck', { mode: 'peck', t: 0.1 / 0.42, phase: 0, pace: 0 }), // the bottom of a bout's first peck
   benchPose('stand', { mode: 'walk', t: 0, phase: 0, pace: 0 }),
 ];
 
