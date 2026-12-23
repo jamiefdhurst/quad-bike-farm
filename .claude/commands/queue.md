@@ -39,6 +39,7 @@ A subagent starts cold, so the brief carries everything. Write it afresh for eac
 - **What to read first.** `CLAUDE.md`, `todo.md` in full, the `.claude/rules/` files this issue touches (name them), and the decisions sections it builds on (name them).
 - **Where things stand.** The checkout is up to date and the issue lints. What merged today that it touches or that changed how work is done, with file names. What in the issue is now stale and what to do instead.
 - **Opus.** "You run on Opus, so the second opinion before a stop is skipped. Run the recheck as step 8 says."
+- **Looks** (an issue with anything new to see, #2155): "Shoot every round on the look bench (`tools/bench.mjs`), fix every failing cell of a round together, shoot once and commit each round so it can be reverted; `tools/shot.mjs` runs once at the end, in place (`.claude/rules/looks.md`, "Checking the look")."
 - **This issue's guards.** What to check before building (the premise, and stop if it fails). The measured or named Done-when lines, stated as the job: write the test first, see it fail on main's code, then build. What mustn't move (colliders, the order of random draws, places dealt, existing clips). Tests named by the issue go where it names them.
 - **The unattended rules,** each time:
   1. Decide what can be changed back, on your own recommendation, under "Decided without you".
