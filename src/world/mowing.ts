@@ -22,8 +22,8 @@ export const DEFAULT_MOW_PARAMS = {
   regrowDays: 5, // days for a cut stripe to grow out of sight (the longer grass is the harder it is to cut)
   minSpeed: 0.3, // m/s forward before the blade cuts anything
   spinUp: 1.2, // seconds for the blade to come up to speed once engaged (and to run down)
-  idleLoad: 0.1, // the engine's load from just turning the blade (a governed load: it holds its revs and works harder, #1400)
-  cutLoad: 0.25, // the load added at full speed through long grass
+  idleLoad: 0.15, // the engine's load from just turning the blade (a governed load: it holds its revs and works harder, #1400)
+  cutLoad: 0.3, // the load added at full speed through long grass
   fullSpeed: 1.2, // m/s at which cutting takes its full load, and past which the deck starts holding the mower back (#1400)
   paceBand: 0.4, // m/s over that across which the deck takes its share of the drive off, so long grass holds it near a walking pace
   maxDrag: 0.9, // the share of the drive the deck takes off past that pace in long grass

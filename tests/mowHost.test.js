@@ -11,7 +11,7 @@ function setup({ running = true, onBoard = true, surface = { grass: 1 } } = {}) 
   const toasts = [];
   const cues = [];
   const said = [];
-  const quad = { get bladeOn() { return !!this.blade?.engaged; }, yaw: 0, position: { x: 0, z: -15 }, forwardSpeed: 0, isTipped: false, pto: { load: 0 }, bladeDrive: 1, engine: { isRunning: running } };
+  const quad = { get bladeOn() { return !!this.blade?.engaged; }, yaw: 0, position: { x: 0, z: -15 }, forwardSpeed: 0, isTipped: false, pto: { load: 0, governed: 0 }, bladeDrive: 1, engine: { isRunning: running } };
   quad.engine.isRunning = running;
   const unit = { spec: { mower: true }, quad };
   const board = new JobBoard({ ids: ['mow'], random: () => 0, params: { jobsPerDay: onBoard ? 1 : 0 }, jobs: FARM_JOBS });
@@ -84,6 +84,7 @@ describe('mowing', () => {
   it('loads the engine and slows the drive while the blade turns, and asks nothing with it off', () => {
     const { unit, quad, press, step } = setup();
     step(1);
+    expect(quad.pto.governed).toBe(0);
     expect(quad.pto.load).toBe(0);
     expect(quad.bladeDrive).toBe(1);
     step(1, unit, press('KeyT'));
@@ -92,7 +93,8 @@ describe('mowing', () => {
       quad.position.z += 0.2; // out in fresh grass the whole way
       step(1);
     }
-    expect(quad.pto.load).toBeGreaterThan(0.4);
+    expect(quad.pto.governed).toBeGreaterThan(0.4); // a governed load since #1400, not the splitter's pto.load
+    expect(quad.pto.load).toBe(0);
     expect(quad.bladeDrive).toBeLessThan(0.85);
   });
 
