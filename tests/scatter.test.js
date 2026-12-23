@@ -76,7 +76,7 @@ describe('Scatter', () => {
     expect(far.children.length).toBe(near.children.length);
   });
 
-  it('keeps a bush that casts a shadow apart from the hedges\' bushes, which do not', () => {
+  it('keeps a bush that casts a shadow apart from the bushes under trees or along a hedge, which do not', () => {
     const scatter = new Scatter();
     scatter.bushes(models, [at(1, 1), at(2, 2)]);
     scatter.bushes(models, [at(3, 3)], { castShadow: true });

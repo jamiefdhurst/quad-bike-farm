@@ -276,6 +276,6 @@ export function entranceHedges(
   return plan.hedges.map(({ a, b }) => {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const h = { x1: a.x, z1: a.z, dx: (b.x - a.x) / length, dz: (b.z - a.z) / length, length, gaps: [], alongX: null };
-    return layHedge(h, { T, H, heightAt, random, blockReach, bushReach: 0.5, bushes: false });
+    return layHedge(h, { T, H, heightAt, random, blockReach, bushDraws: false }); // it never had bushes, so it never drew for them
   });
 }
