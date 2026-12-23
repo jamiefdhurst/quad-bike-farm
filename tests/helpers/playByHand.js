@@ -353,7 +353,12 @@ export function playJob(s, pit = false) {
   let tries = 0;
   let last = '';
   for (let n = 0; n < 200; n++) {
-    if (!s.host.hand) return hand.done ? { done: true } : { done: false, step: last, cause: 'it stopped', why: s.toasts.at(-1) ?? 'the job went off' };
+    if (!s.host.hand) {
+      // Botched is done badly: the stand-in plays every step as it should, so a flaw means a step it couldn't do right.
+      const flaws = hand.job.flaws.map((f) => `${f.step} ${f.how}`).join(', ');
+      if (hand.done && hand.job.botched) return { done: false, step: last, cause: 'it stopped', why: `it finished botched (${flaws})` };
+      return hand.done ? { done: true } : { done: false, step: last, cause: 'it stopped', why: s.toasts.at(-1) ?? 'the job went off' };
+    }
     const g = readGuide(s);
     const stepName = `step ${hand.job.index + 1}${hand.rounds > 1 ? ` of round ${hand.round + 1}` : ''}, "${g?.text ?? '?'}"`;
     last = stepName;
