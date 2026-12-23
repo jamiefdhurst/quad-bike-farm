@@ -15,7 +15,7 @@ export interface MowQuad {
   yaw: number;
   position: XZ;
   forwardSpeed: number;
-  pto: { load: number };
+  pto: { governed: number };
   bladeDrive: number;
 }
 /** A unit of the game as the mowing reads it. */
@@ -92,7 +92,7 @@ export class MowHost {
     const cz = q.position.z + fz * DECK_AHEAD;
     const ground = this.surfaceAt(cx, cz);
     const out = blade.update(dt, { running: q.engine.isRunning, speed: q.forwardSpeed, hard: ground.grass < 0.5, grass: this.grid.longnessUnder(cx, cz, q.yaw, day) });
-    q.pto.load = out.load;
+    q.pto.governed = out.load; // a governed load: the engine holds its revs and works harder (#1400)
     q.bladeDrive = out.drive;
     // The job board and the farm jobs are made after this host, so they are read when wanted: missing, they throw, as reading them did. The checks
     // are written in place, not as a helper, so the smoke's coverage (whole functions, by bytes) doesn't count a function it never calls.

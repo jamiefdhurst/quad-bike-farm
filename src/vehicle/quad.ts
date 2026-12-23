@@ -500,7 +500,7 @@ export class Quad {
   declare pullByHer: boolean;
   declare keyCheck: (() => boolean) | null;
   declare lastLeft: { who: string; braked: boolean } | null;
-  declare pto: { throttle: number; load: number };
+  declare pto: { throttle: number; load: number; governed: number };
   declare parkBrake: boolean;
   declare startTrouble: number;
   declare helperThrottle: number;
@@ -782,7 +782,7 @@ export class Quad {
     this.pullByHer = false;
     this.keyCheck = null; // asked before K switches it on: false when there is no key in it (workshop/keyBoard.ts, #210)
     this.lastLeft = null; // who last got off it and whether they set the parking brake: { who: 'you' | a girl's id, braked } (handbrake.js)
-    this.pto = { throttle: 0, load: 0 }; // a hydraulic fitting at work (the tractor's log splitter): the throttle its governor holds and the load it puts on the engine, both 0..1
+    this.pto = { throttle: 0, load: 0, governed: 0 }; // a hydraulic fitting at work (the tractor's log splitter): the throttle its governor holds and the load it puts on the engine, both 0..1; and the mower's blade, a load the governor answers without the revs sagging (#1400)
     this.parkBrake = false; // the parking brake: wheels locked, so the throttle only revs the engine (toggled with Space)
     this.startTrouble = 0; // how many goes the last start by a girl took (npc/keepAlive.ts reads it)
     this.helperThrottle = 0; // she's blipping the throttle (a quad's starting knack)
@@ -1510,7 +1510,7 @@ export class Quad {
       brake: this.brake,
       forwardSpeed: fwd,
       reverse: this.reverse,
-      driveForce: d.driveForce,
+      driveForce: d.driveForce * this.bladeDrive, // what the blade takes off the drive is its own load (governed), not a hill the engine sees
       available: d.available,
       clutch: d.clutch,
       coupled: d.coupled,
@@ -1808,6 +1808,7 @@ export class Quad {
       load: this.drivetrain.engineLoad,
       driveLoad: Math.max(this.engineLoad.driveLoad, this.pto.load),
       resistLoad: Math.max(this.engineLoad.resistLoad, this.pto.load),
+      governedLoad: this.pto.governed, // the blade: the engine holds its revs and works harder, rather than lugging as on a hill
       overrunRpm: this.engineLoad.overrunRpm,
       fuel: this.fuel.bowlLevel,
       oil: this.fuel.oil,

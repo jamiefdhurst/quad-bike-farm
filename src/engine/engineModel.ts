@@ -68,6 +68,7 @@ export interface EngineControls {
   fuel?: number;
   driveLoad?: number;
   resistLoad?: number;
+  governedLoad?: number;
   overrunRpm?: number;
   gearRpm?: number;
   gearLock?: number;
@@ -129,6 +130,7 @@ export class EngineModel {
   declare load: number;
   declare driveLoad: number;
   declare resistLoad: number;
+  declare governedLoad: number;
   declare overrunRpm: number;
   declare gearRpm: number;
   declare gearLock: number;
@@ -272,6 +274,7 @@ export class EngineModel {
     this.load = 0;
     this.driveLoad = 0;
     this.resistLoad = 0;
+    this.governedLoad = 0; // a load its governor holds the revs against (the mower's blade), 0..1
     this.overrunRpm = 0;
     this.gearRpm = 0; // the revs the road speed turns it at in the gear it is in (a manual with the clutch up)
     this.gearLock = 0; // 0..1 how far the clutch ties it to that: 0 free, 1 locked
@@ -548,6 +551,7 @@ export class EngineModel {
    * @param {number}  [controls.fuel]     0..1 carburettor float bowl level; it starves below fuelStarveLevel.
    * @param {number}  [controls.driveLoad]  0..1 how hard the wheels hold the revs down (pulling away, hills, mud).
    * @param {number}  [controls.resistLoad] 0..1 the part of driveLoad from climbing, mud or being blocked; this is what lugs a weak engine.
+   * @param {number}  [controls.governedLoad] 0..1 a load the governor holds the revs against (a mower's blade): it works the engine harder but never lugs it.
    * @param {number}  [controls.slip] 0..1 a slipping drive belt: the revs flare and the load doesn't hold them down.
    * @param {number}  [controls.airLeak] 0..1 a split intake boot: the idle hunts up and down, it runs lean and pops on the overrun.
    * @param {number}  [controls.terminals] 0..1 corroded battery posts: the starter turns slower, then only clicks, with the battery and dash fine.
@@ -567,7 +571,7 @@ export class EngineModel {
    * @param {number}  [controls.gearRpm] a manual's revs at this road speed in this gear (speed over the gear's top speed, times full-throttle revs).
    * @param {number}  [controls.gearLock] 0..1 how far the clutch ties the engine to those revs: the throttle then only decides the torque.
    */
-  update(dt: number, { starter = false, throttle = 0, choke = 0, load = 0, fuel = 1, driveLoad = 0, resistLoad = 0, overrunRpm = 0, gearRpm = 0, gearLock = 0, oil = this.oil, sump = this.sump, oilBurn = 0, slip = 0, dirt = 0, terminals = 0, airLeak = 0, exhaustLeak = 0, exhaustBlow = 0, valveLoose = 0, valveTight = 0, clog = 0, ice = 0, gulp = 0, diesel = 0, fuelWater = 0, wax = 0, airLock = 0, starterStuck = false, additive = 0, speed = 0, ambient = 0.5, sheltered = false, chill = 0, dayTemp = 12, dayDamp = this.params.airRefDamp }: EngineControls = {}): void {
+  update(dt: number, { starter = false, throttle = 0, choke = 0, load = 0, fuel = 1, driveLoad = 0, resistLoad = 0, governedLoad = 0, overrunRpm = 0, gearRpm = 0, gearLock = 0, oil = this.oil, sump = this.sump, oilBurn = 0, slip = 0, dirt = 0, terminals = 0, airLeak = 0, exhaustLeak = 0, exhaustBlow = 0, valveLoose = 0, valveTight = 0, clog = 0, ice = 0, gulp = 0, diesel = 0, fuelWater = 0, wax = 0, airLock = 0, starterStuck = false, additive = 0, speed = 0, ambient = 0.5, sheltered = false, chill = 0, dayTemp = 12, dayDamp = this.params.airRefDamp }: EngineControls = {}): void {
     this.events.length = 0;
     this.pulses.length = 0;
     this.events.push(...this.pendingEvents);
@@ -607,6 +611,7 @@ export class EngineModel {
     this.knack.update(dt, this.throttle, this.state === EngineState.RUNNING);
     this.driveLoad = clamp(driveLoad, 0, 1);
     this.resistLoad = clamp(resistLoad, 0, this.driveLoad);
+    this.governedLoad = clamp(governedLoad, 0, 1);
     this.overrunRpm = Math.max(0, overrunRpm);
     this.gearRpm = Math.max(0, gearRpm);
     this.gearLock = clamp(gearLock, 0, 1);
@@ -801,7 +806,7 @@ export class EngineModel {
     const rpmNorm = clamp((this.rpm - p.idleRpmWarm) / (p.maxRpm - p.idleRpmWarm), 0, 1);
     // The metal and the coolant follow how hard it's working (revs, and more again pulling under load), the sun and the wind, in degrees.
     stepThermal(this, h, {
-      running, air: this.dayTemp, sheltered: this.sheltered, ambient: this.ambient, rpmNorm, load: this.driveLoad * this.throttle, speed: this.speed, bore: this.bore,
+      running, air: this.dayTemp, sheltered: this.sheltered, ambient: this.ambient, rpmNorm, load: this.workLoad, speed: this.speed, bore: this.bore,
       extra: (p.manualTiming ? p.heatPerError * retardHeat(this.timingErr) : 0) + p.lubeHeat * this.overheat, radiator: p.waterCooled ? this.radiator : 1,
       coolant: p.waterCooled ? coolingEffect(this.coolant, p) : 1,
     }, p);
@@ -832,7 +837,7 @@ export class EngineModel {
   get work(): number {
     const p = this.params;
     const rpmNorm = clamp((this.rpm - p.idleRpmWarm) / (p.maxRpm - p.idleRpmWarm), 0, 1);
-    return Math.max(rpmNorm, this.driveLoad * this.throttle);
+    return Math.max(rpmNorm, this.workLoad);
   }
 
   /** Running hot in the sun or in the mud, the radiator fan, the metal's heat, and the pinking and cooling ticks that go with them. */
@@ -843,7 +848,7 @@ export class EngineModel {
     if (p.waterCooled) this.updateHot(h, running);
     // Too hot and made to work, an air-cooled engine loses power and runs rough; one prone to it pinks as well. Idling, it does neither.
     const rpmNorm = clamp((this.rpm - p.idleRpmWarm) / (p.maxRpm - p.idleRpmWarm), 0, 1);
-    const work = pinkWork({ rpmNorm, load: this.driveLoad * this.throttle }, p);
+    const work = pinkWork({ rpmNorm, load: this.workLoad }, p);
     this.hotWork = running && !p.waterCooled && !p.compressionIgnition ? pinkLevel(this.metalC, work, p) : 0;
     this.pink = this.hotWork * clamp(p.pinkProne, 0, 1);
     // The rattles: the audio plays what's owed (ticks a second, so they land at random times).
@@ -899,6 +904,11 @@ export class EngineModel {
     this.steam = steamLevel(this.coolant, this.coolantC, this.boil, p);
   }
 
+  /** How hard it is working against a load, 0..1: what the wheels hold it back with at this throttle, or what its governor answers (the blade). */
+  get workLoad(): number {
+    return Math.max(this.driveLoad * this.throttle, this.governedLoad);
+  }
+
   /** What the dash's temperature gauge reads: the coolant's °C or the metal's, with its marks (thermal.js `gaugeReading`). */
   get gauge(): GaugeReading {
     return gaugeReading(this.metalC, this.coolantC, this.dayTemp, this.params);
@@ -908,7 +918,7 @@ export class EngineModel {
   get lubeWork(): number {
     const p = this.params;
     const rpmNorm = clamp((this.rpm - p.idleRpmWarm) / (p.maxRpm - p.idleRpmWarm), 0, 1);
-    return p.lubeIdleWork + (1 - p.lubeIdleWork) * Math.max(rpmNorm, this.driveLoad * this.throttle);
+    return p.lubeIdleWork + (1 - p.lubeIdleWork) * Math.max(rpmNorm, this.workLoad);
   }
 
   /** Oil in the fuel: heat and scuffing on straight petrol, smoke and a fouling plug on too much. */
@@ -939,7 +949,7 @@ export class EngineModel {
     this.tick = p.strokes === 2 ? 0 : Math.max(this.valveLoose, clamp((p.sumpTickFrom - this.sump) / Math.max(0.01, p.sumpTickFrom - p.sumpTickFull), 0, 1)); // dry of oil or wide in the valves
     if (running && this.tick > 0 && this.random() < this.tick * p.tickRate * h * (0.5 + 0.5 * rpmNorm)) this.emit('coolTick', this.random() * h);
     // A worn piston knocks in the bore while the metal is cold, at idle and pulling away; it's gone once it's warm.
-    this.slap = running && this.pistonWear !== null ? slapLevel(this.pistonWear, this.temperature, p) * slapCarry(rpmNorm, this.driveLoad * this.throttle, p) : 0;
+    this.slap = running && this.pistonWear !== null ? slapLevel(this.pistonWear, this.temperature, p) * slapCarry(rpmNorm, this.workLoad, p) : 0;
     if (this.slap > 0) this.slapLeft += p.slapRate * this.slap * (0.5 + 0.5 * this.random()) * h;
     else this.slapLeft = 0;
     while (this.slapLeft >= 1) {

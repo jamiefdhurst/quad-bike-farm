@@ -22,10 +22,11 @@ export const DEFAULT_MOW_PARAMS = {
   regrowDays: 5, // days for a cut stripe to grow out of sight (the longer grass is the harder it is to cut)
   minSpeed: 0.3, // m/s forward before the blade cuts anything
   spinUp: 1.2, // seconds for the blade to come up to speed once engaged (and to run down)
-  idleLoad: 0.18, // the engine's load from just turning the blade
-  cutLoad: 0.55, // the load added at full speed through long grass
-  fullSpeed: 2.4, // m/s at which cutting takes its full load
-  maxDrag: 0.6, // the share of the drive the blade can take off at full load
+  idleLoad: 0.1, // the engine's load from just turning the blade (a governed load: it holds its revs and works harder, #1400)
+  cutLoad: 0.25, // the load added at full speed through long grass
+  fullSpeed: 1.2, // m/s at which cutting takes its full load, and past which the deck starts holding the mower back (#1400)
+  paceBand: 0.4, // m/s over that across which the deck takes its share of the drive off, so long grass holds it near a walking pace
+  maxDrag: 0.9, // the share of the drive the deck takes off past that pace in long grass
   gritRate: 4, // bits of grit a second thrown with the blade on a hard surface
   dullRate: 0.04, // dullness gained a second with the blade on a hard surface
   dullWidth: 0.35, // how much narrower a fully dull blade cuts
@@ -43,6 +44,7 @@ export const MOW_PARAM_RANGES = {
   idleLoad: [0, 0.6, 0.02],
   cutLoad: [0, 1, 0.05],
   fullSpeed: [0.5, 5, 0.1],
+  paceBand: [0.1, 2, 0.05],
   maxDrag: [0, 0.9, 0.05],
   gritRate: [0, 20, 1],
   dullRate: [0, 0.5, 0.01],
@@ -91,6 +93,8 @@ export class MowBlade {
     const events: Array<{ type: string }> = [];
     const cutting = this.spin >= 0.8 && s.speed >= p.minSpeed && !s.hard;
     const pull = cutting ? clamp(s.grass, 0, 1) * clamp(s.speed / p.fullSpeed, 0, 1) : 0;
+    // Faster than a walking pace through long grass, the deck holds the mower back (#1400): below it the drive is all there, so it still climbs.
+    const deck = cutting ? clamp(s.grass, 0, 1) * clamp((s.speed - p.fullSpeed) / p.paceBand, 0, 1) : 0;
     const load = clamp(this.spin * (p.idleLoad + this.dull * p.dullLoad * 0.5) + pull * p.cutLoad * (1 + this.dull * p.dullLoad), 0, 1);
     if (this.spin >= 0.5 && s.hard) {
       this.dull = clamp(this.dull + p.dullRate * dt, 0, 1);
@@ -100,7 +104,7 @@ export class MowBlade {
         events.push({ type: 'grit' });
       }
     } else this.grit = 0;
-    this.out = { cutting, load, drive: 1 - p.maxDrag * load, width: p.deckWidth * (1 - this.dull * p.dullWidth), events };
+    this.out = { cutting, load, drive: Math.max(0, 1 - p.maxDrag * deck * (1 + this.dull * p.dullLoad)), width: p.deckWidth * (1 - this.dull * p.dullWidth), events };
     return this.out;
   }
 
