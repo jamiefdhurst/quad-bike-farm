@@ -159,7 +159,7 @@ function noteBundle(kind: NoteKind, count: number, x: number, on: number, z: num
   top.position.set(0.002, h - NOTE.sheet + 0.0002, -0.0015);
   top.rotation.y = 0.05;
   g.add(top);
-  g.add(box(0.008, h + 0.0012, NOTE.wide + 0.0016, mats.band, 0, (h + 0.0012) / 2 - 0.0002, 0)); // over the askew top note and round the sides
+  g.add(box(0.005, h + 0.0009, NOTE.wide + 0.0009, mats.band, 0, (h + 0.0009) / 2 - 0.0002, 0)); // a thin band over the askew top note and round the sides
   g.position.set(x, FLOOR + on, z);
   g.rotation.set(roll, yaw, 0, 'YXZ'); // `roll` tips it about its length, its +z side down, where it lies half on what is under it
   return g;
@@ -176,7 +176,7 @@ function looseNote(kind: NoteKind, x: number, on: number, z: number, yaw: number
 
 /** A note stood up on its long edge at (x, z), its foot `on` over the paper, its face to the front (+x) and leaning back `lean` radians. */
 function standingNote(kind: NoteKind, x: number, on: number, z: number, yaw: number, lean: number): THREE.Mesh {
-  const g = noteGeometry(kind, { curl: 0.002 });
+  const g = noteGeometry(kind, { curl: 0.005 }); // bowed along its length, as a note stood on its edge sags
   // Lying, its face is up (+y), its length along x and the picture's top towards -z: stood up, the face looks to +x, the top is up and it reads left to right from the front.
   g.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
   g.translate(0, NOTE.wide / 2, 0);
@@ -211,7 +211,7 @@ function buildLayers(): THREE.Group[] {
   layers.push(l1);
   const l2 = new THREE.Group(); // stacks of coins and two notes over the first few coins
   l2.add(coinStack('pound', 9, mid - 0.04, 0.085), coinStack('silver', 6, mid - 0.015, 0.1), coinStack('copper', 11, mid + 0.02, 0.09), coinStack('silver', 5, mid + 0.05, 0.1));
-  l2.add(looseNote('blue', mid + 0.005, 0.0028, -0.06, -0.2, { curl: 0.003, corner: 0.007 }), looseNote('brown', mid - 0.015, 0.0034, -0.055, 0.3, { curl: 0.004 }));
+  l2.add(looseNote('blue', mid + 0.005, 0.0028, -0.06, -0.2, { curl: 0.003, corner: 0.007 }), looseNote('brown', mid - 0.015, 0.0034, -0.055, 0.3, { curl: 0.002, fold: 0.06 })); // once folded in half, the crease still in it
   layers.push(l2);
   const l3 = new THREE.Group(); // bundles of notes, on the change and the loose notes
   l3.add(noteBundle('brown', 8, mid - 0.01, 0.0045, -0.045, 0.1), noteBundle('blue', 6, mid + 0.005, 0.0045 + 8 * NOTE.sheet + 0.0004, -0.048, -0.15), noteBundle('brown', 10, mid + 0.01, 0.0035, 0.03, 0.2));

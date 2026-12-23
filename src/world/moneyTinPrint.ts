@@ -316,8 +316,9 @@ export function stackGeometry(kind: CoinKind, n: number, lean = 1): THREE.Buffer
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   for (let i = 0; i < n; i++) {
-    const off = 0.0006 * lean + (i === n - 1 ? 0.0012 : 0); // the top coin slid a little further, as it was put on last
-    e.set(Math.sin(i * 1.7) * 0.03, i * 1.13, Math.cos(i * 2.1) * 0.03);
+    const off = 0.0011 * lean + (i === n - 1 ? 0.0018 : 0); // the top coin slid a little further, as it was put on last
+    const tip = i === n - 1 ? 0.07 : 0.03; // and the top one tipped on the edge of the one under it
+    e.set(Math.sin(i * 1.7) * tip, i * 1.13, Math.cos(i * 2.1) * tip);
     q.setFromEuler(e);
     m.compose(new THREE.Vector3(Math.sin(i * 2.3 + n) * off, t * (i + 0.5), Math.cos(i * 1.9 + n) * off), q, new THREE.Vector3(1, 1, 1));
     parts.push(coinGeometry(kind).clone().applyMatrix4(m));
@@ -533,17 +534,28 @@ function drawNote(ctx: CanvasRenderingContext2D, kind: NoteKind): void {
     ctx.fillRect(12, y, 2.5, 2.5);
     ctx.fillRect(w - 14, y, 2.5, 2.5);
   }
-  // Handled: a soft crease across the middle and a little grime at the corners.
-  ctx.fillStyle = 'rgba(0,0,0,0.06)';
-  ctx.fillRect(w / 2 - 1, y0, 2, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  ctx.fillRect(w / 2 + 1, y0, 2, h);
+  // Handled: creases down the middle and across it, the ink worn pale along them, a faded patch where it was held, and grime at the corners.
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.fillRect(w / 2 - 2, y0, 3, h);
+  ctx.fillRect(0, y0 + h / 2 - 2, w, 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillRect(w / 2 + 1, y0, 3, h);
+  ctx.fillRect(0, y0 + h / 2, w, 2);
+  const held = ctx.createRadialGradient(w * 0.3, y0 + h * 0.7, 10, w * 0.3, y0 + h * 0.7, 120);
+  held.addColorStop(0, 'rgba(255,250,235,0.28)');
+  held.addColorStop(1, 'rgba(255,250,235,0)');
+  ctx.fillStyle = held;
+  ctx.fillRect(0, y0, w, h);
+  for (let k = 0; k < 40; k++) { // flecks of dirt from hands and pockets
+    ctx.fillStyle = `rgba(70,55,40,${0.05 + (k % 5) * 0.025})`;
+    ctx.fillRect((k * 131) % w, y0 + ((k * 71) % h), 2 + (k % 3), 1 + (k % 2));
+  }
   for (const [x, y] of [[0, y0], [w, y0], [0, y0 + h], [w, y0 + h]]) {
-    const grime = ctx.createRadialGradient(x, y, 2, x, y, 60);
-    grime.addColorStop(0, 'rgba(60,45,30,0.22)');
+    const grime = ctx.createRadialGradient(x, y, 2, x, y, 70);
+    grime.addColorStop(0, 'rgba(60,45,30,0.32)');
     grime.addColorStop(1, 'rgba(60,45,30,0)');
     ctx.fillStyle = grime;
-    ctx.fillRect(x - 60, y - 60, 120, 120);
+    ctx.fillRect(x - 70, y - 70, 140, 140);
   }
   ctx.restore();
 }
