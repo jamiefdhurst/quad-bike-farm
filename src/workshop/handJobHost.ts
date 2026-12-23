@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, isSpot, yardFilter } from './handJob.ts';
 import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
-import { BenchJob, JOBS, type BenchParams, type JobShelf } from './benchJobs.ts';
+import { BenchJob, JOBS, withEngineRunning, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
@@ -1059,7 +1059,9 @@ export class HandJobHost {
     this.flash.tick(dt, this.params.flashSeconds); // `byhand flash` (#2117), with a job on or the toolbox's parts in the yard
     if (!this.hand) return;
     const unit = this.unitNow;
-    if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
+    // The engine running stops only a job without the mark (#2122): the idle, the mixture, the stop and the tyres are set with it running.
+    const runningStops = unit.engine.isRunning && !withEngineRunning(this.hand.job.kind);
+    if (runningStops || unit.quad.speed > 1 || this.game.player.isRiding) {
       this.stop();
       this.game.hud.toast('Bench work stopped');
       return;

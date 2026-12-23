@@ -26,6 +26,8 @@ export interface JobDef {
   name: string;
   steps: StepDef[];
   piece?: string;
+  /** Can be done with the engine running (#2122): only an adjustment that opens nothing and touches no electrics. Read by withEngineRunning. */
+  running?: boolean;
 }
 
 /** How a step went wrong: let go early, held too long, a thread stripped by hand, a hex rounded with the wrong spanner. */

@@ -38,7 +38,7 @@ interface YardGame {
   toolbox?: { held: boolean, carried?: boolean, model: THREE.Object3D } | null;
   toolBoard?: { standingOpen?: boolean, kit?: Pick<ToolKit, 'held'> } | null;
   player: { isRiding: boolean, lookEnabled: boolean, moveEnabled: boolean };
-  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun' | 'yardWhyNot'>;
+  workshop: Pick<Workshop, 'putBy' | 'yardShown' | 'yardReading' | 'yardLabel' | 'yardHint' | 'yardRun' | 'yardWhyNot' | 'runningWhyNot'>;
   units?: YardUnit[];
   interaction: ItemInteraction;
   handsFull: boolean;
@@ -51,9 +51,9 @@ const AT_SETUP = NEEDS.filter((n) => n !== 'bench');
 const isYardGame = (g: object): g is YardGame => AT_SETUP.every((n) => n in g);
 
 /**
- * The toolbox's jobs on the vehicle's own parts (#1616), in place of its panel. With the box standing open by a vehicle that is switched off
- * and still, and no job by hand on, each part a job starts on (its first step's, as the job by hand has it) is something to look at: one job
- * there, E starts it; several (the idle screw's in and out, the pod mount's), E opens a wheel of them, the part's reading as its title and each
+ * The toolbox's jobs on the vehicle's own parts (#1616), in place of its panel. With the box standing open by a vehicle that is still (running
+ * or not, #2122: running, a part with no job that can be done so says to switch it off first), and no job by hand on, each part a job
+ * starts on (its first step's, as the job by hand has it) is something to look at: one job there, E starts it; several (the idle screw's in and out, the pod mount's), E opens a wheel of them, the part's reading as its title and each
  * row's trade-off as its hint. A job with no job by hand on that vehicle goes on the first of its `quickAt` nodes the model names, and runs the
  * old quick way (yardJobs.js). The toolbox (workshop.js) runs every one, as its panel did.
  */
@@ -127,7 +127,10 @@ export class YardPick {
     return !!box && !box.held && !box.carried && !!g.toolBoard?.standingOpen && !g.player.isRiding && !this.host?.active && !g.bench?.isOpen;
   }
 
-  /** The vehicle whose parts offer the box's jobs: switched off and still, within `reach` of the box standing open, with you on foot and no job by hand on. */
+  /**
+   * The vehicle whose parts offer the box's jobs: still, within `reach` of the box standing open, with nobody on it, you on foot and no job
+   * by hand on. Running or not (#2122): on a running one the jobs with the mark go on, and the other parts say to switch it off first.
+   */
   vehicleByBox(): YardUnit | null {
     const g = this.game;
     const box = g.toolbox;
@@ -136,12 +139,12 @@ export class YardPick {
     // The vehicle it was put down by, while it is still there: a car's nose or a tractor's back is further from its middle than the reach.
     const putBy = g.workshop?.putBy;
     const by = putBy && g.units?.find((u) => u === putBy); // (the units are the game's: the one it was put by, read as one of them)
-    if (by && !by.engine.isRunning && by.quad.speed <= 0.5 && !by.quad.driver && !by.quad.rider && Math.hypot(by.quad.position.x - at.x, by.quad.position.z - at.z) < this.params.byReach) return by;
+    if (by && by.quad.speed <= 0.5 && !by.quad.driver && !by.quad.rider && Math.hypot(by.quad.position.x - at.x, by.quad.position.z - at.z) < this.params.byReach) return by;
     let best: YardUnit | null = null;
     let bestD = this.params.reach;
     for (const unit of g.units ?? []) {
       const q = unit.quad;
-      if (!q?.model || unit.engine.isRunning || unit.engine.state === 'cranking' || q.speed > 0.5 || q.driver || q.rider) continue;
+      if (!q?.model || q.speed > 0.5 || q.driver || q.rider) continue;
       const d = Math.hypot(q.position.x - at.x, q.position.z - at.z) - 1; // from its middle, less about half a quad's length
       if (d < bestD) {
         best = unit;
@@ -327,9 +330,12 @@ export class YardPick {
   prompt(group: PartGroup | undefined): ItemPrompt {
     const ws = this.game.workshop;
     const g = needs(group, 'the part looked at'); // (only one of the groups is ever available to look at)
+    const unit = needs(this.unit, 'the vehicle by the box');
+    // Running, a part none of whose jobs has the mark says so (#2122); one with any opens its wheel, the others' slices saying why not.
+    const off = this.allOff(unit, g);
+    if (off) return { info: `The ${g.name}: ${off[0].toLowerCase()}${off.slice(1)}`, keys: [] };
     if (g.jobs.length > 1) return { action: `Work on the ${g.name}`, keys: [] };
     const job = g.jobs[0];
-    const unit = needs(this.unit, 'the vehicle by the box');
     const why = ws.yardWhyNot(unit, job); // the tool it wants and where it is, rather than a job that won't start (#2121, #1862)
     if (why) return { info: why, keys: [] };
     const reading = ws.yardReading(unit, job, g.wheel);
@@ -341,13 +347,21 @@ export class YardPick {
     const unit = this.unit;
     const ws = this.game.workshop;
     if (!unit || !group) return;
-    if (group.jobs.length === 1) return this.start(unit, group.jobs[0]);
+    // One job, or none that can go on with it running (#2122): the toolbox starts the first, or says to switch it off first.
+    if (group.jobs.length === 1 || this.allOff(unit, group)) return this.start(unit, group.jobs[0]);
     const reading = [...new Set(group.jobs.map((j) => ws.yardReading(unit, j, group.wheel)).filter(Boolean))].join('; ');
     const title = `The ${group.name}${reading ? `: ${reading}` : ''}`;
     // A slice whose job won't start says why as its hint: the foot pump on the tool board (#2121).
     this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardWhyNot(unit, job) ?? ws.yardHint(job), run: () => this.start(unit, job) })));
     this.game.player.lookEnabled = false;
     this.game.player.moveEnabled = false;
+  }
+
+  /** Why none of `group`'s jobs can go on with `unit`'s engine running (#2122, Workshop.runningWhyNot), or null when any can or it is off. */
+  allOff(unit: YardUnit, group: PartGroup): string | null {
+    const ws = this.game.workshop;
+    const whys = group.jobs.map((j) => ws.runningWhyNot(unit, j));
+    return whys.every(Boolean) ? whys[0] : null;
   }
 
   start(unit: YardUnit, job: YardJob): void {
@@ -358,7 +372,7 @@ export class YardPick {
   /** The console and the debug panel: the vehicle by the open box and what its parts offer. */
   describe(): string {
     const unit = this.unit;
-    if (!unit) return 'no vehicle by the open toolbox (stand it open within reach of one that is switched off and still)';
+    if (!unit) return 'no vehicle by the open toolbox (stand it open within reach of one that is still, with nobody on it)';
     const ws = this.game.workshop;
     return `${unit.label}: ${this.groups.map((g) => `the ${g.name}: ${g.jobs.map((j) => ws.yardLabel(unit, j)).join(', ')}`).join('; ')}`;
   }

@@ -63,8 +63,11 @@ const jet = (way: string): JobDef => ({
   ],
 });
 
+// `running` (#2122): set with the engine running, as nothing is opened and no electrics touched: the idle and mixture screws, the throttle
+// stop and the tyres, each way, and nothing else (tests/benchHand.test.js holds the list). The rev limiter's plug is in the ignition loom.
 const stop = (way: string): JobDef => ({
   name: `Wind the throttle stop ${way}`,
+  running: true,
   steps: [
     { id: 'nut', text: 'Undo the locknut on the throttle stop', kind: 'hold', need: 0.6, tool: 'spanner' },
     turn(`Wind the stop screw ${way} a turn at a time: let go where you want it`, 'screwdriver'),
@@ -94,6 +97,7 @@ const clutch = (way: string, tool = 'spanner', cover = 'clutch cover'): JobDef =
 
 const tyres = (up: boolean): JobDef => ({
   name: up ? 'Pump the tyres up' : 'Let the tyres down',
+  running: true,
   // One step for each wheel's valve, the compressor's line on it and its gauge read as it goes; a wheel the vehicle hasn't got is skipped.
   steps: VALVE_WHEELS.map((w) => ({
     id: w,
@@ -117,10 +121,10 @@ const STOCK_STEP: Record<string, StepDef> = {
 
 /** The BenchJob definitions (benchJobs.ts JOBS takes them). */
 export const TUNE_JOBS: Record<string, JobDef> = {
-  idleUp: { name: 'Wind the idle up', steps: [turn('Wind the idle screw in a click at a time: let go at the tickover you want', 'screwdriver')] },
-  idleDown: { name: 'Wind the idle down', steps: [turn('Back the idle screw out a click at a time: let go at the tickover you want', 'screwdriver')] },
-  leaner: { name: 'Set the mixture leaner', steps: [turn('Wind the mixture screw in a click at a time: let go where you want it', 'screwdriver')] },
-  richer: { name: 'Set the mixture richer', steps: [turn('Back the mixture screw out a click at a time: let go where you want it', 'screwdriver')] },
+  idleUp: { name: 'Wind the idle up', running: true, steps: [turn('Wind the idle screw in a click at a time: let go at the tickover you want', 'screwdriver')] },
+  idleDown: { name: 'Wind the idle down', running: true, steps: [turn('Back the idle screw out a click at a time: let go at the tickover you want', 'screwdriver')] },
+  leaner: { name: 'Set the mixture leaner', running: true, steps: [turn('Wind the mixture screw in a click at a time: let go where you want it', 'screwdriver')] },
+  richer: { name: 'Set the mixture richer', running: true, steps: [turn('Back the mixture screw out a click at a time: let go where you want it', 'screwdriver')] },
   jetBigger: jet('bigger'),
   jetSmaller: jet('smaller'),
   stopOut: stop('out'),
