@@ -33,7 +33,7 @@ export interface ToolGirl {
 /** The game, as the tool kit reads it: the feature's `needs`. */
 interface ToolBoardGame {
   audioHub?: { useCue?: (name: string) => void } | null;
-  bench?: { isOpen: boolean, toolboxHere?: () => boolean, hand?: { wheelOptions(c: ToolGirl): WheelOption[] } | null } | null;
+  bench?: { isOpen: boolean, toolboxHere?: () => boolean, hand?: { active?: boolean, yard?: boolean, wheelOptions(c: ToolGirl): WheelOption[] } | null } | null;
   camera: THREE.Object3D;
   companions: ToolGirl[];
   grassCoverAt(x: number, z: number): number;
@@ -297,8 +297,10 @@ export class ToolBoard {
   update(dt: number): void {
     for (const id of this.kit.update(dt)) this.leaveOnBench(id); // Jess gives in, and leaves it on the bench rather than its outline
     const g = this.game;
-    // The toolbox opens while it stands open by a vehicle (#1616) and while you work at the bench beside it.
-    this.toolbox.setOpen(!!(this.standingOpen || (g.bench?.isOpen && g.bench.toolboxHere?.())));
+    // The toolbox opens while it stands open by a vehicle (#1616) and while you work at the bench beside it: the menu open, or a job by hand
+    // begun from it, which closes the menu but still wants the tools in the trays (#1860). Picked up, it is no longer here, and shuts.
+    const atBench = !!g.bench && (g.bench.isOpen || (!!g.bench.hand?.active && !g.bench.hand.yard));
+    this.toolbox.setOpen(!!(this.standingOpen || (atBench && g.bench?.toolboxHere?.())));
     if (this.toolbox.held || this.toolbox.carried) this.standingOpen = false;
     this.toolbox.update(dt);
     this.look -= dt;

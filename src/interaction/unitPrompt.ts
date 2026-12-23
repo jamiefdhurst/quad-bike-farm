@@ -34,6 +34,7 @@ interface PromptGirl { name: string; requestMount(quad: unknown): void; voice: {
 /** What E on a vehicle reads of the game. */
 export interface UnitPromptGame extends GetOnOffGame, Omit<LoadingGame, 'companions' | 'bigs' | 'winch' | 'towRope' | 'hud'> {
   units: PromptUnit[];
+  bench?: { hand?: { active: boolean, unit: unknown } | null } | null; // a job by hand under way, and the vehicle it is on (#2120)
   interaction: GetOnOffGame['interaction'] & { add(thing: object): unknown };
   audioHub: { useCue(cue: string): void };
   leads: { held: boolean, ends: unknown[], unclamp(camera: THREE.Camera): void };
@@ -104,7 +105,12 @@ function rideKeys(game: UnitPromptGame, unit: PromptUnit): (string | undefined)[
 export function unitPrompt(game: UnitPromptGame, unit: PromptUnit): unknown {
   const quad = unit.quad;
   if (quad.loadedOn) return loadedPrompt(game, quad);
-  if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.model === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
+  if (unit.barnFind && !unit.barnFind.tarpOff) {
+    const what = unit.model === 'plover' ? 'The old bike' : 'The rusty quad';
+    // With the tarp's job by hand begun on it, the bench has done its part: it is the tarp itself you take hold of (#2120).
+    if (game.bench?.hand?.active && game.bench.hand.unit === unit) return { text: `${what}: under its tarp   ·   look at the tarp to take it off` };
+    return { text: `${what}: an old shape under a tarp   ·   take it off at the workbench` };
+  }
   const driving = game.herDriving(quad);
   if (game.tooFastToMount(quad) && driving && !quad.hasBench) return `Ask ${driving.name} to stop and let you on`;
   if (game.tooFastToMount(quad)) {

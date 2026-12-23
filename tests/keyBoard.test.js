@@ -153,6 +153,112 @@ describe('the key board in the game (#210)', () => {
     expect(board.keys.keys.farm300.at).toBe('you');
   });
 
+  // #1861: finish a job on a vehicle whose key was in it, and the key is still in it, not across the barn on its hook.
+  const rideInAndGetOff = (g, board, u, at) => {
+    board.params.grassChance = 0;
+    board.keys.useBoard(u.id); // the key off its hook, and turned
+    u.quad.keyCheck();
+    u.quad.engine.ignitionOn = true;
+    u.quad.rider = g.player;
+    u.quad.position.set(at.x, 0, at.z);
+    board.update(0.5); // ridden in
+    expect(board.keys.keys[u.id].at, 'ridden in').toBe('in');
+    u.quad.engine.ignitionOn = false;
+    board.update(0.5); // switched off on the seat
+    expect(board.keys.keys[u.id].at, 'switched off').toBe('in');
+    u.quad.rider = null;
+    board.update(0.5); // and got off
+  };
+
+  it('keeps the key in a vehicle got off in the bench\'s bay, through a bench job and after it', () => {
+    const { g, board } = standIn();
+    const u = g.units[0];
+    const bay = LAYOUT.bay;
+    expect(Math.hypot(bay.x - board.model.position.x, bay.z - board.model.position.z), 'the bay is in reach of the board').toBeLessThan(board.params.hangRange);
+    rideInAndGetOff(g, board, u, bay);
+    expect(board.keys.keys.farm300.at, 'got off in the bay').toBe('in');
+    g.bench = { hand: { unit: u } }; // a job by hand on it (it never touches the ignition: workshop/bench.ts, handJobHost.ts)
+    board.update(0.5);
+    expect(board.keys.keys.farm300.at, 'the job on').toBe('in');
+    g.bench.hand.unit = null; // finished
+    for (let i = 0; i < 5; i++) board.update(0.5);
+    expect(board.keys.keys.farm300.at, 'the job done').toBe('in');
+    expect(u.quad.keyCheck()).toBe(true);
+  });
+
+  it('keeps it in the big bay too, while it stands there', () => {
+    const { g, board } = standIn();
+    const u = g.units[1];
+    rideInAndGetOff(g, board, u, LAYOUT.bay2);
+    expect(board.keys.keys.bruin.at).toBe('in');
+  });
+
+  it('puts the key back in a vehicle in the yard near the board once the toolbox stands open by it, and leaves it in after', () => {
+    const { g, board } = standIn();
+    const u = g.units[0];
+    const b = board.model.position;
+    const yard = { x: b.x + 12, z: b.z + 12 }; // in the yard, near the board and in neither bay
+    rideInAndGetOff(g, board, u, yard);
+    expect(board.keys.keys.farm300.at, 'getting off with no work on hangs it back as before').toBe('board');
+    g.toolBoard = { standingOpen: true };
+    g.workshop = { putBy: u }; // the toolbox put down open by it (workshop/workshop.ts putDownBy)
+    board.update(0.5);
+    expect(board.keys.keys.farm300.at, 'the toolbox job on').toBe('in');
+    g.toolBoard.standingOpen = false; // the job done and the box picked up
+    for (let i = 0; i < 5; i++) board.update(0.5);
+    expect(board.keys.keys.farm300.at, 'the toolbox job done').toBe('in');
+    expect(u.quad.keyCheck()).toBe(true);
+  });
+
+  it('puts the spare back in a vehicle that ran on it, once the toolbox stands open by it in the yard', () => {
+    const { g, board } = standIn();
+    const u = g.units[0];
+    board.params.grassChance = 0;
+    board.keys.keys.farm300.at = 'jess'; // the key gone: you take the spare
+    board.useHook('farm300');
+    expect(board.keys.spares.farm300).toBe('you');
+    u.quad.keyCheck();
+    expect(board.keys.spares.farm300).toBe('in');
+    const b = board.model.position;
+    u.quad.rider = g.player;
+    u.quad.position.set(b.x + 12, 0, b.z + 12);
+    board.update(0.5);
+    u.quad.rider = null;
+    board.update(0.5);
+    expect(board.keys.spares.farm300, 'hung back as you got off').toBe('board');
+    g.toolBoard = { standingOpen: true };
+    g.workshop = { putBy: u };
+    board.update(0.5);
+    expect(board.keys.spares.farm300).toBe('in');
+    expect(board.keys.keys.farm300.at).toBe('jess');
+  });
+
+  it('hangs the key back when you get off by the board with no work on, even with the toolbox open by another vehicle', () => {
+    const { g, board } = standIn();
+    const [farm300, bruin] = g.units;
+    g.toolBoard = { standingOpen: true };
+    g.workshop = { putBy: bruin };
+    g.bench = { hand: { unit: bruin } };
+    const b = board.model.position;
+    rideInAndGetOff(g, board, farm300, { x: b.x, z: b.z });
+    expect(board.keys.keys.farm300.at).toBe('board');
+    board.update(0.5);
+    expect(board.keys.keys.farm300.at).toBe('board');
+  });
+
+  it('leaves a key on its hook once you have taken it and hung it back yourself, whatever work comes after', () => {
+    const { g, board } = standIn();
+    const u = g.units[0];
+    const b = board.model.position;
+    rideInAndGetOff(g, board, u, { x: b.x + 12, z: b.z + 12 });
+    board.useHook('farm300'); // taken off the hook
+    board.useHook('farm300'); // and hung back by hand
+    g.toolBoard = { standingOpen: true };
+    g.workshop = { putBy: u };
+    board.update(0.5);
+    expect(board.keys.keys.farm300.at).toBe('board');
+  });
+
   it('keeps where the keys are through the save', () => {
     const { board } = standIn();
     board.debugPut('bruin', 'jess');

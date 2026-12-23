@@ -230,6 +230,215 @@ describe('a job by hand, as you work it', () => {
   });
 });
 
+describe("taking hold of a barn find's tarp (#2120)", () => {
+  let buildTarp;
+  let buildPloverModel;
+  let Interaction;
+  let unitPrompt;
+  let PLOVER_PROXY;
+  beforeAll(async () => {
+    ({ buildTarp } = await import('../src/vehicle/rustyLook.ts'));
+    ({ buildPloverModel, PLOVER_PROXY } = await import('../src/vehicle/ploverModel.ts'));
+    ({ Interaction } = await import('../src/interaction/interaction.ts'));
+    ({ unitPrompt } = await import('../src/interaction/unitPrompt.ts'));
+  });
+
+  /**
+   * The old bike (or the rusty quad, a Farm 300 underneath) under its tarp with "Take the tarp off" begun at the bench, in a stand-in game
+   * with the real Interaction choosing what you look at: the job's parts, and the vehicle's own target, a box round it as quad.ts makes it.
+   */
+  function underTarp(id) {
+    const model = id === 'plover' ? buildPloverModel() : farm300Model();
+    (model.getObjectByName('bodyRoot') ?? model).add(buildTarp(model));
+    model.updateMatrixWorld(true);
+    const t = setup(id, model);
+    t.unit.barnFind = { tarpOff: false, finished: new Set(), finish: vi.fn() };
+    const interaction = new Interaction();
+    const add = interaction.add.bind(interaction);
+    interaction.add = (item) => (t.items.push(item), add(item));
+    t.game.interaction = interaction;
+    const box = id === 'plover' ? PLOVER_PROXY : { w: 1.25, h: 1.45, d: 2.2 };
+    const tarp = model.getObjectByName('tarp');
+    const bounds = new THREE.Box3().setFromObject(tarp);
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(box.w, box.h, box.d), new THREE.MeshBasicMaterial({ visible: false }));
+    proxy.position.y = bounds.min.y + box.h / 2;
+    model.add(proxy);
+    model.updateMatrixWorld(true);
+    const vehicle = interaction.add({ unit: t.unit, target: proxy, prompt: () => unitPrompt({ bench: t.bench }, t.unit), feedback: 'own', interact: () => {} });
+    t.bench.begin('tarp');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    return { t, model, tarp, bounds, interaction, vehicle };
+  }
+
+  /**
+   * Looks at the tarp from where you would stand, on `face` ('side', 'top' or 'end'), each from the eye 1.6 m up and about 0.8 m off it:
+   * a 3 by 3 spread of aims over that face, kept only where the look's first hit on the vehicle is the tarp.
+   */
+  function looks(u, face) {
+    const { bounds: b, model, tarp } = u;
+    const c = b.getCenter(new THREE.Vector3());
+    const size = b.getSize(new THREE.Vector3());
+    const floor = b.min.y;
+    const out = [];
+    const ray = new THREE.Raycaster();
+    ray.camera = u.t.game.camera; // the lamps' sprites want one
+    const seen = (from, to) => {
+      ray.set(from, to.clone().sub(from).normalize());
+      return ray.intersectObject(model, true).find((x) => x.object.visible && x.object.material?.visible !== false);
+    };
+    for (const s of [-1, 1]) for (const f of [0.2, 0.5, 0.8]) for (const h of [0.2, 0.5, 0.8]) {
+      // A spot on the tarp's face, found by a probe straight at it from well off, then looked at from where you would stand.
+      let probe;
+      let eye;
+      if (face === 'side') {
+        probe = [new THREE.Vector3(c.x + s * 5, floor + size.y * (0.15 + 0.7 * h), b.min.z + size.z * f), new THREE.Vector3(c.x, floor + size.y * (0.15 + 0.7 * h), b.min.z + size.z * f)];
+        eye = new THREE.Vector3(c.x + s * (size.x / 2 + 0.8), floor + 1.6, c.z);
+      } else if (face === 'end') {
+        probe = [new THREE.Vector3(b.min.x + size.x * f, floor + size.y * (0.15 + 0.7 * h), c.z + s * 5), new THREE.Vector3(b.min.x + size.x * f, floor + size.y * (0.15 + 0.7 * h), c.z)];
+        eye = new THREE.Vector3(c.x, floor + 1.6, c.z + s * (size.z / 2 + 0.8));
+      } else {
+        const x = c.x + s * size.x * 0.25 * f;
+        probe = [new THREE.Vector3(x, b.max.y + 5, b.min.z + size.z * (0.2 + 0.6 * h)), new THREE.Vector3(x, floor, b.min.z + size.z * (0.2 + 0.6 * h))];
+        eye = new THREE.Vector3(c.x + s * (size.x / 2 + 0.3), floor + 1.6, c.z);
+      }
+      const spot = seen(...probe);
+      if (spot?.object !== tarp) continue;
+      const first = seen(eye, spot.point);
+      if (first?.object !== tarp) continue; // something of the vehicle in the way: not a look at the tarp
+      out.push({ eye, dir: spot.point.clone().sub(eye).normalize(), name: `${face} ${s > 0 ? '+' : '-'} ${f} ${h} at ${first.distance.toFixed(2)} m` });
+    }
+    return out;
+  }
+
+  /** What the Interaction picks for look `l`, at the player's 3.2 m reach (player/playerParams.ts). */
+  function focus(u, l) {
+    u.t.game.camera.position.copy(l.eye);
+    u.t.game.camera.updateMatrixWorld(true);
+    return u.interaction.update({ getViewRay: (r) => r.set(l.eye, l.dir) }, 3.2);
+  }
+
+  /** E pressed on what look `l` is on, then held for `seconds`, then let go, as useOn does. */
+  function eOn(u, l, seconds = 0) {
+    const item = focus(u, l);
+    item.interact?.();
+    for (let s = 0; s < seconds; s += 1 / 60) {
+      focus(u, l)?.hold?.(1 / 60);
+      u.t.bench.update(1 / 60);
+    }
+    u.t.game.input.isDown = () => false;
+    u.t.bench.update(1 / 60);
+    u.t.game.input.isDown = () => true;
+    return item;
+  }
+
+  for (const id of ['plover', 'rusty']) {
+    it(`${id}: every look at its tarp, from the sides, the top and the ends, is on the tarp, with the job on`, () => {
+      const u = underTarp(id);
+      const misses = [];
+      let n = 0;
+      for (const face of ['side', 'top', 'end']) {
+        const ls = looks(u, face);
+        expect(ls.length, `${face} looks that land on the tarp`).toBeGreaterThan(3);
+        for (const l of ls) {
+          n++;
+          const item = focus(u, l);
+          if (item?.target !== u.t.bench.hand.proxies.tarp) misses.push(`${l.name}: ${JSON.stringify(item?.prompt() ?? null)}`);
+        }
+      }
+      expect(misses, `${misses.length} of ${n} looks`).toEqual([]);
+    });
+
+    for (const face of ['side', 'top', 'end']) {
+      it(`${id}: the tarp job from the first step to "The tarp is off", looking at the tarp's ${face}`, () => {
+        const u = underTarp(id);
+        const [l] = looks(u, face);
+        expect(focus(u, l)?.prompt()).toEqual({ action: 'Untie the old ropes (the tarp)', hold: false });
+        eOn(u, l);
+        expect(focus(u, l)?.prompt()).toMatchObject({ action: 'Drag the tarp off, and mind the dust', hold: true });
+        eOn(u, l, 1.3);
+        expect(focus(u, l)?.prompt()).toMatchObject({ hold: false });
+        eOn(u, l);
+        expect(u.t.bench.hand.active, 'the job done').toBe(false);
+        const said = [...u.t.game.hud.toast.mock.calls, ...u.t.game.notice.mock.calls].flat().map(String);
+        expect(said.some((s) => s.startsWith('The tarp is off')), said.join(' | ')).toBe(true);
+      });
+    }
+  }
+
+  it("the whole tarp glows as the step's part while the job is on, stood at its side, its top or either end", () => {
+    for (const id of ['plover', 'rusty']) {
+      const u = underTarp(id);
+      for (const face of ['side', 'top', 'end']) for (const l of looks(u, face)) {
+        focus(u, l);
+        u.t.bench.update(0.1);
+        expect(u.t.bench.hand.glowing, `${id} ${l.name}`).toEqual([u.tarp]);
+      }
+    }
+  });
+
+  it("the vehicle's own line under the tarp says to look at the tarp while the job is on, and the workbench only before", () => {
+    const u = underTarp('plover');
+    expect(JSON.stringify(u.vehicle.prompt())).not.toMatch(/workbench/);
+    expect(u.vehicle.prompt()).toEqual({ text: 'The old bike: under its tarp   ·   look at the tarp to take it off' });
+    u.t.bench.hand.stop();
+    expect(u.vehicle.prompt()).toEqual({ text: 'The old bike: an old shape under a tarp   ·   take it off at the workbench' });
+  });
+});
+
+describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
+  it('stands open from the job starting, a tool comes out of its trays, and it shuts once the job is over and the menu closed, or picked up', async () => {
+    const { LAYOUT } = await import('../src/world/layout.ts');
+    const { Toolbox } = await import('../src/items/toolbox.ts');
+    const { ToolBoard } = await import('../src/workshop/toolBoard.ts');
+    const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.ts');
+    const t = setup();
+    const g = t.game;
+    g.world = { layout: LAYOUT, heightAt: () => 0 };
+    Object.assign(g.player, { position: new THREE.Vector3(LAYOUT.bench.x, 0, LAYOUT.bench.z + 1), yaw: 0 });
+    Object.assign(g, { grassCoverAt: () => 0, lost: { p: { ...DEFAULT_LOST_PARAMS } }, bench: t.bench });
+    g.toolbox = new Toolbox({ scene: g.scene, world: g.world, position: new THREE.Vector3(LAYOUT.toolbox.x, 0.92, LAYOUT.toolbox.z) });
+    Object.defineProperty(g, 'handsFull', { get: () => !!g.toolBoard?.held || g.toolbox.held });
+    g.toolBoard = new ToolBoard(g);
+    const tb = g.toolBoard;
+    const settle = () => {
+      for (let i = 0; i < 60; i++) tb.update(1 / 30);
+    };
+    const take = () => t.items.find((i) => i.isAvailable?.() && i.prompt() === 'Take the flat screwdriver out of the toolbox');
+    expect(t.bench.toolboxHere()).toBe(true);
+    t.bench.unit = t.unit; // the menu open on the Farm 300: the box stands open beside it, as before
+    settle();
+    expect(g.toolbox.open).toBe(1);
+    t.bench.begin('plug');
+    expect(t.bench.isOpen, 'the menu closed').toBe(false);
+    expect(t.bench.hand.active).toBe(true);
+    settle();
+    expect(g.toolbox.open, 'open through the job by hand').toBe(1);
+    expect(take(), 'a tool in its trays to take').toBeTruthy();
+    take().interact();
+    expect(tb.kit.held()).toBe('flatScrewdriver');
+    tb.putInBox();
+    t.bench.hand.stop(); // left
+    settle();
+    expect(g.toolbox.open, 'the job left and the menu closed: shut').toBe(0);
+    expect(take()).toBeUndefined();
+    t.bench.unit = t.unit;
+    t.bench.begin('plug');
+    settle();
+    expect(g.toolbox.open).toBe(1);
+    g.toolbox.pickUp(g.camera); // picked up mid-job
+    settle();
+    expect(g.toolbox.open, 'picked up: shut').toBe(0);
+    g.toolbox.putDown(new THREE.Vector3(LAYOUT.toolbox.x, 0.92, LAYOUT.toolbox.z), 0);
+    settle();
+    expect(g.toolbox.open, 'back on the bench with the job still on').toBe(1);
+    for (let i = 0; i < 20 && t.bench.hand.active; i++) t.bench.hand.debugStep(); // through to a clean plug, as byhand next does
+    expect(t.bench.hand.active, 'the job finished').toBe(false);
+    settle();
+    expect(g.toolbox.open, 'the job finished and the menu closed: shut').toBe(0);
+  });
+});
+
 describe('the console and the panel', () => {
   it('byhand next does each step right, through to a clean plug, and show puts the spanner on the plug', () => {
     const t = setup();

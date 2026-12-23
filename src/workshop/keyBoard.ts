@@ -13,6 +13,7 @@ import type { ItemInteraction } from '../items/itemShapes.ts';
 import { buildKeyBoardModel, buildHungKey } from './keyBoardModel.ts';
 import { needs } from '../core/needs.ts';
 import { keysIn } from '../input/keysNow.ts';
+import { inBay, type Bay } from './benchJobs.ts';
 
 /** A farm vehicle, as the key board finds its hook and its key. */
 export interface BoardUnit {
@@ -44,6 +45,7 @@ interface KeyGirl {
 /** The game, as the key board reads it: the feature's `needs`. */
 interface KeyBoardGame {
   audioHub: { useCue(name: string): void };
+  bench?: { hand?: { unit: unknown } | null } | null; // a job by hand on a vehicle (#1861): built after the features (game.ts)
   companions: KeyGirl[];
   farmSeed: number;
   grassCoverAt(x: number, z: number): number;
@@ -53,11 +55,15 @@ interface KeyBoardGame {
   player: { position: THREE.Vector3, isRiding: boolean, moveEnabled: boolean, yaw?: number };
   riddenUnit: BoardUnit | null;
   scene: THREE.Object3D;
+  toolBoard?: { standingOpen?: boolean } | null; // the toolbox stood open by a vehicle (#1616)
   units: BoardUnit[];
-  world: { layout: { barn: BarnData, keyBoard: { x: number, z: number, yaw?: number } }, heightAt(x: number, z: number): number };
+  workshop?: { putBy?: unknown } | null; // the vehicle it was stood open by
+  world: { layout: { barn: BarnData, keyBoard: { x: number, z: number, yaw?: number }, bay: Bay, bay2: Bay }, heightAt(x: number, z: number): number };
 }
-const NEEDS = ['audioHub', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'interaction', 'lost', 'player', 'riddenUnit', 'scene', 'units', 'world'];
-const isKeyBoardGame = (g: object): g is KeyBoardGame => NEEDS.every((n) => n in g);
+const NEEDS = ['audioHub', 'bench', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'interaction', 'lost', 'player', 'riddenUnit', 'scene', 'toolBoard', 'units', 'workshop', 'world'];
+/** What is on the game when the features are set up: the bench, the tool kit and the toolbox's jobs come after (game.ts, src/features.ts), so they are read as they may be missing. */
+const AT_SETUP = NEEDS.filter((n) => n !== 'bench' && n !== 'toolBoard' && n !== 'workshop');
+const isKeyBoardGame = (g: object): g is KeyBoardGame => AT_SETUP.every((n) => n in g);
 
 /** What E on a hook does, as its row says it. */
 const DOING: Record<BoardAct, string> = { hangKey: '[E] hang it back', hangSpare: '[E] hang the spare back', takeKey: '[E] take it', takeSpare: '[E] take the spare' };
@@ -80,6 +86,7 @@ export class KeyBoard {
   declare lyingShape: [THREE.BoxGeometry, THREE.MeshBasicMaterial];
   declare seen: Record<string, string | undefined>;
   declare off: Record<string, boolean | undefined>;
+  declare hungOff: Record<string, 'key' | 'spare' | undefined>;
   declare look: number;
   declare picked: number;
   declare running: boolean;
@@ -114,6 +121,7 @@ export class KeyBoard {
     this.lyingShape = [new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshBasicMaterial({ visible: false })]; // every lying key's proxy (#1806)
     this.seen = {}; // vehicle id -> who was on it when last looked, kept while it is left running
     this.off = {}; // vehicle id -> true once whoever was on it has got off (so Jess's pocket is rolled once a getting off)
+    this.hungOff = {}; // vehicle id -> 'key' or 'spare' while that is on the board only because it was left by it switched off (#1861), not by hand
     this.look = 0;
     this.picked = 0;
     this.build();
@@ -225,16 +233,46 @@ export class KeyBoard {
         this.keys.started(u.id, who ?? was);
         changed = true;
       }
+      if (who) delete this.hungOff[u.id];
       if (!who && was && !q.engine.ignitionOn && !q.engine.isRunning) {
         delete this.seen[u.id];
         delete this.off[u.id];
         const p = q.position;
-        const e = this.keys.left(u.id, was, { nearBoard: Math.hypot(p.x - board.x, p.z - board.z) < this.params.hangRange, cover: this.game.grassCoverAt(p.x, p.z), x: p.x, z: p.z });
+        // Left in the bench's bays it is there to be worked on, and keeps its key for as long as it stands there (#1861).
+        const nearBoard = Math.hypot(p.x - board.x, p.z - board.z) < this.params.hangRange && !this.inBenchBay(p);
+        const e = this.keys.left(u.id, was, { nearBoard, cover: this.game.grassCoverAt(p.x, p.z), x: p.x, z: p.z });
         if (e) changed = true;
+        if (e?.type === 'hung') this.hungOff[u.id] = e.which;
       } // left running, the key stays in it until it is switched off
+      // Work started on it (a job by hand, or the toolbox stood open by it) after its key (or the spare it ran on) went back on the board as
+      // you got off: you had not really hung it up yet, so it is back in, where it was when you parked it to work on (#1861).
+      const hung = this.hungOff[u.id];
+      if (hung && !who && this.workedOn(u)) {
+        delete this.hungOff[u.id];
+        const k = this.keys.keys[u.id];
+        if (hung === 'key' && k?.at === 'board') {
+          k.at = 'in';
+          changed = true;
+        } else if (hung === 'spare' && this.keys.spares[u.id] === 'board') {
+          this.keys.spares[u.id] = 'in';
+          changed = true;
+        }
+      }
     }
     if (changed) this.paint();
     this.showLying();
+  }
+
+  /** Whether `p` is in one of the bench's bays, the small one or the big one, inside its painted lines (#1861). */
+  inBenchBay(p: { x: number, z: number }): boolean {
+    const L = this.game.world.layout;
+    return [L.bay, L.bay2].some((b) => !!b && inBay(b, p.x, p.z));
+  }
+
+  /** Whether work has started on `u`: a job by hand on it, at the bench or from the toolbox, or the toolbox stood open by it (#1861). */
+  workedOn(u: BoardUnit): boolean {
+    const g = this.game;
+    return g.bench?.hand?.unit === u || (!!g.toolBoard?.standingOpen && g.workshop?.putBy === u);
   }
 
   /** The keys in the grass: each lies where it was left, sunk into the grass, and shows only from close by. */
@@ -323,6 +361,7 @@ export class KeyBoard {
   /** E on a hook: hang back what you have, or take the key, or the spare. */
   useHook(id: string | undefined): BoardAct | null {
     if (!id) return null;
+    delete this.hungOff[id]; // where you put it by hand, it stays
     const act = this.keys.useBoard(id);
     if (!act) this.game.hud.toast(`Nothing on the hook for the ${this.nameOf(id)}`, 2);
     else this.game.audioHub.useCue(act.startsWith('take') ? 'pickUp' : 'putDown');
@@ -385,6 +424,7 @@ export class KeyBoard {
   debugPut(id: string, at: KeyPlace): string {
     const k = this.keys.keys[id];
     if (!k) return `no key for ${id}`;
+    delete this.hungOff[id];
     if (at === 'grass') {
       const p = this.game.player.position;
       const yaw = this.game.player.yaw ?? 0;
@@ -405,6 +445,7 @@ export class KeyBoard {
   debugHangAll(): string {
     for (const id of Object.keys(this.keys.keys)) this.keys.keys[id] = { at: 'board', last: this.keys.keys[id].last };
     for (const id of Object.keys(this.keys.spares)) this.keys.spares[id] = 'board';
+    this.hungOff = {};
     this.paint();
     this.showLying();
     return 'every key on its hook';

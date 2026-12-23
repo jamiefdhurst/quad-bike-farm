@@ -51,9 +51,15 @@ export const STARTING = {
       q: 'Why does it say there is no key in it?',
       a: `Every farm vehicle's key hangs on the key board inside the barn doors, with the spares on a hook of their own at the end. Look at the board
           and press <kbd>E</kbd>: pick the vehicle's hook with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd> to take its key, and <kbd>K</kbd>
-          on the vehicle then puts it in. Get off it switched off near the barn and you hang the key back yourself; anywhere else it stays in the ignition,
-          where you left it. The girls take a key off the board themselves when they drive.`,
+          on the vehicle then puts it in. Get off it switched off near the barn and you hang the key back yourself, except in the bench's bays; anywhere
+          else it stays in the ignition, where you left it. The girls take a key off the board themselves when they drive.`,
       tip: 'No key? The farm vehicles\' keys hang on the key board inside the barn doors: E at it takes one.',
+    },
+    {
+      q: 'Why is the key still in the quad I left by the bench?',
+      a: `A vehicle you leave in either of the bench's bays is there to be worked on, so its key stays in it for as long as it stands there, through any
+          job at the bench. The same goes for one in the yard: put the toolbox down open by it and its key is back in, even near the barn, so you can try
+          what you mended without fetching it. Get off anywhere else near the barn with no work on it and you hang the key back as usual.`,
     },
     {
       q: 'Where has the key gone?',
