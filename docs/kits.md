@@ -134,12 +134,12 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 6 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 5 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
-| `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 3 |
+| `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
 | `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
-| `heatherModel` | A patch of heather: three cushions of narrow needle sprays run together, tight when young, sprawling round a bare middle when old; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 96 | 1 | 1 |
+| `heatherModel` | The fringe of a patch of heather: tufts of shoots standing out of heatherCanopyModel's rims and crowns; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 96 | 1 | 1 |
 | `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, winter |  | 1 | 64 | 1 | 2 |
-| `heatherCanopyModel` | The body of a patch of heather: three lumpy cushions of close-packed shoots run together, heatherModel its fringe | random, { leggy } | young, old, flowering |  | 1 | 420 | 1 | 1 |
+| `heatherCanopyModel` | A patch of heather: three lumpy cushions of close-packed shoots run together, with heatherModel's fringe | random, { leggy } | young, old, flowering |  | 2 | 516 | 2 | 1 |
 | `heatherCanopyMaterial` | The heather canopy's material, on its own page: close-packed shoots, and the same in flower | nothing |  |  | 1 | 288 | 1 | 1 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a heather spray, the same in flower, and a bracken frond (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the heather and the bracken | nothing |  |  | 1 | 288 | 1 | 2 |
