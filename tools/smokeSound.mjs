@@ -8,13 +8,16 @@
 // On a Mac the line also says when it was the device and not the game (#2192). There the error has come when macOS's audio server
 // (coreaudiod) could not start the stream's IO: it locks an 80 KB buffer in memory with mlock, which fails (errno 35) once the Mac's wired
 // memory is at its limit (sysctl vm.global_user_wire_limit), so its IO thread never starts, and Chrome passes that on as the context's error.
-// Its own words are in the system log, so after a run with any error the log is read for the run's minutes, and an error with such a failure
-// just before it is named as the device's. It still fails the run: the line says what to look at, and the game's own failures read as before.
+// Its own words are in the system log, so after a run with any error the log is read from when the page began to load, and each error is
+// matched to the latest failure before it that no other error has claimed, however long before (Jamie, 24 December 2026: a page busy loading
+// handed one on over 3 s late, and a window missed it). It still fails the run: the line says what to look at, and the game's own failures read as before.
 import { execFileSync } from 'node:child_process';
 
-/** How long before a context's error the audio server's failure can come and still be its cause (the event waits on the page's thread), and after (the log's rounding). */
-export const DEVICE_BEFORE_MS = 3000;
+/** How long after a context's error the audio server's failure can be stamped and still be its cause: the page and the log read the one
+ * clock, so this is only the log's rounding and the wait to write it. There is no limit before: the error waits on the page's thread. */
 export const DEVICE_AFTER_MS = 500;
+/** The audio server's lines for one try at starting a stream come within a few ms (mlock, then the IO thread); Chrome's next try is 100 ms or more on. */
+export const DEVICE_TRY_MS = 50;
 
 /** The audio server's words for the failures that stop a stream, and what each means in the line. */
 export const DEVICE_WORDS = [
@@ -28,6 +31,7 @@ export function installSoundWatch() {
   if (!Base) return;
   const errors = (window.__soundErrors = []);
   const contexts = (window.__soundContexts = []);
+  window.__soundSince = Date.now(); // when the page began to load: no failure before it was any context of the page's (#2192)
   // Still the browser's class to the game (an instance of it), with a listener added as each is made.
   window.AudioContext = class extends Base {
     constructor(...args) {
@@ -43,28 +47,51 @@ export function installSoundWatch() {
 
 /** Run in the page at the end: the errors kept, and each context's state now. */
 export function readSoundWatch() {
-  return { errors: window.__soundErrors ?? [], states: (window.__soundContexts ?? []).map((c) => c.state) };
+  return { errors: window.__soundErrors ?? [], states: (window.__soundContexts ?? []).map((c) => c.state), since: window.__soundSince };
 }
 
 /** A failure line for each error: what the run was doing, when, the context's state then, and whether it was running again by the end; and,
- * where the audio server failed just before it (`device`, from readDeviceFailures), that it was the device. */
-export function soundErrorLines({ errors, states }, device = []) {
-  return errors.map((e) => {
+ * where the audio server failed before it (`device`, from readDeviceFailures) in a try no other error has claimed, that it was the device. */
+export function soundErrorLines({ errors, states, since }, device = []) {
+  const claimed = claimTries(errors, tries(device ?? []).filter((t) => since === undefined || t.at >= since));
+  return errors.map((e, i) => {
     const end = states[e.context];
     const after = end === 'running' ? 'running again by the end' : `still ${end ?? 'unknown'} by the end`;
     const when = e.at === null ? '' : `, ${Math.round(e.at)} s of game time`;
     const what = `the audio context's own error came while ${e.doing}${when}, the context ${e.state} then and ${after}`;
-    const cause = e.wall === undefined ? [] : (device ?? []).filter((d) => d.at >= e.wall - DEVICE_BEFORE_MS && d.at <= e.wall + DEVICE_AFTER_MS);
-    if (!cause.length) return `sound: ${what}`;
-    const said = [...new Set(cause.map((d) => d.what))].join(' and ');
-    return `sound: the audio device failed, not the game: macOS's audio server ${said} ${Math.max(0, Math.round(e.wall - nearest(cause, e.wall).at))} ms before ${what}. `
+    const cause = claimed.get(i);
+    if (!cause) return `sound: ${what}`;
+    return `sound: the audio device failed, not the game: macOS's audio server ${cause.whats.join(' and ')} ${Math.max(0, Math.round(e.wall - cause.end))} ms before ${what}. `
       + 'That is the Mac\'s wired memory at its limit (vm_stat\'s "wired down" pages against sysctl vm.global_user_wire_limit), not the branch';
   });
 }
 
-/** Of the failures in the window, the one nearest the error: Chrome tries again every 2 s, so the window can hold the try before too. */
-function nearest(cause, wall) {
-  return cause.reduce((a, b) => (Math.abs(b.at - wall) < Math.abs(a.at - wall) ? b : a));
+/** The failures (sorted by time) grouped into the audio server's tries at starting a stream: each try's lines come within DEVICE_TRY_MS. */
+function tries(device) {
+  const out = [];
+  for (const d of device) {
+    const last = out.at(-1);
+    if (last && d.at - last.end <= DEVICE_TRY_MS) {
+      last.end = d.at;
+      if (!last.whats.includes(d.what)) last.whats.push(d.what);
+    } else out.push({ at: d.at, end: d.at, whats: [d.what] });
+  }
+  return out;
+}
+
+/** Each error, earliest first, claims the latest try before it (or up to DEVICE_AFTER_MS after) that no earlier error has: error index to
+ * try. The line times it from the try's last line, the IO thread failing, which is when the stream was lost. */
+function claimTries(errors, list) {
+  const claimed = new Map();
+  const taken = new Set();
+  const order = errors.map((e, i) => i).filter((i) => errors[i].wall !== undefined).sort((a, b) => errors[a].wall - errors[b].wall);
+  for (const i of order) {
+    const t = list.findLast((t) => !taken.has(t) && t.at <= errors[i].wall + DEVICE_AFTER_MS);
+    if (!t) continue;
+    taken.add(t);
+    claimed.set(i, t);
+  }
+  return claimed;
 }
 
 /** The audio server's failures in `log show --style ndjson` output, each with its time in ms and what it means. */
@@ -98,12 +125,12 @@ function localStamp(ms) {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 }
 
-/** The audio server's failures between two times (ms), from the system log: [] when it logged none, null off a Mac or if the log can't be read. */
+/** The audio server's failures between two times (ms), from the system log, read from a little before `from` (the log's rounding): [] when it logged none, null off a Mac or if the log can't be read. */
 export function readDeviceFailures(from, to, { platform = process.platform, run = execFileSync } = {}) {
   if (platform !== 'darwin') return null;
   const predicate = `process == "coreaudiod" AND (${DEVICE_WORDS.map(([w]) => `eventMessage CONTAINS "${w}"`).join(' OR ')})`;
   try {
-    const args = ['show', '--start', localStamp(from - DEVICE_BEFORE_MS), '--end', localStamp(to + 1000), '--style', 'ndjson', '--predicate', predicate];
+    const args = ['show', '--start', localStamp(from - DEVICE_AFTER_MS), '--end', localStamp(to + 1000), '--style', 'ndjson', '--predicate', predicate];
     return deviceFailuresFrom(run('log', args, { encoding: 'utf8', timeout: 60_000, maxBuffer: 64 << 20 }));
   } catch {
     return null;

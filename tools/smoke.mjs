@@ -7,7 +7,7 @@
 // they are got down, so each is asked to choose something and it fails if she doesn't; the audio runs live and silent, not muted, with a radio on within earshot,
 // and it fails if the audio context isn't running or the radio's live path didn't run. An audio context's own error (the device or the renderer
 // failing) fails it with a line saying what the run was doing then and whether the context was running again by the end (tools/smokeSound.mjs, #2015),
-// and on a Mac whether macOS's audio server failed just before it, which is the device and not the game (#2192).
+// and on a Mac whether macOS's audio server failed before it, which is the device and not the game (#2192).
 // Then it does what a player and the girls can do (#767, tools/smokeActions.mjs): every girl action for each girl who can do it, every vehicle verb on every
 // vehicle, E on every prompt that offers an action (stood beside it, held ones held), a ride on every vehicle, and every scene. Each is read from the game's own
 // list, so a new one is covered with nothing added, and a throw in any of them fails the run naming it. What would end the run is left out, in one list each at
@@ -192,8 +192,8 @@ async function run() {
     for (const o of await page.evaluate(oddPositions)) note(`odd: ${o}`);
   }
   const sound = await page.evaluate(readSoundWatch);
-  // On a Mac, the audio server's own failures beside the errors say when it was the device (smokeSound.mjs, #2192); read only after an error.
-  const device = sound.errors.length ? readDeviceFailures(Math.min(...sound.errors.map((e) => e.wall)), Date.now()) : [];
+  // On a Mac, the audio server's own failures since the page began to load say when it was the device (smokeSound.mjs, #2192); read only after an error.
+  const device = sound.errors.length ? readDeviceFailures(sound.since, Date.now()) : [];
   for (const l of soundErrorLines(sound, device)) note(l); // as well as the browser's own console.error, never instead
   const guarded = await page.evaluate(() => game.guard.summary());
   for (const g of guarded) note(`feature ${g.name} threw ${g.count}x: ${g.message}`);
@@ -245,7 +245,7 @@ async function loadAgain(first, note) {
     console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);
     for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
     const sound = await page.evaluate(readSoundWatch);
-    const device = sound.errors.length ? readDeviceFailures(Math.min(...sound.errors.map((e) => e.wall)), Date.now()) : [];
+    const device = sound.errors.length ? readDeviceFailures(sound.since, Date.now()) : [];
     for (const l of soundErrorLines(sound, device)) note(`${l}, on the second load`);
   } finally {
     await context.close();

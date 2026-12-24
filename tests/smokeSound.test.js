@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { DEVICE_BEFORE_MS, deviceFailuresFrom, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, stampMs } from '../tools/smokeSound.mjs';
+import { DEVICE_AFTER_MS, deviceFailuresFrom, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, stampMs } from '../tools/smokeSound.mjs';
 
 // The smoke test's watch on the sound (#2015): when the browser's audio context fails, the failure says what the run was doing and
 // whether the context was running again by the end. A stand-in page and context; no sound is made.
@@ -96,11 +96,84 @@ describe('the smoke test names the device when the audio server failed (#2192)',
     expect(line).toContain(' 39 ms before');
   });
 
-  it('says nothing of the device for an error with no failure of the audio server just before it, so the game\'s own still reads as before', () => {
-    const errors = [{ context: 0, doing: 'riding hornet', at: 171, state: 'running', wall: AT + DEVICE_BEFORE_MS + 500 }];
+  it('says nothing of the device for an error with no failure of the audio server before it, so the game\'s own still reads as before', () => {
+    const errors = [{ context: 0, doing: 'riding hornet', at: 171, state: 'running', wall: AT - DEVICE_AFTER_MS - 1 }];
     const [line] = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
     expect(line).toBe("sound: the audio context's own error came while riding hornet, 171 s of game time, the context running then and running again by the end");
     expect(soundErrorLines({ errors, states: ['running'] }, null)).toEqual([line]);
+  });
+
+  // Jamie, 24 December 2026: each error is matched to the latest failure before it not already claimed, with no window, as a page busy
+  // loading can hand on the context's error seconds after the audio server failed.
+  it('names the device for an error that came 5 s after its failure', () => {
+    const errors = [{ context: 0, doing: 'vehicle verb crag fix', at: 40, state: 'running', wall: AT + 5001 }]; // its last line at AT + 1
+    const [line] = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
+    expect(line).toMatch(/^sound: the audio device failed, not the game/);
+    expect(line).toContain('could not lock its buffer in memory and could not start its IO thread 5000 ms before');
+  });
+
+  it('names only one of two errors when the audio server failed once, its two lines being the one try', () => {
+    const errors = [
+      { context: 0, doing: 'vehicle verb tor stop', at: 30, state: 'running', wall: AT + 40 },
+      { context: 0, doing: 'vehicle verb griffin fix', at: 32, state: 'running', wall: AT + 2040 },
+    ];
+    const lines = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
+    expect(lines[0]).toMatch(/^sound: the audio device failed, not the game: .* 39 ms before .*tor stop/);
+    expect(lines[1]).toBe("sound: the audio context's own error came while vehicle verb griffin fix, 32 s of game time, the context running then and running again by the end");
+  });
+
+  it('matches each error to the latest failure before it, whatever order the errors were kept in', () => {
+    const tries = deviceFailuresFrom(LOG);
+    const later = tries.map((d) => ({ ...d, at: d.at + 2000 }));
+    const errors = [
+      { context: 0, doing: 'vehicle verb ursa load', at: 32, state: 'running', wall: AT + 2030 },
+      { context: 0, doing: 'vehicle verb adder unload', at: 30, state: 'running', wall: AT + 20 },
+    ];
+    const lines = soundErrorLines({ errors, states: ['running'] }, [...tries, ...later]);
+    expect(lines[0]).toContain(' 29 ms before the audio context\'s own error came while vehicle verb ursa load');
+    expect(lines[1]).toContain(' 19 ms before the audio context\'s own error came while vehicle verb adder unload');
+  });
+
+  it('allows the system log its rounding: a failure stamped up to half a second after the error is still its cause', () => {
+    const errors = [{ context: 0, doing: 'loading, before any stage began', at: null, state: 'suspended', wall: AT - DEVICE_AFTER_MS + 100 }];
+    const [line] = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
+    expect(line).toContain('IO thread 0 ms before');
+  });
+
+  // The certified run's play part (11:02, 24 December 2026): the audio server failed twice as the page loaded, at 13.553 and 13.659, and the
+  // context's error reached the busy page over 3 s later.
+  it("names the device for the certified run's play part, its error over 3 s after the failure while loading", () => {
+    const log = [
+      logLine('2026-12-24 11:02:13.553000+0000', 'HALB_SharedBuffer::Lock: mlock failed: name <private>, addr 0x105aa0000, byte size 81920, errno 35'),
+      logLine('2026-12-24 11:02:13.555000+0000', 'HALS_IOContext_Legacy_Impl::StartIOThread: the IO thread failed to start, Error: 2003329396'),
+      logLine('2026-12-24 11:02:13.659000+0000', 'HALB_SharedBuffer::Lock: mlock failed: name <private>, addr 0x105aa0000, byte size 81920, errno 35'),
+      logLine('2026-12-24 11:02:13.659400+0000', 'HALS_IOContext_Legacy_Impl::StartIOThread: the IO thread failed to start, Error: 2003329396'),
+    ].join('\n');
+    const since = Date.parse('2026-12-24T11:02:10.000Z');
+    const errors = [{ context: 0, doing: 'loading, before any stage began', at: null, state: 'running', wall: Date.parse('2026-12-24T11:02:16.900Z') }];
+    const [line] = soundErrorLines({ errors, states: ['running'], since }, deviceFailuresFrom(log));
+    expect(line).toBe('sound: the audio device failed, not the game: macOS\'s audio server could not lock its buffer in memory and could not start its IO thread '
+      + '3241 ms before the audio context\'s own error came while loading, before any stage began, the context running then and running again by the end. '
+      + 'That is the Mac\'s wired memory at its limit (vm_stat\'s "wired down" pages against sysctl vm.global_user_wire_limit), not the branch');
+  });
+
+  it("never claims a failure from before the page began to load: no context of the page's was there to fail", () => {
+    const errors = [{ context: 0, doing: 'loading, before any stage began', at: null, state: 'running', wall: AT + 5000 }];
+    const [line] = soundErrorLines({ errors, states: ['running'], since: AT + 1000 }, deviceFailuresFrom(LOG));
+    expect(line).toBe("sound: the audio context's own error came while loading, before any stage began, the context running then and running again by the end");
+  });
+
+  it('keeps when the page began to load, on the same clock, and reads the log from then', () => {
+    const before = Date.now();
+    page();
+    expect(readSoundWatch().since).toBeGreaterThanOrEqual(before);
+    const calls = [];
+    const run = (cmd, args) => (calls.push(args), LOG);
+    readDeviceFailures(Date.parse('2026-12-24T11:02:10.000Z'), Date.parse('2026-12-24T11:05:00.000Z'), { platform: 'darwin', run });
+    const start = calls[0][calls[0].indexOf('--start') + 1];
+    const startMs = new Date(start.replace(' ', 'T')).getTime(); // the Mac's local time, as it was given
+    expect(startMs).toBeLessThanOrEqual(Date.parse('2026-12-24T11:02:10.000Z'));
+    expect(startMs).toBeGreaterThan(Date.parse('2026-12-24T11:02:08.000Z'));
   });
 
   it("keeps each error's time on the system log's clock", () => {
