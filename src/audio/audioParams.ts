@@ -12,6 +12,11 @@ export const DEFAULT_SOUND_PARAMS = {
   yardVolume: 0.07, // the yard's own bed: loose tin and a dripping tap (world/yardBed.ts)
   moorVolume: 0.05, // the Moor's curlews and skylarks in spring (world/moorBed.ts)
   moorWind: 1.2, // extra wind on the open Moor: the ambient wind is this many times louder again at its loudest (0 for none)
+  moorWindCutoff: 650, // Hz: the Moor's wind's lowpass, a broad low rush held in one band (the gust swells its loudness, not this; world/moorBed.ts windHeard)
+  moorWindSwing: 0.05, // how far the gust moves that cutoff either side of it, as a share (0.05 is a twentieth)
+  moorWindSwell: 0.5, // how much harder the gust swells the wind's loudness on the Moor than elsewhere (0 for the same)
+  moorWhistleVolume: 0.01, // the faint hiss of the grass at the top of the Moor's strongest gusts, on a fixed band (no sweep)
+  moorWhistleFrom: 0.9, // the gust (0.4 lull to 1 top) past which the grass starts to hiss
   riverVolume: 0.06, // the river's water: the babble over the crossing and the murmur of the deep (world/riverBed.ts, audio/riverAudio.ts)
   riverBirdVolume: 0.05, // the rooks, the wagtail and the moorhen by the river by day
   woodsVolume: 0.06, // Hollow Wood's own sound: its birds, the canopy, the autumn leaves, the pond and the owl (world/woodsBed.ts, audio/woodsAudio.ts)
@@ -85,6 +90,11 @@ export const SOUND_PARAM_RANGES = {
   yardVolume: [0, 0.5, 0.005],
   moorVolume: [0, 0.3, 0.005],
   moorWind: [0, 4, 0.05],
+  moorWindCutoff: [300, 1500, 10],
+  moorWindSwing: [0, 0.3, 0.01],
+  moorWindSwell: [0, 3, 0.05],
+  moorWhistleVolume: [0, 0.1, 0.001],
+  moorWhistleFrom: [0.4, 0.99, 0.01],
   riverVolume: [0, 0.4, 0.005],
   riverBirdVolume: [0, 0.3, 0.005],
   woodsVolume: [0, 0.4, 0.005],
