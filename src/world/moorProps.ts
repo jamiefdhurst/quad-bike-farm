@@ -540,7 +540,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heather);
     plants.mats.bracken.color.setHex(k.bracken);
-    plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.45); // the texture's green and straw are the blades' own: the day's colour only leans them
+    plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.lie = brackenLie(date);
     dressShapes(plants);
     plants.mats.cotton.color.setHex(0xf4f2ea);

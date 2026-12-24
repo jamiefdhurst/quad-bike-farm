@@ -137,9 +137,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
 | `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
-| `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, autumn |  | 1 | 88 | 1 | 2 |
+| `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, autumn |  | 1 | 110 | 1 | 2 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a cotton grass head, a heather spray, the same in flower, and a bracken frond (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
-| `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 6 | 1 | 1 |
+| `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 8 | 1 | 1 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the bracken and the cotton grass | nothing |  |  | 1 | 288 | 1 | 2 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |

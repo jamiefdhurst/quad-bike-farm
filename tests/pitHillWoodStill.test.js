@@ -42,7 +42,7 @@ const BEFORE = {
   buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '31c667ee' },
   // Re-recorded for #1430, the hill's bracken on the nature kit's frond, its colliders and colliderHash as they were: Jamie, 24 December 2026,
   // "yes" to the hill's bracken taking the kit's frond and "OK sure" to re-recording a drawn hash when the issue rebuilds its builder's pieces.
-  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: 'fe91976b' },
+  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: 'f3840af9' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '04981289' },
 };

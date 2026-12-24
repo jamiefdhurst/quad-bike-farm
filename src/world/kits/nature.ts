@@ -662,7 +662,7 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
   inColumn('bracken', (bw) => {
     const rnd = seededRnd(1431);
     const mid = bw / 2;
-    const foot = h * 0.8; // the blade starts a fifth of the way up; below it the short bare stalk, hidden in the patch
+    const foot = h * 0.88; // the blade starts an eighth of the way up; below it the short bare stalk, hidden in the patch
     const pairs = 13;
     const tone = (): string => { const l = 196 + Math.floor(rnd() * 48); return `rgb(${l - 10},${l},${l - 30})`; };
     for (let i = 0; i < pairs; i++) {
@@ -672,7 +672,7 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
       for (const side of [-1, 1]) {
         const lift = 0.35 + rnd() * 0.12; // each pinna rises a little from the rachis
         const n = Math.max(3, Math.round(reach / (4.6 * s)));
-        const half = (2.6 + 3.6 * Math.min(1, reach / (bw * 0.3))) * s; // the pinna's own half width at its foot
+        const half = (3.4 + 4.4 * Math.min(1, reach / (bw * 0.3))) * s; // the pinna's own half width at its foot
         g.fillStyle = tone(); // its body, solid, so the frond stays a blade when the page is small and far off
         g.beginPath(); g.moveTo(mid, y - half); g.lineTo(mid + side * reach, y - reach * lift); g.lineTo(mid, y + half); g.closePath(); g.fill();
         for (let j = 0; j < n; j++) { // the pinnules, a pair to each step along the pinna, longest at its foot, its edge lobed by them
@@ -703,10 +703,10 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
   inColumn('cotton', (bw) => {
     const rnd = seededRnd(1432);
     const tones = ['#ffffff', '#f6f4ec', '#ece8dc', '#faf8f2'];
-    for (let i = 0; i < 260; i++) { // fine hairs out from the middle every way, crowded towards it
+    for (let i = 0; i < 700; i++) { // short fine hairs every way, packed into a round soft ball with a fuzzy edge
       const a = rnd() * TAU;
-      const r0 = rnd() * 0.25;
-      const r1 = r0 + 0.3 + rnd() * 0.45;
+      const r0 = Math.sqrt(rnd()) * 0.6;
+      const r1 = Math.min(0.85, r0 + 0.12 + rnd() * 0.22);
       g.strokeStyle = tones[Math.floor(rnd() * tones.length)];
       g.lineWidth = (0.8 + rnd() * 0.8) * s;
       g.beginPath();
@@ -873,8 +873,8 @@ export function rushModel(
     const droop = 0.08 + random() * 0.15;
     parts.push(strip({ x, z, yaw, len: h, width: 0.017, lean, droop, segs: 3, col: 'rush', taper: 0.85 }));
     if (onStem && random() < 1 / 3) { // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
-      const at = alongStrip(h, lean, droop, 3, 0.7 + random() * 0.15);
-      const shade = ['#6b4a2a', '#74522e', '#5f4024'][Math.floor(random() * 3)];
+      const at = alongStrip(h, lean, droop, 3, 0.75 + random() * 0.1);
+      const shade = ['#b08050', '#a0743f', '#bc8a58'][Math.floor(random() * 3)]; // lighter than the #6b4a2a it shows, as the shade under the top darkens it
       for (let k = 0; k < 3; k++) parts.push(strip({ x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.008, yaw: yaw + k * 2.1, len: 0.026, width: 0.02, lean: 0.35 + k * 0.2, droop: 0, segs: 1, col: 'white', taper: 0.4, shade }));
     } else if (!onStem && random() < 0.3) {
       const t = 0.7;
@@ -950,14 +950,14 @@ export function brackenModel(random: Random, { fronds = 11, lie = 0 }: { fronds?
   const parts: THREE.BufferGeometry[] = [];
   for (let f = 0; f < fronds; f++) {
     const yaw = random() * TAU; // each frond up from the creeping rhizome on its own, not a crown of them round one heart, so no palm and no star
-    const r = 0.05 + random() * 0.35;
+    const r = 0.04 + random() * 0.3;
     const at = random() * TAU; // where it comes up, apart from which way it leans
     const len = 0.8 + random() * 0.7;
-    const lean = 0.1 + random() * 0.35; // its stalk nearly upright, its blade held out and over, some lower than others so they overlap
-    const droop = 0.15 + random() * 0.2;
+    const lean = 0.1 + random() * 0.6; // its stalk up, its blade held out and over, some much lower than others so they overlap into a canopy
+    const droop = 0.15 + random() * 0.25;
     parts.push(strip({
-      x: Math.cos(at) * r, z: Math.sin(at) * r, yaw, len, width: 0.45 + random() * 0.15, segs: 4, col: 'bracken', taper: 0,
-      lean: lean + (0.4 + lean * 0.3 - lean) * lie, droop: droop + 0.22 * lie, shade: '#ffffff', // fallen: slumped and curled over, knee high
+      x: Math.cos(at) * r, z: Math.sin(at) * r, y: -0.14, yaw, len, width: 0.5 + random() * 0.15, segs: 5, col: 'bracken', taper: 0, // its foot sunk, so the bare stalk is in the litter
+      lean: lean + 0.1 * lie, droop: droop + 0.42 * lie, shade: '#ffffff', // fallen: the blade arched right over, its tip down to the ground, knee high
     }));
   }
   const geo = merge(parts);
@@ -976,41 +976,43 @@ export function lieBetween(geo: THREE.BufferGeometry, standing: THREE.BufferGeom
 }
 
 /** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
-export const MOOR_TUSSOCK = { height: 0.5, blades: 150, width: 0.008, straw: 36, base: true } as const;
+export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
 
 /**
  * A moor tussock (#1430): `blades` fine live blades close packed in a raised crown, arching over the further the further out they lean so the
  * clump is a dome, over a stool of `straw` short bleached blades bent down and crossing round its foot, and a few long dead ones leaning out on the
- * green. The straw is cut from the blade column's pale upper part (`v0`).
+ * green, the straw on the plain white column in bleached tones.
  */
 function raisedTussock(random: Random, { height, blades, width, straw }: { height: number, blades: number, width: number, straw: number }): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const crown = 0.08;
-  const bleached = '#f2ead6';
+  const bleached = ['#dccb98', '#e4d6a8', '#cfbc88']; // on the plain white, as the blade column's tip is still green
   for (let i = 0; i < straw; i++) {
     const at = random() * TAU;
     const r = 0.05 + random() * 0.1;
-    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.4 + random() * 0.6), yaw: at + (random() - 0.5) * 2.4, len: 0.12 + random() * 0.18, width: width * 1.5, lean: 1 + random() * 0.5, droop: 0.3 + random() * 0.5, segs: 2, col: 'blade', taper: 0.3, v0: 0.62, shade: bleached }));
+    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.5 + random() * 0.7), yaw: at + (random() - 0.5) * 2.6, len: 0.14 + random() * 0.2, width: width * 1.6, lean: 0.8 + random() * 0.5, droop: 0.8 + random() * 0.5, segs: 3, col: 'white', taper: 0.3, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < straw / 3; i++) {
     const at = random() * TAU;
-    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.6 + random() * 0.4), width, lean: 0.5 + random() * 0.4, droop: 0.4 + random() * 0.3, segs: 2, col: 'blade', taper: 0.5, v0: 0.55, shade: bleached }));
+    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.6 + random() * 0.4), width, lean: 0.4 + random() * 0.4, droop: 0.6 + random() * 0.4, segs: 3, col: 'white', taper: 0.5, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < blades; i++) {
     const at = random() * TAU;
     const r = random() * 0.06;
     const u = random(); // how far out it leans, and so how far over it arches
-    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.6, len: height * (0.75 + random() * 0.45) * (1 - u * 0.3), width, lean: 0.08 + u * 1.1, droop: 0.2 + u * 0.45 + random() * 0.1, segs: 2, col: 'blade', taper: 0.7 }));
+    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.6, len: height * (0.75 + random() * 0.45) * (1 - u * 0.3), width, lean: 0.06 + u * 0.9, droop: 0.35 + u * 0.5 + random() * 0.15, segs: 3, col: 'blade', taper: 0.7 }));
   }
   return merge(parts);
 }
 
 /**
  * A cotton grass head (#1430): three crossed cards of the Moor page's cotton column, a soft tuft of white hairs, 2 m across before its instance
- * scales it to a few centimetres, centred on its middle. Lit as a top from both faces.
+ * scales it to a few centimetres, centred on its middle, on a thin green stalk six times as long. Lit as a top from both faces.
  */
 export function cottonHeadModel(): THREE.BufferGeometry {
-  const geo = merge([0, 1, 2].map((k) => strip({ y: -1, yaw: (k * Math.PI) / 3, len: 2, width: 2, lean: 0, droop: 0, segs: 1, col: 'cotton', taper: 0 })));
+  const heads = [0, 1, 2].map((k) => strip({ y: -1, yaw: (k * Math.PI) / 3, len: 2, width: 2, lean: 0, droop: 0, segs: 1, col: 'cotton', taper: 0 }));
+  const stalk = strip({ y: -7.2, len: 6.4, width: 0.07, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0, shade: '#6f7f3c' }); // down to the tuft it stands over
+  const geo = merge([...heads, stalk]);
   const normal = geo.getAttribute('normal');
   for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
   return geo;
@@ -2100,7 +2102,7 @@ export const KIT: Kit = {
       name: 'brackenModel', about: 'A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other', takes: 'random, { fronds, lie }',
       kinds: ['summer', 'autumn'], sample: (kind?: string): THREE.Mesh => { // tinted as the Moor tints it (moorCover.ts BRACKEN), as its page is pale for the season's colour
         const m = moorPlantMaterial();
-        m.color.setHex(kind === 'autumn' ? 0xb0662c : 0x5a8836);
+        m.color.setHex(kind === 'autumn' ? 0xc47650 : 0x9aa87e);
         return sampleMesh(brackenModel(sampleRandom(), { lie: kind === 'autumn' ? 1 : 0 }), m);
       },
     },
