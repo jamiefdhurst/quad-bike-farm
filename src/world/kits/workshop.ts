@@ -1088,19 +1088,19 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
       const x = c + Math.cos(a) * d;
       const y = c + Math.sin(a) * d;
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const k = 0.1 + 0.25 * (1 - (d - foot) / (w * 0.27));
+      const k = 0.3 + 0.3 * (1 - (d - foot) / (w * 0.27));
       g.addColorStop(0, `rgba(22,16,10,${k})`);
       g.addColorStop(1, 'rgba(22,16,10,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     const ring = ctx.createRadialGradient(c, c, foot * 0.9, c, c, foot + w * 0.12); // and a darker band hard against the foot
-    ring.addColorStop(0, 'rgba(18,13,8,0.7)');
-    ring.addColorStop(0.35, 'rgba(18,13,8,0.35)');
+    ring.addColorStop(0, 'rgba(18,13,8,0.9)');
+    ring.addColorStop(0.4, 'rgba(18,13,8,0.6)');
     ring.addColorStop(1, 'rgba(18,13,8,0)');
     ctx.fillStyle = ring;
     ctx.fillRect(0, 0, w, h);
-  }), '#16100a', { transparent: true, depthWrite: false, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  }), '#ffffff', { transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // its colour all the canvas's, matte so no sheen lightens it
 }
 
 /**
@@ -1119,18 +1119,30 @@ export function ragMaterial(): THREE.MeshStandardMaterial {
       ctx.fillStyle = `rgba(240,236,226,${0.05 + random() * 0.06})`;
       ctx.fillRect(0, y, w, 1);
     }
-    for (let i = 0; i < 26; i++) { // oil: blotted where hands wiped on it, darkest in the middle of each
-      const x = random() * w;
-      const y = random() * h;
-      const r = 6 + random() * 30;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(24,18,12,${0.45 + random() * 0.4})`);
-      g.addColorStop(0.6, 'rgba(44,34,22,0.25)');
-      g.addColorStop(1, 'rgba(44,34,22,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(x, y, r, r * (0.4 + random() * 0.6), random() * Math.PI, 0, Math.PI * 2);
-      ctx.fill();
+    const grime = ctx.createLinearGradient(0, 0, 0, h); // dirtier towards the hem, which hangs in the oil
+    grime.addColorStop(0, 'rgba(40,32,22,0)');
+    grime.addColorStop(1, 'rgba(40,32,22,0.5)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) { // wipes: a hand dragged across it, each a streak of dabs fading along the way it went
+      let x = random() * w;
+      let y = h * (0.15 + random() * 0.7);
+      const a = random() * Math.PI;
+      const len = 60 + random() * 90;
+      for (let t = 0; t < len; t += 3) {
+        const fade = 1 - t / len;
+        const r = (5 + random() * 9) * (0.5 + fade * 0.6);
+        ctx.fillStyle = `rgba(22,16,10,${0.1 + 0.25 * fade * random()})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.6, r * 0.7, a + (random() - 0.5) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        x += Math.cos(a) * 3 + (random() - 0.5) * 2;
+        y += Math.sin(a) * 3 + (random() - 0.5) * 2;
+      }
+    }
+    for (let i = 0; i < 400; i++) { // and fine grime, lodged more in its lower half
+      ctx.fillStyle = `rgba(30,24,16,${0.08 + random() * 0.15})`;
+      ctx.fillRect(random() * w, h * random() ** 0.6, 1 + random() * 2, 1 + random() * 2);
     }
     for (let i = 0; i < 70; i++) { // frayed threads at the hem
       ctx.fillStyle = `rgba(70,64,56,${0.3 + random() * 0.4})`;
@@ -1209,7 +1221,9 @@ export function wetOilMaterial(): THREE.MeshStandardMaterial {
  * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
  * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
  */
-export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
+export function oilRunGeometry(
+  path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number, swell?: (i: number) => number,
+): THREE.BufferGeometry {
   const pos: number[] = [];
   const index: number[] = [];
   const tangent = new THREE.Vector3();
@@ -1218,7 +1232,7 @@ export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THRE
   path.forEach(([p, n], i) => {
     tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
     side.crossVectors(tangent, n).normalize();
-    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
+    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (swell ? swell(i) : 1 + 0.14 * Math.sin(i * 1.9)); // `swell`: its own width along it
     for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
       pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
     }
