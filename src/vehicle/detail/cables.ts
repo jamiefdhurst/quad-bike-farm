@@ -38,6 +38,8 @@ export function cableGeometry(anchors: readonly (readonly number[])[], r: number
 }
 
 /** How a hose is drawn: its sag, the points between anchors, its sides, and whether it is ribbed. */
+// `uvs` lays texture coordinates in metres (sweptUVs). The sweep has no seam column, so one facet in `radial` carries v from its last ring point
+// back to 0, the texture squeezed across it: unseen on a mottled stuff, it would show on a striped one (gardenHoseMaterial).
 export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean }
 
 /**

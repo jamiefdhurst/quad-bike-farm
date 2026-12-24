@@ -199,8 +199,10 @@ describe('the scrap bin\'s debug throw, the bench\'s slots and its scene (#2227)
     const s = withBin(built);
     s.old.lay(plug('worn'));
     s.old.pickUp(0);
+    s.old.pocketIt(plug('rich'));
     s.scrap.sync();
     s.scrap.debugOld('bin');
+    expect(s.old.pocket.map((r) => r.kind), 'and the one in your pocket still there').toEqual(['rich']);
     expect(s.old.inHand?.kind, 'the worn plug is still in your hands').toBe('worn');
     expect(s.scrap.inHand?.model.parent, 'and still in view').toBe(s.game.camera);
     expect(s.old.inBin, 'one of its own in the bin').toHaveLength(1);

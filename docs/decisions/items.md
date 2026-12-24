@@ -728,7 +728,6 @@ Jamie, 24 December 2026: "we should need to pick the new part from the shelf in 
 - **Where**: `note` on the prompt's one shape, drawn by `Hud.setPrompt` as `.prompt-note` under the words and over the keys, in the keys row's own 13 px and colour, no new font, colour or frame. `contain: inline-size` gives it no width of its own, so it wraps inside the prompt's width rather than widening it on a small window.
 - Decided without Jamie, on the issue: the seven lines' words, shown only where the chips are, and wrapping rather than widening.
 
-
 ## The scrap bin's rag, plug and hose from the kits (#2227)
 
 - **One rag**: `ragMesh` on the workshop kit builds a sheet of the rag's cotton (`ragMaterial`, now private to the kit) laid point by point by a shape its caller passes, so the bench top's crumple and the bin's drape over the rim are two shapes of one builder, each with the grid it had. The bench top's rag was a dark trim cloth with a coarse check; it is now the same cotton with rounded corners and oil stains, and like the bin's it casts no shadow, as a cut-out sheet's shadow is a square. `docs/kits.md` lists it once, as `ragMesh`.
