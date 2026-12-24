@@ -350,9 +350,9 @@ function paintDockLeaf(g: CanvasRenderingContext2D): void {
   const len = DOCK_LEAF.h * 0.97;
   const line = bentLine(0, 0, Math.PI / 2, len, 0, 12);
   const half = (t: number): number => DOCK_LEAF.w * 0.47 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94) ** 0.8), 0.5) * (1 + 0.06 * Math.sin(t * 26));
-  leaf(g, line, half, { fill: '#3a5e26', light: '#4a7230', rib: '#a05a3a' });
+  leaf(g, line, half, { fill: '#344f27', light: '#435c2f', rib: '#8a5a40' });
   for (let t = 0.1; t < 0.9; t += 0.075) { // the side veins, curving up to the tip
-    for (const side of [-1, 1]) band(g, bentLine(0, sprigAt(line, t).p[1], Math.PI / 2 - side * 1.05, half(t) * 0.95, -0.35, 4), 0.003, 0.001, '#5a8040');
+    for (const side of [-1, 1]) band(g, bentLine(0, sprigAt(line, t).p[1], Math.PI / 2 - side * 1.05, half(t) * 0.95, -0.35, 4), 0.003, 0.001, '#4b6337');
   }
   band(g, line.slice(0, 4), 0.012, 0.007, '#8a4a32'); // the stalk and foot of the midrib, red
 }
@@ -363,18 +363,19 @@ function paintDockLeaf(g: CanvasRenderingContext2D): void {
  * cards. After NatureSpot's and the RHS's broad-leaved dock pages and AHDB's on its biology.
  */
 function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const greens = ['#3d6528', '#466f2c', '#4f7f2e'];
-  const lights = ['#5f8f3a', '#6a9a44'];
-  const rust = ['#8b4a25', '#7a3a1c', '#5c3418', '#a0582c', '#6e2c16'];
+  const greens = ['#38522a', '#3f582c', '#455e30'];
+  const lights = ['#53683a', '#5a6e40'];
+  // Rusty brown, not orange: a spike goes from green-brown to dark chocolate, so each branch is dealt a run of these and the spire is mottled, not one even orange.
+  const rusts = [['#6a4a30', '#5a3e28', '#4a3222', '#72543a'], ['#6e3e28', '#5c3222', '#48281c', '#7a4a32'], ['#5e5232', '#4e4228', '#63482e', '#3e3220']];
   const h = 0.93;
   const stem = bentLine(0.005, 0, Math.PI / 2 - 0.03, h, 0.06, 10);
-  band(g, stem, 0.014, 0.005, '#7a4228');
+  band(g, stem, 0.014, 0.005, '#66402a');
   for (const [f, side] of [[0.1, 1], [0.2, -1], [0.32, 1]] as const) { // narrow leaves low on the stem
     const { p: [x, y], a } = sprigAt(stem, f);
     const l = 0.2 - f * 0.25;
     leaf(g, bentLine(x, y, a - side * 0.8, l, 0.5, 6), (t) => l * 0.17 * Math.sin(Math.PI * t ** 0.8), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#8a4a32' });
   }
-  const whorls = (line: readonly Along[], from: number, step: number, r: number): void => {
+  const whorls = (line: readonly Along[], from: number, step: number, r: number, rust = rusts[Math.floor(rnd() * rusts.length)] ?? []): void => {
     for (let t = from; t <= 1; t += step) {
       const { p: [x, y] } = sprigAt(line, t);
       for (let k = 0; k < 4; k++) dot(g, x + (rnd() - 0.5) * r * 3, y + (rnd() - 0.5) * r * 1.4, r * (0.7 + rnd() * 0.4), pick(rnd, rust));
@@ -386,7 +387,7 @@ function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
     for (const side of [-1, 1]) {
       if (rnd() > 0.8) continue;
       const br = bentLine(x, y, a + side * (0.3 + rnd() * 0.2), (0.08 - up * 0.045) * (0.8 + rnd() * 0.4), 0, 4);
-      band(g, br, 0.003, 0.0018, '#6b3a1f');
+      band(g, br, 0.003, 0.0018, '#5a3a24');
       whorls(br, 0.3, 0.33, 0.007);
     }
   }
@@ -399,9 +400,9 @@ function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
  * out of it. After the Woodland Trust's and Wildlife Trusts' cock's-foot pages.
  */
 function paintGrass(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const back = ['#46642c', '#4c6a30', '#506e3a'];
-  const front = ['#5b7f33', '#6f8f4b', '#4f7330', '#668a3e', '#7a9a52'];
-  const straw = ['#b8a672', '#a89a62', '#c4b27c'];
+  const back = ['#3c5228', '#42562c', '#465a32'];
+  const front = ['#4c6630', '#566e3c', '#44602c', '#526a36', '#5e7444'];
+  const straw = ['#9a8c60', '#8e8256', '#a49668'];
   for (let i = 0; i < 80; i++) {
     const behind = i < 32;
     const u = rnd() * 2 - 1;
@@ -498,21 +499,21 @@ function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
  * plate with lace at its edge. After the Woodland Trust's, Kent Wildlife Trust's and Plantlife's cow parsley pages.
  */
 function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const greens = ['#4a8040', '#558a46', '#5e944c'];
-  const lights = ['#6ea25a', '#7eb064', '#76aa5e'];
+  const greens = ['#3e6036', '#45663a', '#4b6c40'];
+  const lights = ['#587a4a', '#60804e', '#5c7c4c'];
   const fern = (line: readonly Along[], len: number): void => { // a broad triangle, two or three times cut into toothed leaflets: lace
-    band(g, line, 0.004, 0.0015, '#5a8a44');
+    band(g, line, 0.004, 0.0015, '#4a6a3e');
     for (let t = 0.1; t < 0.96; t += 0.09) {
       const { p: [x, y], a } = sprigAt(line, t);
       for (const side of [-1, 1]) {
         const l = len * 0.5 * (1 - t) ** 0.9;
         const pinna = bentLine(x, y, a + side * 1.05, l, 0.25, 5);
-        band(g, pinna, 0.002, 0.001, '#5a8a44');
+        band(g, pinna, 0.002, 0.001, '#4a6a3e');
         for (let k = 0.2; k < 1; k += 0.27) {
           const { p: [px, py], a: pa } = sprigAt(pinna, k);
           for (const s2 of [-1, 1]) {
             const ll = l * 0.36 * (1.1 - k);
-            leaf(g, bentLine(px, py, pa + s2 * 0.9, ll, 0.2, 4), (q) => ll * 0.38 * Math.sin(Math.PI * q ** 0.8), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#6ea25a', teeth: 4, cut: 0.5 });
+            leaf(g, bentLine(px, py, pa + s2 * 0.9, ll, 0.2, 4), (q) => ll * 0.38 * Math.sin(Math.PI * q ** 0.8), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#587a4a', teeth: 4, cut: 0.5 });
           }
         }
       }
@@ -573,6 +574,14 @@ function drawWeedSprigs(g: CanvasRenderingContext2D, w: number, h: number): void
     g.clip();
     g.setTransform((cw - 2 * g0) / s.w, 0, 0, -(h - g0) / s.h, x0 + cw / 2, h); // metres on the card, from the middle of its foot, y up
     paint[kind](g, rnd);
+    // A darker foot on every sprig, painted only over what is there: where it meets the ground it is in its own shade and the dirt splashed up
+    // on it, so it sits in the ground rather than stood on it.
+    const shade = g.createLinearGradient(0, 0, 0, s.h * 0.22);
+    shade.addColorStop(0, 'rgba(30,26,16,0.6)');
+    shade.addColorStop(1, 'rgba(30,26,16,0)');
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = shade;
+    g.fillRect(-s.w / 2, 0, s.w, s.h * 0.22);
     g.restore();
   }
 }
