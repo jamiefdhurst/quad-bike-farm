@@ -45,6 +45,11 @@ export class MaterialPool {
     return this.spare.get(m.constructor)?.length ?? 0;
   }
 
+  /** Whether the pool keeps spares of `m`'s kind at all. */
+  keeps(m: Material): boolean {
+    return this.spare.has(m.constructor);
+  }
+
   /** Gives a copy back; one of a kind the pool doesn't keep is freed. */
   give(m: Material): void {
     const list = this.spare.get(m.constructor);

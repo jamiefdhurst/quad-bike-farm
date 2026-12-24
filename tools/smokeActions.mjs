@@ -616,6 +616,103 @@ export async function runEveryScene({ wait, only = null }) {
 }
 
 /**
+ * A job by hand started and stopped at the bench and one in the yard (#2185), so what is built in play (#1787) is counted as each starts
+ * and as each ends: at the bench the menu opened on a girl's quad in the bay and the plug change started from it, as E on its row does (the menu
+ * shuts as it begins), then stopped as B looking at the vehicle stops it; in the yard the toolbox put down open by the Farm 300 and its plug
+ * change started as E on the cap does, then stopped. Each is looked at from eight sides of the vehicle, so the cutaway fades what is in the way from each. Returns { ran, listed, problems }.
+ */
+export async function handJobsStartStop({ wait }) {
+  const g = game;
+  const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  const problems = [];
+  let ran = 0;
+  const hand = g.bench.hand;
+  const getOff = async () => {
+    for (let i = 0; i < 20 && g.boardUnit; i++) {
+      if (g.riddenUnit) g.tryDismount();
+      else g.getOffBack();
+      if (g.boardUnit) await sleep(250);
+    }
+  };
+  const run = (line) => {
+    const printed = g.console.shell.run(line);
+    if (printed.some((l) => l.kind === 'error')) problems.push(`jobs by hand: ${line}: ${printed.map((l) => l.text).join(' / ')}`);
+  };
+  const tries = [
+    {
+      where: 'at the bench',
+      setUp: async () => {
+        run('tool home');
+        const at = g.world.layout.toolbox;
+        if (!g.bench.toolboxHere()) g.toolbox.putDown(at, at.yaw ?? 0); // a scene before may have left it out in the yard
+        run('tp me to bench');
+        // A girl's quad, as `scene benchMenu` puts in the bay: hers has the pillion seat whose see-through copy first showed a program linked in play.
+        const free = (x) => !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning;
+        const u = g.girlUnits.find(free) ?? g.units.find((x) => x.model === 'farm300' && free(x));
+        if (!u) return 'no quad free and switched off to put in the bay';
+        const bay = g.world.layout.bay;
+        u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+        await sleep(500); // a frame to move it to the bay, which the bench reads
+        g.bench.open();
+        await sleep(wait);
+        if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'}; ${state(u)})`;
+        return null;
+      },
+      start: () => hand.debugStart('plug'),
+    },
+    {
+      where: 'in the yard',
+      setUp: async () => {
+        const out = g.console.host.runScene('yardToolbox', g.console.shell);
+        await sleep(1000);
+        return out.failed ? out.join(' / ') : null;
+      },
+      start: () => hand.debugYard('farm300', 'plug'),
+    },
+  ];
+  // What stops a job or keeps the menu shut (Bench.open, HandJobHost.update), for a failure to name.
+  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s` : 'no vehicle'}`;
+  for (const t of tries) {
+    await getOff();
+    window.smokeDoing = `a job by hand ${t.where}, set up`;
+    const why = await t.setUp();
+    if (why) {
+      problems.push(`jobs by hand ${t.where}: ${why}`);
+      continue;
+    }
+    window.smokeDoing = `a job by hand ${t.where}, starting`; // what is built in play is put down to it (builtInPlay.mjs, #1787)
+    const said = t.start();
+    await sleep(wait + 500);
+    if (!hand.active) {
+      problems.push(`jobs by hand ${t.where}: nothing started, or it stopped (${said}; ${state(g.units.find((x) => x.model === 'farm300'))}; the last toast "${g.hud.toastEl?.textContent ?? ''}")`);
+      continue;
+    }
+    // Stood beside it looking at the step's part, so the cutaway fades what is in the way and its see-through copies are drawn: where the
+    // scenes left you it fades nothing as often as not, and a run passed or failed on that by chance (#2185, as #2128 found for a speck).
+    // From each of eight sides in turn, as what is in the way differs from each.
+    const key = hand.hand?.act?.on;
+    const at = hand.unit.quad.position;
+    let faded = 0;
+    for (let i = 0; i < 8 && hand.active; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      run(`tp me ${(at.x + Math.sin(a) * 1.8).toFixed(2)} ${(at.z + Math.cos(a) * 1.8).toFixed(2)} 0`);
+      await sleep(100);
+      hand.debugAim(key);
+      await sleep(400);
+      faded += hand.faded.size;
+    }
+    if (!faded) problems.push(`jobs by hand ${t.where}: the cutaway faded nothing from any side of the ${hand.unit.label}, looking at its ${key}`);
+    window.smokeDoing = `a job by hand ${t.where}, ending`;
+    hand.stop();
+    await sleep(wait + 500);
+    if (hand.active) problems.push(`jobs by hand ${t.where}: still on after it was stopped`);
+    else ran++;
+  }
+  g.console.host.runScene('end', g.console.shell);
+  return { ran, listed: tries.length, problems };
+}
+
+/**
  * The post's call (#122) brought to its word at the barn door: Bev parked at the barn and Jess by the door, which a short run never reaches by chance,
  * so the word, Bev's lines and the joke run. Returns { ran, listed, problems }.
  */

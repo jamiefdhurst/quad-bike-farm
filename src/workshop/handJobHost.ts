@@ -1053,6 +1053,39 @@ export class HandJobHost {
     this.faded.clear();
   }
 
+  /**
+   * Stand-ins behind the start card (core/gameShaders.ts) for the copies the cutaway draws with: each mesh under `root` with one material is
+   * given its pool copy made see-through as `xray` makes it, so the card asks for its program and none is linked as a job starts (#2185:
+   * a quad's pillion seat, faded between you and its plug, linked one in play). The pool lends at most its spares, so `done` keeps what has
+   * had one, and `more` says the pool ran short and the card is to ask again for this root. `back` puts them back (none with nothing to stand in for).
+   */
+  seeThroughStandIns(root: THREE.Object3D, done: Set<THREE.Material>): { back: (() => void) | undefined, more: boolean } {
+    const swaps: { mesh: THREE.Mesh, was: THREE.Material }[] = [];
+    const copies = new Map<THREE.Material, THREE.Material>();
+    let more = false;
+    root.traverse((o) => {
+      const own = o instanceof THREE.Mesh ? oneMaterial(o) : null;
+      if (!(o instanceof THREE.Mesh) || !own || !drawsSomething(own)) return;
+      let copy = copies.get(own);
+      if (!copy) {
+        if (done.has(own) || !this.materials.keeps(own)) return; // a kind the pool keeps no spares of `take` clones in play: no vehicle has one
+        if (!this.materials.left(own)) return void (more = true);
+        copy = this.materials.take(own);
+        Object.assign(copy, { transparent: true, depthWrite: false });
+        copies.set(own, copy);
+        done.add(own);
+      }
+      swaps.push({ mesh: o, was: own });
+      o.material = copy;
+    });
+    if (!swaps.length) return { back: undefined, more };
+    const back = (): void => {
+      for (const { mesh, was } of swaps) mesh.material = was;
+      for (const copy of copies.values()) this.materials.give(copy);
+    };
+    return { back, more };
+  }
+
 
   /** Each frame (from the bench's update): letting go of E, the tool turning, the glow, and the job stopping if the vehicle goes. */
   update(dt: number): void {
