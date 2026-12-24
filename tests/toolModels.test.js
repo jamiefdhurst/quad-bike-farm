@@ -97,8 +97,8 @@ describe('the tool kit models', () => {
       const b = new THREE.Box3().setFromObject(models[id]);
       expect(b.min.z, id).toBeGreaterThan(BOARD.batten + BOARD.depth - 0.001); // in front of the board, not through it
       expect(b.min.z, id).toBeLessThan(BOARD.batten + BOARD.depth + 0.012); // and against it
-      expect(b.min.x, id).toBeGreaterThan(-BOARD.width / 2); // inside the board's frame
-      expect(b.max.x, id).toBeLessThan(BOARD.width / 2);
+      expect(b.min.x, id).toBeGreaterThan(BOARD.x - BOARD.width / 2); // inside the board's frame, carried on to the right over the box (#2188)
+      expect(b.max.x, id).toBeLessThan(BOARD.x + BOARD.width / 2);
       expect(b.min.y, id).toBeGreaterThan(BOARD.y - BOARD.height / 2);
       expect(b.max.y, id).toBeLessThan(BOARD.y + BOARD.height / 2);
       const hook = new THREE.Box3().setFromObject(board.userData.hooks[id]);

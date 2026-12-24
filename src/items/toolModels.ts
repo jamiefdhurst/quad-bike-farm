@@ -238,7 +238,7 @@ function feelerGauge(): THREE.Group {
     add(leaf, box(0.011, l, 0.0006, i % 2 ? m.chrome : m.oily), 0, l / 2, 0, 'feeler-leaf');
     leaf.position.set(0, 0.006, (i - 1.5) * 0.0032); // fanned out on the pivot, each a little apart from the next
     leaf.rotation.z = (i - 1.5) * 0.2;
-    leaf.userData.fan = leaf.rotation.z; // fanned out as it lies; folded flat together hung on the board (hangPose)
+    leaf.userData.fan = { turn: leaf.rotation.z, z: leaf.position.z }; // fanned out as it lies; folded in one stack hung on the board (hangPose)
     g.add(leaf);
   }
   return g;
@@ -299,7 +299,10 @@ function tyreGauge(random: () => number): THREE.Group {
   ctx.stroke();
   grime(ctx, 256, 256, random, 5);
   // The face is the body's end (turned, the cylinder's top faces you), and a chrome bezel rolled round its rim.
-  add(g, new THREE.Mesh(body, [m.chrome, mat(0xffffff, { map: texture(c), roughness: 0.3 }), m.chrome]), 0, 0.1, 0, 'gauge-body').rotation.x = Math.PI / 2;
+  const face = texture(c);
+  face.center.set(0.5, 0.5);
+  face.rotation = -Math.PI / 2; // the cap's own way round is a quarter turn off: so "PSI" reads across, the dial's zero at the foot (#2188)
+  add(g, new THREE.Mesh(body, [m.chrome, mat(0xffffff, { map: face, roughness: 0.3 }), m.chrome]), 0, 0.1, 0, 'gauge-body').rotation.x = Math.PI / 2;
   add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0285, 0.003, 8, 24), m.chrome), 0, 0.1, 0.011, 'gauge-bezel');
   return g;
 }
@@ -336,10 +339,11 @@ function screwdriver(colour: string, cross: boolean, chewed: boolean, random: ()
 
 /** A wire brush: a wooden handle at the bottom and the block of steel bristles on the top half's face. */
 function wireBrush(random: () => number): THREE.Group {
-  materials(); // the shared materials are made by whichever tool is built first, as before; the brush uses none of them
+  const brass = materials().brass; // the shared materials are made by whichever tool is built first, as before; the brush's eyelet is brass
   const g = new THREE.Group();
   const wood = handleMaterial('#9a6a3a', random, { plastic: false });
   add(g, box(0.022, 0.2, 0.014, wood), 0, 0.1, 0, 'brush-stock');
+  for (const z of [-0.0074, 0.0074]) add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0042, 0.0011, 6, 14), brass), 0, 0.012, z, 'brush-eyelet'); // the hole it hangs by
   const [c, ctx] = canvas(64, 256);
   ctx.fillStyle = '#5d5f60';
   ctx.fillRect(0, 0, 64, 256);
@@ -511,7 +515,18 @@ export function hangPose(model: THREE.Object3D, id: string, hung: boolean): void
       if (side) aboutJoint(o, hung ? side * PLIERS_OPEN : 0);
     }
   } else if (id === 'feelerGauge') {
-    for (const o of model.children) if (o.userData.fan !== undefined) o.rotation.z = hung ? 0 : o.userData.fan;
+    // Folded, the leaves close up into one stack on the pivot: drawn as the first leaf four thick, the rest in it, as leaves a leaf's
+    // thickness apart would lie on one plane and flicker.
+    let first = true;
+    for (const o of model.children) {
+      const fan = o.userData.fan;
+      if (!fan) continue;
+      o.rotation.z = hung ? 0 : fan.turn;
+      o.position.z = hung ? 0 : fan.z;
+      o.scale.z = hung && first ? 4 : 1;
+      o.visible = !hung || first;
+      first = false;
+    }
   }
 }
 
