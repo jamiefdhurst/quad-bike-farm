@@ -139,7 +139,7 @@ export interface WorkshopGame {
   tools: { putToolboxDown(): void };
   toolBoard: { standingOpen?: boolean, kit: ToolKit, panelWhyNot(job: string): string | null };
   bench?: { hand: HandJobHost | null, params: BenchParams, say(key: string, kind?: string): void } | null;
-  spares: Pick<Spares, 'has' | 'take' | 'give' | 'count'>;
+  spares: Pick<Spares, 'has' | 'take' | 'give' | 'count'> & Partial<Pick<Spares, 'fit'>>; // `fit`: a part fetched into your hands (#2189)
   podRack?: (PodRackLike & { fit(kind: string, unitId: string): boolean, takeOff(unitId: string): string | null }) | null; // the kind taken off, or null
   pods: Record<string, QuadPod>;
   world: { farDetail?: { wake?(root: THREE.Object3D): void } | null, layout: { shed: { compressor: { x: number, z: number } } } };
@@ -1068,6 +1068,7 @@ export class Workshop {
       travel: (step: string): TurnTravel | null => this.tuneTravel(unit, way?.key, step), // for the meter by the prompt (#2187)
       pace: (step: string): number => (way?.key === 'tyres' && this.wheelIndex(unit, step) >= 0 ? unit.quad.tyres.strokePace(this.wheelIndex(unit, step)) : 1),
       done: (job: FinishedJob | null): string => this.tuneDone(unit, kind, before, job, turner.clicked),
+      takes: (): string | null => (way?.key === 'jet' && this.entryFor(unit).settings.jet === 0 ? 'jet' : null), // a jet off stock comes off the shelf (#2189)
     };
     return turner;
   }
@@ -1096,11 +1097,12 @@ export class Workshop {
     const soft = SOFT_ENDS.includes(way.key);
     if (next[way.key] === q.settings[way.key]) return soft ? 'end' : 'stop';
     const shelf = way.key === 'jet' ? jetShelfChange(q.settings.jet, next.jet) : null;
-    if (shelf === 'take' && !this.game.spares.has('jet')) {
+    const held = shelf === 'take' && !!this.game.spares.fit?.('jet', 1); // the new jet fetched off the shelf into your hands (#2189), off the count already
+    if (shelf === 'take' && !held && !this.game.spares.has('jet')) {
       this.game.hud.toast('There is no spare main jet on the shelf: order one from the parts rack in the barn');
       return 'end';
     }
-    if (shelf === 'take') this.game.spares.take('jet');
+    if (shelf === 'take' && !held) this.game.spares.take('jet');
     else if (shelf === 'give') this.game.spares.give('jet');
     this.apply(next, unit);
     return 'moved';

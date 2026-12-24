@@ -44,8 +44,42 @@ PARTS.strip = { one: 'tyre plug', many: 'tyre plugs' };
 export const TYRE_IDS = TYRE_SIZE_IDS.map(tyrePart);
 for (const [size, words] of Object.entries(TYRE_SIZES)) PARTS[tyrePart(size)] = { ...words, tyre: size }; // (TYRE_SIZE_IDS is these keys, in this order)
 
+/** The parts a job by hand has you fetch off the shelf before it fits one (#2189): the parts rack's and the tyre rack's, not the tyre plugs in the toolbox's kit. */
+export const ON_SHELF = new Set([...PART_IDS, ...TYRE_IDS]);
+
 /** Everything the shelf counts. */
 export const ALL_PART_IDS = Object.keys(PARTS);
+
+/** Where a lot of new parts off the shelf is (#2189): in your hands, laid ready at the job by hand that fits it, in the toolbox's well, or put down at your feet. */
+export type LotPlace = 'hand' | 'job' | 'box' | 'ground';
+
+/** New parts off the shelf, not yet fitted (#2189): counted off the shelf when taken, so a save puts them back on it (`toJSON`). */
+export interface PartLot {
+  id: string;
+  n: number;
+  where: LotPlace;
+  x?: number;
+  y?: number;
+  z?: number;
+  yaw?: number;
+}
+
+/** Which rack a part is ordered from: a tyre from the tyre rack, the rest from the parts rack. */
+export const rackOf = (id: string): string => (PARTS[id]?.tyre ? 'tyre rack' : 'parts rack');
+
+/** A part's words with how many: "a new spark plug", "2 new quad tyres". */
+export function newParts(id: string, n: number): string {
+  return n === 1 ? `a new ${PARTS[id].one}` : `${n} new ${PARTS[id].many}`;
+}
+
+/**
+ * What a step that fits a part says with your hands empty of it (#2189): fetch it from the shelf, or, with the shelf bare, the job's start's
+ * own words for no part, and where to order one.
+ */
+export function fetchText(shelf: Pick<Spares, 'count'>, id: string, n: number): string {
+  if (shelf.count(id) < n) return `No ${n === 1 ? PARTS[id].one : PARTS[id].many} left on the shelf: order ${n === 1 ? 'one' : 'them'} from the ${rackOf(id)}`;
+  return `Fetch ${newParts(id, n)} from the ${PARTS[id].tyre ? 'tyre rack' : 'spares shelf'}`;
+}
 
 /** Which part a bench job uses (on the step that has `part`), and which a toolbox quick fix uses. A plain job uses none. */
 export const FIX_PARTS: Record<string, string | undefined> = { puncture: 'tube', belt: 'belt' };
@@ -135,6 +169,7 @@ export class Spares {
   declare waiting: Record<string, number>;
   declare due: number | null;
   declare engines: SpareEngine[];
+  declare out: PartLot[];
 
   constructor(params: SparesParams = DEFAULT_SPARES_PARAMS, random: () => number) {
     this.p = params;
@@ -144,6 +179,79 @@ export class Spares {
     this.waiting = {}; // part -> how many are in the parcel at the barn door
     this.due = null; // seconds until the van sets off for the order, or null when none is waiting to go
     this.engines = []; // engines out of their quads, standing on the floor by the shelf (vehicle/engineSwap.ts): not parts you can order
+    this.out = []; // new parts taken off the shelf and not yet fitted (#2189): in your hands, laid at the job, in the toolbox or at your feet
+  }
+
+  // New parts off the shelf (#2189) ---------------------------------------------------------------------------------------------------------
+
+  /** The lot at `where` (the one in your hands, or laid at the job), or null. */
+  lotAt(where: LotPlace, id: string | null = null): PartLot | null {
+    return this.out.find((l) => l.where === where && (id === null || l.id === id)) ?? null;
+  }
+
+  /** The new parts in your hands, or null. */
+  get inHand(): PartLot | null {
+    return this.lotAt('hand');
+  }
+
+  /** How many of `id` are off the shelf and not fitted, wherever they are. */
+  outOf(id: string): number {
+    return this.out.reduce((n, l) => n + (l.id === id ? l.n : 0), 0);
+  }
+
+  /** Takes up to `n` of `id` off the shelf into your hands, which must be empty of parts: how many came off the count. */
+  toHand(id: string, n: number): number {
+    if (this.inHand || !PARTS[id]) return 0;
+    const got = Math.min(n, this.count(id));
+    if (got <= 0) return 0;
+    this.counts[id] -= got;
+    this.out.push({ id, n: got, where: 'hand' });
+    return got;
+  }
+
+  /** The parts in your hands go back on the shelf: how many the count went up by. */
+  putBack(): number {
+    const lot = this.inHand;
+    if (!lot) return 0;
+    this.out.splice(this.out.indexOf(lot), 1);
+    this.counts[lot.id] = this.count(lot.id) + lot.n;
+    return lot.n;
+  }
+
+  /** Moves a lot somewhere else (laid at the job, into the toolbox, down at your feet, back into your hands), joining one of the same part there. */
+  move(lot: PartLot, where: LotPlace, n: number = lot.n, spot: { x?: number, y?: number, z?: number, yaw?: number } = {}): PartLot | null {
+    if (!this.out.includes(lot) || n <= 0 || n > lot.n) return null;
+    const there = where === 'ground' ? null : this.lotAt(where, lot.id);
+    if (where === 'hand' && this.inHand && this.inHand.id !== lot.id) return null; // your hands hold another part
+    lot.n -= n;
+    if (lot.n === 0) this.out.splice(this.out.indexOf(lot), 1);
+    if (there && there !== lot) {
+      there.n += n;
+      return there;
+    }
+    const moved: PartLot = { id: lot.id, n, where, ...spot };
+    this.out.push(moved);
+    return moved;
+  }
+
+  /** `n` of `id` fitted from the lot at `where` (your hands, or laid at the job): nothing more comes off the count. False if there aren't that many there. */
+  fit(id: string, n: number, where: LotPlace = 'hand'): boolean {
+    const lot = this.lotAt(where, id);
+    if (!lot || lot.n < n) return false;
+    lot.n -= n;
+    if (lot.n === 0) this.out.splice(this.out.indexOf(lot), 1);
+    return true;
+  }
+
+  /** Parts laid at a job that stopped go back on the shelf: what was there, { id: n }. */
+  unlay(): Record<string, number> {
+    const back: Record<string, number> = {};
+    for (const lot of this.out.filter((l) => l.where === 'job')) {
+      this.out.splice(this.out.indexOf(lot), 1);
+      this.counts[lot.id] = this.count(lot.id) + lot.n;
+      back[lot.id] = (back[lot.id] ?? 0) + lot.n;
+    }
+    return back;
   }
 
   count(id: string): number {
@@ -176,7 +284,7 @@ export class Spares {
 
   /** How many of a part are on the shelf, ordered and in the parcel. */
   total(id: string): number {
-    return this.count(id) + (this.ordered[id] ?? 0) + (this.waiting[id] ?? 0);
+    return this.count(id) + (this.ordered[id] ?? 0) + (this.waiting[id] ?? 0) + this.outOf(id); // one off the shelf comes back to it (#2189)
   }
 
   pack(id: string): number {
@@ -237,7 +345,10 @@ export class Spares {
   }
 
   toJSON(): { counts: Record<string, number>, ordered: Record<string, number>, waiting: Record<string, number>, engines: SpareEngine[] } {
-    return { counts: { ...this.counts }, ordered: { ...this.ordered }, waiting: { ...this.waiting }, engines: structuredClone(this.engines) };
+    // A new part off the shelf and not fitted (in your hands, at a job, in the toolbox, at your feet) goes back on it: nothing new in the save (#2189).
+    const counts = { ...this.counts };
+    for (const lot of this.out) counts[lot.id] = (counts[lot.id] ?? 0) + lot.n;
+    return { counts, ordered: { ...this.ordered }, waiting: { ...this.waiting }, engines: structuredClone(this.engines) };
   }
 
   restore(s: unknown): void {
@@ -254,6 +365,7 @@ export class Spares {
       const w = n(prop(waiting, id));
       if (w) this.waiting[id] = w;
     }
+    this.out = []; // whatever was off the shelf is counted back on it
     this.counts.strip = Math.max(this.count('strip'), this.p.startStrip); // the plug kit is restocked overnight
     this.due = this.hasOrder ? this.p.orderDelay : null;
     const engines = prop(s, 'engines');

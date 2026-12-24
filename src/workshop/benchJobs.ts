@@ -788,11 +788,12 @@ export class BenchJob implements FinishedJob {
     } else events.push({ type: 'step', index: this.index });
   }
 
-  press(): JobEvent[] {
+  /** A press on the step. `fetched`: its part came off the shelf already, into your hands for a job by hand (#2189), so none is taken here. */
+  press(fetched = false): JobEvent[] {
     const events: JobEvent[] = [];
     const tyreStep = this.step?.part === TYRES_PART ? this.tyres : null;
     const part = tyreStep ? tyreStep.part : this.step?.part;
-    if (part && this.spares) {
+    if (part && this.spares && !fetched) {
       const need = tyreStep ? tyreStep.count : 1;
       if (this.spares.count(part) < need) return [{ type: 'noPart', part }];
       for (let i = 0; i < need; i++) this.spares.take(part);

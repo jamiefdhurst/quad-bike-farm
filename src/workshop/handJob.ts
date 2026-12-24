@@ -5,7 +5,8 @@
 // bench help (#24) and the tests all drive the same steps. Pure logic: the game (handJobHost.ts) says which tool is in your hands and which
 // part you are looking at, and this says what happens.
 
-import { BenchJob, JOBS } from './benchJobs.ts';
+import { BenchJob, JOBS, TYRES_PART } from './benchJobs.ts';
+import { ON_SHELF } from './spares.ts';
 import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.ts';
 import { STOCK_KIND, TUNE_KINDS, TUNE_WAYS, VALVE_WHEELS, WHEEL_SAID } from './tuneSteps.ts';
 import { type JobEvent, type JobFaults, type JobTyres, type StepDef } from './jobShapes.ts';
@@ -2176,6 +2177,7 @@ export class HandJob {
   declare hot: boolean;
   declare since: number;
   declare open: boolean | null;
+  declare laid: string | null;
 
   constructor(job: BenchJob | string, spec: HandJobSpec, params: HandJobParams = { ...DEFAULT_HAND_JOB_PARAMS }) {
     this.job = job instanceof BenchJob ? job : new BenchJob(job);
@@ -2189,6 +2191,7 @@ export class HandJob {
     this.hot = false; // the engine too hot to open its cooling (#1461): the game says so each frame
     this.since = 0; // seconds since the last step was done, for a step that waits (the oil settling before you dip again, #1461)
     this.open = null; // whether the seat is off or the bonnet up (#1468): the game says so each frame, through `cover`
+    this.laid = null; // the step (its round and index) whose new part has been laid ready by its part, for a step done with a tool (#2189)
     this.skip([]);
   }
 
@@ -2291,12 +2294,65 @@ export class HandJob {
     return { text: act.text ?? this.job.stepText, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
   }
 
-  /** E pressed on `part` with `tool` in your hands (null when they are empty). */
-  use(tool: string | null, part: string): JobEvent[] {
+  /** The step now, as the job's round and index: which step a new part was laid ready for (#2189). */
+  get stepKey(): string {
+    return `${this.round}:${this.job.index}`;
+  }
+
+  /**
+   * The new part off the spares shelf that step `step` fits on this vehicle, and how many (#2189): a plug, a tube, a vehicle's own tyres for
+   * its axle, a main jet where the next click takes one off stock (the turner says). Null for a step that fits none, or none this vehicle does.
+   */
+  partOf(step: StepDef): { id: string, n: number } | null {
+    if (!this.spec.steps[step.id]) return null;
+    if (step.part === TYRES_PART) return this.job.tyres ? { id: this.job.tyres.part, n: this.job.tyres.count } : null;
+    if (step.part) return ON_SHELF.has(step.part) ? { id: step.part, n: 1 } : null; // a tyre plug is the toolbox's kit's, not the shelf's
+    const id = step.kind === 'turn' ? this.job.turner?.takes?.(step.id) : null;
+    return id && ON_SHELF.has(id) ? { id, n: 1 } : null;
+  }
+
+  /** The new part the step now wants in your hands before it can be done (#2189), until it is laid ready by its part. Null for none. */
+  get fits(): { id: string, n: number } | null {
+    const step = this.step;
+    return step && this.laid !== this.stepKey ? this.partOf(step) : null;
+  }
+
+  /**
+   * The new parts this job still has to fit, from the step now to its end, and how many in all (#2189): what the shelf hands you, a car's
+   * plug for each plug still to do. Null when it fits no more.
+   */
+  stillWants(): { id: string, n: number } | null {
+    const steps = this.job.def.steps;
+    let id: string | null = null;
+    let n = 0;
+    let each = 0;
+    steps.forEach((s, i) => {
+      const p = this.partOf(s);
+      if (!p || (id !== null && p.id !== id)) return;
+      id = p.id;
+      each += p.n;
+      if (i > this.job.index || (i === this.job.index && this.laid !== this.stepKey)) n += p.n;
+    });
+    if (id === null || this.done) return null;
+    n += each * Math.max(0, this.rounds - this.round - 1);
+    return n > 0 ? { id, n } : null;
+  }
+
+  /** E pressed on `part` with `tool` in your hands (null when they are empty), and `carrying` the new parts in them off the shelf (#2189). */
+  use(tool: string | null, part: string, carrying: { id: string, n: number } | null = null): JobEvent[] {
     const step = this.step;
     if (!step) return [];
     if (!this.uses(part)) return []; // a part this job doesn't touch: a tool on it does nothing
     const act = this.actNow;
+    // A step that fits a new part (#2189) wants it fetched off the shelf into your hands first. Done with a tool, E with the part lays it
+    // ready by its part, then the tool does the step; done by hand, the press fits it.
+    // A tool in your hands on a step done by hand is put down first, and a wrong tool is the wrong tool, as ever: only empty hands or the step's own tool ask for the part.
+    const wants = part === act.on && (tool === null || tool === act.with) ? this.fits : null;
+    if (wants && (tool !== null || !(carrying?.id === wants.id && carrying.n >= wants.n))) return [{ type: 'fetch', part: wants.id, n: wants.n }];
+    if (wants && act.with !== HAND) {
+      this.laid = this.stepKey;
+      return [{ type: 'laid', part: wants.id, n: wants.n }];
+    }
     const using = tool ?? HAND;
     if (part !== act.on || using !== act.with) {
       // A later step this would be: it's out of turn, and just doesn't go.
@@ -2325,7 +2381,7 @@ export class HandJob {
     if (act.cool && this.hot) return [{ type: 'early', step: step.id, text: 'It is too hot to open: let it cool first' }];
     if (act.wait && this.since < this.p.settleSeconds) return [{ type: 'early', step: step.id, text: act.settle ?? 'Not yet' }];
     if (step.kind === 'press') {
-      const events = this.job.press();
+      const events = this.job.press(!!this.partOf(step)); // its part fetched into your hands, or laid ready by its part: none taken off the shelf now (#2189)
       if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
       if (step.inspect && this.round === 0 && events.some((e) => e.type === 'step')) events.unshift({ type: 'look', part });
       return this.skip(events);

@@ -54,6 +54,7 @@ export interface Turner {
   reading?(stepId: string): string;
   travel?(stepId: string): TurnTravel | null; // where the setting is along its travel, for the meter by the prompt (#2187)
   done?(job: FinishedJob): string;
+  takes?(stepId: string): string | null; // the shelf part the next click takes (a main jet off stock), so a job by hand wants it fetched first (#2189)
 }
 
 /** Where a turn step's setting is: the setting now, the ends of its travel, its stock, and whether held on at each end it is forced (#2187). */
@@ -69,7 +70,8 @@ export interface TurnTravel {
 /** Everything a step can say happened: the bench job's own, and a job by hand's (handJob.ts). */
 export type JobEventType =
   | 'step' | 'flaw' | 'done' | 'noPart' | 'click' | 'against'
-  | 'look' | 'round' | 'early' | 'slip' | 'needsTool' | 'wrongTool' | 'handsFull' | 'notHere' | 'cover' | 'rounded' | 'forced' | 'stripped';
+  | 'look' | 'round' | 'early' | 'slip' | 'needsTool' | 'wrongTool' | 'handsFull' | 'notHere' | 'cover' | 'rounded' | 'forced' | 'stripped'
+  | 'fetch' | 'laid'; // a new part off the shelf (#2189): wanted in your hands, or laid ready by its part for a step done with a tool
 
 /** What a step did, with what it is about: the step's id, the part, the tool, the words to say. */
 export interface JobEvent {
@@ -83,6 +85,7 @@ export interface JobEvent {
   wants?: string;
   open?: boolean;
   round?: number;
+  n?: number; // how many new parts (#2189)
 }
 
 /** A finished job, as what it did is worked out (benchJobs.ts finishJob and the yard's). */
