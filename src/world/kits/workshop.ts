@@ -1017,18 +1017,43 @@ export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: n
 /** Where a clamp lies: the middle of its pivot on the surface (y its underside) and its turn, its jaws towards -z before the turn. */
 export interface ClampSpot { x: number; y: number; z: number; ry?: number }
 
+/** The clamps' metal (#1411): a crocodile clamp's copper-plated jaws and its steel pin and spring in one material, told apart by vertex colour. */
+function clampMetal(): THREE.MeshStandardMaterial {
+  const old = flat.get('clampMetal');
+  if (old) return old;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.75 });
+  m.name = 'workshop clampMetal';
+  flat.set('clampMetal', m);
+  return m;
+}
+
+/** Gives every corner of `geo` the colour `hex`, for a material drawn in its vertex colours. */
+function tinted<G extends THREE.BufferGeometry>(geo: G, hex: string): G {
+  const c = new THREE.Color(hex);
+  const n = geo.getAttribute('position').count;
+  const rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) rgb.set([c.r, c.g, c.b], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  return geo;
+}
+
+const CLAMP_COPPER = '#c98250';
+const CLAMP_FOLD = '#9a5c30';
+const CLAMP_STEEL = '#b4b7ba';
+
 /**
- * A crocodile clamp lying on its side (#1411), as on jump leads, a jump pack and a battery charger: two halves on a steel pivot pin with a coiled
- * spring, each a copper-plated jaw with teeth along its inner edge and a moulded handle in `handle` flaring out behind the pivot, opened by
- * `open` radians. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, so a model's clamps cost
- * nothing more than its own materials and the brass. The cable meets the handles' end at +z, about size / 2 behind the pivot.
+ * A crocodile clamp lying on its side (#1411), as on jump leads, a booster pack and a battery charger: two halves on a steel pivot pin, each a
+ * copper-plated jaw with a row of teeth cut along its inner edge and a fold along its back, and a moulded handle in `handle` flaring out behind
+ * the pivot, opened by `open` radians so the gap between the teeth shows; a steel spring coiled round the pin over the halves, its legs pressing
+ * on the handles. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, the metal in one material
+ * by vertex colour, so a model's clamps cost its handle's material and that one. The cable meets the handles' end at +z, about size / 2 behind
+ * the pivot.
  */
 export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12): Parts {
   const k = size / 0.15;
-  const brass = workshopMaterial('paint', { colour: '#b8733a', chips: 0.1, oil: 0.5 }); // copper-plated jaws, gone dull and oily
-  const steel = workshopMaterial('steel', { oil: 0.3 });
+  const metal = clampMetal();
   const handleT = 0.024 * k;
-  const jawT = 0.012 * k;
+  const jawT = 0.014 * k;
   // A flat profile (x across, v along the clamp, +v to the handle) laid flat: v becomes z and its thickness y, its foot `lift` off y = 0.
   const slab = (points: ReadonlyArray<readonly [number, number]>, t: number, lift: number): THREE.BufferGeometry => {
     const geo = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, v]) => new THREE.Vector2(x * k, v * k))), { depth: t, bevelEnabled: false, steps: 1 });
@@ -1036,28 +1061,49 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     geo.translate(0, t + lift, 0);
     return geo;
   };
-  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  const up = new THREE.Vector3(0, 1, 0);
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, sides: number): THREE.BufferGeometry => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const geo = new THREE.CylinderGeometry(r, r, d.length(), sides);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()));
+    return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  };
+  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion().setFromAxisAngle(up, at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  const pivotZ = -0.008 * k;
+  const small = k < 0.8; // a charger's or a pack's: fewer teeth and turns, no fold, as they are seen from further off
+  const springY = handleT + 0.0015 * k;
   for (const s of [-1, 1]) {
     const turn = new THREE.Matrix4().makeRotationY((-s * open) / 2); // the jaws part, the handles close in
     const place = (geo: THREE.BufferGeometry): THREE.BufferGeometry => geo.applyMatrix4(turn).applyMatrix4(base);
-    // The jaw: narrow at the tip, wider back to the pivot, its inner edge a hair off the middle so the two jaws meet along their teeth.
-    parts.add(brass, place(slab([[s * 0.002, -0.075], [s * 0.011, -0.072], [s * 0.014, -0.004], [s * 0.003, -0.004]], jawT, (handleT - jawT) / 2)));
-    for (let i = 0; i < 6; i++) {
-      const tooth = new THREE.CylinderGeometry(0.0042 * k, 0.0042 * k, jawT * 0.9, 3);
-      tooth.rotateY((-s * Math.PI) / 2);
-      tooth.translate(s * 0.0045 * k, handleT / 2, (-0.068 + i * 0.011) * k);
-      parts.add(brass, place(tooth));
+    // The jaw: its back edge from the tip to the pivot, then its inner edge back to the tip cut into ten teeth.
+    const jaw: Array<[number, number]> = [[s * 0.009, -0.08], [s * 0.015, -0.062], [s * 0.017, -0.014], [s * 0.016, -0.002], [s * 0.0045, -0.002]];
+    const teeth = small ? 6 : 10;
+    for (let i = 0; i < teeth; i++) {
+      const v = -0.01 - (i * 0.068) / teeth;
+      jaw.push([s * 0.0062, v], [s * 0.0008, v - 0.034 / teeth]);
     }
+    jaw.push([s * 0.0025, -0.08]);
+    parts.add(metal, tinted(place(slab(jaw, jawT, (handleT - jawT) / 2)), CLAMP_COPPER));
+    // The fold along the jaw's back, where the plate is turned over: a raised rib, darker.
+    if (!small) parts.add(metal, tinted(place(new THREE.BoxGeometry(0.004 * k, 0.003 * k, 0.056 * k).translate(s * 0.0118 * k, (handleT + jawT) / 2 + 0.0012 * k, -0.042 * k)), CLAMP_FOLD));
     // The handle: a moulded sleeve flaring out behind the pivot to a rounded end, with a ridge along it for the thumb.
     parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.024, 0.05], [s * 0.022, 0.075], [s * 0.014, 0.075], [s * 0.008, 0.02]], handleT, 0)));
     const ridge = new THREE.BoxGeometry(0.004 * k, handleT * 0.5, 0.05 * k);
     ridge.rotateY(-s * 0.16);
     ridge.translate(s * 0.02 * k, handleT * 0.5, 0.035 * k);
     parts.add(handle, place(ridge));
+    // The spring's leg, from the coil back along the handle, pressing it out.
+    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.004 * k, pivotZ), new THREE.Vector3(s * 0.014 * k, handleT + 0.0012 * k, 0.03 * k), 0.0013 * k, small ? 3 : 5)), CLAMP_STEEL));
   }
-  // The pin through both halves and the spring coiled round it, above and below.
-  parts.add(steel, new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, handleT + 0.004 * k, 6).translate(0, handleT / 2, -0.008 * k).applyMatrix4(base));
-  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 3, 6).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
+  // The pin through both halves, riveted over at its top, and the spring coiled round it three turns.
+  parts.add(metal, tinted(new THREE.CylinderGeometry(0.0032 * k, 0.0032 * k, handleT + 0.012 * k, 6).translate(0, (handleT + 0.012 * k) / 2 - 0.0005, pivotZ).applyMatrix4(base), CLAMP_STEEL));
+  if (!small) parts.add(metal, tinted(new THREE.CylinderGeometry(0.0052 * k, 0.0056 * k, 0.002 * k, 10).translate(0, handleT + 0.012 * k, pivotZ).applyMatrix4(base), CLAMP_STEEL));
+  const coil: THREE.Vector3[] = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * 3 * Math.PI * 2;
+    coil.push(new THREE.Vector3(0.0075 * k * Math.cos(a), springY + 0.008 * k * (i / 36), pivotZ + 0.0075 * k * Math.sin(a)));
+  }
+  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 36, 0.0014 * k, 3).applyMatrix4(base), CLAMP_STEEL));
   return parts;
 }
 

@@ -5,7 +5,6 @@ import { crocClamp, mouldedPlasticMaterial, workshopMaterial } from '../world/ki
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { cableGeometry } from '../vehicle/detail/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { trimMaterial } from '../vehicle/detail/trim.ts';
 import { buildLampLens, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 
 // The trickle charger on the workbench (buildChargerModel). Local axes: +z is the front (towards the bay), the mat is to the right (+x).
@@ -66,13 +65,13 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   g.name = 'batteryCharger';
   const shell = mouldedPlasticMaterial('#2f5f78');
   const dark = mouldedPlasticMaterial('#1b2226');
-  const rubber = paletteMaterial('rubber');
+  const red = paletteMaterial('plastic', { colour: '#b51f1a' }); // the clamps' red: the needle, the red lead and its clamp
   const steel = workshopMaterial('steel', { oil: 0.3 });
   const p = new Parts();
   const W = 0.26;
   const D = 0.15;
   const H = 0.14;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(rubber, new THREE.CylinderGeometry(0.012, 0.014, 0.012, 6), sx * (W / 2 - 0.02), 0.006, sz * (D / 2 - 0.02)); // feet
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(dark, new THREE.CylinderGeometry(0.012, 0.014, 0.012, 6), sx * (W / 2 - 0.02), 0.006, sz * (D / 2 - 0.02)); // feet
   p.box(shell, W, H, D, 0, 0.012 + H / 2, 0, 0, 0.25);
   p.box(dark, W + 0.01, 0.012, D + 0.01, 0, 0.012 + H, 0, 0, 0.25); // the lid's lip
   // Vent slots moulded in both sides.
@@ -89,19 +88,19 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   g.add(dial);
   const pivot = new THREE.Group();
   pivot.position.set(-0.04, 0.012 + H * 0.58 - 0.0295, fz + 0.0045);
-  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.0014, 0.05, 0.0012), paletteMaterial('plastic', { colour: '#b51f1a' })); // the clamps' red
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.0014, 0.05, 0.0012), red);
   needle.position.y = 0.022;
   pivot.add(needle);
   g.add(pivot);
   const lampMat = (c: number): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color: 0x222222, emissive: c, emissiveIntensity: 0, roughness: 0.3 });
-  const red = lampMat(0xff2a1a);
-  const green = lampMat(0x22ff44);
-  for (const [mat, x] of [[red, 0.06], [green, 0.095]] as const) {
-    const lamp = buildLampLens({ r: 0.0075, colour: mat, bezel: 'chrome' });
+  const redLamp = lampMat(0xff2a1a);
+  const greenLamp = lampMat(0x22ff44);
+  for (const [mat, x] of [[redLamp, 0.06], [greenLamp, 0.095]] as const) {
+    const lamp = buildLampLens({ r: 0.0075, colour: mat, bezel: 'chrome', mats: { chrome: steel } });
     lamp.position.set(x, 0.012 + H * 0.72, fz + 0.002);
     g.add(lamp);
   }
-  const knob = buildRotaryKnob({ r: 0.015, turn: 0.7 });
+  const knob = buildRotaryKnob({ r: 0.015, turn: 0.7, mats: { knob: dark, pointer: red } });
   knob.position.set(0.078, 0.012 + H * 0.35, fz + 0.002);
   g.add(knob);
   // The label printed on the lid.
@@ -110,26 +109,27 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   label.position.set(0, 0.012 + H + 0.0075, 0.035);
   g.add(label);
   // The mains lead out of the back, curling off the bench edge; the leads to their clamps on the mat.
-  const lead = (points: number[][], colour: string, r = 0.0045): void => {
-    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 4, radial: 5 }), paletteMaterial('rubber', colour ? { colour } : {}));
+  const lead = (points: number[][], mat: THREE.Material, r = 0.0045): void => {
+    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 4, radial: 5 }), mat);
     m.castShadow = true;
     g.add(m);
   };
-  lead([[-0.1, 0.03, -D / 2 + 0.004], [-0.13, 0.012, -0.12], [-0.2, 0.007, -0.2], [-0.265, 0.007, -0.262]], '', 0.006);
+  lead([[-0.1, 0.03, -D / 2 + 0.004], [-0.13, 0.012, -0.12], [-0.2, 0.007, -0.2], [-0.265, 0.007, -0.262]], dark, 0.006);
   // The mains plug it ends in, lying on its back.
-  p.box(paletteMaterial('plastic', { colour: '#e6e3da' }), 0.05, 0.024, 0.045, -0.288, 0.012, -0.278, 0.75, 0.25);
+  p.box(dark, 0.05, 0.024, 0.045, -0.288, 0.012, -0.278, 0.75, 0.25);
   const sx = CHARGER_SLOT.x;
   const clipZ = CHARGER_SLOT.z + 0.09;
-  lead([[W / 2 - 0.004, 0.1, 0.03], [W / 2 + 0.04, 0.04, 0.09], [sx - 0.08 - 0.04, 0.012, clipZ]], '#a81c16');
-  lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], '');
-  p.add(trimMaterial('rubberMat', '#3a3a3a'), new THREE.BoxGeometry(0.34, 0.006, 0.24), CHARGER_SLOT.x, 0.003, CHARGER_SLOT.z);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.26);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.22);
+  lead([[W / 2 - 0.004, 0.1, 0.03], [W / 2 + 0.04, 0.04, 0.09], [sx - 0.08 - 0.04, 0.012, clipZ]], red);
+  lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], dark);
+  // The rubber mat the battery stands on, in the case's dark moulding.
+  p.box(dark, 0.34, 0.004, 0.24, CHARGER_SLOT.x, 0.002, CHARGER_SLOT.z, 0, 0.25);
+  crocClamp(p, red, { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.26);
+  crocClamp(p, dark, { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.22);
   g.add(p.build());
   const set = ({ level = 0, charging = false, full = false }: { level?: number, charging?: boolean, full?: boolean }): void => {
     pivot.rotation.z = -(NEEDLE_FROM + Math.max(0, Math.min(1, level)) * (NEEDLE_TO - NEEDLE_FROM));
-    red.emissiveIntensity = charging && !full ? 1.6 : 0;
-    green.emissiveIntensity = charging && full ? 1.6 : 0;
+    redLamp.emissiveIntensity = charging && !full ? 1.6 : 0;
+    greenLamp.emissiveIntensity = charging && full ? 1.6 : 0;
   };
   set({});
   return { group: g, set };

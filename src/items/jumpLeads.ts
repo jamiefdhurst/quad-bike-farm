@@ -80,15 +80,17 @@ function buildModel(): THREE.Group {
   };
   const red = [[-0.09, r, -0.155], [-0.088, 0.017, -0.13], [-0.08, 0.017, -0.11], [-0.072, 0.011, -0.088], ...coil(0.1, 0.082, -0.75 * Math.PI, 0.6)];
   const black = [[0.09, r, -0.155], ...coil(0.158, 0.14, -0.25 * Math.PI, 0.6)];
-  const cable = (points: number[][], colour?: string): THREE.Mesh => {
-    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 3, radial: 6 }), paletteMaterial('rubber', colour ? { colour } : {}));
+  const redPlastic = paletteMaterial('plastic', { colour: '#b51f1a' }); // each cable and its clamp's handle in one colour and material
+  const blackPlastic = paletteMaterial('plastic', { colour: '#1c1c1c' });
+  const cable = (points: number[][], mat: THREE.Material): THREE.Mesh => {
+    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 3, radial: 6 }), mat);
     m.castShadow = m.receiveShadow = true;
     return m;
   };
-  g.add(cable(red, '#a81c16'), cable(black));
+  g.add(cable(red, redPlastic), cable(black, blackPlastic));
   const clamps = new Parts();
-  crocClamp(clamps, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.3);
-  crocClamp(clamps, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.26);
+  crocClamp(clamps, redPlastic, { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.3);
+  crocClamp(clamps, blackPlastic, { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.26);
   g.add(clamps.build());
   return g;
 }

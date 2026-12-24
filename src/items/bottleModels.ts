@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { cableGeometry } from '../vehicle/detail/cables.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { mouldedPlasticMaterial } from '../world/kits/workshop.ts';
 
@@ -121,6 +120,37 @@ function windowTexture(): THREE.CanvasTexture | null {
 }
 
 /**
+ * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
+ * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
+ */
+export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const index: number[] = [];
+  const tangent = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const last = path.length - 1;
+  path.forEach(([p, n], i) => {
+    tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
+    side.crossVectors(tangent, n).normalize();
+    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
+    for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
+      pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
+    }
+    if (i > 0) {
+      const a = (i - 1) * 3;
+      const b = i * 3;
+      index.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); // none drawn, but a merge wants one
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * A dent knocked into the body's back left corner, a third of the way up: the corner pushed in towards the bottle's middle, deepest at its
  * centre and easing out over 3 cm, as a bottle dropped on its corner keeps. Smooth-shaded again after, apart from the hard edges.
  */
@@ -171,28 +201,29 @@ export function buildBottleModel(name: string): THREE.Group {
   body.rotateX(-Math.PI / 2);
   body.translate(0, bevel, 0);
   if (look.worn) dent(body, look);
-  g.add(new THREE.Mesh(body, look.worn ? mouldedPlasticMaterial(look.plastic) : plastic)); // the worn one scuffed and grimed low down
+  const worn = look.worn ? mouldedPlasticMaterial(look.plastic) : plastic; // the worn one scuffed and grimed low down, shoulder and all
+  g.add(new THREE.Mesh(body, worn));
   // The shoulder, tapering from the body's oblong to the round neck.
   const shoulder = new THREE.CylinderGeometry(0.5, 1, look.shoulder, 20, 1);
   shoulder.scale(look.w / 2 - bevel * 0.5, 1, look.d / 2 - bevel * 0.5);
   shoulder.translate(0, bodyH + look.shoulder / 2 - 0.002, 0);
-  g.add(new THREE.Mesh(shoulder, plastic));
+  g.add(new THREE.Mesh(shoulder, worn));
   const neckTop = look.h + 0.012;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(look.neck, look.neck * 1.1, 0.016, 16), plastic);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(look.neck, look.neck * 1.1, 0.016, 16), worn);
   neck.position.y = look.h + 0.004;
   g.add(neck);
   // The cap: ribbed round its side (flat-shaded facets), a lip at its foot and a flat top.
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(look.neck * 1.25, look.neck * 1.3, look.capH, 18), new THREE.MeshStandardMaterial({ color: look.cap, roughness: 0.55, flatShading: true }));
   cap.position.y = neckTop - 0.004 + look.capH / 2;
   g.add(cap);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(look.neck * 1.32, 0.0025, 6, 18), capMat);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(look.neck * 1.32, 0.0025, 6, 18), look.worn ? cap.material : capMat);
   lip.rotation.x = Math.PI / 2;
   lip.position.y = neckTop - 0.003;
   g.add(lip);
 
   // The mould line down each side, where the two halves of the mould met: a hair proud of the surface.
   for (const side of [-1, 1]) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.0016, bodyH - 2 * bevel - 0.004, 0.0024), seam);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.0016, bodyH - 2 * bevel - 0.004, 0.0024), look.worn ? worn : seam);
     line.position.set(side * (look.w / 2 + 0.0004), bodyH / 2, 0); // 1.2 mm proud, its inner face sunk in the body
     g.add(line);
   }
@@ -215,19 +246,26 @@ export function buildBottleModel(name: string): THREE.Group {
   back.rotation.y = Math.PI;
   g.add(back);
   if (look.worn) {
-    // Oil run from under the cap: a dark bead down the shoulder, over the edge and down the front above the label, ending in a drop.
-    const oil = paletteMaterial('glass', { colour: '#9a6414' }); // glossy amber, the light through it
-    const onShoulder = (t: number): number => (look.d / 2 - bevel * 0.5) * (1 - t * 0.5) + 0.0008;
-    const foot = bodyH - 0.002;
-    const end = bodyH * 0.78;
-    const bead = new THREE.Mesh(cableGeometry([
-      [0.006, foot + look.shoulder, onShoulder(1)], [0.007, foot + look.shoulder * 0.5, onShoulder(0.5)], [0.008, foot, onShoulder(0)],
-      [0.0085, bodyH - bevel - 0.002, look.d / 2 + 0.0008], [0.009, end, look.d / 2 + 0.0008],
-    ], 0.0019, { sag: 0, steps: 4, radial: 6 }), oil);
-    bead.name = 'oilBead';
-    g.add(bead);
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 8, 6).scale(1, 1.4, 0.7), oil);
-    drop.position.set(0.009, end - 0.002, look.d / 2 + 0.001);
+    // Oil run from under the cap: a flat wet streak down the shoulder, over the edge and down the front above the label, ending in a drop.
+    const oil = paletteMaterial('glass', { colour: '#5c3a0c' }); // dark glossy oil, the plastic a shade through it
+    const half = look.d / 2 - bevel * 0.5;
+    const shoulderN = new THREE.Vector3(0, (half * 0.5) / look.shoulder, 1).normalize();
+    const front = new THREE.Vector3(0, 0, 1);
+    const end = bodyH * 0.74;
+    const path: Array<[THREE.Vector3, THREE.Vector3]> = [];
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4;
+      path.push([new THREE.Vector3(0.006 + 0.002 * t, bodyH + look.shoulder * (1 - t) - 0.002, half * (0.5 + 0.5 * t) + 0.0004), shoulderN]);
+    }
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 8;
+      path.push([new THREE.Vector3(0.008 + 0.0015 * Math.sin(t * 5), bodyH - 0.002 - (bodyH - 0.002 - end) * t, look.d / 2 + 0.0004), front]);
+    }
+    const run = new THREE.Mesh(oilRunGeometry(path, 0.0075, 0.0042), oil);
+    run.name = 'oilBead';
+    g.add(run);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 10, 8).scale(1, 1.35, 0.5), oil);
+    drop.position.set(0.008 + 0.0015 * Math.sin(5), end - 0.003, look.d / 2 + 0.0008);
     g.add(drop);
   }
 

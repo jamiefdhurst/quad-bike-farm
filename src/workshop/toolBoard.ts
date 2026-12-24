@@ -11,6 +11,7 @@ import { TOOL_SHAPES } from '../items/toolShapes.ts';
 import { BOX_SLOTS, layFlat, type Toolbox } from '../items/toolbox.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardModel.ts';
+import { buildBenchTop } from './benchTopModel.ts';
 import { needs } from '../core/needs.ts';
 
 /** A slice of the wheel: what it says and what it does. */
@@ -45,7 +46,7 @@ interface ToolBoardGame {
   scene: THREE.Object3D;
   toolbox: Toolbox;
   world: {
-    layout: { barn: BarnData, toolBoard: { x: number, z: number, yaw?: number, stand: { x: number, z: number } }, bench: { x: number, z: number, depth: number, height: number } };
+    layout: { barn: BarnData, toolBoard: { x: number, z: number, yaw?: number, stand: { x: number, z: number } }, bench: { x: number, z: number, length: number, depth: number, height: number } };
     heightAt(x: number, z: number): number;
   };
 }
@@ -72,6 +73,7 @@ export class ToolBoard {
   declare spot: { x: number, z: number, yaw?: number, stand: { x: number, z: number } };
   declare floor: number;
   declare board: THREE.Group;
+  declare benchTop: THREE.Group;
   declare stand: { x: number, z: number };
   declare models: Record<string, THREE.Group>;
   declare carrying: { id: string, girl: string } | null;
@@ -92,6 +94,11 @@ export class ToolBoard {
     this.board.rotation.y = this.spot.yaw ?? 0;
     placeInBarn(L, this.board, this.spot.x, this.floor, this.spot.z);
     game.scene.add(this.board);
+    // What lies on the bench for no job: the oil can, the jars of screws and the rag (#1411).
+    const bench = barnLocal(L).bench;
+    this.benchTop = buildBenchTop(bench.length);
+    placeInBarn(L, this.benchTop, bench.x, this.floor + bench.height, bench.z);
+    game.scene.add(this.benchTop);
     const f = barnFrame(L);
     this.stand = f.toWorld(this.spot.stand.x, this.spot.stand.z);
     this.models = buildToolModels();

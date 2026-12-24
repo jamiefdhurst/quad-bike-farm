@@ -51,7 +51,7 @@ export const HANGING_JUMPER = {
 export const HANGING_COAT = {
   ...HANGING_JUMPER,
   halfWidth: 0.25,
-  halfDepth: 0.07,
+  halfDepth: 0.09,
   length: 0.72,
   neckX: 0.075,
   sleeveLength: 0.58,

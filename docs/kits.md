@@ -200,7 +200,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 18 |
+| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 19 |
 | `handLabelTexture` | A label written by hand on card, tape or a tag, a little crooked and smudged | text, { ground, ink, aspect } | card, tape, tag |  | 1 | 2 | 1 | 0 |
 | `tyreWallTexture` | A tyre's sidewall square on, its size moulded round it, for a ring | text, { inner, dust } |  |  | 1 | 2 | 1 | 1 |
 | `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 3 |
@@ -212,7 +212,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 4 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
 | `gardenHoseMaterial` | A green garden hose, ribbed, with a yellow maker's stripe along it, for a tube whose u runs along it | nothing |  |  | 1 | 640 | 1 | 2 |
-| `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 3 | 328 | 3 | 3 |
+| `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 2 | 608 | 2 | 3 |
 | `brassMaterial` | Brass fittings, tarnished and worn bright where they are handled | nothing |  |  | 1 | 288 | 1 | 3 |
 | `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 4 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
@@ -433,7 +433,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 19 |
+| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 18 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps } |  |  | 2 | 1,900 | 1 | 11 |
 
 ### Chain drive
@@ -452,7 +452,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 27 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 28 |
 
 ### Fittings
 
@@ -593,8 +593,8 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic |  | 1 | 288 | 1 | 2 |
+| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 2 |
 
 ### Wear
 

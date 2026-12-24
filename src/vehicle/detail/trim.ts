@@ -8,7 +8,7 @@ import { materialBall, texturePanel, type Kit } from '../../world/kits/catalogue
 // every bracket.
 
 /** A trim's tile: its size in pixels, how often it repeats, and what is drawn on it. */
-export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number }
+export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number }
 
 export const TRIM_KINDS: Record<string, TrimKind> = {
   vinyl: { size: 128, repeat: 4, grain: 0.08, bump: 0.002 }, // seat and door vinyl: a fine pebbled grain
@@ -19,12 +19,63 @@ export const TRIM_KINDS: Record<string, TrimKind> = {
   headlining: { size: 128, repeat: 10, holes: 8, bump: 0.001 }, // perforated
   doorCard: { size: 128, repeat: 2, ribs: 6, grain: 0.06, bump: 0.002 }, // pressed horizontal ribs in vinyl
   plastic: { size: 128, repeat: 6, grain: 0.05, bump: 0.001 }, // dash and console plastic: a leathery grain
+  knit: { size: 128, repeat: 4, stitches: 8, grain: 0.06, bump: 0.006 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
+  wax: { size: 128, repeat: 2, weave: 2, creases: 16, grain: 0.04, bump: 0.004 }, // waxed cotton: a fine weave, creased down where it hangs (#1411)
 };
 
 /** A small seeded random, so a texture comes out the same every time. */
 function seeded(seed: number) {
   let v = seed;
   return () => ((v = (v * 16807) % 2147483647) / 2147483647);
+}
+
+/**
+ * A stocking stitch's lightness at pixel (x, y), for stitches `w` pixels wide (and 0.8 of that tall): each stitch a V of two plump legs leaning
+ * in to meet at its foot, dark in the grooves between the columns and where one row tucks under the next.
+ */
+function knitAt(x: number, y: number, w: number): number {
+  const h = w * 0.8;
+  const u = ((x % w) / w) * 2 - 1;
+  const t = (y % h) / h;
+  let leg = 0;
+  for (const s of [-1, 1]) {
+    const d = (u - s * (0.52 - 0.36 * t)) / 0.34;
+    leg = Math.max(leg, 1 - d * d);
+  }
+  return 0.38 + 0.56 * Math.max(0, leg) * (0.55 + 0.45 * Math.sin(Math.PI * t) ** 0.5);
+}
+
+/**
+ * Creases in a waxed cotton, as lightness to add over an n-pixel square: `count` ridges running mostly downwards, each catching the light along
+ * its crest with a shadow down one side, fading at its ends, and wrapping round the square's edges so the tile repeats.
+ */
+function creaseField(n: number, count: number, rand: () => number): Float32Array {
+  const out = new Float32Array(n * n);
+  for (let c = 0; c < count; c++) {
+    const x0 = rand() * n;
+    const y0 = rand() * n;
+    const a = Math.PI / 2 + (rand() - 0.5) * 0.9;
+    const len = n * (0.18 + rand() * 0.3);
+    const w = 1.2 + rand() * 2.2;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        let px = x - x0;
+        let py = y - y0;
+        px -= n * Math.round(px / n);
+        py -= n * Math.round(py / n);
+        const along = px * dx + py * dy + len / 2;
+        if (along < 0 || along > len) continue;
+        const side = py * dx - px * dy;
+        const d = Math.abs(side) / w;
+        const fade = Math.sin((Math.PI * along) / len);
+        if (d < 1) out[y * n + x] += 0.22 * fade * (1 - d * d);
+        else if (side > 0 && d < 2.6) out[y * n + x] -= 0.14 * fade * (1 - (d - 1) / 1.6);
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -37,6 +88,7 @@ export function trimPattern(kind: string): Uint8Array {
   const n = k.size;
   const out = new Uint8Array(n * n);
   const rand = seeded(kind.length * 7919 + n);
+  const folds = k.creases ? creaseField(n, k.creases, rand) : null;
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       let v = 0.78;
@@ -53,6 +105,8 @@ export function trimPattern(kind: string): Uint8Array {
         const dy = (y % cell) - cell / 2;
         if (dx * dx + dy * dy < 2.2) v -= 0.35;
       }
+      if (k.stitches) v = knitAt(x, y, n / k.stitches);
+      if (folds) v += folds[y * n + x];
       if (k.grain) v += (rand() - 0.5) * k.grain * 2;
       out[y * n + x] = Math.max(0, Math.min(255, Math.round(v * 255)));
     }

@@ -971,7 +971,7 @@
   },
   "src/world/barnBuild.ts": {
     "farm/material-from-kit": {
-      "count": 12
+      "count": 9
     },
     "import-x/no-restricted-paths": {
       "count": 2

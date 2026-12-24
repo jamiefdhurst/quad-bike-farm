@@ -153,4 +153,23 @@ describe('what each keeps (#1411)', () => {
     c.set({ level: 1, charging: true, full: true });
     expect(lit()).toEqual(['22ff44']);
   });
+  it('the bench top: the oil can, the jars and the rag where the barn laid them, the can with its printed label', async () => {
+    const { buildBenchTop, benchTopSpots } = await import('../src/workshop/benchTopModel.ts');
+    const g = buildBenchTop(2.4);
+    expect(g.name).toBe('benchTop');
+    expect(g.children.map((c) => c.name)).toEqual(['oilCan', 'screwJars', 'rag']);
+    // Main's places (world/barnBuild.ts before #1411): the can 0.35 m in from the bench's left end and 0.1 back, the jars from its middle
+    // 0.2 back, the rag 1.1 in from its right end and 0.05 forward, turned 0.4.
+    const s = benchTopSpots(2.4);
+    for (const [got, want] of [[s.can.x, -0.85], [s.can.z, -0.1], [s.jars.x, 0], [s.jars.z, -0.2], [s.rag.x, 0.1], [s.rag.z, 0.05], [s.rag.ry, 0.4]]) expect(got).toBeCloseTo(want, 6);
+    expect(g.getObjectByName('oilCan').position.x).toBeCloseTo(-0.85, 6);
+    expect(g.getObjectByName('oilCanLabel')).toBeTruthy();
+    // The can as big as main's (0.1 across, 0.14 to its top) with its spout above, and everything standing on the bench top, not in it.
+    const can = drawnBox(local(g.getObjectByName('oilCan').clone()));
+    expect(can.max.x - can.min.x).toBeGreaterThanOrEqual(0.1);
+    expect(can.max.y).toBeGreaterThan(0.14);
+    expect(can.max.y).toBeLessThan(0.3);
+    expect(drawnBox(g).min.y).toBeGreaterThanOrEqual(-0.002);
+    expect(drawnBox(g).min.y).toBeLessThan(0.004);
+  });
 });

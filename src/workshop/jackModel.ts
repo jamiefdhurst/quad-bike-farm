@@ -5,7 +5,6 @@ import { addBolts } from '../world/entranceKit.ts';
 import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { boltsMesh } from '../vehicle/detail/fixings.ts';
-import { paletteMaterial } from '../world/kits/palette.ts';
 
 // The trolley jack and axle stands that wait by the big bay in the barn (layout.jack, layout.axleStands). Props only, built from a few
 // dozen primitives each; local axes: +x is the front of the jack (the lifting arm), +y up. Triangle count is small, as there are two stands.
@@ -150,7 +149,6 @@ export function buildAxleStand(): THREE.Group {
   const paint = workshopMaterial('paint', { colour: '#1f4f8f', chips: 0.8, oil: 0.2, dust: 0.2 });
   const bare = workshopMaterial('steel', { oil: 0.3 });
   const cast = workshopMaterial('paint', { colour: '#2c2e30', chips: 0.3, oil: 0.4 });
-  const grip = paletteMaterial('rubber');
   const p = new Parts();
   // The legs: three channels from a foot at the floor up into the sleeve's corners, their sides folded down, each foot a pad turned out flat.
   const foot = { r: 0.17, y: 0.012 };
@@ -174,10 +172,13 @@ export function buildAxleStand(): THREE.Group {
   // The saddle: a cast cup with a V for the axle, on a boss over the column's top.
   p.add(cast, new THREE.CylinderGeometry(0.03, 0.026, 0.02, 12), 0, 0.482, 0);
   p.extrude(cast, [[-0.05, 0], [0.05, 0], [0.05, 0.03], [0.03, 0.03], [0, 0.008], [-0.03, 0.03], [-0.05, 0.03]], 0.07, 0, 0.475, 0);
+  // The cup tapering under it down to the column, so it reads as a casting from every side, and the wings' rims standing proud.
+  p.add(cast, new THREE.CylinderGeometry(0.05 * Math.SQRT2, 0.025 * Math.SQRT2, 0.03, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.7), 0, 0.46, 0);
+  for (const s of [-1, 1]) p.box(cast, 0.006, 0.006, 0.074, s * 0.047, 0.508, 0, 0, 0.25);
   // The locking handle: a bar bent out of the pawl's housing and down, with a grip on its end.
   p.rod(bare, [0, 0.27, 0.053], [0.07, 0.255, 0.075], 0.006);
   p.rod(bare, [0.07, 0.255, 0.075], [0.105, 0.2, 0.08], 0.006);
-  p.rod(grip, [0.098, 0.211, 0.079], [0.11, 0.19, 0.081], 0.009);
+  p.rod(cast, [0.098, 0.211, 0.079], [0.11, 0.19, 0.081], 0.009);
   g.add(p.build());
   // The pawl's pivot bolt and the bolts holding the housing.
   g.add(boltsMesh([[0, 0.27, 0.051], [-0.013, 0.252, 0.051], [0.013, 0.252, 0.051]], [0, 0, 1], bare, { size: 0.012, kind: 'hex', name: 'standBolts' }));

@@ -297,12 +297,12 @@ export class Jumpers {
 }
 
 /**
- * The cloth a jumper or coat hanging on the barn's peg stand is drawn in (#1411, world/jumperRail.ts): the trim kit's carpet pile for a jumper's
- * wool, its woven cloth with a waxed sheen for a wax jacket's cotton, and the kit's pile for a coat's corduroy collar, each in the garment's own colour.
+ * The cloth a jumper or coat hanging on the barn's peg stand is drawn in (#1411, world/jumperRail.ts): the trim kit's stocking stitch for a jumper's
+ * wool, its creased waxed cotton with a sheen for a wax jacket's, and the kit's pile for a coat's corduroy collar, each in the garment's own colour.
  */
 export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
   const key = `${kind} ${String(colour)}`;
-  const made = cloths.get(key) ?? (kind === 'cord' ? trimMaterial('carpet', colour) : (kind === 'wax' ? trimMaterial('cloth', colour, { roughness: 0.42 }) : trimMaterial('carpet', colour, { roughness: 1 })));
+  const made = cloths.get(key) ?? (kind === 'cord' ? trimMaterial('carpet', colour) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.34 }) : trimMaterial('knit', colour, { roughness: 1 })));
   cloths.set(key, made);
   return made;
 }
