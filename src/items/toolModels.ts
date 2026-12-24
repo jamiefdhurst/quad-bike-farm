@@ -44,7 +44,7 @@ function texture(c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 /** Grease smudges and a greasy thumb's whorls over whatever is drawn on `ctx`. */
-export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n = 10, dark = '30,24,18'): void {
+export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n = 10, dark = '30,24,18', prints = true): void {
   for (let i = 0; i < n; i++) {
     const x = random() * w;
     const y = random() * h;
@@ -55,7 +55,7 @@ export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, rando
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  for (let i = 0; i < Math.ceil(n / 3); i++) {
+  for (let i = 0; i < (prints ? Math.ceil(n / 3) : 0); i++) {
     const fx = random() * w;
     const fy = random() * h;
     const s = Math.max(w, h) / 200;
@@ -238,6 +238,7 @@ function feelerGauge(): THREE.Group {
     add(leaf, box(0.011, l, 0.0006, i % 2 ? m.chrome : m.oily), 0, l / 2, 0, 'feeler-leaf');
     leaf.position.set(0, 0.006, (i - 1.5) * 0.0032); // fanned out on the pivot, each a little apart from the next
     leaf.rotation.z = (i - 1.5) * 0.2;
+    leaf.userData.fan = { turn: leaf.rotation.z, z: leaf.position.z }; // fanned out as it lies; folded in one stack hung on the board (hangPose)
     g.add(leaf);
   }
   return g;
@@ -254,9 +255,11 @@ function pliers(random: () => number): THREE.Group {
     add(arm, box(0.008, 0.03, 0.006, m.chrome), 0, 0.125, 0, 'pliers-arm'); // on from the grip's end
     arm.position.set(s * 0.0095, 0.0, 0);
     arm.rotation.z = -s * 0.11;
+    arm.userData.pivot = { side: s, x: arm.position.x, z: arm.rotation.z }; // shut; opened about the joint hung on the board (hangPose)
     g.add(arm);
     const jaw = add(g, box(0.008, 0.05, 0.0065, m.oily), s * 0.0043, 0.165, s * 0.0032, 'pliers-jaw'); // the two jaws cross over each other at the joint
     jaw.rotation.z = s * 0.06;
+    jaw.userData.pivot = { side: -s, x: jaw.position.x, y: jaw.position.y, z: jaw.rotation.z };
   }
   add(g, cyl(0.0105, 0.0105, 0.019, m.chrome, 12), 0, 0.137, 0, 'pliers-joint').rotation.x = Math.PI / 2;
   return g;
@@ -296,7 +299,10 @@ function tyreGauge(random: () => number): THREE.Group {
   ctx.stroke();
   grime(ctx, 256, 256, random, 5);
   // The face is the body's end (turned, the cylinder's top faces you), and a chrome bezel rolled round its rim.
-  add(g, new THREE.Mesh(body, [m.chrome, mat(0xffffff, { map: texture(c), roughness: 0.3 }), m.chrome]), 0, 0.1, 0, 'gauge-body').rotation.x = Math.PI / 2;
+  const face = texture(c);
+  face.center.set(0.5, 0.5);
+  face.rotation = Math.PI / 2; // the cap's own way round is a quarter turn off: so "PSI" reads across, the scale's gap at the foot (#2188)
+  add(g, new THREE.Mesh(body, [m.chrome, mat(0xffffff, { map: face, roughness: 0.3 }), m.chrome]), 0, 0.1, 0, 'gauge-body').rotation.x = Math.PI / 2;
   add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0285, 0.003, 8, 24), m.chrome), 0, 0.1, 0.011, 'gauge-bezel');
   return g;
 }
@@ -333,10 +339,11 @@ function screwdriver(colour: string, cross: boolean, chewed: boolean, random: ()
 
 /** A wire brush: a wooden handle at the bottom and the block of steel bristles on the top half's face. */
 function wireBrush(random: () => number): THREE.Group {
-  materials(); // the shared materials are made by whichever tool is built first, as before; the brush uses none of them
+  const brass = materials().brass; // the shared materials are made by whichever tool is built first, as before; the brush's eyelet is brass
   const g = new THREE.Group();
   const wood = handleMaterial('#9a6a3a', random, { plastic: false });
   add(g, box(0.022, 0.2, 0.014, wood), 0, 0.1, 0, 'brush-stock');
+  for (const z of [-0.0074, 0.0074]) add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0042, 0.0011, 6, 14), brass), 0, 0.012, z, 'brush-eyelet'); // the hole it hangs by
   const [c, ctx] = canvas(64, 256);
   ctx.fillStyle = '#5d5f60';
   ctx.fillRect(0, 0, 64, 256);
@@ -483,6 +490,45 @@ const BUILD: Record<string, (random: () => number) => THREE.Group> = {
   hammer: (r) => hammer(r),
   pointsFile: (r) => pointsFile(r),
 };
+
+const JOINT = 0.137; // the pliers' joint, up from the handles' ends
+const PLIERS_OPEN = 0.25; // how far each handle swings out about the joint, hung open over its peg (radians)
+
+/** Turns a part of the pliers `a` about the joint from where it was built. */
+function aboutJoint(o: THREE.Object3D, a: number): void {
+  const p = o.userData.pivot;
+  const y0 = p.y ?? 0;
+  const [dx, dy] = [p.x, y0 - JOINT]; // from the joint
+  o.position.x = dx * Math.cos(a) - dy * Math.sin(a);
+  o.position.y = JOINT + dx * Math.sin(a) + dy * Math.cos(a);
+  o.rotation.z = p.z + a;
+}
+
+/**
+ * A tool as it hangs on the board (#2188), or back as it is anywhere else: the pliers opened over their peg, handles down, and the feeler
+ * gauge's leaves folded together. The rest hang as they are.
+ */
+export function hangPose(model: THREE.Object3D, id: string, hung: boolean): void {
+  if (id === 'pliers') {
+    for (const o of model.children) {
+      const side = o.userData.pivot?.side;
+      if (side) aboutJoint(o, hung ? side * PLIERS_OPEN : 0);
+    }
+  } else if (id === 'feelerGauge') {
+    // Folded, the leaves close up into one stack on the pivot: drawn as the first leaf four thick, the rest in it, as leaves a leaf's
+    // thickness apart would lie on one plane and flicker.
+    let first = true;
+    for (const o of model.children) {
+      const fan = o.userData.fan;
+      if (!fan) continue;
+      o.rotation.z = hung ? 0 : fan.turn;
+      o.position.z = hung ? 0 : fan.z;
+      o.scale.z = hung && first ? 4 : 1;
+      o.visible = !hung || first;
+      first = false;
+    }
+  }
+}
 
 /** One tool's model, named `tool-<id>`, casting and taking shadows. */
 export function buildToolModel(id: string, random: () => number = seeded(id.length * 97 + id.charCodeAt(0))): THREE.Group {

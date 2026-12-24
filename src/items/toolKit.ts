@@ -89,6 +89,7 @@ export const DEFAULT_TOOL_KIT_PARAMS = {
   borrowCooldown: 600, // seconds after she has borrowed one before she might again
   borrowRange: 40, // metres from the board she has to be to think of it
   keepFor: 900, // seconds she keeps a borrowed tool before she gives in and leaves it on the bench
+  coneDegrees: 6, // how far off a tool on the board a look still takes it, as near a job's part (#2118, #2188)
 };
 
 export type ToolKitParams = typeof DEFAULT_TOOL_KIT_PARAMS;
@@ -98,6 +99,7 @@ export const TOOL_KIT_PARAM_RANGES: Record<keyof ToolKitParams, [number, number,
   borrowCooldown: [0, 3600, 30],
   borrowRange: [5, 150, 1],
   keepFor: [30, 3600, 30],
+  coneDegrees: [0, 20, 0.5],
 };
 
 /** Where one tool is: its place, where it lies for 'ground', and for 'jess' who has it and till when. */
@@ -256,15 +258,15 @@ export class ToolKit {
 
   // Jess borrowing a tool off the board: an offer for the chooser ------------------------------------------------------
 
-  /** What could be borrowed: a tool on its outline. */
-  borrowable(): string[] {
-    return TOOL_IDS.filter((id) => this.at[id].place === 'board');
+  /** What could be borrowed: a tool on its outline, and with `boxOnBoard` (the toolbox on the bench, #2188) one of the box's hung by it. */
+  borrowable(boxOnBoard = false): string[] {
+    return TOOL_IDS.filter((id) => this.at[id].place === 'board' || (boxOnBoard && this.at[id].place === 'box' && TOOL_BY_ID[id].home === 'box'));
   }
 
   /** Borrowing, as offers: [{ key: 'borrowTool', girl, tool, weight }]. `ctx.girls` [{ id, free, weight, distance }] (to the board). */
-  offers(ctx: { girls: BorrowGirl[], pick: () => number }): BorrowOffer[] {
+  offers(ctx: { girls: BorrowGirl[], pick: () => number }, boxOnBoard = false): BorrowOffer[] {
     if (this.clock < this.p.borrowAfter || this.clock < this.borrowFrom) return [];
-    const on = this.borrowable();
+    const on = this.borrowable(boxOnBoard);
     if (!on.length) return [];
     const out: BorrowOffer[] = [];
     for (const g of ctx.girls) {
@@ -281,9 +283,9 @@ export class ToolKit {
     return { type: 'borrow', girl: offer.girl, tool: offer.tool };
   }
 
-  /** She has it off the board, until she gives in. False if it had gone from its outline meanwhile. */
-  borrowed(id: string, girl = 'jess'): boolean {
-    if (this.at[id]?.place !== 'board') return false;
+  /** She has it off the board, until she gives in. False if it had gone from the board meanwhile. */
+  borrowed(id: string, girl = 'jess', boxOnBoard = false): boolean {
+    if (!this.borrowable(boxOnBoard).includes(id)) return false;
     this.at[id] = { place: 'jess', girl, until: this.clock + this.p.keepFor };
     return true;
   }

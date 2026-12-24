@@ -21,6 +21,7 @@ import { Workshop, type WorkshopGame } from './workshop.ts';
 import { Bench, type BenchGame as BenchAtGame } from './bench.ts';
 import { Notebook, type NotebookGame } from './notebook.ts';
 import { SparesShelf, type SparesGame } from './sparesShelf.ts';
+import { SHUT_WORDS } from './toolBoard.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
 interface Spot { x: number; z: number; yaw: number; lift?: number }
@@ -57,6 +58,7 @@ interface BenchGame {
   rackLoads?: { onRack(item: object): boolean };
   nearBench(range: number): boolean;
   toolbox?: ToolboxLike;
+  toolBoard?: { shutForJob(): boolean } | null; // the box shut on the bench through a job, its tools on the board (#2188)
   workshop?: { params: object };
   bench?: Proxied & { params: object, prompt(): unknown, open(): void };
   notebook?: Proxied & { prompt(): unknown, open(): void };
@@ -163,9 +165,12 @@ export function setUpBenchKit(game: BenchKitGame): void {
     target: toolbox.proxy,
     priority: 1, // it sits on the bench, whose box would otherwise be hit first
     isAvailable: () => !g.handsFull && !toolbox.carried && !made(g.rackLoads, 'the racks').onRack(toolbox),
-    prompt: () => 'Pick up the toolbox',
-    feedback: 'pickUp',
-    interact: () => toolbox.pickUp(g.camera),
+    // Shut on the bench through a job begun there, its tools hung on the board over it (#2188): it stays put till the job is done.
+    prompt: () => (g.toolBoard?.shutForJob() ? { info: SHUT_WORDS } : 'Pick up the toolbox'),
+    feedback: () => (g.toolBoard?.shutForJob() ? 'own' : 'pickUp'), // nothing happens, so nothing to hear
+    interact: () => {
+      if (!g.toolBoard?.shutForJob()) toolbox.pickUp(g.camera);
+    },
   });
 }
 
