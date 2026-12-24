@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
   | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly' | 'oak' | 'alder';
 /** A column of the Moor's page of the atlas (#1430). */
-export type MoorColumn = 'cotton' | 'nettle' | 'parsley' | 'umbel';
+export type MoorColumn = 'cotton' | 'nettleSprig' | 'dockSprig' | 'grassSprig' | 'thistleSprig' | 'parsleySprig';
 /** A column of either page. */
 export type PlantColumn = AtlasColumn | MoorColumn;
 
@@ -57,18 +57,21 @@ export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
   oak: px(512, 640), alder: px(640, 768),
 };
 
-/** How wide the Moor's page is in pixels (256 tall). */
-export const MOOR_PAGE_WIDTH = 256;
+/** How wide the Moor's page is in pixels: 256 until the weeds' sprigs (#1422), each column the same share of it as before, so no uv moved. */
+export const MOOR_PAGE_WIDTH = 1024;
+/** How tall the Moor's page is in pixels: 256 until the weeds' sprigs (#1422), as a sprig is tall and fine. */
+export const MOOR_PAGE_HEIGHT = 512;
 /**
- * The Moor's page of the atlas (#1430): its own 256 by 256 texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch
- * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page) and a cotton grass head; the
- * rest the weeds' (#1422): a nettle's leaf, a cow parsley's leaf and its flower head.
+ * The Moor's page of the atlas (#1430): its own texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch where the
+ * first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page) and a cotton grass head; the rest the weeds'
+ * (#1422): each kind's whole sprig as seen from the side, which a weed's cards carry.
  */
 export const MOOR_PAGE: Record<MoorColumn | 'white', readonly [number, number]> = {
   cotton: [0, 32 / 256], white: [48 / 256, 64 / 256],
-  nettle: [64 / 256, 112 / 256], parsley: [112 / 256, 160 / 256], umbel: [160 / 256, 1], // the weeds' (#1422), which fill the rest of it
+  nettleSprig: [256 / 1024, 408 / 1024], dockSprig: [408 / 1024, 560 / 1024], grassSprig: [560 / 1024, 712 / 1024], thistleSprig: [712 / 1024, 864 / 1024],
+  parsleySprig: [864 / 1024, 1],
 };
-const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton' || col === 'nettle' || col === 'parsley' || col === 'umbel';
+const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton' || col.endsWith('Sprig');
 /** Where a column is across its page. */
 export const columnSpan = (col: PlantColumn): readonly [number, number] => (isMoorColumn(col) ? MOOR_PAGE[col] : ATLAS[col]);
 
@@ -204,128 +207,353 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
   drawWoodColumns(g, w, h, rnd);
 }
 
+/** A point on a sprig's card, in metres from the middle of its foot, y up. */
+type Pt = [number, number];
+/** A point along a painted line and which way the line runs there (radians from +x, y up). */
+interface Along { p: Pt; a: number }
+
+/** Fills `pts` (metres on the card) in `fill`. */
+function fillPts(g: CanvasRenderingContext2D, pts: readonly Pt[], fill: string): void {
+  g.fillStyle = fill;
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fill();
+}
+
+/** A line from (x, y) setting off at `ang`, `len` long, turning down by `droop` radians by its end, as `n` pieces: a stem's, a leaf's or a blade's axis. */
+function bentLine(x: number, y: number, ang: number, len: number, droop: number, n = 8): Along[] {
+  const down = Math.cos(ang) >= 0 ? -1 : 1; // a line heading right turns clockwise to fall, one heading left the other way
+  const out: Along[] = [{ p: [x, y], a: ang }];
+  let px = x;
+  let py = y;
+  for (let i = 1; i <= n; i++) {
+    const a = ang + down * droop * ((i - 0.5) / n);
+    px += (Math.cos(a) * len) / n;
+    py += (Math.sin(a) * len) / n;
+    out.push({ p: [px, py], a: ang + down * droop * (i / n) });
+  }
+  return out;
+}
+
+/** Where `line` is `t` of the way along (0 to 1). */
+function sprigAt(line: readonly Along[], t: number): Along {
+  const f = Math.max(0, Math.min(1, t)) * (line.length - 1);
+  const i = Math.min(line.length - 2, Math.floor(f));
+  const k = f - i;
+  const a = line[i] ?? line[0];
+  const b = line[i + 1] ?? a;
+  return { p: [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k], a: a.a + (b.a - a.a) * k };
+}
+
+/** A band along `line`, `w0` wide at its start and `w1` at its end (0 to a point): a stem, a stalk or a grass blade. */
+function band(g: CanvasRenderingContext2D, line: readonly Along[], w0: number, w1: number, fill: string): void {
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  line.forEach(({ p: [x, y], a }, i) => {
+    const w = (w0 + ((w1 - w0) * i) / (line.length - 1)) / 2;
+    left.push([x - Math.sin(a) * w, y + Math.cos(a) * w]);
+    right.push([x + Math.sin(a) * w, y - Math.cos(a) * w]);
+  });
+  fillPts(g, [...left, ...right.reverse()], fill);
+}
+
+/** How a painted leaf is coloured and cut: its fill, its upper half's lighter tone, its midrib, how many teeth a side and how deep (a share of its width). */
+interface LeafPaint { fill: string; light: string; rib: string; teeth?: number; cut?: number }
+
 /**
- * The weeds' columns on the second page (#1422), drawn last with their own numbers so every pixel before them is where it was: a nettle's leaf (a short stalk, then a
- * pointed, heart-based blade with coarse teeth leaning to its tip, dark green with its veins sunk and paler), a cow parsley's finely cut leaf, and
- * its flower head seen from above, a ring of little domes of white flowers on rays, squeezed across as its column is twice as tall as wide.
+ * A leaf along `line`, `half(t)` wide either side at `t` of the way to its tip, its edge cut into `teeth` points leaning to its tip, its upper half
+ * lighter as the light falls on it and its midrib drawn in. Returns its teeth's points, for a thistle's spines.
  */
-function drawWeedColumns(g: CanvasRenderingContext2D, w: number, h: number): void {
-  const rnd = (() => { let s = 1422; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
-  const span = (k: 'nettle' | 'parsley' | 'umbel'): [number, number] => [MOOR_PAGE[k][0] * w, (MOOR_PAGE[k][1] - MOOR_PAGE[k][0]) * w];
-  const yOf = (v: number): number => h * (1 - v);
-  {
-    const [x0, cw] = span('nettle');
-    const mid = x0 + cw / 2;
-    const stalk = 0.1; // of the leaf's length
-    const half = (t: number): number => cw * 0.46 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t), 0.72)), 0.8);
-    const vOf = (t: number): number => stalk + (1 - stalk) * t;
-    g.save();
-    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
-    g.fillStyle = '#3c5a26';
-    g.fillRect(mid - 1.5, yOf(stalk + 0.03), 3, h * (stalk + 0.03));
-    const teeth = 15;
-    const edge = (side: number): Array<[number, number]> => {
-      const pts: Array<[number, number]> = [];
-      for (let i = 0; i <= teeth * 2; i++) {
-        const t = i / (teeth * 2);
-        const tip = i % 2 === 1; // a tooth's point, then the notch before the next, each point leaning towards the leaf's tip
-        pts.push([mid + side * half(tip ? t + 0.015 : t) * (tip ? 1 : 0.8), yOf(vOf(tip ? t + 0.015 : t))]);
+function leaf(g: CanvasRenderingContext2D, line: readonly Along[], half: (t: number) => number, { fill, light, rib, teeth = 0, cut = 0.25 }: LeafPaint): Pt[] {
+  const steps = Math.max(16, teeth * 2);
+  const edge = (side: number): Pt[] => {
+    const pts: Pt[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const tip = teeth > 0 && i % 2 === 1;
+      const t = Math.min(1, i / steps + (tip ? 0.5 / steps : 0)); // a tooth's point a little nearer the tip than its notch
+      const { p: [x, y], a } = sprigAt(line, t);
+      const w = half(t) * (teeth > 0 && !tip ? 1 - cut : 1) * side;
+      pts.push([x - Math.sin(a) * w, y + Math.cos(a) * w]);
+    }
+    return pts;
+  };
+  const upper = edge(1);
+  const lower = edge(-1);
+  fillPts(g, [...upper, ...lower.reverse()], fill);
+  fillPts(g, [...upper, ...line.map((l) => l.p).reverse()], light);
+  band(g, line.slice(0, -1), Math.max(0.002, half(0.3) * 0.12), 0.0008, rib);
+  return teeth > 0 ? [...upper, ...lower].filter((_, i) => i % 2 === 1) : [];
+}
+
+/** A filled round blob of radius `r` at (x, y): a seed, a floret. Circular on the card whatever the column's squeeze, as it is drawn in metres. */
+function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
+  g.fillStyle = fill;
+  g.beginPath();
+  g.ellipse(x, y, r, r, 0, 0, TAU);
+  g.fill();
+}
+
+const pick = (rnd: () => number, list: readonly string[]): string => list[Math.floor(rnd() * list.length)] ?? list[0] ?? '#ffffff';
+
+/** A heart-based, pointed leaf's half width at `t`: broad near its foot, drawn to a point. A nettle's. */
+const heart = (len: number, k: number) => (t: number): number => len * k * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t), 0.62)), 0.85);
+
+/**
+ * A nettle sprig: five square stems from one foot, leaning a little apart, each with pairs of coarsely toothed, heart-based pointed leaves all the
+ * way up, the pairs turned a right angle each node so one pair is held out to the sides, drooping at their tips, and the next hangs towards you,
+ * the leaves smaller and closer higher up, a drooping tuft of young leaves at the top and green catkin strings hanging from the upper nodes.
+ * After the Wildlife Trusts' and Woodland Trust's stinging nettle pages.
+ */
+function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
+  const dark = { fill: ['#243d17', '#2a4419'], light: ['#30501f', '#355623'], rib: '#3e5e2a' };
+  const lit = { fill: ['#2f5220', '#365c25', '#3e6b2a', '#335622'], light: ['#4b7a32', '#558538', '#4f7d34'], rib: '#6e9c45' };
+  for (let s = 0; s < 5; s++) {
+    const tone = s < 2 ? dark : lit; // the two behind darker
+    const foot = (rnd() - 0.5) * 0.1;
+    const h = 0.62 + rnd() * 0.2;
+    const stem = bentLine(foot, 0, Math.PI / 2 - (foot * 2.2 + (rnd() - 0.5) * 0.25), h, (rnd() - 0.5) * 0.2, 8);
+    band(g, stem, 0.01, 0.005, s < 2 ? '#3a4a22' : pick(rnd, ['#5a7a3a', '#56603a', '#4f6a30']));
+    const nodes = 8;
+    for (let n = 0; n < nodes; n++) {
+      const f = Math.pow((n + 0.6) / (nodes + 0.2), 0.8);
+      const { p: [x, y], a } = sprigAt(stem, f);
+      const len = (0.12 - 0.065 * f) * (0.85 + rnd() * 0.3);
+      const paint = (ang: number, l: number, droop: number, k: number): void => {
+        leaf(g, bentLine(x, y, ang, l, droop, 8), heart(l, k), { fill: pick(rnd, tone.fill), light: pick(rnd, tone.light), rib: tone.rib, teeth: 11, cut: 0.2 });
+      };
+      if (n % 2 === 0) { // a pair held out either side, up at the stem and drooping to their tips
+        const up = 0.25 + f * 0.6 + rnd() * 0.2;
+        paint(a - Math.PI / 2 + up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
+        paint(a + Math.PI / 2 - up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
+      } else { // the next pair turned towards you and away: one hangs foreshortened in front of the stem
+        paint(-Math.PI / 2 + (rnd() - 0.5) * 1.1, len * 0.6, 0.2, 0.5);
       }
-      return pts;
-    };
-    const grad = g.createLinearGradient(x0, 0, x0 + cw, 0);
-    grad.addColorStop(0, '#2a431b');
-    grad.addColorStop(0.5, '#3d5f26');
-    grad.addColorStop(1, '#2b451c');
-    g.fillStyle = grad;
+      if (f > 0.4 && f < 0.92 && rnd() < 0.55) { // catkins from the axils, thin green strings hanging
+        for (const side of [-1, 1]) band(g, bentLine(x, y, -Math.PI / 2 + side * (0.4 + rnd() * 0.5), 0.05 + rnd() * 0.04, 0, 3), 0.004, 0.0025, pick(rnd, ['#7d8a48', '#8f9a5a', '#6f7a3c']));
+      }
+    }
+    const { p: [tx, ty], a: ta } = sprigAt(stem, 1);
+    for (let k = 0; k < 4; k++) { // the young leaves at the top, folded and hanging
+      const ang = ta + (k - 1.5) * 0.55;
+      const l = 0.035 + rnd() * 0.02;
+      leaf(g, bentLine(tx, ty, ang, l, 1.0, 6), heart(l, 0.32), { fill: pick(rnd, lit.light), light: '#6e9c45', rib: '#7aa652', teeth: 6, cut: 0.2 });
+    }
+  }
+}
+
+/**
+ * A broad-leaved dock in late summer: a skirt of big oblong leaves with heart-shaped feet and wavy edges arching out from its foot, some going red,
+ * with reddish midribs, and from its middle a stout red-brown stem carrying a tall narrow spire of rusty seed whorls on short upright branches from
+ * about two fifths of its height. After NatureSpot's and the RHS's broad-leaved dock pages and AHDB's on its biology.
+ */
+function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
+  const greens = ['#3d6528', '#466f2c', '#4f7f2e', '#38592a'];
+  const lights = ['#5f8f3a', '#6a9a44', '#7fae4f'];
+  const rust = ['#8b4a25', '#7a3a1c', '#5c3418', '#a0582c', '#6e2c16'];
+  const skirt = (count: number): void => {
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 ? 1 : -1;
+      const up = 0.3 + rnd() * 0.65;
+      const len = 0.3 + rnd() * 0.14;
+      const red = rnd() < 0.3;
+      const wide = 0.24 + rnd() * 0.06;
+      leaf(g, bentLine(side * 0.01, 0.01, side > 0 ? up : Math.PI - up, len, 0.5 + rnd() * 0.5, 10), (t) => len * wide * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.55) * (1 + 0.07 * Math.sin(t * 22)), {
+        fill: red ? pick(rnd, ['#5e4a26', '#6a4a28']) : pick(rnd, greens), light: red ? '#7d5a30' : pick(rnd, lights), rib: rnd() < 0.6 ? '#8a4a32' : '#a8b878',
+      });
+    }
+  };
+  skirt(4); // behind the spike
+  const h = 0.93;
+  const stem = bentLine(0.005, 0, Math.PI / 2 - 0.03, h, 0.06, 10);
+  band(g, stem, 0.017, 0.006, '#7a4228');
+  for (const f of [0.22, 0.34]) { // a narrow leaf or two up the stem
+    const { p: [x, y], a } = sprigAt(stem, f);
+    const side = f < 0.3 ? 1 : -1;
+    leaf(g, bentLine(x, y, a - side * 0.9, 0.13, 0.4, 6), (t) => 0.13 * 0.16 * Math.sin(Math.PI * t), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#8a4a32' });
+  }
+  const seeds = (line: readonly Along[], from: number, r: number): void => {
+    for (let t = from; t <= 1; t += 0.07) {
+      const { p: [x, y] } = sprigAt(line, t);
+      for (let k = 0; k < 3; k++) dot(g, x + (rnd() - 0.5) * r * 2.4, y + (rnd() - 0.5) * r * 1.6, r * (0.7 + rnd() * 0.5), pick(rnd, rust));
+    }
+  };
+  for (let f = 0.42; f < 0.97; f += 0.04) { // short branches held up close to the stem, so the spire is narrow
+    const { p: [x, y], a } = sprigAt(stem, f);
+    const up = (f - 0.42) / 0.55;
+    for (const side of [-1, 1]) {
+      if (rnd() > 0.85) continue;
+      const br = bentLine(x, y, a + side * (0.35 + rnd() * 0.25), (0.11 - up * 0.07) * (0.7 + rnd() * 0.5), 0, 4);
+      band(g, br, 0.004, 0.002, '#6b3a1f');
+      seeds(br, 0.15, 0.011);
+    }
+  }
+  seeds(stem, 0.45, 0.012);
+  skirt(5); // in front of it
+}
+
+/**
+ * A rough grass tuft, cock's-foot or the like: a fountain of narrow keeled blades from a tight crown, the middle ones nearly upright and the outer
+ * ones arching out and over, each tapering to a point, a few gone to straw, and three stiff flowering stalks with lumpy one-sided heads standing
+ * out of it. After the Woodland Trust's and Wildlife Trusts' cock's-foot pages.
+ */
+function paintGrass(g: CanvasRenderingContext2D, rnd: () => number): void {
+  const back = ['#3c5a24', '#42602a', '#4a6a3a'];
+  const front = ['#5b7f33', '#6f8f4b', '#4f7330', '#668a3e', '#7a9a52'];
+  const straw = ['#b8a672', '#a89a62', '#c4b27c'];
+  for (let i = 0; i < 80; i++) {
+    const behind = i < 32;
+    const u = rnd() * 2 - 1;
+    const out = Math.sign(u) * Math.pow(Math.abs(u), 0.8) * 1.15; // from upright, more of them near it
+    const len = (0.42 - 0.13 * Math.abs(out)) * (0.7 + rnd() * 0.4);
+    const blade = bentLine((rnd() - 0.5) * 0.05, 0, Math.PI / 2 - out, len, 0.15 + Math.abs(out) * 0.95 + rnd() * 0.3, 8);
+    band(g, blade, 0.009 + rnd() * 0.004, 0, rnd() < 0.12 ? pick(rnd, straw) : pick(rnd, behind ? back : front));
+  }
+  for (let i = 0; i < 3; i++) { // the flowering stalks, standing out of the tuft
+    const stalk = bentLine((rnd() - 0.5) * 0.03, 0, Math.PI / 2 + (i - 1) * 0.22 + (rnd() - 0.5) * 0.1, 0.42 + rnd() * 0.05, 0.12, 6);
+    band(g, stalk, 0.0035, 0.002, '#8fa060');
+    for (let t = 0.78; t <= 1; t += 0.05) {
+      const { p: [x, y] } = sprigAt(stalk, t);
+      for (let k = 0; k < 3; k++) dot(g, x + (rnd() - 0.3) * 0.016, y + (rnd() - 0.5) * 0.01, 0.0045 + rnd() * 0.002, pick(rnd, ['#8d8f6a', '#9a9468', '#8a7a8c']));
+    }
+  }
+}
+
+/**
+ * A spear thistle in flower: a few deeply lobed grey-green leaves lying out at its foot, a stout winged stem with long narrow lobed leaves held up
+ * off it, smaller higher up, every lobe tipped with a pale yellow spine, and two side shoots, each head a spiny green egg of bracts crowned with a
+ * brush of magenta florets. After NatureSpot's spear thistle page and AHDB's on its biology.
+ */
+function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
+  const fills = ['#3d5530', '#4b6638', '#5f7d47'];
+  const lights = ['#6e8c54', '#7f9c62', '#98b07a'];
+  const spiny = (line: readonly Along[], len: number): void => {
+    const half = (t: number): number => len * 0.2 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.7);
+    const tips = leaf(g, line, half, { fill: pick(rnd, fills), light: pick(rnd, lights), rib: '#c8d0a0', teeth: 6, cut: 0.6 });
+    for (const [x, y] of tips) {
+      const { p: [cx, cy] } = sprigAt(line, 0.5);
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      fillPts(g, [[x - dy / d * 0.002, y + dx / d * 0.002], [x + dx / d * 0.014, y + dy / d * 0.014], [x + dy / d * 0.002, y - dx / d * 0.002]], '#d4c46a');
+    }
+  };
+  for (let i = 0; i < 4; i++) { // the rosette, lying out at its foot
+    const side = i % 2 ? 1 : -1;
+    const up = 0.12 + rnd() * 0.25;
+    const len = 0.2 + rnd() * 0.06;
+    spiny(bentLine(0, 0.01, side > 0 ? up : Math.PI - up, len, 0.25, 8), len);
+  }
+  const stem = bentLine(0, 0, Math.PI / 2 - 0.03, 0.8, 0.05, 10);
+  band(g, stem, 0.016, 0.009, '#5a6b33');
+  for (let t = 0.05; t < 0.95; t += 0.035) { // the spiny wings down the stem
+    const { p: [x, y], a } = sprigAt(stem, t);
+    const side = Math.round(t * 1000) % 2 ? 1 : -1;
+    fillPts(g, [[x, y], [x + side * 0.012, y - 0.004], [x + Math.cos(a) * 0.02, y + Math.sin(a) * 0.02]], '#4b6638');
+  }
+  const heads: Along[] = [sprigAt(stem, 1)];
+  for (const [f, side] of [[0.66, 1], [0.78, -1]] as const) {
+    const shoot = bentLine(sprigAt(stem, f).p[0], sprigAt(stem, f).p[1], Math.PI / 2 - side * (0.45 + rnd() * 0.2), 0.16 + rnd() * 0.05, -0.1, 4);
+    band(g, shoot, 0.008, 0.006, '#5a6b33');
+    heads.push(sprigAt(shoot, 1));
+  }
+  for (let k = 0; k < 6; k++) { // the leaves up the stem, turn about, smaller higher up
+    const f = 0.12 + k * 0.11;
+    const { p: [x, y], a } = sprigAt(stem, f);
+    const side = k % 2 ? 1 : -1;
+    const len = 0.17 * (1 - f * 0.5);
+    spiny(bentLine(x, y, a - side * (0.75 + rnd() * 0.3), len, 0.35, 8), len);
+  }
+  for (const { p: [x, y], a } of heads) {
+    const cx = x + Math.cos(a) * 0.02;
+    const cy = y + Math.sin(a) * 0.022;
+    const egg: Pt[] = [];
+    for (let i = 0; i < 26; i++) {
+      const t = (i / 26) * TAU;
+      const r = i % 2 ? 1.3 : 1; // the bracts' spines standing out of its outline
+      egg.push([cx + Math.cos(t) * 0.022 * r, cy + Math.sin(t) * 0.027 * r]);
+    }
+    fillPts(g, egg, '#5f7036');
+    for (let i = 0; i < 9; i++) dot(g, cx + (rnd() - 0.5) * 0.03, cy + (rnd() - 0.5) * 0.035, 0.003, '#a8ac6a'); // the bracts' pale tips
+    for (let i = 0; i < 16; i++) { // the brush of florets, splaying out of its top
+      const ang = Math.PI / 2 + (i / 15 - 0.5) * 1.6;
+      band(g, bentLine(cx, cy + 0.02, ang, 0.035 + rnd() * 0.012, 0, 2), 0.005, 0.002, pick(rnd, ['#b04fa0', '#9a4590', '#7e3a78', '#c05aae']));
+    }
+  }
+}
+
+/**
+ * Cow parsley in flower: a skirt of fern-like, finely divided leaves arching out at its foot, three hollow stems flushed purple low down and
+ * branching near the top, and on each branch a domed head of rays, each ray carrying a little dome of white flowers, so a head is a frothy white
+ * plate with lace at its edge. After the Woodland Trust's, Kent Wildlife Trust's and Plantlife's cow parsley pages.
+ */
+function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
+  const greens = ['#2f5a2a', '#3f6e34', '#4e8040'];
+  const lights = ['#5f9050', '#6ea25a', '#7eb064'];
+  const fern = (line: readonly Along[], len: number): void => {
+    band(g, line, 0.004, 0.0015, '#4e7a38');
+    for (let t = 0.12; t < 0.96; t += 0.11) {
+      const { p: [x, y], a } = sprigAt(line, t);
+      for (const side of [-1, 1]) {
+        const l = len * 0.32 * (1 - t * 0.7);
+        leaf(g, bentLine(x, y, a + side * 0.95, l, 0.3, 5), (k) => l * 0.32 * Math.sin(Math.PI * Math.pow(k, 0.8)), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#5f9050', teeth: 5, cut: 0.55 });
+      }
+    }
+  };
+  for (let i = 0; i < 6; i++) { // the skirt of leaves
+    const side = i % 2 ? 1 : -1;
+    const up = 0.35 + rnd() * 0.55;
+    const len = 0.24 + rnd() * 0.1;
+    fern(bentLine(0, 0.01, side > 0 ? up : Math.PI - up, len, 0.6, 8), len);
+  }
+  const umbel = (cx: number, cy: number, r: number): void => {
+    for (let j = 0; j < 9; j++) {
+      const u = (j / 8) * 2 - 1;
+      const ex = cx + u * r;
+      const ey = cy + r * (0.3 + 0.32 * Math.sqrt(1 - u * u)); // the umbellets on a shallow dome
+      band(g, [{ p: [cx, cy], a: Math.atan2(ey - cy, ex - cx) }, { p: [ex, ey], a: Math.atan2(ey - cy, ex - cx) }], 0.0025, 0.0018, '#7f9a5a');
+      for (let k = 0; k < 9; k++) dot(g, ex + (rnd() - 0.5) * 0.026, ey + rnd() * 0.012 - 0.002, 0.0055, pick(rnd, ['#f3f1e4', '#ffffff', '#e4e2d2', '#cfcdb8']));
+    }
+  };
+  for (let s = 0; s < 3; s++) {
+    const foot = (s - 1) * 0.02;
+    const h = 0.8 + rnd() * 0.12;
+    const stem = bentLine(foot, 0, Math.PI / 2 + (s - 1) * 0.12 + (rnd() - 0.5) * 0.08, h, (rnd() - 0.5) * 0.1, 8);
+    band(g, stem.slice(0, 4), 0.009, 0.007, '#6a5a4a'); // purple at its foot
+    band(g, stem.slice(3), 0.007, 0.005, '#6f9a55');
+    const { p: [lx, ly], a: la } = sprigAt(stem, 0.45);
+    fern(bentLine(lx, ly, la + (s % 2 ? -1 : 1) * 0.9, 0.12, 0.4, 6), 0.12);
+    const { p: [bx, by], a: ba } = sprigAt(stem, 0.8);
+    const side = s % 2 ? 1 : -1;
+    const branch = bentLine(bx, by, ba + side * (0.5 + rnd() * 0.2), 0.14 + rnd() * 0.04, -0.2, 4);
+    band(g, branch, 0.004, 0.003, '#6f9a55');
+    const { p: [ex, ey] } = sprigAt(stem, 1);
+    umbel(ex, ey, 0.06 + rnd() * 0.015);
+    const { p: [qx, qy] } = sprigAt(branch, 1);
+    umbel(qx, qy, 0.045 + rnd() * 0.015);
+  }
+}
+
+/**
+ * The weeds' sprigs on the Moor's page (#1422), each in its own column drawn in metres on its card (`SPRIG`), with its own seeded numbers so the
+ * page is the same every load: each kind's whole sprig as it is seen from the side, several leaves on a stem, painted after photographs of it.
+ */
+function drawWeedSprigs(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const paint: Record<WeedKind, (g: CanvasRenderingContext2D, rnd: () => number) => void> = { nettle: paintNettle, dock: paintDock, grass: paintGrass, thistle: paintThistle, parsley: paintParsley };
+  for (const kind of WEED_KINDS) {
+    const s = SPRIG[kind];
+    const [u0, u1] = MOOR_PAGE[s.col];
+    const x0 = u0 * w;
+    const cw = (u1 - u0) * w;
+    let seed = 1422 + kind.length * 97;
+    const rnd = (): number => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.beginPath();
-    g.moveTo(mid, yOf(stalk));
-    for (const [x, y] of edge(1)) g.lineTo(x, y);
-    for (const [x, y] of edge(-1).reverse()) g.lineTo(x, y);
-    g.closePath();
-    g.fill();
-    for (let i = 0; i < 220; i++) { // the puckered, bristly surface: dark and pale flecks
-      const t = rnd();
-      const x = mid + (rnd() < 0.5 ? -1 : 1) * half(t) * rnd() * 0.85;
-      g.fillStyle = rnd() < 0.6 ? `rgba(20,36,12,${0.15 + rnd() * 0.2})` : `rgba(130,160,95,${0.12 + rnd() * 0.15})`;
-      g.fillRect(x, yOf(vOf(t)), 1, 1.5);
-    }
-    g.strokeStyle = 'rgba(150,185,110,0.6)';
-    g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(mid, yOf(stalk)); g.lineTo(mid, yOf(0.96)); g.stroke();
-    g.strokeStyle = 'rgba(135,170,100,0.45)';
-    g.lineWidth = 1;
-    for (let i = 1; i <= 7; i++) {
-      const t = i / 9;
-      for (const side of [-1, 1]) {
-        g.beginPath();
-        g.moveTo(mid, yOf(vOf(t)));
-        g.quadraticCurveTo(mid + side * half(t) * 0.5, yOf(vOf(t + 0.03)), mid + side * half(t + 0.07) * 0.85, yOf(vOf(t + 0.1)));
-        g.stroke();
-      }
-    }
-    g.restore();
-  }
-  {
-    const [x0, cw] = span('parsley');
-    const mid = x0 + cw / 2;
-    g.save();
-    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
-    g.strokeStyle = '#4a7a30';
-    g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(mid, h); g.lineTo(mid, 8); g.stroke();
-    for (let i = 0; i < 10; i++) { // pairs of leaflets up the rachis, each cut into lobes, smaller to the tip
-      const y = yOf(0.14 + i * 0.084);
-      const len = cw * 0.46 * (1 - i * 0.07);
-      for (const side of [-1, 1]) {
-        g.strokeStyle = '#4a7a30';
-        g.lineWidth = 1.2;
-        g.beginPath(); g.moveTo(mid, y); g.lineTo(mid + side * len, y - 10); g.stroke();
-        g.fillStyle = rnd() < 0.5 ? '#4f8035' : '#568a3a';
-        for (let k = 1; k <= 4; k++) {
-          const f = k / 4.4;
-          const lx = mid + side * len * f;
-          const ly = y - 10 * f;
-          const r = 4.4 * (1 - f * 0.45) * (1 - i * 0.05);
-          g.beginPath();
-          g.ellipse(lx, ly - r * 0.8, r * 0.5, r, side * 0.4, 0, TAU);
-          g.ellipse(lx, ly + r * 0.7, r * 0.5, r * 0.9, -side * 0.5, 0, TAU);
-          g.fill();
-        }
-      }
-    }
-    g.fillStyle = '#4f8035';
-    g.beginPath(); g.ellipse(mid, 12, 4, 9, 0, 0, TAU); g.fill();
-    g.restore();
-  }
-  {
-    const [x0, cw] = span('umbel');
-    const cx = x0 + cw / 2;
-    const cy = h / 2;
-    const sx = cw * 0.47;
-    const sy = h * 0.47;
-    g.save();
-    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
-    const umbellet = (ux: number, uy: number, size: number): void => {
-      g.strokeStyle = 'rgba(110,140,80,0.85)';
-      g.lineWidth = 1.2;
-      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + ux * sx, cy + uy * sy); g.stroke();
-      for (let k = 0; k < 26; k++) {
-        const b = rnd() * TAU;
-        const e = Math.sqrt(rnd()) * size;
-        g.fillStyle = rnd() < 0.18 ? '#d9dec4' : '#f5f6ee';
-        g.beginPath(); g.ellipse(cx + (ux + Math.cos(b) * e) * sx, cy + (uy + Math.sin(b) * e) * sy, 2.2, 4.4, 0, 0, TAU); g.fill();
-      }
-    };
-    for (let r = 0; r < 12; r++) {
-      const a = (r / 12) * TAU + rnd() * 0.3;
-      const d = 0.62 + rnd() * 0.16;
-      umbellet(Math.cos(a) * d, Math.sin(a) * d, 0.2);
-    }
-    for (let r = 0; r < 5; r++) {
-      const a = (r / 5) * TAU + rnd();
-      umbellet(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0.16);
-    }
+    g.rect(x0 + 2, 0, cw - 4, h); // two pixels in, so a column's mipmaps don't take in its neighbour's edge
+    g.clip();
+    g.setTransform((cw - 4) / s.w, 0, 0, -h / s.h, x0 + cw / 2, h); // metres on the card, from the middle of its foot, y up
+    paint[kind](g, rnd);
     g.restore();
   }
 }
@@ -706,8 +934,7 @@ function drawLandmarkLeaves(
  * The Moor's page (#1430), each column clipped to itself.
  * `cotton` is a cotton grass head: a ball of fine white hairs, squeezed across as the column is eight times taller than wide, so round on a square card.
  */
-export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = 256): void {
-  const s = h / 256;
+export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = MOOR_PAGE_HEIGHT): void {
   g.clearRect(0, 0, w, h);
   g.fillStyle = '#ffffff';
   g.fillRect(MOOR_PAGE.white[0] * w, 0, (MOOR_PAGE.white[1] - MOOR_PAGE.white[0]) * w, h);
@@ -726,7 +953,10 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
     draw(bw);
     g.restore();
   };
-  inColumn('cotton', (bw) => {
+  inColumn('cotton', () => {
+    g.scale(w / 256, h / 256); // drawn as it was on the 256 px page (#1422), so the Moor's cotton looks as it did
+    const bw = 32;
+    const h0 = 256;
     const rnd = seededRnd(1432);
     const tones = ['#ffffff', '#f6f4ec', '#ece8dc', '#faf8f2'];
     for (let i = 0; i < 700; i++) { // short fine hairs every way, packed into a round soft ball with a fuzzy edge
@@ -734,14 +964,14 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
       const r0 = Math.sqrt(rnd()) * 0.6;
       const r1 = Math.min(0.85, r0 + 0.12 + rnd() * 0.22);
       g.strokeStyle = tones[Math.floor(rnd() * tones.length)];
-      g.lineWidth = (0.8 + rnd() * 0.8) * s;
+      g.lineWidth = (0.8 + rnd() * 0.8) * 1;
       g.beginPath();
-      g.moveTo(bw / 2 + Math.cos(a) * r0 * bw / 2, h / 2 + Math.sin(a) * r0 * h / 2);
-      g.lineTo(bw / 2 + Math.cos(a) * r1 * bw / 2, h / 2 + Math.sin(a) * r1 * h / 2);
+      g.moveTo(bw / 2 + Math.cos(a) * r0 * bw / 2, h0 / 2 + Math.sin(a) * r0 * h0 / 2);
+      g.lineTo(bw / 2 + Math.cos(a) * r1 * bw / 2, h0 / 2 + Math.sin(a) * r1 * h0 / 2);
       g.stroke();
     }
   });
-  drawWeedColumns(g, w, h);
+  drawWeedSprigs(g, w, h);
 }
 
 let atlas: THREE.CanvasTexture | null = null;
@@ -754,7 +984,7 @@ export function plantAtlas(): THREE.CanvasTexture {
 let moorPage: THREE.CanvasTexture | null = null;
 /** The Moor's page of the atlas (#1430), made on first use. */
 export function moorPlantAtlas(): THREE.CanvasTexture {
-  moorPage ??= canvasTexture(MOOR_PAGE_WIDTH, 256, (g, w, h) => drawMoorPage(g, w, h));
+  moorPage ??= canvasTexture(MOOR_PAGE_WIDTH, MOOR_PAGE_HEIGHT, (g, w, h) => drawMoorPage(g, w, h));
   return moorPage;
 }
 
@@ -944,10 +1174,9 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
  * a raised `base`, is `raisedTussock`: fine blades (`width`) in a dome over `straw` dead ones.
  */
 export function tussockModel(
-  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false, soft = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean, soft?: boolean } = {},
+  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean } = {},
 ): THREE.BufferGeometry {
   if (base) return raisedTussock(random, { height, blades, width, straw });
-  if (soft) return softTuft(random, { height, blades });
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < blades; i++) {
     const yaw = random() * Math.PI * 2;
@@ -987,26 +1216,6 @@ function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeomet
     n.setXYZ(i, v.x, v.y, v.z);
   }
   return geo;
-}
-
-/**
- * A weed's grass tuft (#1422): `blades` broad blades from a tight foot, the middle ones nearly upright and the outer ones arching further over,
- * each bent in five pieces so it curves and does not kink, wide enough not to break up against the sky, with a few gone to straw, and lit as a lump
- * so no drooping tip is drawn dark.
- */
-function softTuft(random: Random, { height, blades }: { height: number, blades: number }): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < blades; i++) {
-    const at = random() * TAU;
-    const u = random(); // how far out it stands, and so how far over it leans and arches
-    const r = 0.015 + u * 0.08;
-    const old = random() < 0.2;
-    parts.push(strip({
-      x: Math.cos(at) * r, z: Math.sin(at) * r, yaw: at + (random() - 0.5) * 0.5, len: height * (0.7 + random() * 0.45) * (1 - u * 0.3), width: 0.065,
-      lean: 0.06 + u * 0.55 + random() * 0.1, droop: 0.1 + u * 0.3 + random() * 0.12, segs: 5, col: 'blade', taper: 0.7, shade: old ? '#e6d6a0' : '#d8e6b0',
-    }));
-  }
-  return leanNormalsUp(merge(parts), 0.8);
 }
 
 /**
@@ -1050,8 +1259,7 @@ export function cottonHeadModel(): THREE.BufferGeometry {
 }
 
 /** A spear thistle: a flat rosette of spiny leaves, and a stem with two or three side shoots, each with a green spiny bulb and a purple tuft. */
-export function thistleModel(random: Random, { height = 0.95, leafy = false }: { height?: number, leafy?: boolean } = {}): THREE.BufferGeometry {
-  if (leafy) return leafyThistle(random, height);
+export function thistleModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 8; i++) {
     const yaw = (i / 8) * Math.PI * 2 + random() * 0.4;
@@ -1088,78 +1296,20 @@ export function thistleModel(random: Random, { height = 0.95, leafy = false }: {
 }
 
 /**
- * A spear thistle as the weeds grow it (#1422): its rosette, a stem leafy all the way up with spiny leaves held out and turning down, two or three
- * side shoots, and on each head a rounded spiny green bulb, smooth-shaded so it is not a cut gem, crowned with a brush of purple florets splaying
- * out from its top. The brush is lit as a lump, so its cards are not edge-on slivers.
- */
-function leafyThistle(random: Random, height: number): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 9; i++) {
-    const yaw = (i / 9) * TAU + random() * 0.4;
-    parts.push(strip({ yaw, len: 0.26 + random() * 0.08, width: 0.1, lean: 1.25, droop: 0.2, segs: 3, col: 'thistle', taper: 0.5 }));
-  }
-  const stem = new THREE.CylinderGeometry(0.007, 0.013, height, 6, 1, true);
-  stem.translate(0, height / 2, 0);
-  parts.push(coloured(stem, '#5c6e34'));
-  for (let k = 0; k < 6; k++) { // the leaves up the stem, each turned on from the last and smaller higher up
-    const f = ((k + 0.6) / 6) * 0.82;
-    const len = 0.2 * (1 - f * 0.55);
-    parts.push(strip({ y: height * f, yaw: k * 2.4 + random() * 0.5, len, width: len * 0.5, lean: 0.85 + random() * 0.3, droop: 0.45, segs: 2, col: 'thistle', taper: 0.5 }));
-  }
-  const heads = [[0, height, 0]];
-  for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
-    const yaw = random() * TAU;
-    const y0 = height * (0.6 + random() * 0.22);
-    const len = 0.14 + random() * 0.1;
-    const shoot = new THREE.CylinderGeometry(0.005, 0.007, len, 4, 1, true);
-    shoot.translate(0, len / 2, 0);
-    shoot.rotateZ(-0.6);
-    shoot.rotateY(-yaw);
-    shoot.translate(0, y0, 0);
-    parts.push(coloured(shoot, '#5c6e34'));
-    heads.push([Math.cos(yaw) * len * 0.56, y0 + len * 0.82, Math.sin(yaw) * len * 0.56]);
-  }
-  for (const [x = 0, y = 0, z = 0] of heads) {
-    const bulb = new THREE.SphereGeometry(0.03, 7, 5).scale(1, 1.2, 1);
-    bulb.translate(x, y, z);
-    parts.push(coloured(bulb, '#66763a'));
-    const purple = random() < 0.85 ? '#9a4590' : '#a5938a'; // the odd head gone over to its grey down
-    const brush = [];
-    for (let j = 0; j < 7; j++) {
-      brush.push(strip({ x, y: y + 0.026, z, yaw: (j / 7) * TAU + random() * 0.4, len: 0.04, width: 0.026, lean: j ? 0.45 : 0, droop: 0.05, segs: 1, col: 'white', taper: 0.25, shade: purple }));
-    }
-    parts.push(leanNormalsUp(merge(brush), 1));
-  }
-  return merge(parts);
-}
-
-/**
  * A broad-leaved dock: a rosette of big oval leaves, raised a little, and a tall stem of rusty-brown seed whorls. `red` is the share of its leaves gone
  * red (none by default); `cards` draws each whorl as three small rusty cards rather than seeds, for weeds placed in their thousands (#1422).
  */
-export function dockModel(random: Random, { height = 0.9, red = 0, cards = false }: { height?: number, red?: number, cards?: boolean } = {}): THREE.BufferGeometry {
+export function dockModel(random: Random, { height = 0.9 }: { height?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const leaves = 6 + Math.floor(random() * 3);
   for (let i = 0; i < leaves; i++) {
     const yaw = (i / leaves) * Math.PI * 2 + random() * 0.5;
-    const shade = (i * 0.618) % 1 < red ? '#e8a890' : '#ffffff'; // reddened, by its place in the rosette so it takes no number of its own
-    parts.push(strip({ yaw, len: 0.38 + random() * 0.14, width: 0.19 + random() * 0.04, lean: 0.6 + random() * 0.35, droop: 0.35, segs: 3, col: 'dock', taper: 0, shade }));
+    parts.push(strip({ yaw, len: 0.38 + random() * 0.14, width: 0.19 + random() * 0.04, lean: 0.6 + random() * 0.35, droop: 0.35, segs: 3, col: 'dock', taper: 0 }));
   }
   const h = height * (0.8 + random() * 0.4);
-  const stem = new THREE.CylinderGeometry(cards ? 0.005 : 0.008, cards ? 0.01 : 0.016, h, 5, 1, cards);
+  const stem = new THREE.CylinderGeometry(0.008, 0.016, h, 5);
   stem.translate(0, h / 2, 0);
   parts.push(coloured(stem, '#6a4a2c'));
-  if (cards) {
-    for (let y = h * 0.4; y < h; y += 0.045) { // short branches held up off the stem, crowded with seeds, more of them higher up
-      const up = (y - h * 0.4) / (h * 0.6);
-      for (let k = 0; k < 2 + Math.round(up * 2); k++) {
-        const rust = ['#8a3a1e', '#7a3018', '#a0522d', '#6e2c16'][Math.floor(random() * 4)] ?? '#8a3a1e';
-        const len = 0.05 + random() * 0.06 * (1 - up * 0.5);
-        parts.push(coloured(strip({ y, yaw: random() * TAU, len, width: 0.026, lean: 0.35 + random() * 0.4, droop: 0.1, segs: 1, col: 'white', taper: 0.35 }), rust));
-      }
-    }
-    return merge(parts);
-  }
   for (let y = h * 0.45; y < h; y += 0.06) {
     for (let k = 0; k < 4; k++) {
       const a = random() * Math.PI * 2;
@@ -1176,79 +1326,91 @@ export type WeedKind = 'nettle' | 'dock' | 'grass' | 'thistle' | 'parsley';
 export const WEED_KINDS: readonly WeedKind[] = ['nettle', 'dock', 'grass', 'thistle', 'parsley'];
 
 /**
- * A clump of stinging nettles (#1422): `stems` upright square stems about `height` m tall, each leaning out a little and turned its own way, with
- * `nodes` pairs of opposite, toothed, pointed leaves all the way up, each pair at right angles to the one below, the lower ones broad and held out and
- * the top ones smaller and drooping, and a tuft of young leaves at the tip.
+ * How each weed is built from its sprig card (#1422). `col` is its column on the Moor's page and `w` by `h` the card in metres the sprig is painted
+ * on. A clump is `cards` whole sprigs (`light` where a place stands thousands) round its foot at many angles, within `spread` of it and leaning out
+ * by `lean`, and `low` more cut off at `lowV` of the way up and lying further out, the foot of the sprig only, so its foot is thick with leaves.
  */
-export function nettleModel(random: Random, { height = 0.8, stems = 6, nodes = 7 }: { height?: number, stems?: number, nodes?: number } = {}): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const up = new THREE.Vector3(0, 1, 0);
-  const leaf = height / 0.8; // the leaves' size goes with the clump's
-  for (let s = 0; s < stems; s++) {
-    const at = random() * TAU;
-    const r = 0.01 + random() * 0.05;
-    const h = height * (0.6 + random() * 0.4);
-    const lean = 0.04 + random() * 0.1;
-    const turn = random() * TAU;
-    const foot = new THREE.Vector3(Math.cos(at) * r, -0.02, Math.sin(at) * r);
-    const top = foot.clone().add(new THREE.Vector3(Math.cos(at) * lean * h, h, Math.sin(at) * lean * h));
-    const axis = top.clone().sub(foot);
-    const stem = new THREE.CylinderGeometry(0.0035 * leaf, 0.0055 * leaf, axis.length(), 4, 1, true).rotateY(turn).translate(0, axis.length() / 2, 0);
-    stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.clone().normalize())).translate(foot.x, foot.y, foot.z);
-    parts.push(coloured(stem, random() < 0.5 ? '#4a5a2a' : '#54452c')); // some stems purplish
-    for (let n = 0; n < nodes; n++) {
-      const f = Math.sqrt((n + 0.6) / (nodes + 0.2)); // the pairs closer together the higher they are, as a nettle's are
-      const p = foot.clone().lerp(top, f);
-      const size = 0.14 * leaf * (1 - f * 0.55);
-      const yaw = turn + (n % 2) * (Math.PI / 2) + (random() - 0.5) * 0.35;
-      for (const side of [0, Math.PI]) {
-        const g = 0.82 + random() * 0.18;
-        const shade = new THREE.Color(g, g, g * 0.95);
-        parts.push(strip({ x: p.x, y: p.y, z: p.z, yaw: yaw + side, len: size, width: size * 0.62, lean: 0.95 + f * f * 0.75 + random() * 0.2, droop: 0.2 + f * f * 1.1, segs: f < 0.6 ? 2 : 1, col: 'nettle', taper: 0, shade }));
-      }
-    }
-    for (let k = 0; k < 3; k++) {
-      parts.push(strip({ x: top.x, y: top.y - 0.01, z: top.z, yaw: turn + (k / 3) * TAU, len: 0.05 * leaf, width: 0.032 * leaf, lean: 1.2, droop: 1.3, segs: 2, col: 'nettle', taper: 0 })); // the young leaves at the tip, hanging
-    }
-  }
-  return merge(parts);
-}
+interface Sprig { col: MoorColumn; w: number; h: number; cards: number; light: number; low: number; lowV: number; spread: number; lean: readonly [number, number] }
+const SPRIG: Record<WeedKind, Sprig> = {
+  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.1, lean: [0.05, 0.45] },
+  dock: { col: 'dockSprig', w: 0.7, h: 1, cards: 5, light: 4, low: 5, lowV: 0.38, spread: 0.02, lean: [0.02, 0.15] },
+  grass: { col: 'grassSprig', w: 0.6, h: 0.5, cards: 10, light: 6, low: 0, lowV: 0, spread: 0.05, lean: [0.05, 0.4] },
+  thistle: { col: 'thistleSprig', w: 0.55, h: 0.95, cards: 5, light: 4, low: 4, lowV: 0.3, spread: 0.02, lean: [0.02, 0.15] },
+  parsley: { col: 'parsleySprig', w: 0.6, h: 1, cards: 8, light: 5, low: 4, lowV: 0.35, spread: 0.05, lean: [0.03, 0.25] },
+};
 
 /**
- * Cow parsley (#1422): a rosette of feathery leaves arching out at its foot and a few thin stems about `height` m tall, each with a flat white head
- * of little umbels a hand across, a shallow dome.
+ * A weed as a clump of its painted sprig (#1422): whole sprigs on cards round its foot, each turned its own way, tilted a little and leaning out, at a
+ * few heights, so leaves face every way and its outline is ragged, and the foot's leaves again on shorter cards lying further out. Each card bends
+ * back a little in two pieces (one where `light`), and the clump's normals lean up so a card's back is lit as its front, not drawn near black.
  */
-export function parsleyModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 8; i++) {
-    const yaw = (i / 8) * TAU + random();
-    parts.push(strip({ yaw, len: 0.34 + random() * 0.16, width: 0.17, lean: 0.85 + random() * 0.35, droop: 0.4, segs: 2, col: 'parsley', taper: 0 }));
+function sprigClump(kind: WeedKind, random: Random, light: boolean): THREE.BufferGeometry {
+  const s = SPRIG[kind];
+  const [c0, c1] = MOOR_PAGE[s.col];
+  const inset = 2 / MOOR_PAGE_WIDTH; // the painted part of the column, as `drawWeedSprigs` clips it
+  const segs = light ? 1 : 2;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const colors: number[] = [];
+  const card = (at: number, r: number, face: number, lean: number, k: number, vTop: number): void => {
+    const flip = random() < 0.5;
+    const [u0, u1] = flip ? [c1 - inset, c0 + inset] : [c0 + inset, c1 - inset];
+    const half = (s.w * k) / 2;
+    const tall = s.h * k * vTop;
+    const ox = Math.cos(at);
+    const oz = Math.sin(at);
+    const sx = Math.cos(face) * half;
+    const sz = Math.sin(face) * half;
+    const g = 0.82 + random() * 0.18;
+    const rows: Array<[number, number, number, number]> = [];
+    let x = ox * r;
+    let y = -0.02;
+    let z = oz * r;
+    rows.push([x, y, z, 0]);
+    for (let i = 1; i <= segs; i++) {
+      const a = lean * (segs === 1 ? 1 : (i - 0.5) / segs * 1.6); // leaning further out the higher it goes
+      x += (ox * Math.sin(a) * tall) / segs;
+      y += (Math.cos(a) * tall) / segs;
+      z += (oz * Math.sin(a) * tall) / segs;
+      rows.push([x, y, z, (vTop * i) / segs]);
+    }
+    for (let i = 0; i < segs; i++) {
+      const [ax, ay, az, av] = rows[i] ?? [0, 0, 0, 0];
+      const [bx, by, bz, bv] = rows[i + 1] ?? [0, 0, 0, 0];
+      const quad: Array<[number, number, number, number, number]> = [[ax - sx, ay, az - sz, u0, av], [ax + sx, ay, az + sz, u1, av], [bx + sx, by, bz + sz, u1, bv], [bx - sx, by, bz - sz, u0, bv]];
+      for (const v of [0, 1, 2, 0, 2, 3]) {
+        const q = quad[v] ?? quad[0];
+        if (!q) continue;
+        pos.push(q[0], q[1], q[2]);
+        uv.push(q[3], q[4]);
+        colors.push(g, g, g * 0.96);
+      }
+    }
+  };
+  const n = light ? s.light : s.cards;
+  for (let i = 0; i < n; i++) {
+    const at = (i / n) * TAU + random() * 0.6;
+    const face = at + Math.PI / 2 + (random() - 0.5) * 1.6; // mostly across the way it leans, some along it, so every way is faced
+    card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), 0.78 + random() * 0.3, 1);
   }
-  for (let i = 0; i < 5; i++) {
-    const yaw = random() * TAU;
-    const lean = 0.04 + random() * 0.14;
-    const h = height * (0.85 + random() * 0.25);
-    for (const y of [h * 0.35, h * 0.6]) parts.push(strip({ y, yaw: yaw + random() * TAU, len: 0.16 * (1.2 - y / h), width: 0.1, lean: 0.9, droop: 0.5, segs: 2, col: 'parsley', taper: 0 }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
-    for (const t of [0, Math.PI / 2]) parts.push(strip({ yaw: yaw + t, len: h - 0.03, width: 0.012, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0.3, shade: '#5b8a3c' }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
-    const top = new THREE.Vector3(0, h, 0).applyEuler(new THREE.Euler(-Math.sin(yaw) * lean, 0, Math.cos(yaw) * lean));
-    const r = 0.08 + random() * 0.04; // the head's umbels spread a hand and more across
-    const a = random() * TAU;
-    parts.push(strip({ x: top.x - Math.cos(a) * r, y: top.y - 0.03, z: top.z - Math.sin(a) * r, yaw: a, len: 2 * r, width: 2 * r, lean: 1.0, droop: 0.65, segs: 3, col: 'umbel', taper: 0 }));
+  for (let i = 0; i < (light ? Math.ceil(s.low / 2) : s.low); i++) {
+    const at = (i / s.low) * TAU + random() * 0.8;
+    card(at, 0.04 + random() * 0.04, at + Math.PI / 2 + (random() - 0.5) * 0.6, 0.6 + random() * 0.4, 0.9 + random() * 0.2, s.lowV);
   }
-  return merge(parts);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return leanNormalsUp(geo, 1.2);
 }
 
 /** The height each weed is made at (m): a nettle's, a grass tuft's and a cow parsley's to their tops, a dock's and a thistle's to their flowers. */
 export const WEED_HEIGHT: Record<WeedKind, number> = { nettle: 0.8, dock: 0.9, grass: 0.45, thistle: 0.9, parsley: 0.95 };
 
-/** One weed of `kind` at its own size (#1422); `light` cuts it a little thinner for a place that stands thousands (the lanes' verges). */
+/** One weed of `kind` at its own size (#1422), a clump of its painted sprig; `light` cuts it to fewer, flatter cards for a place that stands thousands (the lanes' verges). */
 export function weedModel(kind: WeedKind, random: Random, { light = false }: { light?: boolean } = {}): THREE.BufferGeometry {
-  const height = WEED_HEIGHT[kind];
-  if (kind === 'nettle') return nettleModel(random, light ? { height, stems: 3, nodes: 5 } : { height });
-  if (kind === 'dock') return dockModel(random, { height, red: 0.35, cards: true });
-  if (kind === 'grass') return tussockModel(random, { height, blades: light ? 12 : 18, soft: true });
-  if (kind === 'thistle') return thistleModel(random, { height, leafy: true });
-  return parsleyModel(random, { height });
+  return sprigClump(kind, random, light);
 }
 
 /** One weed of each of `kinds`, made in that order from `random` and scaled by `scale`, as [kind, model] pairs for a place to stand with `placeInNumbers`. */
@@ -1259,15 +1421,11 @@ export function weedModels<K extends WeedKind>(random: Random, kinds: readonly K
 /** The kind a catalogue name means, a dock for one it doesn't know. */
 const weedKind = (name?: string): WeedKind => WEED_KINDS.find((w) => w === name) ?? 'dock';
 
-let weedLeaves: THREE.MeshLambertMaterial | null = null;
 let weedPage: THREE.MeshLambertMaterial | null = null;
-/**
- * A weed's material, one for every place's weeds of a page so its atlas is drawn once for them all: the plants' (\`plantMaterial\`) for a dock, a
- * grass tuft and a thistle, cut from the first page, and the second page's (\`moorPlantMaterial\`) for a nettle and cow parsley.
- */
+/** A weed's material: the second page's (`moorPlantMaterial`), where every kind's sprig is painted, one for every place's weeds so the page is drawn once. */
 export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
-  if (kind === 'nettle' || kind === 'parsley') return (weedPage ??= moorPlantMaterial());
-  return (weedLeaves ??= plantMaterial());
+  void kind; // every kind is on the one page; a place still names its kind, so a kind could move page without a place changing
+  return (weedPage ??= moorPlantMaterial());
 }
 
 /** A cowpat: a flattened lumpy disc, dark and wet at its rim and crusted lighter on top with a dip in the middle. */
@@ -2296,8 +2454,6 @@ export const KIT: Kit = {
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height, red, cards }', sample: () => plantSample(dockModel(sampleRandom())) },
-    { name: 'nettleModel', about: 'A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422)', takes: 'random, { height, stems, nodes }', sample: () => sampleMesh(nettleModel(sampleRandom()), weedMaterial('nettle')) },
-    { name: 'parsleyModel', about: 'Cow parsley: feathery leaves at its foot and flat white flower heads (#1422)', takes: 'random, { height }', sample: () => sampleMesh(parsleyModel(sampleRandom()), weedMaterial('parsley')) },
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }',
       kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {

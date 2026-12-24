@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WEED_KINDS, WEED_HEIGHT, weedModel, weedModels, nettleModel, MOOR_PAGE } from '../src/world/kits/nature.ts';
+import { WEED_KINDS, WEED_HEIGHT, weedModel, weedModels, MOOR_PAGE } from '../src/world/kits/nature.ts';
 import { seeded } from '../src/world/propStreams.ts';
 import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
 
@@ -51,16 +51,17 @@ describe('the weed kit (#1422)', () => {
     expect(waysFaced(weedModel(kind, seeded(11)))).toBeGreaterThanOrEqual(8); // of twelve
   });
 
-  it('a nettle is cut from its own leaf in the atlas, its leaves in pairs all the way up its stems', () => {
-    const geo = nettleModel(seeded(5), { height: 0.8, stems: 4, nodes: 5 });
+  it.each(WEED_KINDS)('a %s is cards of its own painted sprig on the Moor\'s page, a few dozen triangles, fewer where light', (kind) => {
+    const geo = weedModel(kind, seeded(5));
     const uv = geo.getAttribute('uv');
-    let inLeaf = 0;
-    for (let i = 0; i < uv.count; i++) if (uv.getX(i) >= MOOR_PAGE.nettle[0] && uv.getX(i) <= MOOR_PAGE.nettle[1]) inLeaf++;
-    expect(inLeaf / uv.count).toBeGreaterThan(0.5);
-    const p = geo.getAttribute('position');
-    const heights = new Set();
-    for (let i = 0; i < p.count; i++) heights.add(Math.floor(p.getY(i) / 0.1));
-    expect(heights.size).toBeGreaterThanOrEqual(7); // leaves from the foot to the top, not one tier
+    const [u0, u1] = MOOR_PAGE[`${kind}Sprig`];
+    for (let i = 0; i < uv.count; i++) {
+      expect(uv.getX(i)).toBeGreaterThanOrEqual(u0);
+      expect(uv.getX(i)).toBeLessThanOrEqual(u1);
+    }
+    const tris = geo.getAttribute('position').count / 3;
+    expect(tris).toBeLessThanOrEqual(64); // the round-3 models were hundreds each: the yard's 76 weeds about 20k
+    expect(weedModel(kind, seeded(5), { light: true }).getAttribute('position').count / 3).toBeLessThanOrEqual(tris / 2);
   });
 
   it('makes each kind a place asks for, in its order, at its scale', () => {
