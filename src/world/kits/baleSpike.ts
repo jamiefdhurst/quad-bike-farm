@@ -115,7 +115,7 @@ export const KIT: Kit = {
     {
       name: 'baleSpikeCarriage', about: 'The spike and its carriage plate, built into a group in the tractor\'s frame: the tractor\'s mast and the spare both use it',
       takes: 'parent, materials',
-      sample: () => {
+      sample: (): THREE.Group => {
         const g = new THREE.Group();
         baleSpikeCarriage(g, spikeMaterials(sampleRandom()));
         return g;
