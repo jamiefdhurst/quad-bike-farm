@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
-import { bayPlaces, buildBayKit, gullyPlace, KERB, STOP } from '../src/world/bayKit.ts';
+import { bayPlaces, buildBayKit, gullyPlace, KERB, STOP, TRAY } from '../src/world/bayKit.ts';
 import { barnShape, barnFrame } from '../src/world/barn.ts';
 import { SLAB_TOP } from '../src/world/barnBuild.ts';
 import { FarDetail, pixelsPerRadian, SPECK_LAYER } from '../src/world/farDetail.ts';
@@ -127,6 +127,15 @@ describe('the bays on the barn floor (#1409)', () => {
     expect(g.x).toBeGreaterThan(shape.door.x - 2);
     expect(g.z < shape.door.minZ - 0.4 || g.z > shape.door.maxZ + 0.4).toBe(true); // not where a quad drives in
     for (const r of [...bays, pit]) expect(inRect(r, g.x, g.z, 0.5)).toBe(false);
+  });
+  it('keeps each tray\'s lip clear of the corner kerbs, so the tray never runs under one', () => {
+    for (const bay of bays) {
+      const p = bayPlaces(bay);
+      for (const c of p.corners) {
+        const kz = c.z + (c.sz * KERB.w) / 2; // the middle of the kerb's long arm across z
+        expect(Math.abs(p.tray.z - kz) - KERB.w / 2 - TRAY.lipZ, JSON.stringify({ bay, c })).toBeGreaterThan(0.05);
+      }
+    }
   });
   it('builds the tray with no two faces on one plane', () => {
     const fights = coplanarOverlaps(barn.group.getObjectByName('bayKit'), { gap: 0.003, minArea: 2e-5, textured: true });

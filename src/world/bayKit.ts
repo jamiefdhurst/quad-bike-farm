@@ -62,7 +62,7 @@ export function bayPlaces(bay: Bay): {
     back: { x: x0 + STOP.w / 2 + 0.3, z: bay.z, width: bay.halfZ * 2 * STOP.share },
     corners: [[x0, z0, 1, 1], [x0, z1, 1, -1], [x1, z0, -1, 1], [x1, z1, -1, -1]].map(([x, z, sx, sz]) => ({ x, z, sx, sz })),
     stain: { x: bay.x - bay.halfX * 0.25, z: bay.z - bay.halfZ * 0.62 },
-    tray: { x: bay.x + bay.halfX * 0.55, z: bay.z + bay.halfZ * 0.68 },
+    tray: { x: bay.x + bay.halfX * 0.55, z: bay.z + Math.min(bay.halfZ * 0.68, bay.halfZ - KERB.w - TRAY.lipZ - 0.08) }, // its lip 8 cm clear of the kerbs in a narrow bay
   };
 }
 
@@ -93,7 +93,8 @@ export function buildBayKit({ bays, floorY, random }: { bays: Bay[]; floorY: num
     // A kerb at each corner, an L of two arms in precast concrete painted hazard yellow and black and worn.
     for (const c of p.corners) {
       b.add(hazard, put(worldBox(KERB.arm, KERB.h, KERB.w, HAZARD_TILE), c.x + (c.sx * KERB.arm) / 2, floorY + KERB.h / 2 - 0.004, c.z + c.sz * KERB.w / 2));
-      b.add(hazard, put(worldBox(KERB.w - 0.015, KERB.h - 0.01, KERB.arm - KERB.w, HAZARD_TILE), c.x + c.sx * (KERB.w / 2 + 0.0075), floorY + (KERB.h - 0.01) / 2 - 0.004, c.z + c.sz * (KERB.w + (KERB.arm - KERB.w) / 2)));
+      // the second arm a precast unit of the same section butted to the first's side with a 5 mm joint, not a lower block let into it
+      b.add(hazard, put(worldBox(KERB.w, KERB.h, KERB.arm - KERB.w - 0.005, HAZARD_TILE), c.x + c.sx * KERB.w / 2, floorY + KERB.h / 2 - 0.004, c.z + c.sz * (KERB.w + 0.005 + (KERB.arm - KERB.w - 0.005) / 2)));
     }
     // The oil stain on the floor where the engine sits, and a steel drip tray near the front with its rim and a skin of oil in it.
     b.add(stain, flatOn(0.9, random() * Math.PI, p.stain.x, floorY + 0.006, p.stain.z)); // in the kit's bag, so no stain is ever small enough to be left out as a speck
@@ -135,17 +136,17 @@ function trayLip(): THREE.BufferGeometry {
 /** Oil lying in a tray: near black, with the rainbow film of a sheen on it in soft rings and a pale streak where the light catches it. */
 export function oilSheenTexture(random: () => number): THREE.CanvasTexture {
   return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = 'rgb(16,13,10)';
+    ctx.fillStyle = 'rgb(18,14,10)'; // used oil: black-brown
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 16; i++) {
       const x = random() * w;
       const y = random() * h;
       const r = 14 + random() * 34;
-      const hue = Math.round(190 + random() * 150); // blues and purples round to amber
+      const hue = Math.round(random() < 0.65 ? 25 + random() * 30 : 190 + random() * 90); // mostly amber and bronze, a few faint blues
       const g = ctx.createRadialGradient(x, y, r * 0.35, x, y, r);
-      g.addColorStop(0, `hsla(${hue},60%,40%,0)`);
-      g.addColorStop(0.7, `hsla(${hue},65%,42%,${(0.16 + random() * 0.18).toFixed(2)})`);
-      g.addColorStop(1, `hsla(${hue},65%,42%,0)`);
+      g.addColorStop(0, `hsla(${hue},40%,30%,0)`);
+      g.addColorStop(0.7, `hsla(${hue},45%,34%,${(0.07 + random() * 0.1).toFixed(2)})`);
+      g.addColorStop(1, `hsla(${hue},45%,34%,0)`);
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }

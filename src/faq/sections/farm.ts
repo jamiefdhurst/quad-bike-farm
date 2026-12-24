@@ -24,6 +24,12 @@ export const FARM = {
           inside stays dry and cools more slowly, so it starts better later. Running an engine in there fills it with fumes.`,
     },
     {
+      q: 'What are the striped blocks and the tray on the barn floor?',
+      a: `The two working bays. Each has a concrete wheel stop across its back and a low kerb at each corner, striped yellow and black so you can see them from the doors, an oil
+          stain where an engine stood, and a steel drip tray with a rolled lip and oil in it. A quad rides over the kerbs. The square grate just inside the doors is the floor's gully,
+          where the water runs when the floor is hosed down.`,
+    },
+    {
       q: 'What is round the farm?',
       a: `The farm is in the middle: the yard, the barn and Home Ground (the old grass field, with the Home Loop, the jump and the cones). The drive runs east to the lane over a cattle grid,
           and across the lane are the neighbour's yard and Nether Thornby. North-west is Hollow Wood with the Hollow Run and the Fern Trail; north-east, beside the lane, the Old Pit.
