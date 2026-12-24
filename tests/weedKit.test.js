@@ -54,11 +54,8 @@ describe('the weed kit (#1422)', () => {
   it.each(WEED_KINDS)('a %s is cards of its own painted sprig on the Moor\'s page, a few dozen triangles, fewer where light', (kind) => {
     const geo = weedModel(kind, seeded(5));
     const uv = geo.getAttribute('uv');
-    const [u0, u1] = MOOR_PAGE[`${kind}Sprig`];
-    for (let i = 0; i < uv.count; i++) {
-      expect(uv.getX(i)).toBeGreaterThanOrEqual(u0);
-      expect(uv.getX(i)).toBeLessThanOrEqual(u1);
-    }
+    const columns = [MOOR_PAGE[`${kind}Sprig`], ...(kind === 'dock' ? [MOOR_PAGE.dockLeaf] : [])]; // a dock's rosette is its leaf's cards
+    for (let i = 0; i < uv.count; i++) expect(columns.some(([u0, u1]) => uv.getX(i) >= u0 && uv.getX(i) <= u1)).toBe(true);
     const tris = geo.getAttribute('position').count / 3;
     expect(tris).toBeLessThanOrEqual(64); // the round-3 models were hundreds each: the yard's 76 weeds about 20k
     expect(weedModel(kind, seeded(5), { light: true }).getAttribute('position').count / 3).toBeLessThanOrEqual(tris / 2);
