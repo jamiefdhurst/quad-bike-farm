@@ -9,7 +9,7 @@ import type { Random } from '../core/saveData.ts';
 
 const FAR = 1e5; // a panner reference distance no sound here reaches, so the panner only places it
 const STEP = 0.5; // seconds between the points a curve is written in
-const TRACTOR_GAIN = 0.32; // at 400 m, before `tractorVolume`
+const TRACTOR_GAIN = 0.06; // at 400 m, before `tractorVolume`: under the Moor's wind at 570 m, where it was the loudest thing there (#1431)
 const PLANE_GAIN = 0.22; // at its loudest, before `planeVolume`
 const RPM_HZ = 62; // the far tractor's firing note at working revs (four cylinders at about 1850 rpm)
 
