@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
   | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly' | 'oak' | 'alder';
 /** A column of the Moor's page of the atlas (#1430). */
-export type MoorColumn = 'cotton' | 'heather' | 'heatherBloom' | 'bracken';
+export type MoorColumn = 'cotton';
 /** A column of either page. */
 export type PlantColumn = AtlasColumn | MoorColumn;
 
@@ -61,13 +61,13 @@ export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
 export const MOOR_PAGE_WIDTH = 256;
 /**
  * The Moor's page of the atlas (#1430): its own 256 by 256 texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch
- * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page), a heather spray, the same spray
- * in flower, and a bracken frond 128 px wide so its pinnae keep their shape close up.
+ * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page) and a cotton grass head; the
+ * rest is free (the heather went to #2210 and the bracken to #2215).
  */
 export const MOOR_PAGE: Record<MoorColumn | 'white', readonly [number, number]> = {
-  cotton: [0, 32 / 256], white: [48 / 256, 64 / 256], heather: [64 / 256, 96 / 256], heatherBloom: [96 / 256, 128 / 256], bracken: [128 / 256, 1],
+  cotton: [0, 32 / 256], white: [48 / 256, 64 / 256],
 };
-const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton' || col === 'heather' || col === 'heatherBloom' || col === 'bracken';
+const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton';
 /** Where a column is across its page. */
 export const columnSpan = (col: PlantColumn): readonly [number, number] => (isMoorColumn(col) ? MOOR_PAGE[col] : ATLAS[col]);
 
@@ -576,10 +576,7 @@ function drawLandmarkLeaves(
 }
 
 /**
- * The Moor's page (#1430), each column clipped to itself. `heather` is a spray of
- * ling: wiry dark brown stems forking up from the foot, the top two thirds thick with tiny grey-green needle leaves; `heatherBloom` is the same spray
- * (the same stream) with the bell flowers along its tips. `bracken` is a frond pale enough for the season's colour to tint it: a bare stalk, then
- * a triangle of paired pinnae off the rachis, each a solid blade lobed into rounded pinnules, shortening to the tip, a few nibbled or short.
+ * The Moor's page (#1430), each column clipped to itself.
  * `cotton` is a cotton grass head: a ball of fine white hairs, squeezed across as the column is eight times taller than wide, so round on a square card.
  */
 export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = 256): void {
@@ -602,104 +599,6 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
     draw(bw);
     g.restore();
   };
-  const heather = (bw: number, bloom: boolean): void => {
-    const rnd = seededRnd(1430);
-    const line = (pts: number[][], width: number, colour: string): void => {
-      g.strokeStyle = colour;
-      g.lineWidth = width;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-      g.stroke();
-    };
-    const greens = ['#5e6a40', '#6f7a4a', '#7d8656', '#8a8c5e', '#6e6446', '#7a5e3e'];
-    const bells = ['#8e5f92', '#9b6a9e', '#a877a8', '#86578a', '#b386b2'];
-    // The shoots: from forks low on the stem out to tips spread over the column's top.
-    const shoots: number[][][] = [];
-    for (let i = 0; i < 6; i++) {
-      const fx = bw / 2 + (rnd() - 0.5) * 6 * s;
-      const fy = h * (0.6 + rnd() * 0.18);
-      const tx = bw * (0.1 + (i / 5) * 0.8) + (rnd() - 0.5) * 3 * s;
-      const ty = h * (0.03 + rnd() * 0.12);
-      shoots.push([[fx, fy], [(fx + tx) / 2 + (rnd() - 0.5) * 5 * s, (fy + ty) / 2], [tx, ty]]);
-    }
-    // A soft mass of needles behind the shoots' tops, ragged at its edge, so the spray stays whole as it shrinks with distance.
-    for (let i = 0; i < 70; i++) {
-      const y = h * (0.04 + rnd() * 0.5);
-      const x = bw * (0.08 + rnd() * 0.84) * (0.6 + 0.4 * (1 - y / h)) + bw * 0.2 * (y / h);
-      const mauve = bloom && y < h * 0.35 && rnd() < 0.55; // in flower the spray's top is a haze of bells, not green with flecks
-      g.fillStyle = mauve ? bells[Math.floor(rnd() * bells.length)] : greens[Math.floor(rnd() * 4)];
-      g.beginPath(); g.ellipse(x, y, (2.4 + rnd() * 2.2) * s, (4 + rnd() * 4) * s, (rnd() - 0.5) * 0.8, 0, TAU); g.fill();
-    }
-    // The woody stem and shoots: dark brown, greyer where the bark has aged, thinning upwards.
-    line([[bw / 2, h], [bw / 2 + (rnd() - 0.5) * 3 * s, h * 0.8], [bw / 2 + (rnd() - 0.5) * 4 * s, h * 0.62]], 3.2 * s, '#33251a');
-    line([[bw / 2 - 1, h], [bw * 0.3, h * 0.72]], 1.6 * s, '#4a3a2c');
-    for (const p of shoots) line(p, 1.4 * s, rnd() < 0.3 ? '#5a4a3a' : '#3b2b1f');
-    // The needles: tiny scale leaves pressed along every shoot in fours, thickest towards the tips.
-    for (const p of shoots) {
-      for (let t = 0.15; t <= 1; t += 0.035) {
-        const seg = t < 0.5 ? 0 : 1;
-        const u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
-        const x = p[seg][0] + (p[seg + 1][0] - p[seg][0]) * u;
-        const y = p[seg][1] + (p[seg + 1][1] - p[seg][1]) * u;
-        for (const side of [-1, 1]) {
-          g.strokeStyle = greens[Math.floor(rnd() * greens.length)];
-          g.lineWidth = 1.3 * s;
-          const len = (2.2 + rnd() * 1.8) * s;
-          g.beginPath(); g.moveTo(x, y); g.lineTo(x + side * len * 0.8, y - len * 0.7); g.stroke();
-        }
-        const [b0, b1, b2, b3] = [rnd(), rnd(), rnd(), rnd()]; // drawn in both columns, so the two sprays stay the same spray
-        if (bloom && t > 0.4 && b0 < 0.9) { // the bells along a flowering shoot's top, on short stalks either side
-          g.fillStyle = bells[Math.floor(b1 * bells.length)];
-          g.beginPath(); g.ellipse(x + (b2 - 0.5) * 5 * s, y + (b3 - 0.5) * 3 * s, 2.4 * s, 2.8 * s, 0, 0, TAU); g.fill();
-        }
-      }
-    }
-  };
-  inColumn('heather', (bw) => heather(bw, false));
-  inColumn('heatherBloom', (bw) => heather(bw, true));
-  inColumn('bracken', (bw) => {
-    const rnd = seededRnd(1431);
-    const mid = bw / 2;
-    const foot = h * 0.88; // the blade starts an eighth of the way up; below it the short bare stalk, hidden in the patch
-    const pairs = 13;
-    const tone = (): string => { const l = 196 + Math.floor(rnd() * 48); return `rgb(${l - 10},${l},${l - 30})`; };
-    for (let i = 0; i < pairs; i++) {
-      const y = foot - (i / pairs) * (foot - 6 * s);
-      const nibbled = rnd() < 0.15 ? 0.6 + rnd() * 0.25 : 1; // tattered: a few pinnae shorter than their neighbours
-      const reach = (bw * 0.47) * Math.pow(1 - i / (pairs + 1), 0.75) * (i === 0 ? 0.85 : 1) * nibbled;
-      for (const side of [-1, 1]) {
-        const lift = 0.35 + rnd() * 0.12; // each pinna rises a little from the rachis
-        const n = Math.max(3, Math.round(reach / (4.6 * s)));
-        const half = (3.4 + 4.4 * Math.min(1, reach / (bw * 0.3))) * s; // the pinna's own half width at its foot
-        g.fillStyle = tone(); // its body, solid, so the frond stays a blade when the page is small and far off
-        g.beginPath(); g.moveTo(mid, y - half); g.lineTo(mid + side * reach, y - reach * lift); g.lineTo(mid, y + half); g.closePath(); g.fill();
-        for (let j = 0; j < n; j++) { // the pinnules, a pair to each step along the pinna, longest at its foot, its edge lobed by them
-          if (rnd() < 0.08) continue; // the odd one gone
-          const t = (j + 0.5) / n;
-          const px0 = mid + side * reach * t;
-          const py0 = y - reach * lift * t;
-          const len = (2.2 + 5.2 * (1 - t) * Math.min(1, reach / (bw * 0.3))) * s;
-          g.fillStyle = tone();
-          for (const up of [-1, 1]) {
-            g.beginPath();
-            g.ellipse(px0 + side * len * 0.25, py0 + up * len * 0.5, len * 0.48, len * 0.7, side * up * 0.5, 0, TAU);
-            g.fill();
-          }
-        }
-        g.strokeStyle = '#a9a888';
-        g.lineWidth = 1.1 * s;
-        g.beginPath(); g.moveTo(mid, y); g.lineTo(mid + side * reach, y - reach * lift); g.stroke();
-      }
-    }
-    g.strokeStyle = '#8e8a68'; // the rachis and the stalk below it, browner at the foot
-    g.lineWidth = 2 * s;
-    g.beginPath(); g.moveTo(mid, foot); g.lineTo(mid, 4 * s); g.stroke();
-    g.strokeStyle = '#7a6a4e';
-    g.lineWidth = 3 * s;
-    g.beginPath(); g.moveTo(mid, h); g.lineTo(mid, foot); g.stroke();
-  });
   inColumn('cotton', (bw) => {
     const rnd = seededRnd(1432);
     const tones = ['#ffffff', '#f6f4ec', '#ece8dc', '#faf8f2'];
@@ -858,7 +757,8 @@ function alongStrip(len: number, lean: number, droop: number, segs: number, t: n
 
 /**
  * A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, a few with a brown flower cluster near the top on one side.
- * `onStem` (the Moor's, #1430) sets each cluster on the stem itself, 70 to 85% of the way up, a tight brown tuft round it, not a bead beside it.
+ * `onStem` (the Moor's, #1430) sets each cluster on the stem itself, 70 to 85% of the way up, a small cluster of crossed brown cards round it, the
+ * stem drawn thick enough there to carry it, so no tuft floats beside a stem too thin to draw.
  */
 export function rushModel(
   random: Random, { height = 0.95, stems = 40, onStem = false }: { height?: number, stems?: number, onStem?: boolean } = {},
@@ -871,11 +771,15 @@ export function rushModel(
     const x = Math.cos(yaw) * random() * 0.12;
     const z = Math.sin(yaw) * random() * 0.12;
     const droop = 0.08 + random() * 0.15;
-    parts.push(strip({ x, z, yaw, len: h, width: 0.017, lean, droop, segs: 3, col: 'rush', taper: 0.85 }));
-    if (onStem && random() < 1 / 3) { // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
-      const at = alongStrip(h, lean, droop, 3, 0.75 + random() * 0.1);
-      const shade = ['#b08050', '#a0743f', '#bc8a58'][Math.floor(random() * 3)]; // lighter than the #6b4a2a it shows, as the shade under the top darkens it
-      for (let k = 0; k < 3; k++) parts.push(strip({ x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.008, yaw: yaw + k * 2.1, len: 0.026, width: 0.02, lean: 0.35 + k * 0.2, droop: 0, segs: 1, col: 'white', taper: 0.4, shade }));
+    const flowers = onStem && random() < 1 / 3; // decided first, as a stem that flowers is drawn thick enough to carry its tuft
+    parts.push(strip({ x, z, yaw, len: h, width: flowers ? 0.026 : 0.017, lean, droop, segs: 3, col: 'rush', taper: flowers ? 0.45 : 0.85 }));
+    if (flowers) { // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
+      const at = alongStrip(h, lean, droop, 3, 0.7 + random() * 0.15);
+      const shade = ['#945b41', '#865233', '#9e6247'][Math.floor(random() * 3)]; // lighter than the #6b4a2a it shows, as the shade under the top darkens it
+      const tuft = [0, 1, 2].map((k) => strip({
+        x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022, yaw: yaw + (k * Math.PI) / 3, len: 0.045, width: 0.03, lean: lean * 0.5, droop: 0, segs: 1, col: 'white', taper: 0.5, shade,
+      }));
+      parts.push(leanNormalsUp(merge(tuft), 1)); // three crossed cards round the stem, lit as a lump, not edge-on slivers
     } else if (!onStem && random() < 0.3) {
       const t = 0.7;
       const head = new THREE.IcosahedronGeometry(0.022, 0).scale(1, 1.6, 1);
@@ -941,47 +845,26 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
   return mat;
 }
 
-/**
- * A patch of bracken (#1430), its fronds about 1 m long before its instance scales them: each frond a card from the bracken column, its bare stalk
- * rising from the ground and its blade of paired pinnae arching over and held out flat. `lie` 0 is summer's, standing; 1 is the autumn's and
- * winter's, the dead fronds slumped and curled over at knee height. The same `random` makes the same fronds at any `lie`, so one can be eased into the other (`lieBetween`).
- */
-export function brackenModel(random: Random, { fronds = 11, lie = 0 }: { fronds?: number, lie?: number } = {}): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let f = 0; f < fronds; f++) {
-    const yaw = random() * TAU; // each frond up from the creeping rhizome on its own, not a crown of them round one heart, so no palm and no star
-    const r = 0.04 + random() * 0.3;
-    const at = random() * TAU; // where it comes up, apart from which way it leans
-    const len = 0.8 + random() * 0.7;
-    const lean = 0.1 + random() * 0.6; // its stalk up, its blade held out and over, some much lower than others so they overlap into a canopy
-    const droop = 0.15 + random() * 0.25;
-    parts.push(strip({
-      x: Math.cos(at) * r, z: Math.sin(at) * r, y: -0.14, yaw, len, width: 0.5 + random() * 0.15, segs: 5, col: 'bracken', taper: 0, // its foot sunk, so the bare stalk is in the litter
-      lean: lean + 0.1 * lie, droop: droop + 0.42 * lie, shade: '#ffffff', // fallen: the blade arched right over, its tip down to the ground, knee high
-    }));
+/** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
+export const MOOR_TUSSOCK = { height: 0.5, blades: 100, width: 0.008, straw: 36, base: true } as const;
+
+/** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. */
+function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
+  const n = geo.getAttribute('normal');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(n, i);
+    v.y += k;
+    v.normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
   }
-  const geo = merge(parts);
-  const normal = geo.getAttribute('normal');
-  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); // lit as the patch's top, from both faces alike
   return geo;
 }
 
-/** Eases a bracken patch between its standing and its fallen shapes (`brackenModel` from the same stream at `lie` 0 and 1), in place. */
-export function lieBetween(geo: THREE.BufferGeometry, standing: THREE.BufferGeometry, fallen: THREE.BufferGeometry, lie: number): void {
-  const out = geo.getAttribute('position');
-  const a = standing.getAttribute('position');
-  const b = fallen.getAttribute('position');
-  for (let i = 0; i < out.count * 3; i++) out.array[i] = a.array[i] + (b.array[i] - a.array[i]) * lie;
-  out.needsUpdate = true;
-}
-
-/** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
-export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
-
 /**
- * A moor tussock (#1430): `blades` fine live blades close packed in a raised crown, arching over the further the further out they lean so the
- * clump is a dome, over a stool of `straw` short bleached blades bent down and crossing round its foot, and a few long dead ones leaning out on the
- * green, the straw on the plain white column in bleached tones.
+ * A moor tussock (#1430): `blades` fine live blades close packed in a raised crown, each rising and arching outward and down, the outer ones
+ * further, so the clump is a fountain with a domed top, over a stool of `straw` short bleached blades bent down from the crown to the ground and
+ * slanting round its foot so they cross, and a few long dead ones leaning on the green, the straw on the plain white column in bleached tones.
  */
 function raisedTussock(random: Random, { height, blades, width, straw }: { height: number, blades: number, width: number, straw: number }): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -989,20 +872,24 @@ function raisedTussock(random: Random, { height, blades, width, straw }: { heigh
   const bleached = ['#dccb98', '#e4d6a8', '#cfbc88']; // on the plain white, as the blade column's tip is still green
   for (let i = 0; i < straw; i++) {
     const at = random() * TAU;
-    const r = 0.05 + random() * 0.1;
-    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.5 + random() * 0.7), yaw: at + (random() - 0.5) * 2.6, len: 0.14 + random() * 0.2, width: width * 1.6, lean: 0.8 + random() * 0.5, droop: 0.8 + random() * 0.5, segs: 3, col: 'white', taper: 0.3, shade: bleached[Math.floor(random() * 3)] }));
+    const r = 0.04 + random() * 0.06;
+    const across = (random() < 0.5 ? -1 : 1) * (0.6 + random() * 0.6); // slanting round the foot, so neighbours cross and none sticks out like a spoke
+    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.6 + random() * 0.5), yaw: at + across, len: 0.16 + random() * 0.18, width: width * 1.6, lean: 0.3 + random() * 0.4, droop: 0.9 + random() * 0.4, segs: 3, col: 'white', taper: 0.3, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < straw / 3; i++) {
     const at = random() * TAU;
-    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.6 + random() * 0.4), width, lean: 0.4 + random() * 0.4, droop: 0.6 + random() * 0.4, segs: 3, col: 'white', taper: 0.5, shade: bleached[Math.floor(random() * 3)] }));
+    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.7 + random() * 0.4), width, lean: 0.2 + random() * 0.3, droop: 0.4 + random() * 0.3, segs: 3, col: 'white', taper: 0.5, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < blades; i++) {
     const at = random() * TAU;
-    const r = random() * 0.06;
-    const u = random(); // how far out it leans, and so how far over it arches
-    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.6, len: height * (0.75 + random() * 0.45) * (1 - u * 0.3), width, lean: 0.06 + u * 0.9, droop: 0.35 + u * 0.5 + random() * 0.15, segs: 3, col: 'blade', taper: 0.7 }));
+    const r = random() * 0.04; // a tight crown
+    const u = Math.sqrt(random()); // how far out it leans, and so how far over it arches: most towards the rim, so the dome is full
+    parts.push(strip({
+      x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.4, len: height * (0.8 + random() * 0.4), width, lean: 0.05 + u * 0.3,
+      droop: 0.5 + u * 0.45 + random() * 0.1, segs: 4, col: 'blade', taper: 0.7, v0: 0.25, // cut above the column's dark foot
+    }));
   }
-  return merge(parts);
+  return leanNormalsUp(merge(parts), 1.2);
 }
 
 /**
@@ -2067,7 +1954,6 @@ export const KIT: Kit = {
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
     litFromAbove: 'lights both faces of a two-sided plant by its own normals, so a card\'s back is not drawn near black',
     columnSpan: 'says where a column is across its page of the atlas',
-    lieBetween: 'eases a brackenModel between its standing and fallen shapes in place',
   },
   pieces: [
     {
@@ -2098,17 +1984,9 @@ export const KIT: Kit = {
       name: 'tussockModel', about: 'A low tussock of grass, or the Moor\'s with fine blades, a straw skirt and a raised base', takes: 'random, { height, blades, width, straw, base }',
       kinds: ['meadow', 'moor'], sample: (kind) => plantSample(kind === 'moor' ? tussockModel(sampleRandom(), MOOR_TUSSOCK) : tussockModel(sampleRandom())),
     },
-    {
-      name: 'brackenModel', about: 'A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other', takes: 'random, { fronds, lie }',
-      kinds: ['summer', 'autumn'], sample: (kind?: string): THREE.Mesh => { // tinted as the Moor tints it (moorCover.ts BRACKEN), as its page is pale for the season's colour
-        const m = moorPlantMaterial();
-        m.color.setHex(kind === 'autumn' ? 0xc47650 : 0x9aa87e);
-        return sampleMesh(brackenModel(sampleRandom(), { lie: kind === 'autumn' ? 1 : 0 }), m);
-      },
-    },
-    { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head, a heather spray, the same in flower, and a bracken frond (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
+    { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
-    { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the bracken and the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
+    { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
     {
