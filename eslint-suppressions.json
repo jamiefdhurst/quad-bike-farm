@@ -1214,7 +1214,7 @@
   },
   "src/world/moorProps.ts": {
     "farm/material-from-kit": {
-      "count": 13
+      "count": 12
     }
   },
   "src/world/motHost.ts": {

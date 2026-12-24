@@ -25,7 +25,7 @@ function colourAt(stops: number[][], m: number): number {
 // Heather is brown most of the year and purple in August and September.
 const HEATHER = [[0, 0x7a6448], [3.5, 0x7d6c48], [6.4, 0x846a50], [7.2, 0xa8689c], [8.7, 0xa2679c], [9.6, 0x86684f]];
 // Bracken is bright green in the spring, green through the summer, rust in the autumn and dead brown in winter.
-const BRACKEN = [[0, 0x8a6a46], [3.3, 0x96683a], [4.2, 0x8cc058], [5, 0x62933f], [8.6, 0x6a9640], [9.6, 0xc06f35], [10.8, 0x93653a]];
+const BRACKEN = [[0, 0x84623c], [3.3, 0x8a6238], [4.2, 0x78a44a], [5, 0x5a8836], [8.6, 0x5f8a38], [9.6, 0xb8692c], [10.8, 0xa65e2a]];
 // Coarse moor grass and rushes: green-yellow in the growing season, straw after.
 const TUSSOCK = [[0, 0xb8aa78], [3.6, 0xa8a868], [4.5, 0x9cb062], [9, 0x9ca868], [10, 0xb8aa78]];
 
