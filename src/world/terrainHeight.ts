@@ -1,7 +1,7 @@
 // Height of the land at any (x, z). Pure function of the layout, used to build
 // the physics heightfield, the visual mesh and to place props and the NPC.
 
-import { slabCrest, slabPlane } from './yardSlab.ts';
+import { DRIVE_RAMP, onDriveFill, outsideSlab, slabCrest, slabPlane } from './yardSlab.ts';
 
 const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -40,6 +40,8 @@ import type { Track } from './track.ts';
 export const HILL_FADE_ON_LANDFORM = 160;
 /** How far past a pond's own radius (in its radii) the ground is eased back to the lie, so the levelled bowl has a shoulder (#946). The ground there falls about 12 degrees, so a shorter one (1.7) made 25 degree banks (#1184). */
 const PONDS_EASE_TO = 2.5;
+/** m either side of a drive's middle that its ramp's fill can reach: its tarmac, its verge and a side of about 1 in 6.4 down 4 m of fill (yardSlab.ts). */
+export const DRIVE_REACH = 35;
 
 /** A bog in the layout: `track` of the way round the Home Loop, or where it is. */
 type BogPlan = { track: number, radius: number } | { track?: undefined, x: number, z: number, radius: number };
@@ -133,6 +135,8 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
   // shelf in the land with banks up and down to it (yardSlab.ts).
   const slabRect = layout.farmstead?.slab;
   const slab = slabRect ? slabPlane(slabRect, yard, yardHeight, layout.farmstead?.yard?.drain ?? { x: yard.x, z0: yard.z, z1: yard.z }) : null;
+  // The drives: the levelled tarmac roads that start or end on it, each ramped down or up its bank at DRIVE_RAMP.
+  const drives = slabRect ? (layout.roads ?? []).filter((r) => r.level && r.surface === 'tarmac' && r.points.some(([px, pz]) => outsideSlab(slabRect, px, pz) === 0)) : [];
 
   // The ground the gravel pit is cut into: the lie at its middle, the whole patch round it eased to it (quarry.groundAt).
   const quarryLevel = quarry ? natural(quarry.pit.x, quarry.pit.z) : 0;
@@ -180,6 +184,15 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
         const crest = slabCrest(slab.rect, x, z);
         const relaid = crest > 0 ? roads.levelAt(x, z, (cx: number, cz: number): number => slab.laid(cx, cz, lie(cx, cz)), (cx: number, cz: number): number => slab.laid(cx, cz, natural(cx, cz))) : null;
         if (relaid) h += (relaid.level - h) * relaid.k * crest;
+      }
+      // And a drive ramps down its bank gentler than the bank, on fill of its own that runs on down it until the ramp meets the land.
+      if (drives.length && outsideSlab(slab.rect, x, z) > 0) {
+        for (const d of drives) {
+          const hit = roads.placeOn(d.id, x, z, DRIVE_REACH);
+          if (!hit) continue;
+          const g = lie(hit.at.x, hit.at.z);
+          h = onDriveFill(slab.laid(hit.at.x, hit.at.z, g, DRIVE_RAMP), slab.laid(hit.at.x, hit.at.z, g), h, hit.d, d.halfWidth);
+        }
       }
     }
     else {

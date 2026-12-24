@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
-import { createTerrainHeight } from '../src/world/terrainHeight.ts';
+import { DRIVE_REACH, createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { createFields } from '../src/world/fields.ts';
 import { RoadMud, DEFAULT_ROAD_MUD_PARAMS } from '../src/world/roadMud.ts';
@@ -11,7 +11,7 @@ import { createMudState, updateMudBuildUp } from '../src/effects/mudBuildUp.ts';
 import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.ts';
 import { floorBlend } from '../src/world/barn.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
-import { BANK, SLAB_FALL, outsideSlab } from '../src/world/yardSlab.ts';
+import { BANK, DRIVE_RAMP, SLAB_FALL, outsideSlab } from '../src/world/yardSlab.ts';
 
 // The yard's slab (#1404): concrete under the tyres, laid flat on a shelf in the land with banks up and down to it, and joined to the stone track at
 // its south-west corner.
@@ -169,8 +169,19 @@ describe('the yard slab stands on a shelf, with banks to the land (#1404)', () =
   for (let x = s.minX - 70; x <= s.maxX + 70; x += 3) for (let z = s.minZ - 70; z <= s.maxZ + 70; z += 3) if (outsideSlab(s, x, z) > 0) ring.push([x, z]);
   const slope = (h, x, z) => Math.hypot(h(x + 1, z) - h(x - 1, z), h(x, z + 1) - h(x, z - 1)) / 2;
 
-  it('reaches no further than 60 m out, past which the land lies as it did', () => {
-    for (const [x, z] of ring) if (outsideSlab(s, x, z) > 60) expect(heights.heightAt(x, z), `(${x}, ${z})`).toBe(before.heightAt(x, z));
+  // Jamie, 24 December, "1. a": the 60 m leaves out the drive's strip, as the drive ramps at 1 in 8 for about 105 m on its bank of fill, along its
+  // line on the plan, unchanged.
+  const drive = LAYOUT.roads.find((r) => r.id === 'farm').points;
+  const toDrive = (x, z) => Math.min(...drive.slice(1).map(([bx, bz], i) => {
+    const [ax, az] = drive[i];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+  }));
+
+  it('reaches no further than 60 m out, past which the land lies as it did, but along the drive', () => {
+    for (const [x, z] of ring) {
+      if (outsideSlab(s, x, z) > 60 && toDrive(x, z) > DRIVE_REACH) expect(heights.heightAt(x, z), `(${x}, ${z})`).toBe(before.heightAt(x, z));
+    }
   });
 
   it('has banks no steeper than 1 in 5, or the land where it was steeper already', () => {
@@ -183,17 +194,21 @@ describe('the yard slab stands on a shelf, with banks to the land (#1404)', () =
     expect(steep).toEqual([]);
   });
 
-  it('brings the drive down its bank in one even ramp, level with the slab at its edge', () => {
+  it('brings the drive down its bank in one even ramp no steeper than 1 in 8, level with the slab at its edge', () => {
     const z = LAYOUT.roads.find((r) => r.id === 'farm').points[0][1];
     expect(Math.abs(heights.heightAt(s.maxX, z) - heights.slab.at(s.maxX, z))).toBeLessThan(0.01);
     let last = heights.heightAt(s.maxX, z);
-    for (let x = s.maxX + 1; x <= s.maxX + 70; x++) {
+    let foot = null;
+    for (let x = s.maxX + 1; x <= s.maxX + 120; x++) {
       const h = heights.heightAt(x, z);
-      expect(last - h, `x ${x}`).toBeGreaterThanOrEqual(-0.01); // only ever down, away from the yard
-      expect(last - h, `x ${x}`).toBeLessThanOrEqual(BANK + 0.01);
+      if (foot === null) expect(last - h, `x ${x}`).toBeGreaterThanOrEqual(-0.01); // only ever down, away from the yard, to its foot
+      expect(last - h, `x ${x}`).toBeLessThanOrEqual(DRIVE_RAMP + 0.01); // a gentler ramp than the bank beside it
+      if (foot === null && h === before.heightAt(x, z)) foot = x;
       last = h;
     }
-    expect(last).toBe(before.heightAt(s.maxX + 70, z)); // and on the land as it lay at its foot
+    expect(foot, 'the ramp meets the land').not.toBeNull();
+    expect(foot - s.maxX).toBeGreaterThan(80); // run on down the drive, longer than the bank
+    expect(last).toBe(before.heightAt(s.maxX + 120, z)); // and on the land as it lay past its foot
   });
 
   it('has nothing near it floating or buried: what stands is as level as it stood, what runs along the ground follows the bank', () => {

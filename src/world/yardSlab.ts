@@ -12,6 +12,15 @@ export const SLAB_FALL = 1 / 80;
  * lets them: it falls about 1 in 12 away from the yard, so a 1 in 8 bank would run 130 m out where the yard stands 6 m over it, and a 1 in 6 one
  * reaches the wood's gate, the hill's fittings and a quad's spot past the track's far bend, which stand where they stood. */
 export const BANK = 1 / 5;
+/** The drive's steepest down its bank to the yard, rise over run: 1 in 8, gentler than the bank so a loaded trailer comes up it in a low gear. It
+ * runs on down the drive on a bank of fill of its own until it meets the land, about 90 m from the yard's edge, with 1 in 5 sides. */
+export const DRIVE_RAMP = 1 / 8;
+/** m either side of the drive's tarmac laid level with it before its sides fall away. */
+const DRIVE_VERGE = 1;
+/** m over which the drive's sides are rounded from that verge, so their edge is no kerb. */
+const DRIVE_CREST = 2;
+/** The drive's sides, rise over run across it: with the ramp's fall along it, their face is no steeper than `BANK` either. */
+const DRIVE_SIDE = Math.sqrt(BANK * BANK - DRIVE_RAMP * DRIVE_RAMP);
 /** m over which a bank's crest is rounded from the flat of the slab, so its edge is no kerb. */
 export const CREST = 8;
 /** m of height over which a bank's toe is rounded into the land. */
@@ -43,7 +52,8 @@ export function slabAt(r: Rect | null | undefined, x: number, z: number): number
 export interface SlabPlane {
   rect: Rect;
   at(x: number, z: number): number;
-  laid(x: number, z: number, h: number): number;
+  /** `bank`: the steepest the ground falls or rises from the slab, `BANK` unless a drive's ramp asks for gentler. */
+  laid(x: number, z: number, h: number, bank?: number): number;
   /** m the plane rises a metre east (x) and south (z). */
   fall: { x: number, z: number };
 }
@@ -66,14 +76,29 @@ function softClamp(v: number, c: number, t: number): number {
 export function slabPlane(rect: Rect, through: { x: number, z: number }, level: number, drain: { x: number, z0: number, z1: number }): SlabPlane {
   const fall = { x: 0, z: Math.sign(drain.z0 - drain.z1) * SLAB_FALL };
   const at = (x: number, z: number): number => level + fall.x * (x - through.x) + fall.z * (z - through.z);
-  const laid = (x: number, z: number, h: number): number => {
+  const laid = (x: number, z: number, h: number, bank = BANK): number => {
     const d = outsideSlab(rect, x, z);
     const p = at(x, z);
     if (d <= 0) return p;
     const run = d < CREST ? d * d / (2 * CREST) : d - CREST / 2; // the bank's run, rounded at its crest
-    const c = BANK * run;
+    const c = bank * run;
     if (Math.abs(h - p) <= c - Math.min(TOE, c)) return h; // the land beyond the bank's toe, as it lay
     return p + softClamp(h - p, c, TOE);
   };
   return { rect, at, laid, fall };
+}
+
+/**
+ * The ground `across` m from a drive's middle, where `h` is the ground as the slab's banks left it, `base` that ground on the middle and `level`
+ * the drive's ramp there. On the tarmac and its verge it is the ramp; beyond, it falls from it at `DRIVE_SIDE`, rounded at the crest and the toe, until
+ * it meets the ground. It is never raised more than the ramp stands over `base`, so the fill fades out where the ramp meets the land.
+ */
+export function onDriveFill(level: number, base: number, h: number, across: number, halfWidth: number): number {
+  const raise = level - base;
+  if (raise <= 0) return h;
+  const s = Math.max(0, across - halfWidth - DRIVE_VERGE);
+  const run = s < DRIVE_CREST ? s * s / (2 * DRIVE_CREST) : s - DRIVE_CREST / 2;
+  const g = level - DRIVE_SIDE * run - h; // how far the side's face stands over the ground
+  const lift = g >= TOE ? g : g <= -TOE ? 0 : (g + TOE) * (g + TOE) / (4 * TOE);
+  return h + Math.min(lift, raise);
 }
