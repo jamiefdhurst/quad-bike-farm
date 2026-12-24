@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Workshop } from '../../src/workshop/workshop.ts';
+import { TAP_DONE } from '../../src/workshop/handJobHost.ts';
 import { YardPick } from '../../src/workshop/yardPick.ts';
 import { ToolBoard } from '../../src/workshop/toolBoard.ts';
 import { Toolbox } from '../../src/items/toolbox.ts';
@@ -407,6 +408,13 @@ export function playJob(s, pit = false) {
     s.keys.delete('KeyE');
     frame(s);
     for (let t = 0; t < SETTLE && s.host.hand && where(s) === before; t += FRAME) frame(s);
+    if (s.host.hand && where(s) === before && promptWords(item.prompt()).keys?.some((k) => k[1] === TAP_DONE)) {
+      // A setting turned and let go waits to be told it is done (#2186): the prompt says a tap of E does, so tap it.
+      s.keys.add('KeyE');
+      item.interact();
+      s.keys.delete('KeyE');
+      frame(s);
+    }
     if (where(s) !== before || !s.host.hand) {
       tries = 0;
       continue;

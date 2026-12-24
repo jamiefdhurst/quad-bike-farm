@@ -11,7 +11,7 @@ import { holdInView } from '../items/heldView.ts';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.ts';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool, type MenuRow } from './benchMenu.ts';
 import { HandJobHost, type HandJobGame } from './handJobHost.ts';
-import { TUNE_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.ts';
+import { TUNE_JOB_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.ts';
 import { FUEL_AIR_KINDS, isFuelAirKind } from './fuelAirSteps.ts';
 import { isKitYardKind, kitWhyNot, silencerOffWhy } from './kitYardSteps.ts';
 import { jobSpec, type HandJobSpec } from './handJob.ts';
@@ -278,9 +278,9 @@ export class Bench {
     };
   }
 
-  /** The toolbox's adjustments this vehicle has jobs by hand for (#1470): its spec's, the main jet only on a two-stroke. */
+  /** The toolbox's adjustments this vehicle has jobs by hand for (#1470): its spec's, the main jet only on a two-stroke, one job a setting (#2186). */
   tuneKindsFor(unit: BenchUnit): string[] {
-    return TUNE_KINDS.filter((k) => jobSpec(unit.model, k) && (TUNE_WAYS[k]?.key !== 'jet' || unit.engine.params.strokes === 2));
+    return TUNE_JOB_KINDS.filter((k) => jobSpec(unit.model, k) && (TUNE_WAYS[k]?.key !== 'jet' || unit.engine.params.strokes === 2));
   }
 
   /** What fitting new tyres to this vehicle takes: { part, count, axle }, or null while its tyres are not worn enough. */

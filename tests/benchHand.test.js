@@ -2240,7 +2240,7 @@ describe('the jobs that can be done with the engine running (#2122)', () => {
   const frame = (t, dt, holding = false) => {
     const host = t.game.bench.hand;
     if (holding && host.hand?.holding) host.holdOn(dt);
-    t.game.input.isDown = () => holding;
+    t.game.input.isDown = (code) => holding && code === 'KeyE'; // E alone: Shift held with it turns a setting the other way (#2186)
     t.game.bench.update(dt);
     if (t.e.isRunning) t.e.update(dt, {});
   };
@@ -2295,7 +2295,10 @@ describe('the jobs that can be done with the engine running (#2122)', () => {
     for (let i = 2; i < revs.length; i++) expect(revs[i], `click ${i}`).toBeLessThan(revs[i - 1]);
     expect(t.e.idleTarget).toBeLessThan(idles[0] - 100);
     expect(host.active).toBe(true);
-    // Let go: the job is done where it got to, and it ticks over there.
+    // Let go: the job waits to be told it is done (#2186), and a tap of E says it is, where it got to; it ticks over there.
+    run(t, 0.1);
+    expect(host.active).toBe(true);
+    press(t);
     run(t, 0.1);
     expect(host.active).toBe(false);
     run(t, 3);

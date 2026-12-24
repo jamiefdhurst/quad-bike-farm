@@ -17,6 +17,7 @@ import { isRecord } from '../core/saveData.ts';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot, type PodRackLike } from './kitYardSteps.ts';
 import type { ItemInteraction, ItemPrompt } from '../items/itemShapes.ts';
 import type { Interactable } from '../interaction/interaction.ts';
+import type { KeyChip } from '../interaction/prompt.ts';
 import { partReport, reportText, middleOf, lookFrom, drawsSomething, shownMiddle, nodeMiddle, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
 import { GLOW, glowPulse } from './yardGlow.ts';
@@ -89,6 +90,13 @@ function isWheelSize(x: unknown): x is WheelSize {
 function emissiveOf(m: THREE.Material): THREE.Color | null {
   return 'emissive' in m && m.emissive instanceof THREE.Color ? m.emissive : null;
 }
+
+const LEAVE_AT = new THREE.Vector3(); // where the vehicle stands, for walking away from it (#2186)
+
+/** The chip on a turned part that says a tap of E is "done" (#2186), as the rack's says a tap takes a load off: the play by hand looks for it. */
+export const TAP_DONE = 'Tap when it is right: done';
+/** The chip that says Shift held with E turns the setting the other way (#2186). */
+export const OTHER_WAY_CHIP = 'Hold it as well to turn the other way';
 
 /** What a turning step's setting reads now: every turner a turn step has says (workshop.ts turnerFor, fuelAirSteps.ts bleedTurner). */
 function readingOf(turner: Turner, stepId: string): string {
@@ -626,10 +634,19 @@ export class HandJobHost {
     // Without the guide the prompt says only what E does with what you hold, never which step it is or what it wants: that is in the manual.
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
     const says = this.names(g.text, part.name);
-    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
-    if (key === g.part && g.with === HAND) return { action: says, hold };
+    const turn = key === g.part && hand.job.waiting ? this.turnChips() : []; // done, and the other way, on the part a setting is turned at (#2186)
+    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down'], ...(tool === g.with ? turn : [])] };
+    if (key === g.part && g.with === HAND) return turn.length ? { action: says, hold, keys: turn } : { action: says, hold };
     if (key === g.part) return { info: `${says}: it wants the ${g.tool}`, keys: [] };
     return { action: `Take hold of the ${part.name}` };
+  }
+
+  /**
+   * The chips on a part whose setting is being turned, while the job waits for you (#2186): a tap of E says it is done, and Shift held with E
+   * turns it the other way (the prompt's words turn round while Shift is down).
+   */
+  turnChips(): KeyChip[] {
+    return [['E', TAP_DONE], ['Shift', OTHER_WAY_CHIP]];
   }
 
   /** A step's words, with the part it is on after them when they don't name it ("Nip it up ...: snug, not tight (the spark plug)"), so the prompt always names what you point at (#222). */
@@ -1100,6 +1117,12 @@ export class HandJobHost {
       return;
     }
     const input = this.game.input;
+    // Shift held with E turns a setting the other way (#2186): read as each hold begins, and by the prompt to say which way it goes.
+    this.hand.job.reverse = !!(input?.isDown?.('ShiftLeft') || input?.isDown?.('ShiftRight'));
+    if (this.walkedAway(unit)) {
+      this.handle(this.hand.job.sayDone(true)); // walked off from an adjustment: it is done where it is (#2186)
+      return;
+    }
     if (this.bench.held && input?.wasPressed?.('KeyB')) return this.putPart('back');
     // B looking at the vehicle stops the job (#2118): getting on it no longer does, so a look that misses a part can't.
     if (input?.wasPressed?.('KeyB') && this.game.player.lookEnabled !== false && this.game.interaction.focused?.unit === unit) {
@@ -1129,6 +1152,18 @@ export class HandJobHost {
     this.placeTool();
     this.glow(dt);
     this.seeThrough(dt);
+  }
+
+  /**
+   * Whether you have walked away from `unit` while its adjustment waits on its turn step, turned at least a click (#2186): further than
+   * `leaveDistance` from where its model stands, ignoring height (you may be down in the pit). Fetching the step's tool first doesn't count.
+   */
+  walkedAway(unit: HandUnit): boolean {
+    const me = this.game.player.position;
+    const job = this.hand?.job;
+    if (!job?.waiting || !job.turned || job.holding || !me) return false;
+    const at = unit.quad.model.getWorldPosition(LEAVE_AT);
+    return Math.hypot(me.x - at.x, me.z - at.z) > this.params.leaveDistance;
   }
 
   /**

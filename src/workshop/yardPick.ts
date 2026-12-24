@@ -207,6 +207,9 @@ export class YardPick {
     const where: Record<string, PartPlace | undefined> = {};
     for (const job of YARD_JOBS) {
       if (!ws.yardShown(unit, job)) continue;
+      // One job for each setting done by hand (#2186): its row's other way is in the job, so only the first is offered. A vehicle with no
+      // job by hand for the row (a car's clutch bite) keeps both ways of the quick way.
+      if (job.row && (job.dir ?? 1) < 0 && job.kinds.some((k) => this.host?.tuneSpec(unit, k))) continue;
       for (const p of this.partFor(unit, job)) {
         list.push({ part: p.part, job });
         where[p.part] ??= p;

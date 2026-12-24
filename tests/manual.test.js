@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { JOBS } from '../src/workshop/benchJobs.ts';
+import { settingJob } from '../src/workshop/tuneSteps.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
@@ -18,9 +19,10 @@ describe('the workshop manual', () => {
   });
 
   it('has a page for every bench job, in some vehicle\'s chapter', () => {
-    expect(MANUAL_KINDS.sort()).toEqual(Object.keys(JOBS).sort());
+    // One page for each setting's job: its other way in ("Wind the idle down") is the same job and turns to it (#2186).
+    expect(MANUAL_KINDS.sort()).toEqual(Object.keys(JOBS).filter((k) => settingJob(k) === k).sort());
     const paged = new Set(chapters.flatMap((c) => c.pages.map((p) => p.kind)));
-    for (const kind of Object.keys(JOBS)) expect(paged.has(kind), kind).toBe(true);
+    for (const kind of Object.keys(JOBS)) expect(paged.has(settingJob(kind)), kind).toBe(true);
   });
 
   it('gives every page its tools, the steps in the bench\'s own order, and its figures', () => {

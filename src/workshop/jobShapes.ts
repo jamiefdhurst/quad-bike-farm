@@ -19,6 +19,11 @@ export interface StepDef {
   each?: number;
   inspect?: boolean;
   part?: string;
+  /** A turn step that waits for you to say it is done (#2186): let go, the job stays on. */
+  untilDone?: boolean;
+  /** A turn step's words as its setting goes up, and down (#2186): the guide and the prompt say the way it is going now. */
+  up?: string;
+  down?: string;
 }
 
 /** A bench job: its name and its steps. A shed job names the `piece` of the shed kit it needs. */
@@ -44,7 +49,7 @@ export type TurnClick = 'moved' | 'stop' | 'end';
 
 /** What moves a setting as a turn step clicks round (#1470), what the guide reads out, and what it says once the job is done. */
 export interface Turner {
-  click(stepId: string): TurnClick;
+  click(stepId: string, way?: number): TurnClick; // `way` +1 or -1: a tuning job's setting goes either way in one job (#2186)
   pace?(stepId: string): number; // how long a click takes, times the step's own: a car's tyre's smaller stroke comes quicker (#2183)
   reading?(stepId: string): string;
   done?(job: FinishedJob): string;

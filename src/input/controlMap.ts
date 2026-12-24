@@ -28,7 +28,8 @@ export const CONTEXTS = {
     keys: [
       ['KeyW', 'press', 'Walk forwards'], ['KeyS', 'press', 'Walk back'], ['KeyA', 'press', 'Walk left'], ['KeyD', 'press', 'Walk right'],
       ['KeyE', 'press', 'Use what you are looking at: pick up, open, read, switch, hook on or off, ring, right a tipped vehicle, join a girl by the fire, in the hut or for tea'],
-      ['KeyE', 'hold', 'Anything that takes time: pour, fill, wash, fork, strap, top up'],
+      ['KeyE', 'hold', 'Anything that takes time: pour, fill, wash, fork, strap, top up, turn a setting by hand (a tap says it is done)'],
+      ['ShiftLeft', 'hold', 'Held with E on a setting by hand, turn it the other way'],
       ['Space', 'press', 'Get on or in the vehicle you are looking at: ride it, the back, a seat beside her, or ask her to pull up for you'],
       ['KeyG', 'press', 'Put down what you hold'],
       ['KeyB', 'press', 'Back out of a job by hand: looking at the vehicle, it stops the job'],
