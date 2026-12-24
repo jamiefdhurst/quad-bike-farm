@@ -405,7 +405,7 @@ body {
   width: 200px;
   height: 10px;
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: 5px;
   overflow: hidden;
 }
 
@@ -431,6 +431,7 @@ body {
 
 .meter-stop {
   width: 5px;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.5) 0 2px, rgba(255, 255, 255, 0.4) 2px 4px); /* shows over the fill too */
 }
 
 .meter-lo {
@@ -459,13 +460,17 @@ body {
 .meter-stock {
   width: 2px;
   margin-left: -1px;
-  background: #fff;
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85); /* dark with a light edge: it shows over the fill and the bare bar alike */
 }
 
 .meter-word {
   min-width: 5.5em;
   text-align: left;
+}
+
+.meter-word:empty {
+  display: none;
 }
 
 .meter[data-zone='good'] .meter-word {

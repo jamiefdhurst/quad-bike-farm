@@ -168,7 +168,7 @@ export class Hud {
       return;
     }
     const el = this.meterEl ?? this.buildMeter();
-    const [bar, band, past, fill, stock, lo, hi, word] = Array.from(el.querySelectorAll<HTMLElement>('[data-part]'));
+    const [bar, band, past, fill, lo, hi, stock, word] = Array.from(el.querySelectorAll<HTMLElement>('[data-part]'));
     const pc = (x: number): string => `${(x * 100).toFixed(1)}%`;
     el.dataset.kind = m.kind;
     el.dataset.zone = m.zone ?? 'none';
@@ -199,7 +199,7 @@ export class Hud {
       return e;
     };
     const bar = part('meter-bar');
-    bar.append(part('meter-band'), part('meter-past'), part('meter-fill'), part('meter-stock'), part('meter-stop meter-lo'), part('meter-stop meter-hi'));
+    bar.append(part('meter-band'), part('meter-past'), part('meter-fill'), part('meter-stop meter-lo'), part('meter-stop meter-hi'), part('meter-stock')); // stops and the mark over the fill
     el.append(bar, part('meter-word', 'span'));
     this.meterEl = el;
     return el;
