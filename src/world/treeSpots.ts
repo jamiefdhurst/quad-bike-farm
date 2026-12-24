@@ -14,12 +14,14 @@ import type { RoadNetwork } from './roads.ts';
 /** The farm's hedgerow oaks (#1217): how far apart, and what they keep clear of. */
 export const HEDGE_OAKS = {
   first: [15, 60], // m along a line to its first oak
-  gap: [50, 100], // m between oaks along a line: about 50 over the 4.7 km of the farm's hedges that take them
+  gap: [35, 55], // m between oaks along a line (#1448: 50 to 100 left most hedges with none once the clear ground was taken out)
+  outerGap: [25, 40], // m between them in the farm's outer hedges, the older ones along Back Lane and the lane
   gatewayClear: 6, // m beyond a gateway's half-width kept clear, so a crown doesn't hang over the gap
   endClear: 6, // m kept from each end of a line, where it meets the next hedge at a corner
   farmsteadClear: 10, // m round the farmstead's outline with no oak: the yard, the stackyard, the orchard and the garden have none
   homeLoopClear: 8, // m from the Home Loop's line, which isn't one of `layout.roads`, so the track rule doesn't see it
   oakClear: 25, // m from the hill's own hedgerow oaks (`layout.hill.hedgeOaks`)
+  apart: 12, // m at least between two oaks on a line, where one drawn in a gateway's clear ground is stood just past it instead
 };
 /** The lines that have trees of their own, or none: the wood's and the pit's (their own trees), and the drive's short line with its gates. */
 const OWN_TREES = ['wood', 'pit', 'drive'];
@@ -48,20 +50,26 @@ export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => n
   for (const h of fields.hedges) {
     const between: unknown = h.between ?? []; // the fields a hedge is between, a list on every hedge that has them
     const ownTrees = isList(between) && between.some((b) => OWN_TREES.some((t) => t === b));
-    for (let s = P.first[0] + random() * (P.first[1] - P.first[0]); s < h.length - P.endClear; s += P.gap[0] + random() * (P.gap[1] - P.gap[0])) {
+    const gap = isList(between) && between.includes('out') ? P.outerGap : P.gap;
+    let lastAt = -Infinity; // where the last oak on this line stood
+    for (let s = P.first[0] + random() * (P.first[1] - P.first[0]); s < h.length - P.endClear; s += gap[0] + random() * (gap[1] - gap[0])) {
       const across = (random() - 0.5) * 0.6; // in the hedge, a little either side of its line
       const v = random() < 0.5 ? 0 : 1;
       const sc = 1.35 + random() * 0.6;
       const yaw = random() * Math.PI * 2;
       if (ownTrees) continue;
-      if (h.gaps.some((g) => Math.abs(s - g.at) < g.half + P.gatewayClear)) continue;
-      const x = h.x1 + h.dx * s - h.dz * across;
-      const z = h.z1 + h.dz * s + h.dx * across;
+      // One drawn by a gateway stands just past its clear ground instead (#1448), so a short hedge with a gate in it still has its oaks.
+      const by = h.gaps.find((g) => Math.abs(s - g.at) < g.half + P.gatewayClear);
+      const at = by ? by.at + by.half + P.gatewayClear + 0.5 : s;
+      if (by && (at > h.length - P.endClear || h.gaps.some((g) => Math.abs(at - g.at) < g.half + P.gatewayClear) || at - lastAt < P.apart)) continue;
+      const x = h.x1 + h.dx * at - h.dz * across;
+      const z = h.z1 + h.dz * at + h.dx * across;
       if (yard && pointInPolygon(yard, x, z, -P.farmsteadClear)) continue;
       if (loop && loop.distanceTo(x, z, P.homeLoopClear + 1) < P.homeLoopClear) continue;
       if (hillOaks.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < P.oakClear)) continue;
       const t = { kind: 'tree', name: 'a hedgerow oak', x, z, corners: circleCorners(x, z, OAK_TRUNK * sc), solid: true };
       if (placementBreaks(t, layout, ctx).length) continue;
+      lastAt = at;
       out.push({ x, z, v, s: sc, yaw });
     }
   }
