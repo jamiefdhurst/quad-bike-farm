@@ -64,6 +64,7 @@ export function buildPlugPart(reading: PartReading): THREE.Group {
   // The feeler gauge: its blade slid into the gap from your side and a little to the right, falling away towards you out of the bottom of
   // the view to the rest of the gauge in your other hand (it doesn't turn with the plug).
   const gauge = new THREE.Group();
+  gauge.name = 'gauge'; // left out of a plug lying on the bench or in the scrap bin (workshop/scrapBin.ts)
   const along = new THREE.Vector3(0.6, -0.35, 1).normalize();
   const len = 0.12; // its far end, at (0.059, 0.046, 0.098), is out of shot
   const b = add(gauge, new THREE.BoxGeometry(0.004, len, gap * 0.9), std(0xb9bcbe, 0.25, 0.85), 0, 0, 0);

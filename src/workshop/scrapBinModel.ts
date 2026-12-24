@@ -10,6 +10,7 @@ import { drumPaintMaterial, oilRunGeometry, stainMaterial, wetOilMaterial, works
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { dentIn } from '../world/kits/metal.ts';
 import { trimMaterial } from '../vehicle/detail/trim.ts';
+import { buildHeldPart } from './partModels.ts';
 
 /** The drum's size in metres: a 25 litre drum's, about 0.3 m across and 0.45 m tall, and how high its bed of scrap comes. */
 export const SCRAP_BIN = { r: 0.15, h: 0.45, wall: 0.0012, bed: 0.31, hoops: [0.15, 0.3] };
@@ -320,3 +321,27 @@ export function binSpots(n: number): { x: number, y: number, z: number, yaw: num
   }
   return spots;
 }
+
+/** Lays copies of old parts' models on the bed at `binSpots`, each as it looked held up (workshop/scrapBin.ts does the same in the game). */
+export function layInBin(bin: THREE.Object3D, models: THREE.Object3D[]): void {
+  binSpots(models.length).forEach((s, i) => {
+    const m = models[i];
+    const gauge = m.getObjectByName('gauge'); // the feeler gauge was in your other hand, not in the plug
+    if (gauge) gauge.visible = false;
+    m.position.set(s.x, s.y, s.z);
+    m.rotation.set(0, s.yaw, Math.PI / 2, 'YXZ'); // on its side, as it falls
+    bin.add(m);
+  });
+}
+
+/** The look bench's poses (tools/bench.mjs --pose): tipped towards the close-up so the bed shows, and the same with old parts thrown in. */
+export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
+  { name: 'tipped', pose: (model) => void (model.rotation.z = -0.75) },
+  {
+    name: 'parts',
+    pose: (model) => {
+      model.rotation.z = -0.75;
+      layInBin(model, [buildHeldPart({ part: 'plug', kind: 'oily', gap: 0.7 }), buildHeldPart({ part: 'piston', kind: 'deep', scuff: 0.6 })]);
+    },
+  },
+];
