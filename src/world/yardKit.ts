@@ -15,7 +15,7 @@ import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { GUTTER_CUT, GUTTER_LIFT, gutterParts, type GutterPart } from './yardGutter.ts';
+import { GUTTER_CUT, GUTTER_LIFT, gutterParts } from './yardGutter.ts';
 import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
@@ -296,18 +296,16 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   }
   // The drain: a dished concrete gutter cast into the slab, falling north to the gully under the grate (yardGutter.ts, #1404). The ground isn't drawn over it.
   if (k.drain) {
-    const geometry = ({ positions, uvs }: GutterPart): THREE.BufferGeometry => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v * 0.5), 2)); // the poured concrete's tile is 2 m
-      g.computeVertexNormals();
-      return g;
-    };
-    const parts = gutterParts(k.drain, ground);
-    // Drawn in front of the slab where they meet it, so no seam flickers between (yardGutter.ts): its own copies of the shared concrete.
-    const inFront = (m: THREE.Material): THREE.Material => Object.assign(m.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    b.add(inFront(paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 })), geometry(parts.dish)); // the slab's own weathered grey (yardGround.ts)
-    b.add(inFront(paletteMaterial('concrete', { colour: 0x4a453d, wear: 1 })), geometry(parts.invert)); // the wet, silted line down its middle
+    const { positions, uvs, normals, wet } = gutterParts(k.drain, ground);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v * 0.5), 2)); // the poured concrete's tile is 2 m
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); // the dish's own curve, smooth across it (yardGutter.ts)
+    // The slab's grey on the lips, grading down the dish to the damp, silted invert: darker and a touch cooler, but still concrete, not tar.
+    g.setAttribute('color', new THREE.Float32BufferAttribute(wet.flatMap((w) => [1 - 0.3 * w, 1 - 0.29 * w, 1 - 0.25 * w]), 3));
+    // Drawn in front of the slab where they meet it, so no seam flickers between (yardGutter.ts): its own copy of the shared concrete.
+    const inFront = (m: THREE.Material): THREE.Material => Object.assign(m.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexColors: true });
+    b.add(inFront(paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 })), g); // the slab's own weathered grey (yardGround.ts)
   }
   const group = b.group();
   group.name = 'yardFurniture';
