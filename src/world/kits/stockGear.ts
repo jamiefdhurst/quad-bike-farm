@@ -190,12 +190,14 @@ function endPlate(side: number): THREE.BufferGeometry {
     uv.push(...ta, ...tb, ...tc);
   };
   const faces = THREE.ShapeUtils.triangulateShape(outline, []);
+  const inner = (z: number): number => (side < 0 ? 0.25 : 0.375) + (z + FEED_TROUGH.plateHalf) * 0.833; // the inside: the steel past the mud, with the feed's grime low down
   for (const [x, facing] of [[xo, side], [xo - side * 0.004, -side]]) { // its outer face, and its inner face into the trough
     for (const [ia, ib0, ic0] of faces) {
       const [a, b, c] = [outline[ia], outline[ib0], outline[ic0]];
       const nx = (b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y); // which way x the triangle faces as given
       const [q, r] = nx * facing > 0 ? [b, c] : [c, b];
-      tri([x, a.y, a.x], [x, q.y, q.x], [x, r.y, r.x], [uAt(a.x), vAt(a.y)], [uAt(q.x), vAt(q.y)], [uAt(r.x), vAt(r.y)]);
+      const u = facing === side ? uAt : inner;
+      tri([x, a.y, a.x], [x, q.y, q.x], [x, r.y, r.x], [u(a.x), vAt(a.y)], [u(q.x), vAt(q.y)], [u(r.x), vAt(r.y)]);
     }
   }
   const xi = xo - side * flange;
@@ -306,28 +308,30 @@ interface Pellet { across: number; along: number; turn: number; size: number }
 function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): void } {
   const { length, sheet, bottomY, feedTop } = FEED_TROUGH;
   const half = length / 2 - 0.006;
-  const cols = 16;
-  const rows = 4;
+  const cols = 28;
+  const rows = 6;
   const top = new THREE.PlaneGeometry(1, 1, cols, rows).toNonIndexed(); // the layer's top: x along, y across, laid flat below
   const topCount = top.getAttribute('position').count;
   const unitTop: Array<[number, number]> = [];
   const tp = top.getAttribute('position');
   for (let i = 0; i < topCount; i++) unitTop.push([tp.getX(i) * 2 * half, tp.getY(i) * 2]);
-  const pellets: Pellet[] = Array.from({ length: 90 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 }));
+  const pellets: Pellet[] = Array.from({ length: 110 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 }));
   const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
   const chipUv = chip.getAttribute('uv');
   for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.3 + chipUv.getX(i) * 0.03, 0.6 + chipUv.getY(i) * 0.03); // a pellet's speck of the feed's colour, not a stripe across it
   const chipPos = chip.getAttribute('position');
   const chipCount = chipPos.count;
-  const spilt: Pellet[] = Array.from({ length: 26 }, () => { // spilt over the rim onto the ground round it, more by the ends where she noses it out
-    const side = random() < 0.5 ? -1 : 1;
-    return { across: side * (FEED_TROUGH.plateHalf + 0.02 + Math.pow(random(), 2) * 0.22), along: (random() * 2 - 1) * (half + 0.08) * Math.sqrt(random()), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 };
+  const spilt: Pellet[] = Array.from({ length: 28 }, (_, k) => { // spilt over the rim onto the ground round it: both long sides in turn, spread along them, and a few off each end
+    const side = k % 2 ? 1 : -1;
+    if (k >= 24) return { across: (random() * 2 - 1) * 0.15, along: side * (half + 0.03 + random() * 0.12), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 };
+    return { across: side * (FEED_TROUGH.plateHalf + 0.02 + Math.pow(random(), 2) * 0.22), along: -(half + 0.05) + ((Math.floor(k / 2) + random()) / 12) * 2 * (half + 0.05), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 };
   });
   const geo = mergeGeometries([top, ...pellets.map(() => chip.clone()), ...spilt.map(() => chip.clone())]);
   if (!geo) throw new Error('the feed layer did not merge');
   const pos = geo.getAttribute('position');
   const uvs = geo.getAttribute('uv');
-  const lump = (x: number, a: number): number => (1 - a * a) * (0.013 + 0.005 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7) + 0.005 * Math.sin(x * 4.3 + 1)); // heaped in the middle and in drifts along it, never below where it meets the sides
+  const lump = (x: number, a: number): number => (1 - a * a) * (0.02 + 0.007 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7) + 0.009 * Math.sin(x * 4.3 + 1)); // heaped in the middle and in drifts along it
+  const edge = (x: number, a: number): number => 0.007 * Math.sin(x * 6.1 + a * 2) + 0.004 * Math.sin(x * 15.7 - a); // where it meets the sides, up and down along them as it was poured
   let shown = -1;
   const mesh = new THREE.Mesh(geo, feedMaterial());
   mesh.name = 'trough feed';
@@ -359,13 +363,16 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     const y = bottomY + sheet + 0.004 + l * (feedTop - bottomY - sheet);
     const w = troughWidthAt(y) - 0.003;
     unitTop.forEach(([x, a], i) => {
-      pos.setXYZ(i, x, y + lump(x, a) * Math.min(1, w / 0.1), -a * w); // across as -z, so it faces up
+      const ye = Math.max(bottomY + sheet + 0.002, y + edge(x, Math.sign(a)) * Math.min(1, w / 0.1)); // this column's own height at the sides
+      const we = troughWidthAt(ye) - 0.003;
+      pos.setXYZ(i, x, ye + lump(x, a) * Math.min(1, we / 0.1), -a * we); // across as -z, so it faces up
       uvs.setXY(i, x / 0.1, (-a * w) / 0.1); // the feed's texture a tile every 10 cm, as in the bucket
     });
     pellets.forEach((p, k) => {
       const cx = p.along;
       const cz = p.across * Math.max(0, w - 0.014); // kept a pellet's length in from the sides
-      place(k, p, cx, y + lump(cx, -p.across) * Math.min(1, w / 0.1) + p.size * 0.4, cz);
+      const ye = Math.max(bottomY + sheet + 0.002, y + edge(cx, Math.sign(-p.across)) * Math.min(1, w / 0.1)); // on the layer as it lies there
+      place(k, p, cx, ye + lump(cx, -p.across) * Math.min(1, w / 0.1) + p.size * 0.4, cz);
     });
     pos.needsUpdate = true;
     uvs.needsUpdate = true;
