@@ -9,7 +9,7 @@
 //   gritstone  a weathered gritstone block or boulder with lichen and moss (the field landmarks, the Moor)
 //   pit        flint and gravel in a sandy matrix for the Old Pit's stones and boulders
 //   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
-//   hardcore   crushed limestone compacted into a farm track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
+//   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 
 import { canvasTexture } from '../outbuildingProps.ts';
 import { ShaderMaterial, CustomBlending, AddEquation, DstColorFactor, SrcColorFactor, type CanvasTexture } from 'three';
@@ -419,7 +419,7 @@ function field(random: () => number): Texture {
 export const HARDCORE_TILE = { across: 4.2, along: 8.4 };
 
 /**
- * Hardcore (#1447): a farm track of crushed grey and buff limestone compacted hard, as a strip across the track that repeats along it (u across,
+ * Hardcore (#1447): a stone track of crushed grey and buff limestone compacted hard, as a strip across the track that repeats along it (u across,
  * v along). Two smoother, darker wheel lines 0.8 m either side of the middle, a crown of looser stone between them with grass in broken runs, and
  * the edges ragged where the verge's grass creeps over the stone. 512 by 1024, about 8 mm a texel.
  */
