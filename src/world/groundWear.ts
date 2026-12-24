@@ -6,6 +6,19 @@
 import { isFiniteNumber, isInteger } from '../core/saveData.ts';
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
+
+/**
+ * Where tyres never wear the ground: the yard round the barn, everything that is tarmac or concrete (the roads, the village's hard ground and the
+ * farmstead's slab, #1404), the stone tracks (#689), and what `built` says is a floor or a building's footprint.
+ */
+export function hardGround({ yard, tarmacAt, stoneAt, built }: {
+  yard: { x: number, z: number, radius: number },
+  tarmacAt: (x: number, z: number) => number,
+  stoneAt: (x: number, z: number) => number,
+  built: (x: number, z: number) => boolean,
+}): (x: number, z: number) => boolean {
+  return (x, z) => Math.hypot(x - yard.x, z - yard.z) < yard.radius || tarmacAt(x, z) > 0.3 || stoneAt(x, z) > 0.3 || built(x, z);
+}
 const THAW_SHOWS = 0.002; // thaw under this rounds to nothing in the texture
 const smoothstep = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a), 0, 1);

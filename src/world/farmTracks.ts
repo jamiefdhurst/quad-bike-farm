@@ -11,9 +11,9 @@ export const STONE_TRACKS_PLAN = {
   verge: 1.5,
   // North: out of the yard by its gateway at (546, 232), then along inside Top Field, 4 m off the hedge to Lane Field, to the pit's farm gate at (720, 150).
   north: [[546, 320], [546, 250], [546, 232], [550, 222], [580, 222], [618, 221], [668, 205], [714, 191], [716, 170], [717, 155], [720, 150], [724, 150]],
-  // South: out of the yard by the gateway at (420, 440), down inside Hay Meadow past the sheep field's gate, through its gateway to Brook Meadow, over the
+  // South: off the yard's slab, which it starts 2 m onto so the two meet across its width (#1404), out of the yard by the gateway at (420, 440), down inside Hay Meadow past the sheep field's gate, through its gateway to Brook Meadow, over the
   // farm bridge at (424, 572) and on south to (424, 720). It keeps 4 m inside Brook Meadow, off the line it shares with Hill Pasture.
-  south: [[456, 418], [436, 428], [421, 438], [420, 446], [419.5, 458], [421, 500], [424, 538], [424, 560], [424, 584], [424, 640], [424, 720]],
+  south: [[466, 413], [436, 428], [421, 438], [420, 446], [419.5, 458], [421, 500], [424, 538], [424, 560], [424, 584], [424, 640], [424, 720]],
 };
 
 /** The farm bridge over the river's head (#565 put its place at (420, 572)), on the south track: the deck runs along the track, which crosses at plan x 424. */
