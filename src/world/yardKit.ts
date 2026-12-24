@@ -19,15 +19,13 @@ import { GUTTER_CUT, GUTTER_LIFT, gutterParts } from './yardGutter.ts';
 import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
+import { yardBaysTexture } from './terrain.ts';
 import { Track } from './track.ts';
 import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, baleJitter, GEAR_AT, YARD_POST } from './yardPlaces.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
-
-/** How much brighter, in linear light, the gutter's concrete is than the palette's, so its lips match the slab beside them on screen: (135 / 77) ** 2.2. */
-const GUTTER_MATCH = 3.4;
 
 /** The builders' context as the yard's pieces read it. */
 type YardContext = Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'>;
@@ -305,16 +303,16 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     const { positions, uvs, normals, wet } = gutterParts(k.drain, ground);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v * 0.5), 2)); // the poured concrete's tile is 2 m
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v / 12), 2)); // the slab's bays, 12 m to a tile, as the ground lays them
     g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); // the dish's own curve, smooth across it (yardGutter.ts)
     // The slab's concrete on the lips, only darkened down the dish to the damp, silted invert, about an eighth darker and a touch cooler.
     g.setAttribute('color', new THREE.Float32BufferAttribute(wet.flatMap((w) => [1 - 0.13 * w, 1 - 0.125 * w, 1 - 0.11 * w]), 3));
-    // Drawn in front of the slab where they meet it, so no seam flickers between (yardGutter.ts): its own copy of the shared concrete, its texture kept.
-    const concrete = paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 }); // the slab's own weathered grey (yardGround.ts)
-    const material = Object.assign(concrete.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexColors: true });
-    // The slab is the ground's shader painting its own map, not this material, and the palette's concrete drew at 0.58 of its brightness on screen
-    // (round 6: lips 77 against the slab's 135). Lifted in linear light by that ratio to the screen's power, so its lips land on the slab's grey.
-    material.color.multiplyScalar(GUTTER_MATCH);
+    // The slab is the ground's shader, not a material: its painted grey (yardGround.ts) times its bays' light and shade, doubled (terrain.ts). The
+    // gutter is drawn the same, the bays' own texture over that grey, so its lips are the slab's concrete; drawn in front of the slab where they meet it.
+    const material = Object.assign(paletteMaterial('concrete', { wear: 0.8 }).clone(), {
+      map: yardBaysTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexColors: true,
+    });
+    material.color.set(0x7d786d).multiplyScalar(2);
     const gutter = new THREE.Mesh(g, material);
     gutter.name = 'yardGutter';
     gutter.receiveShadow = true;

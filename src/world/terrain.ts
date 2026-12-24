@@ -25,6 +25,16 @@ import type { NeighbourLand } from './patchwork.ts';
 import type { WearTiles } from './wearTiles.ts';
 import type { FarLandLayout } from './farLandView.ts';
 
+let yardBays: THREE.Texture | null = null;
+/** The yard slab's bays (the concrete kit's), drawn once and shared by the ground's shader and the drain's gutter (yardKit.ts), so the two are one concrete. */
+export function yardBaysTexture(): THREE.Texture {
+  if (!yardBays) {
+    yardBays = concreteTexture(streamFor('yardBays'), 'bays');
+    yardBays.wrapS = yardBays.wrapT = THREE.RepeatWrapping; // the gutter's uvs run on past one tile; the ground's shader takes its own fract
+  }
+  return yardBays;
+}
+
 export { patchAt } from './patchwork.ts';
 
 type GroundPlanInput = Parameters<typeof createGroundPlan>[0];
@@ -207,7 +217,7 @@ export function createTerrain(
   // The yard's slab close to (#1404): the concrete kit's bays, laid over its rectangle, and the drain's gutter cut out of the ground for its own mesh.
   const slabRect = layout.farmstead?.slab;
   const drain = layout.farmstead?.yard?.drain;
-  const yardMap = slabRect ? concreteTexture(streamFor('yardBays'), 'bays') : blank;
+  const yardMap = slabRect ? yardBaysTexture() : blank;
   yardMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const yard = {
     map: yardMap,

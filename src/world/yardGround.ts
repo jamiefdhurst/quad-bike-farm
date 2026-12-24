@@ -145,7 +145,7 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
   // The central drain is its own dished gutter (yardGutter.ts, #1404): here only the damp either side of it, darkest round the gully where it all runs.
   if (marks.drain) {
     const d = marks.drain;
-    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(62,60,55,0.22)', 1.3);
+    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(62,60,55,0.1)', 2.2); // faint and wide, so it shades off rather than lining the lips
     blob(c, ctx, s, d.x, d.z1, 1.6, 1.4, 'rgba(30,29,27,0.4)');
   }
 }
