@@ -775,7 +775,7 @@ export function rushModel(
     parts.push(strip({ x, z, yaw, len: h, width: flowers ? 0.026 : 0.017, lean, droop, segs: 3, col: 'rush', taper: flowers ? 0.45 : 0.85 }));
     if (flowers) { // where the stem is, as `strip` draws it, so the tuft is on it and not beside it
       const at = alongStrip(h, lean, droop, 3, 0.7 + random() * 0.15);
-      const shade = ['#945b41', '#865233', '#9e6247'][Math.floor(random() * 3)]; // lighter than the #6b4a2a it shows, as the shade under the top darkens it
+      const shade = ['#7e613b', '#725836', '#86673f'][Math.floor(random() * 3)]; // lighter and yellower than the #6b4a2a it shows, as the light on it reddens and darkens it
       const tuft = [0, 1, 2].map((k) => strip({
         x: x + Math.cos(yaw) * at.out, z: z + Math.sin(yaw) * at.out, y: at.up - 0.022, yaw: yaw + (k * Math.PI) / 3, len: 0.045, width: 0.03, lean: lean * 0.5, droop: 0, segs: 1, col: 'white', taper: 0.5, shade,
       }));
@@ -846,7 +846,7 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
 }
 
 /** The Moor's tussock (#1430): many fine blades from a raised crown, with last year's straw round its foot. */
-export const MOOR_TUSSOCK = { height: 0.5, blades: 100, width: 0.008, straw: 36, base: true } as const;
+export const MOOR_TUSSOCK = { height: 0.5, blades: 120, width: 0.008, straw: 36, base: true } as const;
 
 /** Leans a plant's normals up by `k` (#1430), so the heart of a dense clump is lit nearly as its top and not drawn near black. */
 function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
@@ -862,9 +862,9 @@ function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeomet
 }
 
 /**
- * A moor tussock (#1430): `blades` fine live blades close packed in a raised crown, each rising and arching outward and down, the outer ones
- * further, so the clump is a fountain with a domed top, over a stool of `straw` short bleached blades bent down from the crown to the ground and
- * slanting round its foot so they cross, and a few long dead ones leaning on the green, the straw on the plain white column in bleached tones.
+ * A moor tussock (#1430): `blades` fine live blades close packed in a raised crown, arching over the further the further out they lean so the
+ * clump is a dome, over a stool of `straw` short bleached blades bent down and crossing round its foot, and a few long dead ones leaning out on the
+ * green, the straw on the plain white column in bleached tones.
  */
 function raisedTussock(random: Random, { height, blades, width, straw }: { height: number, blades: number, width: number, straw: number }): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -872,24 +872,20 @@ function raisedTussock(random: Random, { height, blades, width, straw }: { heigh
   const bleached = ['#dccb98', '#e4d6a8', '#cfbc88']; // on the plain white, as the blade column's tip is still green
   for (let i = 0; i < straw; i++) {
     const at = random() * TAU;
-    const r = 0.04 + random() * 0.06;
-    const across = (random() < 0.5 ? -1 : 1) * (0.6 + random() * 0.6); // slanting round the foot, so neighbours cross and none sticks out like a spoke
-    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.6 + random() * 0.5), yaw: at + across, len: 0.16 + random() * 0.18, width: width * 1.6, lean: 0.3 + random() * 0.4, droop: 0.9 + random() * 0.4, segs: 3, col: 'white', taper: 0.3, shade: bleached[Math.floor(random() * 3)] }));
+    const r = 0.05 + random() * 0.1;
+    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown * (0.5 + random() * 0.7), yaw: at + (random() - 0.5) * 2.6, len: 0.14 + random() * 0.2, width: width * 1.6, lean: 0.8 + random() * 0.5, droop: 0.8 + random() * 0.5, segs: 3, col: 'white', taper: 0.3, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < straw / 3; i++) {
     const at = random() * TAU;
-    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.7 + random() * 0.4), width, lean: 0.2 + random() * 0.3, droop: 0.4 + random() * 0.3, segs: 3, col: 'white', taper: 0.5, shade: bleached[Math.floor(random() * 3)] }));
+    parts.push(strip({ x: Math.cos(at) * 0.03, z: Math.sin(at) * 0.03, y: crown, yaw: at, len: height * (0.6 + random() * 0.4), width, lean: 0.4 + random() * 0.4, droop: 0.6 + random() * 0.4, segs: 3, col: 'white', taper: 0.5, shade: bleached[Math.floor(random() * 3)] }));
   }
   for (let i = 0; i < blades; i++) {
     const at = random() * TAU;
-    const r = random() * 0.04; // a tight crown
-    const u = Math.sqrt(random()); // how far out it leans, and so how far over it arches: most towards the rim, so the dome is full
-    parts.push(strip({
-      x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.4, len: height * (0.8 + random() * 0.4), width, lean: 0.05 + u * 0.3,
-      droop: 0.5 + u * 0.45 + random() * 0.1, segs: 4, col: 'blade', taper: 0.7, v0: 0.25, // cut above the column's dark foot
-    }));
+    const r = random() * 0.06;
+    const u = random(); // how far out it leans, and so how far over it arches
+    parts.push(strip({ x: Math.cos(at) * r, z: Math.sin(at) * r, y: crown, yaw: at + (random() - 0.5) * 0.6, len: height * (0.75 + random() * 0.45) * (1 - u * 0.3), width, lean: 0.06 + u * 0.9, droop: 0.35 + u * 0.5 + random() * 0.15, segs: 3, col: 'blade', taper: 0.7 }));
   }
-  return leanNormalsUp(merge(parts), 1.2);
+  return merge(parts);
 }
 
 /**
