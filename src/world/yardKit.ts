@@ -177,7 +177,7 @@ const TWINE = 0.0018; // a strand of baler twine's radius
 
 /**
  * The gear on the barn's east end wall by piece, each a list of parts in the gear's frame: a green steel hose reel on a backplate with its hose
- * wound on in turns and its tail on the ground to the nozzle, a dented galvanised bucket under it with water in the bottom, a yard broom and a
+ * wound on in turns and its tail on the ground to the nozzle, a dented galvanised bucket beside it with water in the bottom, a yard broom and a
  * square shovel leant on the wall, and a hank of blue baler twine on a nail. `floor(x, z)` is the ground's height there, so what stands on it
  * stands on it where it is. The pieces are named for tests/barnGear.test.js, which checks each meets the ground, the wall or what it hangs on.
  */
@@ -479,8 +479,8 @@ const LAMP = { y: 5.62, clampY: [5.49, 5.75] }; // the lamp's plate's height up 
 
 /**
  * The timber pole and its floodlight (#1405), in the pole's frame: a creosoted pole in a concrete collar, a galvanised flat bracket held to it
- * just under its top by two clamp bands bolted at the sides, a short knuckle arm off the bracket with the PIR under it, and on it a galvanised
- * work lamp (the detail kit's) tipped down at the yard to the south (+z), nothing standing out past it but the lamp's own head. The conduit
+ * just under its top by two clamp bands bolted at the sides, a short knuckle arm off the bracket with the PIR under it, and on it the yard's own
+ * galvanised floodlight, its glass with prisms, tipped down at the yard to the south (+z), nothing standing out past it but the lamp's own head. The conduit
  * runs up the pole from the junction box and the lamp's cable comes out of it to the lamp's back. Returns its parts and where the lamp's
  * glass is and faces, for the light.
  */
@@ -556,7 +556,7 @@ export function buildLampPole(): THREE.Group {
   const group = new THREE.Group();
   const { parts, lens } = lampPoleParts(mats, timber, concrete);
   for (const p of parts) {
-    if (p.material === lens) group.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens' }));
+    if (p.material === lens) group.add(Object.assign(new THREE.Mesh(p.geo, lens), { name: 'lens' }));
     else b.add(p.material, p.geo);
   }
   group.add(b.group());

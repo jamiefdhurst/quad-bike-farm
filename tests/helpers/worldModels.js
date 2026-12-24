@@ -394,7 +394,7 @@ export function pieceCost(group) {
       const groups = Array.isArray(o.material) && g?.groups?.length ? g.groups.filter((gr) => o.material[gr.materialIndex]?.visible !== false).length : 1;
       c.drawCalls += groups;
       const n = g?.index ? g.index.count : g?.attributes?.position?.count;
-      if (o.isMesh && typeof n === "number") c.triangles += (n / 3) * (o.isInstancedMesh && typeof o.count === "number" ? o.count : 1); // a draw-distance stub answers any lookup with itself, so it counts no triangles
+      if (o.isMesh && typeof n === 'number') c.triangles += (n / 3) * (o.isInstancedMesh && typeof o.count === 'number' ? o.count : 1); // a draw-distance stub answers any lookup with itself, so it counts no triangles
     }
     o.children.forEach(walk);
   };
