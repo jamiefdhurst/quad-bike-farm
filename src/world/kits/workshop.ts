@@ -1123,7 +1123,7 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     const teeth = small ? 6 : 10;
     for (let i = 0; i < teeth; i++) {
       const v = -0.01 - (i * 0.068) / teeth;
-      jaw.push([s * 0.0062, v], [s * 0.0008, v - 0.034 / teeth]);
+      jaw.push([s * 0.0062, v], [s * 0.0002, v - 0.034 / teeth]); // the points all but touch when the jaws are shut
     }
     jaw.push([s * 0.0025, -0.08]);
     parts.add(metal, tinted(place(slab(jaw, jawT, (handleT - jawT) / 2)), CLAMP_COPPER));
