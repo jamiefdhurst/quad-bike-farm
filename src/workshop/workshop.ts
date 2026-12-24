@@ -164,6 +164,8 @@ interface TuneRow {
   key: string;
   name: string;
   explain: string;
+  /** What each way does, short, for the prompt while its job by hand waits on the part (#2211): `explain` stays the wheel's hint. */
+  ways: string;
   value(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
   stock(st: TuneSettings, stock: TuneStock, unit?: WorkshopUnit): string;
   effect(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
@@ -223,6 +225,7 @@ export const ROWS: TuneRow[] = [
     name: 'Idle screw',
     explain:
       "Wind it in for a faster, steadier tickover that copes better from cold, or back it out for a quieter, lazier one. Too low and it'd stall when you brake hard, so it stops at the safe minimum. Wind it right up and the clutch has to be stiffened to stop it creeping.",
+    ways: 'In: a faster, steadier tickover. Out: a quieter, lazier one',
     value: (s) => rpm(s.idle),
     stock: (st) => rpm(st.idle),
     effect: () => 'warm idle',
@@ -233,6 +236,7 @@ export const ROWS: TuneRow[] = [
     name: 'Carb mixture',
     explain:
       'Leaner gives a touch more go and uses less petrol, but it runs hotter, wants more choke from cold and can stumble and miss. Richer is happier from cold, but smokier and thirstier, and right at the end it slowly fouls its plug.',
+    ways: 'In: leaner, more go, but hotter. Out: richer, happier cold, smokier',
     value: (s) => (s.mixture === 0 ? 'Middle' : s.mixture < 0 ? clicks(-s.mixture, 'lean') : clicks(s.mixture, 'rich')),
     stock: () => 'middle',
     effect: (s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string => {
@@ -252,6 +256,7 @@ export const ROWS: TuneRow[] = [
     name: 'Main jet (jet kit)',
     explain:
       "A two-stroke breathes thick cold air and thin hot, muggy air, so it wants a bigger jet on a cold day and a smaller one on a hot or damp day. Jetted right for the day it is the cleanest power it makes. Too small on a cold day and it runs hot, scuffs and seizes, the way straight petrol does. Too big and it is sluggish, smoky and fouls its plug. The jet that came with it is right at 12 °C.",
+    ways: 'Bigger: for a cold day. Smaller: for a hot or damp day',
     value: (s) => jetText(s.jet),
     stock: () => 'stock jet',
     effect: (s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string => {
@@ -268,6 +273,7 @@ export const ROWS: TuneRow[] = [
     name: 'Throttle stop (speed limiter)',
     explain:
       'Farm quads leave the factory with a stop screw so the throttle never opens all the way. Wind it out and it goes faster and revs a bit higher, but it drinks more and everything comes at you quicker over the bumps.',
+    ways: 'Out: faster, revs a bit higher, drinks more. In: slower, drinks less',
     value: (s, P) => (s.limiter === 0 ? 'Fitted' : s.limiter >= P.limiterTurns ? 'Taken off' : `Out ${s.limiter} turn${s.limiter === 1 ? '' : 's'}`),
     stock: () => 'fitted',
     effect: (s, P) => (s.limiter === 0 ? 'as it came' : `top speed ${pct(P.limiterSpeed * s.limiter)}, fuel ${pct(P.limiterFuel * s.limiter)}`),
@@ -277,6 +283,7 @@ export const ROWS: TuneRow[] = [
     name: 'Rev limiter',
     explain:
       'The ignition cuts out at a set number of revs. Raise it and the engine revs harder (and louder) flat out, but anything over the revs it was built for wears it out faster. Lower it and it is calmer and kinder to itself. The redline on the dash moves with it. It leaves the top speed alone: that is the throttle stop.',
+    ways: 'Up: revs harder and louder, wears faster. Down: calmer, kinder to itself',
     value: (s, P, unit) => rpm(unit.engine.params.maxRpm),
     stock: (st, stock) => rpm(Number(stock.engine.maxRpm)),
     effect: (s, P) => (s.revs === 0 ? 'as it came' : `${pct(s.revs * P.revStep)} revs flat out${s.revs > 0 ? ', wears faster' : ''}`),
@@ -286,6 +293,7 @@ export const ROWS: TuneRow[] = [
     name: 'Clutch springs',
     explain:
       "Softer springs let the clutch bite sooner, for gentle pull-aways at low revs. Stiffer ones let it rev up before it goes, so it leaps off the line, but the take-up is snatchier. It always bites well above the idle, so it won't creep.",
+    ways: 'Stiffer: leaps off the line, snatchier. Softer: bites sooner, gentler',
     value: (s, P, unit) => `Bites at ${rpm(unit.quad.params.clutchEngageRpm)}`,
     stock: (st, stock) => rpm(Number(stock.vehicle.clutchEngageRpm)),
     effect: (s) => (s.clutch === 0 ? 'as it came' : s.clutch < 0 ? clicks(-s.clutch, 'softer') : clicks(s.clutch, 'stiffer')),
@@ -296,6 +304,7 @@ export const ROWS: TuneRow[] = [
     explain:
       'Softer tyres grip better in mud and on slopes but squash and bounce about. Harder ones roll easier and feel sharper on the track, but slide about in the wet.',
     // The gauge reads each wheel. The setting levels all four to one pressure, so the readings change as you adjust.
+    ways: 'Harder: rolls easier, slides in the wet. Softer: grips in mud, bouncier',
     value: (s, P, unit) => unit.quad.tyres.gauge(unit.quad.faults.tyre, unit.quad.faults.started.puncture ? unit.quad.faults.levels.puncture : 0),
     stock: (st, stock, unit) => (unit?.quad.tyres.kindPsi ? unit.quad.tyres.stockText() : `all ${st.tyres.toFixed(1)} psi`), // a car's front and rear (#2183)
     effect: (s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string => {
@@ -906,6 +915,12 @@ export class Workshop {
     const byHand = job.row ? job.kinds.find((k) => this.game.bench?.hand?.tuneSpec(unit, k)) : undefined;
     if (byHand) return JOBS[byHand]?.name ?? job.label; // one job for each setting by hand, either way (#2186): "Set the idle"
     return job.label;
+  }
+
+  /** What each way of the setting job `kind` turns does, short, for the prompt while it waits (#2211), or null for a job with no row. */
+  turnWays(kind: string): string | null {
+    const key = TUNE_WAYS[kind]?.key;
+    return ROWS.find((r) => r.key === key)?.ways ?? null;
   }
 
   /** What yard job `job` is for, said on its slice of a part's wheel: the panel's row's trade-off. */

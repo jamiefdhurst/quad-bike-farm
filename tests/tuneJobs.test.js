@@ -19,7 +19,7 @@ import { tuningTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop/benchJobs.ts';
 import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, TUNE_JOB_KINDS, STOCK_KIND, STOCK_ORDER, settingJob } from '../src/workshop/tuneSteps.ts';
-import { Workshop } from '../src/workshop/workshop.ts';
+import { Workshop, ROWS } from '../src/workshop/workshop.ts';
 import { HandJobHost, TAP_DONE, OTHER_WAY_CHIP } from '../src/workshop/handJobHost.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
@@ -1026,5 +1026,69 @@ describe('an adjustment by hand stays on until you say it is done (#2186)', () =
       done.add(key);
     }
     expect([...done].sort()).toEqual(settings.sort());
+  });
+});
+
+describe('an adjustment by hand says what each way does while it waits (#2211)', () => {
+  /** A row's one job by hand (#2186), or undefined for a row with none. */
+  const jobOf = (row) => TUNE_JOB_KINDS.find((k) => TUNE_WAYS[k]?.key === row.key);
+  const vehicleFor = (kind) => having(kind).find((v) => QUAD_SPECS.some((s) => s.id === v));
+  let models;
+  beforeAll(async () => {
+    const ids = [...new Set(ROWS.map(jobOf).filter(Boolean).map(vehicleFor))];
+    models = Object.fromEntries((await buildAllModels(ids)).map((m) => [m.id, m]));
+  });
+
+  /**
+   * `kind` begun by hand on a vehicle that has it, by the open toolbox in the yard, and done up to its turn step, which waits: the step's
+   * own tool in your hands (and its new part, a jet or springs), looking at the part it turns. The host and that part's item.
+   */
+  const waiting = (kind) => {
+    const t = yardGame(models[vehicleFor(kind)]);
+    const host = t.game.bench.hand;
+    host.start(t.unit, new BenchJob(kind, host.bench.params, t.game.spares), host.tuneSpec(t.unit, kind));
+    const h = host.hand;
+    for (let guard = 0; h.step && h.step.kind !== 'turn' && guard < 20; guard++) {
+      const a = h.act;
+      use(h, a.with === HAND ? null : a.with, a.on);
+      if (h.holding) hold(h, h.step.need * h.job.params.holdScale + 0.05);
+      if (h.holding) h.release();
+    }
+    const a = h.act;
+    if (h.fits) t.game.spares.inHand = { ...h.fits };
+    t.kit.held = () => (a.with === HAND ? null : a.with);
+    const item = t.game.interaction.items.find((x) => x.target === host.proxies[a.on]);
+    return { ...t, host, item };
+  };
+
+  it("the idle job by hand, waiting on its screw with E not held, carries the idle's line", () => {
+    const { host, item } = waiting('idleUp');
+    expect(host.hand.job.waiting).toBe(true);
+    expect(item.prompt().note).toBe('In: a faster, steadier tickover. Out: a quieter, lazier one');
+  });
+
+  it('for every row of ROWS with a job by hand: the waiting prompt carries its line, a hold takes it away, and none with the steps on the card off', () => {
+    const rows = ROWS.filter(jobOf);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const kind = jobOf(row);
+      expect(row.ways, `${row.key}: a short line, under the prompt's width`).toMatch(/^.{10,72}$/);
+      expect(row.ways, row.key).not.toMatch(/—/);
+      expect(row.ways, `${row.key}: the full text stays the wheel's hint`).not.toBe(row.explain);
+      const { host, item } = waiting(kind);
+      expect(host.hand.job.waiting, `${row.key}: waits on its turn step`).toBe(true);
+      const p = item.prompt();
+      expect(p.note, `${row.key} (${kind}): the waiting prompt carries its line`).toBe(row.ways);
+      expect(p.keys, `${row.key}: with the chips`).toEqual(expect.arrayContaining([['E', TAP_DONE], ['Shift', OTHER_WAY_CHIP]]));
+      host.bench.manual = { guide: false };
+      expect(item.prompt().note, `${row.key}: the steps on the card off`).toBeUndefined();
+      host.bench.manual = { guide: true };
+      item.interact();
+      item.hold(1 / 60);
+      expect(host.hand.holding, row.key).toBe(true);
+      expect(item.prompt().note, `${row.key}: E held, the meter has its place`).toBeUndefined();
+      host.handle(host.hand.release()); // a tap: done
+      expect(item.prompt()?.note, `${row.key}: done, it goes`).toBeUndefined();
+    }
   });
 });

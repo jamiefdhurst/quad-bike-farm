@@ -80,6 +80,7 @@ export interface HandJobGame {
     turnerFor(unit: HandUnit, kind: string): Turner | null;
     resetOne(unit: HandUnit | null, key: string): void;
     pressureWhyNot?(unit: HandUnit): string | null; // why the compressor's line doesn't reach it: then the tyres are aired by hand (#2121)
+    turnWays?(kind: string): string | null; // what each way of a setting does, short, for the prompt while it waits (#2211)
   } | null;
   pods?: Record<string, QuadPod> | null;
   podRack?: PodRackLike | null;
@@ -668,6 +669,9 @@ export class HandJobHost {
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
     const says = this.names(g.text, part.name);
     const turn = key === g.part && hand.job.waiting ? this.turnChips() : []; // done, and the other way, on the part a setting is turned at (#2186)
+    // And what each way does, under the words while it waits (#2211); not while E is held, as the meter has that place (#2187).
+    const ways = turn.length && !hand.holding ? (this.game.workshop?.turnWays?.(hand.job.kind) ?? null) : null;
+    const note = ways ? { note: ways } : {};
     // The step's new part (#2189): with it in your hands a step by hand fits it and one done with a tool has it laid ready by its part;
     // without, it says to fetch one off the shelf, or that the shelf is bare and where to order one.
     const fits = key === g.part && (!tool || tool === g.with) ? hand.fits : null;
@@ -677,8 +681,8 @@ export class HandJobHost {
       if (!have) return { info: this.shelf ? fetchText(this.shelf, fits.id, fits.n) : `Fetch ${newParts(fits.id, fits.n)}`, keys: tool ? [['G', 'Put it down']] : [] };
       if (g.with !== HAND) return { action: `Lay ${fits.n === 1 ? `the new ${SHELF_PARTS[fits.id].one}` : `the ${fits.n} new ${SHELF_PARTS[fits.id].many}`} ready by the ${part.name}` };
     }
-    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down'], ...(tool === g.with ? turn : [])] };
-    if (key === g.part && g.with === HAND) return turn.length ? { action: says, hold, keys: turn } : { action: says, hold };
+    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down'], ...(tool === g.with ? turn : [])], ...(tool === g.with ? note : {}) };
+    if (key === g.part && g.with === HAND) return turn.length ? { action: says, hold, keys: turn, ...note } : { action: says, hold };
     if (key === g.part) return { info: `${says}: it wants the ${g.tool}`, keys: [] };
     return { action: `Take hold of the ${part.name}` };
   }

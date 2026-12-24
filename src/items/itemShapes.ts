@@ -28,7 +28,7 @@ export type KeyChip = [string, string];
 /** A prompt as an item writes it (interaction/prompt.ts): an E action, a line saying why not, or nothing to show. */
 export type ItemPrompt =
   | string
-  | { action?: string, info?: string, text?: string, hold?: boolean, key?: string, keys?: KeyChip[] }
+  | { action?: string, info?: string, text?: string, hold?: boolean, key?: string, keys?: KeyChip[], note?: string }
   | null
   | undefined
   | false;

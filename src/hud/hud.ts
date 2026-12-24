@@ -152,6 +152,13 @@ export class Hud {
       line.textContent = p.info ?? null;
       el.appendChild(line);
     }
+    if (p.note) {
+      // What each way of a setting does while its job by hand waits (#2211): under the words, over the keys, wrapped inside the prompt's width.
+      const note = document.createElement('div');
+      note.className = 'prompt-note';
+      note.textContent = p.note;
+      el.appendChild(note);
+    }
     if (p.keys.length) {
       const row = document.createElement('div');
       row.className = p.action ? 'prompt-keys' : 'prompt-keys prompt-keys-bare';

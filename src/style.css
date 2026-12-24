@@ -364,6 +364,17 @@ body {
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* What each way of a setting does, under a job by hand's words while it waits (#2211, hud.ts setPrompt): the keys row's own size and colour.
+   `contain: inline-size` gives it no width of its own, so it wraps inside the prompt's width rather than widening it. */
+.prompt-note {
+  contain: inline-size;
+  margin-top: 3px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: normal;
+  text-align: center;
+}
+
 .prompt-keys-bare {
   margin-top: 0;
   padding-top: 0;
