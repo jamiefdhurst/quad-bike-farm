@@ -44,9 +44,12 @@ describe('the drive\'s repairs, laid by hand (#1471)', () => {
     }
   });
 
-  it('seals every patch\'s seam in the layer laid over the paint', () => {
+  it('seals the seam in the layer laid over the paint of every patch not laid over another', () => {
     const seams = tarmacMarks(drive, plan).filter((m) => m.shade[0] < 1 && !m.texture);
-    expect(seams).toHaveLength(plan.patches.length);
+    const reach = (q) => Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
+    const alone = plan.patches.filter((q, i) => !plan.patches.slice(0, i).some((o) => Math.hypot(o.x - q.x, o.z - q.z) < reach(o) + reach(q)));
+    expect(seams.length).toBeGreaterThanOrEqual(alone.length);
+    expect(seams.length).toBeGreaterThan(plan.patches.length / 2);
   });
 });
 

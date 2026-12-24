@@ -1912,12 +1912,11 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
   const room = halfWidth - 0.12;
   const fit = Math.max(0.3, Math.min(1, ...local.filter(([, b]) => b !== 0).map(([, b]) => (room - Math.sign(b) * across) / Math.abs(b))));
   local = local.map(([a, b]) => [a * fit, b * fit]);
-  const r = 0.12 + hp(11) * 0.18;
   const outline: Array<[number, number]> = [];
   local.forEach((p, j) => {
     const toward = (o: [number, number]): [number, number] => {
       const len = Math.hypot(o[0] - p[0], o[1] - p[1]);
-      const t = Math.min(r, len * 0.3) / len;
+      const t = Math.min(0.05 + hp(40 + j) * 0.25, len * 0.3) / len; // each corner rounded as the rake left it, 5 to 30 cm
       return [p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t];
     };
     const [a, b] = [toward(local[(j + 3) % 4]), toward(local[(j + 1) % 4])];
@@ -1931,7 +1930,7 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
     const len = Math.hypot(ex, ez);
     for (let k = 1; k <= 3; k++) {
       const t = k / 4;
-      const wob = (hp(13 + j * 4 + k) - 0.5) * 0.06;
+      const wob = (hp(13 + j * 4 + k) - 0.5) * 0.16;
       outline.push([p[0] + ex * t - (ez / len) * wob, p[1] + ez * t + (ex / len) * wob]);
     }
   });
