@@ -745,10 +745,15 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const rs = PIT_DRUM.r + 0.006;
   const on = (deg: number) => new THREE.Vector2(dx + rs * Math.cos((deg * Math.PI) / 180), dy + rs * Math.sin((deg * Math.PI) / 180));
   const path = [coverStart(halfX), on(72), on(112)]; // off the roll's crown: the wound roll shows from above between them and the end wall
-  for (let i = 0; i + 1 < path.length; i++) leadSlats.add(slatBetween(path[i], path[i + 1]));
+  for (let i = 0; i + 1 < path.length; i++) {
+    const slat = slatBetween(path[i], path[i + 1], 0.01); // each runs 1 cm on under the next at the bend, so no light shows between them
+    slat.scale.z = 1 - 0.003 * (i + 1); // a hair narrower than the next, so the ends that overlap don't share a plane
+    leadSlats.add(slat);
+  }
   // The drum's housing, after the canister a walk-on roll-up cover's roller, spindle and wound cover sit in (Dynatect's Steelflex covers):
   // a chequer-plate lid flush with the cover's top across the pit's end, bolted round its rim, the slats feeding out from under its edge.
-  // Its crank handle folds flat on the lid, standing 3 cm above it, low under any car parked over it; the drum and its
+  // Its crank handle folds flat on the lid with its grip standing 7 cm above it, inside the pit's width where no wheel runs and under any
+  // car's floor parked over it; the drum and its
   // cradles show from in the trench.
   const lidEnd = coverStart(halfX).x - 0.03; // a slot before the cover starts, the lead slat running down through it clear of the lid
   const lidLen = lidEnd + halfX;
@@ -765,9 +770,10 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const cz = halfZ - 0.075;
   const crankIron = paletteMaterial('castIron', { colour: '#26282a', wear: 0.5 }); // black cast iron, darker than the lid's plate
   g.add(box(0.17, 0.003, 0.05, crankIron, dx - 0.055, lidTop + 0.0025, cz)); // the cast iron plate it folds down onto, bolted through the lid
-  g.add(cyl(0.022, 0.022, 0.026, crankIron, dx, lidTop + 0.016, cz, 'y', 16)); // the pivot, a round boss over the spindle, proud of the handle
-  g.add(cyl(0.011, 0.011, 0.12, steel, dx - 0.06, lidTop + 0.0125, cz, 'x', 10)); // the folded handle
-  g.add(cyl(0.014, 0.014, 0.035, rubber, dx - 0.1, lidTop + 0.03, cz, 'y', 10)); // its grip, standing up off the handle's free end
+  g.add(cyl(0.022, 0.022, 0.034, crankIron, dx, lidTop + 0.02, cz, 'y', 16)); // the pivot, a round boss over the spindle, standing 1 cm proud of the arm
+  g.add(cyl(0.013, 0.013, 0.13, steel, dx - 0.065, lidTop + 0.0145, cz, 'x', 10)); // the folded handle, the crank's arm
+  g.add(cyl(0.016, 0.016, 0.055, rubber, dx - 0.12, lidTop + 0.045, cz, 'y', 10)); // its grip, a sleeve standing up off the arm's free end to turn it by
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), rubber).translateX(dx - 0.12).translateY(lidTop + 0.0725).translateZ(cz)); // the grip's rounded end
   g.add(drumG);
   g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
   for (const m of g.children) m.receiveShadow = true;
@@ -791,10 +797,11 @@ function slatGeometry(len: number): THREE.BufferGeometry {
   return mergeGeometries([plate, knuckle]) ?? plate;
 }
 
-/** A slat laid from a to b (x, y in the pit's frame). */
-function slatBetween(a: THREE.Vector2, b: THREE.Vector2): THREE.Mesh {
-  const m = new THREE.Mesh(slatGeometry(a.distanceTo(b)), chequerPlate());
-  m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
+/** A slat laid from a to b (x, y in the pit's frame), running `over` metres on past b. */
+function slatBetween(a: THREE.Vector2, b: THREE.Vector2, over = 0): THREE.Mesh {
+  const m = new THREE.Mesh(slatGeometry(a.distanceTo(b) + over), chequerPlate());
+  const along = b.clone().sub(a).normalize().multiplyScalar(over / 2); // `over` metres more at b's end, a's end where it was
+  m.position.set((a.x + b.x) / 2 + along.x, (a.y + b.y) / 2 + along.y, 0);
   m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI; // its knuckle towards the drum
   m.receiveShadow = true;
   return m;
