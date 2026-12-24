@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { paintedSteelTexture } from './metal.ts';
+import { canvasTexture } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
-import { sampleRandom, type Kit } from './catalogue.ts';
+import { sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
 export const SPIKE_RAIL_Z = -1.78; // the bale spike's mast, behind the tractor's lift housing (in the tractor's frame, the back at -z)
 export const SPIKE_PLATE_Z = -1.85; // and its plate on the carriage, where the spike starts (it points out of the back)
@@ -38,12 +39,35 @@ export function baleSpikeCarriage(parent: THREE.Object3D, m: SpikeMaterials): vo
   add(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 12).rotateX(-Math.PI / 2), m.boss, parent).position.set(0, 0, SPIKE_PLATE_Z - 0.06);
 }
 
+/** The spike's steel: matt black with faint mottling and a few bright scuffs along it where bales have slid on, and no rust (the tractor's is clean). */
+export function spikeSteelTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#2b2d2e';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 6 + random() * 24;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.5 ? '0,0,0' : '255,255,255';
+      g.addColorStop(0, `rgba(${c},0.06)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 18; i++) { // scuffs along the spike (v runs along it)
+      ctx.fillStyle = `rgba(150,152,150,${0.08 + random() * 0.1})`;
+      ctx.fillRect(random() * w, random() * h, 1, 6 + random() * 30);
+    }
+  });
+}
+
 /** The spare's materials: the tractor's red, its rusty plate, the bare steel spike and the dark boss, each painted steel weathered as a spare left out. */
 export function spikeMaterials(random: Random): SpareMaterials {
   const painted = (base: string, rust: number, roughness: number, metalness: number): THREE.MeshStandardMaterial =>
     new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, base, rust), roughness, metalness });
   const red = painted('#b02a20', 0.35, 0.5, 0.1);
-  const spike = painted('#2b2d2e', 0.05, 0.55, 0.6); // matt black like the tractor's, the rust only at its foot
+  const spike = new THREE.MeshStandardMaterial({ map: spikeSteelTexture(random), roughness: 0.55, metalness: 0.6 }); // clean matt black, as the tractor's is
   return { plate: painted('#4b3a2e', 0.9, 0.7, 0.5), block: red, spike, boss: painted('#353738', 0.1, 0.65, 0.35), stand: red, pin: spike };
 }
 
@@ -87,6 +111,7 @@ export const KIT: Kit = {
     spikeMaterials: 'the spare\'s materials in the tractor\'s colours, for the stackyard (the tractor hands in its own)',
   },
   pieces: [
+    { name: 'spikeSteelTexture', about: 'A bale spike\'s clean matt black steel, mottled and scuffed along it', takes: 'random', sample: () => texturePanel(spikeSteelTexture(sampleRandom())) },
     {
       name: 'baleSpikeCarriage', about: 'The spike and its carriage plate, built into a group in the tractor\'s frame: the tractor\'s mast and the spare both use it',
       takes: 'parent, materials',
