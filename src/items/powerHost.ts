@@ -422,6 +422,7 @@ export class PowerHost {
         else this.pullGenerator();
       },
       hold: (dt) => this.pourIntoGenerator(dt),
+      holdSound: () => ({ sound: 'pourPetrol', full: this.generator().fuel / this.generator().params.tank }), // diesel from the can (#2230)
     });
   }
 

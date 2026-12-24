@@ -111,6 +111,7 @@ export class BottlesHost {
           if (!g.handsFull) can.pickUp(g.camera);
         },
         hold: (dt) => g.plugAdditive.held && this.treat(can, dt),
+        holdSound: () => ({ sound: 'pourOil', full: can.additive }), // an additive poured as oil, rising as the can is treated (#2230)
       });
     }
     g.interaction.add({
@@ -127,6 +128,7 @@ export class BottlesHost {
         if (!g.handsFull) g.oilBottle.pickUp(g.camera);
       },
       hold: (dt) => g.can.held && g.can.addOil(g.oilBottle.params.pourRate * dt) > 0,
+      holdSound: () => ({ sound: 'pourOil', full: g.can.litres / g.can.params.capacity }),
     });
     const others: [CarriedBottle, string][] = [[g.coolantBottle, 'Coolant'], [g.antiGelBottle, 'Diesel anti-gel']];
     for (const [bottle, what] of others) {
@@ -153,6 +155,7 @@ export class BottlesHost {
         if (!g.handsFull) g.plugAdditive.pickUp(g.camera);
       },
       hold: (dt) => g.can.held && this.treat(g.can, dt),
+      holdSound: () => ({ sound: 'pourOil', full: g.can.additive }),
     });
   }
 

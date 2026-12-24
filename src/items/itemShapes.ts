@@ -2,6 +2,7 @@
 // below the interaction in the layers (eslint.config.js LAYERS), so the prompt's shape is written here as interaction/prompt.ts reads it.
 
 import type * as THREE from 'three';
+import type { HoldSound } from '../audio/holdSounds.ts';
 
 /** The ground a thing stands on. */
 export interface ItemWorld {
@@ -41,6 +42,7 @@ export interface ItemInteractable {
   interact?: () => void;
   feedback: string | (() => string);
   hold?: (dt: number) => boolean;
+  holdSound?: HoldSound; // with a hold: its sound by name, 'own' or 'none' (#2230)
   range?: () => number;
   priority?: number;
   cone?: () => number; // a near-miss cone of its own, in degrees (interaction/interaction.ts, #2118)

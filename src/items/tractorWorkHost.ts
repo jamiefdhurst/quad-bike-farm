@@ -287,6 +287,7 @@ export class TractorWorkHost {
         feedback: () => (g.heldWood ? 'putDown' : 'latch'),
         interact: () => this.splitterInteract(),
         hold: () => this.splitterHold(),
+        holdSound: 'own', // the ram's own hydraulic sound (audio/splitAudio.ts)
       });
       g.interaction.add({
         target: mast,
@@ -357,7 +358,7 @@ export class TractorWorkHost {
     const g = this.g;
     if (g.heldWood || !this.splitter().loaded || !this.splitterPowered()) return false;
     this.splitterPush = true;
-    return false; // true would make the pouring sound (the muck fork's does)
+    return false; // the ram makes its own sound as it moves
   }
 
   /** Swaps the bale spike for the splitter (or back) on a tractor's lift arms: `q`, or the one it is on, or the first. */

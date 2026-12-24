@@ -216,6 +216,7 @@ export class FieldWorkHost {
       feedback: 'hold',
       interact: () => {},
       hold: (dt: number) => this.fillSprayer(dt),
+      holdSound: () => ({ sound: 'pourWater', full: spray.tank }), // the hose into the tank, rising as it fills (#2230), beside the hose's spray
     });
   }
 

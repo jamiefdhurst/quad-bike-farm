@@ -9,6 +9,8 @@
 // jerry can's glug (setPouring in src/audio/engineAudio.ts, emulated here filter for filter) under every hold, a tool's tap every 0.35 s,
 // and the latch, putDown or slip cue (useSamples in src/audio/useAudio.ts). Both are at the game's levels before the master volume.
 // Given the Farm 300's render from tools/render_engine_sound.mjs (written at half scale), it says each peak against its idle's.
+// Then the holds on E elsewhere (#2230), as `<kind>-onE-before.wav` and `-after.wav`: before, the glug alone; after, the sound the hold names,
+// held for 3 s while its vessel fills from empty to full (a pour's note rising), then let go.
 // Never plays anything.
 
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
@@ -30,6 +32,10 @@ mkdirSync(outDir, { recursive: true });
 const HOLD = { need: 0.6, limit: 1.3, seconds: 1.25 };
 const POUR = { need: 0.9, limit: 1.7, seconds: 1.3 };
 const TURNS = new Set(['screw', 'spanner', 'ratchet']); // the tools whose turning played a tap every 0.35 s
+const POUR_VOLUME = 0.12; // the glug's level (pourVolume in audio/audioParams.ts until #2230 took the glug out)
+/** The holds on E elsewhere (#2230): the jerry can's pour into a tank, and the sounds new to it. */
+const ON_E = ['pourPetrol', 'pourWater', 'feed', 'muck'];
+const ON_E_HOLD = { need: 3, limit: 0, seconds: 3 };
 
 function wav(path, samples) {
   const b = Buffer.alloc(44 + samples.length * 2);
@@ -72,7 +78,7 @@ function glug(out, from, to, random) {
     if (timer <= 0) {
       timer = 0.09 + random() * 0.12;
       fTo = 450 + random() * 700;
-      gTo = S.pourVolume * (0.6 + random() * 0.6);
+      gTo = POUR_VOLUME * (0.6 + random() * 0.6);
     }
     f += (fTo - f) * (1 - Math.exp(-(block / RATE) / 0.02));
     g += (gTo - g) * (1 - Math.exp(-(block / RATE) / 0.03));
@@ -171,7 +177,7 @@ if (engineWav) {
 }
 
 const f = (v, d = 3) => v.toFixed(d);
-for (const kind of HAND_SOUNDS) {
+for (const kind of HAND_SOUNDS.filter((k) => k === 'pourPetrol' || !ON_E.includes(k))) {
   const rows = [];
   for (const [which, make] of [['before', before], ['after', after]]) {
     const x = make(kind, stream(2191, 'render', kind, which));
@@ -188,5 +194,21 @@ for (const kind of HAND_SOUNDS) {
     rows.push(`  ${line}\n    ${path}`);
   }
   console.log(`${kind}\n${rows.join('\n')}`);
+}
+for (const kind of ON_E) {
+  const rows = [];
+  for (const which of ['before', 'after']) {
+    const random = stream(2230, 'render', kind, which);
+    let x;
+    if (which === 'before') glug((x = new Float32Array(Math.round(RATE * (ON_E_HOLD.seconds + 0.8)))), 0, ON_E_HOLD.seconds, random);
+    else x = renderHold(kind, RATE, random, ON_E_HOLD);
+    const path = join(outDir, `${kind}-onE-${which}.wav`);
+    wav(path, x);
+    const m = measure(x);
+    const [s1, s2] = [measure(x, 0, 1), measure(x, 2, 3)];
+    rows.push(`  ${which}: ${f(length(x), 2)} s, peak ${f(m.peak)}${idlePeak ? ` (${f(m.peak / idlePeak, 2)} of the idle's)` : ''}, RMS ${f(m.rms)}, centroid ${Math.round(m.centroid)} Hz; `
+      + `its first second ${Math.round(s1.centroid)} Hz, its last ${Math.round(s2.centroid)} Hz\n    ${path}`);
+  }
+  console.log(`${kind} held on E (#2230)\n${rows.join('\n')}`);
 }
 console.log(`levels before the master volume; the workshop's own at ${JSON.stringify(Object.fromEntries(HAND_SOUNDS.map((k) => [k, P[k]])))}`);

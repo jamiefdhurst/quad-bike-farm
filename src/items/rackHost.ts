@@ -154,6 +154,7 @@ export class RackHost {
           if (done) this.rackDone(kit, done);
           return false;
         },
+        holdSound: 'own', // the strap's own click
       });
       // A strapped load kept in the save is back on its rack.
       const key = prop(prop(this.g.farm.save?.vehicles, unit.id), 'rack');

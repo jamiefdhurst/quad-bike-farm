@@ -213,6 +213,7 @@ export class PitHost {
       feedback: 'hold', // the slats clack over the drum as it winds (wind)
       interact: () => {},
       hold: (dt) => this.wind(dt),
+      holdSound: 'own', // the slats' clacks
     });
     g.interaction.add({
       target: this.underProxy,

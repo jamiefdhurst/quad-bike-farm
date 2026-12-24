@@ -8,7 +8,8 @@
 // frame at a time from the same reading the hold meter shows (workshop/holdMeter.ts HoldMeter: how far along, its window, which part of it),
 // by `HoldPlan` (pure), so the sound and the bar can't disagree; `renderHold` and `renderBurst` play the same plans offline into samples, for
 // tools/renderHandSounds.mjs and the tests. workshop/handSound.ts says which sound each step makes; workshop/handJobHost.ts plays them.
-// Jamie, 24 December 2026: "Sounds for pouring, screwing things in, etc. could be better".
+// Jamie, 24 December 2026: "Sounds for pouring, screwing things in, etc. could be better". Every other hold on E plays these too (#2230,
+// audio/holdSounds.ts): a pour of petrol, diesel, oil, an additive, coolant or water, the feed bucket's pellets and a forkful of muck.
 
 import type { Random } from '../core/saveData.ts';
 import type { Where } from './soundHub.ts';
@@ -17,6 +18,7 @@ import type { Where } from './soundHub.ts';
 export const HAND_SOUNDS = [
   'screw', 'spanner', 'ratchet', 'pourOil', 'pourCoolant', 'pourPetrol', 'air', 'wash', 'handWork', 'footPump', 'rasp', 'hammer', 'lever', 'snip',
   'capOff', 'capOn', 'rubberOff', 'rubberOn', 'partOff', 'partOn', 'press', 'adjuster', 'laidMetal', 'laidSoft', 'stripped', 'rounded',
+  'pourWater', 'feed', 'muck',
 ] as const;
 export type HandSoundKind = typeof HAND_SOUNDS[number];
 
@@ -34,7 +36,7 @@ export const DEFAULT_WORKSHOP_SOUND_PARAMS = {
   ratchet: 0.38, // the socket set driving a bolt, and its ratchet clicking coming back
   pourOil: 0.34, // oil poured into a filler: its stream, glugs from the bottle and the last drips
   pourCoolant: 0.34, // coolant poured in
-  pourPetrol: 0.34, // petrol poured (none in a job by hand yet: for the console and the renders)
+  pourPetrol: 0.34, // petrol or diesel poured from a can, into a tank or the generator, or into the can at a pump (#2230)
   air: 0.24, // the compressor's air at a tyre valve, or the jets blown through
   wash: 0.3, // a part swilled in the parts washer
   handWork: 0.26, // any other work by hand: wrapping, easing, oiling, drilling
@@ -55,6 +57,9 @@ export const DEFAULT_WORKSHOP_SOUND_PARAMS = {
   laidSoft: 0.32, // a rubber, paper or cloth one
   stripped: 0.2, // a thread stripped: a gritty crunch as it gives
   rounded: 0.22, // a hex rounded off: the spanner skidding round its corners
+  pourWater: 0.26, // water from the hose into the sprayer's tank (#2230)
+  feed: 0.3, // feed pellets poured from the bucket, or scooped into it at the bin
+  muck: 0.34, // a forkful of muck thrown into the tip trailer's tub
 };
 export type WorkshopSoundParams = typeof DEFAULT_WORKSHOP_SOUND_PARAMS;
 
@@ -67,7 +72,7 @@ export const WORKSHOP_SOUND_PARAM_RANGES: Record<string, [number, number, number
 /** The grains the sounds are made of. */
 export const GRAINS = [
   'tick', 'creak', 'thread', 'knock', 'drive', 'clicks', 'strip', 'skid', 'glug', 'drip', 'pop', 'twist', 'squeakOff', 'squeakOn', 'scrape',
-  'seat', 'handle', 'laidMetal', 'laidSoft', 'detent', 'blast', 'slosh', 'rub', 'stroke', 'hammer', 'stretch', 'snip',
+  'seat', 'handle', 'laidMetal', 'laidSoft', 'detent', 'blast', 'slosh', 'rub', 'stroke', 'hammer', 'stretch', 'snip', 'rattle', 'forkful',
 ] as const;
 export type Grain = typeof GRAINS[number];
 
@@ -260,6 +265,23 @@ export function grainSamples(grain: Grain, rate: number, variant = 0): Float32Ar
       });
     case 'snip': // the pliers: a snip and their jaws ringing
       return make(rate, 0.12, seed, (t, n) => n() * Math.exp(-t * 1000) * 0.7 + ring(t, 2900, 90) * 0.4 + ring(t, 5200, 150) * 0.2);
+    case 'rattle': { // feed pellets poured: a dense patter of little hard clicks on the trough or the bucket, thinning as the scoop empties
+      const len = 0.3;
+      const x = new Float32Array(Math.round(rate * len));
+      const noise = noiseFrom(seed);
+      for (let i = 0; i < x.length; i++) {
+        if (Math.abs(noise()) >= (450 * env(i / rate, len, 0.03, 0.16)) / rate) continue; // about 450 pellets a second at the full
+        const hard = 0.5 + 0.5 * Math.abs(noise());
+        for (let k = 0; k < 24 && i + k < x.length; k++) x[i + k] += noise() * Math.exp(-k / 4) * hard;
+      }
+      return shaped(rungThrough(x, rate, [[2600, 3, 1], [4800, 4, 0.6], [1100, 2.5, 0.45]]), rate, 0.8);
+    }
+    case 'forkful': // muck forked: the tines scraped into the heap with a wet squelch, then the forkful's soft heavy thud in the tub
+      return make(rate, 0.62, seed, (t, n) => {
+        const scoop = low(n(), 0.12) * env(t, 0.2, 0.03, 0.07) * 3 * (0.6 + 0.4 * Math.sin(TAU * 31 * t));
+        const l = t - 0.38;
+        return scoop + (l >= 0 ? ring(l, 85, 22) * 0.7 + low2(n(), 0.08) * Math.exp(-l * 18) * 2.5 + ring(l, 520, 45) * 0.15 : 0);
+      });
   }
   return new Float32Array(1);
 }
@@ -272,11 +294,15 @@ export interface GrainPlay { grain: Grain; rate: number; level: number; at: numb
 /** The meter's reading a hold's sound follows: how far along the bar, its window (null with none) and which part of it the hold is in. */
 export interface HoldReading { fill: number; band: [number, number] | null; zone: 'short' | 'good' | 'over' | null }
 
-/** A pour's own: the band its stream sounds through as the level rises (Hz), how often a glug comes from the bottle and its pitch. */
-export const LIQUIDS = {
-  pourOil: { lo: 330, hi: 820, q: 2.2, glugEvery: 0.34, glugRate: 0.72, drips: 2 }, // slow and low: thick oil
-  pourCoolant: { lo: 480, hi: 1250, q: 2.6, glugEvery: 0.22, glugRate: 1, drips: 3 },
-  pourPetrol: { lo: 620, hi: 1600, q: 2.8, glugEvery: 0.16, glugRate: 1.25, drips: 3 }, // quick and bright
+/** A pour's own: the band its stream sounds through as the level rises (Hz), how often a glug (or a bubble) comes and its pitch, and which. */
+interface Liquid { lo: number; hi: number; q: number; glugEvery: number; glugRate: number; drips: number; grain: Grain }
+export const LIQUIDS: Record<'pourOil' | 'pourCoolant' | 'pourPetrol' | 'pourWater', Liquid> = {
+  pourOil: { lo: 330, hi: 820, q: 2.2, glugEvery: 0.34, glugRate: 0.72, drips: 2, grain: 'glug' }, // slow and low: thick oil
+  pourCoolant: { lo: 480, hi: 1250, q: 2.6, glugEvery: 0.22, glugRate: 1, drips: 3, grain: 'glug' },
+  pourPetrol: { lo: 620, hi: 1600, q: 2.8, glugEvery: 0.16, glugRate: 1.25, drips: 3, grain: 'glug' }, // quick and bright
+  // A hose into a tank (#2230): a broad rush whose note rises as the tank fills, with a quick patter of small bubbles where it lands, as no air
+  // goes back up a hose to glug.
+  pourWater: { lo: 280, hi: 1050, q: 1.3, glugEvery: 0.06, glugRate: 1.5, drips: 4, grain: 'drip' },
 };
 export type PourKind = keyof typeof LIQUIDS;
 export const isPour = (k: string): k is PourKind => k in LIQUIDS;
@@ -297,6 +323,8 @@ const WORK: Partial<Record<HandSoundKind, { grain: Grain, every: number, rise: n
   rasp: { grain: 'rub', every: 0.2, rise: 0 },
   hammer: { grain: 'hammer', every: 0.5, rise: 0 },
   lever: { grain: 'stretch', every: 0.7, rise: 0.2 },
+  feed: { grain: 'rattle', every: 0.24, rise: 0.15 }, // the bucket at the bin rings higher as it fills
+  muck: { grain: 'forkful', every: 0.95, rise: 0 },
 };
 
 /**
@@ -390,7 +418,7 @@ export class PourPlan {
     const grains: GrainPlay[] = [];
     if (this.t >= this.next) {
       this.next = this.t + L.glugEvery * (1 - 0.35 * full) * (0.7 + this.random() * 0.6);
-      grains.push({ grain: 'glug', rate: L.glugRate * (0.85 + this.random() * 0.3) * (1 + 0.3 * full), level: 0.45 + this.random() * 0.25, at: 0 });
+      grains.push({ grain: L.grain, rate: L.glugRate * (0.85 + this.random() * 0.3) * (1 + 0.3 * full), level: 0.45 + this.random() * 0.25, at: 0 });
     }
     const swell = 0.85 + 0.15 * Math.sin(this.t * 11) * Math.sin(this.t * 3.7);
     return { stream: { centre: L.lo + (L.hi - L.lo) * full, level: Math.min(1, this.t / 0.08) * swell, q: L.q }, grains };
@@ -431,6 +459,9 @@ export const BURSTS: Record<HandSoundKind, GrainPlay[]> = {
   laidSoft: [{ grain: 'laidSoft', rate: 1, level: 0.9, at: 0 }],
   stripped: [{ grain: 'strip', rate: 1, level: 1, at: 0 }],
   rounded: [{ grain: 'skid', rate: 1, level: 1, at: 0 }],
+  pourWater: [0, 0.06, 0.13, 0.2].map((at, i) => ({ grain: 'drip' as const, rate: 1.5 + ((i * 0.37) % 0.4), level: 0.75 - i * 0.1, at })),
+  feed: [{ grain: 'rattle', rate: 1, level: 0.9, at: 0 }],
+  muck: [{ grain: 'forkful', rate: 1, level: 0.9, at: 0 }],
 };
 
 /** The sounds whose hold follows its window (a fixing or work by hand) or runs as a stream (a pour); the rest are one-offs. */

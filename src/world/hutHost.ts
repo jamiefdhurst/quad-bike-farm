@@ -16,6 +16,7 @@ import { hasAll } from '../core/lateGame.ts';
 import type { HutShape, HutParams } from './hut.ts';
 import type { BuiltHut } from './hutBuild.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
+import type { HoldSound } from '../audio/holdSounds.ts';
 import { needs } from '../core/needs.ts';
 
 /** A girl, as the hut sees her. */
@@ -41,7 +42,7 @@ interface HutSpot {
 /** Something you use in the hut (interaction/interaction.js). */
 interface HutUse {
   target: THREE.Object3D; priority?: number; isAvailable: () => boolean; prompt: () => string | object; feedback: string | (() => string);
-  interact: () => unknown; hold?: (dt: number) => boolean;
+  interact: () => unknown; hold?: (dt: number) => boolean; holdSound?: HoldSound;
 }
 /** What the stay does next: she goes up, says a line, lights it, stokes it or gets up (npc/hutStay.ts). */
 type StayEvent = HutEvent & { seat?: number, how?: string };
@@ -154,6 +155,7 @@ export class HutHost {
       feedback: 'hold',
       interact: () => {},
       hold: (dt: number) => this.pour(dt),
+      holdSound: 'own', // the kettle's own splash (audio/hutAudio.ts)
     });
     // The doorway: ask the nearest free girl up to sit with you, when the stove has nothing for you to do.
     g.interaction.add({

@@ -6,7 +6,6 @@ export const DEFAULT_SOUND_PARAMS = {
   muted: false,
   latency: 0.05, // seconds between the simulation and the sound, so pulses can be placed exactly
   ambientVolume: 0.05,
-  pourVolume: 0.12,
   hoseVolume: 0.1,
   rainVolume: 0.09,
   yardVolume: 0.07, // the yard's own bed: loose tin and a dripping tap (world/yardBed.ts)
@@ -84,7 +83,6 @@ export const DEFAULT_SOUND_PARAMS = {
 };
 
 export const SOUND_PARAM_RANGES = {
-  pourVolume: [0, 1, 0.01],
   hoseVolume: [0, 1, 0.01],
   rainVolume: [0, 1, 0.01],
   yardVolume: [0, 0.5, 0.005],
