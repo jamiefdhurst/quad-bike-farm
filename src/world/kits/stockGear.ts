@@ -308,30 +308,36 @@ interface Pellet { across: number; along: number; turn: number; size: number }
 function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): void } {
   const { length, sheet, bottomY, feedTop } = FEED_TROUGH;
   const half = length / 2 - 0.006;
-  const cols = 28;
-  const rows = 6;
+  const cols = 40;
+  const rows = 8;
   const top = new THREE.PlaneGeometry(1, 1, cols, rows).toNonIndexed(); // the layer's top: x along, y across, laid flat below
   const topCount = top.getAttribute('position').count;
   const unitTop: Array<[number, number]> = [];
   const tp = top.getAttribute('position');
   for (let i = 0; i < topCount; i++) unitTop.push([tp.getX(i) * 2 * half, tp.getY(i) * 2]);
-  const pellets: Pellet[] = Array.from({ length: 110 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 }));
-  const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
+  const pellet = (across: number, along: number): Pellet => ({ across, along, turn: random() * Math.PI, size: 0.004 + random() * 0.0025 });
+  const pellets: Pellet[] = Array.from({ length: 150 }, () => pellet((random() * 2 - 1) * 0.85, (random() * 2 - 1) * (half - 0.02)));
+  const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
   const chipUv = chip.getAttribute('uv');
-  for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.3 + chipUv.getX(i) * 0.03, 0.6 + chipUv.getY(i) * 0.03); // a pellet's speck of the feed's colour, not a stripe across it
+  for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.2 + chipUv.getX(i) * 0.12, 0.5 + chipUv.getY(i) * 0.08); // a patch of the feed's own speckle, so a pellet is its colour on average and not one dark or orange speck
   const chipPos = chip.getAttribute('position');
+  const chipNormal = chip.getAttribute('normal');
   const chipCount = chipPos.count;
   const spilt: Pellet[] = Array.from({ length: 28 }, (_, k) => { // spilt over the rim onto the ground round it: both long sides in turn, spread along them, and a few off each end
     const side = k % 2 ? 1 : -1;
-    if (k >= 24) return { across: (random() * 2 - 1) * 0.15, along: side * (half + 0.03 + random() * 0.12), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 };
-    return { across: side * (FEED_TROUGH.plateHalf + 0.02 + Math.pow(random(), 2) * 0.22), along: -(half + 0.05) + ((Math.floor(k / 2) + random()) / 12) * 2 * (half + 0.05), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 };
+    if (k >= 24) return pellet((random() * 2 - 1) * 0.15, side * (half + 0.03 + random() * 0.12));
+    return pellet(side * (FEED_TROUGH.plateHalf + 0.02 + Math.pow(random(), 2) * 0.22), -(half + 0.05) + ((Math.floor(k / 2) + random()) / 12) * 2 * (half + 0.05));
   });
   const geo = mergeGeometries([top, ...pellets.map(() => chip.clone()), ...spilt.map(() => chip.clone())]);
   if (!geo) throw new Error('the feed layer did not merge');
   const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
   const uvs = geo.getAttribute('uv');
-  const lump = (x: number, a: number): number => (1 - a * a) * (0.02 + 0.007 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7) + 0.009 * Math.sin(x * 4.3 + 1)); // heaped in the middle and in drifts along it
-  const edge = (x: number, a: number): number => 0.007 * Math.sin(x * 6.1 + a * 2) + 0.004 * Math.sin(x * 15.7 - a); // where it meets the sides, up and down along them as it was poured
+  // Heaped a little along the middle where it was poured, in drifts along it, and lumpy at a pellet's scale; round 8's 3.6 cm crown read as a
+  // cushion, and the merged mesh's face normals banded it in stripes, so its normals now come from the surface itself, smooth.
+  const lump = (x: number, a: number): number => (1 - a * a) * (0.012 + 0.005 * Math.sin(x * 4.3 + 1) + 0.004 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7))
+    + 0.0025 * Math.sin(x * 71 + a * 13) * Math.sin(x * 47 - a * 29) * (1 - a * a * a * a);
+  const edge = (x: number, a: number): number => 0.005 * Math.sin(x * 6.1 + a * 2) + 0.003 * Math.sin(x * 15.7 - a) + 0.002 * Math.sin(x * 37 + a * 3); // where it meets the sides, up and down along them as it was poured
   let shown = -1;
   const mesh = new THREE.Mesh(geo, feedMaterial());
   mesh.name = 'trough feed';
@@ -341,10 +347,14 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     const c = Math.cos(p.turn);
     const s = Math.sin(p.turn);
     for (let i = 0; i < chipCount; i++) {
-      const vx = chipPos.getX(i) * p.size * 2.2; // a pellet is longer than it is wide
-      const vy = chipPos.getY(i) * p.size * 1.1;
-      const vz = chipPos.getZ(i) * p.size * 1.1;
-      pos.setXYZ(topCount + k * chipCount + i, cx + vx * c - vz * s, cy + vy, cz + vx * s + vz * c);
+      const vx = chipPos.getX(i) * p.size * 2; // a pellet is longer than it is wide
+      const vy = chipPos.getY(i) * p.size;
+      const vz = chipPos.getZ(i) * p.size;
+      const j = topCount + k * chipCount + i;
+      pos.setXYZ(j, cx + vx * c - vz * s, cy + vy, cz + vx * s + vz * c);
+      const nx = chipNormal.getX(i);
+      const nz = chipNormal.getZ(i);
+      nor.setXYZ(j, nx * c - nz * s, chipNormal.getY(i), nx * s + nz * c); // the round's own smooth normals, turned with it
     }
   };
   spilt.forEach((p, k) => place(pellets.length + k, p, p.along, p.size * 0.5, p.across)); // on the ground, and there whether the trough is full or empty
@@ -355,28 +365,38 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     if (l <= 0.004) { // empty: the layer and the pellets in it folded away to nothing at the bottom, the spilt ones left
       for (let i = 0; i < topCount + pellets.length * chipCount; i++) pos.setXYZ(i, 0, bottomY + sheet, 0);
       pos.needsUpdate = true;
-      geo.computeVertexNormals();
       geo.computeBoundingSphere();
       geo.computeBoundingBox();
       return;
     }
     const y = bottomY + sheet + 0.004 + l * (feedTop - bottomY - sheet);
     const w = troughWidthAt(y) - 0.003;
-    unitTop.forEach(([x, a], i) => {
-      const ye = Math.max(bottomY + sheet + 0.002, y + edge(x, Math.sign(a)) * Math.min(1, w / 0.1)); // this column's own height at the sides
+    const at = (x: number, a: number): [number, number, number] => { // a point on the layer: along, across (-1 to 1)
+      const ye = Math.max(bottomY + sheet + 0.002, y + edge(x, a) * Math.min(1, w / 0.1));
       const we = troughWidthAt(ye) - 0.003;
-      pos.setXYZ(i, x, ye + lump(x, a) * Math.min(1, we / 0.1), -a * we); // across as -z, so it faces up
+      return [x, ye + lump(x, a) * Math.min(1, we / 0.1), -a * we]; // across as -z, so it faces up
+    };
+    const n = new THREE.Vector3();
+    const da = new THREE.Vector3();
+    const dx = new THREE.Vector3();
+    unitTop.forEach(([x, a], i) => {
+      const [px, py, pz] = at(x, a);
+      pos.setXYZ(i, px, py, pz);
+      da.fromArray(at(x, a + 0.01)).sub(new THREE.Vector3(px, py, pz));
+      dx.fromArray(at(x + 0.005, a)).sub(new THREE.Vector3(px, py, pz));
+      n.crossVectors(da, dx).normalize();
+      if (n.y < 0) n.negate();
+      nor.setXYZ(i, n.x, n.y, n.z);
       uvs.setXY(i, x / 0.1, (-a * w) / 0.1); // the feed's texture a tile every 10 cm, as in the bucket
     });
     pellets.forEach((p, k) => {
-      const cx = p.along;
-      const cz = p.across * Math.max(0, w - 0.014); // kept a pellet's length in from the sides
-      const ye = Math.max(bottomY + sheet + 0.002, y + edge(cx, Math.sign(-p.across)) * Math.min(1, w / 0.1)); // on the layer as it lies there
-      place(k, p, cx, ye + lump(cx, -p.across) * Math.min(1, w / 0.1) + p.size * 0.4, cz);
+      const a = -p.across * Math.max(0, w - 0.014) / w; // kept a pellet's length in from the sides
+      const [cx, cy, cz] = at(p.along, a);
+      place(k, p, cx, cy + p.size * 0.35, cz);
     });
     pos.needsUpdate = true;
+    nor.needsUpdate = true;
     uvs.needsUpdate = true;
-    geo.computeVertexNormals();
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
   };
