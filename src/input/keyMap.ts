@@ -98,7 +98,10 @@ export const canBind = (physical: unknown): physical is string =>
   typeof physical === 'string' && physical.length > 0 && !FIXED.has(physical) && !/^F\d+$/.test(physical);
 
 const LABELS: Record<string, string> = { Escape: 'Esc', Space: 'Space', Comma: ',', Period: '.', Equal: '=', Semicolon: ';', BracketLeft: '[', BracketRight: ']', Minus: '-', Quote: "'",
-  Slash: '/', Backquote: '`', Backslash: '\\' };
+  Slash: '/', Backquote: '`', Backslash: '\\',
+  // The fixed keys a chip ('Shift', #2231) or the key editor's refusal can name, written as on the cap rather than as their codes.
+  ShiftLeft: 'Shift', ShiftRight: 'Shift', AltLeft: 'Alt', AltRight: 'Alt', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', MetaLeft: 'Cmd', MetaRight: 'Cmd',
+  CapsLock: 'Caps Lock', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 
 /** What a key is called on the keycap, as the help page writes it: 'KeyE' is E, 'Digit5' is 5. */
 export function keyLabel(code: string): string {
