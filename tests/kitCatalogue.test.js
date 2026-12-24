@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { PAGE, LIST, catalogue, isKitModule, renderPage } from './helpers/kitCatalogue.js';
 import { sourceFiles } from '../tools/sourceFiles.mjs';
+import { wholeSourceTest } from './helpers/wholeSource.js';
 import { KITS } from '../src/debug/kitList.ts';
 
 // Every kit says what is in it (#1895): each kit module exports `KIT`, a list of its pieces (src/world/kits/catalogue.ts), and docs/kits.md is
@@ -87,11 +88,11 @@ describe('the kit catalogue (#1895)', () => {
     expect(names.filter((x, i) => names.indexOf(x) !== i)).toEqual([]);
   });
 
-  it('has the page up to date with the kits (node tools/kitCatalogue.mjs writes it)', () => {
+  wholeSourceTest('has the page up to date with the kits (node tools/kitCatalogue.mjs writes it)', 60_000, () => {
     const page = renderPage(catalogue(KITS, ROOT));
     if (process.env.UPDATE_KIT_CATALOGUE) writeFileSync(join(ROOT, PAGE), page);
     expect(existsSync(join(ROOT, PAGE)), `${PAGE} is missing: run node tools/kitCatalogue.mjs`).toBe(true);
     const onDisk = readFileSync(join(ROOT, PAGE), 'utf8');
     expect(onDisk === page, `${PAGE} is behind the kits (${LIST}): run node tools/kitCatalogue.mjs and commit the page`).toBe(true);
-  }, 60_000);
+  });
 });
