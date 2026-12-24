@@ -83,6 +83,11 @@ export const FARM = {
       tip: 'The gravel pit is through the farm gate at the end of the stone track north. Two gravel roads wind down its wall, one each way round.',
     },
     {
+      q: 'What are the weeds growing round the yard, the line-up and the pit?',
+      a: `The ones a British farm grows wherever the mower and the sprayer don't reach: stinging nettles, upright clumps of square stems with pairs of toothed, pointed leaves all the way up, the top ones small and drooping; broad-leaved docks, a rosette of long leaves lying out from the root, some gone red, with a rusty seed spike; tufts of rough grass; the odd spear thistle; and cow parsley along the lanes and up at the pit's gate. They grow at the foot of the yard's walls, behind the line-up's sleepers, round the pit's relics and its lane entrance, at the old gateposts and round the roller in the fields, each turned and sized its own way.`,
+      tip: 'Nettles, docks, grass, thistles and cow parsley grow wherever the mower doesn\'t reach: the yard\'s walls, the line-up, the pit and the lanes.',
+    },
+    {
       q: 'Is anyone still working the gravel pit?',
       a: `No. It was worked out years ago and left, and everything in it shows it. The excavator's paint has faded to a chalky yellow with rust running down from every pin, its windscreen has been put through and grass and nettles grow up through its tracks. The site cabin is shut and padlocked with its windows boarded up, and its chair has blown over beside a weathered table. The long conveyor's belt has torn through and hangs down, weeds grow round every footing of the plant and in the cracks of its pad, and its cable has long gone. The heaps are crusted over with grass, birch seedlings and buddleia; the drums by the pond have rusted, their labels long gone, with weeds through them; and up by the gate the container stands chained shut on an old concrete hardstanding, a young birch coming up between its sleepers.`,
       tip: 'The gravel pit has been left for years: a padlocked cabin, a chained container and grass through the excavator\'s tracks.',
