@@ -1901,16 +1901,18 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
   const way = hp(1) < 0.5 ? -1 : 1;
   const turn = way * (i % 35 === 17 ? 0.45 + hp(2) * 0.3 : 0.06 + hp(2) * 0.06);
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  const size = Math.min(q.w, q.l);
+  // One in five a trench's reinstatement: long down the drive and narrow.
+  const [ql, qw] = hp(17) < 0.2 ? [q.l * 1.9, q.w * 0.42] : [q.l, q.w];
+  const size = Math.min(qw, ql);
   // The corners in the road's frame, [along, across], turned and pushed off square.
   let local = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([u, v], k): [number, number] => {
-    const [a, b] = [u * q.l, v * q.w];
+    const [a, b] = [u * ql, v * qw];
     return [a * cos - b * sin + (hp(3 + k) - 0.5) * 0.24 * size, a * sin + b * cos + (hp(7 + k) - 0.5) * 0.24 * size];
   });
   const room = halfWidth - 0.12;
   const fit = Math.max(0.3, Math.min(1, ...local.filter(([, b]) => b !== 0).map(([, b]) => (room - Math.sign(b) * across) / Math.abs(b))));
   local = local.map(([a, b]) => [a * fit, b * fit]);
-  const r = 0.05 + hp(11) * 0.12;
+  const r = 0.12 + hp(11) * 0.18;
   const outline: Array<[number, number]> = [];
   local.forEach((p, j) => {
     const toward = (o: [number, number]): [number, number] => {

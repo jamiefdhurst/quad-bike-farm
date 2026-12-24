@@ -15,14 +15,14 @@ import { offSlab } from './roads.ts';
 import { streamFor } from './propStreams.ts';
 
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
-const SEAM = 0.08;
-const SEAM_SHADE = 0.66;
+const SEAM = 0.09;
+const SEAM_SHADE = 0.72;
 /** A repair's own fill: a newer, darker binder with its chippings less proud (how much of the layer's texture still shows through it). */
-const FILL_SHADE = 0.86;
-const FILL_TEXTURE = 0.4;
+const FILL_SHADE = 0.8;
+const FILL_TEXTURE = 0.15;
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
-const STRAW = 0.014;
-const STRAW_SHADE: [number, number, number] = [1.95, 1.75, 1.15];
+const STRAW = 0.012;
+const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
 
 /**
  * The marks laid sharp over a tarmac road's layer from its plan (`planRoad`): each repair's sealed seam, a band `SEAM` wide just inside its outline,
@@ -37,7 +37,7 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
     const inner = ring.map((p) => {
       const d = Math.hypot(p.x - cx, p.z - cz);
       const v = Math.sin((p.x * 7.13 + p.z * 31.7) * 1.31) * 43758.5453;
-      const band = SEAM * (0.6 + 0.8 * (v - Math.floor(v))); // as wide as the tar ran
+      const band = SEAM * (0.35 + 1.3 * (v - Math.floor(v))); // as wide as the tar ran, 3 to 15 cm
       const k = d > band * 2 ? 1 - band / d : 0.5;
       return { x: cx + (p.x - cx) * k, z: cz + (p.z - cz) * k };
     });
@@ -50,7 +50,7 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
       fill.push(cx, cz, a.x, a.z, b.x, b.z);
       // Run on by hand: here and there a gap where the tar missed.
       const v = Math.sin((p.x * 12.9898 + p.z * 78.233) * 0.731) * 43758.5453;
-      if (v - Math.floor(v) < 0.1) return;
+      if (v - Math.floor(v) < 0.2) return;
       tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
     });
     const s = alongOf(road, q.x, q.z);
@@ -59,11 +59,20 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
   }
   for (const w of plan.washes ?? []) {
     for (const t of w.straw) {
-      const dx = Math.cos(t.yaw);
-      const dz = Math.sin(t.yaw);
-      const [ox, oz] = [-dz * STRAW / 2, dx * STRAW / 2];
-      const [ex, ez] = [t.x + dx * t.len, t.z + dz * t.len];
-      marks.push({ tris: [t.x - ox, t.z - oz, ex - ox, ez - oz, t.x + ox, t.z + oz, ex - ox, ez - oz, ex + ox, ez + oz, t.x + ox, t.z + oz], shade: STRAW_SHADE, s: alongOf(road, t.x, t.z) });
+      // A broken stalk, 5 to 20 cm, bent once part way along, not the paint's long straight strand.
+      const v = Math.sin((t.x * 12.9898 + t.z * 78.233) * 0.917) * 43758.5453;
+      const f = v - Math.floor(v);
+      const len = Math.min(t.len, 0.05 + f * 0.15);
+      const tris: number[] = [];
+      let [x, z] = [t.x, t.z];
+      for (const [part, yaw] of [[0.55, t.yaw], [0.45, t.yaw + (f - 0.5) * 0.9]]) {
+        const [dx, dz] = [Math.cos(yaw), Math.sin(yaw)];
+        const [ox, oz] = [-dz * STRAW / 2, dx * STRAW / 2];
+        const [ex, ez] = [x + dx * len * part, z + dz * len * part];
+        tris.push(x - ox, z - oz, ex - ox, ez - oz, x + ox, z + oz, ex - ox, ez - oz, ex + ox, ez + oz, x + ox, z + oz);
+        [x, z] = [ex, ez];
+      }
+      marks.push({ tris, shade: STRAW_SHADE, s: alongOf(road, t.x, t.z) });
     }
   }
   return marks;
@@ -79,7 +88,10 @@ export function ellipseDabs(h: { x: number, z: number, r: number, tilt: number }
   const dabs: Array<{ x: number, z: number, w: number }> = [];
   for (let t = -h.r; t <= h.r + 1e-6; t += 0.05) {
     const u = t / h.r;
-    dabs.push({ x: h.x + tx * t, z: h.z + tz * t, w: (0.75 * h.r * Math.sqrt(Math.max(0, 1 - u * u))) / 0.85 }); // potholeWater lays 0.85 of a dab's width
+    // Broken, not a clean ellipse: each side's water comes and goes a little along it, leaving more or less of the paint's wet rim.
+    const v = Math.sin((h.x * 7.13 + h.z * 31.7 + t * 5.3) * 1.31) * 43758.5453;
+    const ragged = 0.78 + 0.3 * (v - Math.floor(v));
+    dabs.push({ x: h.x + tx * t, z: h.z + tz * t, w: (0.75 * h.r * ragged * Math.sqrt(Math.max(0, 1 - u * u))) / 0.85 }); // potholeWater lays 0.85 of a dab's width
   }
   return dabs;
 }

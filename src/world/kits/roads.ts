@@ -22,11 +22,12 @@ const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.ro
 
 /**
  * Old farm-drive tarmac (#1471), a strip across a road `halfWidth` m each side of its middle and `TARMAC_EDGE` past each edge, `TARMAC_TILE.along`
- * long, about 7.5 mm a texel: a grey-black binder, blotched where it is fresher or more weathered, packed with chippings a centimetre to three across
- * in greys with the odd warm granite one, each with a dark lee where the binder holds it. In the two wheel lines (0.8 m either side of the middle, as
- * the paint polishes them) the binder is worn off the stones in patches, so a few more show, a little paler. A few hairline cracks run along it,
- * mostly out towards the edges, and past its ragged edge the gravel it has broken into lies as loose stones on a ground of the binder's mean, so
- * the verge's paint shows between them. Everything wraps along, so it tiles without a seam.
+ * long, about 7.5 mm a texel: a grey-black binder, blotched where it is fresher or more weathered, its chippings a centimetre to five across in
+ * mid greys with the odd warm granite one, each with a dark lee where the binder holds it, mostly under the binder. In the two wheel lines (0.8 m
+ * either side of the middle, as the paint polishes them) the binder is worn off the stones in patches, so more show, larger and a little paler.
+ * A few hairline cracks run along it, mostly out towards the edges. Past its ragged edge it is a flat tone a little over the binder's, with no
+ * stones: the layer only lightens or darkens the paint, so a grey stone there would come out as a bright fleck of the verge's green, and the
+ * gravel the edge has broken into is the paint's. Everything wraps along, so it tiles without a seam.
  */
 function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
   const across = 2 * (halfWidth + TARMAC_EDGE);
@@ -53,7 +54,7 @@ function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
     for (let y = 0; y < h; y += 2) {
       for (const side of [-1, 1]) {
         const e = mid + side * edgeAt(y, side) * P;
-        ctx.fillStyle = rgba(72, 71, 68);
+        ctx.fillStyle = rgba(66, 65, 63);
         ctx.fillRect(side < 0 ? 0 : e, y, side < 0 ? e : w - e, 2);
       }
     }
@@ -73,21 +74,21 @@ function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
       });
     }
     // The chippings: every one drawn from the stream whether it shows or not, so the tile is the same however many the binder hides.
-    for (let i = 0; i < 26000; i++) {
+    for (let i = 0; i < 52000; i++) {
       const x = random() * w;
       const y = random() * h;
       const show = random();
-      const size = 1.4 + random() * random() * 7;
-      const v = 70 + random() * 72;
-      const warm = random() < 0.16;
+      const size = 0.8 + random() * random() * 3.4;
+      const v = 54 + random() * 34;
+      const warm = random() < 0.12;
       const yaw = random() * Math.PI;
       const sides = 4 + Math.floor(random() * 3);
       const jag = [0, 1, 2, 3, 4, 5].map(() => 0.6 + random() * 0.5);
       const wear = worn(x, y);
       const off = Math.abs(x - mid) / P - edgeAt(y, Math.sign(x - mid)); // m past the edge: the gravel thins out over the verge
-      if (off > 0 ? show > 0.3 * Math.max(0, 1 - off / TARMAC_EDGE) ** 1.5 : show > 0.42 + wear * 0.2) continue; // under the binder, or no gravel there
-      const r = size * (1 + wear * 0.25) * (off > 0 ? 1.3 : 1);
-      const tone = v + wear * 10 + (off > 0 ? 18 : 0);
+      if (off > -0.02 || show > 0.3 + wear * 0.45) continue; // under the binder, or off the tarmac
+      const r = size * (1 + wear * 0.5);
+      const tone = v + wear * 16;
       const pts = Array.from({ length: sides }, (_, k) => {
         const a = yaw + (k / sides) * Math.PI * 2;
         return [Math.cos(a) * r * jag[k], Math.sin(a) * r * jag[k] * 0.8];
@@ -99,9 +100,9 @@ function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
           ctx.closePath();
           ctx.fill();
         };
-        ctx.fillStyle = rgba(16, 16, 15, 0.6); // the binder dark in its lee
-        poly(0.9, 1.1);
-        ctx.fillStyle = warm ? rgba(tone + 18, tone + 4, tone - 8) : rgba(tone, tone, tone - 4);
+        ctx.fillStyle = rgba(16, 16, 15, 0.45); // the binder dark in its lee
+        poly(0.6, 0.7);
+        ctx.fillStyle = warm ? rgba(tone + 10, tone + 3, tone - 4) : rgba(tone, tone, tone - 3);
         poly(0, 0);
       });
     }
