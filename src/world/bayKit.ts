@@ -72,7 +72,7 @@ export function buildBayKit({ bays, floorY, random }: { bays: Bay[]; floorY: num
   const hazard = new THREE.MeshStandardMaterial({ map: hazardTexture(random), roughness: 0.9 });
   const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const spillRandom = streamFor('bay spill'); // its own stream, so the barn's draws after the kit are as they were
-  const sheen = new THREE.MeshStandardMaterial({ map: oilSheenTexture(streamFor('bay oil sheen')), roughness: 0.12, metalness: 0.3 });
+  const sheen = new THREE.MeshStandardMaterial({ map: oilSheenTexture(streamFor('bay oil sheen')), roughness: 0.08, metalness: 0.2 });
   const stain = new THREE.MeshStandardMaterial({
     map: oilStainTexture(random), transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
   });
@@ -136,7 +136,7 @@ function trayLip(): THREE.BufferGeometry {
 /** Oil lying in a tray: near black, with the rainbow film of a sheen on it in soft rings and a pale streak where the light catches it. */
 export function oilSheenTexture(random: () => number): THREE.CanvasTexture {
   return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = 'rgb(18,14,10)'; // used oil: black-brown
+    ctx.fillStyle = 'rgb(30,22,14)'; // used oil: brown-black, light enough that the film on it shows, not a hole in the floor
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 16; i++) {
       const x = random() * w;
@@ -145,12 +145,12 @@ export function oilSheenTexture(random: () => number): THREE.CanvasTexture {
       const hue = Math.round(random() < 0.65 ? 25 + random() * 30 : 190 + random() * 90); // mostly amber and bronze, a few faint blues
       const g = ctx.createRadialGradient(x, y, r * 0.35, x, y, r);
       g.addColorStop(0, `hsla(${hue},40%,30%,0)`);
-      g.addColorStop(0.7, `hsla(${hue},45%,34%,${(0.07 + random() * 0.1).toFixed(2)})`);
+      g.addColorStop(0.7, `hsla(${hue},45%,40%,${(0.14 + random() * 0.14).toFixed(2)})`);
       g.addColorStop(1, `hsla(${hue},45%,34%,0)`);
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    ctx.fillStyle = 'rgba(210,205,190,0.12)'; // where the bulb's light lies on it
+    ctx.fillStyle = 'rgba(210,205,190,0.2)'; // where the bulb's light lies on it
     ctx.fillRect(w * 0.15, h * 0.3, w * 0.6, h * 0.08);
   });
 }
