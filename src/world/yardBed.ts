@@ -67,13 +67,14 @@ export function yardBed(level: number, wind: number, rain: number, gust = 0): { 
   const w = Math.min(1, Math.max(0, wind));
   const r = Math.min(1, Math.max(0, rain));
   const g = Math.min(1, Math.max(0, gust));
-  // How far the wind is past a light breeze, and how hard it pulls at the sheet now: mostly in a gust, a little between them.
+  // How far the wind is past a light breeze, and how hard it pulls at the sheet now: mostly in a gust, a little between them (a few knocks a gust on an
+  // overcast day with the wind's real gusts, about one between them in a few minutes).
   const lift = Math.max(0, (w - TIN_STILL) / (1 - TIN_STILL));
-  const drive = lift * Math.max(g, 0.1);
+  const drive = lift * Math.max(g, 0.05);
   const heard = level >= 0.02 && drive > 0;
   return {
     tin: heard ? level * (0.45 + 0.55 * drive) : 0,
-    knockEvery: heard ? 0.5 / drive ** 1.5 : Infinity,
+    knockEvery: heard ? 0.5 / drive : Infinity,
     rattle: heard ? 0.25 + 0.6 * drive : 0,
     dripEvery: level < 0.02 ? Infinity : 3.2 - 2.4 * r,
   };
