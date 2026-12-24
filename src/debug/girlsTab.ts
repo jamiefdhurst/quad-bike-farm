@@ -139,6 +139,8 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const round = (v: number, n = 2): number => Math.round(v * 10 ** n) / 10 ** n;
 
 /** A read-only line over a getter. */
+/** The yard's three working gates' ids (world/props.ts `buildYardLeaves`, #1419). */
+const YARD_GATES = ['yardHome', 'yardHay', 'yardTop'];
 const show = (f: GUI, label: string, get: () => unknown): Controller => {
   // The value sits in a narrow input, so a long one is cut off; the whole of it is the tooltip.
   let c: Controller | undefined;
@@ -652,11 +654,12 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(out, 'Make the dog bark', () => debugDog(g, 'bark'));
   show(out, 'electric fence', () => `${g.fence.live ? 'on' : 'off'}; last zapped: ${g.fence.lastZap ? `${g.fence.lastZap.id} (${g.fence.lastZap.kind})` : 'nobody yet'}`);
   button(out, 'Zap you on the fence', () => debugZapFence(g));
-  show(out, 'the lane and the gates', () => `${g.trafficHost.describe()}; south gate ${needs(g.trafficHost.gate('south'), 'the south gate').isOpen ? 'open' : 'shut'}, bypass gate ${g.trafficHost.gate('bypass')?.isOpen ? 'open' : 'shut'}`);
+  show(out, 'the lane and the gates', () => `${g.trafficHost.describe()}; south gate ${needs(g.trafficHost.gate('south'), 'the south gate').isOpen ? 'open' : 'shut'}, bypass gate ${g.trafficHost.gate('bypass')?.isOpen ? 'open' : 'shut'}; yard gates ${YARD_GATES.map((id) => (g.trafficHost.gate(id)?.isOpen ? 'open' : 'shut')).join(', ')}`);
   show(out, 'the lane\'s spares', () => g.trafficHost.view.describeSpares()); // made behind the card, the most of one out at once, any copied in play (#1827)
   button(out, 'Swing the south gate', () => g.trafficHost.toggle(needs(g.trafficHost.gate('south'), 'the south gate')));
   // The drive has no gate across it, only the field gate beside its cattle grid (the bypass).
   button(out, 'Swing the bypass gate', () => { const gate = g.trafficHost.gate('bypass'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a gate beside its grid'); });
+  button(out, 'Swing the yard\'s three gates', () => YARD_GATES.forEach((id) => { const gate = g.trafficHost.gate(id); if (gate) g.trafficHost.toggle(gate); })); // Home Ground's, Hay Meadow's, the stone track's (#1419)
   button(out, 'Swing the moor gate', () => { const gate = g.trafficHost.gate('moor'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a moor gate'); });
   show(out, 'the moor', () => g.world.props.moor?.describe() ?? 'none on this farm');
   slider(out, 'moor month (0 January)', () => g.world.props.moor?.month ?? 0, (v) => g.world.props.moor?.setDate({ month: Math.round(v), dom: 15 }), 0, 11, 1);
