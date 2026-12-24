@@ -655,7 +655,7 @@ export async function handJobsStartStop({ wait }) {
         await sleep(500); // a frame to move it to the bay, which the bench reads
         g.bench.open();
         await sleep(wait);
-        if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'})`;
+        if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'}; ${state(u)})`;
         return null;
       },
       start: () => hand.debugStart('plug'),
@@ -670,6 +670,8 @@ export async function handJobsStartStop({ wait }) {
       start: () => hand.debugYard('farm300', 'plug'),
     },
   ];
+  // What stops a job or keeps the menu shut (Bench.open, HandJobHost.update), for a failure to name.
+  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s` : 'no vehicle'}`;
   for (const t of tries) {
     await getOff();
     window.smokeDoing = `a job by hand ${t.where}, set up`;
@@ -682,7 +684,7 @@ export async function handJobsStartStop({ wait }) {
     const said = t.start();
     await sleep(wait + 500);
     if (!hand.active) {
-      problems.push(`jobs by hand ${t.where}: nothing started (${said})`);
+      problems.push(`jobs by hand ${t.where}: nothing started, or it stopped (${said}; ${state(g.units.find((x) => x.model === 'farm300'))}; the last toast "${g.hud.toastEl?.textContent ?? ''}")`);
       continue;
     }
     // Stood beside it looking at the step's part, so the cutaway fades what is in the way and its see-through copies are drawn: where the
