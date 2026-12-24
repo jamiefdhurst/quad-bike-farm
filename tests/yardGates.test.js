@@ -39,6 +39,12 @@ describe('the yard gates', () => {
     }
   });
 
+  it('is never one the girls go and shut as left open, where an ordinary open gate is', () => {
+    const open = gates.map((g) => ({ id: g.id, isOpen: true, restsOpen: g.restsOpen, x: g.x, z: g.z }));
+    const host = { gates: [...open, { id: 'south', isOpen: true, restsOpen: false, x: 0, z: 0 }], blockers: () => [], mindParams: { shutRadius: 6 }, minder: { byGirl: false } };
+    expect(TrafficHost.prototype.leftOpenGates.call(host).map((g) => g.id)).toEqual(['south']);
+  });
+
   it('hangs each leaf from its post\'s face, swung into the yard', () => {
     gates.forEach((gate, i) => {
       const yg = layoutGates()[i];
