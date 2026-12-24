@@ -45,7 +45,7 @@ describe('the Moor\'s plants through the year (#1430)', () => {
     bloomHeather(g, 0);
     expect(uIn(g, 'heather')).toBe(sprays);
   });
-  it('makes heather dark at its foot and an old clump open in the middle', () => {
+  it('makes heather darker at its foot and an old clump open in the middle, on bare woody stems', () => {
     const g = heatherModel(seeded(3));
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');
@@ -56,7 +56,7 @@ describe('the Moor\'s plants through the year (#1430)', () => {
     expect(low / lowN).toBeLessThan((high / highN) * 0.6);
     const near = (geo) => { const p = geo.getAttribute('position'); let n = 0; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 0.3 && p.getY(i) > 0.25) n++; return n; };
     expect(near(heatherModel(seeded(3), { leggy: 1 }))).toBeLessThan(near(g));
-    expect(uIn(g, 'white', MOOR_PAGE.white)).toBeGreaterThan(0); // its dark heart on the Moor's page's white patch, so its colour shows
+    expect(uIn(heatherModel(seeded(3), { leggy: 1 }), 'white', MOOR_PAGE.white)).toBeGreaterThan(0); // an old clump's woody stems on the Moor's page's white patch, so their colour shows
   });
   it('gives the Moor\'s tussock a straw skirt and a raised base, and leaves the meadow\'s as it was', () => {
     const meadow = tussockModel(seeded(5));

@@ -87,7 +87,8 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       col = mix(col, BRACKEN_LITTER, moor.brackenAt(cx, cz) * 0.8);
       if (heather > 0) { // the carpet's floor under the stands (#1430): dark twiggy litter, grey-green moss and the odd bare peat, by the cover alone
         const n = moor.patch(cx, cz, 2.3, 37);
-        col = mix(col, n < 0.36 ? HEATHER_PEAT : n > 0.66 ? HEATHER_MOSS : HEATHER_LITTER, Math.min(1, heather * 1.4) * 0.45);
+        const fine = moor.patch(cx, cz, 0.7, 41); // the litter's grain between the clumps, so the floor is never one flat brown
+        col = mix(col, n < 0.36 ? HEATHER_PEAT : n > 0.66 ? HEATHER_MOSS : HEATHER_LITTER, Math.min(1, heather * 1.4) * (0.6 + fine * 0.3));
       }
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
       col = col.map((v) => Math.round(v * (0.84 + lump * 0.32)));

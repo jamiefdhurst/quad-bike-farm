@@ -329,11 +329,11 @@ function scatterPlants(
   };
   const light = (l0: number, l1: number): THREE.Color => new THREE.Color().setHSL(0, 0, l0 + random() * (l1 - l0));
 
-  // Heather: clumps 0.35 to 0.7 m, in older (bigger, darker) and younger stands.
+  // Heather: clumps 0.8 to 1.7 m across, in older (bigger, darker) and younger stands.
   const heather = scatter(44000, (x, z) => random() < moor.heatherAt(x, z), (x, z, m, col) => {
     const age = moor.heatherAge(x, z);
     const s = 0.5 + age * 0.3 + random() * 0.25;
-    m.push(matrixAt(x, heights.heightAt(x, z) - 0.04, z, random() * 6.28, s * 1.2, s * (0.8 + random() * 0.4), s * 1.2));
+    m.push(matrixAt(x, heights.heightAt(x, z) - 0.04, z, random() * 6.28, s * 1.6, s * (0.8 + random() * 0.4), s * 1.6)); // wide, so stands run together
     col.push(light(0.8 - age * 0.18, 1));
   });
   skipDraws(random, OLD_DRAWS.heather);

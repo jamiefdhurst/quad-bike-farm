@@ -612,8 +612,8 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
       for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
       g.stroke();
     };
-    const greens = ['#3f4a2a', '#4d5832', '#5b673c', '#6a7148', '#57603f', '#737a58'];
-    const bells = ['#a8619f', '#c07cb8', '#8f4c8a', '#d49cc9', '#b56aa8'];
+    const greens = ['#5e6a40', '#6f7a4a', '#7d8656', '#8a8c5e', '#6e6446', '#7a5e3e'];
+    const bells = ['#a868a6', '#c084c0', '#9a5a98', '#d8a4d2', '#b674b2'];
     // The shoots: from forks low on the stem out to tips spread over the column's top.
     const shoots: number[][][] = [];
     for (let i = 0; i < 6; i++) {
@@ -627,7 +627,8 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
     for (let i = 0; i < 70; i++) {
       const y = h * (0.04 + rnd() * 0.5);
       const x = bw * (0.08 + rnd() * 0.84) * (0.6 + 0.4 * (1 - y / h)) + bw * 0.2 * (y / h);
-      g.fillStyle = greens[Math.floor(rnd() * 3)];
+      const mauve = bloom && y < h * 0.3 && rnd() < 0.7; // in flower the spray's top is a haze of bells, not green with flecks
+      g.fillStyle = mauve ? bells[Math.floor(rnd() * bells.length)] : greens[Math.floor(rnd() * 4)];
       g.beginPath(); g.ellipse(x, y, (2.4 + rnd() * 2.2) * s, (4 + rnd() * 4) * s, (rnd() - 0.5) * 0.8, 0, TAU); g.fill();
     }
     // The woody stem and shoots: dark brown, greyer where the bark has aged, thinning upwards.
@@ -648,9 +649,9 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
           g.beginPath(); g.moveTo(x, y); g.lineTo(x + side * len * 0.8, y - len * 0.7); g.stroke();
         }
         const [b0, b1, b2, b3] = [rnd(), rnd(), rnd(), rnd()]; // drawn in both columns, so the two sprays stay the same spray
-        if (bloom && t > 0.55 && b0 < 0.75) { // the bells along a flowering shoot's top, on short stalks either side
+        if (bloom && t > 0.4 && b0 < 0.9) { // the bells along a flowering shoot's top, on short stalks either side
           g.fillStyle = bells[Math.floor(b1 * bells.length)];
-          g.beginPath(); g.ellipse(x + (b2 - 0.5) * 5 * s, y + (b3 - 0.5) * 3 * s, 1.9 * s, 2.3 * s, 0, 0, TAU); g.fill();
+          g.beginPath(); g.ellipse(x + (b2 - 0.5) * 5 * s, y + (b3 - 0.5) * 3 * s, 2.4 * s, 2.8 * s, 0, 0, TAU); g.fill();
         }
       }
     }
@@ -896,7 +897,7 @@ function shadeClump(geo: THREE.BufferGeometry, top: number): void {
   const normal = geo.getAttribute('normal');
   for (let i = 0; i < pos.count; i++) {
     const t = Math.max(0, Math.min(1, pos.getY(i) / top));
-    const k = 0.38 + 0.62 * t * t * (3 - 2 * t);
+    const k = 0.55 + 0.45 * t * t * (3 - 2 * t);
     col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
     const n = new THREE.Vector3(pos.getX(i), pos.getY(i) * 1.6 + 0.5, pos.getZ(i)).normalize();
     normal.setXYZ(i, n.x, n.y, n.z);
@@ -904,35 +905,35 @@ function shadeClump(geo: THREE.BufferGeometry, top: number): void {
 }
 
 /**
- * A clump of heather (ling, #1430), about 1 m across and 0.5 m high before its instance scales it: sprays from the heather column on cards that
- * lean out from the middle into a dome, the middle's crossed, over a low dark heart of old stems so no ground shows at its foot, dark below and lit
- * as one rounded clump. `leggy` 1 is an old plant: its sprays in a ring round a bare middle, the woody stems showing under them. Each spray's
+ * A clump of heather (ling, #1430), about 1 m across and 0.45 m high before its instance scales it: many small sprays from the heather column,
+ * their feet in the ground, upright in the middle and leaning out at the edge into a low cushion, darker below and lit as one rounded clump.
+ * `leggy` 1 is an old plant: woody stems sprawling out from its foot with the sprays on their tips, so its middle is bare. Each spray's
  * `userData.bloomKey` (a share, one a vertex, -1 off the sprays) says how early in the flowering it turns, for `bloomHeather`.
  */
-export function heatherModel(random: Random, { sprays = 12, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
+export function heatherModel(random: Random, { sprays = 22, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const keys: number[] = [];
   const add = (g: THREE.BufferGeometry, key: number): void => { parts.push(g); for (let i = 0; i < g.getAttribute('position').count; i++) keys.push(key); };
-  const heart = new THREE.CylinderGeometry(0.42 - leggy * 0.1, 0.62, 0.12, 8, 1, true);
-  heart.translate(0, 0.04, 0);
-  add(coloured(heart, '#2a2016'), -1);
-  const top = 0.5;
-  for (let i = 0; i < sprays; i++) {
-    const a = (i / sprays) * TAU + random() * 0.5;
-    const r = leggy ? 0.25 + random() * 0.2 : random() * 0.3;
-    const lean = Math.min(1.25, 0.35 + r * 1.5 + leggy * 0.25);
-    const len = 0.58 + random() * 0.22;
-    add(strip({ x: Math.cos(a) * r * 0.5, z: Math.sin(a) * r * 0.5, yaw: a, len, width: 0.4 + random() * 0.14, lean, droop: 0.12, segs: 2, col: 'heather', taper: 0.15 }), random());
-  }
-  for (let i = 0; i < (leggy ? 1 : 3); i++) { // the middle's sprays, crossed, holding the dome's top up
-    const yaw = random() * Math.PI;
-    const key = random();
-    for (const turn of [0, Math.PI / 2]) add(strip({ yaw: yaw + turn, len: top + random() * 0.08, width: 0.42, lean: 0.08, droop: 0.05, segs: 2, col: 'heather', taper: 0.2 }), key);
-  }
-  for (let i = 0; i < Math.round(leggy * 4); i++) { // an old plant's woody stems, bent out from the foot
-    const a = random() * TAU;
-    const out = 0.25 + random() * 0.15;
-    add(coloured(barkStem([0, 0, 0], [Math.cos(a) * out, 0.22 + random() * 0.08, Math.sin(a) * out], 0.022, 0.012, 0, 1, 4), '#3a2c20'), -1);
+  const top = 0.45;
+  if (!leggy) { // a young plant: many small sprays packed into a low cushion, upright in the middle and leaning out at its edge, their feet in the ground
+    for (let i = 0; i < sprays; i++) {
+      const a = (i / sprays) * TAU * 3 + random() * 0.8;
+      const r = Math.sqrt(random()) * 0.42;
+      const len = (0.4 + random() * 0.14) * (1 - r * 0.6);
+      add(strip({ x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: a + (random() - 0.5) * 0.6, len, width: 0.22 + random() * 0.08, lean: 0.1 + r * 1.2, droop: 0.08, segs: 1, col: 'heather', taper: 0.2 }), random());
+    }
+  } else { // an old plant: grey-brown woody stems sprawling out from the foot, the foliage on their tips only, so its middle is bare and open
+    const stems = 5;
+    for (let i = 0; i < stems; i++) {
+      const a = (i / stems) * TAU + random() * 0.6;
+      const out = 0.3 + random() * 0.14;
+      const tip: [number, number, number] = [Math.cos(a) * out, 0.2 + random() * 0.08, Math.sin(a) * out];
+      add(coloured(barkStem([0, 0, 0], tip, 0.024, 0.012, 0, 1, 4), '#5a4c3e'), -1);
+      for (let j = 0; j < 3; j++) { // the sprays on the stem's tip, upright and fanning outwards
+        const yaw = a + (j - 1) * 0.7 + (random() - 0.5) * 0.3;
+        add(strip({ x: tip[0] * 0.92, z: tip[2] * 0.92, y: tip[1] - 0.08, yaw, len: 0.3 + random() * 0.1, width: 0.22 + random() * 0.06, lean: 0.25 + random() * 0.25, droop: 0.06, segs: 1, col: 'heather', taper: 0.2 }), random());
+      }
+    }
   }
   const geo = merge(parts);
   shadeClump(geo, top);
@@ -2072,7 +2073,7 @@ export const KIT: Kit = {
       kinds: ['meadow', 'moor'], sample: (kind) => plantSample(kind === 'moor' ? tussockModel(sampleRandom(), MOOR_TUSSOCK) : tussockModel(sampleRandom())),
     },
     {
-      name: 'heatherModel', about: 'A clump of heather: sprays of needles on wiry stems in a dome over a dark heart, young and tight or old and leggy; bloomHeather flowers it',
+      name: 'heatherModel', about: 'A clump of heather: small sprays of needles packed into a low cushion when young, on sprawling woody stems round a bare middle when old; bloomHeather flowers it',
       takes: 'random, { sprays, leggy }', kinds: ['young', 'old', 'flowering'],
       sample: (kind?: string): THREE.Mesh => { const g = heatherModel(sampleRandom(), { leggy: kind === 'old' ? 1 : 0 }); if (kind === 'flowering') bloomHeather(g, 1); return sampleMesh(g, moorPlantMaterial()); },
     },

@@ -137,7 +137,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
 | `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
-| `heatherModel` | A clump of heather: sprays of needles on wiry stems in a dome over a dark heart, young and tight or old and leggy; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 88 | 1 | 1 |
+| `heatherModel` | A clump of heather: small sprays of needles packed into a low cushion when young, on sprawling woody stems round a bare middle when old; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 44 | 1 | 1 |
 | `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, winter |  | 1 | 40 | 1 | 2 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a heather spray, the same in flower, and a bracken frond (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the heather and the bracken | nothing |  |  | 1 | 288 | 1 | 2 |
