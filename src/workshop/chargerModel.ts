@@ -67,7 +67,7 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   const shell = mouldedPlasticMaterial('#2f5f78');
   const dark = mouldedPlasticMaterial('#1b2226');
   const rubber = paletteMaterial('rubber');
-  const steel = workshopMaterial('steel', { oil: 0.1 });
+  const steel = workshopMaterial('steel', { oil: 0.3 });
   const p = new Parts();
   const W = 0.26;
   const D = 0.15;
@@ -77,9 +77,9 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   p.box(dark, W + 0.01, 0.012, D + 0.01, 0, 0.012 + H, 0, 0, 0.25); // the lid's lip
   // Vent slots moulded in both sides.
   for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) p.box(dark, 0.003, 0.07, 0.008, sx * (W / 2 + 0.0005), 0.012 + H * 0.5, -0.05 + i * 0.02, 0, 0.25);
-  // The carrying handle moulded on the lid: two posts and a bar across, at the side away from the label.
-  for (const z of [-0.04, 0.04]) p.box(shell, 0.014, 0.04, 0.014, 0.09, 0.012 + H + 0.026, z, 0, 0.25);
-  p.add(dark, new THREE.CylinderGeometry(0.008, 0.008, 0.1, 10).rotateX(Math.PI / 2), 0.09, 0.012 + H + 0.046, 0);
+  // The carrying handle moulded on the lid: two posts and a bar along it, at the back, behind the label.
+  for (const x of [-0.06, 0.06]) p.box(shell, 0.016, 0.04, 0.016, x, 0.012 + H + 0.026, -0.04, 0, 0.25);
+  p.add(dark, new THREE.CylinderGeometry(0.009, 0.009, 0.14, 8).rotateZ(Math.PI / 2), 0, 0.012 + H + 0.046, -0.04);
   // The front panel: a darker plate with the dial in a steel bezel, the lamps and the switch.
   const fz = D / 2 + 0.0015;
   p.box(dark, W - 0.03, H - 0.03, 0.004, 0, 0.012 + H / 2, fz - 0.001, 0, 0.25);
@@ -107,22 +107,24 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   // The label printed on the lid.
   const label = decalMesh('warning', { text: 'BATTERY CHARGER|6 / 12 V   4 A|Clips on before the mains|Never charge a frozen battery' }, { width: 0.13, name: 'chargerLabel' });
   label.rotation.x = -Math.PI / 2;
-  label.position.set(-0.04, 0.012 + H + 0.0075, 0.005);
+  label.position.set(0, 0.012 + H + 0.0075, 0.035);
   g.add(label);
   // The mains lead out of the back, curling off the bench edge; the leads to their clamps on the mat.
   const lead = (points: number[][], colour: string, r = 0.0045): void => {
-    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 6, radial: 6 }), paletteMaterial('rubber', colour ? { colour } : {}));
+    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 4, radial: 5 }), paletteMaterial('rubber', colour ? { colour } : {}));
     m.castShadow = true;
     g.add(m);
   };
-  lead([[-0.1, 0.05, -D / 2 + 0.004], [-0.14, 0.03, -0.14], [-0.2, 0.012, -0.2], [-0.3, 0.006, -0.28]], '', 0.006);
+  lead([[-0.1, 0.03, -D / 2 + 0.004], [-0.13, 0.012, -0.12], [-0.2, 0.007, -0.2], [-0.265, 0.007, -0.262]], '', 0.006);
+  // The mains plug it ends in, lying on its back.
+  p.box(paletteMaterial('plastic', { colour: '#e6e3da' }), 0.05, 0.024, 0.045, -0.288, 0.012, -0.278, 0.75, 0.25);
   const sx = CHARGER_SLOT.x;
   const clipZ = CHARGER_SLOT.z + 0.09;
   lead([[W / 2 - 0.004, 0.1, 0.03], [W / 2 + 0.04, 0.04, 0.09], [sx - 0.08 - 0.04, 0.012, clipZ]], '#a81c16');
   lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], '');
-  p.add(trimMaterial('rubberMat', '#161616'), new THREE.BoxGeometry(0.34, 0.006, 0.24), CHARGER_SLOT.x, 0.003, CHARGER_SLOT.z);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.1);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.16);
+  p.add(trimMaterial('rubberMat', '#3a3a3a'), new THREE.BoxGeometry(0.34, 0.006, 0.24), CHARGER_SLOT.x, 0.003, CHARGER_SLOT.z);
+  crocClamp(p, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.12);
+  crocClamp(p, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.15);
   g.add(p.build());
   const set = ({ level = 0, charging = false, full = false }: { level?: number, charging?: boolean, full?: boolean }): void => {
     pivot.rotation.z = -(NEEDLE_FROM + Math.max(0, Math.min(1, level)) * (NEEDLE_TO - NEEDLE_FROM));

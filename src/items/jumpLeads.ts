@@ -72,13 +72,14 @@ function buildModel(): THREE.Group {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const a = start + t * turns * Math.PI * 2;
-      const R = (from + (to - from) * t) * (1 + 0.05 * Math.sin(3 * a + phase));
-      out.push([R * Math.cos(a), r, R * Math.sin(a)]);
+      // Pulled oval by the hand that coiled it, and kinked where it lay: the same wave for both, so the black stays clear of the red.
+      const R = (from + (to - from) * t) * (1 + 0.08 * Math.sin(2 * a + phase) + 0.04 * Math.sin(5 * a + 2 * phase));
+      out.push([1.08 * R * Math.cos(a), r, 0.94 * R * Math.sin(a)]);
     }
     return out;
   };
   const red = [[-0.09, r, -0.155], [-0.088, 0.017, -0.13], [-0.08, 0.017, -0.11], [-0.072, 0.011, -0.088], ...coil(0.1, 0.082, -0.75 * Math.PI, 0.6)];
-  const black = [[0.09, r, -0.155], ...coil(0.158, 0.14, -0.25 * Math.PI, 2.1)];
+  const black = [[0.09, r, -0.155], ...coil(0.158, 0.14, -0.25 * Math.PI, 0.6)];
   const cable = (points: number[][], colour?: string): THREE.Mesh => {
     const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 3, radial: 6 }), paletteMaterial('rubber', colour ? { colour } : {}));
     m.castShadow = m.receiveShadow = true;
@@ -86,7 +87,7 @@ function buildModel(): THREE.Group {
   };
   g.add(cable(red, '#a81c16'), cable(black));
   const clamps = new Parts();
-  crocClamp(clamps, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.1);
+  crocClamp(clamps, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.14);
   crocClamp(clamps, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.14);
   g.add(clamps.build());
   return g;

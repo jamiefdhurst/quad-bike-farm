@@ -36,7 +36,7 @@ export const HANGING_JUMPER = {
   shoulderY: -0.07, // the shoulder seams, where the hanger holds it
   slope: 0.06, // how far the shoulders drop from the neck to the seam
   halfWidth: 0.23, // the body, at the chest
-  halfDepth: 0.045, // front to back, hanging flat
+  halfDepth: 0.06, // front to back, hanging with the weight of the knit
   length: 0.58, // shoulder to hem
   neckX: 0.08, // half-width of the neck opening
   neckZ: 0.045,
@@ -51,7 +51,7 @@ export const HANGING_JUMPER = {
 export const HANGING_COAT = {
   ...HANGING_JUMPER,
   halfWidth: 0.25,
-  halfDepth: 0.055,
+  halfDepth: 0.07,
   length: 0.72,
   neckX: 0.075,
   sleeveLength: 0.58,
@@ -155,8 +155,8 @@ export function hangingJumperRings(J: Hanging = HANGING_JUMPER, around = 28): Sh
   return parts;
 }
 
-/** A metre of knit or wax cotton is this many of the trim's tiles' worth of texture coordinates (the cloth repeats six to a unit): a 2 cm weave. */
-const CLOTH_UV = 1 / 0.12;
+/** A metre of knit or wax cotton is this many units of texture coordinates (the cloth repeats six to a unit): a chunky 7 cm tile of stitches. */
+const CLOTH_UV = 1 / 0.4;
 
 /**
  * Rings to Three.js geometries: the garment's shell, its texture coordinates running round it and down it in metres, and its insides (the hem's
@@ -222,7 +222,7 @@ function ringsToGeometry(parts: ShadedPoint[][][]): { shell: THREE.BufferGeometr
 
 /**
  * A jumper (knitted) or a wax jacket hung by the back of its neck from a peg: its front faces +z, its origin where a peg's shaft rests on the
- * back of the neck, in `cloth` (its knit, or a wax jacket's cotton with its corduroy collar) in its own colour, laid at a 2 cm weave.
+ * back of the neck, in `cloth` (its knit, or a wax jacket's cotton with its corduroy collar) in its own colour, laid at a chunky weave.
  */
 function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, coat = false): THREE.Group {
   const g = new THREE.Group();
@@ -232,7 +232,7 @@ function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, co
   knit.castShadow = true;
   knit.receiveShadow = true;
   g.add(knit);
-  g.add(new THREE.Mesh(inside, paletteMaterial('plastic', { colour: '#1c1b19' })));
+  g.add(new THREE.Mesh(inside, paletteMaterial('plastic', { colour: '#1c1c1c' })));
   if (coat) {
     // The corduroy collar, turned down round the neck.
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(J.neckX + 0.012, J.neckX + 0.03, 0.045, 20, 1, true), cloth('cord', COAT_COLLAR_COLOUR));
@@ -245,7 +245,7 @@ function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, co
 }
 
 /** The peg stand's sizes, in metres: its posts' half-spacing, its pegs' height and their two lengths, out from the board. */
-const STAND = { halfSpan: 0.7, post: 0.06, height: 1.76, board: { h: 0.16, d: 0.022 }, pegY: 1.6, pegs: [0.085, 0.165], garmentX: 0.33 };
+const STAND = { halfSpan: 0.7, post: 0.06, height: 1.76, board: { h: 0.16, d: 0.022 }, pegY: 1.6, pegs: [0.095, 0.175], garmentX: 0.36 };
 
 /** A turned peg along +z from its foot at z = 0: a collar at the board, a slim shaft and a rounded knob at its end. */
 function pegGeometry(length: number): THREE.LatheGeometry {
@@ -298,7 +298,7 @@ export class JumperRail {
       });
     }
     // Two screws through each board into each post.
-    const screw = workshopMaterial('steel', { oil: 0.1 });
+    const screw = workshopMaterial('steel', { oil: 0.3 });
     for (const sz of [-1, 1]) {
       const at: Array<[number, number, number]> = [];
       for (const sx of [-1, 1]) for (const dy of [-0.045, 0.06]) at.push([sx * S.halfSpan, S.pegY + dy, sz * face]);

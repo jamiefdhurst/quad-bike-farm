@@ -301,5 +301,9 @@ export class Jumpers {
  * knit, the same with a waxed sheen for a wax jacket's cotton, and the kit's pile for a coat's corduroy collar, each in the garment's own colour.
  */
 export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
-  return kind === 'cord' ? trimMaterial('carpet', colour) : trimMaterial('cloth', colour, { roughness: kind === 'wax' ? 0.42 : 1 });
+  const key = `${kind} ${String(colour)}`;
+  const made = cloths.get(key) ?? (kind === 'cord' ? trimMaterial('carpet', colour) : trimMaterial('cloth', colour, { roughness: kind === 'wax' ? 0.42 : 1 }));
+  cloths.set(key, made);
+  return made;
 }
+const cloths = new Map<string, THREE.Material>(); // one for each kind and colour, so both coats' collars share theirs

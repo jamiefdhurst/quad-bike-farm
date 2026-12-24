@@ -1038,14 +1038,14 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
   };
   const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.ry ?? 0), new THREE.Vector3(1, 1, 1));
   for (const s of [-1, 1]) {
-    const turn = new THREE.Matrix4().makeRotationY((s * open) / 2);
+    const turn = new THREE.Matrix4().makeRotationY((-s * open) / 2); // the jaws part, the handles close in
     const place = (geo: THREE.BufferGeometry): THREE.BufferGeometry => geo.applyMatrix4(turn).applyMatrix4(base);
     // The jaw: narrow at the tip, wider back to the pivot, its inner edge a hair off the middle so the two jaws meet along their teeth.
     parts.add(brass, place(slab([[s * 0.002, -0.075], [s * 0.011, -0.072], [s * 0.014, -0.004], [s * 0.003, -0.004]], jawT, (handleT - jawT) / 2)));
     for (let i = 0; i < 6; i++) {
-      const tooth = new THREE.CylinderGeometry(0.0028 * k, 0.0028 * k, jawT * 0.9, 3);
+      const tooth = new THREE.CylinderGeometry(0.0042 * k, 0.0042 * k, jawT * 0.9, 3);
       tooth.rotateY((-s * Math.PI) / 2);
-      tooth.translate(s * 0.0035 * k, handleT / 2, (-0.068 + i * 0.011) * k);
+      tooth.translate(s * 0.0045 * k, handleT / 2, (-0.068 + i * 0.011) * k);
       parts.add(brass, place(tooth));
     }
     // The handle: a moulded sleeve flaring out behind the pivot to a rounded end, with a ridge along it for the thumb.
@@ -1056,8 +1056,8 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     parts.add(handle, place(ridge));
   }
   // The pin through both halves and the spring coiled round it, above and below.
-  parts.add(steel, new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, handleT + 0.004 * k, 8).translate(0, handleT / 2, -0.008 * k).applyMatrix4(base));
-  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 5, 12).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
+  parts.add(steel, new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, handleT + 0.004 * k, 6).translate(0, handleT / 2, -0.008 * k).applyMatrix4(base));
+  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 4, 8).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
   return parts;
 }
 

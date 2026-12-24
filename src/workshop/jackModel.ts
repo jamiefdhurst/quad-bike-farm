@@ -5,6 +5,7 @@ import { addBolts } from '../world/entranceKit.ts';
 import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { boltsMesh } from '../vehicle/detail/fixings.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 
 // The trolley jack and axle stands that wait by the big bay in the barn (layout.jack, layout.axleStands). Props only, built from a few
 // dozen primitives each; local axes: +x is the front of the jack (the lifting arm), +y up. Triangle count is small, as there are two stands.
@@ -146,10 +147,10 @@ export function buildJack(): THREE.Group {
 export function buildAxleStand(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'axle-stand';
-  const paint = workshopMaterial('paint', { colour: '#1f4f8f', chips: 0.6, oil: 0.2, dust: 0.2 });
-  const bare = workshopMaterial('steel', { oil: 0.4 });
+  const paint = workshopMaterial('paint', { colour: '#1f4f8f', chips: 0.8, oil: 0.2, dust: 0.2 });
+  const bare = workshopMaterial('steel', { oil: 0.3 });
   const cast = workshopMaterial('paint', { colour: '#2c2e30', chips: 0.3, oil: 0.4 });
-  const grip = workshopMaterial('rubber');
+  const grip = paletteMaterial('rubber');
   const p = new Parts();
   // The legs: three channels from a foot at the floor up into the sleeve's corners, their sides folded down, each foot a pad turned out flat.
   const foot = { r: 0.17, y: 0.012 };

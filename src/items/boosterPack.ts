@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
 import { Parts } from '../world/parts.ts';
-import { crocClamp, mouldedPlasticMaterial } from '../world/kits/workshop.ts';
+import { crocClamp, mouldedPlasticMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { cableGeometry } from '../vehicle/detail/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
@@ -91,7 +91,7 @@ export function buildBoosterModel(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'boosterPack';
   const black = mouldedPlasticMaterial('#1d1f22');
-  const yellow = mouldedPlasticMaterial('#e2a312');
+  const yellow = workshopMaterial('plastic', { colour: '#e2a312', chips: 0.3, oil: 0.2, dust: 0.3 });
   const rubber = paletteMaterial('rubber');
   const p = new Parts();
   // Every part's faces stand at least 4 mm off its neighbours' planes (the foot widest, then the end caps, then the body), so none fights for the same depth.

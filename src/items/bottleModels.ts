@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { cableGeometry } from '../vehicle/detail/cables.ts';
-import { dripsMaterial } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 
 // The four bottles' looks (#246): each its own shape and colour rather than one bottle in four sizes. Each is a moulded plastic bottle: a body
@@ -215,18 +214,20 @@ export function buildBottleModel(name: string): THREE.Group {
   back.rotation.y = Math.PI;
   g.add(back);
   if (look.worn) {
-    // Oil run from under the cap: a bead down the shoulder, then its drips over the front above the label.
-    const runs = new THREE.Mesh(new THREE.PlaneGeometry(lw, lw / 2), dripsMaterial());
-    runs.position.set(0, bodyH - bevel - lw / 4, look.d / 2 + 0.0012);
-    runs.name = 'oilRuns';
-    g.add(runs);
-    const shoulderZ = (t: number): number => (look.d / 2 - bevel * 0.5) * (1 - t * 0.5) + 0.0012;
+    // Oil run from under the cap: a dark bead down the shoulder, over the edge and down the front above the label, ending in a drop.
+    const oil = paletteMaterial('plastic', { colour: '#3d2407' });
+    const onShoulder = (t: number): number => (look.d / 2 - bevel * 0.5) * (1 - t * 0.5) + 0.0008;
+    const foot = bodyH - 0.002;
+    const end = bodyH * 0.78;
     const bead = new THREE.Mesh(cableGeometry([
-      [0.006, neckTop - 0.004, look.neck * 1.1 + 0.0012], [0.008, bodyH + look.shoulder * 0.75, shoulderZ(0.75)], [0.009, bodyH + look.shoulder * 0.25, shoulderZ(0.25)],
-      [0.01, bodyH - bevel, look.d / 2 + 0.0012], [0.011, bodyH - bevel - lw / 6, look.d / 2 + 0.0012],
-    ], 0.0016, { sag: 0, steps: 4, radial: 6 }), paletteMaterial('glass', { colour: '#7a5414' }));
+      [0.006, foot + look.shoulder, onShoulder(1)], [0.007, foot + look.shoulder * 0.5, onShoulder(0.5)], [0.008, foot, onShoulder(0)],
+      [0.0085, bodyH - bevel - 0.002, look.d / 2 + 0.0008], [0.009, end, look.d / 2 + 0.0008],
+    ], 0.0015, { sag: 0, steps: 4, radial: 6 }), oil);
     bead.name = 'oilBead';
     g.add(bead);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 8, 6).scale(1, 1.4, 0.7), oil);
+    drop.position.set(0.009, end - 0.002, look.d / 2 + 0.001);
+    g.add(drop);
   }
 
   if (look.window) {
