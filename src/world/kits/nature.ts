@@ -313,7 +313,7 @@ function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
     const foot = (rnd() - 0.5) * 0.1;
     const h = 0.62 + rnd() * 0.2;
     const stem = bentLine(foot, 0, Math.PI / 2 - (foot * 2.2 + (rnd() - 0.5) * 0.25), h, (rnd() - 0.5) * 0.2, 8);
-    band(g, stem, 0.01, 0.005, s < 2 ? '#2e3a20' : pick(rnd, ['#3e5228', '#45402c', '#3a4a26']));
+    band(g, stem, 0.01, 0.005, s < 2 ? '#2e3a20' : pick(rnd, ['#3e5228', '#44552c', '#4a4a2c']));
     const nodes = 8;
     for (let n = 0; n < nodes; n++) {
       const f = Math.pow((n + 0.6) / (nodes + 0.2), 0.8);
@@ -323,21 +323,21 @@ function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
         leaf(g, bentLine(x, y, ang, l, droop, 8), heart(l, k), { fill: pick(rnd, tone.fill), light: pick(rnd, tone.light), rib: tone.rib, teeth: 11, cut: 0.2 });
       };
       if (n % 2 === 0) { // a pair held out either side, up at the stem and drooping to their tips
-        const up = 0.25 + f * 0.6 + rnd() * 0.2;
+        const up = 0.25 + f * 0.25 + rnd() * 0.2;
         paint(a - Math.PI / 2 + up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
         paint(a + Math.PI / 2 - up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
       } else { // the next pair turned towards you and away: one hangs foreshortened in front of the stem
         paint(-Math.PI / 2 + (rnd() - 0.5) * 1.1, len * 0.6, 0.2, 0.5);
       }
       if (f > 0.4 && f < 0.92 && rnd() < 0.55) { // catkins from the axils, thin green strings hanging
-        for (const side of [-1, 1]) band(g, bentLine(x, y, -Math.PI / 2 + side * (0.4 + rnd() * 0.5), 0.05 + rnd() * 0.04, 0, 3), 0.004, 0.0025, pick(rnd, ['#56663a', '#5e6c40', '#4e5c34']));
+        for (const side of [-1, 1]) band(g, bentLine(x, y, -Math.PI / 2 + side * (0.4 + rnd() * 0.5), 0.07 + rnd() * 0.04, 0, 3), 0.006, 0.004, pick(rnd, ['#6a7a40', '#728246', '#62723a']));
       }
     }
     const { p: [tx, ty], a: ta } = sprigAt(stem, 1);
     for (let k = 0; k < 4; k++) { // the young leaves at the top, folded and hanging
-      const ang = ta + (k - 1.5) * 0.55;
+      const ang = ta + (k - 1.5) * 0.9; // set off outwards and hanging, not held up
       const l = 0.035 + rnd() * 0.02;
-      leaf(g, bentLine(tx, ty, ang, l, 1.0, 6), heart(l, 0.32), { fill: pick(rnd, lit.light), light: '#55744a', rib: '#5f7f50', teeth: 6, cut: 0.2 });
+      leaf(g, bentLine(tx, ty, ang, l, 1.6, 6), heart(l, 0.32), { fill: pick(rnd, lit.light), light: '#55744a', rib: '#5f7f50', teeth: 6, cut: 0.2 });
     }
   }
 }
@@ -350,9 +350,9 @@ function paintDockLeaf(g: CanvasRenderingContext2D): void {
   const len = DOCK_LEAF.h * 0.97;
   const line = bentLine(0, 0, Math.PI / 2, len, 0, 12);
   const half = (t: number): number => DOCK_LEAF.w * 0.47 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94) ** 0.8), 0.5) * (1 + 0.06 * Math.sin(t * 26));
-  leaf(g, line, half, { fill: '#46702c', light: '#5a8836', rib: '#b4c48a' });
+  leaf(g, line, half, { fill: '#3a5e26', light: '#4a7230', rib: '#a05a3a' });
   for (let t = 0.1; t < 0.9; t += 0.075) { // the side veins, curving up to the tip
-    for (const side of [-1, 1]) band(g, bentLine(0, sprigAt(line, t).p[1], Math.PI / 2 - side * 1.05, half(t) * 0.95, -0.35, 4), 0.003, 0.001, '#6f9a48');
+    for (const side of [-1, 1]) band(g, bentLine(0, sprigAt(line, t).p[1], Math.PI / 2 - side * 1.05, half(t) * 0.95, -0.35, 4), 0.003, 0.001, '#5a8040');
   }
   band(g, line.slice(0, 4), 0.012, 0.007, '#8a4a32'); // the stalk and foot of the midrib, red
 }
@@ -399,7 +399,7 @@ function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
  * out of it. After the Woodland Trust's and Wildlife Trusts' cock's-foot pages.
  */
 function paintGrass(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const back = ['#3c5a24', '#42602a', '#4a6a3a'];
+  const back = ['#46642c', '#4c6a30', '#506e3a'];
   const front = ['#5b7f33', '#6f8f4b', '#4f7330', '#668a3e', '#7a9a52'];
   const straw = ['#b8a672', '#a89a62', '#c4b27c'];
   for (let i = 0; i < 80; i++) {
@@ -417,9 +417,10 @@ function paintGrass(g: CanvasRenderingContext2D, rnd: () => number): void {
   for (let i = 0; i < 3; i++) { // the flowering stalks, standing out of the tuft
     const stalk = bentLine((rnd() - 0.5) * 0.03, 0, Math.PI / 2 + (i - 1) * 0.22 + (rnd() - 0.5) * 0.1, 0.42 + rnd() * 0.05, 0.12, 6);
     band(g, stalk, 0.0035, 0.002, '#8fa060');
-    for (const [t, r] of [[0.84, 0.011], [0.93, 0.013], [1, 0.012]] as const) { // dense one-sided clusters bunched at its top, a clenched fist
+    band(g, stalk.slice(-3), 0.005, 0.004, '#6f7f48'); // thicker and darker under the head, so it carries it
+    for (const [t, r] of [[0.93, 0.013], [0.97, 0.015], [1, 0.013]] as const) { // dense one-sided clusters bunched together at its top, a clenched fist
       const { p: [x, y] } = sprigAt(stalk, t);
-      for (let k = 0; k < 14; k++) dot(g, x + (rnd() - 0.2) * r * 1.6, y + (rnd() - 0.5) * r * 1.4, 0.0042, pick(rnd, ['#6f7f4a', '#7a8a5a', '#7d6f7e', '#87905e']));
+      for (let k = 0; k < 22; k++) dot(g, x + (rnd() - 0.2) * r * 1.6, y + (rnd() - 0.5) * r * 1.6, 0.0048, pick(rnd, ['#6f7f4a', '#7a8a5a', '#7d6f7e', '#87905e']));
     }
   }
 }
@@ -471,7 +472,7 @@ function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
   }
   heads.forEach(({ p: [x, y], a }, n) => {
     const stage = n === 2 ? 'bud' : n === 1 && rnd() < 0.5 ? 'over' : 'open'; // a bud, open heads and the odd one gone over to grey down
-    const size = stage === 'bud' ? 0.65 : 1;
+    const size = stage === 'bud' ? 0.65 : 0.85 + rnd() * 0.25;
     const cx = x + Math.cos(a) * 0.02 * size;
     const cy = y + Math.sin(a) * 0.022 * size;
     const egg: Pt[] = [];
@@ -483,7 +484,7 @@ function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
     fillPts(g, egg, '#5f7036');
     for (let i = 0; i < 9; i++) dot(g, cx + (rnd() - 0.5) * 0.03, cy + (rnd() - 0.5) * 0.035, 0.003, '#a8ac6a'); // the bracts' pale tips
     if (stage === 'bud') return;
-    const brush = stage === 'over' ? ['#d8d2c8', '#c8c0b4', '#e4e0d8'] : ['#b04fa0', '#9a4590', '#7e3a78', '#c05aae'];
+    const brush = stage === 'over' ? ['#d8d2c8', '#c8c0b4', '#e4e0d8'] : ['#9a4a92', '#a4559c', '#8e4288']; // one mauve, lighter and darker
     for (let i = 0; i < 16; i++) { // the brush of florets, splaying out of its top
       const ang = Math.PI / 2 + (i / 15 - 0.5) * 1.6;
       band(g, bentLine(cx, cy + 0.02, ang, 0.035 + rnd() * 0.012, 0, 2), 0.005, 0.002, pick(rnd, brush));
@@ -537,9 +538,7 @@ function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
     const h = 0.8 + rnd() * 0.12;
     const stem = bentLine(foot, 0, Math.PI / 2 + (s - 1) * 0.12 + (rnd() - 0.5) * 0.08, h, (rnd() - 0.5) * 0.1, 8);
     band(g, stem, 0.006, 0.004, '#6f9a55');
-    band(g, stem.slice(0, 2), 0.0065, 0.006, '#7a6a5a'); // flushed purple only at its foot
-    const { p: [lx, ly], a: la } = sprigAt(stem, 0.45);
-    fern(bentLine(lx, ly, la + (s % 2 ? -1 : 1) * 0.9, 0.08, 0.4, 6), 0.08);
+    band(g, stem.slice(0, 2), 0.0065, 0.006, '#5f7a48'); // a little darker at its foot
     const { p: [bx, by], a: ba } = sprigAt(stem, 0.8);
     const side = s % 2 ? 1 : -1;
     const branch = bentLine(bx, by, ba + side * (0.5 + rnd() * 0.2), 0.14 + rnd() * 0.04, -0.2, 4);
@@ -1359,14 +1358,14 @@ interface Sprig {
   size: readonly [number, number]; leaves: number;
 }
 const SPRIG: Record<WeedKind, Sprig> = {
-  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.1, 0.6], size: [0.6, 1.1], leaves: 0 },
+  nettle: { col: 'nettleSprig', w: 0.5, h: 0.85, cards: 12, light: 7, low: 0, lowV: 0, spread: 0.12, lean: [0.15, 0.8], size: [0.5, 1.1], leaves: 0 },
   dock: { col: 'dockSprig', w: 0.3, h: 1, cards: 3, light: 2, low: 0, lowV: 0, spread: 0.02, lean: [0.02, 0.12], size: [0.85, 1.05], leaves: 8 },
   grass: { col: 'grassSprig', w: 0.6, h: 0.5, cards: 10, light: 6, low: 0, lowV: 0, spread: 0.12, lean: [0.05, 0.4], size: [0.75, 1.05], leaves: 0 },
-  thistle: { col: 'thistleSprig', w: 0.55, h: 0.95, cards: 7, light: 4, low: 5, lowV: 0.3, spread: 0.05, lean: [0.02, 0.2], size: [0.8, 1.05], leaves: 0 },
-  parsley: { col: 'parsleySprig', w: 0.6, h: 1, cards: 8, light: 5, low: 4, lowV: 0.35, spread: 0.05, lean: [0.03, 0.25], size: [0.78, 1.08], leaves: 0 },
+  thistle: { col: 'thistleSprig', w: 0.7, h: 0.95, cards: 7, light: 4, low: 5, lowV: 0.3, spread: 0.05, lean: [0.02, 0.2], size: [0.8, 1.05], leaves: 0 },
+  parsley: { col: 'parsleySprig', w: 0.8, h: 1, cards: 5, light: 4, low: 4, lowV: 0.35, spread: 0.08, lean: [0.1, 0.4], size: [0.78, 1.08], leaves: 0 },
 };
 /** A dock's leaf (#1422), on its own column of the Moor's page: `w` by `h` m, lying out from the root. */
-const DOCK_LEAF = { col: 'dockLeaf', w: 0.2, h: 0.42 } as const;
+const DOCK_LEAF = { col: 'dockLeaf', w: 0.24, h: 0.42 } as const;
 /** The clear gutter in pixels round each sprig on the Moor's page, so a card's edge, mipmapped, never takes in its neighbour's paint. */
 const SPRIG_GUTTER = 8;
 
@@ -1422,19 +1421,19 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean): THREE.Buffe
   const n = light ? s.light : s.cards;
   for (let i = 0; i < n; i++) {
     const at = (i / n) * TAU + random() * 0.6;
-    const face = at + Math.PI / 2 + (random() - 0.5) * 1.6; // mostly across the way it leans, some along it, so every way is faced
+    const face = (i / n) * Math.PI + (random() - 0.5) * 0.4; // spread evenly over a half turn, so no two lie edge-on together and every way is faced
     card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), 1);
   }
   const [l0, l1] = MOOR_PAGE[DOCK_LEAF.col];
   for (let i = 0; i < (light ? Math.ceil(s.leaves / 2) : s.leaves); i++) { // a dock's leaves, lying out from its root, rising and then laid back down
     const at = (i / s.leaves) * TAU + random() * 0.5;
-    const len = DOCK_LEAF.h * (0.8 + random() * 0.4);
+    const len = DOCK_LEAF.h * (0.7 + random() * 0.3);
     const half = (DOCK_LEAF.w * len) / DOCK_LEAF.h / 2;
     const ox = Math.cos(at);
     const oz = Math.sin(at);
     const red = random() < 0.3;
     const g = 0.85 + random() * 0.15;
-    const rise = [0.55 + random() * 0.3, 0.05 + random() * 0.15];
+    const rise = [0.3 + random() * 0.15, random() * 0.1]; // never steep enough for two to meet edge-up
     const pts: Array<[number, number, number, number]> = [[ox * 0.02, 0.02, oz * 0.02, 0]];
     for (let k = 0; k < (light ? 1 : 2); k++) {
       const e = light ? 0.3 : rise[k] ?? 0;
