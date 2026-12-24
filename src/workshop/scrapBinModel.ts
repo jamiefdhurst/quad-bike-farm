@@ -103,7 +103,7 @@ function wallGeometry(radius: number, y0: (theta: number) => number, rows: numbe
 
 /** Knocked by boots and the barrow on the walkway side, each between the hoops (which would stand off a dent across them); the oil on it too. */
 function dentAll(geo: THREE.BufferGeometry): void {
-  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.228 : 0.075, k ? 0.026 : 0.03, k ? 0.062 : 0.068);
+  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.228 : 0.105, k ? 0.026 : 0.036, k ? 0.062 : 0.045); // the low one in the paint, above the rust
 }
 
 /** The cut edge across the wall's thickness, from the inside to the outside, along the rim. */
@@ -218,8 +218,8 @@ function scrapBed(random: () => number): THREE.Group {
   return g;
 }
 
-/** How wide the patch of side the oil run is painted on, in radians round the drum (about 6 cm), and where its foot is. */
-const DRIBBLE = { span: 0.42, foot: 0.02 };
+/** How wide the patch of side the oil run is painted on, in radians round the drum (about 7.5 cm), and where its foot is. */
+const DRIBBLE = { span: 0.5, foot: 0.02 };
 
 /**
  * The oil run down the side at `ROUND.dribble` (second approach, #2190): not a strip of its own but a see-through glossy wet patch of the side,
@@ -276,8 +276,9 @@ function rag(): THREE.Mesh {
   const uv: number[] = [];
   const index: number[] = [];
   const inLen = 0.06;
-  const lift = 0.0045; // how far the cloth lies off the steel either side, its own thickness and give (more than 3 mm: tests/barnOne.test.js)
-  const roll = SCRAP_BIN.wall / 2 + lift; // the roll's radius over the rim
+  const lift = 0.004; // how far the cloth lies off the steel either side, its own thickness and give (more than 3 mm: tests/scrapBin.test.js)
+  const roll = 0.0095; // the roll's radius over the rim: a soft fold, standing off the steel there and easing in to lie on it below
+  const ease = (d: number): number => (roll - SCRAP_BIN.wall / 2 - lift) * Math.exp(-d / 0.014); // how far over `lift` it still stands, `d` below the roll
   const over = Math.PI * roll;
   const outLen = 0.1;
   const total = inLen + over + outLen;
@@ -291,11 +292,11 @@ function rag(): THREE.Mesh {
       const theta = ROUND.rag + w / SCRAP_BIN.r;
       const rimY = rimHeight(theta);
       // Broad soft folds, about 4.5 cm apart, flat over the rim where it is pulled tight and deepening as it falls.
-      const fold = 0.0065 * fall * (0.5 + 0.5 * Math.sin((w / 0.045) * Math.PI * 2 + 0.7)) + 0.002 * fall * Math.sin(w * 90 + 1.3);
+      const fold = 0.004 * fall * (0.5 + 0.5 * Math.sin((w / 0.045) * Math.PI * 2 + 0.7)) + 0.0012 * fall * (0.5 + 0.5 * Math.sin(w * 90 + 1.3));
       let r: number;
       let y: number;
       if (s < inLen) {
-        r = SCRAP_BIN.r - SCRAP_BIN.wall - lift - fold - (inLen - s) * 0.08; // hanging in, leaning off the wall towards the middle
+        r = SCRAP_BIN.r - SCRAP_BIN.wall - lift - ease(inLen - s) - fold; // drooping down the inside wall
         y = rimY - (inLen - s);
       } else if (s < inLen + over) {
         const a = ((s - inLen) / over) * Math.PI; // round the rim from the inside to the outside
@@ -303,7 +304,7 @@ function rag(): THREE.Mesh {
         y = rimY + Math.sin(a) * roll;
       } else {
         const d = s - inLen - over;
-        r = SCRAP_BIN.r + lift + fold + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.0062 * Math.exp(-(((rimY - d - h) / 0.009) ** 2)), 0);
+        r = SCRAP_BIN.r + lift + ease(d) + fold + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.0062 * Math.exp(-(((rimY - d - h) / 0.009) ** 2)), 0);
         y = rimY - d;
       }
       pos.push(r * Math.sin(theta), y, r * Math.cos(theta));
@@ -389,7 +390,11 @@ export function buildScrapBin(): THREE.Group {
   ring.name = 'footRing';
   g.add(ring);
   g.traverse((o) => {
-    if (o instanceof THREE.Mesh && o !== ring) o.castShadow = o.receiveShadow = true;
+    if (!(o instanceof THREE.Mesh) || o === ring) return;
+    o.receiveShadow = true;
+    // The oil and the rag lie on the side: their skins cast whole as squares in the shadow map (it reads no see-through), so a hard dark
+    // line ran down the drum beside the oil and the rag stood off the side on its own shadow.
+    o.castShadow = o.name !== 'dribble' && o.name !== 'rag';
   });
   return g;
 }

@@ -1113,8 +1113,8 @@ export function ragMaterial(): THREE.MeshStandardMaterial {
   return sharedOn('rag', () => drawn('rag', 256, (ctx, w, h, random) => {
     ctx.clearRect(0, 0, w, h);
     // The cloth's outline: rounded corners, the hem's line sagging and wandering gently, frayed in short soft threads.
-    const corner = w * 0.16;
-    const hemAt = (x: number): number => h - 10 - 5 * Math.sin((x / w) * Math.PI) + 2.5 * Math.sin((x / w) * 11 + 1.7);
+    const corner = w * 0.26;
+    const hemAt = (x: number): number => h - 14 - 7 * Math.sin((x / w) * Math.PI) - 6 * Math.abs(Math.sin((x / w) * Math.PI * 2.5)); // in soft lobes
     ctx.beginPath();
     ctx.moveTo(corner, 2);
     ctx.lineTo(w - corner, 2);
@@ -1196,11 +1196,11 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
     /** One row of a tongue at canvas `y`: `half` wide either side of `x`, darkest down its middle, amber and fading over its outer third. */
     const row = (x: number, y: number, half: number, dark: number): void => {
       const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
-      g.addColorStop(0, 'rgba(96,60,20,0)');
-      g.addColorStop(0.3, `rgba(74,44,14,${0.38 * dark})`);
-      g.addColorStop(0.5, `rgba(28,16,6,${0.6 * dark})`);
-      g.addColorStop(0.7, `rgba(74,44,14,${0.38 * dark})`);
-      g.addColorStop(1, 'rgba(96,60,20,0)');
+      g.addColorStop(0, 'rgba(110,70,24,0)');
+      g.addColorStop(0.18, `rgba(96,60,20,${0.3 * dark})`);
+      g.addColorStop(0.5, `rgba(48,28,10,${0.5 * dark})`);
+      g.addColorStop(0.82, `rgba(96,60,20,${0.3 * dark})`);
+      g.addColorStop(1, 'rgba(110,70,24,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - half, y, half * 2, 1.5);
     };
@@ -1208,8 +1208,8 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
     const tongue = (x0: number, from: number, to: number, wide: number, narrow: number): void => {
       for (let y = from; y < to; y++) {
         const t = (y - from) / (to - from);
-        const bead = poolRows.reduce((s, p) => s + Math.exp(-(((y - p) / 5) ** 2)), 0); // where it sat on a hoop's top and spread along it
-        const half = (w / 2) * (wide + (narrow - wide) * t ** 0.7) * (1 + 0.9 * bead) * (1 + 0.04 * Math.sin(y * 0.21));
+        const bead = poolRows.reduce((s, p) => s + Math.exp(-(((y - p + 4) / 9) ** 2)), 0); // where it sat on a hoop's top and spread along it
+        const half = (w / 2) * (wide + (narrow - wide) * t ** 0.8) * (1 + 0.35 * bead / (wide + (narrow - wide) * t ** 0.8)) * (1 + 0.04 * Math.sin(y * 0.21));
         row(x0 + 0.6 * Math.sin(y * 0.05), y, half, Math.min(1, 0.85 + 0.25 * bead));
       }
       const drop = (w / 2) * narrow * 1.5; // the drop where it stopped, rounded
@@ -1228,7 +1228,7 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
     over.addColorStop(1, 'rgba(96,60,20,0)');
     ctx.fillStyle = over;
     ctx.fillRect(0, 0, w, w * 0.32);
-    tongue(x0, 0, h * 0.9, 0.4, 0.11);
+    tongue(x0, 0, h * 0.9, 0.36, 0.09);
     const split = Math.max(...poolRows); // the lower edge of the first bead it met, coming down
     tongue(x0 + w * 0.17, Math.min(...poolRows) + 3, split - 14, 0.13, 0.08);
   }, 512), '#2a1a0c', { transparent: true, depthWrite: false, roughness: 0.18, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
