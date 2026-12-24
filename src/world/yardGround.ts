@@ -91,7 +91,7 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
       const rr = CELL * (0.5 + hash(66, i, j) * 0.9);
       if (!c.inWin(cx, cz, rr)) continue;
       const h = hash(67, i, j);
-      blob(c, ctx, s, cx, cz, rr, rr * (0.5 + hash(68, i, j) * 0.5), h < 0.45 ? `rgba(225,222,214,${0.04 + h * 0.08})` : h > 0.85 ? `rgba(58,48,34,${0.05 + (h - 0.85) * 0.5})` : `rgba(20,18,16,${0.02 + (h - 0.45) * 0.08})`);
+      blob(c, ctx, s, cx, cz, rr, rr * (0.5 + hash(68, i, j) * 0.5), h < 0.45 ? `rgba(225,222,214,${0.06 + h * 0.12})` : h > 0.85 ? `rgba(58,48,34,${0.08 + (h - 0.85) * 0.7})` : `rgba(20,18,16,${0.03 + (h - 0.45) * 0.12})`);
     }
   }
   // Muck carried in on the tyres along the ways across it, thickest by the barn's doors: in from the drive, and out to the stone track south.
@@ -103,8 +103,9 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
       for (let t = 0; t < len; t += 2.5) {
         const k = hash(69, t, ex);
         const near = 1 - t / len; // the more, the nearer the doors
-        const ax = gx + ((ex - gx) * t) / len + (k - 0.5) * 6;
-        const az = gz + ((ez - gz) * t) / len + (hash(70, t, ez) - 0.5) * 6;
+        const wander = Math.sin(t / 9 + ex) * 4; // the way bends as it is driven, not a ruled line
+        const ax = gx + ((ex - gx) * t) / len + (k - 0.5) * 7 - ((ez - gz) / len) * wander;
+        const az = gz + ((ez - gz) * t) / len + (hash(70, t, ez) - 0.5) * 7 + ((ex - gx) / len) * wander;
         if (c.inWin(ax, az, 3)) blob(c, ctx, s, ax, az, 1.5 + k * 2.5, 1 + k, `rgba(66,54,38,${0.04 + near * 0.12})`);
       }
     }
@@ -120,7 +121,7 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
       const px = x + hash(72, x / BAY, z / BAY) * (BAY - w);
       const pz = z + hash(73, x / BAY, z / BAY) * (BAY - w);
       const [qx, qz] = c.toPx(px, pz);
-      ctx.fillStyle = 'rgba(200,197,188,0.2)';
+      ctx.fillStyle = 'rgba(200,197,188,0.1)'; // faint: relaid long ago and weathered nearly to the rest
       ctx.fillRect(qx, qz, w * s, w * s);
     }
   }

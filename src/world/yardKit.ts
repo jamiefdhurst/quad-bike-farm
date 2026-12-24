@@ -15,7 +15,7 @@ import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { GUTTER_CUT, gutterParts, type GutterPart } from './yardGutter.ts';
+import { GUTTER_CUT, GUTTER_LIFT, gutterParts, type GutterPart } from './yardGutter.ts';
 import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
@@ -285,10 +285,10 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it. On the slab (#1404) it is cast iron
   // the gutter's width, set in its north end on its line, so it lies in the ground's cut with its frame's top on the slab's surface.
   if (k.drain) {
-    const fit = (2 * GUTTER_CUT) / 0.71; // the ground kit's grate is 0.71 m across its frame
+    const fit = (1.7 * GUTTER_CUT) / 0.71; // the ground kit's grate is 0.71 m across its frame: inside the dish's lips
     const z = k.drain.z1 + Math.sign(k.drain.z0 - k.drain.z1) * GUTTER_CUT;
     const pieces = gratePieces('gully').map((p) => ({ ...p, geo: p.geo.clone().scale(fit, 1, fit) }));
-    addPieces(b, { sump: iron, bars: iron }, pieces, k.drain.x, ground(k.drain.x, z) - 0.029, z);
+    addPieces(b, { sump: iron, bars: iron }, pieces, k.drain.x, ground(k.drain.x, z) + GUTTER_LIFT - 0.029, z); // its frame's top level with the gutter's edge
   }
   else {
     const { x, z } = P.gully;
@@ -304,8 +304,10 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
       return g;
     };
     const parts = gutterParts(k.drain, ground);
-    b.add(paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 }), geometry(parts.dish)); // the slab's own weathered grey (yardGround.ts)
-    b.add(paletteMaterial('concrete', { colour: 0x4a453d, wear: 1 }), geometry(parts.invert)); // the wet, silted line down its middle
+    // Drawn in front of the slab where they meet it, so no seam flickers between (yardGutter.ts): its own copies of the shared concrete.
+    const inFront = (m: THREE.Material): THREE.Material => Object.assign(m.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    b.add(inFront(paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 })), geometry(parts.dish)); // the slab's own weathered grey (yardGround.ts)
+    b.add(inFront(paletteMaterial('concrete', { colour: 0x4a453d, wear: 1 })), geometry(parts.invert)); // the wet, silted line down its middle
   }
   const group = b.group();
   group.name = 'yardFurniture';
