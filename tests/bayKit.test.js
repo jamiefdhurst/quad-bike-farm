@@ -137,6 +137,17 @@ describe('the bays on the barn floor (#1409)', () => {
       }
     }
   });
+  it('keeps each wheel stop clear of the back corner kerbs, so neither runs into the other', () => {
+    for (const bay of bays) {
+      const p = bayPlaces(bay);
+      const stopX = [p.back.x - STOP.w / 2, p.back.x + STOP.w / 2];
+      for (const c of p.corners.filter((k) => Math.abs(k.x - (bay.x - bay.halfX)) < 0.01)) {
+        const armX = [c.x, c.x + c.sx * KERB.w].sort((a, b) => a - b); // the arm along z, at the bay's end
+        expect(stopX[0] - armX[1]).toBeGreaterThan(0.1);
+        expect(Math.abs(c.z - p.back.z) - KERB.w - p.back.width / 2).toBeGreaterThan(0.1); // the arm along x, at the bay's side
+      }
+    }
+  });
   it('builds the tray with no two faces on one plane', () => {
     const fights = coplanarOverlaps(barn.group.getObjectByName('bayKit'), { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.length).toBe(0);
