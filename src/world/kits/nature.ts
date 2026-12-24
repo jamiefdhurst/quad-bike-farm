@@ -2222,8 +2222,8 @@ export const KIT: Kit = {
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height, red, cards }', sample: () => plantSample(dockModel(sampleRandom())) },
-    { name: 'nettleModel', about: 'A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422)', takes: 'random, { height, stems, nodes }', sample: () => plantSample(nettleModel(sampleRandom())) },
-    { name: 'parsleyModel', about: 'Cow parsley: feathery leaves at its foot and flat white flower heads (#1422)', takes: 'random, { height }', sample: () => plantSample(parsleyModel(sampleRandom())) },
+    { name: 'nettleModel', about: 'A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422)', takes: 'random, { height, stems, nodes }', sample: () => sampleMesh(nettleModel(sampleRandom()), weedMaterial('nettle')) },
+    { name: 'parsleyModel', about: 'Cow parsley: feathery leaves at its foot and flat white flower heads (#1422)', takes: 'random, { height }', sample: () => sampleMesh(parsleyModel(sampleRandom()), weedMaterial('parsley')) },
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }', sample: () => plantSample(weedModel('dock', sampleRandom())) },
     {
       name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim', takes: 'random',
