@@ -738,7 +738,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   drumG.add(cyl(0.016, 0.016, halfZ * 2 - 0.03, steel, dx, dy, 0, 'z', 12)); // the axle, through the roll into both bearings
   // The crank on the +z end, between the roll's flange and the cradle: an arm off the axle and a rubber grip turned in, clear of the roll.
   const crankA = 0.7; // its arm up and towards the steps, its grip just under the floor where you'd reach down to it
-  const arm = box(0.16, 0.026, 0.01, steel, dx + Math.cos(crankA) * 0.07, dy + Math.sin(crankA) * 0.07, halfZ - 0.03);
+  const arm = box(0.16, 0.04, 0.016, steel, dx + Math.cos(crankA) * 0.07, dy + Math.sin(crankA) * 0.07, halfZ - 0.03);
   arm.rotation.z = crankA;
   drumG.add(arm);
   const gx = dx + Math.cos(crankA) * 0.142;
@@ -755,6 +755,23 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const on = (deg: number) => new THREE.Vector2(dx + rs * Math.cos((deg * Math.PI) / 180), dy + rs * Math.sin((deg * Math.PI) / 180));
   const path = [coverStart(halfX), on(72), on(112)]; // off the roll's crown: the wound roll shows from above between them and the end wall
   for (let i = 0; i + 1 < path.length; i++) leadSlats.add(slatBetween(path[i], path[i + 1]));
+  // The drum's housing, after the canister a walk-on roll-up cover's roller, spindle and wound cover sit in (Dynatect's Steelflex covers):
+  // a chequer-plate lid flush with the cover's top across the pit's end, bolted round its rim, the slats feeding out from under its edge.
+  // Its crank handle folds flat into a recess in the lid, so nothing stands above the floor where a car parks over it; the drum and its
+  // cradles show from in the trench.
+  const lidEnd = coverStart(halfX).x - 0.012;
+  const lidLen = lidEnd + halfX;
+  const lid = new THREE.Mesh(worldBox(lidLen, 0.008, halfZ * 2 - 0.004, CHEQUER), chequerPlate());
+  lid.position.set(-halfX + lidLen / 2, 0.027, 0);
+  lid.name = 'pitDrumLid';
+  g.add(lid);
+  const lidBolts = new Parts();
+  addBolts(lidBolts, steel, [[-halfX + 0.03, 0.031, -halfZ + 0.03], [-halfX + 0.03, 0.031, halfZ - 0.03], [lidEnd - 0.03, 0.031, -halfZ + 0.03], [lidEnd - 0.03, 0.031, halfZ - 0.03], [-halfX + lidLen / 2, 0.031, -halfZ + 0.03]], [0, 1, 0], 0.01, { washer: false });
+  g.add(lidBolts.build({ castShadow: false }));
+  const recess = box(0.05, 0.002, 0.3, rubber, -halfX + lidLen / 2, 0.0315, halfZ - 0.2); // the crank's recess, dark in the plate
+  g.add(recess);
+  g.add(cyl(0.011, 0.011, 0.24, steel, -halfX + lidLen / 2, 0.033, halfZ - 0.21, 'z', 10)); // the folded crank handle, half sunk in it
+  g.add(cyl(0.017, 0.017, 0.03, rubber, -halfX + lidLen / 2, 0.035, halfZ - 0.33, 'z', 10)); // its grip
   g.add(drumG);
   g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
   for (const m of g.children) m.receiveShadow = true;
