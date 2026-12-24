@@ -1168,7 +1168,7 @@
   },
   "src/world/landmarkProps.ts": {
     "farm/material-from-kit": {
-      "count": 10
+      "count": 8
     },
     "import-x/no-restricted-paths": {
       "count": 1
@@ -1179,14 +1179,9 @@
       "count": 4
     }
   },
-  "src/world/laneVerge.ts": {
-    "farm/material-from-kit": {
-      "count": 1
-    }
-  },
   "src/world/lineUpBays.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 2
     }
   },
   "src/world/logYardProps.ts": {
@@ -1268,7 +1263,7 @@
   },
   "src/world/quarryProps.ts": {
     "farm/material-from-kit": {
-      "count": 10
+      "count": 9
     }
   },
   "src/world/riverProps.ts": {

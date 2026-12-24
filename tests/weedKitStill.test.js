@@ -1,0 +1,90 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
+import { LAYOUT } from '../src/world/layout.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { streamFor } from '../src/world/propStreams.ts';
+import { buildYardFurniture } from '../src/world/yardKit.ts';
+import { buildLineUpBays } from '../src/world/lineUpBays.ts';
+import { buildVerge } from '../src/world/laneVerge.ts';
+import { buildOne, heights } from './helpers/pitHillWood.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+
+// Every weed stands where it stood when the places built their own (#1422). The weeds now come from the nature kit, so what they look like has
+// changed, but not where each one stands, how big it is or which way it is turned, and each place still draws its random numbers in the order it did,
+// so nothing it builds after its weeds moves. These are main's numbers from before the move: each place's weeds' instance matrices (sorted, as the
+// kinds are drawn as separate meshes now), a hash of everything else it drew in the order it was made, and where its stream had got to.
+
+/** FNV-1a over a string, as hex. */
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
+
+/** The groups a place's weeds are drawn in, by name. */
+const WEEDS = /^(yardWeeds|pit-(nettle|dock|parsley)|pitEntrance-(nettle|dock|parsley)|gatepostNettles|rollerGrass|lineUpWeeds|lane-(nettle|dock|parsley))$/;
+const isWeed = (o) => {
+  for (let p = o; p; p = p.parent) if (WEEDS.test(p.name)) return true;
+  return false;
+};
+
+/** `{ weeds, weedHash, restHash }` of what is in `scene`: how many weeds and a hash of their matrices, and a hash of everything else drawn. */
+function read(scene) {
+  scene.updateMatrixWorld(true);
+  const weeds = [];
+  const rest = [];
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    if (isWeed(o)) {
+      if (!o.isInstancedMesh) return;
+      for (let i = 0; i < o.count; i++) weeds.push(fixed(o.instanceMatrix.array.slice(i * 16, i * 16 + 16), 4));
+      return;
+    }
+    if ((o.material?.color?.getHex?.() === 0x5b7a34 && !o.material.map)) return; // the line-up's, merged into one mesh before
+    rest.push(`${o.name}|${fixed(o.matrixWorld.elements, 4)}|${fixed(o.geometry.getAttribute('position').array, 3)}`);
+    if (o.isInstancedMesh) rest.push(`${o.count}|${fixed(o.instanceMatrix.array.slice(0, o.count * 16), 4)}`);
+  });
+  return { weeds: weeds.length, weedHash: hash(weeds.sort().join(';')), restHash: hash(rest.join(';')) };
+}
+
+const PLACES = {
+  yard: () => {
+    const scene = new THREE.Scene();
+    const random = streamFor('buildYardFurniture');
+    buildYardFurniture({ scene, layout: LAYOUT, heights, fixedBox: () => {}, random, drawDistance: null });
+    return { ...read(scene), next: random().toFixed(8) };
+  },
+  lineUp: () => {
+    const scene = new THREE.Scene();
+    buildLineUpBays(scene, (x, z) => heights.heightAt(x, z), LAYOUT.lineUp);
+    return { restHash: read(scene).restHash }; // main merged its weeds into one mesh, so only the sleepers are held here
+  },
+  verge: () => {
+    const scene = new THREE.Scene();
+    const random = streamFor('buildBackLaneProps');
+    buildVerge({ scene, heights, random, drawDistance: { add: (o) => o } }, roadNetwork(LAYOUT).road('backLane'));
+    return { ...read(scene), next: random().toFixed(8) };
+  },
+  quarry: () => ({ ...read(buildOne('buildQuarry').scene), next: '-' }),
+  landmarks: () => ({ ...read(buildOne('buildFieldLandmarks').scene), next: '-' }),
+};
+
+/** Main's, before #1422. */
+const BEFORE = {
+  yard: { weeds: 76, weedHash: '061f2b91', restHash: 'c6585a5c', next: '0.17010283' },
+  lineUp: { restHash: 'a2783bce' },
+  verge: { weeds: 3433, weedHash: '73027b9b', restHash: '811c9dc5', next: '0.94924334' },
+  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'f55aae2e', next: '-' },
+  landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '3d225e56', next: '-' },
+};
+
+describe('every weed stands where it stood (#1422)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it.each(Object.keys(PLACES))('%s: its weeds, everything else it drew and its stream as main had them', (name) => {
+    const now = PLACES[name]();
+    if (process.env.WEED_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
+    expect(now).toEqual(BEFORE[name]);
+  });
+});

@@ -10,6 +10,9 @@
 // walls' foot, textured stones, dead trees with real limbs, tyres with their liners and a pallet built as one is. Each new thing from a stream of its own.
 
 import * as THREE from 'three';
+import { paletteMaterial } from './kits/palette.ts';
+import { weedModel, weedModels, weedMaterial } from './kits/nature.ts';
+import { skipDraws } from './propStreams.ts';
 import { instanceModel, modelBounds, enableShadows } from './assets.ts';
 import { matrixAt, buildPond } from './hillProps.ts';
 import { barkTexture } from './neighbourTextures.ts';
@@ -28,7 +31,7 @@ import { crownAt } from './roadMesh.ts';
 import { leafReach } from './hedgeSolid.ts';
 import { standingWater } from './yardKit.ts';
 import { gatePostPieces, gateLeafPieces, addPieces, type GateMaterials } from './kits/gates.ts';
-import { vergeMakers } from './laneVerge.ts';
+import { OLD_VERGE_DRAWS } from './laneVerge.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
@@ -572,16 +575,17 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
   group.name = 'pitGrowth';
   const material = plantMaterial();
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
-  const verge = vergeMakers(grow);
+  skipDraws(grow, OLD_VERGE_DRAWS); // where its weeds were made before they came from the kit (#1422)
+  const pitWeeds = streamFor('pitWeeds');
   const kinds: Record<string, TiledKind> = {
     grass: { geo: tussockModel(grow, { height: 0.42, blades: 26 }), mat: material, colour: () => tint(0.17 + grow() * 0.05, 0.15 + grow() * 0.2, 0.7 + grow() * 0.2), list: [] },
     reeds: { geo: reedModel(grow, { height: 1.55, blades: 14, seeds: 0.5, dead: 2 }), mat: material, colour: () => tint(0.2 + grow() * 0.05, 0.1 + grow() * 0.15, 0.78 + grow() * 0.17), list: [] },
     rushes: { geo: rushModel(grow), mat: material, colour: () => tint(0.22, 0.1 + grow() * 0.15, 0.75 + grow() * 0.2), list: [] },
     sedge: { geo: sedgeModel(grow), mat: material, colour: () => tint(0.17 + grow() * 0.04, 0.15 + grow() * 0.2, 0.78 + grow() * 0.17), list: [] },
     birch: { geo: birchModel(grow, { height: 1, branches: 4 }), mat: material, colour: () => tint(0.2, 0.05 + grow() * 0.1, 0.85 + grow() * 0.15), list: [] },
-    nettle: { geo: verge.nettle[0], mat: verge.nettle[1], list: [] },
-    dock: { geo: verge.dock[0], mat: verge.dock[1], list: [] },
-    parsley: { geo: verge.parsley[0], mat: verge.parsley[1], list: [] },
+    nettle: { geo: weedModel('nettle', pitWeeds), mat: weedMaterial('nettle'), list: [] },
+    dock: { geo: weedModel('dock', pitWeeds), mat: weedMaterial('dock'), list: [] },
+    parsley: { geo: weedModel('parsley', pitWeeds), mat: weedMaterial('parsley'), list: [] },
   };
   const put = (kind: string, x: number, y: number, z: number, yaw: number, s: number, sy = s): void => {
     const k = kinds[kind];
@@ -678,13 +682,13 @@ function buildFieldCover(c: BuildContext, quarry: Quarry, site: THREE.Group, rel
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
   const random = streamFor('pitCoverDraw');
   const cover = pitCover(quarry);
-  const verge = vergeMakers(random);
+  skipDraws(random, OLD_VERGE_DRAWS); // where its nettles were made before they came from the kit (#1422)
   const leaves = plantMaterial();
   const kinds: Record<string, TiledKind> = {
     tussock: { geo: tussockModel(random, { height: 0.7, blades: 9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.13 + random() * 0.06, 0.25 + random() * 0.2, 0.6 + random() * 0.2) },
     thistle: { geo: thistleModel(random, { height: 0.9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.22, 0.1 + random() * 0.1, 0.8 + random() * 0.15) },
     bramble: { geo: kit.bramble.geo, mat: kit.bramble.mat, list: [] },
-    nettle: { geo: verge.nettle[0], mat: verge.nettle[1], list: [] },
+    nettle: { geo: weedModel('nettle', streamFor('pitCoverWeeds')), mat: weedMaterial('nettle'), list: [] },
   };
   const put = (kind: string, p: { x: number, z: number, yaw: number, s: number }): void => {
     const k = kinds[kind];
@@ -964,7 +968,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
       const y = g.onLane ? ground(g.x, g.z) + (lane?.lift ?? 0.076) + (crown ? crownAt(crown, crown.half - (g.u - reach)) : 0) : surface(g.u, g.v);
       return matrixAt(g.x, y + g.size * 0.2, g.z, g.yaw, g.size, g.size * 0.45, g.size * 0.8);
     });
-    const chips = placeInNumbers({ geometry: chippingGeometry(), material: new THREE.MeshStandardMaterial({ color: 0xa79f8c, roughness: 0.9 }) }, matrices, { name: 'pitEntranceChippings' });
+    const chips = placeInNumbers({ geometry: chippingGeometry(), material: paletteMaterial('stone', { colour: 0xa79f8c }) }, matrices, { name: 'pitEntranceChippings' }); // stone, from the palette (#1422)
     group.add(chips);
   }
 
@@ -976,10 +980,10 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     const bush = bp.build({ castShadow: true });
     bush.name = 'buddleia';
     group.add(bush);
-    const makers = vergeMakers(random);
-    for (const [kind, [geo, mat]] of Object.entries(makers)) {
+    skipDraws(random, OLD_VERGE_DRAWS); // where its weeds were made before they came from the kit (#1422)
+    for (const [kind, geometry] of weedModels(streamFor('pitEntranceWeeds'), ['parsley', 'nettle', 'dock'])) {
       const matrices = plan.weeds.filter((w) => w.kind === kind).map((w) => matrixAt(w.x, ground(w.x, w.z) - 0.02, w.z, w.yaw, w.scale ?? NaN));
-      if (matrices.length) group.add(tiledInstances(geo, mat, matrices, { name: `pitEntrance-${kind}`, receiveShadow: false }));
+      if (matrices.length) group.add(placeInNumbers({ geometry, material: weedMaterial(kind) }, matrices, { name: `pitEntrance-${kind}`, receiveShadow: false }));
     }
   }
 

@@ -10,7 +10,6 @@ import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.ts';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
-import { vergeLeafTexture } from './laneVerge.ts';
 import { boltGeometry } from '../vehicle/detail/fixings.ts';
 import { Parts } from './parts.ts';
 import { sampleRandom, sampleMaterial, sampleMesh, texturePanel, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
@@ -278,7 +277,7 @@ export function buddleiaMaterials(): BuddleiaMaterials {
   });
   return {
     stem: new THREE.MeshStandardMaterial({ color: 0x6a5c49, roughness: 0.95 }),
-    leaf: new THREE.MeshLambertMaterial({ map: vergeLeafTexture('#6f8466', 2), alphaTest: 0.5, side: THREE.DoubleSide }),
+    leaf: new THREE.MeshLambertMaterial({ map: leafTexture('#6f8466', 2), alphaTest: 0.5, side: THREE.DoubleSide }),
     flower: new THREE.MeshStandardMaterial({ map: flowers, roughness: 0.9 }),
     old: new THREE.MeshStandardMaterial({ color: 0x5c4634, roughness: 1 }), // last year's spikes, gone brown
   };
@@ -550,3 +549,37 @@ export const KIT: Kit = {
     },
   ],
 };
+
+/** The buddleia's leaf: a serrated, veined leaf in a green on transparent (the lane verge's, until its weeds came from the nature kit, #1422). */
+function leafTexture(base = '#4c7a35', serrate = 6): THREE.CanvasTexture {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, h - 2);
+    for (let i = 0; i <= serrate * 2; i++) {
+      const t = i / (serrate * 2);
+      const spread = Math.sin(t * Math.PI) * (w * 0.42) * (i % 2 ? 0.82 : 1);
+      ctx.lineTo(w / 2 + spread, h - 6 - t * (h - 12));
+    }
+    for (let i = serrate * 2; i >= 0; i--) {
+      const t = i / (serrate * 2);
+      const spread = Math.sin(t * Math.PI) * (w * 0.42) * (i % 2 ? 0.82 : 1);
+      ctx.lineTo(w / 2 - spread, h - 6 - t * (h - 12));
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20,50,15,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w / 2, h - 4);
+    ctx.lineTo(w / 2, 8);
+    for (let i = 1; i < 5; i++) {
+      ctx.moveTo(w / 2, h - 8 - i * 20);
+      ctx.lineTo(w / 2 + 34, h - 30 - i * 20);
+      ctx.moveTo(w / 2, h - 8 - i * 20);
+      ctx.lineTo(w / 2 - 34, h - 30 - i * 20);
+    }
+    ctx.stroke();
+  });
+}

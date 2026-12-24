@@ -26,7 +26,7 @@ const TAU = Math.PI * 2;
 export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
   | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly' | 'oak' | 'alder';
 /** A column of the Moor's page of the atlas (#1430). */
-export type MoorColumn = 'cotton';
+export type MoorColumn = 'cotton' | 'nettle' | 'parsley' | 'umbel';
 /** A column of either page. */
 export type PlantColumn = AtlasColumn | MoorColumn;
 
@@ -62,12 +62,13 @@ export const MOOR_PAGE_WIDTH = 256;
 /**
  * The Moor's page of the atlas (#1430): its own 256 by 256 texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch
  * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page) and a cotton grass head; the
- * rest is free (the heather and the bracken went to #2210).
+ * rest the weeds' (#1422): a nettle's leaf, a cow parsley's leaf and its flower head.
  */
 export const MOOR_PAGE: Record<MoorColumn | 'white', readonly [number, number]> = {
   cotton: [0, 32 / 256], white: [48 / 256, 64 / 256],
+  nettle: [64 / 256, 112 / 256], parsley: [112 / 256, 160 / 256], umbel: [160 / 256, 1], // the weeds' (#1422), which fill the rest of it
 };
-const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton';
+const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'cotton' || col === 'nettle' || col === 'parsley' || col === 'umbel';
 /** Where a column is across its page. */
 export const columnSpan = (col: PlantColumn): readonly [number, number] => (isMoorColumn(col) ? MOOR_PAGE[col] : ATLAS[col]);
 
@@ -201,6 +202,132 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
     }
   }
   drawWoodColumns(g, w, h, rnd);
+}
+
+/**
+ * The weeds' columns on the second page (#1422), drawn last with their own numbers so every pixel before them is where it was: a nettle's leaf (a short stalk, then a
+ * pointed, heart-based blade with coarse teeth leaning to its tip, dark green with its veins sunk and paler), a cow parsley's finely cut leaf, and
+ * its flower head seen from above, a ring of little domes of white flowers on rays, squeezed across as its column is twice as tall as wide.
+ */
+function drawWeedColumns(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const rnd = (() => { let s = 1422; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; })();
+  const span = (k: 'nettle' | 'parsley' | 'umbel'): [number, number] => [MOOR_PAGE[k][0] * w, (MOOR_PAGE[k][1] - MOOR_PAGE[k][0]) * w];
+  const yOf = (v: number): number => h * (1 - v);
+  {
+    const [x0, cw] = span('nettle');
+    const mid = x0 + cw / 2;
+    const stalk = 0.1; // of the leaf's length
+    const half = (t: number): number => cw * 0.46 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t), 0.72)), 0.8);
+    const vOf = (t: number): number => stalk + (1 - stalk) * t;
+    g.save();
+    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
+    g.fillStyle = '#3c5a26';
+    g.fillRect(mid - 1.5, yOf(stalk + 0.03), 3, h * (stalk + 0.03));
+    const teeth = 15;
+    const edge = (side: number): Array<[number, number]> => {
+      const pts: Array<[number, number]> = [];
+      for (let i = 0; i <= teeth * 2; i++) {
+        const t = i / (teeth * 2);
+        const tip = i % 2 === 1; // a tooth's point, then the notch before the next, each point leaning towards the leaf's tip
+        pts.push([mid + side * half(tip ? t + 0.015 : t) * (tip ? 1 : 0.8), yOf(vOf(tip ? t + 0.015 : t))]);
+      }
+      return pts;
+    };
+    const grad = g.createLinearGradient(x0, 0, x0 + cw, 0);
+    grad.addColorStop(0, '#2a431b');
+    grad.addColorStop(0.5, '#3d5f26');
+    grad.addColorStop(1, '#2b451c');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(mid, yOf(stalk));
+    for (const [x, y] of edge(1)) g.lineTo(x, y);
+    for (const [x, y] of edge(-1).reverse()) g.lineTo(x, y);
+    g.closePath();
+    g.fill();
+    for (let i = 0; i < 220; i++) { // the puckered, bristly surface: dark and pale flecks
+      const t = rnd();
+      const x = mid + (rnd() < 0.5 ? -1 : 1) * half(t) * rnd() * 0.85;
+      g.fillStyle = rnd() < 0.6 ? `rgba(20,36,12,${0.15 + rnd() * 0.2})` : `rgba(130,160,95,${0.12 + rnd() * 0.15})`;
+      g.fillRect(x, yOf(vOf(t)), 1, 1.5);
+    }
+    g.strokeStyle = 'rgba(150,185,110,0.6)';
+    g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(mid, yOf(stalk)); g.lineTo(mid, yOf(0.96)); g.stroke();
+    g.strokeStyle = 'rgba(135,170,100,0.45)';
+    g.lineWidth = 1;
+    for (let i = 1; i <= 7; i++) {
+      const t = i / 9;
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(mid, yOf(vOf(t)));
+        g.quadraticCurveTo(mid + side * half(t) * 0.5, yOf(vOf(t + 0.03)), mid + side * half(t + 0.07) * 0.85, yOf(vOf(t + 0.1)));
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  {
+    const [x0, cw] = span('parsley');
+    const mid = x0 + cw / 2;
+    g.save();
+    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
+    g.strokeStyle = '#4a7a30';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(mid, h); g.lineTo(mid, 8); g.stroke();
+    for (let i = 0; i < 10; i++) { // pairs of leaflets up the rachis, each cut into lobes, smaller to the tip
+      const y = yOf(0.14 + i * 0.084);
+      const len = cw * 0.46 * (1 - i * 0.07);
+      for (const side of [-1, 1]) {
+        g.strokeStyle = '#4a7a30';
+        g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(mid, y); g.lineTo(mid + side * len, y - 10); g.stroke();
+        g.fillStyle = rnd() < 0.5 ? '#4f8035' : '#568a3a';
+        for (let k = 1; k <= 4; k++) {
+          const f = k / 4.4;
+          const lx = mid + side * len * f;
+          const ly = y - 10 * f;
+          const r = 4.4 * (1 - f * 0.45) * (1 - i * 0.05);
+          g.beginPath();
+          g.ellipse(lx, ly - r * 0.8, r * 0.5, r, side * 0.4, 0, TAU);
+          g.ellipse(lx, ly + r * 0.7, r * 0.5, r * 0.9, -side * 0.5, 0, TAU);
+          g.fill();
+        }
+      }
+    }
+    g.fillStyle = '#4f8035';
+    g.beginPath(); g.ellipse(mid, 12, 4, 9, 0, 0, TAU); g.fill();
+    g.restore();
+  }
+  {
+    const [x0, cw] = span('umbel');
+    const cx = x0 + cw / 2;
+    const cy = h / 2;
+    const sx = cw * 0.47;
+    const sy = h * 0.47;
+    g.save();
+    g.beginPath(); g.rect(x0, 0, cw, h); g.clip();
+    const umbellet = (ux: number, uy: number, size: number): void => {
+      g.strokeStyle = 'rgba(110,140,80,0.85)';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + ux * sx, cy + uy * sy); g.stroke();
+      for (let k = 0; k < 26; k++) {
+        const b = rnd() * TAU;
+        const e = Math.sqrt(rnd()) * size;
+        g.fillStyle = rnd() < 0.18 ? '#d9dec4' : '#f5f6ee';
+        g.beginPath(); g.ellipse(cx + (ux + Math.cos(b) * e) * sx, cy + (uy + Math.sin(b) * e) * sy, 2.2, 4.4, 0, 0, TAU); g.fill();
+      }
+    };
+    for (let r = 0; r < 12; r++) {
+      const a = (r / 12) * TAU + rnd() * 0.3;
+      const d = 0.62 + rnd() * 0.16;
+      umbellet(Math.cos(a) * d, Math.sin(a) * d, 0.2);
+    }
+    for (let r = 0; r < 5; r++) {
+      const a = (r / 5) * TAU + rnd();
+      umbellet(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0.16);
+    }
+    g.restore();
+  }
 }
 
 /** How many times as long as it is wide a leaf spray of the wood's trees is (#848): its column is painted for that shape. */
@@ -614,6 +741,7 @@ export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h
       g.stroke();
     }
   });
+  drawWeedColumns(g, w, h);
 }
 
 let atlas: THREE.CanvasTexture | null = null;
@@ -937,18 +1065,31 @@ export function thistleModel(random: Random, { height = 0.95 }: { height?: numbe
   return merge(parts);
 }
 
-/** A broad-leaved dock: a rosette of big oval leaves, raised a little, and a tall stem of rusty-brown seed whorls. */
-export function dockModel(random: Random, { height = 0.9 }: { height?: number } = {}): THREE.BufferGeometry {
+/**
+ * A broad-leaved dock: a rosette of big oval leaves, raised a little, and a tall stem of rusty-brown seed whorls. `red` is the share of its leaves gone
+ * red (none by default); `cards` draws each whorl as three small rusty cards rather than seeds, for weeds placed in their thousands (#1422).
+ */
+export function dockModel(random: Random, { height = 0.9, red = 0, cards = false }: { height?: number, red?: number, cards?: boolean } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const leaves = 6 + Math.floor(random() * 3);
   for (let i = 0; i < leaves; i++) {
     const yaw = (i / leaves) * Math.PI * 2 + random() * 0.5;
-    parts.push(strip({ yaw, len: 0.38 + random() * 0.14, width: 0.19 + random() * 0.04, lean: 0.6 + random() * 0.35, droop: 0.35, segs: 3, col: 'dock', taper: 0 }));
+    const shade = (i * 0.618) % 1 < red ? '#e8a890' : '#ffffff'; // reddened, by its place in the rosette so it takes no number of its own
+    parts.push(strip({ yaw, len: 0.38 + random() * 0.14, width: 0.19 + random() * 0.04, lean: 0.6 + random() * 0.35, droop: 0.35, segs: 3, col: 'dock', taper: 0, shade }));
   }
   const h = height * (0.8 + random() * 0.4);
-  const stem = new THREE.CylinderGeometry(0.008, 0.016, h, 5);
+  const stem = new THREE.CylinderGeometry(0.008, 0.016, h, 5, 1, cards);
   stem.translate(0, h / 2, 0);
   parts.push(coloured(stem, '#6a4a2c'));
+  if (cards) {
+    for (let y = h * 0.45; y < h; y += 0.06) {
+      for (let k = 0; k < 3; k++) {
+        const rust = ['#8a4a26', '#7a3e20', '#9b5a2e'][Math.floor(random() * 3)] ?? '#8a4a26';
+        parts.push(coloured(strip({ y, yaw: (k / 3) * TAU + random(), len: 0.045, width: 0.035, lean: 0.9, droop: 0.3, segs: 1, col: 'white', taper: 0.5 }), rust));
+      }
+    }
+    return merge(parts);
+  }
   for (let y = h * 0.45; y < h; y += 0.06) {
     for (let k = 0; k < 4; k++) {
       const a = random() * Math.PI * 2;
@@ -958,6 +1099,101 @@ export function dockModel(random: Random, { height = 0.9 }: { height?: number } 
     }
   }
   return merge(parts);
+}
+
+/** The weeds of a rough corner (#1422): every place's nettles, docks, grass tufts, thistles and cow parsley come from here. */
+export type WeedKind = 'nettle' | 'dock' | 'grass' | 'thistle' | 'parsley';
+export const WEED_KINDS: readonly WeedKind[] = ['nettle', 'dock', 'grass', 'thistle', 'parsley'];
+
+/**
+ * A clump of stinging nettles (#1422): `stems` upright square stems about `height` m tall, each leaning out a little and turned its own way, with
+ * `nodes` pairs of opposite, toothed, pointed leaves all the way up, each pair at right angles to the one below, the lower ones broad and held out and
+ * the top ones smaller and drooping, and a tuft of young leaves at the tip.
+ */
+export function nettleModel(random: Random, { height = 0.8, stems = 6, nodes = 6 }: { height?: number, stems?: number, nodes?: number } = {}): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const leaf = height / 0.8; // the leaves' size goes with the clump's
+  for (let s = 0; s < stems; s++) {
+    const at = random() * TAU;
+    const r = 0.02 + random() * 0.08;
+    const h = height * (0.7 + random() * 0.4);
+    const lean = 0.04 + random() * 0.12;
+    const turn = random() * TAU;
+    const foot = new THREE.Vector3(Math.cos(at) * r, -0.02, Math.sin(at) * r);
+    const top = foot.clone().add(new THREE.Vector3(Math.cos(at) * lean * h, h, Math.sin(at) * lean * h));
+    const axis = top.clone().sub(foot);
+    const stem = new THREE.CylinderGeometry(0.0035 * leaf, 0.0055 * leaf, axis.length(), 4, 1, true).rotateY(turn).translate(0, axis.length() / 2, 0);
+    stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.clone().normalize())).translate(foot.x, foot.y, foot.z);
+    parts.push(coloured(stem, random() < 0.5 ? '#4a5a2a' : '#54452c')); // some stems purplish
+    for (let n = 0; n < nodes; n++) {
+      const f = (n + 1) / (nodes + 0.7);
+      const p = foot.clone().lerp(top, f);
+      const size = 0.14 * leaf * (1 - f * 0.55);
+      const yaw = turn + (n % 2) * (Math.PI / 2) + (random() - 0.5) * 0.35;
+      for (const side of [0, Math.PI]) {
+        const g = 0.82 + random() * 0.18;
+        const shade = new THREE.Color(g, g, g * 0.95);
+        parts.push(strip({ x: p.x, y: p.y, z: p.z, yaw: yaw + side, len: size, width: size * 0.62, lean: 0.95 + f * 0.45 + random() * 0.2, droop: 0.2 + f * 0.65, segs: f < 0.45 ? 2 : 1, col: 'nettle', taper: 0, shade }));
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      parts.push(strip({ x: top.x, y: top.y - 0.01, z: top.z, yaw: turn + (k / 3) * TAU, len: 0.045 * leaf, width: 0.03 * leaf, lean: 0.45, droop: 0.9, segs: 1, col: 'nettle', taper: 0 }));
+    }
+  }
+  return merge(parts);
+}
+
+/**
+ * Cow parsley (#1422): a rosette of feathery leaves arching out at its foot and a few thin stems about `height` m tall, each with a flat white head
+ * of little umbels a hand across, a shallow dome.
+ */
+export function parsleyModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 8; i++) {
+    const yaw = (i / 8) * TAU + random();
+    parts.push(strip({ yaw, len: 0.34 + random() * 0.16, width: 0.17, lean: 0.85 + random() * 0.35, droop: 0.4, segs: 2, col: 'parsley', taper: 0 }));
+  }
+  for (let i = 0; i < 5; i++) {
+    const yaw = random() * TAU;
+    const lean = 0.04 + random() * 0.14;
+    const h = height * (0.85 + random() * 0.25);
+    for (const t of [0, Math.PI / 2]) parts.push(strip({ yaw: yaw + t, len: h, width: 0.012, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0.3, shade: '#5b8a3c' }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
+    const top = new THREE.Vector3(0, h, 0).applyEuler(new THREE.Euler(-Math.sin(yaw) * lean, 0, Math.cos(yaw) * lean));
+    const r = 0.08 + random() * 0.04; // the head's umbels spread a hand and more across
+    const a = random() * TAU;
+    parts.push(strip({ x: top.x - Math.cos(a) * r, y: top.y - 0.01, z: top.z - Math.sin(a) * r, yaw: a, len: 2 * r, width: 2 * r, lean: 1.3, droop: 0.35, segs: 2, col: 'umbel', taper: 0 }));
+  }
+  return merge(parts);
+}
+
+/** The height each weed is made at (m): a nettle's, a grass tuft's and a cow parsley's to their tops, a dock's and a thistle's to their flowers. */
+export const WEED_HEIGHT: Record<WeedKind, number> = { nettle: 0.8, dock: 0.9, grass: 0.45, thistle: 0.9, parsley: 0.95 };
+
+/** One weed of `kind` at its own size (#1422); `light` cuts it a little thinner for a place that stands thousands (the lanes' verges). */
+export function weedModel(kind: WeedKind, random: Random, { light = false }: { light?: boolean } = {}): THREE.BufferGeometry {
+  const height = WEED_HEIGHT[kind];
+  if (kind === 'nettle') return nettleModel(random, light ? { height, stems: 3, nodes: 5 } : { height });
+  if (kind === 'dock') return dockModel(random, { height, red: 0.35, cards: true });
+  if (kind === 'grass') return tussockModel(random, { height, blades: light ? 14 : 22 });
+  if (kind === 'thistle') return thistleModel(random, { height });
+  return parsleyModel(random, { height });
+}
+
+/** One weed of each of `kinds`, made in that order from `random` and scaled by `scale`, as [kind, model] pairs for a place to stand with `placeInNumbers`. */
+export function weedModels<K extends WeedKind>(random: Random, kinds: readonly K[], { scale = 1, light = false }: { scale?: number, light?: boolean } = {}): Array<[K, THREE.BufferGeometry]> {
+  return kinds.map((k) => [k, weedModel(k, random, { light }).scale(scale, scale, scale)]);
+}
+
+let weedLeaves: THREE.MeshLambertMaterial | null = null;
+let weedPage: THREE.MeshLambertMaterial | null = null;
+/**
+ * A weed's material, one for every place's weeds of a page so its atlas is drawn once for them all: the plants' (\`plantMaterial\`) for a dock, a
+ * grass tuft and a thistle, cut from the first page, and the second page's (\`moorPlantMaterial\`) for a nettle and cow parsley.
+ */
+export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
+  if (kind === 'nettle' || kind === 'parsley') return (weedPage ??= moorPlantMaterial());
+  return (weedLeaves ??= plantMaterial());
 }
 
 /** A cowpat: a flattened lumpy disc, dark and wet at its rim and crusted lighter on top with a dip in the middle. */
@@ -1944,6 +2180,8 @@ export const KIT: Kit = {
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
     farTreeModel: 'makes the far version of one of the wood\'s trees from its geometry; each tree names it as its far version',
     farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
+    weedModels: 'makes one of each weed a place asks for as [kind, model] pairs; weedModel is the piece',
+    weedMaterial: 'hands a place the one shared material for a weed of a kind, so each page is drawn once',
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
@@ -1983,7 +2221,10 @@ export const KIT: Kit = {
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
-    { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
+    { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height, red, cards }', sample: () => plantSample(dockModel(sampleRandom())) },
+    { name: 'nettleModel', about: 'A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422)', takes: 'random, { height, stems, nodes }', sample: () => plantSample(nettleModel(sampleRandom())) },
+    { name: 'parsleyModel', about: 'Cow parsley: feathery leaves at its foot and flat white flower heads (#1422)', takes: 'random, { height }', sample: () => plantSample(parsleyModel(sampleRandom())) },
+    { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }', sample: () => plantSample(weedModel('dock', sampleRandom())) },
     {
       name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim', takes: 'random',
       sample: () => sampleMesh(cowpatModel(sampleRandom()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),

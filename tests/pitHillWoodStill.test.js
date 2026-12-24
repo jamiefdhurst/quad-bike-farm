@@ -39,10 +39,12 @@ function built(name) {
 
 /** Main's, before #1229. */
 const BEFORE = {
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '31c667ee' },
+  // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
+  // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: 'f17a594b' },
   buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: '785b82ce' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
-  buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '04981289' },
+  buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: 'da20cbcf' }, // #1422, as buildQuarry's
 };
 
 describe("the pit's, the hill's, the wood's and the landmarks' fittings stand where they stood (#1229)", () => {

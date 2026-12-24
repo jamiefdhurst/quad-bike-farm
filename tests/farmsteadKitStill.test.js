@@ -60,7 +60,9 @@ const BEFORE = {
   // → Jamie agreed: "Agree to all" (24 December 2026), to new hashes only for the gutter.
   // Drawn again for the barn wall's gear rebuilt (#1405), its colliders still main's. → Jamie agreed: "OK sure" (24 December 2026), to re-recording a
   // drawn hash when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same.
-  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '0f288c73' },
+  // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
+  // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
+  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '6edab0e7' },
   // Drawn again for the spare bale spike on its stand in place of the plate, post and cone (#1420, "In `buildStackyardKit`, stand a spare spike"), and its
   // collider (the fourth) fitted to the spare and set on the ground under it: the other three are main's, box for box. → Jamie agreed: "OK sure" (24
   // December 2026), to re-recording a drawn hash when the issue rebuilds that builder's pieces; the spike's collider changes only as the issue removes it.
@@ -72,7 +74,9 @@ const BEFORE = {
  * The yard's furniture with the nettles at its gateposts kept out of the farmstead's kept-clear rectangles (#1227): its colliders are main's, and
  * built on a farm with none kept clear it draws all of main's, so the nettles that moved are the only change.
  */
-const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: '5d21fe6d' }; // drawn: the gutter (#1404) and the barn wall's gear (#1405), as above
+// #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
+// drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
+const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: 'cf3607f9' }; // drawn: the gutter (#1404) and the barn wall's gear (#1405), as above
 const noneKeptClear = { ...LAYOUT, farmstead: { ...LAYOUT.farmstead, keptClear: [] } };
 
 describe("the farmstead's kit stands where it stood (#1227)", () => {

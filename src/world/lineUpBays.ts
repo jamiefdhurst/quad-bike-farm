@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { weedModels, weedMaterial } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
+import { streamFor } from './propStreams.ts';
+import { matrixAt } from './tiledInstances.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bayPlaces } from './challenges.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
@@ -65,7 +69,7 @@ export function buildLineUpBays(
   const across = new THREE.Vector3(Math.cos(lineUp.yaw), 0, -Math.sin(lineUp.yaw));
   const wood: THREE.BufferGeometry[] = [];
   const iron: THREE.BufferGeometry[] = [];
-  const weeds: THREE.BufferGeometry[] = [];
+  const weeds: Record<'dock' | 'grass', THREE.Matrix4[]> = { dock: [], grass: [] };
   for (const bay of bays) {
     const at = new THREE.Vector3(bay.x, 0, bay.z).addScaledVector(nose, lineUp.length / 2);
     const len = LENGTH - random() * 0.12;
@@ -88,26 +92,28 @@ export function buildLineUpBays(
       if (random() < 0.25) continue;
       const wx = at.x + across.x * u * len + nose.x * v * (WIDTH / 2 + 0.03);
       const wz = at.z + across.z * u * len + nose.z * v * (WIDTH / 2 + 0.03);
-      for (let blade = 0; blade < 4; blade++) {
-        const h = 0.16 + random() * 0.22;
-        const geo = new THREE.ConeGeometry(0.012 + random() * 0.012, h, 3).translate(0, h / 2, 0);
-        geo.rotateZ((random() - 0.5) * 0.7);
-        geo.rotateX((random() - 0.5) * 0.7);
-        geo.translate(wx + (random() - 0.5) * 0.08, heightAt(wx, wz) - 0.01, wz + (random() - 0.5) * 0.08);
-        weeds.push(geo);
-      }
+      // The numbers its four blades drew before the tufts came from the nature kit (#1422), so every sleeper after stands where it stood: a dock or a
+      // grass tuft from them, as tall as the blades were on average, turned and set off its spot by them.
+      const d = Array.from({ length: 24 }, () => random());
+      const h = ((d[0] ?? 0) + (d[6] ?? 0) + (d[12] ?? 0) + (d[18] ?? 0)) / 4;
+      weeds[(d[1] ?? 0) < 0.4 ? 'dock' : 'grass'].push(matrixAt(wx + ((d[4] ?? 0) - 0.5) * 0.08, heightAt(wx, wz) - 0.01, wz + ((d[5] ?? 0) - 0.5) * 0.08, (d[2] ?? 0) * Math.PI * 2, 0.75 + h * 0.5));
     }
   }
   const group = new THREE.Group();
   group.name = 'lineUpSleepers';
   const timber = new THREE.MeshStandardMaterial({ map: sleeperTexture(random), roughness: 0.95 });
   const rust = new THREE.MeshStandardMaterial({ color: 0x5a3a26, roughness: 0.8, metalness: 0.4 });
-  const green = new THREE.MeshStandardMaterial({ color: 0x5b7a34, roughness: 0.9 });
-  for (const [list, material] of [[wood, timber], [iron, rust], [weeds, green]] as const) {
+  for (const [list, material] of [[wood, timber], [iron, rust]] as const) {
     const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => g.toNonIndexed())), material);
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+  const tufts = new THREE.Group();
+  tufts.name = 'lineUpWeeds';
+  for (const [kind, geometry] of weedModels(streamFor('lineUpWeeds'), ['dock', 'grass'], { scale: 0.6 })) {
+    if (weeds[kind].length) tufts.add(placeInNumbers({ geometry, material: weedMaterial(kind) }, weeds[kind], { name: `lineUpWeeds-${kind}` }));
+  }
+  group.add(tufts);
   scene.add(group);
   return { group, bays };
 }
