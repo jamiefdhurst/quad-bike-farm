@@ -284,6 +284,24 @@ export class PartShelf {
     if (reading.part === 'filter') colourFilter(m, reading.clog);
     return m;
   }
+
+  /**
+   * A copy of the model for `reading` sharing its geometry and materials, so nothing is built for it in play: an old part lying on the
+   * bench, in your hands or in the scrap bin (#2190), still and with the plug's feeler gauge left out, as that was in your other hand.
+   */
+  copy(reading: PartReading): THREE.Group {
+    const m = this.models.get(shelfKey(reading)) ?? this.take(reading);
+    const kept = m.userData;
+    m.userData = {}; // its turning group, which a copy would otherwise write out whole
+    const c = m.clone();
+    m.userData = kept;
+    c.rotation.set(0, 0, 0);
+    const spin = c.children[0];
+    if (spin) spin.rotation.set(0, 0, 0);
+    const gauge = c.getObjectByName('gauge');
+    if (gauge) gauge.visible = false;
+    return c;
+  }
 }
 
 /** The model for a reading from heldPart.ts partReading: a TypeError naming a part with no builder, as calling none threw. */

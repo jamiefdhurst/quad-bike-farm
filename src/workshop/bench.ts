@@ -7,6 +7,8 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { hasCarb } from '../vehicle/faults.ts';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText, type PartReading } from './heldPart.ts';
 import { PartShelf, turnPart } from './partModels.ts';
+import { DEFAULT_OLD_PART_PARAMS, OLD_PART_PARAM_RANGES, OldParts } from './oldParts.ts';
+import type { ScrapBin } from './scrapBin.ts';
 import { holdInView } from '../items/heldView.ts';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.ts';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool, type MenuRow } from './benchMenu.ts';
@@ -140,6 +142,8 @@ export class Bench {
   declare parts: PartShelf | undefined;
   declare laid: string | null;
   declare hidden: THREE.Object3D[];
+  declare oldParts: OldParts | undefined;
+  declare scrap: ScrapBin | null | undefined;
   declare serviceParams: typeof DEFAULT_SERVICE_PARAMS;
   declare services: Map<string, ServiceRun>;
   declare proxy: THREE.Mesh;
@@ -168,6 +172,9 @@ export class Bench {
     this.parts = new PartShelf(); // every part's model at every reading, made at load (#1806)
     this.laid = null; // the part lying on the bench (heldPart.js CARRY_ON), so it can go when the job puts it back
     this.hidden = []; // what else the camera carried, hidden while you hold the part up
+    this.oldParts = new OldParts({ ...DEFAULT_OLD_PART_PARAMS }); // the old parts laid on the bench, pocketed in the yard or thrown in the scrap bin (#2190)
+    registerTuning(TUNE.items, 'Old parts', this.old.params, OLD_PART_PARAM_RANGES);
+    this.scrap = null; // the scrap bin, stood by the bench where the game has a barn (benchHost.ts)
     this.serviceParams = { ...DEFAULT_SERVICE_PARAMS };
     this.services = new Map(); // unit id -> the full service under way on it (it carries on if you step away and come back)
     registerTuning(TUNE.items, 'Workshop bench', this.params, BENCH_PARAM_RANGES);
@@ -662,6 +669,11 @@ export class Bench {
 
   // The part you take off ---------------------------------------------------
 
+  /** The old parts laid on the bench, in your pocket and in the scrap bin (#2190); made on first asking for a bench a test stands in. */
+  get old(): OldParts {
+    return (this.oldParts ??= new OldParts({ ...DEFAULT_OLD_PART_PARAMS }));
+  }
+
   /**
    * The look step of a job that hands you its old part (heldPart.js PART_OF_JOB): it is held up in front of you as its reading says, in
    * place of a toast, and a girl near you leans in to see it and says what she makes of it. The plug's reading goes in the notebook.
@@ -715,7 +727,7 @@ export class Bench {
    * Puts the part in your hands down: 'bench' lays it on the bench top and the job carries on with the new part; 'back' puts it back in
    * as it was and the job stops there, with nothing used from the shelf and nothing put right.
    */
-  putPart(choice: string): void {
+  putPart(choice: string, pocket = false): void {
     const held = this.held;
     const done = held?.put(choice);
     if (!held || !done) return;
@@ -723,8 +735,14 @@ export class Bench {
     for (const o of this.hidden) o.visible = true;
     this.hidden = [];
     this.game.audioHub?.useCue?.('putDown');
-    if (done.carryOn && needs(CARRY_ON[held.part], `how the ${held.part} carries on`).bench) this.layOnBench(held.part);
-    else if (done.carryOn) this.clearPart(); // the chain goes straight back on the sprocket
+    const carry = needs(CARRY_ON[held.part], `how the ${held.part} carries on`);
+    if (done.carryOn && carry.bench) {
+      this.layOnBench(held.part); // where the job lays it (the filter until it goes back in); in the yard the hand job host clears it
+      // An old part the job replaces (#2190) is kept after: on the bench, drawn by the scrap bin once the job is past it, until it is picked
+      // up or thrown in the bin; in the yard, in your pocket.
+      if (!carry.refit && pocket) this.old.pocketIt(held.reading);
+      else if (!carry.refit) this.old.lay(held.reading);
+    } else if (done.carryOn) this.clearPart(); // the chain goes straight back on the sprocket
     else {
       this.clearPart();
       if (this.job) this.game.hud.toast(`The ${PART_NAMES[held.part]} went back in as it was`);
@@ -890,6 +908,7 @@ export class Bench {
       else hand.update(dt);
     }
     this.manual?.update(); // its page at the side of the screen on a job by hand, when the book is open at it
+    this.scrap?.update(); // G with an old part in your hands, and the old parts drawn where they are (#2190)
     if (this.held) {
       this.held.update(dt);
       if (this.partModel) turnPart(this.partModel, this.held.turn);

@@ -38,7 +38,7 @@ export interface HandBench {
   held: unknown;
   params: BenchParams;
   asIfOpen(unit: HandUnit | null, job: BenchJob, run: () => unknown): BenchJob | null; // the job as `run` left it
-  putPart(choice: string): void;
+  putPart(choice: string, pocket?: boolean): void; // `pocket`: in the yard an old part goes in your pocket (#2190)
   clearPart(): void;
   say(key: string, kind?: string): void;
   handle(events: JobEvent[], look?: boolean): void;
@@ -787,7 +787,7 @@ export class HandJobHost {
 
   /** The old part held up: E lays it on the bench (in the yard, puts it in your pocket) and the job carries on, B puts it back and the job stops. */
   putPart(choice: string, into = false): void {
-    const left = this.bench.asIfOpen(this.unit, this.handNow.job, () => this.bench.putPart(choice));
+    const left = this.bench.asIfOpen(this.unit, this.handNow.job, () => this.bench.putPart(choice, this.yard && !into));
     if (this.yard || into) this.bench.clearPart(); // no bench out here: it went in your pocket; or it went into the parts washer (#1462)
     if (!left) this.stop();
     else this.sync();
