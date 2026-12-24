@@ -344,20 +344,20 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.45],
   headTilt: 0.45,
-  ear: [0.095, 0.125, 0.03],
+  ear: [0.09, 0.135, 0.0],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
-  eye: [0.148, 0.062, 0.11],
+  eye: [0.152, 0.052, 0.11],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.42, yaw: 0.25, roll: 0.15, length: 0.24, width: 0.09 };
+const EAR = { pitch: 0.3, yaw: 0.18, roll: 0.4, length: 0.24, width: 0.1 };
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
   front: 0.58, back: -0.64,
-  w: [[0, 0.12], [0.08, 0.17], [0.15, 0.22], [0.25, 0.25], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]],
-  top: [[0, 0.66], [0.08, 0.72], [0.2, 0.79], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
+  w: [[0, 0.16], [0.1, 0.19], [0.2, 0.225], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]],
+  top: [[0, 0.7], [0.1, 0.74], [0.2, 0.765], [0.3, 0.78], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
   bottom: [[0, 0.47], [0.1, 0.39], [0.22, 0.31], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
 } as const;
 
@@ -408,10 +408,10 @@ function bodyGeometry(): THREE.BufferGeometry {
 
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
 const HEAD = {
-  front: 0.38, length: 0.49,
-  w: [[0, 0.048], [0.12, 0.052], [0.24, 0.065], [0.4, 0.125], [0.55, 0.158], [0.75, 0.168], [1, 0.16]],
-  up: [[0, 0.041], [0.15, 0.044], [0.27, 0.05], [0.42, 0.088], [0.55, 0.125], [0.7, 0.135], [1, 0.13]], // a brow rising off the snout
-  down: [[0, 0.041], [0.14, 0.046], [0.27, 0.065], [0.45, 0.13], [0.62, 0.185], [0.85, 0.19], [1, 0.18]],
+  front: 0.38, length: 0.47,
+  w: [[0, 0.048], [0.12, 0.054], [0.24, 0.074], [0.4, 0.135], [0.55, 0.165], [0.75, 0.19], [1, 0.2]], // a short snout widening into her face, her jowl as wide as her neck
+  up: [[0, 0.041], [0.15, 0.044], [0.27, 0.052], [0.42, 0.09], [0.55, 0.125], [0.7, 0.14], [1, 0.15]], // a brow rising off the snout
+  down: [[0, 0.041], [0.14, 0.046], [0.27, 0.065], [0.45, 0.13], [0.62, 0.185], [0.85, 0.21], [1, 0.21]],
 } as const;
 
 function headRing(s: number): Ring {
@@ -462,9 +462,9 @@ function earGeometry(): THREE.BufferGeometry {
     const t = (z + 1) / 2;
     const X = x * EAR.width * (0.6 + 0.6 * t);
     const edge = (X / EAR.width) ** 2;
-    const root = Math.max(0, 0.3 - t) * 0.2; // its root sunk well into her poll, so no sky shows under it
+    const root = Math.max(0, 0.25 - t) * 0.12; // its root sunk into her poll, so no sky shows under it
     const slab = Math.sign(y) * Math.abs(y) ** 0.3; // squared off, so its edges are as thick as its middle and not a lens's knife edge
-    return [X, slab * (0.005 + 0.006 * (1 - t)) - 0.045 * edge - 0.06 * t * t - root, t * EAR.length]; // a 1 cm edge, cupped across and curling down at its tip
+    return [X, slab * (0.005 + 0.006 * (1 - t)) - 0.045 * edge - 0.04 * t * t - root, t * EAR.length]; // a 1 cm edge, cupped across and curling down at its tip
   });
   const pos = geo.getAttribute('position');
   const normal = geo.getAttribute('normal');
@@ -487,15 +487,14 @@ function trotter(ground: number): THREE.BufferGeometry[] {
     const toe = shapedSphere(10, 8, (x, y, z) => {
       const front = Math.max(0, z);
       const lean = y > 0 ? 0.35 * front : 0; // the top slopes a little to a blunt toe, not a point (a claw lying down, round 6)
-      return [side * (0.011 + 0.002 * front) + x * 0.0115 * (1 - 0.15 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.008 + z * 0.016]; // wider than long, a narrow cleft // wedges no wider than her leg, a V cleft between
+      return [side * (0.011 + 0.002 * front) + x * 0.0115 * (1 - 0.15 * front), Math.max(ground, ground + 0.025 + y * 0.025 - lean * 0.03), 0.008 + z * 0.016]; // wider than long, no wider than her leg, a narrow V cleft between
     });
     parts.push(shaded(onto(toe, 'hoof'), () => 0.6)); // dark horn, so lying down they don't stand out of the mud as pale claws
-    const dew = new THREE.SphereGeometry(0.006, 6, 5);
-    dew.scale(1, 1.4, 1);
-    dew.rotateX(-0.5);
-    dew.translate(side * 0.01, ground + 0.07, -0.03); // high on the back of her pastern, not in line with her toes
-    parts.push(shaded(onto(dew, 'hoof'), () => 0.6));
   }
+  const cap = new THREE.SphereGeometry(0.037, 10, 6); // the leg's end closed in horn over the toes, so lying down no open cuff shows
+  cap.scale(1, 0.7, 1);
+  cap.translate(0, ground + 0.04, 0.012);
+  parts.push(shaded(onto(cap, 'hoof'), () => 0.6));
   return parts;
 }
 
