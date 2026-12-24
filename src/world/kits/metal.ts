@@ -122,11 +122,12 @@ export function galvanisedTexture(random: Random, kind: string): THREE.CanvasTex
 
 /**
  * Painted steel gone to rust from the bottom: one tile (v up; the container's walls stretch it to their own height). `base` is the paint; the rust creeps up from the foot and the edges,
- * with a few streaks running down from higher up.
+ * with a few streaks running down from higher up. `rusting` false leaves the rust out and draws only the paint and its mottling, for thin parts
+ * that stretch the tile along them, where the band at the foot and the streaks squash into stripes and stipple (the spare bale spike's stand, #1420).
  */
 export function paintedSteelTexture(
   random: Random, base: string, rustAmount = 0.5,
-  { wear = null, chalk = 0, rust = 0, grime = 0 }: { wear?: Random | null, chalk?: number, rust?: number, grime?: number } = {},
+  { wear = null, chalk = 0, rust = 0, grime = 0, rusting = true }: { wear?: Random | null, chalk?: number, rust?: number, grime?: number, rusting?: boolean } = {},
 ): THREE.CanvasTexture {
   return canvasTexture(256, 256, (ctx, w, h) => {
     ctx.fillStyle = base;
@@ -142,6 +143,7 @@ export function paintedSteelTexture(
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    if (!rusting) return;
     // The foot of the sheet (canvas y grows downwards, and v up means the bottom of the tile is the foot of a wall).
     const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
     foot.addColorStop(0, 'rgba(126,64,28,0)');

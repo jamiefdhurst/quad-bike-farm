@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { paintedSteelTexture } from './metal.ts';
+import { paletteMaterial } from './palette.ts';
 import { canvasTexture } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
 import { sampleRandom, texturePanel, type Kit } from './catalogue.ts';
@@ -62,16 +63,15 @@ export function spikeSteelTexture(random: Random): THREE.CanvasTexture {
   });
 }
 
-/** The spare's materials: the tractor's red, its rusty plate, the bare steel spike and the dark boss, each painted steel weathered as a spare left out. */
+/** The spare's materials: the tractor's red, a rusty plate and a cast iron boss from the palette, and the clean black spike. */
 export function spikeMaterials(random: Random): SpareMaterials {
-  const painted = (base: string, rust: number, roughness: number, metalness: number): THREE.MeshStandardMaterial => {
-    const map = paintedSteelTexture(random, base, rust);
-    map.anisotropy = 8; // the skids' long thin tops are seen edge on, and stippled without it
-    return new THREE.MeshStandardMaterial({ map, roughness, metalness });
-  };
-  const red = painted('#b02a20', 0.35, 0.5, 0.1); // the canvas wear (chalk, grime) read as wood grain and stippled at range, so it stays as round 3 had it
+  // The red without rust: the thin blocks, legs and skids stretch the tile along them and squashed its rusty foot into streaks and stipple. And no
+  // canvas wear, which read as wood grain and stippled at range.
+  const map = paintedSteelTexture(random, '#b02a20', 0, { rusting: false });
+  map.anisotropy = 8; // the skids' long thin tops are seen edge on, and stippled without it
+  const red = new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.1 });
   const spike = new THREE.MeshStandardMaterial({ map: spikeSteelTexture(random), roughness: 0.55, metalness: 0.6 }); // clean matt black, as the tractor's is
-  return { plate: painted('#4b3a2e', 0.9, 0.7, 0.5), block: red, spike, boss: painted('#353738', 0.1, 0.65, 0.35), stand: red, pin: spike };
+  return { plate: paletteMaterial('rust'), block: red, spike, boss: paletteMaterial('castIron'), stand: red, pin: spike };
 }
 
 /** Where the spare's spike rides: its middle above the ground, and the plate's z (the spike points to -z), so the spare's footprint centres on its origin. */
