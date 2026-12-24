@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
-import { galvanisedTexture } from './kits/metal.ts';
+import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { timberTexture } from './kits/timber.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
@@ -184,7 +184,7 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
     list.push([material, geo]);
     pieces.set(name, list);
   };
-  const green = paletteMaterial('paintedSteel', { colour: 0x2e6b38, wear: 0.4 });
+  const green = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(streamFor('barnGearPaint'), '#2f6a39', 0.12, { grime: 0.35, chalk: 0.15 }), roughness: 0.55, metalness: 0.3 });
   const grip = paletteMaterial('plastic', { colour: 0x1d1d1d });
   const hose = gardenHoseMaterial(); // the same hose you pull off it (items/hose.ts)
   const random = streamFor('barnGear');
@@ -221,22 +221,31 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   for (let i = 0; i <= n1 + n2; i++) {
     const t = (2 * Math.PI * i) / REEL.perTurn + Math.PI / 2; // from the front, so it ends at the front heading down
     const j = i - n1;
-    const x = j <= 0 ? -0.156 + (0.312 * i) / n1 : 0.156 - REEL.pitch / 2 - (REEL.pitch * j) / REEL.perTurn; // the second layer in the first's grooves
+    const x = j <= 0 ? -0.156 + (0.312 * i) / n1 : 0.156 - (REEL.pitch / 2) * Math.min(1, j / (REEL.perTurn / 2)) - (REEL.pitch * j) / REEL.perTurn; // the second layer into the first's grooves
     const r = j <= 0 ? ra : ra + (rb - ra) * Math.min(1, j / (REEL.perTurn / 2));
     coil.push([rx + x, ry + r * Math.cos(t), rz + r * Math.sin(t)]);
   }
-  add('woundHose', hose, hoseGeometry(coil, REEL.hose, { sag: 0, steps: 1, radial: 8, clamps: false }).hose);
   const [ex, ey, ez] = coil[coil.length - 1];
   const nx = rx + GEAR_AT.nozzle[0];
   const nz = GEAR_AT.reel[1] + GEAR_AT.nozzle[1];
   const lie = (x: number, z: number): number[] => [x, floor(x, z) + REEL.hose - 0.001, z];
   const tail = [[ex, ey, ez], [ex - 0.004, ey - 0.25, ez + 0.006], [ex - 0.02, 0.5, ez + 0.03], [ex - 0.06, floor(ex - 0.06, 0.56) + 0.12, 0.56], lie(rx - 0.17, 0.72),
     lie(rx - 0.24, 0.98), lie(nx + 0.13, nz - 0.03), lie(nx + 0.07, nz)];
-  const lying = hoseGeometry(tail, REEL.hose, { sag: 0, steps: 6, radial: 8, clamps: false }).hose;
-  const lp = lying.getAttribute('position');
+  // One hose from its first turn to the nozzle, so it runs off the coil without a seam; the kit's ribs and stripe repeat over 2 m of the texture's u.
+  const path = [...coil, ...new THREE.CatmullRomCurve3(tail.map(([x, y, z]) => new THREE.Vector3(x, y, z))).getPoints(48).slice(1).map((p) => [p.x, p.y, p.z])];
+  const wound = hoseGeometry(path, REEL.hose, { sag: 0, steps: 1, radial: 8, clamps: false }).hose;
+  // The sweep has no uv: u is the length along it, 8 vertices round each point of the path (quadGeometry.ts sweepGeometry), v round it; its caps' are 0.
+  const uvs: number[] = [];
+  for (let i = 0, along = 0; i < path.length; i++) {
+    if (i) along += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
+    for (let j = 0; j < 8; j++) uvs.push(along / 2, j / 8);
+  }
+  while (uvs.length < wound.getAttribute('position').count * 2) uvs.push(0, 0);
+  wound.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  const lp = wound.getAttribute('position');
   for (let v = 0; v < lp.count; v++) lp.setY(v, Math.max(lp.getY(v), floor(lp.getX(v), lp.getZ(v)) - 0.002)); // flat under its weight where it lies, never into the ground
-  lying.computeVertexNormals();
-  add('hoseTail', hose, lying);
+  wound.computeVertexNormals();
+  add('hose', hose, wound);
   const brass = brassMaterial();
   const ny = floor(nx, nz) + 0.025;
   add('nozzle', brass, put(cyl(0.02, 0.1, 12, 0.023), nx + 0.02, ny, nz, 0, 0, Math.PI / 2));
@@ -250,30 +259,44 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   // water in the bottom, standing on the ground under the reel.
   const [bx, bz] = GEAR_AT.bucket;
   const by = floor(bx, bz) - 0.002;
-  const pail = new THREE.LatheGeometry(PAIL.map(([r, y]) => new THREE.Vector2(r, y)), 28);
-  const at = pail.getAttribute('position');
-  for (let v = 0; v < at.count; v++) {
-    const [x, y, z] = [at.getX(v), at.getY(v), at.getZ(v)];
-    if (Math.hypot(x, z) < 0.05) continue;
-    const da = Math.atan2(Math.sin(Math.atan2(z, x) - 0.9), Math.cos(Math.atan2(z, x) - 0.9));
-    const k = 1 - 0.07 * Math.exp(-((da * da) / 0.12 + ((y - 0.155) ** 2) / 0.003));
-    at.setXYZ(v, x * k, y, z * k);
+  // Two dents: a knock in its side and a ding in its rim, both towards you. Its inside is duller and darker, stained by what it has held.
+  const turn = (a: number, at: number): number => Math.atan2(Math.sin(a - at), Math.cos(a - at)) ** 2;
+  const dent = (x: number, y: number, z: number): number => {
+    const a = Math.atan2(z, x);
+    return 1 - 0.13 * Math.exp(-(turn(a, 1.25) / 0.1 + ((y - 0.15) ** 2) / 0.0025)) - 0.07 * Math.exp(-(turn(a, 2.3) / 0.03 + ((y - 0.3) ** 2) / 0.0015));
+  };
+  const inside = new THREE.MeshStandardMaterial({ map: galvanisedTexture(streamFor('barnGearPail'), 'dull'), color: 0x8c8b80, roughness: 0.75, metalness: 0.35 });
+  for (const [from, to, material] of [[0, 7, steel], [6, PAIL.length, inside]] as const) {
+    const pail = new THREE.LatheGeometry(PAIL.slice(from, to).map(([r, y]) => new THREE.Vector2(r, y)), 28);
+    const at = pail.getAttribute('position');
+    const tex = pail.getAttribute('uv');
+    for (let v = 0; v < at.count; v++) {
+      const [x, y, z] = [at.getX(v), at.getY(v), at.getZ(v)];
+      tex.setX(v, tex.getX(v) * 3); // the zinc's grain three times round
+      if (Math.hypot(x, z) < 0.05) continue;
+      const kk = dent(x, y, z);
+      at.setXYZ(v, x * kk, y, z * kk);
+    }
+    pail.computeVertexNormals();
+    add('bucket', material, put(pail, bx, by, bz));
   }
-  pail.computeVertexNormals();
-  add('bucket', steel, put(pail, bx, by, bz));
   const outside = (y: number): number => 0.116 + ((0.15 - 0.116) * (y - 0.005)) / 0.283;
   for (const y of [0.06, 0.245]) add('bucket', steel, put(new THREE.TorusGeometry(outside(y) + 0.001, 0.0035, 5, 28), bx, by + y, bz, 0, Math.PI / 2));
   for (const s of [-1, 1]) add('bucket', steel, put(worldBox(0.008, 0.035, 0.022), bx + s * 0.15, by + 0.27, bz));
   add('bucket', steel, put(new THREE.TorusGeometry(0.156, 0.0035, 5, 20, Math.PI), bx, by + 0.27, bz, 0, -1.345));
   const water = new THREE.MeshStandardMaterial({ map: canvasTexture(64, 64, (ctx, w, h) => {
-    ctx.fillStyle = '#3a3a31';
+    ctx.fillStyle = '#22231b';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      ctx.fillStyle = random() < 0.5 ? 'rgba(92,84,64,0.35)' : 'rgba(30,32,30,0.3)';
-      ctx.fillRect(random() * w, random() * h, 2 + random() * 5, 2 + random() * 5); // silt and the sky's dark in it
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = 'rgba(170,182,188,0.22)'; // the sky in it, in streaks
+      ctx.fillRect(random() * w, random() * h, 10 + random() * 30, 1 + random() * 2);
     }
-  }), roughness: 0.05, metalness: 0.15 });
-  add('water', water, put(new THREE.CircleGeometry(0.117, 24), bx, by + 0.05, bz, 0, -Math.PI / 2));
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = 'rgba(96,86,60,0.3)'; // silt
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 3, 1 + random() * 3);
+    }
+  }), roughness: 0.02, metalness: 0.3 });
+  add('water', water, put(new THREE.CircleGeometry(0.118, 24), bx, by + 0.06, bz, 0, -Math.PI / 2));
 
   // A tool leant on the wall: its parts built upright in their own frame, tipped back about x by `tip`, along to `x`, out until the nearest
   // point of its handle touches the wall, and down until the lowest point of it is on the ground.
@@ -338,17 +361,18 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   const top = NAIL.y + NAIL.r + TWINE - 0.0004;
   const side = NAIL.r + TWINE - 0.0002;
   const strand = (pts: number[][], i: number): void => add('twine', blue[i % 2], cableGeometry(pts, TWINE, { sag: 0, steps: 3, radial: 4 }));
-  for (let i = 0; i < 12; i++) {
-    const z = 0.009 + (0.04 * (i + 0.5)) / 12;
-    const low = 0.012 + random() * 0.026;
-    const spread = 0.004 + random() * 0.012;
-    const yb = 1.06 + random() * 0.12;
-    const s = random() < 0.5 ? -1 : 1;
-    const gather = 0.026 + (z - 0.026) * 0.5;
-    const leg = (k: number): number[][] => [[NAIL.x + k * (0.005 + random() * 0.009), 1.47, gather], [NAIL.x + k * (spread + 0.003), 1.3, (low + gather) / 2]];
-    const fold = [NAIL.x + s * 0.004, yb, low];
-    strand([fold, [NAIL.x - spread * 0.8, yb + 0.012, low], ...leg(-1).reverse(), [NAIL.x - side, NAIL.y, z], [NAIL.x - side * 0.7, NAIL.y + side * 0.7, z],
-      [NAIL.x, top, z], [NAIL.x + side * 0.7, NAIL.y + side * 0.7, z], [NAIL.x + side, NAIL.y, z], ...leg(1), [NAIL.x + spread * 0.8, yb + 0.012, low], fold], i);
+  for (let i = 0; i < 16; i++) {
+    const z = 0.009 + (0.04 * (i + 0.5)) / 16;
+    const gather = 0.024 + (z - 0.026) * 0.4;
+    const low = gather + (random() - 0.5) * 0.012;
+    const off = (random() - 0.5) * 0.016; // where its fold hangs across the hank
+    const w = 0.003 + random() * 0.004; // half its fold's width
+    const yb = 1.08 + random() * 0.12;
+    const x0 = NAIL.x + off;
+    const mid = (low + gather) / 2;
+    strand([[x0, yb, low], [x0 + w * 0.8, yb + 0.004, low], [x0 + w, yb + 0.02, low], [NAIL.x + off * 0.6 + w, 1.3, mid], [NAIL.x + 0.006 + random() * 0.004, 1.47, gather],
+      [NAIL.x + side, NAIL.y, z], [NAIL.x + side * 0.7, NAIL.y + side * 0.7, z], [NAIL.x, top, z], [NAIL.x - side * 0.7, NAIL.y + side * 0.7, z], [NAIL.x - side, NAIL.y, z],
+      [NAIL.x - 0.006 - random() * 0.004, 1.47, gather], [NAIL.x + off * 0.6 - w, 1.3, mid], [x0 - w, yb + 0.02, low], [x0 - w * 0.8, yb + 0.004, low], [x0, yb, low]], i);
   }
   const wrap: number[][] = [];
   for (let i = 0; i <= 64; i++) {
@@ -444,7 +468,7 @@ const LAMP = { y: 5.62, clampY: [5.49, 5.75] }; // the lamp's plate's height up 
  * runs up the pole from the junction box and the lamp's cable comes out of it to the lamp's back. Returns its parts and where the lamp's
  * glass is and faces, for the light.
  */
-export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concrete: THREE.Material): { parts: PolePart[], glass: THREE.Vector3, facing: THREE.Vector3 } {
+export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concrete: THREE.Material): { parts: PolePart[], glass: THREE.Vector3, facing: THREE.Vector3, lens: THREE.MeshStandardMaterial } {
   const parts: PolePart[] = [];
   const add = (name: string, material: THREE.Material, geo: THREE.BufferGeometry): void => { parts.push({ name, material, geo }); };
   const top = POLE.h - POLE.sunk;
@@ -469,6 +493,18 @@ export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concr
   const plate = bag();
   const fl = floodlight(plate, { ...mats, black: mats.grey }, mats.lens);
   fl.sensor.name = 'pir';
+  const lens = Object.assign(mats.lens.clone(), { map: canvasTexture(64, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#d8dee0';
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 4) { // the glass's prisms, and the reflector's shine through them
+      ctx.fillStyle = 'rgba(70,80,86,0.35)';
+      ctx.fillRect(x, 0, 1, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillRect(x + 2, 0, 1, h);
+    }
+    ctx.fillStyle = 'rgba(40,46,50,0.25)';
+    ctx.fillRect(0, h * 0.42, w, h * 0.16); // the lamp tube's shadow across it
+  }) }); // the pole's glass, lit with the gable's by yardLights.ts
   fl.sensor.position.set(0, -0.003, 0.06); // hung under the lamp's arm, clear of its head
   lamp.add(plate.group(), fl.head, fl.sensor);
   lamp.position.set(0, LAMP.y, face(LAMP.y) + 0.004);
@@ -477,7 +513,7 @@ export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concr
   lamp.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     if (o.name === 'lens') glass = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
-    add(o.name === 'pir' ? 'pir' : 'lamp', o.material instanceof THREE.Material ? o.material : mats.grey, o.geometry.clone().applyMatrix4(o.matrixWorld));
+    add(o.name === 'pir' ? 'pir' : 'lamp', o.name === 'lens' ? lens : o.material instanceof THREE.Material ? o.material : mats.grey, o.geometry.clone().applyMatrix4(o.matrixWorld));
   });
   const facing = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
   // The conduit up the pole's south-west face from the junction box to under the lower band, and the lamp's cable out of it to the plate.
@@ -492,7 +528,7 @@ export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concr
   const into = [-0.05, LAMP.y - 0.08, face(LAMP.y) + 0.016]; // the gland at the plate's lower corner
   add('cable', mats.black, cableGeometry([[end[0], end[1] - 0.02, end[2]], [end[0] * 0.8, end[1] + 0.04, end[2] + 0.02], [into[0] - 0.01, into[1] - 0.03, into[2] + 0.005], into],
     0.006, { sag: 0, steps: 4, radial: 6 }));
-  return { parts, glass, facing };
+  return { parts, glass, facing, lens };
 }
 
 /** The pole and its floodlight alone, for the look bench (src/debug/benchPieces.ts). */
@@ -502,8 +538,9 @@ export function buildLampPole(): THREE.Group {
   const { timber, concrete } = poleMaterials(random);
   const b = bag();
   const group = new THREE.Group();
-  for (const p of lampPoleParts(mats, timber, concrete).parts) {
-    if (p.material === mats.lens) group.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens' }));
+  const { parts, lens } = lampPoleParts(mats, timber, concrete);
+  for (const p of parts) {
+    if (p.material === lens) group.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens' }));
     else b.add(p.material, p.geo);
   }
   group.add(b.group());

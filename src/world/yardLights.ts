@@ -70,13 +70,13 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
   const y0 = restingHeight(ground, pole.x, pole.z, 0.3, 0.3);
   const { timber, concrete } = poleMaterials(random); // creosoted timber, precast concrete
   const b = bag();
-  const { parts, glass, facing } = lampPoleParts(mats, timber, concrete);
+  const { parts, glass, facing, lens } = lampPoleParts(mats, timber, concrete);
   const head = new THREE.Group();
   head.name = 'floodlight';
   for (const p of parts) {
     p.geo.translate(pole.x, y0, pole.z);
-    if (p.material !== mats.lens) b.add(p.material, p.geo);
-    else head.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens', userData: { keepFar: true } }));
+    if (p.material !== lens) b.add(p.material, p.geo);
+    else head.add(Object.assign(new THREE.Mesh(p.geo, lens), { name: 'lens', userData: { keepFar: true } }));
   }
   group.add(b.group(), head);
   // Its cone from the glass, aimed where the arm's lamp always lit: 6.1 m out over the yard.
@@ -91,6 +91,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
   group.userData.set = (level: number): void => {
     for (const l of lamps) l.light.intensity = FLOOD_CANDELA * level;
     mats.lens.emissiveIntensity = level * 2.2;
+    lens.emissiveIntensity = level * 2.2;
   };
   group.userData.pole = { x: pole.x, z: pole.z };
   group.userData.lamps = lamps.map((l) => ({ x: l.light.position.x, y: l.light.position.y, z: l.light.position.z }));

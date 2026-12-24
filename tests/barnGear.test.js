@@ -84,13 +84,13 @@ describe("the barn wall's gear meets what it stands on and hangs from (#1405)", 
   });
 
   it.each([
-    ['bracket', 'backplate'], ['axle', 'bracket'], ['drum', 'axle'], ['woundHose', 'drum'], ['crank', 'axle'], ['hoseTail', 'woundHose'],
-    ['nozzle', 'hoseTail'], ['water', 'bucket'], ['broomHead', 'broomHandle'], ['shovelBlade', 'shovelShaft'], ['twine', 'nail'],
+    ['bracket', 'backplate'], ['axle', 'bracket'], ['drum', 'axle'], ['hose', 'drum'], ['crank', 'axle'],
+    ['nozzle', 'hose'], ['water', 'bucket'], ['broomHead', 'broomHandle'], ['shovelBlade', 'shovelShaft'], ['twine', 'nail'],
   ])('the %s meets the %s', (a, b) => {
     expect(gapMm(gear(a), gear(b)), `${a} to ${b}, mm`).toBe(0);
   });
 
-  it.each(['bucket', 'hoseTail', 'nozzle', 'broomHead', 'shovelBlade'])('the %s stands on the ground, not clear of it and no more than 8 mm into it', (name) => {
+  it.each(['bucket', 'hose', 'nozzle', 'broomHead', 'shovelBlade'])('the %s stands on the ground, not clear of it and no more than 8 mm into it', (name) => {
     const mm = aboveMm(gear(name), floor);
     expect(mm, `${name}'s lowest point above the ground, mm`).toBeLessThanOrEqual(1);
     expect(mm).toBeGreaterThanOrEqual(-8);
