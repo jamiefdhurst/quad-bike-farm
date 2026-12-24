@@ -1,6 +1,6 @@
 import { timed } from '../core/loadSteps.ts';
 import { createRiver, describeRiverZone } from './river.ts';
-import { yardHeard, tapAt, tapHeard } from './yardBed.ts';
+import { yardHeard, tapAt, tapHeard, tinAt } from './yardBed.ts';
 import { moorHeard, moorBirds } from './moorBed.ts';
 import { createMoorSense } from './moorSense.ts';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
@@ -570,6 +570,12 @@ export class World {
   /** 0..1 how much of the yard's sound bed to play at (x, z): see `yardHeard`. */
   yardHeard(x: number, z: number, indoor = 0): number {
     return yardHeard(this.layout, x, z, indoor);
+  }
+
+  /** The loose sheet of tin on the barn roof's eaves (`tinAt`, #1408), in the world, or null with no barn. */
+  yardTinAt(): { x: number, y: number, z: number } | null {
+    const at = tinAt(this.layout);
+    return at ? { ...at, y: this.groundHeightAt(at.x, at.z) + at.y } : null;
   }
 
   /** The dripping tap at the barn wall (`tapAt`) and how loud it is at (x, z) (`tapHeard`), or null with no yard kit. */

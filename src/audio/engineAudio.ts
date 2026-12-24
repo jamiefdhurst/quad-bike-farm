@@ -14,6 +14,7 @@ import { DEFAULT_AUDIO_PARAMS, DEFAULT_SOUND_PARAMS } from './audioParams.ts';
 import { SoundPath, distanceLevel, airCutoff, type Room } from './propagation.ts';
 import { rainHeard } from '../world/barn.ts';
 import { yardBed } from '../world/yardBed.ts';
+import { tinKnock, TIN_LOUD, TIN_SHAPES } from './yardTin.ts';
 import { moorBed } from '../world/moorBed.ts';
 import { MoorAudio } from './moorAudio.ts';
 import { RiverAudio } from './riverAudio.ts';
@@ -127,7 +128,11 @@ export class AudioHub {
   declare rainFilter: BiquadFilterNode;
   declare rainGain: GainNode;
   declare tinGain: GainNode;
-  declare yardGain: GainNode;
+  /** The yard's loose tin (#1408): its knocks as they are made, its own stream, how near the next knock is (1 to 0) and when it was last moved on. */
+  declare tinKnocks?: AudioBuffer[];
+  declare tinRandom?: Random;
+  declare tinDue?: number;
+  declare tinLast?: number;
   declare nextDrip: number;
   declare reverb: ConvolverNode;
   declare reverbOut: GainNode;
@@ -284,19 +289,6 @@ export class AudioHub {
     this.tinGain.gain.value = 0;
     tin.connect(this.tinGain).connect(this.master);
     tin.start();
-    // The yard's loose tin: the same ticks put through a band that opens with the wind, only heard in the yard (`setYard`).
-    const yardTin = ctx.createBufferSource();
-    yardTin.buffer = tinRain(ctx, 4, this.random);
-    yardTin.loop = true;
-    yardTin.playbackRate.value = 0.37;
-    const yardBand = ctx.createBiquadFilter();
-    yardBand.type = 'bandpass';
-    yardBand.frequency.value = 900;
-    yardBand.Q.value = 1.4;
-    this.yardGain = ctx.createGain();
-    this.yardGain.gain.value = 0;
-    yardTin.connect(yardBand).connect(this.yardGain).connect(this.master);
-    yardTin.start();
     this.nextDrip = 0;
     // The barn's echo: every quad's sound path can send into this (propagation.ts).
     this.reverb = ctx.createConvolver();
@@ -450,9 +442,12 @@ export class AudioHub {
   }
 
   /** How hard it's raining, 0..1, and how far indoors you are (0..1): under the barn's tin roof it drums (see `rainHeard`). `yard` is the yard's share (`yardHeard`), with the weather's windiness (`weather.wind`, not the gusts). */
-  setRain(level: number, indoor = 0, barnParams?: Parameters<typeof rainHeard>[2] | null, yard = 0, windiness = 0, moor: MoorHeard | null = null, tap: TapHeard | null = null): void {
+  setRain(
+    level: number, indoor = 0, barnParams?: Parameters<typeof rainHeard>[2] | null, yard = 0, windiness = 0, moor: MoorHeard | null = null, tap: TapHeard | null = null,
+    tin: YardTinHeard | null = null,
+  ): void {
     if (!this.ready) return;
-    this.setYard(yard, Math.min(1, windiness / 1.5), level, tap);
+    this.setYard(yard, Math.min(1, windiness / 1.5), level, tap, tin);
     this.setMoor(moor, Math.min(1, windiness / 1.5));
     const t = liveContext(this).currentTime;
     const heard = barnParams ? rainHeard(level, indoor, barnParams) : { level, tin: 0 };
@@ -498,15 +493,15 @@ export class AudioHub {
   }
 
   /**
-   * The yard's bed: `level` (world/yardBed.ts `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind. `tap` (`world.tapHeard`) is the tap
-   * at the barn wall: it drips into the bucket every so often, played from the tap so you hear where it is, and only near it.
+   * The yard's bed: `level` (world/yardBed.ts `yardHeard`), the wind and the rain 0..1. `tin` (`world.yardTinAt` and the gust now) is the loose sheet on the
+   * barn roof, knocking in the gusts (`knockTin`). `tap` (`world.tapHeard`) is the tap at the barn wall: it drips into the bucket every so often, played from the
+   * tap so you hear where it is, and only near it.
    */
-  setYard(level: number, wind: number, rain: number, tap: TapHeard | null = null): void {
+  setYard(level: number, wind: number, rain: number, tap: TapHeard | null = null, tin: YardTinHeard | null = null): void {
     if (!this.ready) return;
     const ctx = liveContext(this);
     const t = ctx.currentTime;
-    const bed = yardBed(level, wind, rain);
-    this.yardGain.gain.setTargetAtTime(this.params.yardVolume * bed.tin, t, 0.6);
+    if (tin) this.knockTin(ctx, t, yardBed(level, wind, rain, tin.gust), tin.at);
     const drip = tap ? yardBed(tap.level, wind, rain).dripEvery : Infinity;
     if (!tap || t < this.nextDrip || drip === Infinity) return;
     this.nextDrip = t + drip * (0.6 + this.random() * 0.8);
@@ -531,6 +526,41 @@ export class AudioHub {
     osc.connect(env).connect(panner).connect(this.master);
     osc.start(t);
     osc.stop(t + 0.08);
+  }
+
+  /**
+   * The yard's loose tin (#1408): the sheet lifts and knocks back on its purlin, sometimes with a short rattle, now and then as `bed` (`yardBed`) says, each
+   * knock played from the barn roof through a panner. The gap to the next is drawn from its own stream, from a third to one and a half of the usual, and
+   * counted down at the rate the wind gives now, so a gust brings the next knock on at once. A knock is made the first time its shape is drawn and kept.
+   */
+  knockTin(ctx: BaseAudioContext, t: number, bed: { tin: number, knockEvery: number, rattle: number }, at: Where): void {
+    const dt = Math.min(0.5, Math.max(0, t - (this.tinLast ?? t)));
+    this.tinLast = t;
+    const random = (this.tinRandom ??= this.chance('yardTin'));
+    this.tinDue ??= 0.3 + random() * 0.7;
+    this.tinDue -= dt / bed.knockEvery;
+    if (this.tinDue > 0) return;
+    this.tinDue = 0.35 + random() * 1.3;
+    const rattle = random() < bed.rattle;
+    const shape = (rattle ? TIN_SHAPES : 0) + Math.floor(random() * TIN_SHAPES);
+    const knocks = (this.tinKnocks ??= []);
+    const src = ctx.createBufferSource();
+    src.buffer = knocks[shape] ??= tinKnock(ctx, random, rattle);
+    src.playbackRate.value = 0.9 + random() * 0.2;
+    const env = ctx.createGain();
+    env.gain.value = this.params.yardVolume * TIN_LOUD * bed.tin * (0.6 + 0.4 * random());
+    const panner = ctx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 12; // it fades as you walk away across the yard, which is a hundred metres and more wide
+    panner.rolloffFactor = 1;
+    if (panner.positionX) {
+      panner.positionX.value = at.x;
+      panner.positionY.value = at.y;
+      panner.positionZ.value = at.z;
+    } else panner.setPosition(at.x, at.y, at.z);
+    src.connect(env).connect(panner).connect(this.master);
+    src.start(t);
   }
 
   setPouring(active: boolean, dt: number): void {
@@ -617,6 +647,9 @@ export class AudioHub {
 
 /** The Moor as `world.moorHeard` hears it: how much of it, and its birds. */
 interface MoorHeard { level: number; birds: { curlew: number, lark: number } }
+
+/** The yard's loose tin (#1408): where it is on the barn roof and the gust now (0..1). */
+interface YardTinHeard { at: Where; gust: number }
 
 /** The yard's tap as `world.tapHeard` hears it: how much of it, and where it is. */
 interface TapHeard { level: number; at: Where }

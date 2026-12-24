@@ -472,3 +472,12 @@ GitHub's Smoke play job failed twice (20 and 22 December 2026) on Chrome's own w
 - **The smoke test** (`tools/smokeSound.mjs`) watches every audio context the page makes from before it loads, keeps each error with `window.smokeDoing` (now set for the load part's steps and phases too), the game's time and the state, and fails the run beside the browser's line with one of its own: "sound: the audio context's own error came while riding hornet, 171 s of game time, the context suspended then and running again by the end".
 - No console command or panel button fires it: a stand-in error on a working context would log the line and fail the smoke test but never show the toast, as the context resumes at once, and `tests/soundFailure.test.js` covers what it would.
 
+
+## The yard's loose tin knocks in the gusts (#1408)
+
+- **Why.** Jamie heard a constant tinkle in the yard, even when it was dry (#1199's walk): the loose tin (#817) was the rain-on-tin ticks slowed and looped, and `yardBed` never let it fall silent, its share being `0.15 + 0.85 * wind` in still air and more in rain.
+- **What.** One loose sheet on the barn roof's eaves over the door wall (`tinAt`), knocking now and then: the sheet bowing up with a low bong, a strike on the purlin (a click, a thud and the sheet's ringing), a bounce or two, and sometimes a short rattle (`src/audio/yardTin.ts`, eight shapes made as they are first drawn). Each is played from the eaves through a panner that fades it over the yard (inverse distance from 12 m), at `yardVolume` times 3.
+- **When.** `yardBed(level, wind, rain, gust)`: nothing below `TIN_STILL`, 0.3 of the full wind (fog's is 0.2, a sunny day's 0.4), and past it a drive of how far over the breeze times the gust now (at least a tenth of it between gusts). A knock comes every `0.5 / drive^1.5` s on average: about every 1.2 s at the top of a gust on an overcast day, 15 s or more between gusts even in a storm, so the gusts carry it. The gap is drawn from `stream` `yardTin`, a third to one and a half of the usual, and counted down at the rate the wind gives now, so a gust brings the next knock on at once. Rain adds nothing.
+- **The gust** is `Wind.gust` (`game.wind`), the same that leans the hedges, passed on `setRain`'s call beside the tap.
+- **The barn's rain on the tin** is as it was. The test that said rain makes the tin louder now says the opposite, as the issue asks.
+- **Rendered** (`.scratch/yard-tin-1408.wav`, eight knocks at full gust): peak -14.5 dBFS before the master, no NaN, no clipping.
