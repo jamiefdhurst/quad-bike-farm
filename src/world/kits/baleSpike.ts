@@ -43,8 +43,8 @@ export function spikeMaterials(random: Random): SpareMaterials {
   const painted = (base: string, rust: number, roughness: number, metalness: number): THREE.MeshStandardMaterial =>
     new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, base, rust), roughness, metalness });
   const red = painted('#b02a20', 0.35, 0.5, 0.1);
-  const spike = painted('#3a3c3e', 0.3, 0.5, 0.6);
-  return { plate: painted('#4b3a2e', 0.9, 0.7, 0.5), block: red, spike, boss: painted('#5b5e5f', 0.2, 0.65, 0.35), stand: red, pin: spike };
+  const spike = painted('#2b2d2e', 0.05, 0.55, 0.6); // matt black like the tractor's, the rust only at its foot
+  return { plate: painted('#4b3a2e', 0.9, 0.7, 0.5), block: red, spike, boss: painted('#353738', 0.1, 0.65, 0.35), stand: red, pin: spike };
 }
 
 /** Where the spare's spike rides: its middle above the ground, and the plate's z (the spike points to -z), so the spare's footprint centres on its origin. */
@@ -75,6 +75,7 @@ export function spareBaleSpike(m: SpareMaterials): THREE.Group {
   }
   rbox(0.52, 0.04, 0.06, 0.008, m.stand, 0, 0.02, legZ, stand); // the bar across, its ends inside the skids and its top below theirs
   g.add(stand);
+  g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); // as the yard's merged groups do, so it stands on its shadow on the bench too
   return g;
 }
 
