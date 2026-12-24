@@ -193,10 +193,10 @@ function boardTexture(random: () => number) {
     ctx.fillText(slot.tape, 0, 0.5);
     ctx.restore();
   }
-  for (let x0 = 0; x0 < w; x0 += 320) { // a stretch at a time, so its fingerprints are a hand's, not rings across the board
+  for (let x0 = 0; x0 < w; x0 += 320) { // a stretch at a time, blotches only: the fingerprints are round the pegs, where hands go
     ctx.save();
     ctx.translate(x0, 0);
-    grime(ctx, Math.min(320, w - x0), h, random, 3);
+    grime(ctx, Math.min(320, w - x0), h, random, 3, '30,24,18', false);
     ctx.restore();
   }
   const t = new THREE.CanvasTexture(c);

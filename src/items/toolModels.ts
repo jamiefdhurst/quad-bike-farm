@@ -44,7 +44,7 @@ function texture(c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 /** Grease smudges and a greasy thumb's whorls over whatever is drawn on `ctx`. */
-export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n = 10, dark = '30,24,18'): void {
+export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number, n = 10, dark = '30,24,18', prints = true): void {
   for (let i = 0; i < n; i++) {
     const x = random() * w;
     const y = random() * h;
@@ -55,7 +55,7 @@ export function grime(ctx: CanvasRenderingContext2D, w: number, h: number, rando
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  for (let i = 0; i < Math.ceil(n / 3); i++) {
+  for (let i = 0; i < (prints ? Math.ceil(n / 3) : 0); i++) {
     const fx = random() * w;
     const fy = random() * h;
     const s = Math.max(w, h) / 200;
@@ -301,7 +301,7 @@ function tyreGauge(random: () => number): THREE.Group {
   // The face is the body's end (turned, the cylinder's top faces you), and a chrome bezel rolled round its rim.
   const face = texture(c);
   face.center.set(0.5, 0.5);
-  face.rotation = -Math.PI / 2; // the cap's own way round is a quarter turn off: so "PSI" reads across, the dial's zero at the foot (#2188)
+  face.rotation = Math.PI / 2; // the cap's own way round is a quarter turn off: so "PSI" reads across, the scale's gap at the foot (#2188)
   add(g, new THREE.Mesh(body, [m.chrome, mat(0xffffff, { map: face, roughness: 0.3 }), m.chrome]), 0, 0.1, 0, 'gauge-body').rotation.x = Math.PI / 2;
   add(g, new THREE.Mesh(new THREE.TorusGeometry(0.0285, 0.003, 8, 24), m.chrome), 0, 0.1, 0.011, 'gauge-bezel');
   return g;
