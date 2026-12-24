@@ -1327,7 +1327,7 @@ export class HandJobHost {
   wheelOptions(c: ToolGirl): WheelOption[] {
     const g = this.hand?.guide();
     const kit = this.kit;
-    if (!g || g.with === HAND || !kit || kit.held()) return [];
+    if (!g || g.with === HAND || !kit || kit.held() || this.carrying()) return []; // a new part in your hands fills them (#2189)
     const toHand = [...kit.toHand(!this.yard)]; // out in the yard only the box is to hand
     if (!toHand.includes(g.with)) return [];
     return [{
@@ -1358,7 +1358,9 @@ export class HandJobHost {
       return 'laid the old part on the bench';
     }
     const step = needs(this.hand.step, 'the step now');
-    if (step.kind === 'press') this.handle(this.hand.job.press());
+    const part = this.hand.partOf(step);
+    const fetched = !!part && !!(this.game.spares?.fit?.(part.id, part.n, 'hand') || this.game.spares?.fit?.(part.id, part.n, 'job')); // a part fetched is the one fitted (#2189)
+    if (step.kind === 'press') this.handle(this.hand.job.press(fetched));
     else {
       this.hand.job.startHold();
       // A turn step (#1470) goes one click on; any other hold is held as long as it needs.
@@ -1410,7 +1412,6 @@ export class HandJobHost {
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
   }
 
-  /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */
   /** The job on now moved on to its step `stepId` as if the steps before were done (#2189: the debug scene at a part's fetch). */
   debugSkipTo(stepId: string): string {
     const job = this.hand?.job;
@@ -1420,6 +1421,7 @@ export class HandJobHost {
     return `on to "${job.def.steps[i].text}"`;
   }
 
+  /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */
   debugStart(kindWord = 'plug'): string {
     const kind = kindOf(kindWord);
     const unit = this.bench.unitAtBench();

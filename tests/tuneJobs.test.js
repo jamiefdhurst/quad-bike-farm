@@ -1,3 +1,4 @@
+import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, jobSpec, specProblems } from '../src/workshop/handJob.ts';
@@ -327,6 +328,17 @@ const clickOn = (ws, unit, kind, n, step = 'turn') => {
 };
 
 describe("the toolbox's turner (#1470)", () => {
+  it('a new jet fetched into your hands is the one the first click off stock fits: off the shelf once, and nothing left out (#2189)', () => {
+    const t = toolbox();
+    const sp = new Spares({ ...DEFAULT_SPARES_PARAMS }, () => 0.5);
+    t.ws.game.spares = sp;
+    const had = sp.count('jet');
+    expect(sp.toHand('jet', 1)).toBe(1);
+    clickOn(t.ws, t.unit, 'jetBigger', 1);
+    expect(sp.count('jet')).toBe(had - 1);
+    expect(sp.out).toEqual([]);
+  });
+
   it('moves each setting a click its way, says where it is for the guide, and stops at the end of its travel', () => {
     const { ws, unit } = toolbox();
     const idle = unit.engine.params.idleRpmWarm;
