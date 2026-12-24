@@ -83,6 +83,9 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
     neighbour: flag(() => false, (v) => v && g.trafficHost.debugVisit('neighbour'), 'set to true: a neighbour calls'),
     southGate: flag(() => southGate().isOpen, (v) => southGate().set(!!v), 'the south gate onto the green lane: true is open'),
     bypassGate: flag(() => !!g.trafficHost.gate('bypass')?.isOpen, (v) => g.trafficHost.gate('bypass')?.set(!!v), 'the field gate beside the drive\'s cattle grid: true is open (the new farm only)'),
+    yardHomeGate: flag(() => !!g.trafficHost.gate('yardHome')?.isOpen, (v) => g.trafficHost.gate('yardHome')?.set(!!v), 'the yard\'s gate onto Home Ground, in its rail: true is open (tied back)'),
+    yardHayGate: flag(() => !!g.trafficHost.gate('yardHay')?.isOpen, (v) => g.trafficHost.gate('yardHay')?.set(!!v), 'the yard\'s gate onto Hay Meadow, in its hedge: true is open (tied back)'),
+    yardTopGate: flag(() => !!g.trafficHost.gate('yardTop')?.isOpen, (v) => g.trafficHost.gate('yardTop')?.set(!!v), 'the yard\'s gate on the stone track north: true is open (tied back)'),
   }), 'the public lane, the A-road, the visitors and the two gates');
   const road = group(() => ({
     now: text(() => g.trafficHost.road.describe(), 'the tuner and her rolling road: the next road day, where she is and what is on the sheet'),

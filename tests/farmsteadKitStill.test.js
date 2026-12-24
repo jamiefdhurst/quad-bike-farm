@@ -52,7 +52,10 @@ const pinned = ({ weeds: _, ...rest }) => rest;
 /** Main's, before #1227. */
 const BEFORE = {
   buildGardenWall: { colliders: 95, colliderHash: 'cef54c67', drawnHash: '2859e436' },
-  buildYardGates: { colliders: 6, colliderHash: '3895ec50', drawnHash: 'ead8293a' },
+  // Drawn again with the leaves taken off for the working gates (#1419: "Delete the old leaves from `buildYardGates`, keeping the posts, caps and
+  // footings"), the posts' colliders still main's. → Jamie agreed: "OK sure" (24 December 2026), to re-recording a drawn hash when the issue rebuilds
+  // that builder's pieces, its colliders and colliderHash exactly the same.
+  buildYardGates: { colliders: 6, colliderHash: '3895ec50', drawnHash: 'c2a6bc60' },
   // The drawn hash is new for the yard's gutter and the gully's grate set flush over its end (#1404); its colliders are main's.
   // → Jamie agreed: "Agree to all" (24 December 2026), to new hashes only for the gutter.
   // Drawn again for the barn wall's gear rebuilt (#1405), its colliders still main's. → Jamie agreed: "OK sure" (24 December 2026), to re-recording a

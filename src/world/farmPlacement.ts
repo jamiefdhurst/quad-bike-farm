@@ -552,6 +552,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     'buildBarn', 'buildHedges', 'gates', 'buildPitLaneGate', 'buildHomeRails', 'buildBales', 'buildOutbuildings', 'buildNeighbourFarm', 'buildBackLaneProps', 'buildMoorProps',
     'buildNeighbourLand', 'buildARoadProps', 'buildLaneFittings', 'buildVillage', 'buildFarmBridge', 'buildTrees', 'buildDistantTrees', 'buildHill', 'buildWoods', 'buildQuarry',
     'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
+    'buildYardLeaves', // the yard's gate leaves, listed with their posts under buildYardGates (yardPlaces.ts `farmsteadKitThings`)
   ],
   partly: {}, // the pit's, the hill's, the wood's and the landmarks' fittings were the last (#1229)
   flat: {

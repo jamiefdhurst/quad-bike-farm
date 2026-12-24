@@ -17,6 +17,7 @@ import { hedgeReach } from './helpers/hedgeModels.js';
  * that name breaking that rule there (a hedge breaks as several boxes and blocks).
  */
 const KNOWN = [
+  { issue: 712, rule: 'reserved', name: 'a leaf of the yard\'s gate, tied back open', at: [413, 368], within: 4 }, // Home Ground's gate tied back into the yard (#1419): the scrap corner keeps its swing clear
   { issue: 2112, rule: 'building', name: 'the stackyard\'s stack of square bales', at: [441.2, 265.2], within: 1 }, // under the Dutch barn's open bay on purpose
   { issue: 2138, rule: 'reserved', name: 'a gorse clump on the hill', at: [159, 741], within: 12 }, // eleven across the footpath over the hill
   { issue: 2138, rule: 'reserved', name: 'a gorse clump on the hill', at: [147.7, 697.2], within: 1 }, // one on the trough's place

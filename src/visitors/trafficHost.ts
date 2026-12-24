@@ -206,11 +206,11 @@ export class TrafficHost {
     return { holdVisits: true as const, blockers: [-14, s.length + s.runOff + 2].map((at) => ({ ...stripPoint(s, at, 0), hold: true })) };
   }
 
-  /** The gates left open with nobody near (the girls' own to shut do not count, nor the road gate, which the visitors use). */
+  /** The gates left open with nobody near (the girls' own to shut do not count, nor the road gate, which the visitors use, nor one tied back open where it belongs). */
   leftOpenGates(): Gate[] {
     const near = this.blockers();
     const r = this.mindParams.shutRadius;
-    return this.gates.filter((gt) => gt.isOpen && gt.id !== 'road' && !(gt.id === 'grid' && this.minder.byGirl) && !near.some((b) => Math.hypot(b.x - gt.x, b.z - gt.z) < r));
+    return this.gates.filter((gt) => gt.isOpen && !gt.restsOpen && gt.id !== 'road' && !(gt.id === 'grid' && this.minder.byGirl) && !near.some((b) => Math.hypot(b.x - gt.x, b.z - gt.z) < r));
   }
 
   /** How far from a gate's middle a girl stands to shut it (just outside its clear radius, 3 m). */
@@ -222,7 +222,7 @@ export class TrafficHost {
   addGatePrompts(): void {
     const g = this.g;
     for (const gate of this.gates) {
-      const wide = gate.id === 'south' || gate.id === 'north' || gate.id === 'quarry' ? { x: 4.8, z: 1.4 } : { x: 1.4, z: gate.id === 'grid' ? 9.4 : gate.id === 'bypass' ? 4.2 : 7.8 };
+      const wide = gate.reach ?? (gate.id === 'south' || gate.id === 'north' || gate.id === 'quarry' ? { x: 4.8, z: 1.4 } : { x: 1.4, z: gate.id === 'grid' ? 9.4 : gate.id === 'bypass' ? 4.2 : 7.8 });
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(wide.x, 2.2, wide.z), new THREE.MeshBasicMaterial({ visible: false }));
       proxy.position.set(gate.x, g.world.groundHeightAt(gate.x, gate.z) + 1.1, gate.z);
       g.scene.add(proxy);

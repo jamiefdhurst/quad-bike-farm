@@ -192,6 +192,9 @@ export async function buildWorldModels() {
   add('setPiece', 'homeRails', farmstead.buildHomeRails, (b) => b(c2));
   const yardKit = await import('../../src/world/yardKit.ts');
   add('setPiece', 'yardGates', yardKit.buildYardGates, (b) => b(c2));
+  const props = await import('../../src/world/props.ts');
+  const { DEFAULT_GATE_PARAMS } = await import('../../src/world/gates.ts');
+  add('world', 'yardLeaves', props.buildYardLeaves, (b) => (b({ ...c2, gateParams: { ...DEFAULT_GATE_PARAMS } }), found('gate:yardHome')));
   add('setPiece', 'yardFurniture', yardKit.buildYardFurniture, (b) => b(c2));
   add('setPiece', 'stackyardKit', yardKit.buildStackyardKit, (b) => b(c2));
   const yardLights = await import('../../src/world/yardLights.ts');

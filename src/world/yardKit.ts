@@ -14,7 +14,7 @@ import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { streamFor } from './propStreams.ts';
 import { mergedGroup } from './farmsteadProps.ts';
-import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
+import { gatePostPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { yardBaysTexture } from './kits/concrete.ts';
@@ -24,7 +24,7 @@ import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
 import { Track } from './track.ts';
 import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
-import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, baleJitter, GEAR_AT, YARD_POST } from './yardPlaces.ts';
+import { gatePosts, weedSpots, yardExits, yardFurniturePlaces, stackyardPlaces, baleJitter, GEAR_AT, YARD_POST, yardTieBack } from './yardPlaces.ts';
 import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
@@ -569,9 +569,9 @@ export function buildLampPole(): THREE.Group {
 const POST = YARD_POST;
 
 /**
- * A steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`), hung open: two yard leaves laid back along the fence, each hinged
- * on a post (stone at the Home Ground rail, timber at the hay field's hedge) with hanging straps, posts and leaves from the gates kit (kits/gates.ts). Posts are
- * solid, leaves are not. Where each stands is `yardExits` (yardPlaces.ts), which the placement list reads (#1227).
+ * The posts of a steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`): stone at the Home Ground rail, timber at
+ * a hedge, from the gates kit (kits/gates.ts), with the pins the leaves hang on. The leaves are working gates (#1419, props.ts `buildYardLeaves`). Posts are
+ * solid. Where each stands is `yardExits` (yardPlaces.ts), which the placement list reads (#1227).
  */
 export function buildYardGates({ scene, layout, heights, fixedBox, random }: YardContext): THREE.Group | null {
   const gates = layout.farmstead?.yard?.gates;
@@ -581,14 +581,17 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }: Yar
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 72, 50]), roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.6, metalness: 0.5 });
   const b = bag();
-  for (const { x, z, gate, leaf } of yardExits(gates)) {
+  for (const { x, z, side, gate } of yardExits(gates)) {
     const alongZ = gate.along === 'z';
     const y = restingHeight((px, pz) => heights.heightAt(px, pz), x, z, POST.cap / 2, POST.cap / 2);
     // The rail's end is stone, the hedge's timber.
     addPieces(b, { post: alongZ ? stone : timber, footing: timber }, gatePostPieces(alongZ ? 'stone' : 'timber', POST), x, y, z);
-    // The leaf lies back along the fence on the yard side of its line, its hinge straps on the post.
-    addPieces(b, { steel }, gateLeafPieces('yard', leaf.length), leaf.x, y, leaf.z, leaf.yaw);
-    for (const hy of [0.26, 1.1]) b.add(dark, put(worldBox(0.1, 0.05, 0.1, 1), leaf.x, y + hy, leaf.z));
+    // The pins the leaf's strap hinges drop over (#1419: the leaves are working gates now, props.ts `buildYardLeaves`), on the face towards the gateway.
+    const { out } = yardTieBack(gate); // at the face's yard-side edge where the leaves fold back past it
+    const fx = alongZ ? x + out : x - side * (POST.w / 2 + 0.015);
+    const fz = alongZ ? z - side * (POST.w / 2 + 0.015) : z + Math.sign(gate.inward) * out;
+    for (const hy of [0.26, 1.1]) b.add(steel, put(worldBox(0.05, 0.05, 0.05, 1), fx, y + hy + 0.035, fz));
+    for (const hy of [0.26, 1.1]) b.add(dark, put(worldBox(alongZ ? 0.1 : 0.03, 0.03, alongZ ? 0.03 : 0.1, 1), alongZ ? fx - out / 3 : x - side * (POST.w / 2 + 0.006), y + hy - 0.07, alongZ ? z - side * (POST.w / 2 + 0.006) : fz));
     fixedBox(x, y + POST.h / 2, z, POST.w / 2, POST.h / 2, POST.w / 2, 0);
   }
   const group = b.group();
@@ -852,7 +855,7 @@ export const KIT: Kit = {
     { name: 'strawTexture', about: 'Straw stalks for bales and loose straw', takes: 'random', sample: () => texturePanel(strawTexture(sampleRandom())) },
     { name: 'nettleTexture', about: 'A clump of nettles on a transparent card', takes: 'random', sample: () => texturePanel(nettleTexture(sampleRandom())) },
     {
-      name: 'buildYardGates', about: 'The steel field gates at the yard\'s ways out, hung open on stone or timber posts; set down at its middle on the real farm\'s ground',
+      name: 'buildYardGates', about: 'The posts of the steel field gates at the yard\'s ways out, stone or timber with their hinge pins; set down at its middle on the real farm\'s ground',
       takes: '{ scene, layout, heights, fixedBox, random }', sample: () => sampleYard(buildYardGates),
     },
     {
