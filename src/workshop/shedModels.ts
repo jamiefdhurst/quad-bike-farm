@@ -763,10 +763,11 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   // The crank, over the spindle's +z end: a handle folded along the pit onto a plate on the lid, its pivot over the spindle and a grip
   // at its free end, to unfold and wind.
   const cz = halfZ - 0.075;
-  g.add(box(0.17, 0.003, 0.05, cast, dx - 0.055, lidTop + 0.0025, cz)); // the cast iron plate it folds down onto, bolted through the lid
-  g.add(box(0.034, 0.014, 0.034, steel, dx, lidTop + 0.0095, cz)); // the pivot block over the spindle
+  const crankIron = paletteMaterial('castIron', { colour: '#26282a', wear: 0.5 }); // black cast iron, darker than the lid's plate
+  g.add(box(0.17, 0.003, 0.05, crankIron, dx - 0.055, lidTop + 0.0025, cz)); // the cast iron plate it folds down onto, bolted through the lid
+  g.add(cyl(0.022, 0.022, 0.026, crankIron, dx, lidTop + 0.016, cz, 'y', 16)); // the pivot, a round boss over the spindle, proud of the handle
   g.add(cyl(0.011, 0.011, 0.12, steel, dx - 0.06, lidTop + 0.0125, cz, 'x', 10)); // the folded handle
-  g.add(cyl(0.016, 0.016, 0.035, rubber, dx - 0.112, lidTop + 0.0175, cz, 'x', 10)); // its grip knob
+  g.add(cyl(0.014, 0.014, 0.035, rubber, dx - 0.1, lidTop + 0.03, cz, 'y', 10)); // its grip, standing up off the handle's free end
   g.add(drumG);
   g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
   for (const m of g.children) m.receiveShadow = true;
