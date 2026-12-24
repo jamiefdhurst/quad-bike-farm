@@ -87,10 +87,12 @@ export class Gate<H = unknown> {
   declare solid: Solid | null;
   declare swungSolid: Solid | null;
   declare gap: GateGap | null;
+  declare restsOpen: boolean;
+  declare reach: { x: number, z: number } | null;
 
-  constructor({ id, x, z, open = false, params = DEFAULT_GATE_PARAMS, pose = () => {}, solid = null, swungSolid = null, gap = null, hang = null }: {
+  constructor({ id, x, z, open = false, params = DEFAULT_GATE_PARAMS, pose = () => {}, solid = null, swungSolid = null, gap = null, hang = null, restsOpen = false, reach = null }: {
     id: string, x: number, z: number, open?: boolean, params?: GateParams, pose?: (amount: number) => void, solid?: Solid | null,
-    swungSolid?: Solid | null, gap?: GateGap | null, hang?: H | null,
+    swungSolid?: Solid | null, gap?: GateGap | null, hang?: H | null, restsOpen?: boolean, reach?: { x: number, z: number } | null,
   }) {
     this.id = id;
     this.x = x;
@@ -101,6 +103,8 @@ export class Gate<H = unknown> {
     this.solid = solid;
     this.swungSolid = swungSolid;
     this.gap = gap;
+    this.restsOpen = restsOpen; // tied back open where it belongs (the yard's, #1419), so the girls never go and shut it as one left open
+    this.reach = reach; // the size of its E prompt's box across x and z, where the gate's own id doesn't give one (trafficHost.ts)
     if (gap) gap.climb = true; // a gate: shut, a girl on foot climbs it (npc/gateClimb.ts), where a river's hurdles are no way through
     this.apply();
   }

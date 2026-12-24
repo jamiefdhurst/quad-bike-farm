@@ -8,7 +8,9 @@ import { scatterStubble, stubbleShares } from './stubbleScatter.ts';
 import { buildBarnShed, isBarnBuildLayout } from './barnBuild.ts';
 import { underRoof, isBarnLayout } from './barn.ts';
 import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
-import { buildYardGates, buildYardFurniture, buildStackyardKit } from './yardKit.ts';
+import { buildYardGates, buildYardFurniture, buildStackyardKit, restingHeight } from './yardKit.ts';
+import { gatePosts, gapAt, yardTieBack, YARD_POST, YARD_GATE_HALF } from './yardPlaces.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { buildYardLights } from './yardLights.ts';
 import { buildWeatherVane } from './weatherVane.ts';
 import { buildJumpRamp } from './jumpRamp.ts';
@@ -148,6 +150,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
+  gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
   const silage = bale.silage;
   run('buildTrees', () => buildTrees(c));
   run('buildDistantTrees', () => buildDistantTrees(c));
@@ -338,31 +341,71 @@ function buildMoorGate({ layout, fields, ...c }: PropsContext): Gate {
 }
 
 /**
- * Two steel leaves hung from timber posts across the road at (x, z), `w` m between the posts; `swing` -1 opens them west, 1 east.
+ * Two steel leaves hung from timber posts across the road at (x, z), `w` m between the posts; `swing` -1 opens them west, 1 east. `posts` false hangs
+ * them on posts already there, their faces `w` apart (the yard's, #1419); `y` sets the height they hang at, `open` starts them open, `steel` is
+ * their steel, `hangs` each leaf's own height (west or north first), `wide` how far open it swings, `out` how far its hinges sit off the line on the side it swings to, and `tie` stands a stake by each leaf's free end
+ * with a loop of baler twine round both while it is swung right open.
  */
-function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swing, gap, turn = 0 }: Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'> & {
-  layout?: unknown, id: string, x: number, z: number, w: number, swing: number, gap: GateGap, turn?: number,
-}): Gate {
-  const y = heights.heightAt(x, z);
-  const steel = new THREE.MeshStandardMaterial({ color: 0xa8adaf, metalness: 0.6, roughness: 0.45 });
+function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swing, gap, turn = 0, posts = true, y = heights.heightAt(x, z), open = false,
+  steel = new THREE.MeshStandardMaterial({ color: 0xa8adaf, metalness: 0.6, roughness: 0.45 }), tie = null, restsOpen = false, reach = null, wide = Math.PI / 2 - 0.05,
+  hangs = [y, y], out = 0 }:
+  Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'> & {
+    layout?: unknown, id: string, x: number, z: number, w: number, swing: number, gap: GateGap, turn?: number, posts?: boolean, y?: number, open?: boolean,
+    steel?: THREE.Material, tie?: { stake: THREE.Material, twine: THREE.Material } | null, restsOpen?: boolean, reach?: { x: number, z: number } | null,
+    wide?: number, hangs?: readonly number[], out?: number,
+  }): Gate {
   const timber = new THREE.MeshStandardMaterial({ color: 0x5e4c38, roughness: 0.95 });
   const g = new THREE.Group();
+  g.name = `gate:${id}`;
   g.position.set(x, y, z);
   g.rotation.y = Math.PI / 2 + turn; // the gate's length (its local x) along the hedge, or along `turn` (a yaw, 0 north to south) where the wall runs aslant
 
-  for (const sx of [-1, 1]) {
-    const post = gatePost('square', { post: timber }, { w: 0.3, h: 2.1 });
-    post.position.x = sx * (w / 2 + 0.15);
-    g.add(post);
+  if (posts) {
+    for (const sx of [-1, 1]) {
+      const post = gatePost('square', { post: timber }, { w: 0.3, h: 2.1 });
+      post.position.x = sx * (w / 2 + 0.15);
+      g.add(post);
+    }
   }
   // The steel leaves (kits/gates.ts), each hung from its post and running towards the middle.
   const leafW = w / 2 - 0.05;
   const leaves: Array<{ leaf: THREE.Object3D, side: number }> = [];
   for (const side of [-1, 1]) {
     const leaf = gateLeaf('steel', leafW, { steel }, { dir: -side });
-    leaf.position.set(side * (w / 2), 0, 0); // hung from its post
+    leaf.name = 'gateLeaf';
+    leaf.position.set(side * (w / 2), (hangs[side < 0 ? 0 : 1] ?? y) - y, swing * out); // hung from its post
     g.add(leaf);
     leaves.push({ leaf, side });
+  }
+  // Tied back (#1419): a stake beside each leaf's closing stile as it stands swung open, a hand's width out from it, and a loop of twine round the two.
+  const twines: THREE.Object3D[] = [];
+  if (tie) {
+    g.updateMatrixWorld(true);
+    for (const side of [-1, 1]) {
+      const u = [-side * Math.cos(wide), swing * Math.sin(wide)]; // along the open leaf, hinge to end
+      const n = [side * Math.sin(wide), swing * Math.cos(wide)]; // across it, away from the gateway's middle (into the yard while it is shut)
+      const ex = side * (w / 2) + u[0] * (leafW - 0.04);
+      const ez = swing * out + u[1] * (leafW - 0.04);
+      const lift = (hangs[side < 0 ? 0 : 1] ?? y) - y;
+      const at = g.localToWorld(new THREE.Vector3(ex + n[0] * 0.11, 0, ez + n[1] * 0.11));
+      const foot = heights.heightAt(at.x, at.z) - y;
+      const tieY = lift + 0.95;
+      const top = Math.max(foot + 1, tieY + 0.12); // a metre out of the ground, and over the twine
+      const stake = new THREE.Mesh(new THREE.BoxGeometry(0.06, top - foot + 0.3, 0.06), tie.stake);
+      stake.position.set(ex + n[0] * 0.11, (top + foot - 0.3) / 2, ez + n[1] * 0.11); // 0.3 m driven in
+      stake.rotation.y = 0.3 * side;
+      g.add(stake);
+      const loop = new THREE.Group();
+      loop.name = 'twine';
+      loop.position.set(ex + n[0] * 0.055, tieY, ez + n[1] * 0.055);
+      loop.rotation.y = Math.atan2(-n[1], n[0]); // its long way across the stile and the stake
+      const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 14), tie.twine);
+      twine.rotation.x = Math.PI / 2;
+      twine.scale.set(1, 0.45, 1); // drawn tight round the two
+      loop.add(twine);
+      g.add(loop);
+      twines.push(loop);
+    }
   }
   // Over the first leaf's top rail (1.18 m up, 3 cm thick), a third of the way out from its hinge (#186).
   const first = leaves[0];
@@ -381,14 +424,44 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     params: gateParams,
     x,
     z,
-    open: false,
+    open,
     pose: (a: number) => {
-      for (const { leaf, side } of leaves) leaf.rotation.y = swing * side * a * (Math.PI / 2 - 0.05); // inwards for the big gate, out for the grid's
+      for (const { leaf, side } of leaves) leaf.rotation.y = swing * side * a * wide; // inwards for the big gate, out for the grid's
       chain.visible = a < 0.05;
+      for (const t of twines) t.visible = a > 0.98;
     },
     solid,
     gap,
     hang,
+    restsOpen,
+    reach,
+  });
+}
+
+/**
+ * The yard's three gates (#1419, `layout.farmstead.yard.gates`: Home Ground's rail, the south hedge onto Hay Meadow, the stone track's way north) as
+ * working gates: the steel gate's two leaves hung on the yard's own posts (yardKit.ts `buildYardGates`), their hinges on the posts' faces, tied back
+ * open into the yard, shut with E across the gap in the hedge or rail they fill.
+ */
+export function buildYardLeaves({ layout, fields, heights, ...c }: PropsContext): Gate[] {
+  const yard = layout.farmstead?.yard;
+  if (!yard?.gates.length) return [];
+  const steel = paletteMaterial('galvanised');
+  const tie = { stake: paletteMaterial('timber', { wear: 0.6 }), twine: paletteMaterial('plastic', { colour: 0x2f6fb0 }) }; // blue baler twine, as on the barn wall's nail
+  const ids = ['yardHome', 'yardHay', 'yardTop'];
+  const yardSwing = (gate: { along?: string }): { wide: number, out: number } => {
+    const { angle, out } = yardTieBack(gate);
+    return { wide: angle, out };
+  };
+  return yard.gates.map((gate, i) => {
+    const alongZ = gate.along === 'z';
+    const ys = gatePosts([gate]).map((p) => restingHeight((px, pz) => heights.heightAt(px, pz), p.x, p.z, YARD_POST.cap / 2, YARD_POST.cap / 2));
+    const face = 2 * (YARD_GATE_HALF - YARD_POST.w / 2); // between the posts' faces
+    return buildSteelGate({
+      ...yardSwing(gate), ...c, heights, id: ids[i] ?? `yard${i}`, x: gate.x, z: gate.z, w: face, turn: alongZ ? 0 : -Math.PI / 2, swing: alongZ ? 1 : Math.sign(gate.inward),
+      gap: gapAt(fields.boundaries, gate.x, gate.z), posts: false, y: Math.max(...ys), hangs: ys, open: true, steel, tie, restsOpen: true,
+      reach: alongZ ? { x: 1.4, z: face + 0.6 } : { x: face + 0.6, z: 1.4 },
+    });
   });
 }
 

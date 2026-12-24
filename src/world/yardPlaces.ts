@@ -56,7 +56,8 @@ export function gardenSides(garden: { minX: number; maxX: number; minZ: number; 
 export const YARD_POST = { w: 0.34, h: 1.75, sink: 0.4, cap: 0.42 };
 /** m: a yard gate leaf's length, and how far each post stands from its gateway's middle. */
 export const YARD_LEAF = 2.4;
-const GATE_HALF = 2.6;
+export const YARD_GATE_HALF = 2.6;
+const GATE_HALF = YARD_GATE_HALF;
 
 /** Every gate post of `gates`: two to each, either side of the gateway's middle along its line. */
 export function gatePosts<G extends { x: number, z: number, along?: string }>(gates: readonly G[]): { x: number, z: number, side: number, gate: G }[] {
@@ -64,18 +65,34 @@ export function gatePosts<G extends { x: number, z: number, along?: string }>(ga
 }
 
 /**
- * Each post of the yard's gates with the leaf hung open on it: the leaf lies back along the fence on the yard side of its line (0.45 m off a rail, 1.2 m
- * off a hedge's face), hinged at (x, z) on the post's face and running `length` m along its local x, turned `yaw` (the way the gates kit builds a leaf).
+ * Each post of the yard's gates with the leaf hung on it tied back open (#1419, props.ts `buildYardLeaves`): hinged at (x, z) on the post's face
+ * towards the gateway and tied back into the yard as `yardTieBack` says (the rail's +x side, a hedge's `inward` side), `length` m along its local x turned `yaw`.
  */
+/**
+ * How each yard gate's leaves are tied back open (#1419): `angle` from shut (pointing along the line to the gateway's middle) towards the yard, and
+ * `out` m its hinges sit off the line towards the yard. Home Ground's rail stands at the top of the yard's 1 in 5 bank, which falls half a metre over a
+ * leaf's length, so its leaves go back 135° beside the rail rather than square out over the bank, hung at the post face's yard-side edge to clear the
+ * post as they fold back. The hedges' gateways are level, and their leaves swing square into the yard.
+ */
+export function yardTieBack(gate: { along?: string }): { angle: number; out: number } {
+  return gate.along === 'z' ? { angle: Math.PI * 0.75, out: YARD_POST.w / 2 - 0.02 } : { angle: Math.PI / 2 - 0.05, out: 0 };
+}
+
 export function yardExits<G extends Spot & { along?: string; inward: number }>(gates: readonly G[]): Array<{ x: number; z: number; side: number; gate: G; leaf: Spot & { yaw: number; length: number } }> {
   return gatePosts(gates).map(({ x, z, side, gate }) => {
     const alongZ = gate.along === 'z';
-    const off = alongZ ? 0.45 : 1.2 * gate.inward; // towards the yard side of the line
-    const lx = alongZ ? x + off : x + side * (YARD_POST.w / 2 + 0.02);
-    const lz = alongZ ? z + side * (YARD_POST.w / 2 + 0.02) : z + off;
-    const yaw = alongZ ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : side > 0 ? 0 : Math.PI;
+    const { angle: t, out } = yardTieBack(gate);
+    const lx = alongZ ? x + out : x - side * YARD_POST.w / 2;
+    const lz = alongZ ? z - side * YARD_POST.w / 2 : z + Math.sign(gate.inward) * out;
+    const yaw = alongZ ? Math.atan2(side * Math.cos(t), Math.sin(t)) : Math.atan2(-Math.sign(gate.inward) * Math.sin(t), -side * Math.cos(t));
     return { x, z, side, gate, leaf: { x: lx, z: lz, yaw, length: YARD_LEAF } };
   });
+}
+
+/** The gap in the fields' boundaries whose middle is within `r` m of (x, z), or null: the hedge or rail a yard gate fills (#1419). */
+export function gapAt<G extends { at: number }>(boundaries: ReadonlyArray<{ x1: number, z1: number, dx: number, dz: number, gaps: G[] }>, x: number, z: number, r = 1.5): G | null {
+  for (const b of boundaries) for (const g of b.gaps) if (Math.hypot(b.x1 + b.dx * g.at - x, b.z1 + b.dz * g.at - z) < r) return g;
+  return null;
 }
 
 // The yard's furniture --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -299,7 +316,7 @@ export function farmsteadKitThings(layout: FarmsteadKitLayout): Record<string, K
   for (const e of yardExits(k.gates)) {
     out.buildYardGates.push(thing('gate', 'a post of the yard\'s gate', e.x, e.z, YARD_POST.cap / 2, YARD_POST.cap / 2, 0, true, { gate: true }));
     const L = e.leaf;
-    out.buildYardGates.push(thing('gate', 'a leaf of the yard\'s gate, hung open', L.x + Math.cos(L.yaw) * L.length / 2, L.z - Math.sin(L.yaw) * L.length / 2, L.length / 2, 0.05, L.yaw, false, { gate: true }));
+    out.buildYardGates.push(thing('gate', 'a leaf of the yard\'s gate, tied back open', L.x + Math.cos(L.yaw) * L.length / 2, L.z - Math.sin(L.yaw) * L.length / 2, L.length / 2, 0.05, L.yaw, false, { gate: true }));
   }
   const f = yardFurniturePlaces(k, layout.farmstead?.keptClear ?? []);
   out.buildYardFurniture.push(...f.gear, f.pallets, f.tyres, f.leaning, f.gully, ...f.weeds);
