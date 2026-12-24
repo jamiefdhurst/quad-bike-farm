@@ -57,9 +57,14 @@ export function soundErrorLines({ errors, states }, device = []) {
     const cause = e.wall === undefined ? [] : (device ?? []).filter((d) => d.at >= e.wall - DEVICE_BEFORE_MS && d.at <= e.wall + DEVICE_AFTER_MS);
     if (!cause.length) return `sound: ${what}`;
     const said = [...new Set(cause.map((d) => d.what))].join(' and ');
-    return `sound: the audio device failed, not the game: macOS's audio server ${said} ${Math.max(0, Math.round(e.wall - cause[0].at))} ms before ${what}. `
+    return `sound: the audio device failed, not the game: macOS's audio server ${said} ${Math.max(0, Math.round(e.wall - nearest(cause, e.wall).at))} ms before ${what}. `
       + 'That is the Mac\'s wired memory at its limit (vm_stat\'s "wired down" pages against sysctl vm.global_user_wire_limit), not the branch';
   });
+}
+
+/** Of the failures in the window, the one nearest the error: Chrome tries again every 2 s, so the window can hold the try before too. */
+function nearest(cause, wall) {
+  return cause.reduce((a, b) => (Math.abs(b.at - wall) < Math.abs(a.at - wall) ? b : a));
 }
 
 /** The audio server's failures in `log show --style ndjson` output, each with its time in ms and what it means. */

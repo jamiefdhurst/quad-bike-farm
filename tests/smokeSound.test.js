@@ -84,9 +84,16 @@ describe('the smoke test names the device when the audio server failed (#2192)',
     const errors = [{ context: 0, doing: 'vehicle verb bruin unload', at: 26.2, state: 'running', wall: AT + 40 }];
     const [line] = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
     expect(line).toMatch(/^sound: the audio device failed, not the game/);
-    expect(line).toContain('could not lock its buffer in memory and could not start its IO thread 40 ms before');
+    expect(line).toContain('could not lock its buffer in memory and could not start its IO thread 39 ms before');
     expect(line).toContain('vehicle verb bruin unload, 26 s of game time');
     expect(line).toContain('wired memory');
+  });
+
+  it('says how long before the error the nearest failure came, not the try 2 s before it', () => {
+    const earlier = deviceFailuresFrom(LOG).map((d) => ({ ...d, at: d.at - 2000 }));
+    const errors = [{ context: 0, doing: 'vehicle verb tor fill', at: 30, state: 'running', wall: AT + 40 }];
+    const [line] = soundErrorLines({ errors, states: ['running'] }, [...earlier, ...deviceFailuresFrom(LOG)]);
+    expect(line).toContain(' 39 ms before');
   });
 
   it('says nothing of the device for an error with no failure of the audio server just before it, so the game\'s own still reads as before', () => {

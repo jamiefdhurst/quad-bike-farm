@@ -249,4 +249,12 @@ describe('the certified run before the push', () => {
     expect(step(9), '/todo step 9').toContain(rule);
     expect(read('.claude/commands/queue.md'), '/queue\'s brief').toContain(rule);
   });
+
+  // A failure that names the Mac's audio device, short of wired memory, is not a fault in the game to be fixed next (#2192).
+  it('runs a sound failure that names the device again once, in the same words in checking, /todo step 9 and /queue\'s brief', () => {
+    const rule = 'A sound failure that names the device (#2192) is the Mac\'s wired memory, not a sighting: run again once when it is lower, and a second goes to Jamie.';
+    expect(read('.claude/rules/checking.md'), 'the checking rules').toContain(rule);
+    expect(step(9), '/todo step 9').toContain(rule);
+    expect(read('.claude/commands/queue.md'), '/queue\'s brief').toContain(rule);
+  });
 });

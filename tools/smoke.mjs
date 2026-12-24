@@ -244,7 +244,9 @@ async function loadAgain(first, note) {
     const diffs = dealtDifferences(first, await page.evaluate(dealtSummary));
     console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);
     for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
-    for (const l of soundErrorLines(await page.evaluate(readSoundWatch))) note(`${l}, on the second load`);
+    const sound = await page.evaluate(readSoundWatch);
+    const device = sound.errors.length ? readDeviceFailures(Math.min(...sound.errors.map((e) => e.wall)), Date.now()) : [];
+    for (const l of soundErrorLines(sound, device)) note(`${l}, on the second load`);
   } finally {
     await context.close();
   }
