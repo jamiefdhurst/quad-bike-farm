@@ -769,7 +769,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   // at its free end, to unfold and wind.
   const cz = halfZ - 0.075;
   const crankIron = paletteMaterial('castIron', { colour: '#26282a', wear: 0.5 }); // black cast iron, darker than the lid's plate
-  g.add(box(0.17, 0.003, 0.05, crankIron, dx - 0.055, lidTop + 0.0025, cz)); // the cast iron plate it folds down onto, bolted through the lid
+  g.add(box(0.06, 0.003, 0.05, crankIron, dx, lidTop + 0.0025, cz)); // a cast iron pad over the spindle that it pivots on, bolted through the lid
+  g.add(box(0.035, 0.003, 0.035, crankIron, dx - 0.12, lidTop + 0.0025, cz)); // and a rest under its grip, the arm crossing bare plate between
   g.add(cyl(0.022, 0.022, 0.034, crankIron, dx, lidTop + 0.02, cz, 'y', 16)); // the pivot, a round boss over the spindle, standing 1 cm proud of the arm
   g.add(cyl(0.013, 0.013, 0.13, steel, dx - 0.065, lidTop + 0.0145, cz, 'x', 10)); // the folded handle, the crank's arm
   g.add(cyl(0.016, 0.016, 0.055, rubber, dx - 0.12, lidTop + 0.045, cz, 'y', 10)); // its grip, a sleeve standing up off the arm's free end to turn it by
@@ -794,6 +795,8 @@ function slatGeometry(len: number): THREE.BufferGeometry {
   const W = PIT_DRUM.slats * 2;
   const plate = worldBox(len - 0.002, 0.01, W, CHEQUER); // the knuckle closes the 2 mm between plates, so no light shows along a joint
   const knuckle = new THREE.CylinderGeometry(0.0065, 0.0065, W - 0.03, 8).rotateX(Math.PI / 2).translate(len / 2 - 0.004, 0.0015, 0); // flush underneath
+  const uv = knuckle.getAttribute('uv'); // to the plate's own metres, or one tile of diamonds smears along the knuckle as pale streaks
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 * Math.PI * 0.0065) / CHEQUER, (uv.getY(i) * (W - 0.03)) / CHEQUER);
   return mergeGeometries([plate, knuckle]) ?? plate;
 }
 
