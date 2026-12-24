@@ -19,8 +19,8 @@ export const TRIM_KINDS: Record<string, TrimKind> = {
   headlining: { size: 128, repeat: 10, holes: 8, bump: 0.001 }, // perforated
   doorCard: { size: 128, repeat: 2, ribs: 6, grain: 0.06, bump: 0.002 }, // pressed horizontal ribs in vinyl
   plastic: { size: 128, repeat: 6, grain: 0.05, bump: 0.001 }, // dash and console plastic: a leathery grain
-  knit: { size: 128, repeat: 4, stitches: 8, grain: 0.06, bump: 0.006 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
-  wax: { size: 128, repeat: 2, weave: 2, creases: 16, grain: 0.04, bump: 0.004 }, // waxed cotton: a fine weave, creased down where it hangs (#1411)
+  knit: { size: 128, repeat: 3, stitches: 8, grain: 0.05, bump: 0.008 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
+  wax: { size: 128, repeat: 1, creases: 14, grain: 0.03, bump: 0.006 }, // waxed cotton: mottled, creased down where it hangs (#1411)
 };
 
 /** A small seeded random, so a texture comes out the same every time. */
@@ -39,10 +39,10 @@ function knitAt(x: number, y: number, w: number): number {
   const t = (y % h) / h;
   let leg = 0;
   for (const s of [-1, 1]) {
-    const d = (u - s * (0.52 - 0.36 * t)) / 0.34;
+    const d = (u - s * (0.5 - 0.34 * t)) / 0.27;
     leg = Math.max(leg, 1 - d * d);
   }
-  return 0.38 + 0.56 * Math.max(0, leg) * (0.55 + 0.45 * Math.sin(Math.PI * t) ** 0.5);
+  return 0.3 + 0.66 * Math.max(0, leg) * (0.5 + 0.5 * Math.sin(Math.PI * t) ** 0.5);
 }
 
 /**
@@ -55,8 +55,8 @@ function creaseField(n: number, count: number, rand: () => number): Float32Array
     const x0 = rand() * n;
     const y0 = rand() * n;
     const a = Math.PI / 2 + (rand() - 0.5) * 0.9;
-    const len = n * (0.18 + rand() * 0.3);
-    const w = 1.2 + rand() * 2.2;
+    const len = n * (0.2 + rand() * 0.28);
+    const w = 2.5 + rand() * 3.5;
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     for (let y = 0; y < n; y++) {
@@ -75,6 +75,10 @@ function creaseField(n: number, count: number, rand: () => number): Float32Array
       }
     }
   }
+  // A broad mottle under them, as the wax has worn and been rubbed back in unevenly: whole waves across the tile, so it still repeats.
+  const p1 = rand() * 6.28;
+  const p2 = rand() * 6.28;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] += 0.05 * Math.sin((2 * Math.PI * 2 * x) / n + p1) * Math.sin((2 * Math.PI * 3 * y) / n + p2);
   return out;
 }
 
@@ -137,6 +141,7 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(k.repeat, k.repeat);
+  if (k.stitches || k.creases) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
   textures.set(kind, tex);
   return tex;
 }

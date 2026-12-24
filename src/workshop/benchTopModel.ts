@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
-import { tiledUVs, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
+import { tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { trimMaterial } from '../vehicle/detail/trim.ts';
@@ -53,7 +53,7 @@ function buildOilCan(): THREE.Group {
   const { r: R, h: H, shoulder, neck } = CAN;
   const red = workshopMaterial('paint', { colour: '#b3201a', chips: 0.5, oil: 0.6, dust: 0.2 });
   const steel = workshopMaterial('steel', { oil: 0.5 });
-  const oil = paletteMaterial('glass', { colour: '#4a2e08' }); // dark oil, glossy and a little see-through
+  const oil = wetOilMaterial();
   const p = new Parts();
   const body = tiledUVs(new THREE.CylinderGeometry(R, R, H, 36, 14, true), (2 * Math.PI * R) / WORKSHOP_TILE, H / WORKSHOP_TILE);
   body.translate(0, H / 2, 0);
@@ -95,9 +95,9 @@ function buildOilCan(): THREE.Group {
     path.push([new THREE.Vector3(Math.sin(a) * r, H - (H - foot) * t, Math.cos(a) * r), new THREE.Vector3(Math.sin(a), 0, Math.cos(a))]);
   }
   const run = new Parts();
-  run.add(oil, oilRunGeometry(path, 0.008, 0.0045));
+  run.add(oil, oilRunGeometry(path, 0.0065, 0.0035));
   const endA = at + 0.035 * Math.sin(7);
-  run.add(oil, new THREE.SphereGeometry(0.0034, 10, 8).scale(1, 1.35, 0.5).rotateY(endA), Math.sin(endA) * (R + 0.0008), foot - 0.003, Math.cos(endA) * (R + 0.0008));
+  run.add(oil, new THREE.SphereGeometry(0.0042, 10, 8).scale(1, 1.4, 0.5).rotateY(endA), Math.sin(endA) * (R + 0.0008), foot - 0.003, Math.cos(endA) * (R + 0.0008));
   g.add(p.build(), run.build({ castShadow: false }));
   return g;
 }

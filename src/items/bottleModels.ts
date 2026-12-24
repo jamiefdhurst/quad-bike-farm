@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { paletteMaterial } from '../world/kits/palette.ts';
-import { mouldedPlasticMaterial } from '../world/kits/workshop.ts';
+import { mouldedPlasticMaterial, wetOilMaterial } from '../world/kits/workshop.ts';
 
 // The four bottles' looks (#246): each its own shape and colour rather than one bottle in four sizes. Each is a moulded plastic bottle: a body
 // with rounded, bevelled edges (real edges the light picks out, rather than grime painted into the colour), a shoulder up to the neck, a ribbed cap,
@@ -201,7 +200,7 @@ export function buildBottleModel(name: string): THREE.Group {
   body.rotateX(-Math.PI / 2);
   body.translate(0, bevel, 0);
   if (look.worn) dent(body, look);
-  const worn = look.worn ? mouldedPlasticMaterial(look.plastic) : plastic; // the worn one scuffed and grimed low down, shoulder and all
+  const worn = look.worn ? mouldedPlasticMaterial(look.plastic, 0.6) : plastic; // the worn one scuffed and grimed low down, shoulder and all
   g.add(new THREE.Mesh(body, worn));
   // The shoulder, tapering from the body's oblong to the round neck.
   const shoulder = new THREE.CylinderGeometry(0.5, 1, look.shoulder, 20, 1);
@@ -247,25 +246,25 @@ export function buildBottleModel(name: string): THREE.Group {
   g.add(back);
   if (look.worn) {
     // Oil run from under the cap: a flat wet streak down the shoulder, over the edge and down the front above the label, ending in a drop.
-    const oil = paletteMaterial('glass', { colour: '#5c3a0c' }); // dark glossy oil, the plastic a shade through it
+    const oil = wetOilMaterial();
     const half = look.d / 2 - bevel * 0.5;
     const shoulderN = new THREE.Vector3(0, (half * 0.5) / look.shoulder, 1).normalize();
     const front = new THREE.Vector3(0, 0, 1);
-    const end = bodyH * 0.74;
+    const end = bodyH * 0.5;
     const path: Array<[THREE.Vector3, THREE.Vector3]> = [];
     for (let i = 0; i <= 4; i++) {
       const t = i / 4;
       path.push([new THREE.Vector3(0.006 + 0.002 * t, bodyH + look.shoulder * (1 - t) - 0.002, half * (0.5 + 0.5 * t) + 0.0004), shoulderN]);
     }
-    for (let i = 1; i <= 8; i++) {
-      const t = i / 8;
-      path.push([new THREE.Vector3(0.008 + 0.0015 * Math.sin(t * 5), bodyH - 0.002 - (bodyH - 0.002 - end) * t, look.d / 2 + 0.0004), front]);
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12;
+      path.push([new THREE.Vector3(0.008 + 0.0015 * Math.sin(t * 5), bodyH - 0.002 - (bodyH - 0.002 - end) * t, look.d / 2 + 0.0016), front]); // over the label
     }
-    const run = new THREE.Mesh(oilRunGeometry(path, 0.0075, 0.0042), oil);
+    const run = new THREE.Mesh(oilRunGeometry(path, 0.011, 0.006), oil);
     run.name = 'oilBead';
     g.add(run);
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 10, 8).scale(1, 1.35, 0.5), oil);
-    drop.position.set(0.008 + 0.0015 * Math.sin(5), end - 0.003, look.d / 2 + 0.0008);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 10, 8).scale(1, 1.4, 0.5), oil);
+    drop.position.set(0.008 + 0.0015 * Math.sin(5), end - 0.004, look.d / 2 + 0.002);
     g.add(drop);
   }
 

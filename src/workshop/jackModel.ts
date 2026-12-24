@@ -148,7 +148,7 @@ export function buildAxleStand(): THREE.Group {
   g.name = 'axle-stand';
   const paint = workshopMaterial('paint', { colour: '#1f4f8f', chips: 0.8, oil: 0.2, dust: 0.2 });
   const bare = workshopMaterial('steel', { oil: 0.3 });
-  const cast = workshopMaterial('paint', { colour: '#2c2e30', chips: 0.3, oil: 0.4 });
+  const cast = workshopMaterial('paint', { colour: '#4d5154', chips: 0.6, oil: 0.4, dust: 0.2 }); // a grey casting, worn bright at its edges
   const p = new Parts();
   // The legs: three channels from a foot at the floor up into the sleeve's corners, their sides folded down, each foot a pad turned out flat.
   const foot = { r: 0.17, y: 0.012 };

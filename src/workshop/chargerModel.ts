@@ -110,21 +110,23 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   g.add(label);
   // The mains lead out of the back, curling off the bench edge; the leads to their clamps on the mat.
   const lead = (points: number[][], mat: THREE.Material, r = 0.0045): void => {
-    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 4, radial: 5 }), mat);
+    const m = new THREE.Mesh(cableGeometry(points, r, { sag: 0, steps: 4, radial: 4 }), mat);
     m.castShadow = true;
     g.add(m);
   };
   lead([[-0.1, 0.03, -D / 2 + 0.004], [-0.13, 0.012, -0.12], [-0.2, 0.007, -0.2], [-0.265, 0.007, -0.262]], dark, 0.006);
   // The mains plug it ends in, lying on its back.
   p.box(dark, 0.05, 0.024, 0.045, -0.288, 0.012, -0.278, 0.75, 0.25);
+  // Its three pins standing up out of its face.
+  for (const [x, z] of [[0, -0.012], [-0.011, 0.008], [0.011, 0.008]]) p.box(steel, 0.0065, 0.016, 0.0035, -0.288 + x * Math.cos(0.75) + z * Math.sin(0.75), 0.032, -0.278 - x * Math.sin(0.75) + z * Math.cos(0.75), 0.75, 0.25);
   const sx = CHARGER_SLOT.x;
   const clipZ = CHARGER_SLOT.z + 0.09;
   lead([[W / 2 - 0.004, 0.1, 0.03], [W / 2 + 0.04, 0.04, 0.09], [sx - 0.08 - 0.04, 0.012, clipZ]], red);
   lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], dark);
-  // The rubber mat the battery stands on, in the case's dark moulding.
-  p.box(dark, 0.34, 0.004, 0.24, CHARGER_SLOT.x, 0.002, CHARGER_SLOT.z, 0, 0.25);
-  crocClamp(p, red, { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.26);
-  crocClamp(p, dark, { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.22);
+  // The rubber mat the battery stands on.
+  p.box(workshopMaterial('rubber', { oil: 0.4, dust: 0.3 }), 0.34, 0.004, 0.24, CHARGER_SLOT.x, 0.002, CHARGER_SLOT.z, 0, 0.25);
+  crocClamp(p, red, { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.42, true);
+  crocClamp(p, dark, { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.38, true);
   g.add(p.build());
   const set = ({ level = 0, charging = false, full = false }: { level?: number, charging?: boolean, full?: boolean }): void => {
     pivot.rotation.z = -(NEEDLE_FROM + Math.max(0, Math.min(1, level)) * (NEEDLE_TO - NEEDLE_FROM));

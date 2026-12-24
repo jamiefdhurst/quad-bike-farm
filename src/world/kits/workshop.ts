@@ -1017,6 +1017,16 @@ export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: n
 /** Where a clamp lies: the middle of its pivot on the surface (y its underside) and its turn, its jaws towards -z before the turn. */
 export interface ClampSpot { x: number; y: number; z: number; ry?: number }
 
+/** Oil run down a side (#1411): dark amber, wet and glossy, only a little see-through, for a run down a can or a bottle laid a hair off it. */
+export function wetOilMaterial(): THREE.MeshStandardMaterial {
+  const old = flat.get('wetOil');
+  if (old) return old;
+  const m = new THREE.MeshStandardMaterial({ color: '#3a2205', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.name = 'workshop wetOil';
+  flat.set('wetOil', m);
+  return m;
+}
+
 /** The clamps' metal (#1411): a crocodile clamp's copper-plated jaws and its steel pin and spring in one material, told apart by vertex colour. */
 function clampMetal(): THREE.MeshStandardMaterial {
   const old = flat.get('clampMetal');
@@ -1047,9 +1057,10 @@ const CLAMP_STEEL = '#b4b7ba';
  * the pivot, opened by `open` radians so the gap between the teeth shows; a steel spring coiled round the pin over the halves, its legs pressing
  * on the handles. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, the metal in one material
  * by vertex colour, so a model's clamps cost its handle's material and that one. The cable meets the handles' end at +z, about size / 2 behind
- * the pivot.
+ * the pivot. `upright` stands it on the edge of its handles, as one dropped on a bench mostly lies, its jaws opening upwards: the teeth and
+ * the gap between them then show from the side as well as from above.
  */
-export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12): Parts {
+export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12, upright = false): Parts {
   const k = size / 0.15;
   const metal = clampMetal();
   const handleT = 0.024 * k;
@@ -1068,7 +1079,8 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()));
     return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   };
-  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion().setFromAxisAngle(up, at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y + (upright ? 0.025 * k : 0), at.z), new THREE.Quaternion().setFromAxisAngle(up, at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  if (upright) base.multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -handleT / 2, 0));
   const pivotZ = -0.008 * k;
   const small = k < 0.8; // a charger's or a pack's: fewer teeth and turns, no fold, as they are seen from further off
   const springY = handleT + 0.0015 * k;
@@ -1093,7 +1105,7 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     ridge.translate(s * 0.02 * k, handleT * 0.5, 0.035 * k);
     parts.add(handle, place(ridge));
     // The spring's leg, from the coil back along the handle, pressing it out.
-    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.004 * k, pivotZ), new THREE.Vector3(s * 0.014 * k, handleT + 0.0012 * k, 0.03 * k), 0.0013 * k, small ? 3 : 5)), CLAMP_STEEL));
+    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.004 * k, pivotZ), new THREE.Vector3(s * 0.014 * k, handleT + 0.0012 * k, 0.03 * k), 0.0018 * k, small ? 3 : 5)), CLAMP_STEEL));
   }
   // The pin through both halves, riveted over at its top, and the spring coiled round it three turns.
   parts.add(metal, tinted(new THREE.CylinderGeometry(0.0032 * k, 0.0032 * k, handleT + 0.012 * k, 6).translate(0, (handleT + 0.012 * k) / 2 - 0.0005, pivotZ).applyMatrix4(base), CLAMP_STEEL));
@@ -1101,9 +1113,9 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
   const coil: THREE.Vector3[] = [];
   for (let i = 0; i <= 36; i++) {
     const a = (i / 36) * 3 * Math.PI * 2;
-    coil.push(new THREE.Vector3(0.0075 * k * Math.cos(a), springY + 0.008 * k * (i / 36), pivotZ + 0.0075 * k * Math.sin(a)));
+    coil.push(new THREE.Vector3(0.0085 * k * Math.cos(a), springY + 0.01 * k * (i / 36), pivotZ + 0.0085 * k * Math.sin(a)));
   }
-  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 36, 0.0014 * k, 3).applyMatrix4(base), CLAMP_STEEL));
+  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 36, 0.002 * k, 3).applyMatrix4(base), CLAMP_STEEL));
   return parts;
 }
 
@@ -1167,6 +1179,7 @@ export const KIT: Kit = {
       name: 'crocClamp', about: 'A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts',
       takes: 'parts, handle, { x, y, z, ry }, size, open', sample: () => crocClamp(new Parts(), workshopMaterial('plastic', { colour: '#b51f1a' }), { x: 0, y: 0, z: 0 }).build(),
     },
+    { name: 'wetOilMaterial', about: 'Oil run down a side: dark amber, wet and glossy, a little see-through', takes: 'nothing', sample: () => materialBall(wetOilMaterial()) },
     { name: 'brassMaterial', about: 'Brass fittings, tarnished and worn bright where they are handled', takes: 'nothing', sample: () => materialBall(brassMaterial()) },
     {
       name: 'mouldedPlasticMaterial', about: 'A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked', takes: 'colour, dust',

@@ -232,7 +232,7 @@ function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, co
   knit.castShadow = true;
   knit.receiveShadow = true;
   g.add(knit);
-  g.add(new THREE.Mesh(inside, paletteMaterial('plastic', { colour: '#1c1c1c' })));
+  g.add(new THREE.Mesh(inside, cloth('cord', COAT_COLLAR_COLOUR))); // the dark inside of the hem and cuffs, in the collar's cord as it is never seen lit
   if (coat) {
     // The corduroy collar, turned down round the neck.
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(J.neckX + 0.012, J.neckX + 0.03, 0.045, 20, 1, true), cloth('cord', COAT_COLLAR_COLOUR));

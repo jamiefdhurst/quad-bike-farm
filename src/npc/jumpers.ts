@@ -302,8 +302,13 @@ export class Jumpers {
  */
 export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
   const key = `${kind} ${String(colour)}`;
-  const made = cloths.get(key) ?? (kind === 'cord' ? trimMaterial('carpet', colour) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.34 }) : trimMaterial('knit', colour, { roughness: 1 })));
+  const made = cloths.get(key) ?? (kind === 'cord' ? doubleSided(trimMaterial('carpet', colour)) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.22 }) : trimMaterial('knit', colour, { roughness: 1 })));
   cloths.set(key, made);
   return made;
+}
+/** The collar is an open band, seen from inside as well as out. */
+function doubleSided(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.side = 2; // THREE.DoubleSide, without importing three's values here
+  return m;
 }
 const cloths = new Map<string, THREE.Material>(); // one for each kind and colour, so both coats' collars share theirs
