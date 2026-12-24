@@ -28,6 +28,8 @@ const KNOWN_PLAIN = {};
  */
 const NOT_MODELS = {
   'workshop/newParts.ts: NewParts': 'not a model: a new part off the spares shelf, held, lying or in the toolbox, drawn with clones of the racks\' own units made at load (#2189)',
+  'workshop/oldParts.ts: OldParts': 'not a model: where the old parts a job takes off are (on the bench, in your pocket, in the bin), pure, no Three.js (#2190)',
+  'workshop/scrapBin.ts: ScrapBin': 'its model is buildScrapBin\'s, built here as scrapBin; the class stands it by the bench in a game with a barn and draws copies of the held parts\' models (#2190)',
   'items/lostThingsFeature.ts: LostLook': 'not a model: the feature\'s look at what lies out in the grass, exported so the game\'s fields can name its type (#1891)',
   'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
   'world/villageHouses.ts: buildHouse': 'the village\'s houses in their other designs (a thatched cottage, a larger house, a bungalow, a terrace, the farmhouse), made inside buildVillage on the new farm ("villageNew")',

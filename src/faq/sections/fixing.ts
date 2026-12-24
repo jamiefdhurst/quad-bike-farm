@@ -786,6 +786,16 @@ export const FIXING = {
           leans in to look and says what she makes of it: Amy is usually right, Jess often isn't.`,
     },
     {
+      q: 'What happens to the old plug or piston after the job?',
+      a: `It lies on the bench where you put it down until you deal with it, and the job never waits for it. The scrap bin, an old oil drum with its top
+          cut out, stands on the floor at the bench's end by the back wall. <kbd>E</kbd> on an old part on the bench picks it up, <kbd>E</kbd> on the bin
+          throws it in with a clatter, and <kbd>E</kbd> on the bench lays it back; <kbd>G</kbd> puts it down on the bench if you are by it, or in your
+          pocket if not. A job done from the toolbox in the yard puts the old part in your pocket: <kbd>E</kbd> on the bin with your hands empty throws
+          every one you have pocketed in at once. Three old parts show on the bench and the last three thrown in lie on the bin's scrap; nothing about them
+          is kept when the farm is next loaded. While you hold an old part your hands are full, so lay it down or bin it before taking a new one off the rack.`,
+      tip: 'Old parts go in the scrap bin at the end of the bench: E to pick one up, E on the bin to throw it in.',
+    },
+    {
       q: 'How can I tell an air filter, a piston or a chain is worn?',
       a: `Take it off at the bench and look. An air filter goes from cream through dusty brown to caked with lumps of mud in its folds. A piston from a
           two-stroke that has scuffed shows a few bright marks on its skirt; one that got too hot is scored dark down one side with its rings stuck; one

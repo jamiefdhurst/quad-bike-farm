@@ -8,6 +8,7 @@ import { debugAnimals, type FeedingGame } from '../../items/feedingHost.ts';
 import { group, type GroupNode } from '../shell.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 import type { TreeContext } from './context.ts';
+import { scrapBinBranch, type ScrapTreeGame } from './barn.ts';
 import { needs } from '../../core/needs.ts';
 import { stream } from '../../core/random.ts';
 import { courseOrder, describeYourRun } from '../../npc/coneCourse.ts';
@@ -22,7 +23,7 @@ interface Race { active: boolean, girl: unknown, phase: unknown, youArmed: boole
 interface Sellable { unit: { model: string }, why?: unknown }
 
 /** The game as the farm's branches read it. */
-export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
+export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame, ScrapTreeGame {
   seed: number;
   audioHub: RadiosGame['audioHub'] & FeedingGame['audioHub'];
   radioUnits(): (ReturnType<RadiosGame['radioUnits']>[number] & { quad: { radio: { on: boolean } | null } })[]; // each has one
@@ -36,7 +37,7 @@ export interface FarmTreeGame extends BuyGame, RadiosGame, FeedingGame {
   bonfire: { state: unknown, piled: unknown, intensity: number, burning: boolean, putOut(): unknown };
   keyBoard: Describes;
   toolBoard: Describes & { debugOpen(open: boolean): unknown };
-  bench: { manual: (Describes & { guide: boolean, setGuide(on: boolean): unknown }) | null, hand: Describes }; // the manual is made with the bench
+  bench: { manual: (Describes & { guide: boolean, setGuide(on: boolean): unknown }) | null, hand: Describes } & ScrapTreeGame['bench']; // the manual is made with the bench
   toolbox: { open: number };
   yardPick: Describes & { glowOn: boolean };
   hutHost: Describes & { stove: { burning: boolean }, debugLight(): unknown, debugPutOut(): unknown, door: { isOpen: boolean }, debugDoor(open: boolean): unknown };
@@ -180,6 +181,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
       order: text(() => courseOrder(g.coneCourse.gates, g.coneCourse.runs.you), 'the order the cone course is ridden in, and the next gate of your run'),
     }), 'your timed run round the cone course (#831)'),
     climb: text(() => (g.hillClimb.active ? `${g.hillClimb.girl} (${g.hillClimb.phase})` : g.hillClimb.youArmed ? 'you are asked for' : 'idle'), 'the hill climb'),
+    scrapBin: scrapBinBranch(g),
   }), 'farm jobs');
 
   return { farm };

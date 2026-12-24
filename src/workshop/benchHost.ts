@@ -21,6 +21,7 @@ import { Workshop, type WorkshopGame } from './workshop.ts';
 import { Bench, type BenchGame as BenchAtGame } from './bench.ts';
 import { Notebook, type NotebookGame } from './notebook.ts';
 import { SparesShelf, type SparesGame } from './sparesShelf.ts';
+import { ScrapBin, type ScrapBinGame } from './scrapBin.ts';
 import { SHUT_WORDS } from './toolBoard.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
@@ -82,7 +83,7 @@ function assertBenchGame(game: object): asserts game is BenchGame {
  * logbook, the parts rack, the tools and the power). game.ts hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs the
  * hosts, so it has only what the bench itself reads, which is all `assertBenchGame` checks.
  */
-export type BenchKitGame = BenchGame & WorkshopGame & BenchAtGame & NotebookGame & SparesGame & ToolsGame & PowerGame;
+export type BenchKitGame = BenchGame & WorkshopGame & BenchAtGame & NotebookGame & SparesGame & ToolsGame & PowerGame & ScrapBinGame;
 /** What a later call reads that an earlier one made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the bench's kit needs ${what} made first`);
@@ -116,6 +117,11 @@ export function setUpBench(game: BenchKitGame): void {
   const shelf = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.ts)
   g.sparesShelf = shelf;
   g.spares = shelf.spares;
+  if (g.world.props?.barn) { // the scrap bin at the bench's end where the world built the barn, and the old parts on the bench and in it (#2190)
+    const unseen = shelf.proxy.material;
+    if (Array.isArray(unseen)) throw new TypeError('the parts rack\'s target has one unseen look');
+    bench.scrap = new ScrapBin(g, bench, unseen);
+  }
   const girlBench = new GirlBench(undefined, bench.params, stream(g.seed, 'girlBench')); // a girl working on a quad at the bench
   g.girlBench = girlBench;
   registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);

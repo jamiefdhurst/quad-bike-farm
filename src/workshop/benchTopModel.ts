@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
 import { oilRunGeometry, tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
+import { dentIn } from '../world/kits/metal.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { trimMaterial } from '../vehicle/detail/trim.ts';
 
@@ -20,26 +21,6 @@ function seeded(seed: number): () => number {
 }
 
 const CAN = { r: 0.05, h: 0.13, shoulder: 0.032, neck: 0.016 };
-
-/**
- * Pushes a dent into a can's side: round about `angle` (radians round from +z towards +x) and `y`, deepest at its middle and easing out over
- * `reach`, as a tin dropped on its side keeps.
- */
-function dentIn(geo: THREE.BufferGeometry, angle: number, y: number, depth: number, reach: number): void {
-  const pos = geo.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    let d = Math.atan2(x, z) - angle;
-    d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
-    const k = 1 - Math.hypot(d * r, pos.getY(i) - y) / reach;
-    if (k <= 0) continue;
-    const s = (r - depth * k * k * (3 - 2 * k)) / r;
-    pos.setXYZ(i, x * s, pos.getY(i), z * s);
-  }
-  geo.computeVertexNormals();
-}
 
 /**
  * The oil can: a red tin with rolled seams top and bottom, a shoulder up to its neck, a long steel spout and the thumb lever of its pump, its

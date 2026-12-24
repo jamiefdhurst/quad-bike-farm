@@ -1504,7 +1504,8 @@ export class Game {
   }
 
   get handsFull(): boolean {
-    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried' || !!this.toolBoard?.held || !!this.spares?.inHand; // a new part off the shelf (#2189)
+    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried' || !!this.toolBoard?.held || !!this.spares?.inHand // a new part off the shelf (#2189)
+      || (!!this.bench && (!!this.bench.held || !!this.bench.old.inHand)); // an old part held up, or picked up again off the bench (#2190)
   }
 
   openPassengerMenu(): void { wheel.openPassengerMenu(this); }

@@ -64,6 +64,7 @@ export function buildPlugPart(reading: PartReading): THREE.Group {
   // The feeler gauge: its blade slid into the gap from your side and a little to the right, falling away towards you out of the bottom of
   // the view to the rest of the gauge in your other hand (it doesn't turn with the plug).
   const gauge = new THREE.Group();
+  gauge.name = 'gauge'; // left out of a plug lying on the bench or in the scrap bin (workshop/scrapBin.ts)
   const along = new THREE.Vector3(0.6, -0.35, 1).normalize();
   const len = 0.12; // its far end, at (0.059, 0.046, 0.098), is out of shot
   const b = add(gauge, new THREE.BoxGeometry(0.004, len, gap * 0.9), std(0xb9bcbe, 0.25, 0.85), 0, 0, 0);
@@ -282,6 +283,24 @@ export class PartShelf {
     turnPart(m, 0);
     if (reading.part === 'filter') colourFilter(m, reading.clog);
     return m;
+  }
+
+  /**
+   * A copy of the model for `reading` sharing its geometry and materials, so nothing is built for it in play: an old part lying on the
+   * bench, in your hands or in the scrap bin (#2190), still and with the plug's feeler gauge left out, as that was in your other hand.
+   */
+  copy(reading: PartReading): THREE.Group {
+    const m = this.models.get(shelfKey(reading)) ?? this.take(reading);
+    const kept = m.userData;
+    m.userData = {}; // its turning group, which a copy would otherwise write out whole
+    const c = m.clone();
+    m.userData = kept;
+    c.rotation.set(0, 0, 0);
+    const spin = c.children[0];
+    if (spin) spin.rotation.set(0, 0, 0);
+    const gauge = c.getObjectByName('gauge');
+    if (gauge) gauge.visible = false;
+    return c;
   }
 }
 
