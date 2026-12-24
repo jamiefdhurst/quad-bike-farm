@@ -186,6 +186,20 @@ describe('the toolbox\'s tools at the bench (#2188)', () => {
     expect(s.board.models.footPump.parent).toBe(s.board.board);
   });
 
+  it('hangs a board tool packed in the toolbox on its outline when the farm loads with the box on the bench', () => {
+    const s = playStandIn(built);
+    frame(s);
+    const kit = s.board.kit;
+    const saved = kit.toJSON();
+    saved.tools.footPump = { ...saved.tools.footPump, place: 'box' }; // as main's code saved a farm with the pump packed and the box on the bench
+    s.board.hanging = false; // as the board is built before the bench in the game
+    s.board.restore(saved);
+    frame(s);
+    frame(s);
+    expect(kit.place('footPump')).toBe('board');
+    expect(s.board.models.footPump.parent).toBe(s.board.board);
+  });
+
   it('leaves the yard as it was: the box open by a vehicle lays its tools in its trays and takes them from there', () => {
     const s = playStandIn(built, { yard: true });
     frame(s);

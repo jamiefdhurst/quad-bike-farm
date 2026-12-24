@@ -68,7 +68,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** What the toolbox on the bench says through a job begun there (#2188), as it stands shut with its tools on the board. */
 export const SHUT_WORDS = 'Its tools are on the board while you work at the bench';
 /** Degrees: a look this near a tool on the board takes it (Interactable.cone), as a look near a job's part does (#2118); the places are spaced for it (#2188). */
-const BOARD_CONE = 6;
 
 export class ToolBoard {
   declare game: ToolBoardGame;
@@ -151,7 +150,7 @@ export class ToolBoard {
       g.interaction.add({
         target: proxy,
         priority: 1,
-        cone: () => BOARD_CONE,
+        cone: () => this.params.coneDegrees,
         isAvailable: () => free() && this.onBoard(id),
         prompt: () => `Take ${this.the(id)} down`,
         feedback: 'pickUp',
@@ -544,6 +543,7 @@ export class ToolBoard {
   restore(data: unknown): void {
     this.kit.restore(data);
     this.carrying = null;
+    if (this.boxHangs()) for (const id of this.inWell()) this.kit.put(id, 'board'); // a board tool packed in it, loaded on the bench, hangs up
     this.sync();
   }
 

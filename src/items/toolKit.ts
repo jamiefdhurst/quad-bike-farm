@@ -89,6 +89,7 @@ export const DEFAULT_TOOL_KIT_PARAMS = {
   borrowCooldown: 600, // seconds after she has borrowed one before she might again
   borrowRange: 40, // metres from the board she has to be to think of it
   keepFor: 900, // seconds she keeps a borrowed tool before she gives in and leaves it on the bench
+  coneDegrees: 6, // how far off a tool on the board a look still takes it, as near a job's part (#2118, #2188)
 };
 
 export type ToolKitParams = typeof DEFAULT_TOOL_KIT_PARAMS;
@@ -98,6 +99,7 @@ export const TOOL_KIT_PARAM_RANGES: Record<keyof ToolKitParams, [number, number,
   borrowCooldown: [0, 3600, 30],
   borrowRange: [5, 150, 1],
   keepFor: [30, 3600, 30],
+  coneDegrees: [0, 20, 0.5],
 };
 
 /** Where one tool is: its place, where it lies for 'ground', and for 'jess' who has it and till when. */

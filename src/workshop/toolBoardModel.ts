@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildToolModels, grime, hangPose, seeded } from '../items/toolModels.ts';
 import { TOOL_SHAPES } from '../items/toolShapes.ts';
+import { handLabelTexture } from '../world/kits/workshop.ts';
+
+const isCanvas = (x: unknown): x is HTMLCanvasElement => typeof x === 'object' && x !== null && 'getContext' in x; // the kit's label, as it is drawn in a page (none in a test's stand-in canvas)
 
 // The tool board over the bench (#517): a sheet of perforated hardboard on battens off the wall, framed round with lath, a steel hook for each tool
 // that lives on it and the tool's shape painted on the board behind it, so one taken down leaves its outline bare. Grimy round the hooks
@@ -181,16 +184,11 @@ function boardTexture(random: () => number) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((random() - 0.5) * 0.08);
-    ctx.fillStyle = '#d8cca3';
-    ctx.fillRect(-18, -7, 36, 14);
+    const label: unknown = handLabelTexture(slot.tape, { ground: 'tape', ink: '#1b1b22', aspect: 2.6 }).image; // the kit's, in the barn's hand
+    if (isCanvas(label)) ctx.drawImage(label, -18, -7, 36, 14);
     ctx.fillStyle = 'rgba(120,96,60,0.35)';
     ctx.fillRect(-18, -7, 3, 14);
     ctx.fillRect(15, -7, 3, 14);
-    ctx.fillStyle = '#1b1b22';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(slot.tape, 0, 0.5);
     ctx.restore();
   }
   for (let x0 = 0; x0 < w; x0 += 320) { // a stretch at a time, blotches only: the fingerprints are round the pegs, where hands go
