@@ -1673,8 +1673,8 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
     line(0, road.halfWidth * 2, '#8b867a'); // the chippings: limestone grey
     line(0, road.halfWidth * 2 - 0.5, 'rgba(150,143,126,0.5)'); // paler where they are packed
     for (const off of [-0.8, 0.8]) {
-      line(off, 0.62, 'rgba(176,168,148,0.6)'); // the wheel ruts: compacted bright chippings
-      line(off, 0.3, 'rgba(206,198,176,0.35)');
+      line(off, 0.62, 'rgba(112,106,92,0.5)'); // the wheel lines: chippings packed smooth and darker (#1447)
+      line(off, 0.3, 'rgba(100,95,84,0.3)');
     }
     // The crown: a broken run of grass between the ruts.
     for (const k of plan.crown) {

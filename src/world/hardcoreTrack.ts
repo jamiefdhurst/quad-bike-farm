@@ -1,0 +1,152 @@
+// The stone tracks' hardcore (#1447). The tracks are painted into the ground (`drawTrack` in groundTexture.ts, #689), so the mud, the rain, the
+// frost and the snow lie on them, but at the ground's resolution they read from the seat as a blurred grey band. Here they get the stone kit's
+// hardcore laid along them as a strip that follows the ground (`hardcoreMaterial`: it lightens and darkens the ground's own paint, so all of that
+// still shows through), and loose stones along the edges and on the crown, kept out of the wheel lines. Nothing here is solid, and it draws only
+// from its own stream, so every collider and everything else the farm deals is as it was.
+
+import * as THREE from 'three';
+import type { BuildContext } from './buildContext.ts';
+import { stoneTexture, hardcoreMaterial, HARDCORE_TILE } from './kits/stone.ts';
+import { stoneModel, fieldStoneMaterial } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
+
+/** Metres from the track's middle to the middle of each wheel line, where the ground paints them (`drawTrack`). */
+export const WHEEL_LINE_OFFSET = 0.8;
+/** Half a wheel line's width, in metres. */
+export const WHEEL_LINE_HALF = 0.31;
+/** How far the strip stands over the ground it follows: enough to stay over the drawn ground's own triangles, too little to see. */
+const LIFT = 0.04;
+/** Metres of track a strip mesh covers, so what is behind you is not drawn. */
+const CHUNK = 40;
+/** The longest step along a strip, so it follows the ground between the road's samples. */
+const STEP = 1.5;
+/** Points across a strip. */
+const COLS = 9;
+
+interface TrackPoint { x: number; z: number; tx: number; tz: number; s: number }
+/** A stone track as the road network has it: its half width and its samples along the middle. */
+export interface StoneTrack { halfWidth: number; samples: readonly TrackPoint[] }
+/** A loose stone: where it lies, how big it is across (m), which way it is turned and its tone (0 grey to 1 buff). */
+export interface LooseStone { x: number; z: number; size: number; yaw: number; tone: number }
+
+/** The track's points no more than `STEP` apart, each with its way along. */
+function stepsAlong(samples: readonly TrackPoint[], step: number): TrackPoint[] {
+  const out: TrackPoint[] = [];
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1];
+    const b = samples[i];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (len < 1e-6) continue;
+    const tx = (b.x - a.x) / len;
+    const tz = (b.z - a.z) / len;
+    const n = Math.max(1, Math.ceil(len / step));
+    for (let k = 0; k < n; k++) out.push({ x: a.x + (b.x - a.x) * (k / n), z: a.z + (b.z - a.z) * (k / n), tx, tz, s: a.s + (b.s - a.s) * (k / n) });
+  }
+  const last = samples[samples.length - 1];
+  if (last && out.length) out.push({ ...last, tx: out[out.length - 1].tx, tz: out[out.length - 1].tz });
+  return out;
+}
+
+/** The point `across` m to the left of `p` (negative to the right), as `planTrack` reckons it. */
+const offset = (p: TrackPoint, across: number): { x: number, z: number } => ({ x: p.x - p.tz * across, z: p.z + p.tx * across });
+
+/** Whether a stone `size` m across, `across` m from the middle, lies clear of both wheel lines. */
+const clearOfWheels = (across: number, size: number): boolean => Math.abs(Math.abs(across) - WHEEL_LINE_OFFSET) > WHEEL_LINE_HALF + size / 2 + 0.02;
+
+/**
+ * The loose stones of a stone track: thrown out to its edges by the wheels, the odd lump among them, and a few lying loose on the crown, every
+ * half metre along it; none in a wheel line. Pure: the same stones from the same stream, drawing the same count of numbers wherever they fall.
+ */
+export function hardcoreStones(road: StoneTrack, random: () => number): LooseStone[] {
+  const out: LooseStone[] = [];
+  const add = (p: TrackPoint, across: number, size: number, yaw: number, tone: number): void => {
+    if (!clearOfWheels(across, size)) return;
+    out.push({ ...offset(p, across), size, yaw, tone });
+  };
+  for (const p of stepsAlong(road.samples, 0.5)) {
+    for (const side of [-1, 1]) {
+      const here = random();
+      const lump = random() < 0.08;
+      const size = lump ? 0.15 + random() * 0.13 : 0.04 + random() * 0.08;
+      const across = side * (road.halfWidth - 0.45 + random() * 0.7);
+      const yaw = random() * Math.PI * 2;
+      const tone = random();
+      if (here < 0.45) add(p, across, size, yaw, tone);
+    }
+    const here = random();
+    const size = 0.03 + random() * 0.05;
+    const across = (random() * 2 - 1) * 0.4;
+    const yaw = random() * Math.PI * 2;
+    const tone = random();
+    if (here < 0.12) add(p, across, size, yaw, tone);
+  }
+  return out;
+}
+
+/** The strip of hardcore along `road`, a mesh every `CHUNK` m, following the ground. */
+function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], material: THREE.Material): THREE.Mesh[] {
+  const half = HARDCORE_TILE.across / 2;
+  const pts = stepsAlong(road.samples, STEP);
+  const meshes: THREE.Mesh[] = [];
+  for (let start = 0; start < pts.length - 1;) {
+    let end = start + 1;
+    while (end < pts.length - 1 && pts[end].s - pts[start].s < CHUNK) end++;
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const idx: number[] = [];
+    for (let i = start; i <= end; i++) {
+      const p = pts[i];
+      for (let c = 0; c < COLS; c++) {
+        const t = c / (COLS - 1);
+        const at = offset(p, -half + t * half * 2);
+        pos.push(at.x, heights.heightAt(at.x, at.z) + LIFT, at.z);
+        uvs.push(t, p.s / HARDCORE_TILE.along);
+        if (i > start && c < COLS - 1) {
+          const a = (i - start - 1) * COLS + c;
+          const b = (i - start) * COLS + c;
+          idx.push(a, a + 1, b, a + 1, b + 1, b);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, material);
+    m.name = 'hardcoreStrip';
+    m.userData.keep = true; // it follows the ground: merging would only bake what it is
+    meshes.push(m);
+    start = end;
+  }
+  return meshes;
+}
+
+/** Lays the hardcore and its loose stones along every stone track painted into the ground. */
+export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance'>): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'hardcoreTracks';
+  const tracks = c.roads.roads.filter((r) => r.surface === 'stone' && r.draw === 'ground');
+  if (!tracks.length) return group;
+  const material = hardcoreMaterial(stoneTexture(c.random, 'hardcore'));
+  const matrices: THREE.Matrix4[] = [];
+  const colours: THREE.Color[] = [];
+  const grey = new THREE.Color(0.8, 0.79, 0.75);
+  const buff = new THREE.Color(0.84, 0.76, 0.6);
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  for (const road of tracks) {
+    for (const m of hardcoreStrips(road, c.heights, material)) group.add(m);
+    for (const st of hardcoreStones(road, c.random)) {
+      const r = st.size / 2;
+      e.set((st.tone - 0.5) * 0.4, st.yaw, (st.size * 7) % 0.3);
+      matrices.push(new THREE.Matrix4().compose(
+        new THREE.Vector3(st.x, c.heights.heightAt(st.x, st.z) + r * 0.2, st.z), q.setFromEuler(e), new THREE.Vector3(r, r * (0.8 + st.tone * 0.5), r),
+      ));
+      colours.push(grey.clone().lerp(buff, st.tone * st.tone).multiplyScalar(0.85 + st.tone * 0.25));
+    }
+  }
+  if (matrices.length) group.add(c.drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: fieldStoneMaterial() }, matrices, { colors: colours, name: 'hardcoreStones' }), 'roughDistance'));
+  c.scene.add(group);
+  return group;
+}

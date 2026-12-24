@@ -27,6 +27,7 @@ import { buildUpperThornby } from './upperThornby.ts';
 import { buildVillage } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
+import { buildHardcoreTracks } from './hardcoreTrack.ts';
 import { Scatter } from './scatter.ts';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
@@ -148,6 +149,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const village = run('buildVillage', () => buildVillage({ ...c, laneTexture }));
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
+  run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore and their loose stones (#1447)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)

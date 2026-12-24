@@ -45,6 +45,7 @@ import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from '.
 import { PuddleIceView } from './puddleIceView.ts';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.ts';
+import { HARDCORE_SNOW } from './kits/stone.ts';
 import * as THREE from 'three';
 import { villageMudBounds } from './village.ts';
 import type { FarmLayout } from './buildContext.ts';
@@ -630,6 +631,7 @@ export class World {
       this.terrain.frost.value = this.weather.frost;
       REED_FROST.value = this.weather.frost; // and on the reeds round the ponds (waterIceView.ts)
       this.terrain.snow.value = this.weather.cover;
+      HARDCORE_SNOW.value = this.weather.cover; // and the stone tracks' hardcore fades under it (kits/stone.ts)
       this.weather.update(dt);
       this.updateRoadWet(dt);
       this.updateStream(dt);

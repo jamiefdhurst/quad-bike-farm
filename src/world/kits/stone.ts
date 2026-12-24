@@ -9,9 +9,10 @@
 //   gritstone  a weathered gritstone block or boulder with lichen and moss (the field landmarks, the Moor)
 //   pit        flint and gravel in a sandy matrix for the Old Pit's stones and boulders
 //   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
+//   hardcore   crushed limestone compacted into a farm track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 
 import { canvasTexture } from '../outbuildingProps.ts';
-import type { CanvasTexture } from 'three';
+import { ShaderMaterial, CustomBlending, AddEquation, DstColorFactor, SrcColorFactor, type CanvasTexture } from 'three';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -414,7 +415,190 @@ function field(random: () => number): Texture {
   });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field };
+/** The hardcore's tile in metres: across the stone track and its ragged edges (the track is 3.5 m), and along it before it repeats. */
+export const HARDCORE_TILE = { across: 4.2, along: 8.4 };
+
+/**
+ * Hardcore (#1447): a farm track of crushed grey and buff limestone compacted hard, as a strip across the track that repeats along it (u across,
+ * v along). Two smoother, darker wheel lines 0.8 m either side of the middle, a crown of looser stone between them with grass in broken runs, and
+ * the edges ragged where the verge's grass creeps over the stone. 512 by 1024, about 8 mm a texel.
+ */
+function hardcore(random: () => number): Texture {
+  const w = 512;
+  const h = Math.round(w * (HARDCORE_TILE.along / HARDCORE_TILE.across));
+  const P = w / HARDCORE_TILE.across; // texels a metre
+  const mid = w / 2;
+  const acrossOf = (x: number): number => (x - mid) / P;
+  const wheelness = (x: number): number => Math.max(0, 1 - Math.abs(Math.abs(acrossOf(x)) - 0.8) / 0.31); // 1 in the middle of a wheel line
+  // The verge's edge, the same at the top and the bottom of the tile so it repeats without a seam: whole waves down the tile.
+  const waves = [0, 1, 2].map(() => ({ k: 2 + Math.floor(random() * 9), a: 0.04 + random() * 0.1, f: random() * Math.PI * 2 }));
+  const edgeAt = (y: number, side: number): number => 1.72 + waves.reduce((t, v) => t + v.a * Math.sin((v.k * Math.PI * 2 * y) / h + v.f + side), 0);
+  return canvasTexture(w, h, (ctx: CanvasRenderingContext2D) => {
+    /** Draws `fn` at y, and again a tile up or down where it runs over an end, so the tile repeats along. */
+    const wrapped = (y: number, r: number, fn: (y: number) => void): void => {
+      fn(y);
+      if (y - r < 0) fn(y + h);
+      if (y + r > h) fn(y - h);
+    };
+    const chip = (x: number, y: number, r: number, col: string, shade: string): void => wrapped(y, r + 2, (yy) => {
+      const n = 4 + Math.floor(random() * 3);
+      const turn = random() * Math.PI * 2;
+      const pts: Array<[number, number]> = [];
+      for (let i = 0; i < n; i++) {
+        const a = turn + (i / n) * Math.PI * 2;
+        const rr = r * (0.6 + random() * 0.55);
+        pts.push([x + Math.cos(a) * rr, yy + Math.sin(a) * rr * 0.85]);
+      }
+      const poly = (dx: number, dy: number, style: string): void => {
+        ctx.fillStyle = style;
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i ? ctx.lineTo(px + dx, py + dy) : ctx.moveTo(px + dx, py + dy)));
+        ctx.closePath();
+        ctx.fill();
+      };
+      poly(1, 1.2, shade); // its shadow, down and to the right
+      poly(0, 0, col);
+    });
+    // The bed: fine crushed stone, grey with a buff cast.
+    ctx.fillStyle = rgb(146, 140, 124);
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const v = 104 + random() * 84;
+      const warm = random() * 22;
+      ctx.fillStyle = rgb(v + warm, v + warm * 0.75, v - 4);
+      ctx.fillRect(x, y, 1 + random() * 1.6, 1 + random() * 1.4);
+    }
+    // The chippings: angular stones 2 to 7 cm across, fewer and smaller in the wheel lines, bigger and looser on the crown.
+    for (let i = 0; i < 5200; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const wheel = wheelness(x);
+      const crown = Math.abs(acrossOf(x)) < 0.42 ? 1 : 0;
+      const roll = random();
+      if (roll < wheel * 0.75) continue;
+      const r = (1.2 + random() * (2.6 + crown * 2.4)) * (1 - wheel * 0.45);
+      const v = 112 + random() * 92;
+      const buff = random() < 0.35 ? 18 + random() * 16 : random() * 8;
+      chip(x, y, r, rgb(v + buff, v + buff * 0.8, v - 6 + buff * 0.2), rgba(52, 48, 40, 0.45));
+    }
+    // The wheel lines: packed smooth and darker, a fine even grain with the odd fleck, soft at their sides.
+    for (const side of [-1, 1]) {
+      const cx = mid + side * 0.8 * P;
+      const band = ctx.createLinearGradient(cx - 0.36 * P, 0, cx + 0.36 * P, 0);
+      band.addColorStop(0, rgba(80, 74, 62, 0));
+      band.addColorStop(0.25, rgba(86, 80, 68, 0.42));
+      band.addColorStop(0.5, rgba(92, 86, 74, 0.5));
+      band.addColorStop(0.75, rgba(86, 80, 68, 0.42));
+      band.addColorStop(1, rgba(80, 74, 62, 0));
+      ctx.fillStyle = band;
+      ctx.fillRect(cx - 0.36 * P, 0, 0.72 * P, h);
+      for (let i = 0; i < 3800; i++) {
+        const x = cx + (random() + random() - 1) * 0.3 * P;
+        const v = 96 + random() * 48;
+        ctx.fillStyle = rgba(v, v - 3, v - 10, 0.55);
+        ctx.fillRect(x, random() * h, 1, 1 + random());
+      }
+    }
+    // Grass up the crown in broken runs, thickest in the middle, blades and tufts over the stone.
+    const blades = (x: number, y: number, n: number, spread: number, light: number): void => {
+      for (let i = 0; i < n; i++) {
+        const bx = x + (random() - 0.5) * spread;
+        const by = y + (random() - 0.5) * spread * 1.6;
+        const len = 4 + random() * 9;
+        const a = -Math.PI / 2 + (random() - 0.5) * 2.2;
+        const g = 92 + random() * 50 + light;
+        const col = rgba(g * 0.6, g, g * 0.38, 0.9);
+        wrapped(by, len + 1, (yy) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1 + random() * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(bx, yy);
+          ctx.lineTo(bx + Math.cos(a) * len, yy + Math.sin(a) * len);
+          ctx.stroke();
+        });
+      }
+    };
+    for (let y = random() * 60; y < h; y += 40 + random() * 160) {
+      const len = 60 + random() * 260;
+      const width = 0.12 + random() * 0.24;
+      for (let t = 0; t < len; t += 5) blades(mid + (random() - 0.5) * 0.1 * P, y + t, 7, width * P, 0);
+    }
+    // The ragged edges: the verge's grass grown over the stone, and the bigger stones the wheels have thrown out to lie along it.
+    for (const side of [-1, 1]) {
+      for (let y = 0; y < h; y += 2) {
+        const edge = edgeAt(y, side) * P;
+        const from = side < 0 ? 0 : mid + edge;
+        const to = side < 0 ? mid - edge : w;
+        ctx.fillStyle = rgba(64, 92, 40, 0.62);
+        ctx.fillRect(from, y, to - from, 2);
+        if (random() < 0.7) blades(mid + side * (edge + (random() - 0.35) * 0.18 * P), y, 3, 0.12 * P, 10);
+      }
+      for (let i = 0; i < 160; i++) {
+        const y = random() * h;
+        const x = mid + side * (edgeAt(y, side) - 0.1 - random() * 0.32) * P;
+        const v = 130 + random() * 70;
+        chip(x, y, 3 + random() * 6, rgb(v + 10, v + 6, v - 6), rgba(40, 38, 30, 0.5));
+      }
+    }
+  });
+}
+
+/**
+ * Snow lying on the farm, 0 to 1, as the ground has it (world.ts sets it with the terrain's): the hardcore's detail fades under it, so the snow
+ * on the stone track is the ground's own, smooth white.
+ */
+export const HARDCORE_SNOW = { value: 0 };
+
+/**
+ * The hardcore laid over the stone track's own ground (#1447): the ground keeps its paint, its light, its puddles, mud, frost and snow, and this
+ * brings it up or down by how much lighter or darker each texel of the hardcore is than the texture's mean (its smallest mipmap), so the track
+ * is as sharp from the seat as the texture. It is the old two-times-modulate detail layer: it draws `2 x texel x ground`, a mid-grey texel
+ * leaving the ground as it was, so it gives no light of its own and needs none. It fades to nothing by `far` metres, where the ground's
+ * paint is sharp enough, and at the strip's sides into the verge.
+ */
+export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?: number, far?: number } = {}): ShaderMaterial {
+  return new ShaderMaterial({
+    name: 'hardcore',
+    uniforms: { map: { value: map }, uSnow: HARDCORE_SNOW, uNear: { value: near }, uFar: { value: far } },
+    vertexShader: `varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vDist = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform sampler2D map;
+      uniform float uSnow;
+      uniform float uNear;
+      uniform float uFar;
+      varying vec2 vUv;
+      varying float vDist;
+      void main() {
+        // In the screen's own encoding, as the ground it falls on has been written in.
+        vec3 texel = pow(texture2D(map, vUv).rgb, vec3(1.0 / 2.2));
+        vec3 mean = pow(textureLod(map, vec2(0.5), 12.0).rgb, vec3(1.0 / 2.2));
+        vec3 shade = clamp(texel / max(mean, vec3(0.02)), 0.45, 1.75);
+        float side = smoothstep(0.0, 0.07, vUv.x) * smoothstep(1.0, 0.93, vUv.x);
+        float amount = (1.0 - smoothstep(uNear, uFar, vDist)) * side * (1.0 - 0.9 * uSnow);
+        gl_FragColor = vec4(mix(vec3(0.5), shade * 0.5, amount), 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: CustomBlending,
+    blendEquation: AddEquation,
+    blendSrc: DstColorFactor,
+    blendDst: SrcColorFactor,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    fog: false,
+  });
+}
+
+const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */
@@ -434,4 +618,5 @@ export const KIT: Kit = {
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
   ],
+  helpers: { hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
 };
