@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
+import { spareBaleSpike, spikeMaterials } from './kits/baleSpike.ts';
 import { timberTexture } from './kits/timber.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
@@ -797,17 +798,18 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }: 
       b.add(looseStraw, put(new THREE.PlaneGeometry(0.3 + random() * 0.4, 0.05).rotateX(-Math.PI / 2), px, ground(px, pz) + 0.02 + ((i + n) % 5) * 0.004, pz, random() * 3.14, 0.08 + random() * 0.1, 0.05 + random() * 0.1));
     }
   }
-  // The bale spike: a steel stand on a plate, a tapering spike on top, a gusset each side.
+  // A spare of the tractor's own bale spike (#1420), from the one builder its mast uses, parked on its stand with the spike pointing east along the
+  // stackyard; its stand's pins in the yard's galvanised steel. Merged into the yard's bag by material like the rest.
   {
     const { x, z } = P.spike;
-    const y0 = restingHeight(ground, x, z, 0.35, 0.35);
-    b.add(steel, put(worldBox(0.7, 0.04, 0.7, 0.5), x, y0 + 0.02, z));
-    b.add(steel, put(worldBox(0.1, 0.45, 0.1, 0.5), x, y0 + 0.27, z));
-    b.add(steel, put(new THREE.CylinderGeometry(0.012, 0.042, 1.2, 10), x, y0 + 1.07, z));
-    for (const s of [-1, 1]) {
-      b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x + s * 0.12, y0 + 0.2, z, 0, 0, s * -0.5));
-      b.add(steel, put(worldBox(0.035, 0.32, 0.035, 0.5), x, y0 + 0.2, z + s * 0.12, 0, s * 0.5, 0));
-    }
+    const y0 = restingHeight(ground, x, z, P.spike.hx, P.spike.hz);
+    const spare = spareBaleSpike({ ...spikeMaterials(random), pin: steel });
+    spare.position.set(x, y0, z);
+    spare.rotation.y = -Math.PI / 2;
+    spare.updateMatrixWorld(true);
+    spare.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.material instanceof THREE.Material) b.add(o.material, o.geometry.clone().applyMatrix4(o.matrixWorld));
+    });
     fixedBox(x, y0 + 0.5, z, P.spike.hx, 0.5, P.spike.hz, 0);
   }
   const group = b.group();

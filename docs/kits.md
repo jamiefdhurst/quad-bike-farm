@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-54 kit modules, 252 pieces.
+55 kit modules, 254 pieces.
 
 ## Kits by thing
 
@@ -115,11 +115,20 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
-| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 4 |
+| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 5 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 16 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
 | `chequerPlate` | Aluminium chequer plate, raised bars tiling every 12 cm in metre UVs, one shared material (a walking face, a pit cover) | nothing |  |  | 1 | 288 | 1 | 5 |
 | `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
+
+### The bale spike
+
+`src/world/kits/baleSpike.ts`: The tractor's bale spike on its carriage, and a spare of it parked on a stand.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `baleSpikeCarriage` | The spike and its carriage plate, built into a group in the tractor's frame: the tractor's mast and the spare both use it | parent, materials |  |  | 5 | 996 | 4 | 1 |
+| `spareBaleSpike` | A spare of the tractor's bale spike parked on a stand of two legs and a foot, for the stackyard | materials |  |  | 12 | 2,560 | 4 | 1 |
 
 ### Nature
 
@@ -303,7 +312,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
 | `buildYardGates` | The posts of the steel field gates at the yard's ways out, stone or timber with their hinge pins; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 504 | 4 | 1 |
 | `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 23 | 27,888 | 17 | 1 |
-| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 4 | 2,188 | 4 | 1 |
+| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 8 | 4,636 | 8 | 1 |
 
 ### The dairy farm
 

@@ -7,6 +7,7 @@ import { treadTyre } from './detail/tread.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { MF_WHEELS, MF_BONNET, MF_NOSE, MF_GRILLE, MF_NOSE_FACE, MF_LAMP, MF_PANEL, MF_COWL, MF_STEERING, MF_SEAT, MF_GUARD, MF_FOOT, MF_PEDALS, MF_LEVERS, MF_EXHAUST, MF_AIR, MF_ACCEL, MF_HANDBRAKE, cowlTop } from './hartleyBody.ts';
 import { addHeadlightBeams, addTailLights } from './quadModel.ts';
+import { baleSpikeCarriage, SPIKE_RAIL_Z, SPIKE_PLATE_Z } from '../world/kits/baleSpike.ts';
 
 // The old farm tractor (TODO 98): a three-cylinder diesel in red and grey (the Hartley 35; hartleyBody.ts has the
 // numbers), procedural like the quads: a red bonnet over a grey engine, a red cowl behind it with the instruments set straight into its
@@ -25,8 +26,9 @@ import { addHeadlightBeams, addTailLights } from './quadModel.ts';
 //
 // +Z is forward and +X is the rider's left.
 
-export const SPIKE_RAIL_Z = -1.78; // the bale spike's mast, behind the lift housing
-export const SPIKE_PLATE_Z = -1.85; // and its plate on the carriage, where the spike starts (it points out of the back)
+// The bale spike's mast, behind the lift housing, and its plate on the carriage, where the spike starts (it points out of the back): the spike and
+// its plate are the bale spike kit's, which the stackyard's spare is built from too (#1420).
+export { SPIKE_RAIL_Z, SPIKE_PLATE_Z };
 // The log splitter that takes the spike's place (items/logSplitter.ts), in the model's frame (y above the ground, the back at -z): a beam out
 // of the back with the ram's plate at its near end and the wedge at the far end; a round stands on its end between them.
 export const SPLITTER = { beamY: 0.95, beamTop: 1.02, faceZ: -2.05, stroke: 0.85, wedgeZ: -3.03, roundZ: -2.79, roundY: 1.17, roundR: 0.15 };
@@ -655,10 +657,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   rbox(0.6, 0.05, 0.05, 0.015, MAT.red, 0, 0.5, SPIKE_RAIL_Z, spikeMast); // and a foot bar across the bottom, so the rails are one frame
   const carriage = new THREE.Group();
   carriage.name = 'spikeCarriage';
-  rbox(0.64, 0.34, 0.05, 0.02, MAT.rust, 0, 0, SPIKE_PLATE_Z, carriage); // wide enough to reach the carriage blocks on the rails either side
-  for (const s of [-1, 1]) rbox(0.07, 0.5, 0.1, 0.02, MAT.red, s * 0.3, 0, SPIKE_RAIL_Z - 0.05, carriage);
-  add(new THREE.CylinderGeometry(0.014, 0.05, 1.5, 12).rotateX(-Math.PI / 2), MAT.steel, carriage).position.set(0, 0, SPIKE_PLATE_Z - 0.75);
-  add(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 12).rotateX(-Math.PI / 2), MAT.castDark, carriage).position.set(0, 0, SPIKE_PLATE_Z - 0.06);
+  baleSpikeCarriage(carriage, { plate: MAT.rust, block: MAT.red, spike: MAT.steel, boss: MAT.castDark }); // the spike and its plate, the stackyard's spare's too
   carriage.position.y = 1.1;
   carriage.userData.keep = true;
   spikeMast.add(carriage);
