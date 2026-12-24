@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
+import { litFromAbove, cottonHeadModel, tussockModel, rushModel, plantMaterial, moorPlantMaterial, MOOR_TUSSOCK } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
 import {
@@ -34,7 +36,9 @@ import type { Road, RoadNetwork } from './roads.ts';
 type MoorPlan = FarmLayout['moor'];
 
 /** The plants' materials by kind. */
-interface PlantMaterials { heather: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial }
+interface PlantMaterials {
+  heather: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
+}
 
 /** The plants, coloured for the day: their materials, and the cotton grass's heads once they are scattered and whether they show. */
 interface MoorPlants { mats: PlantMaterials; cottonGroup: THREE.Object3D | null; cottonShown: boolean }
@@ -43,6 +47,7 @@ interface MoorPlants { mats: PlantMaterials; cottonGroup: THREE.Object3D | null;
 type Bare = (x: number, z: number) => boolean;
 
 const WALL_HEIGHT_FALLBACK = 1.35;
+const WHITE = new THREE.Color(0xffffff);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.92, metalness: 0, ...extra });
@@ -281,9 +286,9 @@ function heatherGeometry(random: () => number): THREE.BufferGeometry {
 function buildPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'> & Partial<Pick<BuildContext, 'streamFor' | 'later'>>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare,
 ): MoorPlants {
-  const lambert = (extra: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
-  // The fronds' own vertex colours are the hill's greens: here the day's colour is the whole of it, so they are left off.
-  const mats: PlantMaterials = { heather: lambert(), bracken: lambert({ vertexColors: false, side: THREE.DoubleSide }), tussock: lambert({ vertexColors: false, side: THREE.DoubleSide }), cotton: new THREE.MeshLambertMaterial({ color: 0xffffff }) };
+  // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint; the heather
+  // is its old dome, by vertex colour, until #2210, and the bracken its old fronds, tinted by the day alone, until #2210 too.
+  const mats: PlantMaterials = { heather: new THREE.MeshLambertMaterial({ vertexColors: true }), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: litFromAbove(plantMaterial()), rush: litFromAbove(plantMaterial()), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;
@@ -296,7 +301,24 @@ function buildPlants(
   return plants;
 }
 
-/** Scatters the heather, bracken, tussocks and cotton grass over the common; returns the cotton grass's heads, which show only in their season. */
+/** Draws `n` from `random` and throws them away: the draws an old plant's shape took from the plants' stream, so everything after it stands where it stood. */
+const skipDraws = (random: () => number, n: number): void => { for (let i = 0; i < n; i++) random(); };
+/** The draws the tussocks' old shape took (#1430): its 9 blades, 3 each. */
+const OLD_DRAWS = { tussock: 27 };
+
+/** Splits instances, with their colours, into those `pick` takes and the rest, each in the order it had. */
+interface Instances { matrices: THREE.Matrix4[], colors: THREE.Color[] }
+function splitBy(set: Instances, pick: (m: THREE.Matrix4, i: number) => boolean): Instances[] {
+  const bag = (): Instances => ({ matrices: [], colors: [] });
+  const out = [bag(), bag()];
+  set.matrices.forEach((m, i) => { const o = out[pick(m, i) ? 0 : 1]; o.matrices.push(m); o.colors.push(set.colors[i]); });
+  return out;
+}
+
+/**
+ * Scatters the heather, bracken, tussocks and cotton grass over the common; returns the cotton grass's heads, which show only in their season.
+ * The tussocks', rushes' and cotton grass's shapes are the nature kit's, from a stream of their own (#1430), so where they stand is as it was.
+ */
 function scatterPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare, mats: PlantMaterials,
 ): THREE.Object3D {
@@ -326,6 +348,8 @@ function scatterPlants(
   });
   scene.add(drawDistance.add(tiledInstances(heatherGeometry(random), mats.heather, heather.matrices, { colors: heather.colors, name: 'moor heather' }), 'roughDistance'));
 
+  const shapes = streamFor('moor plant shapes');
+
   // Bracken on the lower slopes.
   const fronds = frondGeometry(random, 4, 0.95, 0.17, 0.45);
   const bracken = scatter(6500, (x, z) => random() < moor.brackenAt(x, z), (x, z, m, col) => {
@@ -336,13 +360,15 @@ function scatterPlants(
   scene.add(drawDistance.add(tiledInstances(fronds, mats.bracken, bracken.matrices, { colors: bracken.colors, name: 'moor bracken' }), 'roughDistance'));
 
   // Cotton grass, rushes and tussocks in the flushes, and the white heads of the cotton grass on stalks over them.
-  const tussockGeo = frondGeometry(random, 9, 0.5, 0.03, 0.55);
+  skipDraws(random, OLD_DRAWS.tussock);
   const tufts = scatter(6500, (x, z) => random() < moor.wetAt(x, z) * 0.9, (x, z, m, col) => {
     const s = 0.7 + random() * 0.9;
     m.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.8), s));
     col.push(light(0.65, 1));
   });
-  scene.add(drawDistance.add(tiledInstances(tussockGeo, mats.tussock, tufts.matrices, { colors: tufts.colors, name: 'moor tussocks' }), 'roughDistance'));
+  const [rushes, tussocks] = splitBy(tufts, (_m, i) => i % 3 === 0); // a third of them soft rushes, standing up dark among the grass
+  scene.add(drawDistance.add(placeInNumbers({ geometry: tussockModel(shapes, MOOR_TUSSOCK), material: mats.tussock }, tussocks.matrices, { colors: tussocks.colors, name: 'moor tussocks' }), 'roughDistance'));
+  scene.add(drawDistance.add(placeInNumbers({ geometry: rushModel(shapes, { height: 0.8, stems: 28, onStem: true }), material: mats.rush }, rushes.matrices, { colors: rushes.colors, name: 'moor rushes' }), 'roughDistance'));
   const heads: THREE.Matrix4[] = [];
   for (const m of tufts.matrices) {
     if (random() < 0.5) continue;
@@ -351,7 +377,7 @@ function scatterPlants(
     const s = 0.05 + random() * 0.03;
     heads.push(matrixAt(x, heights.heightAt(x, z) + 0.32 + random() * 0.22, z, 0, s, s * 1.3, s));
   }
-  const cottonGroup = drawDistance.add(tiledInstances(new THREE.IcosahedronGeometry(1, 0), mats.cotton, heads, { name: 'moor cotton grass' }), 'roughDistance');
+  const cottonGroup = drawDistance.add(placeInNumbers({ geometry: cottonHeadModel(), material: mats.cotton }, heads, { name: 'moor cotton grass' }), 'roughDistance');
   scene.add(cottonGroup);
   return cottonGroup;
 }
@@ -490,7 +516,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     plants.mats.heather.color.setHex(k.heather);
     plants.mats.bracken.color.setHex(k.bracken);
-    plants.mats.tussock.color.setHex(k.tussock);
+    plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.75); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.mats.cotton.color.setHex(0xf4f2ea);
     plants.cottonShown = k.cotton > 0.05;
     if (plants.cottonGroup) plants.cottonGroup.visible = plants.cottonShown;
