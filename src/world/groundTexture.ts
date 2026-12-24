@@ -63,7 +63,7 @@ export interface TrackPlan {
 
 /** What an old drive has that the plain road does not: see `planWear`. */
 export interface RoadWear {
-  patches?: Array<HandLaid<RoadPoint & { w: number, l: number, tone: number, shade: number }>>;
+  patches?: Array<HandLaid<RoadPoint & { w: number, l: number, tone: number, shade: number }> & { over?: boolean }>;
   gravel?: Float64Array;
   potholes?: Array<XZ & { r: number, tilt: number, rim: number }>;
   washes?: Array<{ smears: Array<XZ & { rx: number, rz: number, a: number }>, straw: Array<XZ & { yaw: number, len: number }> }>;
@@ -1972,6 +1972,12 @@ function planWear(road: GroundRoad, random: Random): RoadWear {
       const at = pt(s, across);
       out.patches.push(handLaid({ ...at, w: size * (0.8 + random() * 0.6), l: size, tone: random() < 0.6 ? 0 : 1, shade: 0.5 + random() * 0.5 }, i, road.halfWidth, across));
     }
+    // One dealt where an earlier one already lies is `over` it, and neither the paint nor the layer lays it, as the two would darken each other
+    // into one black two-toned hatch; it is still dealt, so what the stream deals after it is where it was.
+    const reach = (q: HandLaid<RoadPoint>): number => Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
+    out.patches.forEach((q, i) => {
+      if (out.patches?.slice(0, i).some((o) => !o.over && Math.hypot(o.x - q.x, o.z - q.z) < reach(o) + reach(q))) q.over = true;
+    });
   }
   if (road.edge === 'gravel') {
     // Where the edge has broken up: grit and stones across the margin, thickest at the tarmac's edge and scattering out over the verge.
@@ -2064,7 +2070,7 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
   }
   // Repairs laid by hand: a different tarmac let in, its edge sealed with a band of tar (sharp from the seat in the layer over it, tarmacTracks.ts).
   for (const q of plan.patches ?? []) {
-    if (!c.inWin(q.x, q.z, 2.5)) continue;
+    if (q.over || !c.inWin(q.x, q.z, 2.5)) continue;
     ctx.beginPath();
     q.outline.forEach((p, k) => {
       const [px, pz] = c.toPx(p.x, p.z);

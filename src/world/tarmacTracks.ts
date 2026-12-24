@@ -18,25 +18,21 @@ import { streamFor } from './propStreams.ts';
 const SEAM = 0.09;
 const SEAM_SHADE = 0.8;
 /** A repair's own fill: a newer, darker binder with its chippings less proud (how much of the layer's texture still shows through it). */
-const FILL_SHADE = 0.93;
-const FILL_TEXTURE = 0.45;
+const FILL_SHADE = 0.95;
+const FILL_TEXTURE = 0.3;
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
 const STRAW = 0.012;
 const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
 
 /**
  * The marks laid sharp over a tarmac road's layer from its plan (`planRoad`): each repair's sealed seam, a band `SEAM` wide just inside its outline,
- * and each stalk of straw carried out of a gateway (`washes`). A repair laid over one before it is left to the paint, as the two marks would darken
- * each other into one black hatch. Pure: the same marks from the same plan.
+ * and each stalk of straw carried out of a gateway (`washes`). A repair dealt `over` an earlier one is not laid. Pure: the same marks from the same plan.
  */
 export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
   const marks: DetailMark[] = [];
-  const laid: Array<{ x: number, z: number, r: number }> = [];
   for (const q of plan.patches ?? []) {
+    if (q.over) continue;
     const ring = q.outline;
-    const reach = Math.max(...ring.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
-    if (laid.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < o.r + reach)) continue;
-    laid.push({ x: q.x, z: q.z, r: reach });
     const cx = ring.reduce((t, p) => t + p.x, 0) / ring.length;
     const cz = ring.reduce((t, p) => t + p.z, 0) / ring.length;
     const inner = ring.map((p) => {
