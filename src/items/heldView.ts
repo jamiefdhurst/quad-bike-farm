@@ -74,14 +74,23 @@ const TOOLS_HELD: Record<string, HeldEntry> = {
 
 /**
  * The sizes a new part off the spares shelf is held at (#2189): `r` is the most it reaches from its middle, `at` where that middle is held.
- * A plug, a jet, a bearing or a core is small; a tube, a belt or a gasket's box middling; a quad's tyre large and a tractor's huge.
+ * A plug or a jet is small; a core on its card, a piston, a boxed bearing or gasket, a tube or a belt middling; a quad's tyre large and a tractor's huge.
  */
-export const NEW_PART_SIZES: Record<string, { r: number, at: Vec3 }> = {
-  small: { r: 0.08, at: [0.08, -0.2, -0.32] },
-  medium: { r: 0.2, at: [0.12, -0.33, -0.55] },
-  large: { r: 0.4, at: [0.2, -0.55, -0.95] },
-  huge: { r: 0.8, at: [0.3, -1.0, -1.8] },
+export const NEW_PART_SIZES: Record<string, { r: number, at: Vec3, top?: number }> = {
+  // Shot from the player's eye (#2220), each part at its own size: a plug or a jet in your fingers at the foot of the view, its hex in it;
+  // the middling ones a little further; a tyre held up face on, only its top in view, the middle clear. A tyre is held by its own height, its
+  // top at `top` (newPartHeight), so a kid's shows as a quad's does; not a middling part, which held so floated whole in view, unheld.
+  small: { r: 0.055, at: [0.07, -0.2, -0.3] },
+  medium: { r: 0.22, at: [0.1, -0.3, -0.45] },
+  large: { r: 0.42, at: [0.1, -0.6, -0.7], top: -0.345 },
+  huge: { r: 0.6, at: [0.12, -0.72, -0.85], top: -0.38 },
 };
+
+/** How high a new part of size `size` is held, in the camera's space, its own half-height `h` (as held) below the size's `top`. */
+export function newPartHeight(size: string, h: number): number {
+  const e = NEW_PART_SIZES[size];
+  return e.top === undefined ? e.at[1] : e.top - h;
+}
 
 /** The size a new part of reach `r` is held at: the smallest that takes it. */
 export function newPartSize(r: number): string {

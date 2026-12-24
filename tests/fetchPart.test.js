@@ -8,7 +8,7 @@ import { NewParts } from '../src/workshop/newParts.ts';
 import { buildSparesModel } from '../src/workshop/sparesModel.ts';
 import { buildTyreRackModel } from '../src/workshop/tyreRackModel.ts';
 import { MaterialPool } from '../src/core/materialPool.ts';
-import { HELD } from '../src/items/heldView.ts';
+import { HELD, VIEW, framing, newPartHeight } from '../src/items/heldView.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // A new part is fetched from the spares shelf before it is fitted by hand (#2189): the step that fits it wants it in your hands.
@@ -239,7 +239,7 @@ function racks(want = null) {
     scene, camera: new THREE.PerspectiveCamera(), interaction: { add: (i) => (items.push(i), i) },
     get handsFull() { return !!sp.inHand; },
     player: { isRiding: false, position: new THREE.Vector3(0, 0, 2), yaw: 0 },
-    world: { heightAt: () => 0 }, input: { wasPressed: (c) => pressed.has(c) }, audioHub: { useCue: vi.fn() },
+    world: { heightAt: () => 0, floorTopAt: () => 0.011 }, input: { wasPressed: (c) => pressed.has(c) }, audioHub: { useCue: vi.fn() },
     bench: { hand: { hand: job, materials: pool } },
     toolbox: { proxy: new THREE.Mesh(), model: boxModel, held: false, carried: false, open: 1 },
   };
@@ -321,5 +321,73 @@ describe('the new part on the racks, in your hands and in the toolbox (#2189)', 
     t.offering('Pick up the new drive belt').interact();
     expect(t.sp.inHand).toMatchObject({ id: 'belt', n: 1 });
     expect(t.sp.count('belt')).toBe(1);
+  });
+
+  it('held and put down, a part is its own size, not the rack\'s bigger one: a plug lies on its side, and a tyre is held face on (#2220)', () => {
+    const t = racks({ id: 'plug', n: 1 });
+    expect(t.np.units.plug[0].scale.x).toBeGreaterThan(2); // the rack draws its plugs bigger, to be seen across the barn
+    t.offering('Take a new spark plug').interact();
+    expect(t.np.models.plug.held.children[0].scale.toArray()).toEqual([1, 1, 1]);
+    t.np.putDown();
+    const lying = new THREE.Box3().setFromObject(t.np.models.plug.lying).getSize(new THREE.Vector3());
+    expect(Math.max(lying.x, lying.z)).toBeCloseTo(0.094, 2); // the plug's length, along the floor
+    expect(lying.y).toBeLessThan(0.03);
+    const tyre = t.np.models.tyreQuad.held.children[0];
+    tyre.updateMatrix();
+    const face = tyre.geometry.boundingBox.clone().applyMatrix4(tyre.matrix).getSize(new THREE.Vector3());
+    expect(face.z).toBeLessThan(Math.min(face.x, face.y)); // its tread's width toward you, its round face to you
+    expect(face.y).toBeGreaterThan(0.5);
+  });
+
+  it('the glowing plug is drawn toward the glow\'s colour by the tint, and a tint moved in the Tune tab shows at once (#2220)', () => {
+    const t = racks({ id: 'plug', n: 1 });
+    t.np.update(0.1);
+    const mesh = t.np.glow.glowing[0];
+    const own = t.np.glow.own.get(mesh);
+    expect(mesh.material.color.equals(own.color)).toBe(false); // the copy, tinted; the plug's own material untouched
+    t.np.params.glowTint = 0;
+    t.np.update(0.1);
+    expect(t.np.glow.glowing[0].material.color.equals(t.np.glow.own.get(t.np.glow.glowing[0]).color)).toBe(true);
+  });
+
+  it('a tyre is held by its own height, so a kid\'s shows as much as a quad\'s, each with its underside out of shot (#2220)', () => {
+    const t = racks();
+    const top = (id) => {
+      t.sp.counts[id] = Math.max(1, t.sp.count(id));
+      t.sp.toHand(id, 1);
+      t.np.sync();
+      const m = t.np.models[id];
+      const y = m.held.position.y + m.h;
+      t.sp.putBack();
+      t.np.sync();
+      return y;
+    };
+    expect(t.np.models.tyreKid.size).toBe(t.np.models.tyreQuad.size);
+    expect(t.np.models.tyreKid.h).toBeLessThan(t.np.models.tyreQuad.h - 0.05);
+    expect(top('tyreKid')).toBeCloseTo(top('tyreQuad'), 6);
+    // Every tyre where it is really held: its underside, where your hands would be, out of shot and its top in view, from 4:3 to 21:9.
+    for (const [id, m] of Object.entries(t.np.models)) {
+      if (m.size !== 'large' && m.size !== 'huge') continue;
+      const e = HELD[`newPart:${m.size}`];
+      const child = m.held.children[0];
+      child.updateMatrix();
+      const b = child.geometry.boundingBox.clone().applyMatrix4(child.matrix); // its box as held, face on
+      const corners = [b.min.x, b.max.x].flatMap((x) => [b.min.z, b.max.z].map((z) => [x, b.min.y, z]));
+      const placed = { ...e, at: [e.at[0], newPartHeight(m.size, m.h), e.at[2]], grip: corners, show: [[0, m.h * 0.6, 0]] };
+      for (const aspect of VIEW.aspects) {
+        const { grip, show } = framing(placed, aspect);
+        expect(grip, `${id}: its underside shows`).toBeLessThanOrEqual(-0.03);
+        expect(show, `${id}: its top is out of view`).toBeGreaterThanOrEqual(0.05);
+      }
+    }
+  });
+
+  it('a part put down lies on the top of the floor, the barn slab, not on the ground under it (#2220)', () => {
+    const t = racks({ id: 'gasket', n: 1 });
+    t.offering('Take a new').interact();
+    t.np.putDown();
+    const lying = t.np.models.gasket.lying;
+    expect(t.sp.out[0].y).toBe(0.011);
+    expect(new THREE.Box3().setFromObject(lying).min.y).toBeCloseTo(0.011, 6);
   });
 });

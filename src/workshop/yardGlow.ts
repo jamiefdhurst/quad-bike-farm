@@ -158,8 +158,12 @@ export class YardGlow {
     return [...this.own].filter(([m, own]) => m.material === this.copies.get(own)).map(([m]) => m);
   }
 
-  /** `meshes` glow, and only they: each on the copy of its own material, taken from `pool`. */
-  show(meshes: Iterable<THREE.Mesh>, pool: MaterialPool): void {
+  /**
+   * `meshes` glow, and only they: each on the copy of its own material, taken from `pool`, its colour drawn `tint` of the way toward the
+   * glow's (none for the open toolbox's; the new part's rack, #2220, where emissive alone left a white plug white by day). The pool copies
+   * its source again on the next take, so the tint goes with the copy.
+   */
+  show(meshes: Iterable<THREE.Mesh>, pool: MaterialPool, tint = 0): void {
     this.clear();
     this.pool = pool;
     for (const m of meshes) {
@@ -178,6 +182,7 @@ export class YardGlow {
           this.spareColours.set(copy, spare);
           copy.emissive = this.colour;
         }
+        if (tint > 0 && 'color' in copy && copy.color instanceof THREE.Color) copy.color.lerp(GLOW, tint);
         this.copies.set(own, copy);
       }
       this.own.set(m, own);

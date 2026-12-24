@@ -6,7 +6,7 @@
 // built in play; the glow borrows the job by hand's material pool, as the open toolbox's does (yardGlow.ts).
 
 import * as THREE from 'three';
-import { holdInView, newPartSize } from '../items/heldView.ts';
+import { holdInView, newPartHeight, newPartSize } from '../items/heldView.ts';
 import { YardGlow } from './yardGlow.ts';
 import { ON_SHELF, PARTS, PART_IDS, TYRE_IDS, newParts, type PartLot, type Spares } from './spares.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
@@ -24,25 +24,51 @@ export interface NewPartsGame {
   interaction: ItemInteraction;
   handsFull: boolean;
   player: { isRiding: boolean, position: THREE.Vector3, yaw: number };
-  world: { heightAt(x: number, z: number): number };
+  world: { floorTopAt(x: number, z: number): number }; // the barn slab's top inside the barn, the ground outside
   input?: { wasPressed(code: string): boolean } | null;
   audioHub?: { useCue?(name: string): void } | null;
   bench?: { hand?: { hand: WantingJob | null, materials: MaterialPool } | null } | null;
   toolbox?: { proxy: THREE.Object3D, model: THREE.Object3D, held: boolean, carried?: boolean, open: number } | null;
 }
 
-/** A model centred on its own middle, so the held pose's `r` is how far it reaches from there. */
-function centred(model: THREE.Object3D): { group: THREE.Group, r: number } {
+/** The glow on the rack (#2220): by day the job's emissive on a white plug only whitened it, so a glowing part is drawn toward the glow's colour too. */
+export const DEFAULT_NEW_PART_PARAMS = {
+  glowStrength: 0.5, // the rack's pulse, times a job by hand's step part's (at 1 a tyre stack's top was a flat orange block with no tread)
+  glowTint: 0.6, // how far a glowing part's own colour is drawn toward the glow's: lit, so a tyre keeps its tread, and steady, so by day it isn't lost at the pulse's foot
+};
+export type NewPartParams = typeof DEFAULT_NEW_PART_PARAMS;
+export const NEW_PART_PARAM_RANGES = { glowStrength: [0, 2, 0.05], glowTint: [0, 1, 0.05] } as const;
+
+/** How a part's copy is turned: held with a flat face to you, or lying on its broadest face. */
+type Face = 'held' | 'lying';
+
+/**
+ * A model at its own size (the rack draws some bigger, a plug 2.2 times, to be seen across the barn), centred on its own middle, so the held
+ * pose's `r` is how far it reaches from there (#2220). Held, a flat thing (a tyre, a tube, a boxed gasket) turns its broad face to you; lying,
+ * anything lies on its broadest face (a plug on its side, a belt flat), as it would put down.
+ */
+function centred(model: THREE.Object3D, face: Face): { group: THREE.Group, r: number, h: number } {
   const group = new THREE.Group();
   model.position.set(0, 0, 0);
   model.rotation.set(0, 0, 0);
+  model.scale.set(1, 1, 1);
   model.traverse((o) => (o.visible = true));
+  model.updateMatrixWorld(true);
+  const s = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+  const dims = [s.x, s.y, s.z];
+  const thin = dims.indexOf(Math.min(...dims));
+  const flat = Math.min(...dims) < 0.5 * [...dims].sort((a, b) => a - b)[1];
+  if (face === 'lying' && thin === 0) model.rotation.z = Math.PI / 2;
+  if (face === 'lying' && thin === 2) model.rotation.x = Math.PI / 2;
+  if (face === 'held' && flat && thin === 0) model.rotation.y = Math.PI / 2;
+  if (face === 'held' && flat && thin === 1) model.rotation.x = Math.PI / 2;
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const mid = box.getCenter(new THREE.Vector3());
   model.position.sub(mid);
   group.add(model);
-  return { group, r: box.getSize(new THREE.Vector3()).length() / 2 };
+  const size = box.getSize(new THREE.Vector3());
+  return { group, r: size.length() / 2, h: size.y / 2 };
 }
 
 /** The racks, as built and placed in the barn: the parts rack's units by part and the tyre rack's stacks by size, and the tyre rack's target. */
@@ -58,15 +84,17 @@ export class NewParts {
   declare spares: Spares;
   declare unseen: THREE.Material;
   declare units: Record<string, THREE.Object3D[]>;
-  declare models: Record<string, { held: THREE.Group, lying: THREE.Group, size: string }>;
+  declare models: Record<string, { held: THREE.Group, lying: THREE.Group, size: string, h: number }>;
   declare lyingProxies: Record<string, THREE.Mesh>;
   declare wellProxy: THREE.Mesh | null;
   declare glow: YardGlow;
   declare glowing: string;
   declare seen: string;
+  declare params: NewPartParams;
 
   constructor(game: NewPartsGame, racks: Racks, spares: Spares) {
     this.game = game;
+    this.params = { ...DEFAULT_NEW_PART_PARAMS };
     this.spares = spares;
     this.unseen = racks.unseen;
     const shown: Record<string, THREE.Object3D[]> = racks.parts.userData.shown ?? {};
@@ -75,13 +103,13 @@ export class NewParts {
     this.models = {};
     this.lyingProxies = {};
     for (const id of ON_SHELF) {
-      const unit = this.units[id]?.[0];
+      const unit = this.units[id]?.at(-1); // the last: a gasket's and a bearing's are boxed, where the first stands open in its tray
       if (!unit) continue;
       // A tyre is one of its stack's: the stack's own geometry and material, lying axle up as it does on the rack.
       const copy = (): THREE.Object3D => (unit instanceof THREE.InstancedMesh ? new THREE.Mesh(unit.geometry, unit.material) : unit.clone());
-      const held = centred(copy());
-      const lying = centred(copy());
-      this.models[id] = { held: held.group, lying: lying.group, size: newPartSize(held.r) };
+      const held = centred(copy(), 'held');
+      const lying = centred(copy(), 'lying');
+      this.models[id] = { held: held.group, lying: lying.group, size: newPartSize(held.r), h: held.h };
       held.group.name = `new-${id}`;
       lying.group.name = `new-${id}-lying`;
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.3), this.unseen);
@@ -214,7 +242,7 @@ export class NewParts {
     this.sync();
   }
 
-  /** G: the new part in your hands goes down at your feet (beside one of the same already lying there, which joins it). */
+  /** G: the new part in your hands goes down at your feet on the floor's top (the barn slab stands 11 mm proud of the ground, #2220), beside one of the same already lying there, which joins it. */
   putDown(): void {
     const lot = this.spares.inHand;
     if (!lot) return;
@@ -225,7 +253,7 @@ export class NewParts {
     const old = this.lying(lot.id);
     if (old) this.spares.move(old, 'hand', old.n); // the one already lying comes with it, so the two lie together where this one goes
     const all = this.spares.inHand;
-    if (all) this.spares.move(all, 'ground', all.n, { x, z, yaw, y: this.game.world.heightAt(x, z) });
+    if (all) this.spares.move(all, 'ground', all.n, { x, z, yaw, y: this.game.world.floorTopAt(x, z) });
     this.game.audioHub?.useCue?.('putDown');
     this.sync();
   }
@@ -239,6 +267,7 @@ export class NewParts {
       if (held && m.held.parent !== g.camera) {
         g.camera.add(m.held);
         holdInView(m.held, `newPart:${m.size}`);
+        m.held.position.y = newPartHeight(m.size, m.h); // by its own height, so the smaller ones of a size don't sink (#2220)
       } else if (!held) m.held.removeFromParent();
       const lot = this.lying(id);
       const proxy = this.lyingProxies[id];
@@ -262,13 +291,14 @@ export class NewParts {
     if (lots !== this.seen) this.sync(); // moved by something else: a job fitting it, a farm loaded with it back on the shelf
     const pool = this.game.bench?.hand?.materials;
     const w = this.wanted();
-    const want = w && !this.spares.inHand && pool ? `${w.id}:${this.spares.count(w.id)}` : '';
+    // The tint in the key too, so moving it in the Tune tab shows the glow again with it (it goes on as the glow is shown, #2220).
+    const want = w && !this.spares.inHand && pool ? `${w.id}:${this.spares.count(w.id)}:${this.params.glowTint}` : '';
     if (want !== this.glowing) {
       this.glowing = want;
       this.glow.clear();
-      if (want && w && pool) this.glow.show(this.meshesOf(w.id), pool);
+      if (want && w && pool) this.glow.show(this.meshesOf(w.id), pool, this.params.glowTint);
     }
-    if (this.glow.lit) this.glow.tick(dt, 1);
+    if (this.glow.lit) this.glow.tick(dt, this.params.glowStrength);
   }
 
   /** The meshes of a part's units on the rack that are there to see (as many as the shelf has), or its size's stack of tyres. */
