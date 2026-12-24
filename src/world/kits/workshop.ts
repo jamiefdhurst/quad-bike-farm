@@ -35,6 +35,7 @@ import { reflectiveTapeTexture } from '../villageTextures.ts';
 import { timberTexture } from './timber.ts';
 import { oilStainTexture } from './ground.ts';
 import { materialBall, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
+import { Parts } from '../parts.ts';
 
 export const WORKSHOP_STUFFS = ['paint', 'steel', 'heat', 'rubber', 'plastic', 'cone', 'mesh'] as const;
 export type WorkshopStuff = typeof WORKSHOP_STUFFS[number];
@@ -1013,6 +1014,138 @@ export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: n
   return geo;
 }
 
+/** Where a clamp lies: the middle of its pivot on the surface (y its underside) and its turn, its jaws towards -z before the turn. */
+export interface ClampSpot { x: number; y: number; z: number; ry?: number }
+
+/** Oil run down a side (#1411): dark amber, wet and glossy, only a little see-through, for a run down a can or a bottle laid a hair off it. */
+export function wetOilMaterial(): THREE.MeshStandardMaterial {
+  const old = flat.get('wetOil');
+  if (old) return old;
+  const m = new THREE.MeshStandardMaterial({ color: '#3a2205', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.name = 'workshop wetOil';
+  flat.set('wetOil', m);
+  return m;
+}
+
+/**
+ * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
+ * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
+ */
+export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const index: number[] = [];
+  const tangent = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const last = path.length - 1;
+  path.forEach(([p, n], i) => {
+    tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
+    side.crossVectors(tangent, n).normalize();
+    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
+    for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
+      pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
+    }
+    if (i > 0) {
+      const a = (i - 1) * 3;
+      const b = i * 3;
+      index.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); // wound to face out along the normals
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); // none drawn, but a merge wants one
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The clamps' metal (#1411): a crocodile clamp's copper-plated jaws and its steel pin and spring in one material, told apart by vertex colour. */
+function clampMetal(): THREE.MeshStandardMaterial {
+  const old = flat.get('clampMetal');
+  if (old) return old;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.75 });
+  m.name = 'workshop clampMetal';
+  flat.set('clampMetal', m);
+  return m;
+}
+
+/** Gives every corner of `geo` the colour `hex`, for a material drawn in its vertex colours. */
+function tinted<G extends THREE.BufferGeometry>(geo: G, hex: string): G {
+  const c = new THREE.Color(hex);
+  const n = geo.getAttribute('position').count;
+  const rgb = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) rgb.set([c.r, c.g, c.b], i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  return geo;
+}
+
+const CLAMP_COPPER = '#c98250';
+const CLAMP_FOLD = '#9a5c30';
+const CLAMP_STEEL = '#b4b7ba';
+
+/**
+ * A crocodile clamp lying on its side (#1411), as on jump leads, a booster pack and a battery charger: two halves on a steel pivot pin, each a
+ * copper-plated jaw with a row of teeth cut along its inner edge and a fold along its back, and a moulded handle in `handle` flaring out behind
+ * the pivot, opened by `open` radians so the gap between the teeth shows; a steel spring coiled round the pin over the halves, its legs pressing
+ * on the handles. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, the metal in one material
+ * by vertex colour, so a model's clamps cost its handle's material and that one. The cable meets the handles' end at +z, about size / 2 behind
+ * the pivot. `upright` stands it on the edge of its handles, as one dropped on a bench mostly lies, its jaws opening upwards: the teeth and
+ * the gap between them then show from the side as well as from above.
+ */
+export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12, upright = false): Parts {
+  const k = size / 0.15;
+  const metal = clampMetal();
+  const handleT = 0.024 * k;
+  const jawT = 0.014 * k;
+  // A flat profile (x across, v along the clamp, +v to the handle) laid flat: v becomes z and its thickness y, its foot `lift` off y = 0.
+  const slab = (points: ReadonlyArray<readonly [number, number]>, t: number, lift: number): THREE.BufferGeometry => {
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, v]) => new THREE.Vector2(x * k, v * k))), { depth: t, bevelEnabled: false, steps: 1 });
+    geo.rotateX(Math.PI / 2);
+    geo.translate(0, t + lift, 0);
+    return geo;
+  };
+  const up = new THREE.Vector3(0, 1, 0);
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, sides: number): THREE.BufferGeometry => {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const geo = new THREE.CylinderGeometry(r, r, d.length(), sides);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()));
+    return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  };
+  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y + (upright ? 0.025 * k : 0), at.z), new THREE.Quaternion().setFromAxisAngle(up, at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  if (upright) base.multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -handleT / 2, 0));
+  const pivotZ = -0.008 * k;
+  const small = k < 0.8; // a charger's or a pack's: fewer teeth and turns, no fold, as they are seen from further off
+  const springY = handleT + 0.0015 * k;
+  for (const s of [-1, 1]) {
+    const turn = new THREE.Matrix4().makeRotationY((-s * open) / 2); // the jaws part, the handles close in
+    const place = (geo: THREE.BufferGeometry): THREE.BufferGeometry => geo.applyMatrix4(turn).applyMatrix4(base);
+    // The jaw: its back edge from the tip to the pivot, then its inner edge back to the tip cut into ten teeth.
+    const jaw: Array<[number, number]> = [[s * 0.009, -0.08], [s * 0.015, -0.062], [s * 0.017, -0.014], [s * 0.016, -0.002], [s * 0.0045, -0.002]];
+    const teeth = small ? 6 : 10;
+    for (let i = 0; i < teeth; i++) {
+      const v = -0.01 - (i * 0.068) / teeth;
+      jaw.push([s * 0.0062, v], [s * 0.0002, v - 0.034 / teeth]); // the points all but touch when the jaws are shut
+    }
+    jaw.push([s * 0.0025, -0.08]);
+    parts.add(metal, tinted(place(slab(jaw, jawT, (handleT - jawT) / 2)), CLAMP_COPPER));
+    // The fold along the jaw's back, where the plate is turned over: a raised rib, darker.
+    if (!small) parts.add(metal, tinted(place(new THREE.BoxGeometry(0.004 * k, 0.003 * k, 0.056 * k).translate(s * 0.0118 * k, (handleT + jawT) / 2 + 0.0012 * k, -0.042 * k)), CLAMP_FOLD));
+    // The handle: a plain moulded lever behind the pivot, easing out a little to its rounded end.
+    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.016, 0.03], [s * 0.017, 0.068], [s * 0.014, 0.076], [s * 0.008, 0.076], [s * 0.005, 0.03]], handleT, 0)));
+    // The spring's leg, from the coil back along the handle, pressing it out.
+    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.002 * k, pivotZ), new THREE.Vector3(s * 0.011 * k, handleT + 0.0012 * k, 0.03 * k), 0.0016 * k, small ? 3 : 5)), CLAMP_STEEL));
+  }
+  // The pin through both halves, riveted over at its top, and the spring coiled round it three turns.
+  parts.add(metal, tinted(new THREE.CylinderGeometry(0.0032 * k, 0.0032 * k, handleT + 0.012 * k, 6).translate(0, (handleT + 0.012 * k) / 2 - 0.0005, pivotZ).applyMatrix4(base), CLAMP_STEEL));
+  if (!small) parts.add(metal, tinted(new THREE.CylinderGeometry(0.0052 * k, 0.0056 * k, 0.002 * k, 10).translate(0, handleT + 0.012 * k, pivotZ).applyMatrix4(base), CLAMP_STEEL));
+  const coil: THREE.Vector3[] = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * 3 * Math.PI * 2;
+    coil.push(new THREE.Vector3(0.0085 * k * Math.cos(a), springY + 0.017 * k * (i / 36), pivotZ + 0.0085 * k * Math.sin(a)));
+  }
+  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 42, 0.0016 * k, small ? 3 : 4).applyMatrix4(base), CLAMP_STEEL));
+  return parts;
+}
+
 /** What the workshop kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Workshop',
@@ -1068,6 +1201,15 @@ export const KIT: Kit = {
     {
       name: 'gardenHoseMaterial', about: 'A green garden hose, ribbed, with a yellow maker\'s stripe along it, for a tube whose u runs along it', takes: 'nothing',
       sample: () => sampleMesh(new THREE.TorusGeometry(0.2, 0.03, 10, 32).translate(0, 0.3, 0), gardenHoseMaterial()),
+    },
+    {
+      name: 'crocClamp', about: 'A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts',
+      takes: 'parts, handle, { x, y, z, ry }, size, open', sample: () => crocClamp(new Parts(), workshopMaterial('plastic', { colour: '#b51f1a' }), { x: 0, y: 0, z: 0 }).build(),
+    },
+    { name: 'wetOilMaterial', about: 'Oil run down a side: dark amber, wet and glossy, a little see-through', takes: 'nothing', sample: () => materialBall(wetOilMaterial()) },
+    {
+      name: 'oilRunGeometry', about: 'A run of oil down a surface: a flat wet bead along a path, narrowing to its end, for wetOilMaterial', takes: 'path of [point, normal], wide, narrow',
+      sample: () => sampleMesh(oilRunGeometry([0, 1, 2, 3, 4, 5].map((i) => [new THREE.Vector3(Math.sin(i) * 0.01, 0.3 - i * 0.05, 0), new THREE.Vector3(0, 0, 1)] as const), 0.012, 0.005), wetOilMaterial()),
     },
     { name: 'brassMaterial', about: 'Brass fittings, tarnished and worn bright where they are handled', takes: 'nothing', sample: () => materialBall(brassMaterial()) },
     {

@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-54 kit modules, 245 pieces.
+54 kit modules, 248 pieces.
 
 ## Kits by thing
 
@@ -158,7 +158,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 8 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 13 |
 
 ### Stone
 
@@ -176,7 +176,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 32 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 11 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 12 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `cladMaterial` | A shed's overlap boards, weathered grey, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
@@ -200,7 +200,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 15 |
+| `workshopMaterial` | One workshop stuff's shared material, worn by its settings, its texture a quarter of a metre a tile | stuff, { colour, chips, oil, dust } | paint, steel, heat, rubber, plastic, cone, mesh |  | 1 | 288 | 1 | 19 |
 | `handLabelTexture` | A label written by hand on card, tape or a tag, a little crooked and smudged | text, { ground, ink, aspect } | card, tape, tag |  | 1 | 2 | 1 | 0 |
 | `tyreWallTexture` | A tyre's sidewall square on, its size moulded round it, for a ring | text, { inner, dust } |  |  | 1 | 2 | 1 | 1 |
 | `labelMaterial` | A hand-written label's material, shared for the same text and look | text, { ground, ink, aspect } |  |  | 1 | 2 | 1 | 3 |
@@ -212,8 +212,11 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 4 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
 | `gardenHoseMaterial` | A green garden hose, ribbed, with a yellow maker's stripe along it, for a tube whose u runs along it | nothing |  |  | 1 | 640 | 1 | 2 |
+| `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 2 | 712 | 2 | 3 |
+| `wetOilMaterial` | Oil run down a side: dark amber, wet and glossy, a little see-through | nothing |  |  | 1 | 288 | 1 | 2 |
+| `oilRunGeometry` | A run of oil down a surface: a flat wet bead along a path, narrowing to its end, for wetOilMaterial | path of [point, normal], wide, narrow |  |  | 1 | 20 | 1 | 2 |
 | `brassMaterial` | Brass fittings, tarnished and worn bright where they are handled | nothing |  |  | 1 | 288 | 1 | 3 |
-| `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 1 |
+| `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 4 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings
@@ -330,7 +333,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `lockMaterials` | A chain's and a padlock's materials: chain gone brown, the lock's steel, its dark keyway | nothing |  |  | 3 | 864 | 3 | 1 |
 | `entranceMaterials` | The kit's materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth | random |  |  | 10 | 2,880 | 10 | 1 |
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
-| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 9 |
+| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 10 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
 | `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
 | `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 2 |
@@ -432,7 +435,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 15 |
+| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 18 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps } |  |  | 2 | 1,900 | 1 | 11 |
 
 ### Chain drive
@@ -451,7 +454,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 24 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 28 |
 
 ### Fittings
 
@@ -474,7 +477,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 1 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 16 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 17 |
 
 ### Lamps
 
@@ -565,8 +568,8 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 | `buildToggle` | A toggle switch, on or off | { on, mats } |  |  | 4 | 208 | 1 | 3 |
 | `buildRocker` | A rocker switch, on or off | { on, w, h, mats } |  |  | 6 | 1,800 | 3 | 0 |
 | `buildPullKnob` | A pull knob (choke, lights), pulled out by `out` m | { out, mats } |  |  | 6 | 384 | 2 | 1 |
-| `buildRotaryKnob` | A rotary knob turned by `turn` radians | { r, turn, mats } |  |  | 2 | 3,972 | 2 | 1 |
-| `buildLampLens` | A warning lamp: a small lens in a bezel, its colour a name from the palette or a material | { r, colour, bezel, mats } |  |  | 2 | 324 | 2 | 1 |
+| `buildRotaryKnob` | A rotary knob turned by `turn` radians | { r, turn, mats } |  |  | 2 | 3,972 | 2 | 2 |
+| `buildLampLens` | A warning lamp: a small lens in a bezel, its colour a name from the palette or a material | { r, colour, bezel, mats } |  |  | 2 | 324 | 2 | 3 |
 | `buildGaugeBezel` | The ring and glass a dial sits in, facing +z | { r, depth, mats } |  |  | 2 | 284 | 2 | 2 |
 | `buildVent` | An air vent with slats, rectangular or round, facing +z | { w, h, slats, round, mats } |  |  | 6 | 3,862 | 2 | 1 |
 | `buildGlovebox` | A glovebox lid with its catch, facing +z | { w, h, mats } |  |  | 3 | 602 | 3 | 1 |
@@ -592,8 +595,8 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic |  | 1 | 288 | 1 | 0 |
+| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 2 |
 
 ### Wear
 

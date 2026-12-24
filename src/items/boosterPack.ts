@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
+import { Parts } from '../world/parts.ts';
+import { crocClamp, mouldedPlasticMaterial, workshopMaterial } from '../world/kits/workshop.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { cableGeometry } from '../vehicle/detail/cables.ts';
+import { decalMesh } from '../vehicle/detail/decals.ts';
+import { buildLampLens } from '../vehicle/detail/switchgear.ts';
 import type { ItemWorld, GroundSpot } from './itemShapes.ts';
 
 // A jump-start booster pack: a sealed lead-acid pack with its own clamps, charged on the bench charger and carried to a flat vehicle.
@@ -59,75 +65,86 @@ export function packOvernight(charge: number, P: Pick<BoosterParams, 'nightDrain
 
 export const PACK_SIZE = { w: 0.24, d: 0.11, h: 0.17 };
 
-const MAT = {
-  body: new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0xe2a312, roughness: 0.5 }),
-  red: new THREE.MeshStandardMaterial({ color: 0xc2231b, roughness: 0.5 }),
-  rubber: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.8 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xa6a9ad, roughness: 0.35, metalness: 0.8 }),
-};
-
-function faceTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new TypeError('the booster pack\'s label has no 2D canvas');
-  ctx.fillStyle = '#1b1d20';
-  ctx.fillRect(0, 0, 256, 128);
-  ctx.fillStyle = '#e2a312';
-  ctx.fillRect(0, 0, 256, 26);
-  ctx.fillStyle = '#1b1d20';
-  ctx.font = 'bold 20px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('JUMP START  12V', 128, 14);
-  ctx.fillStyle = '#ebe7d8';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('BOOSTER', 128, 62);
-  ctx.font = '16px sans-serif';
-  ctx.fillText('500 PEAK AMPS', 128, 92);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+/** A rounded oblong w by h with corners of radius r, centred on its origin: the pack's case seen from the front. */
+function roundedOblong(w: number, h: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2 + r, -h / 2);
+  s.lineTo(w / 2 - r, -h / 2);
+  s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+  s.lineTo(w / 2, h / 2 - r);
+  s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  s.lineTo(-w / 2 + r, h / 2);
+  s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+  s.lineTo(-w / 2, -h / 2 + r);
+  s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  return s;
 }
 
-/** The pack's body: a black case with yellow end caps, a carrying handle, a label, four charge lamps, a socket, and the clamps hooked on its side. */
+/**
+ * The pack's body (#1411): a black moulded case with rounded edges between yellow moulded end caps, on a rubber foot, a carrying handle across
+ * the top, its printed label on the front, four charge lamps under it and the 12 V socket, and its red and black clamps clipped onto holsters
+ * on its side, their short cables looping back into it. The mouldings are the Workshop kit's, the label the decal kit's, the lamps the
+ * switchgear's and the clamps the Workshop kit's.
+ */
 export function buildBoosterModel(): THREE.Group {
   const { w, d, h } = PACK_SIZE;
   const g = new THREE.Group();
   g.name = 'boosterPack';
-  const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = m.receiveShadow = true;
-    g.add(m);
-    return m;
-  };
+  const black = mouldedPlasticMaterial('#1d1f22');
+  const yellow = workshopMaterial('plastic', { colour: '#e2a312', chips: 0.3, oil: 0.2, dust: 0.3 });
+  const red = paletteMaterial('plastic', { colour: '#b51f1a' }); // the red clamp's handle and its lead
+  const p = new Parts();
   // Every part's faces stand at least 4 mm off its neighbours' planes (the foot widest, then the end caps, then the body), so none fights for the same depth.
-  part(new THREE.BoxGeometry(w, h * 0.74, d), MAT.body, 0, h * 0.04 + h * 0.37, 0);
-  part(new THREE.BoxGeometry(w * 1.1, h * 0.1, d * 1.2), MAT.rubber, 0, h * 0.05, 0); // the rubber foot, wider than the caps all round
-  for (const sx of [-1, 1]) part(new THREE.BoxGeometry(w * 0.12, h * 0.73, d * 1.1), MAT.trim, sx * w * 0.47, h * 0.07 + h * 0.365, 0); // end caps, proud of the body
-  part(new THREE.BoxGeometry(w * 0.8, h * 0.06, d * 0.9), MAT.trim, 0, h * 0.8, 0); // the lid trim, standing above the body's top
+  const bodyH = h * 0.74;
+  const bevel = 0.004;
+  const body = new THREE.ExtrudeGeometry(roundedOblong(w - 2 * bevel, bodyH - 2 * bevel, 0.012), { depth: d - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+  // The moulding's texture laid once across the front and back, its foot at the bottom (an extrusion's caps take the shape's metres).
+  const uv = body.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / bodyH + 0.5);
+  p.add(black, body, 0, h * 0.04 + h * 0.37, -d / 2 + bevel);
+  p.box(black, w * 1.1, h * 0.1, d * 1.2, 0, h * 0.05, 0, 0, 0.25); // the rubber foot, wider than the caps all round
+  // The end caps, proud of the body, moulded with rounded edges.
+  const capW = w * 0.12 - 2 * bevel;
+  for (const sx of [-1, 1]) {
+    const cap = new THREE.ExtrudeGeometry(roundedOblong(d * 1.1 - 2 * bevel, h * 0.73 - 2 * bevel, 0.012), { depth: capW, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+    cap.rotateY(Math.PI / 2);
+    p.add(yellow, cap, sx * w * 0.47 - capW / 2, h * 0.07 + h * 0.365, 0);
+  }
+  p.box(yellow, w * 0.8, h * 0.06, d * 0.9, 0, h * 0.8, 0, 0, 0.25); // the lid trim, standing above the body's top
   // The handle across the top, from two posts that stop short of the bar's ends.
-  for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.014, h * 0.2, 0.014), MAT.rubber, sx * w * 0.3, h * 0.9, 0);
-  part(new THREE.BoxGeometry(w * 0.7, 0.016, 0.026), MAT.rubber, 0, h * 1.0, 0);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.7, h * 0.5), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
-  face.position.set(0, h * 0.42, d / 2 + 0.0015);
-  g.add(face);
-  // Four charge lamps in a row under the label, and the 12 V socket beside them.
+  for (const sx of [-1, 1]) p.box(yellow, 0.016, h * 0.2, 0.016, sx * w * 0.3, h * 0.9, 0, 0, 0.25);
+  p.box(black, w * 0.7, 0.016, 0.026, 0, h * 1.0, 0, 0, 0.25);
+  // The 12 V socket beside the lamps, with its rubber cap hinged open above it.
+  p.add(black, new THREE.CylinderGeometry(0.014, 0.014, 0.012, 14).rotateX(Math.PI / 2), w * 0.3, h * 0.17, d / 2 + 0.006);
+  p.add(black, new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12).rotateX(Math.PI / 2), w * 0.3, h * 0.17, d / 2 + 0.0125);
+  // The clamps' holsters: a moulded tab on the -x cap for each, and the clamps clipped onto them, hanging handles down.
+  const capFace = -(w * 0.47 + w * 0.06);
+  const clampMats: Array<[THREE.Material, number]> = [[red, -0.028], [black, 0.028]]; // each clamp's handle and its lead in one material
+  for (const [handle, z] of clampMats) {
+    p.box(yellow, 0.012, 0.03, 0.016, capFace - 0.006, h * 0.72, z, 0, 0.25);
+    const clamp = new Parts();
+    crocClamp(clamp, handle, { x: 0, y: 0, z: 0 }, 0.09, 0.08);
+    // Lying flat it runs along z with its thickness up; hung here its jaws point up, its thickness out from the cap and it opens along z.
+    const hang = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)).setPosition(capFace - 0.012, h * 0.56, z);
+    p.merge(clamp, hang);
+    const lead = new THREE.Mesh(cableGeometry([[capFace - 0.02, h * 0.56 - 0.045, z], [capFace - 0.026, h * 0.2, z * 1.3], [capFace - 0.012, h * 0.16, z * 1.1], [capFace + 0.004, h * 0.2, z]], 0.0038, { sag: 0.004, steps: 4, radial: 6 }), handle);
+    lead.castShadow = true;
+    g.add(lead);
+  }
+  g.add(p.build());
+  // The label, printed, on the front above the lamps.
+  const label = decalMesh('warning', { text: 'JUMP START 12V|500 peak amps|Red to +, black to -|Recharge after every use' }, { width: w * 0.62, name: 'packLabel' });
+  label.position.set(0, h * 0.48, d / 2 + 0.0015);
+  g.add(label);
+  // Four charge lamps in a row under the label: three amber and a red for low.
   for (let i = 0; i < 4; i++) {
-    const lamp = part(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 8), i < 3 ? MAT.trim : MAT.red, (i - 1.5) * 0.026, h * 0.13, d / 2 + 0.002);
-    lamp.rotation.x = Math.PI / 2;
+    const lamp = buildLampLens({ r: 0.0055, colour: i < 3 ? 'Amber' : 'Red', bezel: 'black', mats: { plastic: black } });
+    lamp.position.set(-w * 0.28 + i * 0.024, h * 0.17, d / 2 + 0.001);
+    g.add(lamp);
   }
-  const socket = part(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 10), MAT.rubber, w * 0.3, h * 0.13, d / 2 + 0.005);
-  socket.rotation.x = Math.PI / 2;
-  // The clamps hang from the side: a red and a black jaw on short cables.
-  const jaws: [THREE.Material, number][] = [[MAT.red, -0.025], [MAT.rubber, 0.025]];
-  for (const [mat, dz] of jaws) {
-    part(new THREE.BoxGeometry(0.03, 0.02, 0.05), mat, -w / 2 - 0.02, h * 0.5, dz);
-    part(new THREE.BoxGeometry(0.015, 0.012, 0.03), MAT.steel, -w / 2 - 0.04, h * 0.5, dz);
-  }
+  g.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+  });
   return g;
 }
 

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { decalMesh } from '../vehicle/detail/decals.ts';
+import { mouldedPlasticMaterial, oilRunGeometry, wetOilMaterial } from '../world/kits/workshop.ts';
 
 // The four bottles' looks (#246): each its own shape and colour rather than one bottle in four sizes. Each is a moulded plastic bottle: a body
 // with rounded, bevelled edges (real edges the light picks out, rather than grime painted into the colour), a shoulder up to the neck, a ribbed cap,
@@ -25,6 +28,7 @@ export interface BottleLook {
   window?: boolean;
   handle?: boolean;
   clear?: boolean;
+  worn?: boolean; // a dent knocked into a back corner, a drip of oil down the front from the cap and its hazard label on the back (#1411)
 }
 
 /**
@@ -33,7 +37,7 @@ export interface BottleLook {
  */
 export const BOTTLE_LOOKS: Record<string, BottleLook> = {
   // A tall cream litre of two-stroke oil with a blue label and a see-through strip up the side to read the level by.
-  oilBottle: { w: 0.11, d: 0.068, h: 0.235, r: 0.014, shoulder: 0.04, neck: 0.017, capH: 0.026, plastic: '#e8e2c8', cap: '#d6d0b8', band: '#1f4fa0', ink: '#ffffff', words: ['2T OIL'], sub: 'TWO-STROKE · 1 LITRE', window: true },
+  oilBottle: { w: 0.11, d: 0.068, h: 0.235, r: 0.014, shoulder: 0.04, neck: 0.017, capH: 0.026, plastic: '#e8e2c8', cap: '#d6d0b8', band: '#1f4fa0', ink: '#ffffff', words: ['2T OIL'], sub: 'TWO-STROKE · 1 LITRE', window: true, worn: true },
   // A translucent blue-green jug of coolant with a handle moulded into its back corner.
   coolantBottle: { w: 0.15, d: 0.095, h: 0.22, r: 0.02, shoulder: 0.045, neck: 0.02, capH: 0.026, plastic: '#3fb3a0', cap: '#f2f0e6', band: '#f4f2ea', ink: '#0d5e6e', words: ['ANTIFREEZE', 'COOLANT'], sub: 'READY MIXED · 2 LITRES', handle: true, clear: true },
   // A squat yellow bottle of diesel anti-gel with a black cap.
@@ -114,6 +118,29 @@ function windowTexture(): THREE.CanvasTexture | null {
   return t;
 }
 
+/**
+ * A dent knocked into the body's back left corner, a third of the way up: the corner pushed in towards the bottle's middle, deepest at its
+ * centre and easing out over 3 cm, as a bottle dropped on its corner keeps. Smooth-shaded again after, apart from the hard edges.
+ */
+function dent(body: THREE.ExtrudeGeometry, look: BottleLook): void {
+  const centre = new THREE.Vector3(-look.w / 2 + look.r * 0.29, (look.h - look.shoulder) * 0.38, -look.d / 2 + look.r * 0.29);
+  const pos = body.getAttribute('position');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const k = 1 - v.distanceTo(centre) / 0.034;
+    if (k <= 0) continue;
+    const toAxis = new THREE.Vector3(-v.x, 0, -v.z).normalize();
+    v.addScaledVector(toAxis, 0.011 * k * k);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  body.deleteAttribute('normal');
+  const smooth = mergeVertices(body, 1e-5);
+  smooth.computeVertexNormals();
+  body.setIndex(smooth.getIndex());
+  for (const name of ['position', 'normal', 'uv']) body.setAttribute(name, smooth.getAttribute(name));
+}
+
 /** One bottle's model, by its name (a key of BOTTLE_LOOKS), named so: what the trailer, the beds and the held view know it by. */
 export function buildBottleModel(name: string): THREE.Group {
   const look = BOTTLE_LOOKS[name];
@@ -136,32 +163,35 @@ export function buildBottleModel(name: string): THREE.Group {
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelSegments: 2,
-    curveSegments: 4,
+    curveSegments: look.worn ? 8 : 4,
+    steps: look.worn ? 14 : 1,
   });
   body.rotateX(-Math.PI / 2);
   body.translate(0, bevel, 0);
-  g.add(new THREE.Mesh(body, plastic));
+  if (look.worn) dent(body, look);
+  const worn = look.worn ? mouldedPlasticMaterial(look.plastic, 0.6) : plastic; // the worn one scuffed and grimed low down, shoulder and all
+  g.add(new THREE.Mesh(body, worn));
   // The shoulder, tapering from the body's oblong to the round neck.
   const shoulder = new THREE.CylinderGeometry(0.5, 1, look.shoulder, 20, 1);
   shoulder.scale(look.w / 2 - bevel * 0.5, 1, look.d / 2 - bevel * 0.5);
   shoulder.translate(0, bodyH + look.shoulder / 2 - 0.002, 0);
-  g.add(new THREE.Mesh(shoulder, plastic));
+  g.add(new THREE.Mesh(shoulder, worn));
   const neckTop = look.h + 0.012;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(look.neck, look.neck * 1.1, 0.016, 16), plastic);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(look.neck, look.neck * 1.1, 0.016, 16), worn);
   neck.position.y = look.h + 0.004;
   g.add(neck);
   // The cap: ribbed round its side (flat-shaded facets), a lip at its foot and a flat top.
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(look.neck * 1.25, look.neck * 1.3, look.capH, 18), new THREE.MeshStandardMaterial({ color: look.cap, roughness: 0.55, flatShading: true }));
   cap.position.y = neckTop - 0.004 + look.capH / 2;
   g.add(cap);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(look.neck * 1.32, 0.0025, 6, 18), capMat);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(look.neck * 1.32, 0.0025, 6, 18), look.worn ? cap.material : capMat);
   lip.rotation.x = Math.PI / 2;
   lip.position.y = neckTop - 0.003;
   g.add(lip);
 
   // The mould line down each side, where the two halves of the mould met: a hair proud of the surface.
   for (const side of [-1, 1]) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.0016, bodyH - 2 * bevel - 0.004, 0.0024), seam);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.0016, bodyH - 2 * bevel - 0.004, 0.0024), look.worn ? worn : seam);
     line.position.set(side * (look.w / 2 + 0.0004), bodyH / 2, 0); // 1.2 mm proud, its inner face sunk in the body
     g.add(line);
   }
@@ -176,10 +206,36 @@ export function buildBottleModel(name: string): THREE.Group {
   label.name = 'label';
   g.add(label);
   // And a narrow back label with the small print, so it isn't bare from behind.
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(lw * 0.9, lh * 0.6), new THREE.MeshStandardMaterial({ color: look.band, roughness: 0.6 }));
+  // (The worn oil bottle's back label is its hazard label, printed in the decal kit.)
+  const back = look.worn
+    ? decalMesh('warning', { text: 'CAUTION|Harmful if swallowed|Keep out of reach of children|Dispose of safely' }, { width: lw * 0.9, name: 'backLabel' })
+    : new THREE.Mesh(new THREE.PlaneGeometry(lw * 0.9, lh * 0.6), new THREE.MeshStandardMaterial({ color: look.band, roughness: 0.6 }));
   back.position.set(0, bodyH * 0.45, -look.d / 2 - 0.001);
   back.rotation.y = Math.PI;
   g.add(back);
+  if (look.worn) {
+    // Oil run from under the cap: a flat wet streak down the shoulder, over the edge and down the front above the label, ending in a drop.
+    const oil = wetOilMaterial();
+    const half = look.d / 2 - bevel * 0.5;
+    const shoulderN = new THREE.Vector3(0, (half * 0.5) / look.shoulder, 1).normalize();
+    const front = new THREE.Vector3(0, 0, 1);
+    const end = bodyH * 0.5;
+    const path: Array<[THREE.Vector3, THREE.Vector3]> = [];
+    for (let i = 0; i <= 4; i++) {
+      const t = i / 4;
+      path.push([new THREE.Vector3(0.006 + 0.002 * t, bodyH + look.shoulder * (1 - t) - 0.002, half * (0.5 + 0.5 * t) + 0.0004), shoulderN]);
+    }
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12;
+      path.push([new THREE.Vector3(0.008 + 0.0015 * Math.sin(t * 5), bodyH - 0.002 - (bodyH - 0.002 - end) * t, look.d / 2 + 0.0016), front]); // over the label
+    }
+    const run = new THREE.Mesh(oilRunGeometry(path, 0.011, 0.006), oil);
+    run.name = 'oilBead';
+    g.add(run);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 10, 8).scale(1, 1.4, 0.5), oil);
+    drop.position.set(0.008 + 0.0015 * Math.sin(5), end - 0.004, look.d / 2 + 0.002);
+    g.add(drop);
+  }
 
   if (look.window) {
     const marks = windowTexture();

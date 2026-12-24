@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+import { trimMaterial } from '../vehicle/detail/trim.ts';
 // Jumpers from the barn. There are two on a rail in the barn, grey and beige, oversized and dull, and neither girl likes
 // them. When the day has been cold or wet for a while a girl stood about goes and puts one on; once it has been warm and
 // dry for a while she goes back and hangs it up, or (as people really do, #186) ties it round her waist by its sleeves where
@@ -293,3 +295,20 @@ export class Jumpers {
     return { type: 'fetch', girl: offer.girl, jumper: jumper.id };
   }
 }
+
+/**
+ * The cloth a jumper or coat hanging on the barn's peg stand is drawn in (#1411, world/jumperRail.ts): the trim kit's stocking stitch for a jumper's
+ * wool, its creased waxed cotton with a sheen for a wax jacket's, and the kit's pile for a coat's corduroy collar, each in the garment's own colour.
+ */
+export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
+  const key = `${kind} ${String(colour)}`;
+  const made = cloths.get(key) ?? (kind === 'cord' ? doubleSided(trimMaterial('carpet', colour)) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.55 }) : trimMaterial('knit', colour, { roughness: 1 })));
+  cloths.set(key, made);
+  return made;
+}
+/** The collar is an open band, seen from inside as well as out. */
+function doubleSided(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.side = 2; // THREE.DoubleSide, without importing three's values here
+  return m;
+}
+const cloths = new Map<string, THREE.Material>(); // one for each kind and colour, so both coats' collars share theirs

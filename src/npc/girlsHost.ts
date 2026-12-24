@@ -42,7 +42,7 @@ import { stripPoint } from '../world/layout.ts';
 import { DEFAULT_SIGHT_PARAMS } from './sights.ts';
 import { DEFAULT_SHOWOFF_PARAMS } from './showOff.ts';
 import { DEFAULT_HOME_PARAMS } from './homeParking.ts';
-import { Jumpers, dealJumperColours } from './jumpers.ts';
+import { Jumpers, dealJumperColours, garmentCloth } from './jumpers.ts';
 import { Coats, dealCoatColours } from './coats.ts';
 import { JumperRail } from '../world/jumperRail.ts';
 import { LayersHost, type LayersGame } from './layersHost.ts';
@@ -387,7 +387,7 @@ export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   if (!(coats instanceof Coats)) throw new Error('The coats were not made');
   game.coats = coats;
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
-  game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list);
+  game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list, garmentCloth);
   game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.ts, #186)
   // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
   game.headgear = new Headgear(undefined, stream(game.seed, 'headgear'));

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
-import { JUMPERS } from '../npc/jumpers.ts';
 import { COAT_COLLAR_COLOUR } from '../npc/coats.ts';
+import { Parts } from './parts.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { plank } from './kits/timber.ts';
+import { workshopMaterial } from './kits/workshop.ts';
+import { addBolts } from './entranceKit.ts';
 
 /** A point of a jumper's surface: x, y, z and how much its colour is shaded. */
 type ShadedPoint = [number, number, number, number];
@@ -11,16 +15,16 @@ export type Hanging = typeof HANGING_JUMPER;
 /** Where the rack stands in the barn: its middle, the bar's height and length, and its turn. */
 interface RailSpot { x: number; y: number; z: number; length: number; yaw?: number }
 
+/** The cloth a hanging garment is drawn in, by kind (a jumper's knit, a wax jacket's cotton, a collar's cord) and colour: npc/jumpers.ts garmentCloth. */
+export type GarmentCloth = (kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation) => THREE.Material;
+
 /** A jumper or coat that hangs on the rack: its id and colour. */
 interface HungGarment { id: string; color: THREE.ColorRepresentation }
 
-// The clothes rack in the barn where the jumpers hang: a freestanding rail on two legs, its bar running along the wall, with a
-// baggy jumper on a hanger for each (grey and beige) unless a girl has it on. They hang edge-on to the wall, as clothes do on a
-// rack. Each jumper is one soft knitted shape: a flattened body hanging from sloping shoulders round a ribbed neck, sleeves
-// falling either side with a slight bend, ribbed cuffs and hem, and loose folds that deepen towards the hem.
+// The peg stand in the barn where the jumpers and coats hang (#1411): see JumperRail. Each jumper is one soft knitted shape: a flattened body
+// hanging from sloping shoulders round a ribbed neck, sleeves falling either side with a slight bend, ribbed cuffs and hem, and loose folds that
+// deepen towards the hem.
 
-const metal = new THREE.MeshStandardMaterial({ color: 0x55595c, roughness: 0.45, metalness: 0.7 });
-const wood = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.7 });
 
 const smooth01 = (t: number): number => {
   const k = Math.max(0, Math.min(1, t));
@@ -32,7 +36,7 @@ export const HANGING_JUMPER = {
   shoulderY: -0.07, // the shoulder seams, where the hanger holds it
   slope: 0.06, // how far the shoulders drop from the neck to the seam
   halfWidth: 0.23, // the body, at the chest
-  halfDepth: 0.045, // front to back, hanging flat
+  halfDepth: 0.06, // front to back, hanging with the weight of the knit
   length: 0.58, // shoulder to hem
   neckX: 0.08, // half-width of the neck opening
   neckZ: 0.045,
@@ -47,7 +51,7 @@ export const HANGING_JUMPER = {
 export const HANGING_COAT = {
   ...HANGING_JUMPER,
   halfWidth: 0.25,
-  halfDepth: 0.055,
+  halfDepth: 0.09,
   length: 0.72,
   neckX: 0.075,
   sleeveLength: 0.58,
@@ -115,8 +119,8 @@ export function hangingJumperRings(J: Hanging = HANGING_JUMPER, around = 28): Sh
     const ring: ShadedPoint[] = [];
     for (let i = 0; i < around; i++) {
       const ang = (i / around) * Math.PI * 2;
-      const fold = 1 + 0.035 * v * Math.sin(5 * ang + 2.3) + 0.02 * v * Math.sin(9 * ang + 0.7);
-      const [x, z] = loop(width * fold, depth * fold, ang);
+      const fold = 1 + 0.055 * v * Math.sin(5 * ang + 2.3) + 0.03 * v * Math.sin(9 * ang + 0.7);
+      const [x, z] = loop(width * fold, depth * (1 + 0.5 * (fold - 1)), ang); // the folds hang across it and a little into its depth
       // The top of the body follows the shoulders; below that it hangs straight.
       const top = shoulderAt(x) - 0.01;
       const y = top + (J.shoulderY - J.slope - J.length - top) * v;
@@ -151,88 +155,109 @@ export function hangingJumperRings(J: Hanging = HANGING_JUMPER, around = 28): Sh
   return parts;
 }
 
-/** Rings to a smooth Three.js geometry with vertex colours (the jumper's colour, shaded per point). */
-function ringsToGeometry(parts: ShadedPoint[][][], color: THREE.ColorRepresentation): THREE.BufferGeometry {
-  const base = new THREE.Color(color);
+/** A metre of knit or wax cotton is this many units of texture coordinates (the cloth repeats six to a unit): a chunky 7 cm tile of stitches. */
+const CLOTH_UV = 1 / 0.4;
+
+/**
+ * Rings to Three.js geometries: the garment's shell, its texture coordinates running round it and down it in metres, and its insides (the hem's
+ * and cuffs' openings and the neck's), which are drawn dark so the shell never shows through to what is behind it.
+ */
+function ringsToGeometry(parts: ShadedPoint[][][]): { shell: THREE.BufferGeometry, inside: THREE.BufferGeometry } {
   const P: number[] = [];
-  const C: number[] = [];
+  const UV: number[] = [];
   const index: number[] = [];
+  const IP: number[] = [];
+  const IUV: number[] = [];
+  const dist = (a: ShadedPoint, b: ShadedPoint): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // A ring's open end closed by a fan to its middle, in the inside's geometry.
+  const cap = (ring: ShadedPoint[], lift: number): void => {
+    const n = ring.length;
+    const c = ring.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n, s[2] + p[2] / n], [0, 0, 0]);
+    for (let i = 0; i < n; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % n];
+      IP.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1] + lift, c[2]);
+      IUV.push(0, 0, 1, 0, 0.5, 1);
+    }
+  };
   for (const rings of parts) {
     const start = P.length / 3;
     const around = rings[0].length;
-    for (const ring of rings) {
-      for (const [x, y, z, shade] of ring) {
-        P.push(x, y, z);
-        C.push(base.r * shade, base.g * shade, base.b * shade);
+    let v = 0;
+    rings.forEach((ring, r) => {
+      if (r > 0) v += ring.reduce((s, p, i) => s + dist(p, rings[r - 1][i]), 0) / around;
+      let u = 0;
+      // Each ring has its first point again at its end, so the cloth's weave closes round it without a smeared seam.
+      for (let i = 0; i <= around; i++) {
+        const p = ring[i % around];
+        if (i > 0) u += dist(p, ring[i - 1]);
+        P.push(p[0], p[1], p[2]);
+        UV.push(u * CLOTH_UV, -v * CLOTH_UV);
       }
-    }
+    });
+    const w = around + 1;
     for (let r = 0; r < rings.length - 1; r++) {
       for (let i = 0; i < around; i++) {
-        const a = start + r * around + i;
-        const b = start + r * around + ((i + 1) % around);
-        const c = a + around;
-        const d = b + around;
-        index.push(a, c, b, b, c, d);
+        const a = start + r * w + i;
+        const b = a + 1;
+        index.push(a, a + w, b, b, a + w, b + w);
       }
     }
-    // Close the end of each part (the hem and the cuffs) with a dark inside, so it doesn't look hollow from below.
-    const last = rings[rings.length - 1];
-    const centre = last.reduce((s, p) => [s[0] + p[0] / around, s[1] + p[1] / around, s[2] + p[2] / around], [0, 0, 0]);
-    const ci = P.length / 3;
-    P.push(centre[0], centre[1] + 0.02, centre[2]);
-    C.push(base.r * 0.35, base.g * 0.35, base.b * 0.35);
-    const lastStart = start + (rings.length - 1) * around;
-    for (let i = 0; i < around; i++) index.push(lastStart + i, lastStart + ((i + 1) % around), ci);
+    // The hem and the cuffs: their openings filled dark a little way up inside.
+    cap(rings[rings.length - 1], 0.02);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  return geo;
+  // The neck: its lowest ring closed, so a look down it finds the jumper's dark inside.
+  cap([...parts[0][0]].reverse(), -0.01);
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  shell.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  shell.setIndex(index);
+  shell.computeVertexNormals();
+  const inside = new THREE.BufferGeometry();
+  inside.setAttribute('position', new THREE.Float32BufferAttribute(IP, 3));
+  inside.setAttribute('uv', new THREE.Float32BufferAttribute(IUV, 2));
+  inside.computeVertexNormals();
+  return { shell, inside };
 }
 
-function hangingJumper(color: THREE.ColorRepresentation, coat = false): THREE.Group {
+/**
+ * A jumper (knitted) or a wax jacket hung by the back of its neck from a peg: its front faces +z, its origin where a peg's shaft rests on the
+ * back of the neck, in `cloth` (its knit, or a wax jacket's cotton with its corduroy collar) in its own colour, laid at a chunky weave.
+ */
+function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, coat = false): THREE.Group {
   const g = new THREE.Group();
   const J = coat ? HANGING_COAT : HANGING_JUMPER;
-  const knit = new THREE.Mesh(ringsToGeometry(hangingJumperRings(J), color), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: coat ? 0.45 : 1, side: THREE.DoubleSide }));
+  const { shell, inside } = ringsToGeometry(hangingJumperRings(J));
+  const knit = new THREE.Mesh(shell, cloth(coat ? 'wax' : 'knit', color));
   knit.castShadow = true;
+  knit.receiveShadow = true;
   g.add(knit);
+  g.add(new THREE.Mesh(inside, knit.material)); // the inside of the hem and cuffs, in the garment's own cloth
   if (coat) {
     // The corduroy collar, turned down round the neck.
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(J.neckX + 0.012, J.neckX + 0.03, 0.045, 20, 1, true), new THREE.MeshStandardMaterial({ color: COAT_COLLAR_COLOUR, roughness: 1, side: THREE.DoubleSide }));
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(J.neckX + 0.012, J.neckX + 0.03, 0.045, 20, 1, true), cloth('cord', COAT_COLLAR_COLOUR));
     collar.scale.z = (J.neckZ + 0.02) / (J.neckX + 0.02);
     collar.position.set(0, J.shoulderY + 0.005, 0);
     collar.castShadow = true;
     g.add(collar);
   }
-  // The hanger: a hook over the bar and a wooden shoulder bar inside the jumper, its ends just showing at the neck.
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.003, 6, 16, Math.PI * 1.3), metal);
-  hook.position.set(0, -0.005, 0);
-  hook.rotation.z = -0.3;
-  g.add(hook);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.04, 6), metal);
-  stem.position.set(0, -0.035, 0);
-  g.add(stem);
-  // Two arms following the slope of the shoulders, just under them, so the jumper hides them.
-  for (const side of [-1, 1]) {
-    const x0 = 0.03;
-    const x1 = HANGING_JUMPER.halfWidth * 0.8;
-    const y0 = shoulderHeight(x0) - 0.022;
-    const y1 = shoulderHeight(x1) - 0.022;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), 0.016, 0.022), wood);
-    arm.position.set((side * (x0 + x1)) / 2, (y0 + y1) / 2, 0);
-    arm.rotation.z = side * Math.atan2(y1 - y0, x1 - x0);
-    g.add(arm);
-  }
-  // Turned so its front faces along the rack, not out into the barn.
-  g.rotation.y = Math.PI / 2;
   return g;
 }
 
+/** The peg stand's sizes, in metres: its posts' half-spacing, its pegs' height and their two lengths, out from the board. */
+const STAND = { halfSpan: 0.7, post: 0.06, height: 1.76, board: { h: 0.16, d: 0.022 }, pegY: 1.6, pegs: [0.095, 0.175], garmentX: 0.36 };
+
+/** A turned peg along +z from its foot at z = 0: a collar at the board, a slim shaft and a rounded knob at its end. */
+function pegGeometry(length: number): THREE.LatheGeometry {
+  const profile: Array<[number, number]> = [[0.0001, 0], [0.014, 0], [0.014, 0.008], [0.011, 0.014], [0.009, 0.02], [0.009, length - 0.03], [0.012, length - 0.02], [0.016, length - 0.01], [0.014, length - 0.003], [0.0001, length]];
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 14).rotateX(Math.PI / 2);
+}
+
 /**
- * The rack, its jumpers and at the stand's end its coats (`jumpers`, `coats`: ids and colours, the farm's from Jumpers.list and
- * Coats.list). `show` lists the ids that are hanging there.
+ * The rack (#1411): a freestanding peg stand, after a boot room's, in painted timber. Two posts on feet carry a painted board on each face,
+ * screwed to them, with turned pegs out of each board; the jumpers hang from the pegs on the barn's side and the coats from those on the wall's,
+ * one peg of each pair longer than the other so what hangs on them clears its neighbour. `jumpers`, `coats`: ids and colours, the farm's from
+ * Jumpers.list and Coats.list. `show` lists the ids that are hanging there.
  */
 export class JumperRail {
   declare group: THREE.Group;
@@ -240,7 +265,7 @@ export class JumperRail {
 
   constructor(
     scene: THREE.Object3D, layout: { jumperRail?: RailSpot | null }, heightAt: (x: number, z: number) => number,
-    jumpers: readonly HungGarment[] = JUMPERS, coats: readonly HungGarment[] = [],
+    jumpers: readonly HungGarment[], coats: readonly HungGarment[], cloth: GarmentCloth,
   ) {
     const r = layout.jumperRail;
     if (!r) throw new TypeError('The layout has no jumper rail');
@@ -249,26 +274,47 @@ export class JumperRail {
     this.group.name = 'jumperRack';
     this.group.position.set(r.x, floor, r.z);
     this.group.rotation.y = r.yaw ?? 0; // the rack turns with the barn
-    const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0): void => {
-      const m = new THREE.Mesh(geo, metal);
-      m.position.set(x, y, z);
-      m.rotation.set(rx, 0, rz);
-      m.castShadow = true;
-      this.group.add(m);
-    };
-    const half = r.length / 2;
-    // The bar, and at each end an upright with a foot, so it stands on its own.
-    add(new THREE.CylinderGeometry(0.015, 0.015, r.length, 8), 0, r.y, 0, 0, Math.PI / 2);
+    const S = STAND;
+    const paint = paletteMaterial('paintedTimber', { colour: '#6f8a6a', wear: 0.5 });
+    const wood = paletteMaterial('timber');
+    const p = new Parts();
+    const half = S.post / 2;
+    const face = half + S.board.d; // the boards' outer faces, either side
     for (const side of [-1, 1]) {
-      add(new THREE.CylinderGeometry(0.015, 0.015, r.y, 8), side * half, r.y / 2, 0);
-      add(new THREE.BoxGeometry(0.05, 0.03, 0.6), side * half, 0.015, 0);
+      const x = side * S.halfSpan;
+      p.add(paint, plank(S.post, S.height, S.post), x, S.height / 2, 0); // the post
+      p.add(paint, plank(S.post + 0.016, 0.018, S.post + 0.016), x, S.height + 0.009, 0); // its cap
+      p.add(paint, plank(S.post + 0.012, 0.06, 0.62), x, 0.03, 0); // its foot, across the rack
+      for (const sz of [-1, 1]) p.add(paint, plank(0.05, 0.12, 0.022), x, 0.12, sz * (half + 0.011)); // a block each side, holding the post on its foot
     }
+    for (const sz of [-1, 1]) p.add(paint, plank(2 * S.halfSpan + S.post + 0.03, S.board.h, S.board.d), 0, S.pegY + 0.015, sz * (half + S.board.d / 2));
+    // The pegs: two out of each board, one longer than the other.
+    const spots: Array<{ x: number, sz: number, length: number }> = [];
+    for (const sz of [-1, 1]) {
+      [-1, 1].forEach((sx, i) => {
+        const length = S.pegs[i];
+        spots.push({ x: sx * S.garmentX, sz, length });
+        p.add(wood, pegGeometry(length), sx * S.garmentX, S.pegY, sz * face, 0, sz > 0 ? 0 : Math.PI, 0);
+      });
+    }
+    // Two screws through each board into each post.
+    const screw = workshopMaterial('steel', { oil: 0.3 });
+    for (const sz of [-1, 1]) {
+      const at: Array<[number, number, number]> = [];
+      for (const sx of [-1, 1]) for (const dy of [-0.045, 0.06]) at.push([sx * S.halfSpan, S.pegY + dy, sz * face]);
+      addBolts(p, screw, at, [0, 0, sz], 0.009, { washer: false, kind: 'dome' });
+    }
+    this.group.add(p.build());
     this.hung = {};
+    // The jumpers on the barn's side (-z), the coats on the wall's, each pair on its two pegs.
     const all: Array<[HungGarment, boolean]> = [...jumpers.map((j): [HungGarment, boolean] => [j, false]), ...coats.map((j): [HungGarment, boolean] => [j, true])];
-    const gap = all.length > 2 ? 0.27 : 0.5;
     all.forEach(([j, coat], i) => {
-      const jumper = hangingJumper(j.color, coat);
-      jumper.position.set((i - (all.length - 1) / 2) * gap, r.y + 0.015, 0);
+      const spot = spots[(coat ? 2 : 0) + (i % 2)] ?? spots[i % spots.length];
+      const jumper = hangingJumper(j.color, cloth, coat);
+      // Its back rests on the peg a little short of the knob; a coat's collar sits a few millimetres lower, under the peg's shaft.
+      const out = face + spot.length - 0.02;
+      jumper.position.set(spot.x, S.pegY + (coat ? 0.033 : 0.039), spot.sz * out);
+      jumper.rotation.y = spot.sz > 0 ? 0 : Math.PI;
       this.group.add(jumper);
       this.hung[j.id] = jumper;
     });

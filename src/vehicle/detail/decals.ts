@@ -270,7 +270,8 @@ export function decalTexture(kind: string, opts: DecalOpts = {}): THREE.CanvasTe
  */
 export function decalMesh(kind: string, opts: DecalOpts = {}, { width = 0.2, roughness = 0.45, name = `decal_${kind}` }: { width?: number; roughness?: number; name?: string } = {}): THREE.Mesh {
   const layout = decalLayout(kind, opts);
-  const mat = new THREE.MeshStandardMaterial({ map: decalTexture(kind, opts), transparent: true, roughness, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // Built without a page (a test), it has no print, as the workshop kit's materials have none.
+  const mat = new THREE.MeshStandardMaterial({ map: typeof document === 'undefined' ? null : decalTexture(kind, opts), transparent: true, roughness, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, (width * layout.h) / layout.w), mat);
   mesh.name = name;
   return mesh;

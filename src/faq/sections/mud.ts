@@ -338,7 +338,7 @@ export const MUD = {
     {
       q: 'Why do things in the barn throw shadows at night?',
       a: `With the generator running and the strip lights on, the lights cast real shadows: the bench and what is on it, the shelves, the desk,
-          the jumper rail and the helmets, a vehicle in the bays or over the pit, and you. With the generator off the lights go out and so do their shadows.`,
+          the jumper rack and the helmets, a vehicle in the bays or over the pit, and you. With the generator off the lights go out and so do their shadows.`,
     },
     {
       q: 'How do I fit spotlamps for riding at night?',

@@ -8,7 +8,7 @@ import { materialBall, texturePanel, type Kit } from '../../world/kits/catalogue
 // every bracket.
 
 /** A trim's tile: its size in pixels, how often it repeats, and what is drawn on it. */
-export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number }
+export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number }
 
 export const TRIM_KINDS: Record<string, TrimKind> = {
   vinyl: { size: 128, repeat: 4, grain: 0.08, bump: 0.002 }, // seat and door vinyl: a fine pebbled grain
@@ -19,12 +19,67 @@ export const TRIM_KINDS: Record<string, TrimKind> = {
   headlining: { size: 128, repeat: 10, holes: 8, bump: 0.001 }, // perforated
   doorCard: { size: 128, repeat: 2, ribs: 6, grain: 0.06, bump: 0.002 }, // pressed horizontal ribs in vinyl
   plastic: { size: 128, repeat: 6, grain: 0.05, bump: 0.001 }, // dash and console plastic: a leathery grain
+  knit: { size: 128, repeat: 2, stitches: 8, grain: 0.05, bump: 0.008 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
+  wax: { size: 128, repeat: 1, creases: 14, grain: 0.03, bump: 0.006 }, // waxed cotton: mottled, creased down where it hangs (#1411)
 };
 
 /** A small seeded random, so a texture comes out the same every time. */
 function seeded(seed: number) {
   let v = seed;
   return () => ((v = (v * 16807) % 2147483647) / 2147483647);
+}
+
+/**
+ * A stocking stitch's lightness at pixel (x, y), for stitches `w` pixels wide (and 0.8 of that tall): each stitch a V of two plump legs leaning
+ * in to meet at its foot, dark in the grooves between the columns and where one row tucks under the next.
+ */
+function knitAt(x: number, y: number, w: number): number {
+  const h = w * 0.8;
+  const u = ((x % w) / w) * 2 - 1;
+  const t = (y % h) / h;
+  let leg = 0;
+  for (const s of [-1, 1]) {
+    const d = (u - s * (0.5 - 0.34 * t)) / 0.27;
+    leg = Math.max(leg, 1 - d * d);
+  }
+  return 0.3 + 0.66 * Math.max(0, leg) * (0.5 + 0.5 * Math.sin(Math.PI * t) ** 0.5);
+}
+
+/**
+ * Creases in a waxed cotton, as lightness to add over an n-pixel square: `count` ridges running mostly downwards, each catching the light along
+ * its crest with a shadow down one side, fading at its ends, and wrapping round the square's edges so the tile repeats.
+ */
+function creaseField(n: number, count: number, rand: () => number): Float32Array {
+  const out = new Float32Array(n * n);
+  for (let c = 0; c < count; c++) {
+    const x0 = rand() * n;
+    const y0 = rand() * n;
+    const a = Math.PI / 2 + (rand() - 0.5) * 0.9;
+    const len = n * (0.2 + rand() * 0.28);
+    const w = 2.5 + rand() * 3.5;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        let px = x - x0;
+        let py = y - y0;
+        px -= n * Math.round(px / n);
+        py -= n * Math.round(py / n);
+        const along = px * dx + py * dy + len / 2;
+        if (along < 0 || along > len) continue;
+        const side = py * dx - px * dy;
+        const d = Math.abs(side) / w;
+        const fade = Math.sin((Math.PI * along) / len);
+        if (d < 1) out[y * n + x] += 0.12 * fade * (1 - d * d);
+        else if (side > 0 && d < 2.6) out[y * n + x] -= 0.1 * fade * (1 - (d - 1) / 1.6);
+      }
+    }
+  }
+  // A broad mottle under them, as the wax has worn and been rubbed back in unevenly: whole waves across the tile, so it still repeats.
+  const p1 = rand() * 6.28;
+  const p2 = rand() * 6.28;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] += 0.05 * Math.sin((2 * Math.PI * 2 * x) / n + p1) * Math.sin((2 * Math.PI * 3 * y) / n + p2);
+  return out;
 }
 
 /**
@@ -37,6 +92,7 @@ export function trimPattern(kind: string): Uint8Array {
   const n = k.size;
   const out = new Uint8Array(n * n);
   const rand = seeded(kind.length * 7919 + n);
+  const folds = k.creases ? creaseField(n, k.creases, rand) : null;
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       let v = 0.78;
@@ -53,6 +109,8 @@ export function trimPattern(kind: string): Uint8Array {
         const dy = (y % cell) - cell / 2;
         if (dx * dx + dy * dy < 2.2) v -= 0.35;
       }
+      if (k.stitches) v = knitAt(x, y, n / k.stitches);
+      if (folds) v += folds[y * n + x];
       if (k.grain) v += (rand() - 0.5) * k.grain * 2;
       out[y * n + x] = Math.max(0, Math.min(255, Math.round(v * 255)));
     }
@@ -73,7 +131,8 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   const g = c.getContext('2d');
   if (!g) throw new TypeError('trimTexture: no 2D context');
   const img = g.createImageData(k.size, k.size);
-  for (let i = 0; i < px.length; i++) {
+  // A stand-in canvas in a test may have no pixels to write: the texture is then blank, as nothing draws it.
+  for (let i = 0; img.data && i < px.length; i++) {
     img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = px[i];
     img.data[i * 4 + 3] = 255;
   }
@@ -82,6 +141,7 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(k.repeat, k.repeat);
+  if (k.stitches || k.creases) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
   textures.set(kind, tex);
   return tex;
 }
@@ -91,7 +151,8 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
  * them; the kit's lofts don't, so use it on panels, floors and liners).
  */
 export function trimMaterial(kind: string, colour: THREE.ColorRepresentation, { roughness = 0.75 }: { roughness?: number } = {}): THREE.MeshStandardMaterial {
-  const tex = trimTexture(kind);
+  // Built without a page (a test that dresses the barn), it is the plain colour, as the workshop kit's are.
+  const tex = typeof document === 'undefined' ? null : trimTexture(kind);
   return new THREE.MeshStandardMaterial({ color: colour, map: tex, bumpMap: tex, bumpScale: TRIM_KINDS[kind].bump * 400, roughness });
 }
 

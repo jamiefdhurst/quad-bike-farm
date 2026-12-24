@@ -33,6 +33,7 @@ import { buildKeyBoardModel, buildHungKey } from '../workshop/keyBoardModel.ts';
 import { buildToolBoardModel } from '../workshop/toolBoardModel.ts';
 import { buildToolModel, buildToolModels } from '../items/toolModels.ts';
 import { buildChargerModel } from '../workshop/chargerModel.ts';
+import { buildBenchTop } from '../workshop/benchTopModel.ts';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
 import { buildDesk } from '../workshop/deskModel.ts';
 import { buildTin } from '../world/moneyTin.ts';
@@ -57,6 +58,8 @@ import type { LAYOUT } from '../world/layout.ts';
 import { buildFarmhouse } from '../world/neighbourFarmProps.ts';
 import { neighbourFarmShape } from '../world/neighbourFarm.ts';
 import { JumperRail } from '../world/jumperRail.ts';
+import { JUMPERS, garmentCloth } from '../npc/jumpers.ts';
+import { COATS } from '../npc/coats.ts';
 import { HelmetHooks } from '../world/helmetHooks.ts';
 import { WallClock } from '../world/weatherStation.ts';
 import { BiscuitTinView } from '../world/biscuitTinView.ts';
@@ -197,6 +200,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   }),
   piece('barnProp', 'keyBoard', (k) => k.trace(buildKeyBoardModel)(KEY_NAMES, () => 0.5)),
   piece('barnProp', 'batteryCharger', (k) => k.trace(buildChargerModel)().group),
+  piece('barnProp', 'benchTop', (k) => k.trace(buildBenchTop)()),
   piece('barnProp', 'trolley-jack', (k) => k.trace(buildJack)()),
   piece('barnProp', 'axle-stand', (k) => k.trace(buildAxleStand)()),
   piece('barnProp', 'barn-desk', (k) => k.trace(buildDesk)(k.random)),
@@ -238,7 +242,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     return k.trace(buildFarmhouse)(shape, 0, { fixedBox: () => {}, random: k.random }).group;
   }),
   // The barn's props a class puts in the scene.
-  inScene('barnProp', 'jumperRack', (k, scene) => new (k.trace(JumperRail))(scene, k.layout, k.heightAt)),
+  inScene('barnProp', 'jumperRack', (k, scene) => new (k.trace(JumperRail))(scene, k.layout, k.heightAt, JUMPERS, COATS, garmentCloth)),
   inScene('barnProp', 'helmetHooks', (k, scene) => new (k.trace(HelmetHooks))(scene, k.layout, k.heightAt)),
   inScene('barnProp', 'wallClock', (k, scene) => (new (k.trace(WallClock))(scene), scene)),
   inScene('barnProp', 'snackTin', (k, scene) => (new (k.trace(BiscuitTinView))({ scene, world: ground(k) }), scene)),
