@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, distanceToRect, nearestEdge, crowdSlots, turnToward } from '../src/world/farmAnimals.ts';
+import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, distanceToRect, nearestEdge, crowdSlots, turnToward, troughSpot, troughEatSpot } from '../src/world/farmAnimals.ts';
 import { henKeepOut } from '../src/world/runGround.ts';
 import { FARM_JOBS, JobBoard, availableJobs, feedWanted, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES } from '../src/world/farmJobs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
@@ -451,5 +451,57 @@ describe('the pig\'s voices and her look at you (#1398)', () => {
     a.pig.mode = 'rest';
     a.wakePig();
     expect(a.pig.mode).toBe('root');
+  });
+});
+
+describe('the pig\'s trough (#1399)', () => {
+  const trough = troughSpot(sty);
+  const byTrough = { x: trough.x, z: sty.minZ - 0.5 }; // outside her fence, by the trough
+  const alongFence = { x: sty.minX + 0.4, z: sty.minZ - 0.5 }; // at her fence, its far end from the trough
+
+  it('stands inside the sty along its fence, where you can reach it from outside', () => {
+    expect(distanceToRect(sty, trough.x, trough.z)).toBe(0);
+    expect(trough.z - 0.22 - sty.minZ).toBeLessThan(0.4); // its near rim within 40 cm of the fence line
+  });
+
+  it('fails feeding the pig away from the trough and feeds her at it, filling it', () => {
+    const a = make({ startHunger: 0.8 });
+    expect(a.atTrough(byTrough.x, byTrough.z)).toBe(true);
+    expect(a.atTrough(alongFence.x, alongFence.z)).toBe(false);
+    expect(a.canFeed('pig', alongFence.x, alongFence.z)).toBe(true); // at her fence, but not by the trough
+    for (let t = 0; t < 6; t += 0.1) expect(a.feeding('pig', 0.1, 1, alongFence).used).toBe(0);
+    expect(a.fed.pig).toBe(false);
+    expect(a.troughFeed).toBe(0);
+    const events = [];
+    for (let t = 0; t < 4.5; t += 0.1) events.push(...a.feeding('pig', 0.1, 1, byTrough).events);
+    expect(events).toContainEqual({ type: 'fed', which: 'pig' });
+    expect(a.fed.pig).toBe(true);
+    expect(a.troughFeed).toBeCloseTo(1, 2);
+  });
+
+  it('feeds the hens over any part of their fence, as before', () => {
+    const a = make({ startHunger: 0.8 });
+    expect(a.feeding('hens', 0.1, 1, { x: -1.5, z: 3 }).used).toBeGreaterThan(0);
+  });
+
+  it('the pig walks to the trough once fed and eats it down, even with you at her fence', () => {
+    const a = make({ startHunger: 0.8 });
+    for (let t = 0; t < 4.5; t += 0.1) a.feeding('pig', 0.1, 1, byTrough);
+    run(a, 15, { you: byTrough, near: true });
+    const spot = troughEatSpot(sty);
+    expect(a.pig.mode).toBe('eat');
+    expect(Math.hypot(a.pig.x - spot.x, a.pig.z - spot.z)).toBeLessThan(0.2);
+    expect(a.troughFeed).toBeLessThan(1);
+    expect(a.troughFeed).toBeGreaterThan(0.2);
+    run(a, 120, { you: byTrough, near: true });
+    expect(a.troughFeed).toBe(0);
+    expect(a.pig.mode).not.toBe('eat');
+  });
+
+  it('a fresh day starts with the trough empty', () => {
+    const a = make({ startHunger: 0.8 });
+    for (let t = 0; t < 4.5; t += 0.1) a.feeding('pig', 0.1, 1, byTrough);
+    a.reset();
+    expect(a.troughFeed).toBe(0);
   });
 });

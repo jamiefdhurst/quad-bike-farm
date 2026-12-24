@@ -22,6 +22,8 @@ export const FEED_BUCKET_PARAM_RANGES: Record<keyof FeedBucketParams, [number, n
 };
 
 const BUCKET_H = 0.26;
+const POUR_TILT = 1.4; // rad the bucket tips forward pouring into the pig's trough (#1399)
+const POUR_RATE = 3; // how fast it tips and comes back: a full tip in a third of a second
 const GRAIN_TOP = 0.2; // how high the feed lies in a full bucket
 
 const BASE = 0.01; // the bottom's thickness: the floor inside is its top
@@ -107,6 +109,9 @@ export class FeedBucket {
   declare held: boolean;
   declare feed: number;
   declare proxy: THREE.Mesh;
+  declare tip: number;
+  declare pouring: number;
+  declare heldTilt: number;
 
   constructor({ scene, world, position, yaw = 0, params = { ...DEFAULT_FEED_BUCKET_PARAMS } }: FeedOptions & { params?: FeedBucketParams }) {
     this.params = params;
@@ -117,6 +122,9 @@ export class FeedBucket {
     this.world = world;
     this.held = false;
     this.feed = 0; // 0 empty .. 1 full
+    this.tip = 0; // 0 carried upright .. 1 tipped to pour into the pig's trough (#1399)
+    this.pouring = 0; // s left of a pour since the last step of it
+    this.heldTilt = 0;
     this.putDown(position, yaw);
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshBasicMaterial({ visible: false }));
     this.proxy.position.y = 0.2;
@@ -152,8 +160,30 @@ export class FeedBucket {
     this.setFeed(this.feed - amount);
   }
 
+  /** A step of pouring into the pig's trough (#1399): the bucket in your hands tips forward over the rails, and `settle` brings it back once you let go. */
+  pour(dt: number): void {
+    this.pouring = 0.2;
+    this.tip = Math.min(1, this.tip + dt * POUR_RATE);
+    this.tilt();
+  }
+
+  /** Every frame: once nothing has poured for a moment, the bucket comes back upright in your hands. */
+  settle(dt: number): void {
+    if (!this.held || (this.tip === 0 && this.pouring === 0)) return;
+    this.pouring = Math.max(0, this.pouring - dt);
+    if (this.pouring === 0) this.tip = Math.max(0, this.tip - dt * POUR_RATE);
+    this.tilt();
+  }
+
+  /** The bucket held as carried, tipped forward away from you by `tip`. */
+  tilt(): void {
+    if (this.held) this.model.rotation.x = this.heldTilt - this.tip * POUR_TILT;
+  }
+
   putDown(position: GroundSpot, yaw: number): void {
     this.held = false;
+    this.tip = 0;
+    this.pouring = 0;
     this.scene.add(this.model);
     this.model.position.set(position.x, this.world.heightAt(position.x, position.z) + 0.005, position.z);
     this.model.rotation.set(0, yaw, 0);
@@ -164,6 +194,9 @@ export class FeedBucket {
     this.held = true;
     camera.add(this.model);
     holdInView(this.model, 'feedBucket'); // its grip just out of shot (heldView.ts)
+    this.heldTilt = this.model.rotation.x;
+    this.tip = 0;
+    this.pouring = 0;
   }
 
   worldPosition(): THREE.Vector3 {

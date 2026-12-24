@@ -15,6 +15,8 @@ export const DEFAULT_ANIMAL_PARAMS = {
   feedSeconds: 4, // holding E at the run or the sty feeds them in this long
   feedReach: 2.4, // metres from the fence you can still feed over it
   feedUse: 0.45, // how much of a full bucket one lot takes
+  troughReach: 1.4, // m from the pig's trough you can pour into it from, over her fence (#1399)
+  troughEatSeconds: 45, // s the pig takes to eat a full trough down
   scatterRadius: 9, // m: a vehicle with its engine running this close to the hens scatters them (a moving one, further, below)
   scatterPerSpeed: 1.2, // m more per m/s a vehicle is moving
   panicSeconds: 3, // how long a scattered hen keeps running after the scare is over
@@ -42,6 +44,8 @@ export const ANIMAL_PARAM_RANGES = {
   feedSeconds: [0.5, 20, 0.5],
   feedReach: [0.5, 6, 0.1],
   feedUse: [0.1, 1, 0.05],
+  troughReach: [0.5, 4, 0.1],
+  troughEatSeconds: [5, 300, 5],
   scatterRadius: [2, 30, 0.5],
   scatterPerSpeed: [0, 4, 0.1],
   panicSeconds: [0.5, 10, 0.5],
@@ -65,6 +69,20 @@ export const ANIMAL_PARAM_RANGES = {
 /** Metres from (x, z) to a rectangle { minX, maxX, minZ, maxZ } (0 inside it). */
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 type XZ = { x: number, z: number };
+
+/** The pig's trough (#1399): 1.2 m long along x and 0.44 m across with its rim, as the stock gear kit's feed trough is built. */
+export const PIG_TROUGH = { halfLength: 0.6, halfWidth: 0.22 };
+
+/** Where the pig's trough stands (its middle): inside the sty along its south fence, near the east end, where #1396 stood it, so you pour into it over the rails. */
+export function troughSpot(sty: Rect): XZ {
+  return { x: sty.maxX - 0.9, z: sty.minZ + 0.6 };
+}
+
+/** Where the pig stands to eat at her trough: her middle behind it, facing it, so her snout is over the feed. */
+export function troughEatSpot(sty: Rect): XZ {
+  const t = troughSpot(sty);
+  return { x: t.x, z: t.z + 0.85 };
+}
 
 export function distanceToRect(r: Rect, x: number, z: number): number {
   return Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
@@ -173,6 +191,7 @@ export class FarmAnimals {
   declare scatterCool: number;
   declare emptyWarned: boolean;
   declare touched: Record<Lot, boolean>;
+  declare troughFeed: number;
 
   /**
    * `pen` and `sty` are rectangles { minX, maxX, minZ, maxZ }; `random` returns 0..1, and `pigRandom` too for the pig's snorts (#1398), so
@@ -197,6 +216,7 @@ export class FarmAnimals {
     this.scatterCool = 0;
     this.emptyWarned = false;
     this.touched = { hens: false, pig: false }; // fed this frame (so the progress does not ebb)
+    this.troughFeed = 0; // how full the pig's trough is, 0 empty to 1 a whole feed (#1399); not kept: a fresh load starts it empty
     this.reset();
   }
 
@@ -235,6 +255,7 @@ export class FarmAnimals {
     this.fed = { hens: false, pig: false };
     this.scatterCool = 0;
     this.emptyWarned = false;
+    this.troughFeed = 0;
   }
 
   /** Wakes the pig and sets her rooting about for a while (the debug panel's and console's, for the pig's scene). */
@@ -261,13 +282,22 @@ export class FarmAnimals {
     return distanceToRect(this.rectOf(which), x, z) <= this.p.feedReach;
   }
 
+  /** Whether (x, z) is close enough to the pig's trough to pour into it over her fence (#1399). */
+  atTrough(x: number, z: number): boolean {
+    const t = troughSpot(this.sty);
+    const trough = { minX: t.x - PIG_TROUGH.halfLength, maxX: t.x + PIG_TROUGH.halfLength, minZ: t.z - PIG_TROUGH.halfWidth, maxZ: t.z + PIG_TROUGH.halfWidth };
+    return distanceToRect(trough, x, z) <= this.p.troughReach;
+  }
+
   /**
    * One step of holding E at a fence with the bucket. `bucketFeed` is what is in it (0..1). Returns { used, events }: how much of the
-   * bucket went, and 'fed' (with which) when they have had enough, 'empty' once when the bucket runs out.
+   * bucket went, and 'fed' (with which) when they have had enough, 'empty' once when the bucket runs out. `at` is where you stand: the pig is
+   * fed only by pouring into her trough (#1399), so from anywhere else along her fence nothing goes.
    */
-  feeding(which: Lot, dt: number, bucketFeed: number): { used: number, events: AnimalEvent[] } {
+  feeding(which: Lot, dt: number, bucketFeed: number, at: XZ | null = null): { used: number, events: AnimalEvent[] } {
     const p = this.p;
     const events: AnimalEvent[] = [];
+    if (which === 'pig' && at && !this.atTrough(at.x, at.z)) return { used: 0, events };
     if (this.hunger[which] <= 0.02) return { used: 0, events }; // she has just had it
     if (bucketFeed <= 0.0001) {
       if (!this.emptyWarned) events.push({ type: 'empty' });
@@ -279,6 +309,7 @@ export class FarmAnimals {
     const step = dt / p.feedSeconds;
     const used = Math.min(bucketFeed, step * p.feedUse);
     this.progress[which] = Math.min(1, this.progress[which] + used / p.feedUse);
+    if (which === 'pig') this.troughFeed = Math.min(1, this.troughFeed + used / p.feedUse); // it goes into her trough
     if (this.progress[which] >= 1) {
       this.hunger[which] = 0;
       this.progress[which] = 0;
@@ -474,7 +505,15 @@ export class FarmAnimals {
     const you = ctx.you ?? null;
     const calling = you && this.hungry('pig') && distanceToRect(sty, you.x, you.z) <= p.crowdReach;
     pig.timer -= dt;
-    if (calling) {
+    const fedTrough = this.troughFeed > 0.001;
+    const eatAt = troughEatSpot(sty);
+    if (fedTrough) { // feed in her trough: she goes to it before anything, and stays at it till it is gone (#1399)
+      if (pig.mode !== 'eat') {
+        pig.mode = 'walk';
+        pig.tx = eatAt.x;
+        pig.tz = eatAt.z;
+      }
+    } else if (calling) {
       const t = nearestEdge(sty, you.x, you.z, 0.6);
       pig.mode = 'walk';
       pig.tx = t.x;
@@ -492,7 +531,7 @@ export class FarmAnimals {
     }
     // You come to her fence: she grunts at you, once, if she isn't hungry (a hungry one squeals), and stands and looks up at you a while.
     const atFence = !!you && distanceToRect(sty, you.x, you.z) <= p.pigGreetReach;
-    if (atFence && !pig.atFence) {
+    if (atFence && !pig.atFence && pig.mode !== 'eat') { // eating, she keeps her nose in the trough
       pig.look = p.pigLookSeconds;
       if (!this.hungry('pig')) {
         events.push({ type: 'grunt', x: pig.x, z: pig.z });
@@ -501,13 +540,17 @@ export class FarmAnimals {
     }
     pig.atFence = atFence;
     pig.look = Math.max(0, pig.look - dt);
+    if (pig.mode === 'eat') pig.look = 0;
     pig.lookYaw = pig.look > 0 && you ? clamp(wrap(Math.atan2(you.x - pig.x, you.z - pig.z) - pig.heading), -0.8, 0.8) : 0;
     pig.speed = 0;
-    if (pig.mode === 'walk' && !(pig.look > 0 && !calling)) {
+    if (pig.mode === 'walk' && !(pig.look > 0 && !calling && !fedTrough)) {
       const dx = pig.tx - pig.x;
       const dz = pig.tz - pig.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.15) {
+      if (d < 0.15 && fedTrough) { // at her trough: she faces it and eats (no draw, so the stream is as it was for a farm nobody feeds)
+        pig.mode = 'eat';
+        pig.heading = Math.atan2(troughSpot(sty).x - pig.x, troughSpot(sty).z - pig.z);
+      } else if (d < 0.15) {
         pig.mode = calling ? 'root' : 'rest';
         pig.timer = 3 + r() * 5;
       } else {
@@ -515,6 +558,14 @@ export class FarmAnimals {
         pig.speed = p.pigWalk;
         pig.x = clamp(pig.x + (dx / d) * pig.speed * dt, sty.minX + 0.5, sty.maxX - 0.5);
         pig.z = clamp(pig.z + (dz / d) * pig.speed * dt, sty.minZ + 0.5, sty.maxZ - 0.5);
+      }
+    }
+    if (pig.mode === 'eat') { // eating it down; when it is gone she lies down a while
+      this.troughFeed = Math.max(0, this.troughFeed - dt / p.troughEatSeconds);
+      if (this.troughFeed <= 0.001) {
+        this.troughFeed = 0;
+        pig.mode = 'rest';
+        pig.timer = 6;
       }
     }
     pig.sound -= dt;
@@ -527,12 +578,12 @@ export class FarmAnimals {
       else if (!hungry) events.push({ type: 'grunt', x: pig.x, z: pig.z });
     }
     // Snorts and snuffles as she roots and walks about, from her own stream: snuffling mostly with her nose in the ground.
-    if (pig.mode === 'root' || pig.mode === 'walk') {
+    if (pig.mode === 'root' || pig.mode === 'walk' || pig.mode === 'eat') {
       pig.snort -= dt;
       if (pig.snort <= 0) {
         const pr = this.pigRandom;
         pig.snort = p.snortEvery * (0.5 + pr());
-        const snuffle = pr() < (pig.mode === 'root' ? 0.65 : 0.35);
+        const snuffle = pr() < (pig.mode === 'walk' ? 0.35 : 0.65); // rooting or eating, mostly snuffles
         events.push({ type: snuffle ? 'snuffle' : 'snort', x: pig.x, z: pig.z });
       }
     }

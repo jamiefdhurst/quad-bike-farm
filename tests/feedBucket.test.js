@@ -48,6 +48,24 @@ describe('the feed bucket', () => {
     expect(b.model.position.x).toBe(4);
   });
 
+  it('tips forward in your hands pouring into the pig\'s trough, and comes back upright once you let go (#1399)', () => {
+    const b = new FeedBucket({ scene, world, position: { x: 0, z: 0 } });
+    const camera = new THREE.PerspectiveCamera();
+    b.pickUp(camera);
+    const upright = b.model.rotation.x;
+    for (let i = 0; i < 5; i++) {
+      b.pour(0.1);
+      b.settle(0.1);
+    }
+    expect(b.model.rotation.x).toBeLessThan(upright - 1); // well over, the feed going in
+    for (let i = 0; i < 20; i++) b.settle(0.1);
+    expect(b.model.rotation.x).toBeCloseTo(upright, 5);
+    b.pour(0.1);
+    b.putDown({ x: 0, z: 0 }, 0);
+    expect(b.model.rotation.x).toBe(0); // on the ground, stood upright
+    expect(b.tip).toBe(0);
+  });
+
   it('has a bin with something to look at', () => {
     const bin = new FeedBin({ scene, world, position: { x: 3, z: 3 } });
     expect(bin.proxy.parent).toBe(bin.model);

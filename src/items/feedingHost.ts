@@ -16,7 +16,7 @@ import type { SoundHub } from '../audio/soundHub.ts';
 type Which = 'hens' | 'pig';
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
 interface Spot { x: number; z: number; yaw: number }
-type Prompt = string | { text: string };
+type Prompt = string | { text: string } | { action: string, hold: boolean };
 
 /** Something the player can look at and use, or hold E at (interaction/interaction.js). */
 interface Interactable {
@@ -116,7 +116,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
 }
 
 /** What the prompt says at the hens' run or the pig's sty. */
-export function feedPrompt(game: FeedingGame, which: Which): { text: string } {
+export function feedPrompt(game: FeedingGame, which: Which): { text: string } | { action: string, hold: boolean } {
   const { a, bucket } = fed(game);
   const name = which === 'hens' ? 'hens' : 'pig';
   const state = a.hungry(which) ? `the ${name} ${which === 'hens' ? 'are' : 'is'} hungry` : `the ${name} ${which === 'hens' ? 'look' : 'looks'} content`;
@@ -125,6 +125,8 @@ export function feedPrompt(game: FeedingGame, which: Which): { text: string } {
   if (bucket.empty) return { text: 'The bucket is empty: fill it at the feed bin by the barn' };
   const p = game.player.position;
   if (!a.canFeed(which, p.x, p.z)) return { text: `Go right up to the fence to feed the ${name}` };
+  // The pig is fed by pouring into her trough, from the fence beside it (#1399).
+  if (which === 'pig') return a.atTrough(p.x, p.z) ? { action: 'Pour the feed in the trough', hold: true } : { text: 'Go along the fence to the trough to feed the pig' };
   return { text: `Hold [E] to feed the ${name}` };
 }
 
@@ -133,8 +135,9 @@ export function feedAnimals(game: FeedingGame, which: Which, dt: number): boolea
   const { a, bucket: b, bin } = fed(game);
   const p = game.player.position;
   if (!b.held || !a.canFeed(which, p.x, p.z)) return false;
-  const { used, events } = a.feeding(which, dt, b.feed);
+  const { used, events } = a.feeding(which, dt, b.feed, { x: p.x, z: p.z });
   if (used > 0) b.use(used);
+  if (used > 0 && which === 'pig') b.pour(dt); // tipped over the rails into her trough
   for (const e of events) {
     if (e.type === 'empty') game.hud.toast('The bucket has run out: fill it at the feed bin', 2.5);
     else if (e.type === 'fed') animalsFed(game, e.which);
