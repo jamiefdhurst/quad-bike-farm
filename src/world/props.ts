@@ -399,10 +399,17 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
       loop.name = 'twine';
       loop.position.set(ex + n[0] * 0.055, tieY, ez + n[1] * 0.055);
       loop.rotation.y = Math.atan2(-n[1], n[0]); // its long way across the stile and the stake
-      const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 4, 14), tie.twine);
-      twine.rotation.x = Math.PI / 2;
-      twine.scale.set(1, 0.45, 1); // drawn tight round the two
-      loop.add(twine);
+      // Two turns round the stile and the stake, a few centimetres apart, and the knot on the stake's far side.
+      for (const dy of [-0.02, 0.02]) {
+        const turn = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.0035, 4, 18), tie.twine);
+        turn.rotation.x = Math.PI / 2;
+        turn.position.y = dy - Math.abs(dy) * 0.5; // the upper turn sagging a centimetre on to the lower
+        turn.scale.set(1, 0.6, 1); // round the two, with a little slack
+        loop.add(turn);
+      }
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), tie.twine);
+      knot.position.set(0.1, 0, 0);
+      loop.add(knot);
       g.add(loop);
       twines.push(loop);
     }
