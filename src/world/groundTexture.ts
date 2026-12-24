@@ -7,7 +7,7 @@ import { paintAnimalRuns, type RunLayout } from './runGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
-import { roadNetwork, pointAt, filletOutline, offSlab, type RoadDef, type RoadSample } from './roads.ts';
+import { roadNetwork, pointAt, filletOutline, type RoadDef, type RoadSample } from './roads.ts';
 import { paintMoor } from './moorPaint.ts';
 import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
@@ -59,7 +59,6 @@ export interface TrackPlan {
   worn: Pt[];
   ruts: RutLine; // the grass track's wheel lines, dealt from the farm's seed (trackRuts.ts, #833)
   quiet: Array<[number, number]>; // stretches [from, to) in metres where it runs down the green lane, whose own ruts are painted there
-  ends: [number, number]; // where it leaves the yard's slab at either end, in metres along it (`offSlab`), where the earth is trodden onto it
 }
 
 /** What an old drive has that the plain road does not: see `planWear`. */
@@ -277,7 +276,7 @@ export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [
   const net = roadNetwork(layout);
   const all: GroundRoad[] = net.roads;
   const roads: GroundPlan['roads'] = all.filter((r) => r.draw === 'ground')
-    .map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : { ...planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed), ends: offSlab(road, layout.farmstead?.slab) } }));
+    .map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed) }));
   // The tarmac goes on last, so a track that crosses it (the boundary track over the drive by the grid, #1200) meets it rather than cutting through it.
   roads.sort((a, b) => Number(a.road.surface === 'tarmac') - Number(b.road.surface === 'tarmac'));
   // The loop's ruts run round it and on into their start; the lane's from its gate through the ford, as its old dabs did.
@@ -1607,7 +1606,7 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
     }
     if (start >= 0) quiet.push([start, road.length + 1]);
   }
-  const out: TrackPlan = { puddles: [], grips: [], stones: [], tufts: [], crown: [], gates: [], worn: road.worn ?? [], ruts, quiet, ends: [0, road.length] };
+  const out: TrackPlan = { puddles: [], grips: [], stones: [], tufts: [], crown: [], gates: [], worn: road.worn ?? [], ruts, quiet };
   for (let s = 20 + random() * 30; s < road.length; s += (stone ? 45 : 35) + random() * (stone ? 70 : 60)) {
     // On the stone, a pothole worn in one of the wheel lines (0.8 m out, as the hardcore's `WHEEL_LINE_OFFSET`), long the way the wheels go (#1447);
     // the draws are the same either way, so the rest of the plan is too.
@@ -1752,28 +1751,6 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         const r = (k.w / 2) * (0.45 + 0.7 * hash(n)) * (0.35 + 0.65 * end);
         const across = (hash(n + 0.5) - 0.5) * k.w * 0.5;
         blot(p.x - p.tz * across, p.z + p.tx * across, r, r * (0.6 + 0.6 * hash(n + 0.25)), `rgba(84,110,52,${(0.3 + 0.45 * end).toFixed(2)})`, hash(n + 0.75) * Math.PI);
-      }
-    }
-    // Earth carried onto the stone where it leaves the yard's slab at either end (#1447), no wider than the stone: a tongue a tyre wide in each
-    // wheel line and a thinner one up the crown, each starting its own way back from the concrete and reaching its own way in, so the patch has
-    // no straight edge either way; laid as scattered round clods and dabs (no runs of them, which streak), thinning as they go.
-    for (const [at, dir] of [[plan.ends[0], 1], [plan.ends[1], -1]] as const) {
-      const p = pointAt(road, at);
-      if (!c.inWin(p.x, p.z, 10)) continue;
-      const along = (t: number): RoadPoint => pointAt(road, Math.max(0, Math.min(road.length, at + dir * t)));
-      for (const [k, off] of [-0.8, 0, 0.8].entries()) {
-        const from = hash(at + k * 2.9) * 0.9;
-        const reach = (off ? 2.6 : 1.4) + hash(at + k * 4.1) * (off ? 3 : 1.5);
-        const n = Math.round(reach * (off ? 9 : 4));
-        for (let i = 0; i < n; i++) {
-          const f = hash(at + k * 11.3 + i * 0.731) ** 1.6; // more of them near the start
-          const q = along(from + f * reach);
-          const across = off + (hash(at + k * 5.7 + i * 1.37) - 0.5) * (off ? 0.55 : 0.35);
-          const fade = 1 - f;
-          const r = (0.1 + hash(at + k * 3.3 + i * 2.11) * 0.22) * (0.6 + 0.4 * fade);
-          if (hash(at + i * 0.37 + k) < 0.35) soft(q.x - q.tz * across, q.z + q.tx * across, r * 2.2, '98,74,48', 0.45 * fade);
-          else blot(q.x - q.tz * across, q.z + q.tx * across, r, r * (0.6 + hash(i + k * 7.7) * 0.5), `rgba(${84 + Math.round(hash(k + i * 3.1) * 22)},${62 + Math.round(hash(i + k) * 12)},40,${(0.35 + 0.5 * fade).toFixed(2)})`, hash(i * 5.7 + k) * Math.PI);
-        }
       }
     }
     // Drainage grips: a trench cut across it at a slant, dark with a pale lip of what was thrown out.

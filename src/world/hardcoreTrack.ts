@@ -25,7 +25,7 @@ const CHUNK = 40;
 const STEP = 1.5;
 /** Points across a strip. */
 const COLS = 9;
-/** Metres over which the hardcore comes in from each end of a track, where the earth is trodden onto it. */
+/** Metres over which the hardcore comes in from each end of a track, out of the ground's own paint. */
 const ENDS = 3.5;
 
 interface TrackPoint { x: number; z: number; tx: number; tz: number; s: number }
@@ -95,7 +95,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
   // It comes in from where the track leaves the yard's slab, not under the concrete (`offSlab`).
   const first = Math.max(pts.length ? pts[0].s : 0, ends[0]);
   const last = Math.min(pts.length ? pts[pts.length - 1].s : 0, ends[1]);
-  /** 0 at either end of the track to 1 by `ENDS` m in, so the earth where it meets the yard or a gateway shows through. */
+  /** 0 at either end of the track to 1 by `ENDS` m in, so it comes in out of the ground's own paint where it leaves the yard. */
   // Ragged, not ruled across: each line along the strip comes in its own distance further, the wheel lines furthest, where the earth is carried.
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - WHEEL_LINE_OFFSET) < 0.4 ? 1.2 : 0); };
   const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
