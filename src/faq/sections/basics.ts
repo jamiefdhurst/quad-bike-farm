@@ -238,7 +238,7 @@ export const BASICS = {
     {
       q: 'Is there sound I should turn up?',
       a: `Yes, play with sound on. Every engine is built from real recordings and you'll often hear a problem (a misfire, a slipping belt,
-          tappets ticking, pinking) long before anything shows. The girls speak too, with captions at the bottom of the screen. <kbd>N</kbd> mutes.`,
+          tappets ticking, pinking) long before anything shows. Every pour sounds of what is poured, its note rising as it fills. The girls speak too, with captions at the bottom of the screen. <kbd>N</kbd> mutes.`,
       tip: 'Listen to the engines: most faults are heard before they are seen.',
     },
     {

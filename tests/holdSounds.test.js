@@ -110,6 +110,28 @@ describe('every hold on E names its sound where it is added (#2230)', () => {
     }
   });
 
+  it('finds every hold handed to the interaction in any form, and each names its sound', () => {
+    const missing = [];
+    for (const file of sourceFiles('src')) {
+      const text = readSource(file);
+      for (const m of text.matchAll(/interaction\.add\(\{/g)) {
+        let depth = 0;
+        let b = m.index + m[0].length - 1;
+        for (; b < text.length; b++) {
+          if (text[b] === '{') depth++;
+          else if (text[b] === '}' && --depth === 0) break;
+        }
+        const block = text.slice(m.index, b + 1);
+        if (/\bhold\s*[:(,]/.test(block) && !/\bholdSound: /.test(block)) missing.push(`${file}:${text.slice(0, m.index).split('\n').length}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('is fed by the game: holding E works the thing through the interaction, which keeps it for its sound', () => {
+    expect(readSource('src/game.ts')).toContain("if (input.isDown('KeyE') && this.interaction.hold(focused, dt)) pouring = true;");
+  });
+
   it('plays nothing for a hold that names nothing, or says it is its own or none', () => {
     for (const holdSound of [undefined, 'own', 'none', 'glug', () => 'own']) expect(holdSoundOf({ holdSound }), String(holdSound)).toBeNull();
     expect(holdSoundOf({ holdSound: 'muck' })).toEqual({ sound: 'muck', full: 0 });
