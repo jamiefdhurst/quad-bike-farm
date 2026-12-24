@@ -712,10 +712,22 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const dx = -halfX + PIT_DRUM.inset;
   const dy = PIT_DRUM.y;
   const W = PIT_DRUM.slats * 2;
-  const roll = new THREE.Mesh(scaledUVs(new THREE.CylinderGeometry(PIT_DRUM.r, PIT_DRUM.r, W - 0.004, 32), (2 * Math.PI * PIT_DRUM.r) / CHEQUER, W / CHEQUER), chequerPlate());
-  roll.rotation.x = Math.PI / 2;
+  // The wound cover: its outer turn drawn as slats round the drum, each with its knuckle, so it reads as the cover rolled up and not a pipe;
+  // one mesh in the slats' own plate, over a dark core for the turns under it.
+  const turn = 7; // slats round the outer turn, about the cover's pitch at this radius
+  const wound: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < turn; i++) {
+    const a0 = (i / turn) * Math.PI * 2;
+    const a1 = ((i + 1) / turn) * Math.PI * 2;
+    const p0 = new THREE.Vector2(Math.cos(a0) * PIT_DRUM.r, Math.sin(a0) * PIT_DRUM.r);
+    const p1 = new THREE.Vector2(Math.cos(a1) * PIT_DRUM.r, Math.sin(a1) * PIT_DRUM.r);
+    const mid = p0.clone().add(p1).multiplyScalar(0.5);
+    wound.push(slatGeometry(p0.distanceTo(p1)).rotateZ(Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI).translate(mid.x - Math.cos((a0 + a1) / 2) * 0.005, mid.y - Math.sin((a0 + a1) / 2) * 0.005, 0));
+  }
+  const roll = new THREE.Mesh(mergeGeometries(wound) ?? wound[0], chequerPlate());
   roll.position.set(dx, dy, 0);
   roll.name = 'pitDrumBarrel';
+  drumG.add(cyl(PIT_DRUM.r - 0.012, PIT_DRUM.r - 0.012, W - 0.01, rubber, dx, dy, 0, 'z', 14)); // the turns under it, in shadow
   drumG.add(roll);
   for (const s of [-1, 1]) {
     drumG.add(cyl(PIT_DRUM.r + 0.012, PIT_DRUM.r + 0.012, 0.008, steel, dx, dy, s * (W / 2 + 0.002), 'z', 32)); // its flanges
@@ -753,13 +765,6 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
 const CHEQUER = 0.12;
 const SLAT = 0.1; // a cover slat's pitch along the pit
 
-/** A geometry's UVs stretched to `u` by `v` tiles. */
-function scaledUVs(geo: THREE.BufferGeometry, u: number, v: number): THREE.BufferGeometry {
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
-  return geo;
-}
-
 /** Where the flat of the cover starts, off the top of the drum: x along the pit, y the slats' middle. */
 function coverStart(halfX: number): THREE.Vector2 {
   return new THREE.Vector2(-halfX + PIT_DRUM.inset + 0.12, 0.026);
@@ -768,7 +773,7 @@ function coverStart(halfX: number): THREE.Vector2 {
 /** One cover slat: a chequer-plate strip with a rolled hinge knuckle along its leading edge, centred on its own middle, long along x. */
 function slatGeometry(len: number): THREE.BufferGeometry {
   const W = PIT_DRUM.slats * 2;
-  const plate = worldBox(len - 0.006, 0.01, W, CHEQUER);
+  const plate = worldBox(len - 0.002, 0.01, W, CHEQUER); // the knuckle closes the 2 mm between plates, so no light shows along a joint
   const knuckle = new THREE.CylinderGeometry(0.0065, 0.0065, W - 0.03, 8).rotateX(Math.PI / 2).translate(len / 2 - 0.004, 0, 0);
   return mergeGeometries([plate, knuckle]) ?? plate;
 }
