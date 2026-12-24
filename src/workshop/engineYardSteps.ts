@@ -22,7 +22,7 @@ export const ENGINE_YARD_JOBS: Record<string, JobDef> = {
       { id: 'out', text: 'Undo the old plug with the spanner', kind: 'hold', need: 0.9, tool: 'plug spanner' },
       { id: 'look', text: 'Look at the old plug', kind: 'press', inspect: true },
       { id: 'gap', text: "Set the new plug's gap with the feeler gauge: it should just drag", kind: 'hold', need: 0.5, limit: 1.2, tool: 'feeler gauge' },
-      { id: 'fit', text: 'Screw the new plug in by hand', kind: 'press', part: 'plug' },
+      { id: 'fit', text: 'Screw a new plug from the shelf in by hand', kind: 'press', part: 'plug' },
       { id: 'tight', text: 'Nip it up with the spanner: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'plug spanner' },
       // A diesel's service is its oil change (the toolbox's always was): the drain plug out into the tray, back in, new oil to the mark.
       { id: 'drain', text: 'Undo the drain plug and let the old oil out into the drain tray', kind: 'hold', need: 1, tool: 'spanner' },

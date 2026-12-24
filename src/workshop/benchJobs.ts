@@ -164,7 +164,7 @@ export const JOBS: Record<string, JobDef> = {
     steps: [
       { id: 'jack', text: 'Jack the quad up', kind: 'press' },
       { id: 'off', text: 'Undo the nuts and take the wheel off', kind: 'hold', need: 1, tool: 'socket set' },
-      { id: 'patch', text: 'Lever the tyre off the rim and put a new inner tube in', kind: 'press', part: 'tube', tool: 'tyre levers' },
+      { id: 'patch', text: 'Lever the tyre off the rim and put a new inner tube from the shelf in', kind: 'press', part: 'tube', tool: 'tyre levers' },
       { id: 'on', text: 'Put the wheel back on', kind: 'press', tool: 'socket set' },
       { id: 'pump', text: 'Pump it up: stop at the right pressure', kind: 'hold', need: 1.1, limit: 2.3 },
     ],

@@ -284,7 +284,7 @@ export const FIXING = {
     },
     {
       q: 'How do I service a vehicle with the toolbox?',
-      a: `Put the toolbox down by it, switched off, and look at the plug cap (a diesel's drain plug) for "Service it". It is done by hand on the engine, with a new spark plug from the shelf (a car takes four): <kbd>E</kbd> on the plug cap
+      a: `Put the toolbox down by it, switched off, and look at the plug cap (a diesel's drain plug) for "Service it". It is done by hand on the engine, with a new spark plug you fetch off the parts rack in the barn and carry out, in your hands or in the toolbox (a car takes four, one at a time): <kbd>E</kbd> on the plug cap
           pulls it off, the plug spanner held on the plug undoes it and you look at the old one, the feeler gauge held on the new one sets its gap (let go at the click, or it closes up too
           far and runs rough), <kbd>E</kbd> screws it in and the plug spanner held nips it up. On a four-stroke you dip the oil at the end. A diesel's service is its oil change: the 13 mm
           spanner held on the drain plug under the sump lets the old oil out into the drain tray, held again does it back up (past the click it strips and the new oil weeps out), <kbd>E</kbd>
@@ -403,13 +403,24 @@ export const FIXING = {
           the crosshair says the step, where its part is and what it wants, and the part glows (a look near it is enough). Look at the plug cap (on the Farm 300, on the left of the cylinder head) and press
           <kbd>E</kbd> to pull it off. Take the plug spanner (from the toolbox, or ask a girl for it), look at the plug and hold <kbd>E</kbd> until it is out:
           it comes out in your fingers to look at, and <kbd>E</kbd> lays it on the bench (<kbd>B</kbd> puts it back in and stops the job). Put the spanner down
-          (<kbd>G</kbd>), press <kbd>E</kbd> on the hole to screw a new plug in from the shelf by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
+          (<kbd>G</kbd>), fetch a new plug off the parts rack (it glows there; <kbd>E</kbd> on it takes one into your hands), press <kbd>E</kbd> on the hole to screw it in by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
           letting go when it clicks snug. While the job is on, the other parts of the quad a job works on (the drain plug, the tappet covers, the battery
           terminals and the air box clips with the seat off) are named when you look at them, but nothing you do there counts towards the plug. A car has four
           plugs under its bonnet, so lift the bonnet first and change them one after another, each with a new plug from the shelf; only the first old one is held
           up to look at, and on the Griffin the black engine cover comes off while you work. Out in the yard, the toolbox's "Change the spark plug" does the same
           job with what is in the box, and the old plug goes in your pocket. Other bench jobs are still done in the menu, and are being moved over a few at a time.`,
       tip: 'Every plug is changed by hand: cap off, the plug spanner on the plug, hold E. A car has four, under the bonnet.',
+    },
+    {
+      q: 'On a job by hand, where does the new part come from?',
+      a: `Off the spares shelf, fetched by you. When a step fits a new part (a spark plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing, a valve core or new tyres),
+          <kbd>E</kbd> on its place with empty hands says to fetch one from the spares shelf, and the part glows on the parts rack (tyres on the tyre rack) until you have it.
+          Look at it there and press <kbd>E</kbd> to take it into your hands, held in view as a tool is: it comes off the count then. <kbd>E</kbd> on the rack again puts it back and the count
+          goes back up. Carry it to the vehicle and press <kbd>E</kbd> on the step's part to fit it. Where the step is done with a tool (the tyre levers, the hammer), <kbd>E</kbd> first lays the
+          part ready by it, then the tool does the step. <kbd>G</kbd> puts it down at your feet; <kbd>E</kbd> on the toolbox puts it in, and <kbd>E</kbd> in the open box's well takes it out again,
+          so it can go out to the yard with the box. Stop the job and you keep it in your hands; one laid ready goes back on the shelf. With none left the step says so and where to order one.
+          A tyre plug for a tubeless puncture is the toolbox's own kit and is not fetched. The bench menu's own jobs and the girls' jobs take the part off the shelf at the step, as before.`,
+      tip: 'A new part is fetched off the parts rack (it glows) and carried to the job. E on the rack puts it back.',
     },
     {
       q: 'On a job by hand, how long do I hold E?',
