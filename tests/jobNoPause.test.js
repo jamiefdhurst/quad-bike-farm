@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import * as THREE from 'three';
 import { cardOnLock, overlayPauses } from '../src/core/pause.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { drawsSomething } from '../src/workshop/partReach.ts';
 import { vehiclesFor } from './helpers/partReach.js';
 import { playStandIn, readyFor, frame } from './helpers/playByHand.js';
 
@@ -161,5 +163,37 @@ describe('starting and leaving a job by hand (#2185)', () => {
     expect(anyPaused(p.tick, 10)).toBe(false);
     expect(p.told.filter(Boolean)).toEqual([]);
     expect(p.input.asked, 'the pointer never let go in the yard').toEqual([]);
+  });
+});
+
+describe("the cutaway's programs asked for behind the card (#2185)", () => {
+  it("stands each mesh's see-through copy in, as the cutaway makes it, and puts everything back", () => {
+    const s = playStandIn(farm300);
+    const model = s.unit.quad.model;
+    const pool = s.host.materials;
+    const spares = pool.left(new THREE.MeshStandardMaterial());
+    const own = new Map();
+    model.traverse((o) => o.isMesh && !Array.isArray(o.material) && own.set(o, o.material));
+    const kept = new Set([...own.values()].filter((m) => pool.keeps(m) && drawsSomething(m))); // what the cutaway can fade (cutMeshes)
+    const done = new Set();
+    const rounds = [];
+    for (let more = true; more;) {
+      const r = s.host.seeThroughStandIns(model, done);
+      const seen = [];
+      for (const [mesh, was] of own) if (mesh.material !== was) seen.push([mesh.material, was]);
+      for (const [copy, was] of seen) {
+        expect(copy, 'a copy, not its own').not.toBe(was);
+        expect(copy.constructor).toBe(was.constructor);
+        expect(copy.transparent && !copy.depthWrite, 'see-through, as xray makes it').toBe(true);
+      }
+      rounds.push(seen.length);
+      r.back?.();
+      more = r.more;
+      expect(rounds.length).toBeLessThan(10);
+    }
+    for (const [mesh, was] of own) expect(mesh.material).toBe(was);
+    expect(pool.left(new THREE.MeshStandardMaterial()), 'every spare back in the pool').toBe(spares);
+    expect(rounds[0]).toBeGreaterThan(20);
+    for (const m of kept) expect(done.has(m), `${m.name || m.type} had a stand-in`).toBe(true);
   });
 });

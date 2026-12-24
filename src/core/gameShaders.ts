@@ -7,7 +7,7 @@ import { prepareApart, prepareShaders, prepareShadowShaders, type ShaderSplit } 
 import { readyGarmentShaders } from '../npc/outfit.ts';
 import { propsAheadRoots, type GlassAhead, type RootsGame } from '../start/propsAhead.ts';
 import { Group } from 'three';
-import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
+import type { Camera, Material, Object3D, Scene, WebGLRenderer } from 'three';
 import { DrawAhead } from '../npc/drawAhead.ts';
 
 /** What a girl's rig is given for her changes of clothes. */
@@ -37,7 +37,14 @@ export interface ShaderPrep {
   pauses: number; // how many times the page was given back between slices
   snow: number;
   shadowPrograms: number;
+  seeThrough: number; // the job by hand's cutaway's (#2185)
   programs: number;
+}
+
+/** A job by hand's host, as the card asks for its cutaway's programs (workshop/handJobHost.ts seeThroughStandIns). */
+interface SeeThroughHost {
+  plug: unknown;
+  seeThroughStandIns(root: Object3D, done: Set<Material>): { back: (() => void) | undefined, more: boolean };
 }
 
 /** The game as its shaders are prepared from it. `drawAhead`, `shaderPrep` and `preparedAhead` are the ones this gives it. */
@@ -53,6 +60,8 @@ export interface ShaderGame extends RootsGame {
   moverRig?: { group: Object3D } | null;
   trafficHost: { road: { model: Object3D | null, smoke?: Drawn | null }, view: LaneView }; // the road's model: on a day it comes
   looksAhead?: { looks: Map<string, GlassAhead & { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
+  units?: (GlassAhead & { quad: { model: Object3D } })[];
+  bench?: { parts?: { models: Map<unknown, unknown> }, hand: SeeThroughHost } | null;
 }
 
 /**
@@ -87,13 +96,14 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   const coated = await prepareShaders(renderer, scene, camera, { around: coat, sliceMs });
   const girls = await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat, sliceMs });
   const snow = (renderer.info.programs?.length ?? 0) - before;
+  const seeThrough = await prepareSeeThrough(g, (g.units ?? []).map((u) => u.quad.model), sliceMs);
   const shadowsFrom = performance.now();
   const shadows = prepareShadowShaders(renderer, scene, camera);
   // Where the step's time went (#2034), summed over the three passes: asking, the pauses between slices, the driver after the last ask, the shadows' draw.
   const passes = [r, coated, girls];
   const sum = (k: 'askMs' | 'pausedMs' | 'pauses' | 'waitMs'): number => passes.reduce((t, p) => t + p[k], 0);
   const split = { asking: sum('askMs'), paused: sum('pausedMs'), driver: sum('waitMs'), shadows: performance.now() - shadowsFrom };
-  g.shaderPrep = { children: r.children, ms: performance.now() - started, split, pauses: sum('pauses'), snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
+  g.shaderPrep = { children: r.children, ms: performance.now() - started, split, pauses: sum('pauses'), snow, shadowPrograms: shadows.programs, seeThrough, programs: (renderer.info.programs?.length ?? 0) };
 }
 
 /**
@@ -121,8 +131,33 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   const fresh = roots.filter((r): r is Object3D => isObject3D(r) && !prepared.has(r));
   if (!fresh.length) return null;
   for (const r of fresh) prepared.add(r);
-  const apart = prepareApart(g.renderer, g.scene, g.camera, fresh);
+  // An arriving vehicle may go straight to the bench: its cutaway's too (#2185).
+  const arriving = [...g.looksAhead?.looks.values() ?? []].map((look) => look.quad.model).filter((m) => fresh.includes(m));
+  const apart = prepareApart(g.renderer, g.scene, g.camera, fresh).then(async (n) => n + (arriving.length ? await prepareSeeThrough(g, arriving) : 0));
   return riders.length ? apart.then(async (n) => n + await prepareCoated(g, riders)) : apart;
+}
+
+/**
+ * The job by hand's cutaway's programs for the vehicles `roots` (#2185): the bodywork between you and the step's part is drawn with a
+ * see-through copy of its material, a program its own material never asks for. Resolves with how many were linked.
+ */
+async function prepareSeeThrough(g: ShaderGame, roots: Object3D[], sliceMs?: number): Promise<number> {
+  const hand = g.bench?.hand;
+  if (!hand) return 0;
+  const before = g.renderer.info.programs?.length ?? 0;
+  const done = new Set<Material>();
+  // Again for a vehicle with more materials than the pool has spares (it lends them a vehicle at a time), with what it had left out.
+  for (let todo = roots; todo.length;) {
+    const again: Object3D[] = [];
+    const around = (root: Object3D): (() => void) | undefined => {
+      const { back, more } = hand.seeThroughStandIns(root, done);
+      if (more) again.push(root);
+      return back;
+    };
+    await prepareShaders(g.renderer, g.scene, g.camera, { roots: todo, around, ...(sliceMs ? { sliceMs } : {}) });
+    todo = again;
+  }
+  return (g.renderer.info.programs?.length ?? 0) - before;
 }
 
 /** The snow coat's programs for `roots`, which the scene's own pass with the coat on may have missed. Resolves with how many were linked. */
