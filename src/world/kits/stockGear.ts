@@ -3,7 +3,7 @@
 //
 //   troughModel({ kind: 'water', P, hx, m })  the neighbour's galvanised water trough: box sides on a floor, a rolled rim, the water a little under the
 //                                             lip and a ball cock at one end, added to her yard's piece `P` in its own frame, as her yard merges it
-//   troughModel({ kind: 'feed', random })     the pig's galvanised feed trough: 1.2 m of folded sheet with a round bottom between two end plates that
+//   troughModel({ kind: 'feed', random, setIn }) the pig's galvanised feed trough: 1.2 m of folded sheet with a round bottom between two end plates that
 //                                             stand it on the ground as feet, a rolled rim round its top, two cross-bars so she can't stand in it,
 //                                             scuffed and muddy at its ends; its pellets a layer that `fill(level)` sets, 0 empty to 1 full
 //
@@ -39,7 +39,7 @@ export interface WaterTroughMaterials { galv: THREE.Material; glass: THREE.Mater
 /** What to build: the neighbour's water trough into her yard's piece, or the pig's feed trough on its own. */
 export type TroughOptions =
   | { kind: 'water', P: Piece, hx: number, m: WaterTroughMaterials }
-  | { kind: 'feed', random: Random };
+  | { kind: 'feed', random: Random, setIn: number }; // setIn: how far it is stood into the ground, which the feed spilt round it lies on
 
 /** A trough as built: its group, and how full of feed it looks (the water trough's level never changes). */
 export interface TroughModel { group: THREE.Group; fill(level: number): void }
@@ -304,7 +304,7 @@ export function troughWidthAt(y: number): number {
 interface Pellet { across: number; along: number; turn: number; size: number }
 
 /** The pellets as one mesh: the layer's lumpy top across the trough and loose pellets on it, rewritten in place by `level`. */
-function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): void } {
+function feedLayer(random: Random, setIn: number): { mesh: THREE.Mesh, fill(level: number): void } {
   const { length, sheet, bottomY, feedTop } = FEED_TROUGH;
   const half = length / 2 - 0.006;
   const cols = 40;
@@ -356,7 +356,8 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
       nor.setXYZ(j, nx * c - nz * s, chipNormal.getY(i), nx * s + nz * c); // the round's own smooth normals, turned with it
     }
   };
-  spilt.forEach((p, k) => place(pellets.length + k, p, p.along, p.size * 0.5, p.across)); // on the ground, and there whether the trough is full or empty
+  spilt.forEach((p, k) => place(pellets.length + k, p, p.along, setIn + p.size * 0.5, p.across)); // on the ground, above the trough's feet by as much as they are stood into it (all buried at first in place), and there whether the trough is full or empty
+  const scratch = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; // reused, as it is rewritten while she eats
   const fill = (level: number): void => {
     const l = Math.max(0, Math.min(1, level));
     if (shown >= 0 && Math.abs(l - shown) < 0.004) return;
@@ -375,14 +376,15 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
       const we = troughWidthAt(ye) - 0.003;
       return [x, ye + lump(x, a) * Math.min(1, we / 0.1), -a * we]; // across as -z, so it faces up
     };
-    const n = new THREE.Vector3();
-    const da = new THREE.Vector3();
-    const dx = new THREE.Vector3();
+    const n = scratch[0];
+    const da = scratch[1];
+    const dx = scratch[2];
+    const back = scratch[3];
     unitTop.forEach(([x, a], i) => {
       const [px, py, pz] = at(x, a);
       pos.setXYZ(i, px, py, pz);
-      da.fromArray(at(x, Math.min(1, a + 0.01))).sub(new THREE.Vector3(...at(x, Math.max(-1, a - 0.01)))); // either side of it, never past the edge
-      dx.fromArray(at(x + 0.005, a)).sub(new THREE.Vector3(...at(x - 0.005, a)));
+      da.fromArray(at(x, Math.min(1, a + 0.01))).sub(back.fromArray(at(x, Math.max(-1, a - 0.01)))); // either side of it, never past the edge
+      dx.fromArray(at(x + 0.005, a)).sub(back.fromArray(at(x - 0.005, a)));
       n.crossVectors(da, dx).normalize();
       if (n.y < 0) n.negate();
       nor.setXYZ(i, n.x, n.y, n.z);
@@ -459,7 +461,7 @@ function troughMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** The pig's feed trough on its own, its foot on y = 0, along x. */
-function feedTrough(random: Random): TroughModel {
+function feedTrough(random: Random, setIn: number): TroughModel {
   const group = new THREE.Group();
   group.name = 'pigTrough';
   const parts = [
@@ -480,7 +482,7 @@ function feedTrough(random: Random): TroughModel {
   steel.name = 'trough';
   steel.castShadow = true; // its two faces of sheet 4 mm apart shadowed each other in a fine grid (look round 1), so it takes no shadows itself
   group.add(steel);
-  const feed = feedLayer(random);
+  const feed = feedLayer(random, setIn);
   group.add(feed.mesh);
   feed.fill(0);
   return { group, fill: feed.fill };
@@ -492,7 +494,7 @@ export function troughModel(o: TroughOptions): TroughModel {
     waterTrough(o.P, o.hx, o.m);
     return { group: o.P.group, fill: () => {} };
   }
-  return feedTrough(o.random);
+  return feedTrough(o.random, o.setIn);
 }
 
 /** The feed trough on the bench as full, half eaten and empty (tools/bench.mjs `--pose`). */
@@ -508,7 +510,7 @@ export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object
 
 /** The feed trough as the bench and the catalogue stand it, its fill on its group for the poses. */
 export function feedTroughSample(level = 1): THREE.Group {
-  const t = troughModel({ kind: 'feed', random: sampleRandom() });
+  const t = troughModel({ kind: 'feed', random: sampleRandom(), setIn: 0 });
   t.group.userData.fill = t.fill;
   t.fill(level);
   return t.group;

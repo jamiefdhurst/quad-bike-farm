@@ -199,7 +199,7 @@ export class FarmAnimalsView {
     this.root.add(placed(buildHenHouse(random), spots.henHouse.x, spots.henHouse.z, groundAt));
     this.root.add(placed(buildPigArk(random), spots.ark.x, spots.ark.z, groundAt));
     // The pig's galvanised trough against the sty's fence (#1399), leant to the slope like the houses, its pellets filled from what she has been given.
-    this.trough = troughModel({ kind: 'feed', random: createRandom(0x7f0e) });
+    this.trough = troughModel({ kind: 'feed', random: createRandom(0x7f0e), setIn: SET_IN });
     this.root.add(placed(this.trough.group, spots.trough.x, spots.trough.z, groundAt));
     this.hens = animals.hens.map((h, i) => {
       const model = henModel(HEN_FLOCK[i % HEN_FLOCK.length] ?? 'hybrid');
