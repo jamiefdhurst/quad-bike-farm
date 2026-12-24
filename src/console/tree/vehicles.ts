@@ -259,8 +259,9 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
 
       const tyres: Tree = {};
       WHEEL_NAMES.forEach((name, i) => {
-        tyres[`${slug(name)}Psi`] = num(() => q().tyres.psi[i], (v) => { q().tyres.psi[i] = v; q().physics.applyParams(); }, 0.5, 7, 'psi');
+        tyres[`${slug(name)}Psi`] = num(() => q().tyres.psi[i], (v) => { q().tyres.psi[i] = v; q().physics.applyParams(); }, q().tyres.ventMinOf(i), q().tyres.maxOf(i), 'psi');
       });
+      tyres.stock = text(() => q().tyres.stockText(), 'what its tyres should be at: its kind\'s own pressures, front and rear (#2183)');
       tyres.frontTread = num(() => q().tyres.tread.front, (v) => (q().tyres.tread.front = v), 0, 1, '', '0 bald, 1 new');
       tyres.rearTread = num(() => q().tyres.tread.rear, (v) => (q().tyres.tread.rear = v), 0, 1, '', '0 bald, 1 new');
       out.tyres = group(() => tyres);
