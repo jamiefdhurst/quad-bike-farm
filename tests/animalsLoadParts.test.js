@@ -4,6 +4,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { setUpAnimals, setUpFence, shooCat, debugCat, debugDog, debugZapFence } from '../src/world/animalsHost.ts';
 import { setUpFarmAnimals, feedPrompt, feedAnimals, debugAnimals } from '../src/items/feedingHost.ts';
+import { troughSpot } from '../src/world/farmAnimals.ts';
+import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { setAllRadios, describeRadioStation, addRadioMusic } from '../src/vehicle/radiosHost.ts';
 import { loadSounds } from '../src/audio/loadSounds.ts';
 import { logStart } from '../src/debug/startLog.ts';
@@ -29,6 +31,7 @@ vi.mock('../src/items/feedBucket.ts', () => {
     fill(dt) { this.feed = Math.min(1, this.feed + dt); return true; }
     use(v) { this.feed -= v; }
     pickUp() { this.held = true; }
+    pour() { this.poured = (this.poured ?? 0) + 1; }
   }
   return { FeedBin: Item, FeedBucket: class extends Item {}, FEED_BUCKET_PARAM_RANGES: {} };
 });
@@ -143,6 +146,29 @@ describe('the hens and the pig, and feeding them (items/feedingHost.ts)', () => 
     setUpFarmAnimals(g);
     return g;
   }
+
+  it('says pour the feed in the trough, on a held E, only at the fence by the trough, and tips the bucket to pour (#1399)', () => {
+    const g = feedGame();
+    const sty = LAYOUT.farmAnimals.sty;
+    const trough = troughSpot(sty);
+    g.farmAnimals.hunger.pig = 1;
+    g.feedBucket.pickUp(g.camera);
+    g.feedBucket.setFeed(1);
+    g.player.position.set(sty.minX + 0.3, 0, sty.minZ - 0.5); // at her fence, the far end from the trough
+    expect(feedPrompt(g, 'pig')).toEqual({ text: 'Go along the fence to the trough to feed the pig' });
+    expect(normalisePrompt(feedPrompt(g, 'pig')).action).toBeUndefined(); // nothing to press there
+    expect(feedAnimals(g, 'pig', 0.1)).toBe(false);
+    expect(g.farmAnimals.troughFeed).toBe(0);
+    g.player.position.set(trough.x, 0, sty.minZ - 0.5); // outside her fence, by the trough
+    const prompt = normalisePrompt(feedPrompt(g, 'pig'));
+    expect(prompt).toEqual({ action: 'Pour the feed in the trough', hold: true, keys: [] });
+    expect(prompt.key).toBeUndefined(); // an act with no key of its own is E's (interaction/prompt.ts)
+    expect(feedAnimals(g, 'pig', 0.1)).toBe(true);
+    expect(g.farmAnimals.troughFeed).toBeGreaterThan(0);
+    expect(g.feedBucket.poured).toBe(1); // tipped over the rails (tests/feedBucket.test.js has the tip)
+    g.player.position.set(trough.x, 0, sty.minZ - 6); // too far from the fence
+    expect(feedPrompt(g, 'pig')).toEqual({ text: 'Go right up to the fence to feed the pig' });
+  });
 
   it('deals the hens where main dealt them for the farm\'s seed', () => {
     const g = feedGame();

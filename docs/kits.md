@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-53 kit modules, 242 pieces.
+54 kit modules, 243 pieces.
 
 ## Kits by thing
 
@@ -44,6 +44,14 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `pigModel` | A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a short broad snout with a flat wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig | nothing |  |  | 9 | 9,592 | 1 | 2 |
 | `pigTexture` | The pig's painted atlas: pinkish white skin, white bristles, black spots, mud, pink ears, the snout's disc and nostrils, horn trotters, the tail's tassel | nothing |  |  | 1 | 2 | 1 | 0 |
+
+### Stock gear
+
+`src/world/kits/stockGear.ts`: What a farm's animals eat and drink from: troughs.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 2,520 | 2 | 2 |
 
 ### Animal parts
 
@@ -106,9 +114,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
+| `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 12 |
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 3 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 14 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 15 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
 | `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
 
@@ -233,7 +241,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 37 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 38 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 
@@ -296,7 +304,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `dairyMaterials` | The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs | random, the yard's concrete |  |  | 23 | 6,624 | 23 | 2 |
+| `dairyMaterials` | The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs | random, the yard's concrete |  |  | 23 | 6,624 | 23 | 3 |
 | `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 146 | 2,760 | 15 | 1 |
 | `buildCollectingYard` | The collecting yard south of the parlour: a scraped slab with a kerb, galvanised rails, a muck channel, a backing gate and a hosepipe on a reel | { minX, maxX, maxZ, gap }, { outer: { maxZ } } of the parlour, ground y0, materials, { fixedBox } |  |  | 120 | 3,060 | 5 | 1 |
 | `buildTankRoom` | The bulk milk tank's block room with a lean-to roof, the stainless tank through its door and the tanker's pipe stub; its door faces south | { x, z, halfX, halfZ, wallHeight }, { x, halfX } of the parlour, ground y0, materials, { fixedBox } |  |  | 46 | 1,828 | 10 | 1 |

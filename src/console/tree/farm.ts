@@ -97,6 +97,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     laid: ro(() => g.muck.laid, '', 'patches laid on the stubble this job'),
     hensHunger: num(() => g.farmAnimals.hunger.hens, (v) => (g.farmAnimals.hunger.hens = Math.max(0, Math.min(1, v))), 0, 1, '', 'how hungry the hens are, 0 fed to 1 starving'),
     pigHunger: num(() => g.farmAnimals.hunger.pig, (v) => (g.farmAnimals.hunger.pig = Math.max(0, Math.min(1, v))), 0, 1, '', 'how hungry the pig is, 0 fed to 1 starving'),
+    pigTrough: num(() => g.farmAnimals.troughFeed, (v) => (g.farmAnimals.troughFeed = Math.max(0, Math.min(1, v))), 0, 1, '', 'feed in the pig\'s trough, 0 empty to 1 a whole feed; with any in it she goes to it and eats it down (#1399)'),
     feedBucket: num(() => g.feedBucket.feed, (v) => g.feedBucket.setFeed(v), 0, 1, '', 'feed in the bucket, 0 empty to 1 full'),
     feedJob: flag(() => g.jobBoard.has('feed'), (v) => v && debugAnimals(g, 'job'), 'the feeding job is on the board (setting it puts it there)'),
     hensScatter: flag(() => false, (v) => v && debugAnimals(g, 'scatter'), 'set to true: the hens scatter'),

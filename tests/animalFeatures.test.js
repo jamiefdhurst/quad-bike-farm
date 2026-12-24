@@ -231,7 +231,7 @@ describe('the hens and the pig (updateFarmAnimals)', () => {
     const animalAudio = { cluck: vi.fn(), squawk: vi.fn(), squeal: vi.fn(), grunt: vi.fn(), snort: vi.fn(), snuffle: vi.fn() };
     const game = standInGame(farmAnimalsFeature, {
       farmAnimals, farmAnimalsView: { update: vi.fn() }, animalAudio, animalParams: {}, units: [unitAt('red', 3)], boardUnit: null, player: you(),
-      farmJobs: { say },
+      farmJobs: { say }, feedBucket: { settle: vi.fn() },
     });
     const h = farmAnimalsFeature.setup(game);
     farmAnimalsFeature.update(h, frame());
@@ -241,6 +241,7 @@ describe('the hens and the pig (updateFarmAnimals)', () => {
     expect(animalAudio.snort).toHaveBeenCalledWith({ type: 'snort', x: 10, z: 0 }); // each from where she stands (#1398)
     expect(animalAudio.snuffle).toHaveBeenCalledWith({ type: 'snuffle', x: 10, z: 0 });
     expect(say).toHaveBeenCalledWith('hensScatter', false, at(1, 2));
+    expect(game.feedBucket.settle).toHaveBeenCalledWith(frame().dt); // the bucket comes back upright after a pour (#1399)
     expect(farmAnimalsFeature.tuning(h)[0].name).toBe('Farm animals');
   });
 });

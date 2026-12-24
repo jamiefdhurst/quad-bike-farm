@@ -4,6 +4,8 @@
 // straw dragged out of the ark (the run's Lived in list, on the issue). Everything is a function of the item, never of the order painted in, so a
 // window painted twice is the same. `c` is the paint context of `groundTexture.ts`, `item` its `itemRandom`.
 
+import { troughSpot } from './farmAnimals.ts';
+
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 type Random = () => number;
@@ -24,7 +26,7 @@ export function orchardSpots(pen: Rect, sty: Rect): { henHouse: { x: number, z: 
   return {
     henHouse: { x: pen.minX + 1.5, z: pen.minZ + 1.5 },
     ark: { x: sty.minX + 1.6, z: sty.maxZ - 1.2 },
-    trough: { x: sty.maxX - 0.9, z: sty.minZ + 0.6 },
+    trough: troughSpot(sty), // along the sty's south fence, where you pour into it (#1399)
   };
 }
 

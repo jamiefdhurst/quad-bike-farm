@@ -17,6 +17,8 @@ interface AnimalsGame {
   farmAnimalsView: { update(dt: number): void };
   animalAudio: { cluck(e: AnimalEvent): void, squawk(e: AnimalEvent): void, squeal(e: AnimalEvent): void, grunt(e: AnimalEvent): void, snort(e: AnimalEvent): void, snuffle(e: AnimalEvent): void };
   animalParams: object;
+  /** the bucket comes back upright once you stop pouring into the pig's trough (#1399) */
+  feedBucket: { settle(dt: number): void };
   units: AnimalUnit[];
   boardUnit: AnimalUnit | null;
   player: AnimalPlayer;
@@ -24,7 +26,7 @@ interface AnimalsGame {
   farmJobs?: { say(key: string, force: boolean, at: THREE.Vector3): void };
 }
 const isAnimalsGame = (g: object): g is AnimalsGame =>
-  ['farmAnimals', 'farmAnimalsView', 'animalAudio', 'animalParams', 'units', 'boardUnit', 'player'].every((n) => n in g);
+  ['farmAnimals', 'farmAnimalsView', 'animalAudio', 'animalParams', 'feedBucket', 'units', 'boardUnit', 'player'].every((n) => n in g);
 
 export class FarmAnimalsWatch {
   game: AnimalsGame;
@@ -47,6 +49,7 @@ export class FarmAnimalsWatch {
     const pig = a.pig;
     const events = a.update(dt, { threats, you: { x: p.x, z: p.z }, near: Math.hypot(p.x - pig.x, p.z - pig.z) < 60 });
     g.farmAnimalsView.update(dt);
+    g.feedBucket.settle(dt);
     for (const e of events) {
       if (e.type === 'cluck') g.animalAudio.cluck(e);
       else if (e.type === 'scatter') {
@@ -66,7 +69,7 @@ export const farmAnimalsFeature = defineFeature({
   stage: 'farm features: lane',
   tier: 'every',
   why: 'moves',
-  needs: ['animalAudio', 'animalParams', 'boardUnit', 'farmAnimals', 'farmAnimalsView', 'farmJobs', 'player', 'units'],
+  needs: ['animalAudio', 'animalParams', 'boardUnit', 'farmAnimals', 'farmAnimalsView', 'farmJobs', 'feedBucket', 'player', 'units'],
   setup: (game) => {
     if (!isAnimalsGame(game)) throw new Error('updateFarmAnimals needs the hens and the pig, the vehicles and you');
     return new FarmAnimalsWatch(game);
