@@ -10,7 +10,8 @@
 // memory is at its limit (sysctl vm.global_user_wire_limit), so its IO thread never starts, and Chrome passes that on as the context's error.
 // Its own words are in the system log, so after a run with any error the log is read from when the page began to load, and each error is
 // matched to the latest failure before it that no other error has claimed, however long before (Jamie, 24 December 2026: a page busy loading
-// handed one on over 3 s late, and a window missed it). It still fails the run: the line says what to look at, and the game's own failures read as before.
+// handed one on over 3 s late, and a window missed it). The log can't say whose stream it was, so the try may be another Chrome's on the
+// same Mac (the other smoke part's, say), but that is the same wired memory at its limit. It still fails the run: the line says what to look at, and the game's own failures read as before.
 import { execFileSync } from 'node:child_process';
 
 /** How long after a context's error the audio server's failure can be stamped and still be its cause: the page and the log read the one
@@ -64,6 +65,12 @@ export function soundErrorLines({ errors, states, since }, device = []) {
     return `sound: the audio device failed, not the game: macOS's audio server ${cause.whats.join(' and ')} ${Math.max(0, Math.round(e.wall - cause.end))} ms before ${what}. `
       + 'That is the Mac\'s wired memory at its limit (vm_stat\'s "wired down" pages against sysctl vm.global_user_wire_limit), not the branch';
   });
+}
+
+/** The audio server's failures for a page's errors (readSoundWatch), read from when the page began to load, and only after an error: [] with
+ * none, so a run with working sound pays nothing. Used for both of the smoke test's loads. */
+export function deviceFailuresFor(sound, read = readDeviceFailures) {
+  return sound.errors.length ? read(sound.since, Date.now()) : [];
 }
 
 /** The failures (sorted by time) grouped into the audio server's tries at starting a stream: each try's lines come within DEVICE_TRY_MS. */

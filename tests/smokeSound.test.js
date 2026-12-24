@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { DEVICE_AFTER_MS, deviceFailuresFrom, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, stampMs } from '../tools/smokeSound.mjs';
+import { DEVICE_AFTER_MS, deviceFailuresFor, deviceFailuresFrom, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, stampMs } from '../tools/smokeSound.mjs';
 
 // The smoke test's watch on the sound (#2015): when the browser's audio context fails, the failure says what the run was doing and
 // whether the context was running again by the end. A stand-in page and context; no sound is made.
@@ -122,16 +122,23 @@ describe('the smoke test names the device when the audio server failed (#2192)',
     expect(lines[1]).toBe("sound: the audio context's own error came while vehicle verb griffin fix, 32 s of game time, the context running then and running again by the end");
   });
 
-  it('matches each error to the latest failure before it, whatever order the errors were kept in', () => {
-    const tries = deviceFailuresFrom(LOG);
-    const later = tries.map((d) => ({ ...d, at: d.at + 2000 }));
+  it('lets the earliest error claim a try first, whatever order the errors were kept in', () => {
     const errors = [
       { context: 0, doing: 'vehicle verb ursa load', at: 32, state: 'running', wall: AT + 2030 },
       { context: 0, doing: 'vehicle verb adder unload', at: 30, state: 'running', wall: AT + 20 },
     ];
-    const lines = soundErrorLines({ errors, states: ['running'] }, [...tries, ...later]);
-    expect(lines[0]).toContain(' 29 ms before the audio context\'s own error came while vehicle verb ursa load');
+    const lines = soundErrorLines({ errors, states: ['running'] }, deviceFailuresFrom(LOG));
+    expect(lines[0]).toBe("sound: the audio context's own error came while vehicle verb ursa load, 32 s of game time, the context running then and running again by the end");
     expect(lines[1]).toContain(' 19 ms before the audio context\'s own error came while vehicle verb adder unload');
+  });
+
+  it("reads the system log only after an error, and from when the page began to load, not the first error's time", () => {
+    const calls = [];
+    const read = (from, to) => (calls.push([from, to]), []);
+    expect(deviceFailuresFor({ errors: [], states: [], since: AT }, read)).toEqual([]);
+    expect(calls).toEqual([]);
+    deviceFailuresFor({ errors: [{ context: 0, doing: 'x', at: 1, state: 'running', wall: AT + 9000 }], states: ['running'], since: AT }, read);
+    expect(calls[0][0]).toBe(AT);
   });
 
   it('allows the system log its rounding: a failure stamped up to half a second after the error is still its cause', () => {

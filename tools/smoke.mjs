@@ -44,7 +44,7 @@ import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryM
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
-import { installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
+import { deviceFailuresFor, installSoundWatch, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -193,7 +193,7 @@ async function run() {
   }
   const sound = await page.evaluate(readSoundWatch);
   // On a Mac, the audio server's own failures since the page began to load say when it was the device (smokeSound.mjs, #2192); read only after an error.
-  const device = sound.errors.length ? readDeviceFailures(sound.since, Date.now()) : [];
+  const device = deviceFailuresFor(sound);
   for (const l of soundErrorLines(sound, device)) note(l); // as well as the browser's own console.error, never instead
   const guarded = await page.evaluate(() => game.guard.summary());
   for (const g of guarded) note(`feature ${g.name} threw ${g.count}x: ${g.message}`);
@@ -245,7 +245,7 @@ async function loadAgain(first, note) {
     console.log(`one seed loaded twice (${dealtLine(first)}): ${diffs.length ? `${diffs.length} dealt differently` : 'dealt the same'}, the second load in ${Math.round((Date.now() - began) / 1000)} s`);
     for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
     const sound = await page.evaluate(readSoundWatch);
-    const device = sound.errors.length ? readDeviceFailures(sound.since, Date.now()) : [];
+    const device = deviceFailuresFor(sound);
     for (const l of soundErrorLines(sound, device)) note(`${l}, on the second load`);
   } finally {
     await context.close();
