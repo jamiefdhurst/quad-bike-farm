@@ -380,6 +380,12 @@ export const FIXING = {
       tip: 'On the bench menu, the arrows jump between engine, wheels and brakes, electrics and body.',
     },
     {
+      q: 'Does the game stop while the bench menu is open?',
+      a: `No: the farm, the girls and the sound go on behind it, and the mouse is let go so you can point at a row. As the menu shuts, on <kbd>B</kbd> or as a job by hand
+          starts from it, the game takes the mouse back without stopping, so a running engine's note carries straight on. Only if the browser won't give the mouse back does the
+          card come up, to click and play on.`,
+    },
+    {
       q: 'What is the box at the end of a step on the bench?',
       a: `It names the tool that step needs: a spanner for nuts and bolts, a screwdriver for screws and hose clips, the plug spanner, the jack, the feeler gauge, the hoist and so on.
           The tool has to be to hand (in the toolbox, on the tool board or in your hands), or the job won't start and says where it is. A step done by hand has no box.`,
