@@ -408,10 +408,12 @@ export const FIXING = {
       q: 'On a job by hand, how long do I hold E?',
       a: `Watch the hold meter under the prompt while <kbd>E</kbd> is held. It fills as you hold, and the green band on it is where letting go is good: doing a screw or a
           bolt up, short of the band it is still loose (the fill is a thin strip and it says "Loose"), in the band the fill is full height and it says "Good", and the
-          hatched part past the band is too tight, where the thread strips. A pour or a soak says "Not yet" short of it and its own words past it ("Left in too long").
+          hatched part past the band is too tight, where the thread strips. Hold past the band and the step is spoilt there and then: the meter stays up a moment while
+          you still hold, its fill striped into the hatched part and saying "Too tight", so you can see why. A pour or a soak says "Not yet" short of the band and its own
+          words past it ("Left in too long").
           The bar and its band are the job's own: let go in the green and the step is done right, whatever the job. A step with no band (undoing something) just fills
-          to its end. Setting the idle or the tyres, the meter shows where the setting is along its travel instead, with a white mark where it came from and a hatched
-          end where holding on forces it. The meter goes as you let go, and while a screen (the manual, the bench menu) is open.`,
+          to its end. Setting the idle or the tyres, the meter shows where the setting is along its travel instead, with a dark mark where it came from and a hatched
+          end where holding on forces it. The meter goes as you let go, and while a screen (the manual, the bench menu, the map, the help) is open.`,
       tip: 'On a job by hand, let go of E while the hold meter under the prompt is in its green band: before it is loose, past it too tight.',
     },
     {
