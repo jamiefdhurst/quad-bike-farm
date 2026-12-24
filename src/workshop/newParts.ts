@@ -24,7 +24,7 @@ export interface NewPartsGame {
   interaction: ItemInteraction;
   handsFull: boolean;
   player: { isRiding: boolean, position: THREE.Vector3, yaw: number };
-  world: { heightAt(x: number, z: number): number };
+  world: { floorTopAt(x: number, z: number): number }; // the barn slab's top inside the barn, the ground outside
   input?: { wasPressed(code: string): boolean } | null;
   audioHub?: { useCue?(name: string): void } | null;
   bench?: { hand?: { hand: WantingJob | null, materials: MaterialPool } | null } | null;
@@ -214,7 +214,7 @@ export class NewParts {
     this.sync();
   }
 
-  /** G: the new part in your hands goes down at your feet (beside one of the same already lying there, which joins it). */
+  /** G: the new part in your hands goes down at your feet on the floor's top (the barn slab stands 11 mm proud of the ground, #2220), beside one of the same already lying there, which joins it. */
   putDown(): void {
     const lot = this.spares.inHand;
     if (!lot) return;
@@ -225,7 +225,7 @@ export class NewParts {
     const old = this.lying(lot.id);
     if (old) this.spares.move(old, 'hand', old.n); // the one already lying comes with it, so the two lie together where this one goes
     const all = this.spares.inHand;
-    if (all) this.spares.move(all, 'ground', all.n, { x, z, yaw, y: this.game.world.heightAt(x, z) });
+    if (all) this.spares.move(all, 'ground', all.n, { x, z, yaw, y: this.game.world.floorTopAt(x, z) });
     this.game.audioHub?.useCue?.('putDown');
     this.sync();
   }

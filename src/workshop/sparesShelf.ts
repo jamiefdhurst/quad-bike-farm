@@ -41,6 +41,7 @@ export interface SparesGame extends NewPartsGame {
     layout: { barn: BarnData, bench: { x: number, length: number }, helmetHooks: { x: number, length: number } };
     heightAt(x: number, z: number): number;
     groundHeightAt(x: number, z: number): number;
+    floorTopAt(x: number, z: number): number;
   };
   trafficHost: SparesTraffic;
   interaction: ItemInteraction;

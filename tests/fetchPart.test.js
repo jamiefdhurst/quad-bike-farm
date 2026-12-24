@@ -239,7 +239,7 @@ function racks(want = null) {
     scene, camera: new THREE.PerspectiveCamera(), interaction: { add: (i) => (items.push(i), i) },
     get handsFull() { return !!sp.inHand; },
     player: { isRiding: false, position: new THREE.Vector3(0, 0, 2), yaw: 0 },
-    world: { heightAt: () => 0 }, input: { wasPressed: (c) => pressed.has(c) }, audioHub: { useCue: vi.fn() },
+    world: { heightAt: () => 0, floorTopAt: () => 0.011 }, input: { wasPressed: (c) => pressed.has(c) }, audioHub: { useCue: vi.fn() },
     bench: { hand: { hand: job, materials: pool } },
     toolbox: { proxy: new THREE.Mesh(), model: boxModel, held: false, carried: false, open: 1 },
   };
@@ -321,5 +321,14 @@ describe('the new part on the racks, in your hands and in the toolbox (#2189)', 
     t.offering('Pick up the new drive belt').interact();
     expect(t.sp.inHand).toMatchObject({ id: 'belt', n: 1 });
     expect(t.sp.count('belt')).toBe(1);
+  });
+
+  it('a part put down lies on the top of the floor, the barn slab, not on the ground under it (#2220)', () => {
+    const t = racks({ id: 'gasket', n: 1 });
+    t.offering('Take a new').interact();
+    t.np.putDown();
+    const lying = t.np.models.gasket.lying;
+    expect(t.sp.out[0].y).toBe(0.011);
+    expect(new THREE.Box3().setFromObject(lying).min.y).toBeCloseTo(0.011, 6);
   });
 });
