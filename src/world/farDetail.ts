@@ -74,6 +74,7 @@ export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'nei
 export const STILL_FIXTURES = [...BARN_PROP_NAMES, 'fuelTank', 'generator', 'hoseReel', 'bell', 'yardLights', 'yardFurniture', 'tin-set', 'weatherVane', 'job-board'];
 /** Scene children whose still meshes are merged by material (`staticMerge.ts`, #816): the vehicles, the barn, the farm animals' pens and huts and the fixtures. */
 export const MERGED_NAMES = [...VEHICLE_NAMES, 'barn', 'farmAnimals', 'inspection-pit', ...STILL_FIXTURES]; // the pit's cover ('pit-cover', #329) is left out on purpose: it moves as it winds, and is small and inside the barn // the pit never moves, and is not hidden by distance: with its plug gone and the ground cut it would leave a hole in the floor
+const MERGED = new Set(MERGED_NAMES); // (`stir`, asked each frame a vehicle is touched)
 const MERGE_NEAR = 15; // m: a vehicle or the barn this close to you is looked at for changes every quarter second
 const MERGE_FAR_EVERY = 2; // s between looks at one further off, about
 const MERGES_A_LOOK = 1; // roots merged again in one look at the scene, so a crowd of vehicles that all stop at once is not all done in one frame
@@ -369,6 +370,14 @@ export class FarDetail {
       }
     };
     merge.shadows = this.params.mergeShadows > 0;
+  }
+
+  /**
+   * Something is being done to a vehicle (#1402): `root`, the scene's child it stands in, is taken out of the merge whole and kept out until it has held
+   * still for its hold after the last of these (`StaticMerge.touch`). The vehicle calls it each frame it is touched; anything not merged is left alone.
+   */
+  stir(root: THREE.Object3D): void {
+    if (MERGED.has(root.name)) this.merge.touch(root, this.elapsed);
   }
 
   /** A vehicle's parts are about to move (you get on it): whatever is merged of it is put back now, rather than at the next look. */

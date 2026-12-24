@@ -255,7 +255,7 @@ export interface QuadWorld {
   roadMud?: { roll(mud: number, x: number, z: number, metres: number, wet: number): number; tarmacAt(x: number, z: number): number } | null;
   wear?: { trample(x: number, z: number, metres: number, o: { spin: number; wet: number; dt: number; weight: number }): void } | null;
   grassTracks?: { press(x: number, z: number, speed: number): void } | null;
-  farDetail?: { wake(o: THREE.Object3D): void } | null;
+  farDetail?: { wake(o: THREE.Object3D): void, stir?(o: THREE.Object3D): void } | null;
 }
 
 /** The keys a vehicle reads from whoever works it, on it or beside it (core/input.ts). */
@@ -370,6 +370,10 @@ export class Quad {
   declare handOff: number;
   declare pushDir: number;
   declare pushLeft: number;
+  declare inHand: boolean;
+  declare seenKey: boolean | null;
+  declare seenChoke: number;
+  declare seenHand: number;
   declare noHeadlight: boolean;
   declare steadyLights: boolean;
   declare towJam: boolean;
@@ -594,6 +598,10 @@ export class Quad {
     this.handOff = 1; // how much steering you keep while a hand is off the bars for the choke
     this.pushDir = 0; // set by the game while someone on foot shoves it along: +1 forwards, -1 backwards, 0 not
     this.pushLeft = 0; // seconds since it was last pushed, counting down: the roll watch doesn't blame anyone for a quad being pushed
+    this.inHand = false; // set by the bench while it is open at this vehicle: worked on by hand (#1402)
+    this.seenKey = null; // the key, choke and hand throttle as the last frame left them, to tell when they are worked (`stirred`, #1402); null before the first
+    this.seenChoke = 0;
+    this.seenHand = 0;
     this.noHeadlight = noHeadlight; // the lamp is only for show (the yellow and orange): it never lights
     this.steadyLights = steadyLights; // a battery runs the headlight, so it doesn't follow the engine (headlight.js)
     this.towJam = false; // a trailer on the hook is folded against it: no more reversing into it (vehicle/trailer.ts)
@@ -971,7 +979,7 @@ export class Quad {
     if (!this.riderHands) throw new TypeError(`quad: ${this.label} has no riderHands`);
     this.riderHands.visible = !!rider;
     this.ghost = null;
-    if (rider) this.world?.farDetail?.wake(this.model); // what far detail has merged of it is put back before its parts move (world/staticMerge.ts)
+    if (rider) this.stir(); // what far detail has merged of it is put back whole before its parts move (world/staticMerge.ts, #1402)
     if (!rider) {
       this.throttle = 0;
       this.starter = false;
@@ -1909,6 +1917,30 @@ export class Quad {
     this.updateFrost(dt);
     if (this.note && (this.note.left -= dt) <= 0) this.note = null;
     this.updateFlap(dt);
+    if (this.stirred()) this.stir();
+  }
+
+  /**
+   * Whether anything is being done to it this frame (#1402): someone on it or at its controls, the starter turning or the engine running, its key, choke or
+   * hand throttle worked, pushed, or open at the bench. Each of these shakes or moves its parts, so far detail keeps none of it merged meanwhile.
+   */
+  stirred(): boolean {
+    const e = this.engine;
+    const worked = this.seenKey !== null && (e.ignitionOn !== this.seenKey || this.choke !== this.seenChoke || this.handSetting !== this.seenHand);
+    this.seenKey = e.ignitionOn;
+    this.seenChoke = this.choke;
+    this.seenHand = this.handSetting;
+    return worked || this.starter || e.isRunning || !!(this.input || this.driver || this.passenger) || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
+  }
+
+  /**
+   * Something is being done to it: what far detail has merged of it is put back whole now, under the scene's child it stands in, and merged again only once
+   * it has held still for its hold after the last of these (world/staticMerge.ts `touch`, #1402). Part by part, a parked quad looked like two as it was cranked.
+   */
+  stir(): void {
+    let root: THREE.Object3D = this.model;
+    while (root.parent?.parent) root = root.parent;
+    this.world?.farDetail?.stir?.(root);
   }
 
   /** Whether the mower's blade lever is forward. */

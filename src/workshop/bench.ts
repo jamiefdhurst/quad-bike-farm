@@ -47,6 +47,7 @@ export type BenchUnit = WorkshopUnit & {
   quad: {
     driver?: unknown;
     rider?: unknown;
+    inHand?: boolean;
     faults: JobFaults & { hasChain?: boolean, hasValves?: boolean, hasClutch?: boolean, plasticPieces: unknown[], has(kind: string): boolean };
     tyres: JobTyres;
     fuel: JobFuel;
@@ -459,7 +460,9 @@ export class Bench {
 
   /** Lays the menu out for this vehicle: the job a girl left half done for you to finish (it carries on from the step she got to) or the list. Returns that job's record. */
   show(unit: BenchUnit): { job: BenchJob } | null | undefined {
+    if (this.unit && this.unit !== unit) this.unit.quad.inHand = false;
     this.unit = unit;
+    unit.quad.inHand = true; // worked on by hand while the bench is open at it: none of it is drawn merged meanwhile (world/staticMerge.ts, #1402)
     this.fromPit = false;
     const left = this.game.girlBench.pendingFor(unit.id);
     this.job = left?.job ?? null;
@@ -480,6 +483,7 @@ export class Bench {
     if (!this.unit) return;
     if (this.held) this.putPart('back');
     this.clearPart();
+    this.unit.quad.inHand = false;
     this.unit = null;
     this.job = null;
     this.fromPit = false;
