@@ -13,6 +13,7 @@ import type { PartShelf } from './partModels.ts';
 import { PART_READINGS, type PartReading } from './heldPart.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 import { laidSound } from './handSound.ts';
+import { benchTopSpots } from './benchTopModel.ts';
 import type { HandSoundKind } from '../audio/workshopAudio.ts';
 
 /** A place in the barn as the layout resolves it, in the world. */
@@ -45,6 +46,17 @@ export interface ScrapBench {
 
 /** How near the bench you are for G to lay the old part in your hands back on it, in metres from its middle (the toolbox's reach is 2.5). */
 const BY_THE_BENCH = 2.5;
+
+/** m: how far along the bench past the middle of its top's rag the first old part lies, clear of the rag's corner (#2227), and each the next. */
+const SLOT = { pastRag: 0.234, step: 0.11 };
+
+/**
+ * Where the `i`th old part on a bench `length` long lies, from the middle of its top: `along` it towards the vice, past the bench top's rag
+ * (#2227: the first lay on its corner), `out` towards its front, and how far each is turned askew.
+ */
+export function benchSlot(length: number, i: number): { along: number, out: number, askew: number } {
+  return { along: benchTopSpots(length).rag.x + SLOT.pastRag + i * SLOT.step, out: 0.16, askew: 0.3 * Math.sin(i * 2.3) };
+}
 
 /** A drawn copy of an old part and the reading it shows. */
 interface Shown { key: string, model: THREE.Group }
@@ -213,13 +225,12 @@ export class ScrapBin {
     const onBench = old.onBench;
     this.fill(this.benchSlots, onBench);
     this.benchSlots.forEach((s, i) => {
-      const along = b.length * 0.27 + i * 0.13;
-      const out = 0.16; // towards the bench's front
+      const { along, out, askew } = benchSlot(b.length, i);
       const x = b.x + Math.cos(yaw) * along + Math.sin(yaw) * out;
       const z = b.z - Math.sin(yaw) * along + Math.cos(yaw) * out;
       const part = onBench[i].part;
       s.model.position.set(x, top + lyingLift(part), z);
-      s.model.rotation.set(0, yaw + 0.3 * Math.sin(i * 2.3), Math.PI / 2); // on its side, each a little askew
+      s.model.rotation.set(0, yaw + askew, Math.PI / 2); // on its side, each a little askew
       s.model.visible = !(this.ownSeen && i === onBench.length - 1); // the newest not drawn twice while the job's own model of it lies there
       if (s.model.parent !== g.scene) g.scene.add(s.model);
       this.slotProxies[i].position.set(x, top + 0.03, z);
@@ -260,8 +271,9 @@ export class ScrapBin {
   }
 
   /**
-   * For the panel, the console and the scene: `where` 'bench' lays an old plug on the bench as a plug change would, 'bin' throws one in, and
-   * 'clear' takes every old part away. The plug's reading goes round them in turn, so each looks different.
+   * For the panel, the console and the scene: `where` 'bench' lays an old plug on the bench as a plug change would, 'bin' throws one of its own
+   * in, leaving whatever is in your hands and pocket (#2227), and 'clear' takes every old part away. The plug's reading goes round them in
+   * turn, so each looks different.
    */
   debugOld(where: 'bench' | 'bin' | 'clear'): string {
     const old = this.bench.old;
@@ -270,10 +282,7 @@ export class ScrapBin {
       const kinds = PART_READINGS.plug ?? ['oily'];
       const reading = { part: 'plug', kind: kinds[(old.binned + old.bench.length) % kinds.length], gap: 0.7 };
       if (where === 'bench') old.lay(reading);
-      else {
-        old.pocketIt(reading);
-        old.throwIn(true);
-      }
+      else old.throwOne(reading);
     }
     this.sync();
     return old.describe();
