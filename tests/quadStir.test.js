@@ -85,7 +85,7 @@ describe('a parked vehicle stirs the still merge at any touch (#1402)', () => {
     }
   });
 
-  it('stirs it the moment it is mounted, the scene\'s child it stands in, and while someone is on it', () => {
+  it('stirs it the moment it is mounted, the scene\'s child it stands in, and again as they get off, but not while they sit still with it off', () => {
     const { q, stirred, frames } = bruin();
     frames(2);
     q.setRider({}, keys());
@@ -93,8 +93,10 @@ describe('a parked vehicle stirs the still merge at any touch (#1402)', () => {
     let root = q.model;
     while (root.parent?.parent) root = root.parent;
     expect(stirred[0]).toBe(root);
-    expect(frames(5)).toBe(5);
+    expect(frames(1)).toBe(1); // the frame after: someone is aboard who was not
+    expect(frames(5)).toBe(0); // sat still with the engine off: the game opens with you in the car, merged as before
     q.setRider(null, null);
+    expect(frames(1)).toBe(1);
     expect(frames(5)).toBe(0);
   });
 });
