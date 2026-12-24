@@ -712,8 +712,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const dx = -halfX + PIT_DRUM.inset;
   const dy = PIT_DRUM.y;
   const W = PIT_DRUM.slats * 2;
-  // The wound cover: its outer turn drawn as slats round the drum, each with its knuckle, so it reads as the cover rolled up and not a pipe;
-  // one mesh in the slats' own plate, over a dark core for the turns under it.
+  // The wound cover: its outer turn drawn as slats round the drum, each with its knuckle and a dark groove of the turns under it between
+  // them, so it reads as the cover rolled up and not a pipe; one mesh in the slats' own plate, over a dark core.
   const turn = 7; // slats round the outer turn, about the cover's pitch at this radius
   const wound: THREE.BufferGeometry[] = [];
   for (let i = 0; i < turn; i++) {
@@ -722,7 +722,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
     const p0 = new THREE.Vector2(Math.cos(a0) * PIT_DRUM.r, Math.sin(a0) * PIT_DRUM.r);
     const p1 = new THREE.Vector2(Math.cos(a1) * PIT_DRUM.r, Math.sin(a1) * PIT_DRUM.r);
     const mid = p0.clone().add(p1).multiplyScalar(0.5);
-    wound.push(slatGeometry(p0.distanceTo(p1)).rotateZ(Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI).translate(mid.x - Math.cos((a0 + a1) / 2) * 0.005, mid.y - Math.sin((a0 + a1) / 2) * 0.005, 0));
+    wound.push(slatGeometry(p0.distanceTo(p1) - 0.012).rotateZ(Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI).translate(mid.x - Math.cos((a0 + a1) / 2) * 0.005, mid.y - Math.sin((a0 + a1) / 2) * 0.005, 0));
   }
   const roll = new THREE.Mesh(mergeGeometries(wound) ?? wound[0], chequerPlate());
   roll.position.set(dx, dy, 0);
@@ -737,7 +737,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   }
   drumG.add(cyl(0.016, 0.016, halfZ * 2 - 0.03, steel, dx, dy, 0, 'z', 12)); // the axle, through the roll into both bearings
   // The crank on the +z end, between the roll's flange and the cradle: an arm off the axle and a rubber grip turned in, clear of the roll.
-  const crankA = -0.9; // its arm hangs down and towards the steps
+  const crankA = 0.7; // its arm up and towards the steps, its grip just under the floor where you'd reach down to it
   const arm = box(0.16, 0.026, 0.01, steel, dx + Math.cos(crankA) * 0.07, dy + Math.sin(crankA) * 0.07, halfZ - 0.03);
   arm.rotation.z = crankA;
   drumG.add(arm);
@@ -753,7 +753,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   leadSlats.name = 'pitCoverLead';
   const rs = PIT_DRUM.r + 0.006;
   const on = (deg: number) => new THREE.Vector2(dx + rs * Math.cos((deg * Math.PI) / 180), dy + rs * Math.sin((deg * Math.PI) / 180));
-  const path = [coverStart(halfX), on(68), on(121), on(174)];
+  const path = [coverStart(halfX), on(72), on(112)]; // off the roll's crown: the wound roll shows from above between them and the end wall
   for (let i = 0; i + 1 < path.length; i++) leadSlats.add(slatBetween(path[i], path[i + 1]));
   g.add(drumG);
   g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
@@ -774,7 +774,7 @@ function coverStart(halfX: number): THREE.Vector2 {
 function slatGeometry(len: number): THREE.BufferGeometry {
   const W = PIT_DRUM.slats * 2;
   const plate = worldBox(len - 0.002, 0.01, W, CHEQUER); // the knuckle closes the 2 mm between plates, so no light shows along a joint
-  const knuckle = new THREE.CylinderGeometry(0.0065, 0.0065, W - 0.03, 8).rotateX(Math.PI / 2).translate(len / 2 - 0.004, 0, 0);
+  const knuckle = new THREE.CylinderGeometry(0.0065, 0.0065, W - 0.03, 8).rotateX(Math.PI / 2).translate(len / 2 - 0.004, 0.0015, 0); // flush underneath
   return mergeGeometries([plate, knuckle]) ?? plate;
 }
 
